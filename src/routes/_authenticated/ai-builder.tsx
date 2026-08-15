@@ -1,3 +1,342 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import {
+  LayoutTemplate,
+  Paperclip,
+  Eye,
+  Send,
+  Loader2,
+  Menu,
+  Globe,
+  Plus,
+  Rocket,
+  Settings,
+  User,
+  CreditCard,
+  LayoutDashboard,
+  Blocks,
+  ArrowLeft,
+  Sparkles,
+  ShoppingCart,
+  Bot,
+} from "lucide-react";
+
+
+export const Route = createFileRoute("/_authenticated/ai-builder")({
+  component: BuilderPage,
+});
+
+
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { supabase } from "@/integrations/supabase/client";
+
+import {
+  listProjects,
+  createProject,
+  deleteProject,
+  renameProject,
+  duplicateProject,
+  setProjectArchived,
+  getProject,
+  chatBuilder,
+  setActiveVersion,
+  publishProject,
+  getProjectPublication,
+  unpublishProject,
+  setProjectCover,
+  uploadSiteMedia,
+  saveVisualEdit,
+  setProjectCategory,
+  generateAndPersistSystem,
+  saveWizardMasterDocument,
+  proposeEdit,
+  confirmEdit,
+  discardEdit,
+  orchestrateEdit,
+} from "@/lib/ai-builder.functions";
+
+import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { CategoryGate } from "@/components/ai-builder/category-gate";
+import { BuildCinematic } from "@/components/ai-builder/build-cinematic";
+import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
+import { pipelineRouter, inferPipelineCategory } from "@/lib/pipeline-router";
+import {
+  detectExplicitApplicationIntent,
+  classifyProjectIntent,
+  requiresDiscoveryInterview,
+} from "@/lib/project-intent-classifier";
+
+import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
+
+// Mocks de UI preservados
+const BuilderSidebar = <AppSidebar />;
+
+
+
+type DeviceKey = "desktop" | "tablet" | "mobile";
+const VIEWPORTS = {
+  desktop: { w: "100%", h: "100%" },
+  tablet: { w: "768px", h: "1024px" },
+  mobile: { w: "375px", h: "667px" },
+};
+
+function tracePreview(event: string, data: any) {
+  console.log(`[preview-trace] ${event}`, data);
+}
+
+function buildSiteMasterAnswers(prompt: string) {
+  return { prompt };
+}
+
+export function BuilderPage() {
+  const qc = useQueryClient();
+  const listFn = useServerFn(listProjects);
+  const createFn = useServerFn(createProject);
+  const setCategoryFn = useServerFn(setProjectCategory);
+  const genSystemFn = useServerFn(generateAndPersistSystem);
+  const chatFn = useServerFn(chatBuilder);
+  const saveMasterFn = useServerFn(saveWizardMasterDocument);
+  const orchestrateEditFn = useServerFn(orchestrateEdit);
+  const setVerFn = useServerFn(setActiveVersion);
+
+  const [activeId, setActiveId] = useState<string | null>(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("aib-active-id");
+    }
+    return null;
+  });
+
+  useEffect(() => {
+    if (activeId) {
+      localStorage.setItem("aib-active-id", activeId);
+    } else {
+      localStorage.removeItem("aib-active-id");
+    }
+  }, [activeId]);
+
+  const [device, setDevice] = useState<DeviceKey>("desktop");
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
+
+  const [sending, setSending] = useState(false);
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+  const [buildError, setBuildError] = useState<string | null>(null);
+  const hasContentRef = useRef(false);
+  const [mobilePane, _setMobilePane] = useState<1 | 2>(1);
+  const mobilePaneRef = useRef<1 | 2>(1);
+  const allowPreviewReasonRef = useRef<null | "user_click_visualize" | "user_click_publish_preview">(null);
+  
+  const [lastTargetId, setLastTargetId] = useState<string | null>(null);
+  const [clarification, setClarification] = useState<any>(null);
+  const [previewKey, setPreviewKey] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [slugInput, setSlugInput] = useState("");
+  const [internalView, setInternalView] = useState<string | null>(null);
+  const [attachments, setAttachments] = useState<any[]>([]);
+
+  // States para modais que o código original referenciava
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardPrompt, setWizardPrompt] = useState("");
+  const [categoryGate, setCategoryGate] = useState({ open: false, prompt: "", projectId: "" });
+
+  const projects = useQuery({
+    queryKey: ["aib-projects"],
+    queryFn: () => listFn({ data: { includeArchived: false } }),
+  });
+
+  const detail = useQuery({
+    queryKey: ["aib-project", activeId],
+    queryFn: async () => {
+      if (!activeId) return null;
+      try {
+        const fn = useServerFn(getProject);
+        const res = await fn({ data: { id: activeId } });
+        return res;
+      } catch (e: any) {
+        console.error("[ai-builder] Error loading project detail:", e);
+        toast.error("Erro ao carregar detalhes do projeto. Tente recarregar.");
+        throw e;
+      }
+    },
+    enabled: !!activeId,
+    retry: 2,
+    staleTime: 5000,
+  });
+
+  const greeting = useQuery({
+    queryKey: ["aib-greeting"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return { name: "" };
+      const { data } = await supabase.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle();
+      return { name: data?.full_name?.split(" ")[0] ?? u.user.email?.split("@")[0] ?? "" };
+    },
+  });
+
+  const setMobilePane: React.Dispatch<React.SetStateAction<1 | 2>> = (value) => {
+    const next = typeof value === "function" ? (value as (p: 1 | 2) => 1 | 2)(mobilePaneRef.current) : value;
+    if (next === 2 && allowPreviewReasonRef.current == null) return;
+    mobilePaneRef.current = next;
+    _setMobilePane(next);
+  };
+
+  const openPreview = (reason: "user_click_visualize" | "user_click_publish_preview") => {
+    allowPreviewReasonRef.current = reason;
+    setMobilePane(2);
+  };
+
+  const runSend = async (t: string, overrideCategory?: string, autoMaster = false) => {
+    let projectId = activeId;
+    const savedProjectCategory = (detail.data?.project as any)?.category ?? null;
+    let projectCategory = overrideCategory ?? inferPipelineCategory(t) ?? savedProjectCategory;
+
+    if (!projectId) {
+      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
+      projectId = row.id;
+      setActiveId(projectId);
+      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    } else if (projectCategory && projectCategory !== savedProjectCategory) {
+      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+    }
+
+    if (!projectCategory) {
+      setCategoryGate({ open: true, prompt: t, projectId });
+      return;
+    }
+
+    if (autoMaster && projectId) {
+      await saveMasterFn({
+        data: { projectId, answers: buildSiteMasterAnswers(t) as any, sourcePrompt: t },
+      });
+    }
+
+    setInput("");
+    setSending(true);
+    const cinematic = !hasContentRef.current;
+    if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
+
+    try {
+      await pipelineRouter({
+        prompt: t,
+        projectId: projectId!,
+        category: projectCategory!,
+        runSystem: ({ projectId: pid, prompt, category }) => genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
+        runWeb: async ({ projectId: pid, prompt }) => chatFn({ data: { projectId: pid, message: prompt } }),
+      });
+      toast.success("Modificação feita no seu projeto");
+      setMessages((p) => [...p, { role: "assistant", text: "Projeto evoluído como uma nova versão, preservando a base anterior." }]);
+
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
+        qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+      ]);
+    } catch (e: any) {
+      toast.error(e.message);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const send = async (text: string) => {
+    const t = text.trim();
+    if (!t || sending) return;
+    setMessages((p) => [...p, { role: "user", text: t }]);
+
+
+    const versionsCount = detail.data?.versions?.length ?? 0;
+    const projectAlreadyHasSystem = !!(detail.data as any)?.systemSpec;
+    const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
+
+    if (isFirstGeneration) {
+      if (detectExplicitApplicationIntent(t)) {
+        await runSend(t, "application", true);
+        return;
+      }
+      const intent = classifyProjectIntent(t, (detail.data as any)?.systemSpec);
+      if (!requiresDiscoveryInterview(t, (detail.data as any)?.systemSpec)) {
+        await runSend(t, intent || "website", true);
+        return;
+      }
+      setWizardPrompt(t);
+      setWizardOpen(true);
+      return;
+    }
+
+    if (activeId) {
+      setSending(true);
+      try {
+        const orch = await orchestrateEditFn({ 
+          data: { 
+            projectId: activeId, 
+            prompt: t,
+            context: { lastTargetId }
+          } 
+        });
+        
+        const data = orch as any;
+        if (data?.lastTargetId) setLastTargetId(data.lastTargetId);
+
+        if (data?.status === "clarification_needed" && data.clarification) {
+          setClarification(data.clarification);
+          setSending(false);
+          return;
+        }
+
+        setClarification(null);
+
+        if (data && (data.status === "applied" || data.status === "partial") && data.applied > 0) {
+          toast.success(data.summary || "Alteração aplicada.");
+          setMessages((p) => [...p, { role: "assistant", text: data.summary || "Projeto evoluído como uma nova versão, preservando a base anterior." }]);
+
+          if (data.results && Array.isArray(data.results)) {
+            for (const res of data.results) {
+              if (res.ok && res.entity === "page_components" && res.entityId) {
+                const channel = supabase.channel(`project-updates-${activeId}`);
+                channel.send({
+                  type: 'broadcast',
+                  event: 'local_sync',
+                  payload: { entityId: res.entityId, version: data.spec_version }
+                });
+              }
+            }
+          }
+          setPreviewKey((v) => v + 1);
+          await Promise.all([
+            qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+            qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
+            qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
+          ]);
+          setInput("");
+        } else {
+          toast.error(`Não consegui aplicar: ${data?.summary || "sem alterações executáveis"}.`);
+        }
+      } catch (e: any) {
+        toast.error(e.message);
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
+    await runSend(t);
+  };
+
+  const hasSystemSpec = !!(detail.data as any)?.systemSpec;
+  const html = detail.data?.current?.html ?? (detail.data as any)?.project?.html ?? "";
+  const hasContent = !!html || hasSystemSpec;
+  hasContentRef.current = hasContent;
+
+  const isLoading = detail.isLoading && !!activeId;
+
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514] relative overflow-hidden">
       {/* Background Decorative Glows */}
@@ -158,3 +497,151 @@
       </div>
     </div>
   );
+
+
+  const PreviewPanel = (
+    <aside className="h-full bg-[#070817] flex flex-col">
+      <div className="flex-1 p-4 overflow-hidden flex flex-col">
+        <div className="flex items-center gap-2 text-sm font-bold text-white mb-4">
+          <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
+        </div>
+        <div className="flex-1 bg-white rounded-lg overflow-hidden border border-white/10 relative">
+          <div 
+            className="mx-auto h-full transition-all duration-300 shadow-2xl"
+            style={{ 
+              width: VIEWPORTS[device].w, 
+              height: VIEWPORTS[device].h,
+              maxWidth: "100%" 
+            }}
+          >
+            {hasSystemSpec && activeId ? (
+              <SystemRenderEngine key={previewKey} projectId={activeId} />
+            ) : (
+               <div className="h-full flex items-center justify-center text-black/50 text-sm bg-slate-50">
+                  Aguardando geração...
+               </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+
+  return (
+    <SidebarProvider defaultOpen={false}>
+      <div className="flex h-screen bg-[#050514] overflow-hidden w-full">
+        <div className="hidden lg:block border-r border-white/10 shrink-0">
+          {BuilderSidebar}
+        </div>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
+          <div className="flex items-center gap-4">
+            <Menu className="lg:hidden h-5 w-5 text-white" />
+            <div className="text-white font-semibold">Nexora AI Builder</div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-lg p-1 mr-2">
+              {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
+                <Button
+                  key={k}
+                  variant="ghost"
+                  size="icon"
+                  className={`h-7 w-7 ${device === k ? "bg-violet-500/20 text-violet-400" : "text-white/40"}`}
+                  onClick={() => setDevice(k)}
+                >
+                  {k === "desktop" && <Globe className="h-3.5 w-3.5" />}
+                  {k === "tablet" && <Blocks className="h-3.5 w-3.5" />}
+                  {k === "mobile" && <Sparkles className="h-3.5 w-3.5" />}
+                </Button>
+              ))}
+            </div>
+            {activeId && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setActiveId(null)}
+                className="text-white/40 hover:text-white"
+              >
+                <Plus className="h-4 w-4 mr-2" /> Novo
+              </Button>
+            )}
+            <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
+              <Globe className="h-4 w-4 mr-2" /> Publicar
+            </Button>
+          </div>
+        </header>
+        <main className="flex-1 flex overflow-hidden relative">
+          {isLoading ? (
+            <div className="flex-1 flex flex-col items-center justify-center bg-[#050514] gap-4">
+              <Loader2 className="h-8 w-8 animate-spin text-violet-500" />
+              <p className="text-white/40 text-sm animate-pulse">Sincronizando workspace...</p>
+            </div>
+          ) : hasContent ? (
+            <div className="flex-1">
+              <SiteWorkspace projectId={activeId!} />
+            </div>
+          ) : (
+            <div className="flex-1 flex overflow-hidden">
+              <MobileSwipePanes
+                pane={mobilePane}
+                onChange={setMobilePane}
+                chat={ChatPanel}
+                preview={PreviewPanel}
+              />
+              <div className="hidden lg:block flex-1">{ChatPanel}</div>
+              <div className="hidden xl:block w-[400px] border-l border-white/10">
+                {PreviewPanel}
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      <BuildCinematic
+        open={buildOpen}
+        step={buildStep}
+        error={buildError}
+        onExit={() => setBuildOpen(false)}
+      />
+
+      {wizardOpen && (
+        <BriefingWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => setWizardOpen(false)}
+          onFinish={async (briefing) => {
+            setWizardOpen(false);
+            if (activeId) {
+              await saveMasterFn({
+                data: { projectId: activeId, answers: { briefing } as any, sourcePrompt: briefing },
+              });
+              await runSend(briefing);
+            }
+          }}
+        />
+      )}
+
+
+      {categoryGate.open && (
+        <Sheet open={categoryGate.open} onOpenChange={(o) => setCategoryGate((p) => ({ ...p, open: o }))}>
+          <SheetContent side="bottom" className="h-[80vh] bg-[#050514] border-white/10">
+            <SheetTitle className="text-white">Defina a Categoria</SheetTitle>
+            <SheetDescription className="text-white/60">A Nexora precisa saber o que você está construindo.</SheetDescription>
+            <div className="mt-4 h-full overflow-y-auto">
+              <CategoryGate
+                projectId={categoryGate.projectId}
+                onDone={() => {
+                  setCategoryGate((p) => ({ ...p, open: false }));
+                  runSend(categoryGate.prompt);
+                }}
+              />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
+      </div>
+    </SidebarProvider>
+  );
+}

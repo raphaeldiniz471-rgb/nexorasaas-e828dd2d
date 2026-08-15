@@ -452,6 +452,16 @@ export function BuilderPage() {
             <div className="text-white font-semibold">Nexora AI Builder</div>
           </div>
           <div className="flex items-center gap-2">
+            {activeId && (
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setActiveId(null)}
+                className="text-white/40 hover:text-white"
+              >
+                <Plus className="h-4 w-4 mr-2" /> Novo
+              </Button>
+            )}
             <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
               <Globe className="h-4 w-4 mr-2" /> Publicar
             </Button>

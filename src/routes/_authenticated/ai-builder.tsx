@@ -123,6 +123,8 @@ export function BuilderPage() {
 
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);
+
   const [sending, setSending] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const [buildStep, setBuildStep] = useState(0);
@@ -245,6 +247,8 @@ export function BuilderPage() {
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || sending) return;
+    setMessages((p) => [...p, { role: "user", text: t }]);
+
 
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as any)?.systemSpec;
@@ -330,43 +334,46 @@ export function BuilderPage() {
 
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        <div className="max-w-2xl mx-auto py-12 px-6">
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold text-white mb-2">
-              Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}!
-            </h2>
-            <p className="text-white/60">
-              O que vamos construir hoje? Você pode descrever um novo projeto ou selecionar um existente.
+      <div className="flex-1 overflow-y-auto p-4 space-y-5">
+        <div className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="h-11 w-11 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center">
+            <Sparkles className="h-5 w-5 text-white" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-lg font-bold text-white">
+              Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
+            </div>
+            <p className="text-sm text-white/50 truncate">
+              Construtor Inteligente da Nexora — descreva sua ideia
             </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
-            {[
-              { icon: Globe, label: "Site Institucional", prompt: "Crie um site institucional premium para uma consultoria de negócios..." },
-              { icon: ShoppingCart, label: "E-commerce", prompt: "Crie uma loja virtual moderna de roupas com catálogo e checkout..." },
-              { icon: Rocket, label: "SaaS / App", prompt: "Crie um SaaS de gestão de projetos com dashboard e login..." },
-              { icon: LayoutTemplate, label: "Landing Page", prompt: "Crie uma landing page de alta conversão para um curso de marketing..." },
-            ].map((s) => (
-              <button
-                key={s.label}
-                onClick={() => setInput(s.prompt)}
-                className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition text-left"
-              >
-                <div className="h-10 w-10 rounded-lg bg-violet-500/20 grid place-items-center text-violet-400">
-                  <s.icon className="h-5 w-5" />
-                </div>
-                <span className="text-sm font-medium text-white">{s.label}</span>
-              </button>
-            ))}
-          </div>
         </div>
+
+        {messages.map((m, i) =>
+          m.role === "user" ? (
+            <div key={i} className="flex items-start justify-end gap-3">
+              <div className="max-w-[80%] rounded-2xl bg-gradient-to-br from-violet-600 to-violet-500 px-4 py-3 text-[15px] leading-relaxed text-white">
+                {m.text}
+              </div>
+              <User className="mt-2 h-5 w-5 shrink-0 text-white/50" />
+            </div>
+          ) : (
+            <div key={i} className="flex items-start gap-3">
+              <div className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-violet-600 grid place-items-center">
+                <Blocks className="h-4 w-4 text-white" />
+              </div>
+              <div className="max-w-[80%] rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-[15px] leading-relaxed text-white/90">
+                {m.text}
+              </div>
+            </div>
+          )
+        )}
       </div>
 
-      <div className="p-4 border-t border-white/10 bg-[#050514]">
-        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="relative">
+      <div className="p-4">
+        <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
           {clarification ? (
-            <div className="p-4 rounded-xl bg-violet-500/10 border border-violet-500/20 mb-4 animate-in fade-in slide-in-from-bottom-2">
+            <div className="p-4 rounded-xl bg-violet-500/10 border border-violet-500/20 mb-3">
               <div className="text-xs font-semibold text-violet-300 mb-2">{clarification.question}</div>
               <div className="flex flex-wrap gap-2">
                 {clarification.options.map((opt: any) => (
@@ -401,23 +408,34 @@ export function BuilderPage() {
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Descreva sua mudança..."
-              className="w-full min-h-24 bg-white/5 border border-white/10 rounded-xl p-3 text-white text-sm outline-none focus:border-violet-500/50"
+              placeholder="Descreva seu projeto, negócio ou ideia..."
+              className="w-full min-h-20 resize-none bg-transparent text-[15px] text-white placeholder:text-white/40 outline-none"
             />
           )}
-          <div className="flex items-center justify-between mt-2">
-             <div className="flex gap-2">
-                <Paperclip className="h-4 w-4 text-white/40" />
-                <Sparkles className="h-4 w-4 text-violet-400" />
-             </div>
-             <Button disabled={sending} className="bg-violet-600 hover:bg-violet-500">
-               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-             </Button>
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-3">
+              <Paperclip className="h-5 w-5 text-white/40" />
+              <button
+                type="button"
+                onClick={() => openPreview("user_click_visualize")}
+                className="flex items-center gap-2 rounded-lg border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 text-sm font-medium text-sky-300"
+              >
+                <Eye className="h-4 w-4" /> Visualizar
+              </button>
+              <Sparkles className="h-5 w-5 text-violet-400" />
+            </div>
+            <Button disabled={sending} size="icon" className="h-11 w-11 rounded-xl bg-violet-600 hover:bg-violet-500">
+              {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            </Button>
           </div>
         </form>
+        <p className="mt-3 text-center text-xs text-white/30">
+          O arquiteto Nexora mantém o contexto e evolui o que já funciona.
+        </p>
       </div>
     </div>
   );
+
 
   const PreviewPanel = (
     <aside className="h-full bg-[#070817] flex flex-col">

@@ -187,7 +187,10 @@ function Landing() {
                 <div className="grid grid-cols-2 gap-2 mt-2">
                   <div className="text-[10px] font-mono text-emerald-400">HUMAN QUALITY: 96.8%</div>
                   <div className="text-[10px] font-mono text-emerald-400">PREMIUM PERCEPTION: 94.8%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">CREATIVE QUALITY: 97.2%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">AI AESTHETIC RISK: 2.4%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">COGNITIVE LOAD: 8.2%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">CREATIVE RESTRAINT: 94.2%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">AUTO-CORRECTIONS: 1</div>
                   <div className="text-[10px] font-mono text-emerald-400">FIRST CAUSE: NONE</div>
                 </div>
                 <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V27_HUMAN_PERCEPTION_CREATIVE_QUALITY (ACTIVE)</div>

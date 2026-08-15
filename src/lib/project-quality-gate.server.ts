@@ -285,6 +285,7 @@ export async function evaluateProjectQualityGate(
   projectId?: string,
   renderedHtml?: string
 ): Promise<QualityGateResult> {
+  const { buildProjectIntent } = await import("./ui-intent-composer.server");
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
 
@@ -431,7 +432,6 @@ export async function evaluateProjectQualityGate(
     }
   }
 
-  const { buildProjectIntent } = await import("./ui-intent-composer.server");
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 

@@ -947,7 +947,7 @@ function landingFromIntent(
     ];
     for (const [kind, title] of REQUIRED) {
       if (present.has(kind)) continue;
-      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
+      const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind), plan.length + present.size);
       if (kind === "testimonials") {
         (s as unknown as { props: Record<string, unknown> }).props.testimonials =
           generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);

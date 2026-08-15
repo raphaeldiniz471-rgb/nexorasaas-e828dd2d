@@ -508,21 +508,21 @@ export async function runSaasPipeline(
   let architecture: ProjectArchitecture | null = null;
   let featureEngine: FeatureEngineOutput | null = null;
   let businessRules: BusinessRulesOutput | null = null;
-  let creativeState: any = null;
+  let sharedCreativeState: any = null;
 
   if (md) {
     try {
       // NEXORA V35 — CREATIVE ORCHESTRATOR (CÉREBRO CENTRAL)
       const { CreativeOrchestrator } = await import("./creative-orchestrator.server");
       const orchestrator = new CreativeOrchestrator();
-      creativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
+      sharedCreativeState = await orchestrator.initialize(pipelineContext.projectId || "unknown", md);
 
-      (specIn as any).creativeState = creativeState;
+      (specIn as any).creativeState = sharedCreativeState;
       reports.push({
         agent: "creative_orchestrator",
         ok: true,
-        notes: [`Maturity: ${creativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
-        meta: { maturity: creativeState.maturity }
+        notes: [`Maturity: ${sharedCreativeState.maturity}`, `Brief Compiled`, `Tokens Orchestrated`],
+        meta: { maturity: sharedCreativeState.maturity }
       });
       recordStep(requestId, "creative_orchestrator_initialized");
 
@@ -1550,7 +1550,7 @@ export async function runSaasPipeline(
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
   // V35 — Creative Operating System (FASE 35: Brain & brief)
   let creativeOrchestrator: CreativeOrchestrator | null = null;
-  let creativeState: any = null;
+  let currentCreativeState: any = null;
   if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
@@ -1564,7 +1564,7 @@ export async function runSaasPipeline(
     
     try {
       creativeOrchestrator = new CreativeOrchestrator();
-      creativeState = await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
+      currentCreativeState = await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
       
       for (let i = 0; i < 4 && !audit?.ok; i++) {
         const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
@@ -1608,19 +1608,19 @@ export async function runSaasPipeline(
       }
       (spec as any).creativeBlueprint = cbp;
       (spec as any).creativeAudit = audit;
-      (spec as any).creativeState = creativeState;
+      (spec as any).creativeState = currentCreativeState;
       await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
       reports.push({
         agent: "creative_brain", ok: true,
         notes: [`arch=${cbp.designSystem.architectureId}`, `sections=${cbp.landing.sectionOrder.length}`, ...attempts],
-        meta: { signature: cbp.signature, state: creativeState }
+        meta: { signature: cbp.signature, state: currentCreativeState }
       });
     }
   }
 
   // V36 — Product Experience Intelligence Engine (FASE 36: UX Logic)
   let productExperience: any = null;
-  if (md && creativeOrchestrator && brainPlan.shouldRun("product_experience")) {
+  if (md && creativeOrchestrator && brainPlan.shouldRun("creative_brain")) {
     try {
       const productEngine = new ProductExperienceEngine();
       productExperience = await productEngine.process((spec as any).projectId || "pipeline", md, creativeOrchestrator);

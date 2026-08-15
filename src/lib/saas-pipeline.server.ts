@@ -1884,7 +1884,7 @@ Signature: ${qualityManifest.signature}`;
   try {
     const { DesignToCodeFidelityEngine } = await import("./design-to-code-fidelity-engine.server");
     const fidelityEngine = new DesignToCodeFidelityEngine();
-    const fidelityState = await fidelityEngine.process(currentProjectId, md as MasterDocument, spec, creativeOrchestrator!);
+    const fidelityState = await fidelityEngine.process(currentProjectId, md as MasterDocument, spec, creativeOrchestrator || new CreativeOrchestrator()); // Fallback se skipado
     spec = fidelityEngine.adaptSpec(spec, fidelityState);
     
     reports.push({

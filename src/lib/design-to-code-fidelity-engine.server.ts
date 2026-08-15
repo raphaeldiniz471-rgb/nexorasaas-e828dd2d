@@ -19,8 +19,13 @@ export class DesignToCodeFidelityEngine {
   private state: FidelityEngineState | null = null;
 
   async process(projectId: string, md: MasterDocument, currentSpec: any, orchestrator: CreativeOrchestrator): Promise<FidelityEngineState> {
-    const brief = (orchestrator as any).state?.brief;
-    if (!brief) throw new Error("V37 requires V35 Creative Brief to be initialized.");
+    let brief = (orchestrator as any).state?.brief;
+    
+    if (!brief) {
+      console.warn("V37: Creative Brief missing, initializing fallback brief.");
+      const { compileCreativeBrief } = await import("./creative-brief-compiler.server");
+      brief = await compileCreativeBrief(md);
+    }
 
     // 1. Captura Intenção
     const intent = captureDesignIntent(md, brief);

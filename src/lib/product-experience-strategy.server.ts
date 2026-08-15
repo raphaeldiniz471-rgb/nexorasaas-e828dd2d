@@ -40,25 +40,25 @@ export function deriveExperienceStrategy(type: ProductType, md: MasterDocument):
     case "SAAS_PRODUCT":
       strategy.navigationStructure = "SIDEBAR";
       strategy.onboardingRequired = true;
-      strategy.criticalFlows = ["Login", "Onboarding", "Dashboard", "Create Entity", "Analyze Data"];
+      strategy.informationArchitecture.criticalFlows = ["Login", "Onboarding", "Dashboard", "Create Entity", "Analyze Data"];
       strategy.stateRequirements.push("PERMISSION_DENIED", "DISABLED", "HOVER");
       break;
 
     case "DASHBOARD":
       strategy.navigationStructure = "SIDEBAR";
-      strategy.criticalFlows = ["Monitor Metrics", "Respond to Alerts", "Generate Reports"];
+      strategy.informationArchitecture.criticalFlows = ["Monitor Metrics", "Respond to Alerts", "Generate Reports"];
       strategy.stateRequirements.push("EMPTY", "LOADING", "SUCCESS");
       break;
 
     case "E-COMMERCE":
       strategy.navigationStructure = "TOPBAR";
-      strategy.criticalFlows = ["Discover Product", "Add to Cart", "Checkout"];
+      strategy.informationArchitecture.criticalFlows = ["Discover Product", "Add to Cart", "Checkout"];
       strategy.stateRequirements.push("EMPTY_CART", "OUT_OF_STOCK", "SUCCESS_ORDER");
       break;
 
     case "MARKETING_EXPERIENCE":
       strategy.navigationStructure = "TOPBAR";
-      strategy.criticalFlows = ["Brand Discovery", "Value Proposition", "Conversion/CTA"];
+      strategy.informationArchitecture.criticalFlows = ["Brand Discovery", "Value Proposition", "Conversion/CTA"];
       break;
   }
 

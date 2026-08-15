@@ -35,6 +35,10 @@ import { inferEntityDefs, summarizeBusinessLogic } from "./business-logic/engine
 import { SAAS_BRAIN_DIRECTIVE, getSaasBrainBlueprint } from "./saas-brain-directive";
 import { extractMasterDocument, getNiche as getMdNiche, getName as getMdName } from "./master-document-accessors";
 import { MasterDocument } from "./master-document.server";
+import { CreativeOrchestrator } from "./creative-orchestrator.server";
+import { ProductExperienceEngine } from "./product-experience-intelligence-engine.server";
+import { auditProductUX } from "./product-ux-quality-auditor.server";
+
 
 import { buildArchitectureFromMaster, auditArchitectureAgainstMaster, type ProjectArchitecture } from "./project-architect-brain.server";
 import { buildFeatureModules, auditFeatureEngine, type FeatureEngineOutput } from "./feature-engine.server";
@@ -107,7 +111,9 @@ export type SaasAgentName =
   | "saas_publication"
   | "delivery_health_check"
   | "visual_refinement"
-  | "creative_orchestrator";
+  | "creative_orchestrator"
+  | "product_experience";
+
 
 
 export type SaasAgentReport = {

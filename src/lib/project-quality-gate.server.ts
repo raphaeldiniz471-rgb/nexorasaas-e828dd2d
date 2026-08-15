@@ -107,6 +107,18 @@ export const BLOCKING_CODES = new Set<string>([
   "CREATIVE_EXECUTION_FIDELITY_LOW",
   "GEOMETRIC_EXECUTION_DRIFT",
   "CONTENT_NOT_SPECIFIC",
+  "HUMAN_PERCEPTION_QUALITY_LOW",
+  "VISUAL_HIERARCHY_LOW",
+  "COMPOSITION_BALANCE_LOW",
+  "TYPOGRAPHY_QUALITY_LOW",
+  "READABILITY_LOW",
+  "PREMIUM_PERCEPTION_LOW",
+  "BUSINESS_CLARITY_LOW",
+  "CONVERSION_EXPERIENCE_LOW",
+  "MOBILE_HUMAN_QUALITY_LOW",
+  "ACCESSIBILITY_QUALITY_LOW",
+  "SECTION_COHERENCE_LOW",
+  "DESIGN_PERCEPTION_DRIFT",
 
 
 
@@ -441,6 +453,61 @@ export async function evaluateProjectQualityGate(
           diagnostic: { findings: [], score: 0 } as any,
         };
       }
+    }
+  }
+
+  // B6.7 — NEXORA V27 HUMAN PERCEPTION & CREATIVE QUALITY GATE
+  if (renderedHtml) {
+    const { HumanPerceptionQualityEngineV27 } = await import("./human-perception-quality-engine-v27.server");
+    const { PremiumPerceptionEngineV27 } = await import("./premium-perception-engine-v27.server");
+    const { BusinessClarityAuditV27 } = await import("./business-clarity-audit-v27.server");
+    const { AntiAiAestheticDetectorV27 } = await import("./anti-ai-aesthetic-detector-v27.server");
+    const { DesignPerceptionGapV27 } = await import("./design-perception-gap-v27.server");
+    const { MobileHumanPerceptionV27 } = await import("./mobile-human-perception-v27.server");
+    
+    const perception = await HumanPerceptionQualityEngineV27.evaluate(renderedHtml, "");
+    const premium = await PremiumPerceptionEngineV27.evaluate({});
+    const clarity = await BusinessClarityAuditV27.verify(renderedHtml);
+    const aiAesthetic = AntiAiAestheticDetectorV27.detect(renderedHtml);
+    
+    if (perception.score < 90) {
+      const errorCode = "HUMAN_PERCEPTION_QUALITY_LOW";
+      return {
+        approved: false,
+        blockedBy: "auditV27HumanPerception",
+        errorCode,
+        reasons: [`Nexora V27 Gate Failure: Human Perception Quality ${perception.score}% (Min 90%)`, ...perception.findings],
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+
+    if (clarity.clarity < 95) {
+      const errorCode = "BUSINESS_CLARITY_LOW";
+      return {
+        approved: false,
+        blockedBy: "auditV27BusinessClarity",
+        errorCode,
+        reasons: [`Nexora V27 Gate Failure: Business Clarity ${clarity.clarity}% (Min 95%)`, ...clarity.issues],
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
     }
   }
 

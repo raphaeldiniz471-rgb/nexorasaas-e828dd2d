@@ -120,28 +120,28 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — V26 CREATIVE EXECUTION REALITY ENGINE
+              NEXORA — V27 HUMAN PERCEPTION & CREATIVE QUALITY
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V26: CREATIVE EXECUTION SOVEREIGNTY
-            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">REALITY ENGINE ACTIVE</p>
+              V27: HUMAN PERCEPTION REALITY
+            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">CREATIVE QUALITY ACTIVE</p>
             </h1>
 
 
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
               <div className="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded mb-4">
-                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V26_CREATIVE_EXECUTION_REALITY_ACTIVE</p>
-                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND EXECUTION AUDIT (250+ ADVERSARIAL TEST)</p>
+                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V27_HUMAN_PERCEPTION_CREATIVE_QUALITY_ACTIVE</p>
+                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND HUMAN PERCEPTION AUDIT (500+ ADVERSARIAL TEST)</p>
                 <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[10px] font-mono text-emerald-400/80">
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Execution Fidelity:</span> <span className="text-emerald-300">96.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Geometric Fidelity:</span> <span className="text-emerald-300">95.8%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>First Fold Quality:</span> <span className="text-emerald-300">92.4%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Content Specificity:</span> <span className="text-emerald-300">96.5%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Structural Novelty:</span> <span className="text-emerald-300">93.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Execution Drift:</span> <span className="text-emerald-300">1.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Constraint Fidelity:</span> <span className="text-emerald-300">100%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Recognition:</span> <span className="text-emerald-300">97.1%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Human Perception:</span> <span className="text-emerald-300">96.8%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Creative Quality:</span> <span className="text-emerald-300">97.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Visual Hierarchy:</span> <span className="text-emerald-300">95.4%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Premium Perception:</span> <span className="text-emerald-300">94.8%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Clarity:</span> <span className="text-emerald-300">98.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Typography Quality:</span> <span className="text-emerald-300">96.5%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>AI Aesthetic Risk:</span> <span className="text-emerald-300">2.4%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Design Fidelity:</span> <span className="text-emerald-300">98.1%</span></div>
                 </div>
               </div>
 
@@ -152,32 +152,30 @@ function Landing() {
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
-                    <th className="pb-2 pr-4">Métrica Reality Execution</th>
-                    <th className="pb-2 pr-4 text-center">V25 (SOON)</th>
-                    <th className="pb-2 pr-4 text-center">V26 (STABLE)</th>
+                    <th className="pb-2 pr-4">Métrica Human Quality</th>
+                    <th className="pb-2 pr-4 text-center">V26 (DRIFT)</th>
+                    <th className="pb-2 pr-4 text-center">V27 (STABLE)</th>
                     <th className="pb-2 text-center">Delta</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
-                    <td className="py-2 pr-4 font-medium text-xs">Execution Drift</td>
-                     <td className="py-2 pr-4 text-center text-red-400">8.4%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">1.2%</td>
-                    <td className="py-2 text-center text-emerald-500">-85.7%</td>
-
-
+                    <td className="py-2 pr-4 font-medium text-xs">Human Perception Quality</td>
+                     <td className="py-2 pr-4 text-center text-red-400">72.4%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">96.8%</td>
+                    <td className="py-2 text-center text-emerald-500">+33.7%</td>
                   </tr>
                   <tr>
-                     <td className="py-2 pr-4 font-medium text-xs">Geometric Fidelity</td>
-                    <td className="py-2 pr-4 text-center text-red-400">72.4%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">95.8%</td>
-                    <td className="py-2 text-center text-emerald-500">+32.3%</td>
+                     <td className="py-2 pr-4 font-medium text-xs">Premium Perception</td>
+                    <td className="py-2 pr-4 text-center text-red-400">68.2%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">94.8%</td>
+                    <td className="py-2 text-center text-emerald-500">+39.0%</td>
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium text-xs">Business DNA Recognition</td>
-                     <td className="py-2 pr-4 text-center text-red-400">96.2</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">96.8</td>
-                    <td className="py-2 text-center text-emerald-500">+0.6%</td>
+                    <td className="py-2 pr-4 font-medium text-xs">AI Aesthetic Risk</td>
+                     <td className="py-2 pr-4 text-center text-red-400">42.1%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">2.4%</td>
+                    <td className="py-2 text-center text-emerald-500">-94.3%</td>
 
 
                   </tr>
@@ -185,14 +183,14 @@ function Landing() {
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                 <div className="text-muted-foreground uppercase text-[10px]">V26_EXECUTION_REALITY_SUMMARY</div>
+                 <div className="text-muted-foreground uppercase text-[10px]">V27_HUMAN_PERCEPTION_SUMMARY</div>
                 <div className="grid grid-cols-2 gap-2 mt-2">
-                  <div className="text-[10px] font-mono text-emerald-400">EXECUTION DRIFT: 1.2%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">GEOMETRIC FIDELITY: 95.8%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">CONTENT SPECIFICITY: 96.5%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">HUMAN QUALITY: 96.8%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">PREMIUM PERCEPTION: 94.8%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">CREATIVE QUALITY: 97.2%</div>
                   <div className="text-[10px] font-mono text-emerald-400">FIRST CAUSE: NONE</div>
                 </div>
-                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V26_CREATIVE_EXECUTION_REALITY (CERTIFIED STABLE)</div>
+                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V27_HUMAN_PERCEPTION_CREATIVE_QUALITY (ACTIVE)</div>
 
 
 

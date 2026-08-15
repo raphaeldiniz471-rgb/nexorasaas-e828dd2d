@@ -10,9 +10,10 @@ export async function testV37Fidelity() {
   console.log("🚀 Iniciando Teste V37 — Design-to-Code Fidelity...");
 
   const mockMD: MasterDocument = {
-    identity: { name: "V37 Test", goal: "Test Fidelity", positioning: "premium" },
-    branding: { brandName: "V37", styles: ["Modern"], colors: { primary: "#FF0000" } } as any,
-    features: { modules: ["Auth"] },
+    identity: { name: "V37 Test", goal: "Test Fidelity", positioning: "premium", valueProposition: "High fidelity SaaS generator" },
+    branding: { brandName: "V37", styles: ["Modern", "Minimalist"], colors: { primary: "#FF0000" } } as any,
+    features: { modules: ["Auth", "Dashboard", "Settings", "Reports"] },
+    rules: { automations: ["Email"], prohibitedElements: [] },
   } as any;
 
   const mockSpec = {

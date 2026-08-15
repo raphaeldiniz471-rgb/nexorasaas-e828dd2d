@@ -36,6 +36,7 @@ import type { CreativeDirectionDocument } from "./creative-director.server";
 import { composePageStructure } from "./page-composition-engine.server";
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
 import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
+import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
 
 
 
@@ -1532,6 +1533,49 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
   );
 
+  // V33: RESPONSIVE INTELLIGENCE INTEGRATION
+  const creativeDirection = (activeCreative as any)?.creativeDirection;
+  const { arch, tokens } = resolveArch("responsive", () => ({ 
+    arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, 
+    seed: variantNonce 
+  }));
+  
+  if (projectIntent && creativeDirection) {
+    const composition = composePageStructure(projectIntent, creativeDirection, arch, landingPlan(projectIntent));
+    const motionStrategy = decideMotionStrategy(projectIntent, creativeDirection, arch, composition);
+    const artDirection = decideArtDirection(projectIntent, creativeDirection, arch, composition, motionStrategy);
+    const responsiveStrategy = decideResponsiveStrategy(projectIntent, creativeDirection, arch, composition);
+
+    (blueprint as any).motionStrategy = motionStrategy;
+    (blueprint as any).artDirection = artDirection;
+    (blueprint as any).responsiveStrategy = responsiveStrategy;
+
+    for (const p of enriched) {
+      const sections: Section[] = [];
+      const blocks = p.sections as unknown as UiBlock[];
+
+      blocks.forEach((block, idx) => {
+        const sectionComp = composition.sections[block.kind + idx] || { pattern: "minimal", alignment: "center", hierarchy: "secondary", width: "contained", density: "balanced", spacing: { paddingY: "4rem", gap: "2rem" } };
+        const motionProps = applyMotionToBlock(block, motionStrategy, sectionComp as any, idx);
+        const assetConfig = applyArtDirectionToBlock(block, artDirection, sectionComp as any, idx);
+        const responsiveConfig = applyResponsiveToBlock(block, responsiveStrategy, sectionComp as any, idx);
+
+        sections.push({
+          kind: block.kind,
+          title: block.title,
+          props: {
+            ...(block.props ?? {}),
+            composition: sectionComp,
+            motion: motionProps,
+            assetConfig,
+            responsiveConfig,
+          },
+        });
+      });
+      p.sections = sections as any;
+    }
+  }
+
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
   const safe = enriched.map((p) =>
@@ -1629,13 +1673,15 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
   const creativeDir = (activeCreative as any)?.creativeDirection;
   if (creativeDir && projectIntent) {
-    const lArch = resolveArch("motion", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
+    const lArch = resolveArch("responsive", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
     const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
     const mStrat = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
-    (newBlueprint as any).motionStrategy = mStrat;
-    // NEXORA V32: ART DIRECTION STRATEGY
-    (newBlueprint as any).artDirection = decideArtDirection(projectIntent, creativeDir, lArch.arch, lComp, mStrat);
+    const aDir = decideArtDirection(projectIntent, creativeDir, lArch.arch, lComp, mStrat);
+    const rStrat = decideResponsiveStrategy(projectIntent, creativeDir, lArch.arch, lComp);
 
+    (newBlueprint as any).motionStrategy = mStrat;
+    (newBlueprint as any).artDirection = aDir;
+    (newBlueprint as any).responsiveStrategy = rStrat;
   }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
 

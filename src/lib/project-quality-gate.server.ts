@@ -119,6 +119,10 @@ export const BLOCKING_CODES = new Set<string>([
   "MISSING_CRITICAL_CONTENT_PRIORITY",
   "RESPONSIVE_OVERFLOW_RISK",
   "RESPONSIVE_FAILED",
+  "REFINEMENT_BLOCKED",
+  "LOW_VISUAL_SCORE",
+  "CRITICAL_VISUAL_ISSUE",
+
 
 
   ...Object.values(COMPLETENESS_CODES),
@@ -143,6 +147,8 @@ export type QualityGateResult = {
   auditFunctional: FunctionalReport;
   auditEnterprise: EnterpriseReport;
   auditSecurity: { approved: boolean; issues: string[] };
+  auditRefinement?: import("./project-refinement-auditor.server").RefinementAuditResult;
+
   diagnostic: DiagnosticReport;
   taxonomyReport?: Record<string, QualityGateCategory>;
 };
@@ -395,6 +401,57 @@ export async function evaluateProjectQualityGate(
   const { auditResponsiveQuality } = await import("./project-responsive-auditor.server");
   const responsiveStrategy = (specObj.blueprint as any)?.responsiveStrategy;
   if (responsiveStrategy) {
+    const respAudit = auditResponsiveQuality(responsiveStrategy, asArr((specObj.blueprint as any)?.pages?.[0]?.sections || []));
+    if (respAudit.status === "BLOCK_DELIVERY") {
+      const errorCode = respAudit.findings[0]?.code || "RESPONSIVE_FAILED";
+      return {
+        approved: false,
+        blockedBy: "auditResponsiveQuality",
+        errorCode,
+        reasons: respAudit.findings.map(f => f.reason),
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  }
+
+  // B6.7 — Autonomous Visual Refinement Gate (V34).
+  const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
+  const { auditVisualRefinement } = await import("./project-refinement-auditor.server");
+  
+  const v34 = new VisualRefinementEngine();
+  const refinementReport = await v34.refine(targetProjectId ?? "unknown", specObj, md);
+  const refinementAudit = auditVisualRefinement(refinementReport);
+
+  if (refinementAudit.status === "BLOCK_DELIVERY") {
+    const errorCode = refinementAudit.findings.find(f => f.severity === "CRITICAL")?.code || "REFINEMENT_BLOCKED";
+    return {
+      approved: false,
+      blockedBy: "VisualRefinementEngine",
+      errorCode,
+      reasons: refinementAudit.findings.map(f => f.reason),
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+      auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+      auditSecurity: { approved: false, issues: [errorCode] },
+      auditRefinement: refinementAudit,
+      diagnostic: { findings: [], score: 0 } as any,
+    };
+  }
+
     const respAudit = auditResponsiveQuality(responsiveStrategy, asArr((specObj.blueprint as any)?.pages?.[0]?.sections || []));
     if (respAudit.status === "BLOCK_DELIVERY") {
       const errorCode = respAudit.findings[0]?.code || "RESPONSIVE_FAILED";

@@ -103,7 +103,9 @@ export type SaasAgentName =
   | "creative_audit"
   | "originality"
   | "saas_publication"
-  | "delivery_health_check";
+  | "delivery_health_check"
+  | "visual_refinement";
+
 
 export type SaasAgentReport = {
   agent: SaasAgentName;
@@ -138,7 +140,9 @@ export type SaasPipelineOutcome = {
   spec: Record<string, unknown>;
   reports: SaasAgentReport[];
   gate: { ok: boolean; errors: string[] };
+  refinement?: import("./page-refinement-engine.server").RefinementReport;
 };
+
 
 // ────────────────────────────────────────────────────────────────────────
 // Agente 2 — SaaS Strategy

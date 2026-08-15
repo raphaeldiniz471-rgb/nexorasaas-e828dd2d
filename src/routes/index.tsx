@@ -9,7 +9,7 @@ import {
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
 
-export const Route = createFileRoute("/index/backup")({
+export const Route = createFileRoute("/")({
   component: Landing,
   head: () => ({
     meta: [

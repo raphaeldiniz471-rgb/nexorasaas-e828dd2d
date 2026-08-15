@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 
-export const Route = createFileRoute("/_authenticated/ai-builder/backup")({
+export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
 });
 

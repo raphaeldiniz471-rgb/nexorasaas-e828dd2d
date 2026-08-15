@@ -50,6 +50,10 @@ function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
     if (!block.meta) block.meta = {};
     block.meta.creativeIntent = creativeState.brief.intentMap[block.kind] || creativeState.brief.intentMap.composition;
     block.meta.density = creativeState.brief.visualStrategy?.density;
+    
+    // NEXORA V37 — Multi-page propagation
+    block.meta.projectType = creativeState.brief.projectType;
+    block.meta.siteArchitecture = creativeState.brief.siteArchitecture;
   });
 }
 

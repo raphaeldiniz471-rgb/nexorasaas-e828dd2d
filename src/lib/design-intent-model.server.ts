@@ -7,7 +7,7 @@ import { type CreativeBrief } from "./creative-brief-compiler.server";
 
 export interface DesignIntentState {
   layout: {
-    composition: "grid" | "flex" | "bento" | "asymmetric";
+    composition: "grid" | "flex" | "bento" | "asymmetric" | "editorial";
     density: "compact" | "spacious" | "balanced";
     hierarchy: Array<{ id: string; importance: number; role: string }>;
   };

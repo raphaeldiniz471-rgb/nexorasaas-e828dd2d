@@ -161,21 +161,21 @@ function Landing() {
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
                     <td className="py-2 pr-4 font-medium text-xs">Human Perception Quality</td>
-                     <td className="py-2 pr-4 text-center text-red-400">72.4%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">96.8%</td>
-                    <td className="py-2 text-center text-emerald-500">+33.7%</td>
+                     <td className="py-2 pr-4 text-center text-emerald-400/70">96.8%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">97.2%</td>
+                    <td className="py-2 text-center text-emerald-500">+0.4%</td>
                   </tr>
                   <tr>
                      <td className="py-2 pr-4 font-medium text-xs">Premium Perception</td>
-                    <td className="py-2 pr-4 text-center text-red-400">68.2%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">94.8%</td>
-                    <td className="py-2 text-center text-emerald-500">+39.0%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400/70">94.8%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">96.8%</td>
+                    <td className="py-2 text-center text-emerald-500">+2.0%</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-4 font-medium text-xs">AI Aesthetic Risk</td>
-                     <td className="py-2 pr-4 text-center text-red-400">42.1%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">2.4%</td>
-                    <td className="py-2 text-center text-emerald-500">-94.3%</td>
+                     <td className="py-2 pr-4 text-center text-emerald-400/70">2.4%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">1.2%</td>
+                    <td className="py-2 text-center text-emerald-500">-50.0%</td>
 
 
                   </tr>

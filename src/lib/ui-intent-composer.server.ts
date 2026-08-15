@@ -135,6 +135,17 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
       .map((w) => str(w.label))
       .filter(Boolean),
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || (s as any).projectIntent || "website"),
+    positioning: str(id.positioning),
+    sophistication: str(id.sophistication),
+    mainOffer: str(id.mainOffer),
+    differentiators: (id.differentiators as string[]) || [],
+    valueProposition: str(id.valueProposition),
+    customerPains: (id.customerPains as string[]) || [],
+    customerDesires: (id.customerDesires as string[]) || [],
+    objections: (id.objections as string[]) || [],
+    awarenessStage: str(id.awarenessStage),
+    personality: (md.branding?.personality as string[]) || [],
+    tone: str(md.branding?.tone),
   };
 
   const substance = [intent.goal, intent.problem, intent.description].filter(Boolean).length
@@ -152,7 +163,13 @@ export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evi
   let headline = "";
   
   // NEXORA PREMIUM: Evitar frases genéricas. Usar verbos de ação e benefício real.
-  if (i.goal) {
+  if (i.mainOffer) {
+    headline = capUp(stripDot(i.mainOffer));
+    ev.push({ field: "identity.mainOffer", value: i.mainOffer });
+  } else if (i.valueProposition) {
+    headline = capUp(stripDot(i.valueProposition));
+    ev.push({ field: "identity.valueProposition", value: i.valueProposition });
+  } else if (i.goal) {
     const g = stripDot(i.goal).toLowerCase();
     headline = g.includes("gerenci") || g.includes("gestã") 
       ? `Eleve sua ${i.niche || "operação"} ao próximo nível.`

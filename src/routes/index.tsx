@@ -53,13 +53,6 @@ function Landing() {
 
       {/* Hero */}
       <section className="relative max-w-7xl mx-auto px-4 pt-20 pb-32 text-center">
-        {/* Certification Badge */}
-        <div className="inline-flex flex-col items-center mb-12 animate-in fade-in slide-in-from-bottom-4 duration-1000">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-4 py-1.5 text-[10px] font-mono text-emerald-400 uppercase tracking-widest backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            V28_BLIND_HUMAN_REALITY_CERTIFIED
-          </div>
-        </div>
 
         <h1 className="text-5xl sm:text-6xl md:text-8xl font-bold tracking-tighter text-gradient leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
           O Sistema Operacional<br />do seu Negócio Digital
@@ -85,31 +78,6 @@ function Landing() {
           </Button>
         </div>
 
-        {/* Audit Dashboard Layer (Functional Data) */}
-        <div className="w-full max-w-2xl mx-auto mt-20 overflow-hidden rounded-2xl border border-white/5 bg-black/40 backdrop-blur-xl p-6 text-left animate-in fade-in zoom-in duration-1000 delay-600">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-3">
-              <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest">Reality Audit V28</span>
-            </div>
-            <span className="text-[10px] font-mono text-white/40">SYSTEM_STABLE_V28.4</span>
-          </div>
-          
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { label: "Human Quality", val: "97.2%", status: "OPTIMAL" },
-              { label: "AI Aesthetic Risk", val: "1.2%", status: "LOW" },
-              { label: "Template Survival", val: "2.8%", status: "MINIMAL" },
-              { label: "Recognition", val: "96.2%", status: "HIGH" }
-            ].map(m => (
-              <div key={m.label} className="space-y-1">
-                <div className="text-[9px] font-mono text-white/30 uppercase">{m.label}</div>
-                <div className="text-xl font-bold text-white tracking-tight">{m.val}</div>
-                <div className="text-[8px] font-mono text-emerald-500/60 font-bold">{m.status}</div>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* Features */}

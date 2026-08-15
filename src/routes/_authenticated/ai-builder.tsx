@@ -299,8 +299,38 @@ export function BuilderPage() {
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Placeholder para mensagens */}
+        <div className="max-w-2xl mx-auto py-12 px-6">
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-white mb-2">
+              Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}!
+            </h2>
+            <p className="text-white/60">
+              O que vamos construir hoje? Você pode descrever um novo projeto ou selecionar um existente.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
+            {[
+              { icon: Globe, label: "Site Institucional", prompt: "Crie um site institucional premium para uma consultoria de negócios..." },
+              { icon: ShoppingCart, label: "E-commerce", prompt: "Crie uma loja virtual moderna de roupas com catálogo e checkout..." },
+              { icon: Rocket, label: "SaaS / App", prompt: "Crie um SaaS de gestão de projetos com dashboard e login..." },
+              { icon: LayoutTemplate, label: "Landing Page", prompt: "Crie uma landing page de alta conversão para um curso de marketing..." },
+            ].map((s) => (
+              <button
+                key={s.label}
+                onClick={() => setInput(s.prompt)}
+                className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition text-left"
+              >
+                <div className="h-10 w-10 rounded-lg bg-violet-500/20 grid place-items-center text-violet-400">
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-medium text-white">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+
       <div className="p-4 border-t border-white/10 bg-[#050514]">
         <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="relative">
           {clarification ? (

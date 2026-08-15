@@ -26,6 +26,7 @@ import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
+import { Route as IndexBackupRouteImport } from './routes/index.backup'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
@@ -80,6 +81,7 @@ import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
 import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
+import { Route as AuthenticatedAiBuilderBackupRouteImport } from './routes/_authenticated/ai-builder.backup'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
@@ -194,6 +196,11 @@ const SSlugRoute = SSlugRouteImport.update({
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
   id: '/obrigado/$queueId',
   path: '/obrigado/$queueId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IndexBackupRoute = IndexBackupRouteImport.update({
+  id: '/index/backup',
+  path: '/index/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
@@ -482,6 +489,12 @@ const AuthenticatedConfiguracoesWhatsappRoute =
     path: '/whatsapp',
     getParentRoute: () => AuthenticatedConfiguracoesRoute,
   } as any)
+const AuthenticatedAiBuilderBackupRoute =
+  AuthenticatedAiBuilderBackupRouteImport.update({
+    id: '/backup',
+    path: '/backup',
+    getParentRoute: () => AuthenticatedAiBuilderRoute,
+  } as any)
 const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   id: '/api/public/webhooks/mp',
   path: '/api/public/webhooks/mp',
@@ -676,7 +689,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
-  '/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRouteWithChildren
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
@@ -710,6 +723,7 @@ export interface FileRoutesByFullPath {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/index/backup': typeof IndexBackupRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -717,6 +731,7 @@ export interface FileRoutesByFullPath {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/ai-builder/backup': typeof AuthenticatedAiBuilderBackupRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -778,7 +793,7 @@ export interface FileRoutesByTo {
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
-  '/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/ai-builder': typeof AuthenticatedAiBuilderRouteWithChildren
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
@@ -812,6 +827,7 @@ export interface FileRoutesByTo {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/index/backup': typeof IndexBackupRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -819,6 +835,7 @@ export interface FileRoutesByTo {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/ai-builder/backup': typeof AuthenticatedAiBuilderBackupRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -883,7 +900,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/agendamentos': typeof AuthenticatedAgendamentosRoute
-  '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
+  '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRouteWithChildren
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
@@ -917,6 +934,7 @@ export interface FileRoutesById {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
+  '/index/backup': typeof IndexBackupRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -924,6 +942,7 @@ export interface FileRoutesById {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/_authenticated/ai-builder/backup': typeof AuthenticatedAiBuilderBackupRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/_authenticated/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -1022,6 +1041,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/index/backup'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1029,6 +1049,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/ai-builder/backup'
     | '/configuracoes/whatsapp'
     | '/crm/$id'
     | '/crm/auditoria'
@@ -1124,6 +1145,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/index/backup'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1131,6 +1153,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/ai-builder/backup'
     | '/configuracoes/whatsapp'
     | '/crm/$id'
     | '/crm/auditoria'
@@ -1228,6 +1251,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth_/callback'
     | '/auth_/confirm'
+    | '/index/backup'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1235,6 +1259,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/_authenticated/ai-builder/backup'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/$id'
     | '/_authenticated/crm/auditoria'
@@ -1302,6 +1327,7 @@ export interface RootRouteChildren {
   ApiExecuteTestRoute: typeof ApiExecuteTestRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
+  IndexBackupRoute: typeof IndexBackupRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
@@ -1463,6 +1489,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado/$queueId'
       fullPath: '/obrigado/$queueId'
       preLoaderRoute: typeof ObrigadoQueueIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/index/backup': {
+      id: '/index/backup'
+      path: '/index/backup'
+      fullPath: '/index/backup'
+      preLoaderRoute: typeof IndexBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth_/confirm': {
@@ -1843,6 +1876,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
       parentRoute: typeof AuthenticatedConfiguracoesRoute
     }
+    '/_authenticated/ai-builder/backup': {
+      id: '/_authenticated/ai-builder/backup'
+      path: '/backup'
+      fullPath: '/ai-builder/backup'
+      preLoaderRoute: typeof AuthenticatedAiBuilderBackupRouteImport
+      parentRoute: typeof AuthenticatedAiBuilderRoute
+    }
     '/api/public/webhooks/mp': {
       id: '/api/public/webhooks/mp'
       path: '/api/public/webhooks/mp'
@@ -2097,6 +2137,20 @@ const AuthenticatedCrmRouteRouteWithChildren =
     AuthenticatedCrmRouteRouteChildren,
   )
 
+interface AuthenticatedAiBuilderRouteChildren {
+  AuthenticatedAiBuilderBackupRoute: typeof AuthenticatedAiBuilderBackupRoute
+}
+
+const AuthenticatedAiBuilderRouteChildren: AuthenticatedAiBuilderRouteChildren =
+  {
+    AuthenticatedAiBuilderBackupRoute: AuthenticatedAiBuilderBackupRoute,
+  }
+
+const AuthenticatedAiBuilderRouteWithChildren =
+  AuthenticatedAiBuilderRoute._addFileChildren(
+    AuthenticatedAiBuilderRouteChildren,
+  )
+
 interface AuthenticatedConfiguracoesRouteChildren {
   AuthenticatedConfiguracoesWhatsappRoute: typeof AuthenticatedConfiguracoesWhatsappRoute
 }
@@ -2142,7 +2196,7 @@ const AuthenticatedOwnerRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
   AuthenticatedAgendamentosRoute: typeof AuthenticatedAgendamentosRoute
-  AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
+  AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRouteWithChildren
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
@@ -2181,7 +2235,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
   AuthenticatedAgendamentosRoute: AuthenticatedAgendamentosRoute,
-  AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
+  AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRouteWithChildren,
   AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
@@ -2236,6 +2290,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExecuteTestRoute: ApiExecuteTestRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
+  IndexBackupRoute: IndexBackupRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,

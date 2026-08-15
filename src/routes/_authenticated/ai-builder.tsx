@@ -20,7 +20,9 @@ import {
   Blocks,
   ArrowLeft,
   Sparkles,
+  ShoppingCart,
 } from "lucide-react";
+
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
@@ -58,6 +60,11 @@ import {
 } from "@/lib/ai-builder.functions";
 
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { CategoryGate } from "@/components/ai-builder/category-gate";
+import { BuildCinematic } from "@/components/ai-builder/build-cinematic";
+import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { pipelineRouter, inferPipelineCategory } from "@/lib/pipeline-router";
 import {
   detectExplicitApplicationIntent,
@@ -65,20 +72,12 @@ import {
   requiresDiscoveryInterview,
 } from "@/lib/project-intent-classifier";
 
-// Mocks/Stubs de componentes que não foram importados mas são usados no JSX original
-const BuilderSidebar = <div className="p-4 text-white/50 text-xs">Sidebar Placeholder</div>;
-const ProjetosModule = () => <div className="p-8 text-white">Módulo de Projetos</div>;
-const ConfiguracoesModule = ({ projectId, onBack }: any) => <div className="p-8 text-white">Configurações de {projectId}</div>;
-const DominiosModule = () => <div className="p-8 text-white">Domínios</div>;
-const RelatoriosModule = () => <div className="p-8 text-white">Analytics</div>;
-const SiteWorkspace = ({ projectId, initialTab }: any) => <div className="p-8 text-white">Workspace: {initialTab}</div>;
-const MobileSwipePanes = ({ chat, preview }: any) => (
-  <div className="flex flex-col h-full lg:hidden">
-    <div className="flex-1 overflow-hidden">{chat}</div>
-  </div>
-);
-const WhatsAppButton = () => null;
-const LandingLeadForm = () => null;
+import { AppSidebar } from "@/components/app-sidebar";
+
+// Mocks de UI preservados
+const BuilderSidebar = <AppSidebar />;
+
+
 
 type DeviceKey = "desktop" | "tablet" | "mobile";
 const VIEWPORTS = {
@@ -302,8 +301,38 @@ export function BuilderPage() {
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Placeholder para mensagens */}
+        <div className="max-w-2xl mx-auto py-12 px-6">
+          <div className="mb-8">
+            <h2 className="text-3xl font-bold text-white mb-2">
+              Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}!
+            </h2>
+            <p className="text-white/60">
+              O que vamos construir hoje? Você pode descrever um novo projeto ou selecionar um existente.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-12">
+            {[
+              { icon: Globe, label: "Site Institucional", prompt: "Crie um site institucional premium para uma consultoria de negócios..." },
+              { icon: ShoppingCart, label: "E-commerce", prompt: "Crie uma loja virtual moderna de roupas com catálogo e checkout..." },
+              { icon: Rocket, label: "SaaS / App", prompt: "Crie um SaaS de gestão de projetos com dashboard e login..." },
+              { icon: LayoutTemplate, label: "Landing Page", prompt: "Crie uma landing page de alta conversão para um curso de marketing..." },
+            ].map((s) => (
+              <button
+                key={s.label}
+                onClick={() => setInput(s.prompt)}
+                className="flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 transition text-left"
+              >
+                <div className="h-10 w-10 rounded-lg bg-violet-500/20 grid place-items-center text-violet-400">
+                  <s.icon className="h-5 w-5" />
+                </div>
+                <span className="text-sm font-medium text-white">{s.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+
       <div className="p-4 border-t border-white/10 bg-[#050514]">
         <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="relative">
           {clarification ? (
@@ -381,9 +410,10 @@ export function BuilderPage() {
 
   return (
     <div className="flex h-screen bg-[#050514] overflow-hidden">
-      <div className="hidden lg:block w-64 border-r border-white/10">
+      <div className="hidden lg:block border-r border-white/10">
         {BuilderSidebar}
       </div>
+
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
           <div className="flex items-center gap-4">
@@ -391,16 +421,81 @@ export function BuilderPage() {
             <div className="text-white font-semibold">Nexora AI Builder</div>
           </div>
           <div className="flex items-center gap-2">
-             <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
-                <Globe className="h-4 w-4 mr-2" /> Publicar
-             </Button>
+            <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
+              <Globe className="h-4 w-4 mr-2" /> Publicar
+            </Button>
           </div>
         </header>
         <main className="flex-1 flex overflow-hidden">
-           <div className="flex-1">{ChatPanel}</div>
-           <div className="hidden xl:block w-[400px] border-l border-white/10">{PreviewPanel}</div>
+          {hasContent ? (
+            <div className="flex-1">
+              <SiteWorkspace projectId={activeId} />
+            </div>
+          ) : (
+            <div className="flex-1 flex overflow-hidden">
+              <MobileSwipePanes
+                pane={mobilePane}
+                onChange={setMobilePane}
+                chat={ChatPanel}
+                preview={PreviewPanel}
+              />
+              <div className="hidden lg:block flex-1">{ChatPanel}</div>
+              <div className="hidden xl:block w-[400px] border-l border-white/10">
+                {PreviewPanel}
+              </div>
+            </div>
+          )}
         </main>
       </div>
+
+      <BuildCinematic
+        open={buildOpen}
+        step={buildStep}
+        error={buildError}
+        onExit={() => setBuildOpen(false)}
+      />
+
+      {wizardOpen && (
+        <BriefingWizard
+          open={wizardOpen}
+          prompt={wizardPrompt}
+          loading={sending}
+          onClose={() => setWizardOpen(false)}
+          onFinish={async (briefing) => {
+            setWizardOpen(false);
+            // O BriefingWizard v1 retorna a string formatada do briefing.
+            // Para manter compatibilidade com saveWizardMasterDocument (que espera JSON):
+            // 1. Salvamos como string no prompt fonte.
+            // 2. O pipelineRouter processará a string do briefing.
+            if (activeId) {
+              await saveMasterFn({
+                data: { projectId: activeId, answers: { briefing } as any, sourcePrompt: briefing },
+              });
+              await runSend(briefing);
+            }
+          }}
+        />
+      )}
+
+
+      {categoryGate.open && (
+        <Sheet open={categoryGate.open} onOpenChange={(o) => setCategoryGate((p) => ({ ...p, open: o }))}>
+          <SheetContent side="bottom" className="h-[80vh] bg-[#050514] border-white/10">
+            <SheetTitle className="text-white">Defina a Categoria</SheetTitle>
+            <SheetDescription className="text-white/60">A Nexora precisa saber o que você está construindo.</SheetDescription>
+            <div className="mt-4 h-full overflow-y-auto">
+              <CategoryGate
+                projectId={categoryGate.projectId}
+                onDone={() => {
+                  setCategoryGate((p) => ({ ...p, open: false }));
+                  runSend(categoryGate.prompt);
+                }}
+              />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }
+

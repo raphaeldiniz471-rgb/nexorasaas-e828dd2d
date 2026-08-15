@@ -1663,9 +1663,41 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     };
   }
 
+  // NEXORA V37 — Multi-page Materialization Loop
+  const md = extractMasterDocument(spec);
+  const projectType = (md?.identity as any)?.projectType;
+  const siteMap = (md?.identity as any)?.siteMap;
+
+  if (projectType === "website" && siteMap?.pages?.length) {
+    for (const p of siteMap.pages) {
+      if (bySlug.has(norm(p.slug))) continue;
+      const synth: BlueprintPage = {
+        slug: norm(p.slug),
+        title: p.title,
+        type: p.slug === "home" ? "landing" : "detail",
+        module: entities[0],
+        sections: [],
+        meta: {
+          origin: "master_document",
+          why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
+          evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
+          trace: { origin: "master_document", purpose: p.purpose },
+        }
+      };
+      safe.push(synth);
+      bySlug.set(norm(p.slug), synth);
+    }
+  }
+
+  // Materializa seções de cada página se estiverem vazias
+  for (const page of safe) {
+    if (page.sections.length > 0) continue;
+    const blocks = await deriveBlocksForPage(page, spec, variant);
+    injectCreativeOrchestration(spec, blocks);
+    page.sections = blocks as any;
+  }
+
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
-  // Vender primeiro, operar depois. Ordena as páginas materializadas por
-  // camada preservando a ordem relativa original dentro de cada camada.
   const layerOf = (p: BlueprintPage): number => {
     const t = (p.type || "").toLowerCase();
     const s = norm(p.slug);
@@ -1703,10 +1735,6 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     (newBlueprint as any).responsiveStrategy = rStrat;
   }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
-
-
-  // Espelho read-only: consumidores legados que leem spec.pages recebem a
-  // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;
   return spec;
 }

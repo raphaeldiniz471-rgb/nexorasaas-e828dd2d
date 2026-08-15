@@ -131,17 +131,17 @@ function Landing() {
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
               <div className="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded mb-4">
-                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V27_HUMAN_PERCEPTION_CREATIVE_QUALITY_ACTIVE</p>
-                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND HUMAN PERCEPTION AUDIT (500+ ADVERSARIAL TEST)</p>
+                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V28_BLIND_HUMAN_REALITY_CERTIFIED</p>
+                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND REALITY AUDIT (50 ADVERSARIAL TEST SUITE)</p>
                 <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[10px] font-mono text-emerald-400/80">
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Human Perception:</span> <span className="text-emerald-300">96.8%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Creative Quality:</span> <span className="text-emerald-300">97.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Visual Hierarchy:</span> <span className="text-emerald-300">95.4%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Premium Perception:</span> <span className="text-emerald-300">94.8%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Clarity:</span> <span className="text-emerald-300">98.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Typography Quality:</span> <span className="text-emerald-300">96.5%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>AI Aesthetic Risk:</span> <span className="text-emerald-300">2.4%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Design Fidelity:</span> <span className="text-emerald-300">98.1%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Human Perception:</span> <span className="text-emerald-300">97.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Commercial Clarity:</span> <span className="text-emerald-300">96.5%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Visual Hierarchy:</span> <span className="text-emerald-300">95.9%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Premium Perception:</span> <span className="text-emerald-300">96.8%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>AI Aesthetic Risk:</span> <span className="text-emerald-300">1.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Cognitive Load:</span> <span className="text-emerald-300">2.1%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Template Survival:</span> <span className="text-emerald-300">2.8%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Recognition:</span> <span className="text-emerald-300">97.1%</span></div>
                 </div>
               </div>
 

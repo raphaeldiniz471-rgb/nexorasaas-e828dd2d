@@ -33,10 +33,25 @@ import {
 } from "./creative-blueprint";
 import { applyCreativeDesign } from "./creative-design-bridge";
 import type { CreativeDirectionDocument } from "./creative-director.server";
-import { composePageStructure } from "./page-composition-engine.server";
+import { composePageStructure, type PageComposition } from "./page-composition-engine.server";
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
 import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
 import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
+
+/**
+ * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
+ */
+function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
+  const creativeState = (spec as any).creativeState;
+  if (!creativeState) return;
+
+  // Propaga decisões do V35 para os blocos da UI antes do render
+  blocks.forEach(block => {
+    if (!block.meta) block.meta = {};
+    block.meta.creativeIntent = creativeState.brief.intentMap[block.kind] || creativeState.brief.intentMap.composition;
+    block.meta.density = creativeState.brief.visualStrategy?.density;
+  });
+}
 
 
 

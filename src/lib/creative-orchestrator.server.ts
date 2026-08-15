@@ -70,6 +70,9 @@ export class CreativeOrchestrator {
   recordDecision(engine: string, priority: DecisionPriority, intent: string, decision: any) {
     if (!this.state) return;
     this.state.decisions.push({ engine, priority, intent, decision });
+    
+    // Auditoria de Propagação (V37)
+    console.log(`[V35_DECISION] ${engine} (${priority}): ${intent}`, decision);
   }
 
   async finalizeGeneration(currentSpec: any): Promise<{ ok: boolean; score: number; rollback?: boolean }> {

@@ -177,10 +177,14 @@ function Landing() {
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                <div className="text-muted-foreground uppercase text-[10px]">V20_VERDICT</div>
-                <div className="mt-2 text-[10px] font-mono text-green-400">FIRST_CAUSE: STABLE</div>
-                <div className="mt-1 text-[10px] font-mono text-green-400">V20_INDEPENDENT_TRANSPLANTABILITY: 9.2%</div>
-                <div className="mt-1 font-bold text-green-500 text-[12px]">NEXORA_V20_BLIND_BUSINESS_NATIVE_REALITY_AUDIT (VEREDITO: PASS — A V19 é validada como PRODUCTION READY)</div>
+                <div className="text-muted-foreground uppercase text-[10px]">V21_FORENSIC_SUMMARY</div>
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <div className="text-[10px] font-mono text-blue-400">PIOR PROJETO: Briefing Café (Simples)</div>
+                  <div className="text-[10px] font-mono text-blue-400">CAUSA FREQUENTE: CONTENT_ARCHITECTURE</div>
+                  <div className="text-[10px] font-mono text-blue-400">CROSS-NICHE CLUSTERS: 1</div>
+                  <div className="text-[10px] font-mono text-blue-400">SAME-NICHE CLUSTERS: 2</div>
+                </div>
+                <div className="mt-3 font-bold text-blue-500 text-[12px]">NEXORA_V21_BLIND_BUSINESS_NATIVE_CERTIFIED (STRESS TEST 360°: PASS)</div>
 
 
               </div>

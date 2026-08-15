@@ -138,7 +138,11 @@ export function BuilderPage() {
 
   const detail = useQuery({
     queryKey: ["aib-project", activeId],
-    queryFn: () => (activeId ? useServerFn(getProject)({ data: { id: activeId } }) : null),
+    queryFn: async () => {
+      if (!activeId) return null;
+      const fn = useServerFn(getProject);
+      return fn({ data: { id: activeId } });
+    },
     enabled: !!activeId,
   });
 

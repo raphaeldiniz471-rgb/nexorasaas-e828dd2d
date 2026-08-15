@@ -387,16 +387,75 @@ export function BuilderPage() {
             <div className="text-white font-semibold">Nexora AI Builder</div>
           </div>
           <div className="flex items-center gap-2">
-             <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
-                <Globe className="h-4 w-4 mr-2" /> Publicar
-             </Button>
+            <Button variant="outline" className="text-white border-white/10 hover:bg-white/5">
+              <Globe className="h-4 w-4 mr-2" /> Publicar
+            </Button>
           </div>
         </header>
         <main className="flex-1 flex overflow-hidden">
-           <div className="flex-1">{ChatPanel}</div>
-           <div className="hidden xl:block w-[400px] border-l border-white/10">{PreviewPanel}</div>
+          {hasContent ? (
+            <div className="flex-1">
+              <SiteWorkspace projectId={activeId} />
+            </div>
+          ) : (
+            <div className="flex-1 flex overflow-hidden">
+              <MobileSwipePanes
+                pane={mobilePane}
+                onChange={setMobilePane}
+                chat={ChatPanel}
+                preview={PreviewPanel}
+              />
+              <div className="hidden lg:block flex-1">{ChatPanel}</div>
+              <div className="hidden xl:block w-[400px] border-l border-white/10">
+                {PreviewPanel}
+              </div>
+            </div>
+          )}
         </main>
       </div>
+
+      <BuildCinematic
+        open={buildOpen}
+        step={buildStep}
+        error={buildError}
+        onExit={() => setBuildOpen(false)}
+      />
+
+      {wizardOpen && (
+        <BriefingWizard
+          open={wizardOpen}
+          onOpenChange={setWizardOpen}
+          initialPrompt={wizardPrompt}
+          onComplete={async (answers, prompt) => {
+            setWizardOpen(false);
+            if (activeId) {
+              await saveMasterFn({
+                data: { projectId: activeId, answers: answers as any, sourcePrompt: prompt },
+              });
+              await runSend(prompt, detectExplicitApplicationIntent(prompt) ? "application" : undefined);
+            }
+          }}
+        />
+      )}
+
+      {categoryGate.open && (
+        <Sheet open={categoryGate.open} onOpenChange={(o) => setCategoryGate((p) => ({ ...p, open: o }))}>
+          <SheetContent side="bottom" className="h-[80vh] bg-[#050514] border-white/10">
+            <SheetTitle className="text-white">Defina a Categoria</SheetTitle>
+            <SheetDescription className="text-white/60">A Nexora precisa saber o que você está construindo.</SheetDescription>
+            <div className="mt-4 h-full overflow-y-auto">
+              <CategoryGate
+                projectId={categoryGate.projectId}
+                onDone={() => {
+                  setCategoryGate((p) => ({ ...p, open: false }));
+                  runSend(categoryGate.prompt);
+                }}
+              />
+            </div>
+          </SheetContent>
+        </Sheet>
+      )}
     </div>
   );
 }
+

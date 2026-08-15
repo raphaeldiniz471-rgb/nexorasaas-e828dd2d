@@ -71,6 +71,9 @@ export const BLOCKING_CODES = new Set([
     "INTENT_MUTATION_DETECTED",
     "UNAUTHORIZED_TRACE_ORIGIN",
     "CONTAMINATION_DETECTION_FAIL",
+    "LOW_COMPOSITION_QUALITY",
+    "REPETITIVE_PATTERN_DETECTED",
+    "MISSING_VISUAL_HIERARCHY",
     "LOW_VISUAL_QUALITY",
     "INCOHERENT_IMAGES",
     "GENERIC_COPY_DETECTED",
@@ -362,6 +365,27 @@ export async function evaluateProjectQualityGate(prompt, spec, category, securit
                 diagnostic: { findings: [], score: 0 },
             };
         }
+    }
+    // V30 — Validação de Composição de Página (Page Composition Engine)
+    const compositionAudit = await import("./project-composition-auditor.server");
+    const cResult = compositionAudit.auditPageComposition(asArr(specObj.pages ?? specObj.blueprint?.pages).flatMap(p => asArr(p.sections)));
+    if (!cResult.ok) {
+        return {
+            approved: false,
+            blockedBy: "auditPageComposition",
+            errorCode: cResult.errors[0] || "LOW_COMPOSITION_QUALITY",
+            reasons: [...cResult.errors, ...cResult.findings],
+            auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_COMPOSITION_QUALITY", nicheLabel: "", complete: false, checks: [] },
+            auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: cResult.errors, criticalCodes: [], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: cResult.findings, requiredImprovements: [] },
+            auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 }, criticalErrors: cResult.errors, checks: [] },
+            auditLayers: { ok: false, errors: cResult.errors, checks: [] },
+            auditRender: { status: "BLOCK_DELIVERY", score: cResult.score, checks: [] },
+            auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] },
+            auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] },
+            auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] },
+            auditSecurity: { approved: true, issues: [] },
+            diagnostic: { findings: cResult.findings, score: cResult.score },
+        };
     }
     const specNiche = specObj.intention?.niche ?? null;
     const specEntities = asArr(specObj.entities).map((e) => s(e.name ?? ""));

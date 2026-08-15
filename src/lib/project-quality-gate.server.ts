@@ -444,6 +444,28 @@ export async function evaluateProjectQualityGate(
     }
   }
 
+  // V30 — Validação de Composição de Página (Page Composition Engine)
+  const compositionAudit = await import("./project-composition-auditor.server");
+  const cResult = compositionAudit.auditPageComposition(asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).flatMap(p => asArr(p.sections)) as any);
+  if (!cResult.ok) {
+    return {
+      approved: false,
+      blockedBy: "auditPageComposition",
+      errorCode: cResult.errors[0] || "LOW_COMPOSITION_QUALITY",
+      reasons: [...cResult.errors, ...cResult.findings],
+      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_COMPOSITION_QUALITY", nicheLabel: "", complete: false, checks: [] },
+      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: cResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: cResult.findings, requiredImprovements: [] } as any,
+      auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: cResult.errors, checks: [] } as any,
+      auditLayers: { ok: false, errors: cResult.errors, checks: [] as any },
+      auditRender: { status: "BLOCK_DELIVERY", score: cResult.score, checks: [] } as any,
+      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+      auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] } as any,
+      auditSecurity: { approved: true, issues: [] },
+      diagnostic: { findings: cResult.findings, score: cResult.score } as any,
+    };
+  }
+
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
 
   const specEntities = asArr((specObj as { entities?: unknown }).entities).map((e) => s((e as { name?: string }).name ?? ""));

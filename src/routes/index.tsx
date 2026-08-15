@@ -34,7 +34,7 @@ const features = [
 
 function Landing() {
   return (
-    <div className="min-h-screen bg-background text-foreground bg-radial-glow">
+    <div className="min-h-screen bg-background text-foreground bg-radial-glow overflow-x-hidden">
       {/* Nav */}
       <nav className="sticky top-0 z-30 backdrop-blur bg-background/70 border-b border-border/40">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -45,34 +45,30 @@ function Landing() {
             <span className="font-bold text-lg tracking-tight">Nexora</span>
           </div>
           <div className="flex items-center gap-2">
-            <Button asChild variant="ghost"><Link to="/auth">Entrar</Link></Button>
-            <Button asChild><Link to="/auth">Começar grátis</Link></Button>
+            <Button asChild variant="ghost" className="text-sm"><Link to="/auth">Entrar</Link></Button>
+            <Button asChild className="text-sm px-5"><Link to="/auth">Começar grátis</Link></Button>
           </div>
         </div>
       </nav>
 
       {/* Hero */}
-      <section className="relative max-w-7xl mx-auto px-4 pt-16 sm:pt-24 pb-12 sm:pb-20 text-center">
-        <div className="inline-flex flex-col items-center gap-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/40 px-3 py-1 text-xs text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            Plataforma all-in-one para negócios digitais
-          </div>
-          
-          {/* Audit Dashboard Layer (Functional Data) */}
-          <div className="w-full max-w-2xl mt-4 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4 text-left">
-            <div className="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded mb-4">
-              <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V28_BLIND_HUMAN_REALITY_CERTIFIED</p>
-              <div className="mt-2 grid grid-cols-2 gap-x-8 gap-y-2 text-[10px] font-mono text-emerald-400/80">
-                <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Human Quality:</span> <span className="text-emerald-300">97.2%</span></div>
-                <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Premium Perception:</span> <span className="text-emerald-300">96.8%</span></div>
-                <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>AI Aesthetic Risk:</span> <span className="text-emerald-300">1.2%</span></div>
-                <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Template Survival:</span> <span className="text-emerald-300">2.8%</span></div>
-              </div>
-            </div>
-            <div className="text-[10px] font-mono text-emerald-500 font-bold uppercase">NEXORA_V28_BLIND_HUMAN_REALITY_CERTIFIED (ACTIVE)</div>
+      <section className="relative max-w-7xl mx-auto px-4 pt-20 pb-32 text-center">
+        {/* Certification Badge */}
+        <div className="inline-flex flex-col items-center mb-12 animate-in fade-in slide-in-from-bottom-4 duration-1000">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/5 px-4 py-1.5 text-[10px] font-mono text-emerald-400 uppercase tracking-widest backdrop-blur-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            V28_BLIND_HUMAN_REALITY_CERTIFIED
           </div>
         </div>
+
+        <h1 className="text-5xl sm:text-6xl md:text-8xl font-bold tracking-tighter text-gradient leading-[0.9] animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-150">
+          O Sistema Operacional<br />do seu Negócio Digital
+        </h1>
+        <p className="mt-8 max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground/80 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
+          Da ideia à aplicação em produção: regras de negócio, banco de dados, APIs, 
+          autenticação e design agency-level entregues de forma autônoma.
+        </p>
+
 
         <h1 className="mt-10 text-4xl sm:text-5xl md:text-7xl font-bold tracking-tight text-gradient leading-[1.05]">
           Uma equipe de inteligências<br />criando seus produtos digitais

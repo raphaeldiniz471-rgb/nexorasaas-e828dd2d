@@ -263,11 +263,12 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
 
   // SITE MAP CONTEXTUAL (Regra 5, 6 & NEXORA V37_FINAL Contextual Architecture)
-  // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio.
+  // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio e posicionamento.
   const siteMap = (projectType === "website") ? generateContextualSiteMap({
     niche: inferNiche(a) || "landing",
     sourcePrompt: lp,
-    businessName: s(a.name) || ""
+    businessName: s(a.name) || "",
+    positioning: (a as any).positioning || "standard"
   }) : null;
 
   const doc: MasterDocument = {

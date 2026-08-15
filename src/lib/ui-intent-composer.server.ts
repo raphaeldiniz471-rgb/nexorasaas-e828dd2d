@@ -169,23 +169,49 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
   const blocks: UiBlock[] = [];
+  
+  // Decisão de NARRATIVA para Home de Website (V37)
+  blocks.push({
+    kind: "hero",
+    title: i.mainOffer || i.name,
+    why: "promessa central do website",
+    evidence: [{ field: "identity.mainOffer", value: i.mainOffer || "" }]
+  });
+
+  if (i.valueProposition) {
+    blocks.push({
+      kind: "benefits",
+      title: i.valueProposition,
+      why: "proposta de valor institucional",
+      evidence: [{ field: "identity.valueProposition", value: i.valueProposition }]
+    });
+  }
+
+  // Bloco de Descoberta (Serviços/Páginas)
   blocks.push({
     kind: "features",
-    title: "Conheça nosso ecossistema",
-    why: "descoberta e orientação",
+    title: "Explore nossos serviços",
+    why: "direcionamento para páginas internas",
     evidence: [{ field: "identity.projectType", value: "website" }],
-    items: ["Serviços", "Sobre nós", "Blog", "Contato"]
+    items: i.modules.length ? i.modules : ["Serviços", "Sobre nós", "Diferenciais", "Contato"]
   });
-  
+
   if (i.differentiators?.length) {
     blocks.push({
       kind: "cards",
-      title: "Por que nos escolher?",
+      title: "Por que a " + (i.name || "nossa marca") + "?",
       why: "autoridade e diferenciais",
       evidence: i.differentiators.map(d => ({ field: "identity.differentiators", value: d })),
       items: i.differentiators
     });
   }
+
+  blocks.push({
+    kind: "cta",
+    title: "Conheça mais",
+    why: "conversão de exploração",
+    evidence: [{ field: "identity.goal", value: i.goal }]
+  });
   
   return blocks;
 }

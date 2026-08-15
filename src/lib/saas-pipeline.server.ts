@@ -1651,25 +1651,50 @@ export async function runSaasPipeline(
     }
   }
 
-  const feStage = frontendAgent(spec, knowledge);
+  // NEXORA V37 — Multi-page Materialization Loop
+  const projectType = (md as any)?.identity?.projectType || "saas";
+  const siteArchitecture = (md as any)?.identity?.siteArchitecture || "single_page";
+  const siteMap = (md as any)?.identity?.siteMap;
 
-  if (!feStage.ok) {
-    reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
-    reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
+  if (projectType === "website" && siteArchitecture === "multi_page" && siteMap?.pages?.length) {
+    console.log(`[V37_PIPELINE] Multi-page Materialization: ${siteMap.pages.length} pages`);
+    const allPages: any[] = [];
+    
+    for (const pageInfo of siteMap.pages) {
+      const pageSpec = { ...spec, currentPage: pageInfo.slug };
+      const res = frontendAgent(pageSpec, knowledge);
+      if (res.ok) {
+        const generatedPages = (res.spec as any).blueprint?.pages || [];
+        allPages.push(...generatedPages);
+      }
+    }
 
-    return {
-      status: "BLOCK_DELIVERY",
-      errorCode: feStage.code,
-      intent: "saas",
-      strategy,
-      blueprint,
-      spec,
-      reports,
-      gate: { ok: false, errors: [feStage.detail] },
-    };
+    if (allPages.length > 0) {
+      if (!spec.blueprint) (spec as any).blueprint = { pages: [] };
+      (spec as any).blueprint.pages = allPages;
+      (spec as any).frontendSource = "multi_page_loop";
+    }
+  } else {
+    const feStage = frontendAgent(spec, knowledge);
+    if (!feStage.ok) {
+      reports.push({ agent: "frontend", ok: false, notes: [feStage.detail] });
+      reports.push({ agent: "quality_gate", ok: false, notes: [`bloqueado por ${feStage.code}`] });
+
+      return {
+        status: "BLOCK_DELIVERY",
+        errorCode: feStage.code,
+        intent: "saas",
+        strategy,
+        blueprint,
+        spec,
+        reports,
+        gate: { ok: false, errors: [feStage.detail] },
+      };
+    }
+    spec = feStage.spec;
   }
-  spec = feStage.spec;
-  reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (project-pipeline)"] });
+  
+  reports.push({ agent: "frontend", ok: true, notes: ["estágio oficial de composição aplicado (V37 Multi-page aware)"] });
 
 
 

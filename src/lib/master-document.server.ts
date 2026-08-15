@@ -232,13 +232,24 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     };
   });
 
+  const sourcePrompt = s(a.sourcePrompt) || "";
+  const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
+  
+  // NEXORA V37 — Multi-page Intent Logic
+  const isWebsite = sourcePrompt.toLowerCase().includes("site completo") || 
+                   sourcePrompt.toLowerCase().includes("site profissional") || 
+                   sourcePrompt.toLowerCase().includes("site institucional") ||
+                   (sourcePrompt.toLowerCase().includes("site") && !sourcePrompt.toLowerCase().includes("landing"));
+  
+  const projectType = isWebsite ? "website" : (typeVal.toLowerCase().includes("landing") ? "landing_page" : 
+                     (typeVal.toLowerCase().includes("saas") || typeVal.toLowerCase().includes("plataforma") ? "saas" : "saas"));
+
   const doc: MasterDocument = {
     identity: {
       name: s(a.name),
       slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
       type: (() => {
-        const val = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
-        const v = val.toLowerCase().trim();
+        const v = typeVal.toLowerCase().trim();
         if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
         if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
         if (v.includes("saas") || v.includes("plataforma")) return "saas";
@@ -247,6 +258,18 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
         if (v.includes("interno") || v.includes("internal")) return "internal";
         return (SYSTEM_CATEGORIES as unknown as string[]).includes(v) ? v : "saas";
       })(),
+      projectType,
+      siteArchitecture: isWebsite ? "multi_page" : "single_page",
+      siteMap: isWebsite ? {
+        pages: [
+          { slug: "home", title: "Home", purpose: "Principal", navigationPriority: 1, primaryCTA: "Conversão" },
+          { slug: "sobre", title: "Sobre", purpose: "Institucional", navigationPriority: 2, primaryCTA: "Saiba mais" },
+          { slug: "servicos", title: "Serviços", purpose: "Soluções", navigationPriority: 3, primaryCTA: "Ver serviços" },
+          { slug: "contato", title: "Contato", purpose: "Lead", navigationPriority: 4, primaryCTA: "Fale conosco" }
+        ],
+        globalNavigation: true,
+        globalFooter: true
+      } : null,
       niche: inferNiche(a),
       goal: s(a.goal),
       problem: s(a.problem),

@@ -1549,6 +1549,7 @@ export async function runSaasPipeline(
   // Sem Documento Mestre não há substância criativa: a cadeia legada segue
   // (e é bloqueada pelos gates seguintes) — o Creative Brain não inventa.
   if (md && persistentIntent !== "application" && brainPlan.shouldRun("creative_brain")) {
+    let creativeOrchestrator: CreativeOrchestrator | null = null;
     const { runCreativeBrain, CreativeBrainBlockedError } = await import("./creative-brain.server");
     const { auditCreativeBlueprint } = await import("./creative-audit.server");
     const { loadCreativeMemory, recordCreativeMemory } = await import("./creative-memory.server");
@@ -1560,6 +1561,8 @@ export async function runSaasPipeline(
     try {
       for (let i = 0; i < 4 && !audit?.ok; i++) {
         const variant = `creative::${i}::${mdName || nicheSlug || "saas"}`;
+        creativeOrchestrator = new CreativeOrchestrator();
+        await creativeOrchestrator.initialize((spec as any).projectId || "pipeline", md);
         cbp = await runCreativeBrain({ spec, category: "saas", prompt, nicheSlug, variant, memory });
         if (cbp) {
           audit = auditCreativeBlueprint(cbp, memory);
@@ -1880,7 +1883,7 @@ Signature: ${qualityManifest.signature}`;
   try {
     const { DesignToCodeFidelityEngine } = await import("./design-to-code-fidelity-engine.server");
     const fidelityEngine = new DesignToCodeFidelityEngine();
-    const fidelityState = await fidelityEngine.process(projectId || (specIn.projectId as string), md as MasterDocument, spec, creativeOrchestrator!);
+    const fidelityState = await fidelityEngine.process(projectId || (specIn.projectId as string) || "pipeline", md as MasterDocument, spec, creativeOrchestrator);
     spec = fidelityEngine.adaptSpec(spec, fidelityState);
     
     reports.push({

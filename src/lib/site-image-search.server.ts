@@ -50,20 +50,21 @@ type NichePack = {
 };
 
 const NICHE_HINTS: Record<string, string[]> = {
-  barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha"],
-  salao: ["salão", "salao", "cabeleireiro", "manicure", "estética", "estetica", "beleza"],
-  restaurante: ["restaurante", "bistrô", "bistro", "gastronom", "pizzaria", "hambúrguer", "hamburger", "cafeteria", "café"],
-  veterinaria: ["veterin", "vet ", "clinica veterin", "clínica veterin", "petshop veterin"],
-  pet: ["pet", "petshop", "banho e tosa", "cachorro", "gato"],
-  academia: ["academia", "crossfit", "personal", "treino", "fitness", "musculação"],
-  clinica: ["clínica", "clinica", "odontolog", "dentista", "médic", "medic", "fisioterap", "psicolog"],
-  ecommerce: ["ecommerce", "e-commerce", "loja online", "loja virtual", "marketplace"],
-  advogado: ["advogad", "advocacia", "jurídic", "juridic", "escritório de direito"],
-  imobiliaria: ["imobili", "imóv", "imov", "corretor", "aluguel"],
-  curso: ["curso", "infoprodut", "treinamento", "mentoria", "ebook"],
-  agencia: ["agência", "agencia", "marketing digital", "tráfego", "trafego"],
-  saas: ["saas", "plataforma", "software", "sistema", "dashboard"],
+  barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha", "barba"],
+  salao: ["salão de beleza", "cabeleireiro", "manicure", "estética facial", "maquiagem profissional"],
+  restaurante: ["gastronomia premium", "bistrô sofisticado", "chef de cozinha", "prato gourmet", "jantar elegante"],
+  veterinaria: ["clínica veterinária", "médico veterinário", "exame pet", "hospital animal"],
+  pet: ["pet shop", "banho e tosa profissional", "acessórios pet", "estética animal"],
+  academia: ["academia moderna", "treino funcional", "personal trainer", "musculação", "crossfit studio"],
+  clinica: ["clínica médica", "consultório odontológico", "dentista", "exame clínico", "atendimento médico"],
+  ecommerce: ["loja virtual premium", "entrega rápida", "unboxing experience", "produtos de qualidade"],
+  advogado: ["escritório de advocacia", "advogado associado", "direito civil", "consultoria jurídica"],
+  imobiliaria: ["imóveis de luxo", "apartamento moderno", "corretor de imóveis", "venda e aluguel"],
+  curso: ["educação online", "plataforma de cursos", "estudante focado", "mentoria profissional"],
+  agencia: ["agência de marketing", "estúdio criativo", "estratégia digital", "branding design"],
+  saas: ["interface de software", "dashboard analítico", "tecnologia cloud", "plataforma digital"],
 };
+
 
 // Tokens PROIBIDOS por nicho. Se aparecerem no title/url da imagem candidata,
 // rejeitamos imediatamente — impede vazamento cross-niche (ex.: cozinha em vet).

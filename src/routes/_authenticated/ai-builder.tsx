@@ -1,3 +1,4 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,7 +21,11 @@ import {
   ArrowLeft,
   Sparkles,
 } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+
+export const Route = createFileRoute("/_authenticated/ai-builder")({
+  component: BuilderPage,
+});
+
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

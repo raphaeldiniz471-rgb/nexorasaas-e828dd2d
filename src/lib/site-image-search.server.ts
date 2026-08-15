@@ -50,36 +50,38 @@ type NichePack = {
 };
 
 const NICHE_HINTS: Record<string, string[]> = {
-  barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha"],
-  salao: ["salão", "salao", "cabeleireiro", "manicure", "estética", "estetica", "beleza"],
-  restaurante: ["restaurante", "bistrô", "bistro", "gastronom", "pizzaria", "hambúrguer", "hamburger", "cafeteria", "café"],
-  veterinaria: ["veterin", "vet ", "clinica veterin", "clínica veterin", "petshop veterin"],
-  pet: ["pet", "petshop", "banho e tosa", "cachorro", "gato"],
-  academia: ["academia", "crossfit", "personal", "treino", "fitness", "musculação"],
-  clinica: ["clínica", "clinica", "odontolog", "dentista", "médic", "medic", "fisioterap", "psicolog"],
-  ecommerce: ["ecommerce", "e-commerce", "loja online", "loja virtual", "marketplace"],
-  advogado: ["advogad", "advocacia", "jurídic", "juridic", "escritório de direito"],
-  imobiliaria: ["imobili", "imóv", "imov", "corretor", "aluguel"],
-  curso: ["curso", "infoprodut", "treinamento", "mentoria", "ebook"],
-  agencia: ["agência", "agencia", "marketing digital", "tráfego", "trafego"],
-  saas: ["saas", "plataforma", "software", "sistema", "dashboard"],
+  barbearia: ["barbearia", "barber", "barbeiro", "corte masculino", "fade", "navalha", "barba"],
+  salao: ["salão de beleza", "cabeleireiro", "manicure", "estética facial", "maquiagem profissional"],
+  restaurante: ["gastronomia premium", "bistrô sofisticado", "chef de cozinha", "prato gourmet", "jantar elegante"],
+  veterinaria: ["clínica veterinária", "médico veterinário", "exame pet", "hospital animal"],
+  pet: ["pet shop", "banho e tosa profissional", "acessórios pet", "estética animal"],
+  academia: ["academia moderna", "treino funcional", "personal trainer", "musculação", "crossfit studio"],
+  clinica: ["clínica médica", "consultório odontológico", "dentista", "exame clínico", "atendimento médico"],
+  ecommerce: ["loja virtual premium", "entrega rápida", "unboxing experience", "produtos de qualidade"],
+  advogado: ["escritório de advocacia", "advogado associado", "direito civil", "consultoria jurídica"],
+  imobiliaria: ["imóveis de luxo", "apartamento moderno", "corretor de imóveis", "venda e aluguel"],
+  curso: ["educação online", "plataforma de cursos", "estudante focado", "mentoria profissional"],
+  agencia: ["agência de marketing", "estúdio criativo", "estratégia digital", "branding design"],
+  saas: ["interface de software", "dashboard analítico", "tecnologia cloud", "plataforma digital"],
 };
+
 
 // Tokens PROIBIDOS por nicho. Se aparecerem no title/url da imagem candidata,
 // rejeitamos imediatamente — impede vazamento cross-niche (ex.: cozinha em vet).
 const NICHE_BLOCKLIST: Record<string, string[]> = {
-  veterinaria: ["food", "restaurant", "kitchen", "chef", "pizza", "burger", "cocktail", "barber", "gym", "office meeting", "cozinha", "comida"],
-  pet: ["food dish", "restaurant", "kitchen", "chef", "barber", "gym", "cozinha"],
-  restaurante: ["dog", "cat", "vet", "gym", "barber", "office meeting", "saas", "dashboard"],
-  barbearia: ["food", "kitchen", "chef", "dog", "cat", "gym", "dashboard"],
-  salao: ["food", "chef", "dog", "cat", "gym", "dashboard"],
-  academia: ["food dish", "kitchen", "chef", "dog", "cat", "barber", "dashboard"],
-  clinica: ["food", "kitchen", "chef", "barber", "gym", "restaurant"],
-  imobiliaria: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
-  advogado: ["food", "kitchen", "chef", "barber", "dog", "cat", "gym", "restaurant"],
-  saas: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
-  agencia: ["food dish", "kitchen", "chef", "barber", "dog", "cat", "restaurant"],
+  veterinaria: ["comida", "restaurante", "cozinha", "chef", "pizza", "hambúrguer", "barbearia", "academia", "escritório"],
+  pet: ["restaurante", "cozinha", "chef", "barbearia", "academia", "hospital humano"],
+  restaurante: ["cachorro", "gato", "veterinário", "academia", "barbearia", "escritório corporativo", "dashboard"],
+  barbearia: ["comida", "cozinha", "chef", "animal", "pet", "academia", "dashboard", "salão feminino"],
+  salao: ["comida", "chef", "animal", "pet", "academia", "dashboard", "barba masculina"],
+  academia: ["comida gordurosa", "cozinha", "chef", "animal", "pet", "barbearia", "dashboard"],
+  clinica: ["comida", "cozinha", "chef", "barbearia", "academia", "restaurante", "balada"],
+  imobiliaria: ["comida", "cozinha industrial", "barbearia", "animal", "pet", "academia", "fábrica"],
+  advogado: ["comida", "cozinha", "chef", "barbearia", "animal", "pet", "academia", "parque de diversões"],
+  saas: ["comida caseira", "cozinha", "chef", "barbearia", "animal", "pet", "restaurante tradicional"],
+  agencia: ["comida", "cozinha", "chef", "barbearia", "animal", "pet", "fábrica industrial"],
 };
+
 
 const NICHE_PACKS: Record<string, NichePack> = {
   curso_vendas: {

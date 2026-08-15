@@ -16,9 +16,10 @@ import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-bluepri
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
-import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+
 
 const lc = (s: any) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
@@ -216,7 +217,7 @@ function applyNavigationFromManifest(
 
     const synth: BlueprintPage = {
       slug: slugKey,
-      title: sc.title,
+      title: capUp(sc.title),
       type: screenType(sc.kind),
       module: entity,
       sections: [],
@@ -231,6 +232,7 @@ function applyNavigationFromManifest(
     pages.push(synth);
     bySlug.set(slugKey, synth);
   }
+
 
   const sidebar = manifest.navigation?.sidebar ?? {};
   const roles = Object.keys(sidebar);

@@ -130,36 +130,67 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
   return substance >= 2 ? intent : null;
 }
 
-/** Headline = objetivo do negócio; fallback = problema; fallback = slogan. */
+/** 
+ * Headline = objetivo do negócio focado em RESULTADO; 
+ * Fallback = descrição contextualizada;
+ * Fallback = slogan premium.
+ */
 export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evidence: UiEvidence[] } {
   const ev: UiEvidence[] = [];
   let headline = "";
-  if (i.goal) { headline = `${capUp(stripDot(i.goal))}.`; ev.push({ field: "identity.goal", value: i.goal }); }
-  else if (i.problem) { headline = `${capUp(stripDot(i.problem))}? Resolvido.`; ev.push({ field: "identity.problem", value: i.problem }); }
-  else if (i.slogan) { headline = `${capUp(stripDot(i.slogan))}.`; ev.push({ field: "identity.slogan", value: i.slogan }); }
+  
+  // NEXORA PREMIUM: Evitar frases genéricas. Usar verbos de ação e benefício real.
+  if (i.goal) {
+    const g = stripDot(i.goal).toLowerCase();
+    headline = g.includes("gerenci") || g.includes("gestã") 
+      ? `Eleve sua ${i.niche || "operação"} ao próximo nível.`
+      : `${capUp(stripDot(i.goal))}.`;
+    ev.push({ field: "identity.goal", value: i.goal });
+  } else if (i.problem) {
+    headline = `Diga adeus à ${stripDot(i.problem).toLowerCase()}.`;
+    ev.push({ field: "identity.problem", value: i.problem });
+  } else if (i.slogan) {
+    headline = `${capUp(stripDot(i.slogan))}.`;
+    ev.push({ field: "identity.slogan", value: i.slogan });
+  } else {
+    headline = `${i.name || "NEXORA"} — Inteligência aplicada ao seu negócio.`;
+  }
 
   const parts: string[] = [];
-  if (i.problem && i.goal) { parts.push(`${capUp(stripDot(i.problem))}.`); ev.push({ field: "identity.problem", value: i.problem }); }
-  else if (i.description) { parts.push(`${capUp(stripDot(i.description))}.`); ev.push({ field: "identity.description", value: i.description }); }
+  if (i.description) {
+    parts.push(`${capUp(stripDot(i.description))}.`);
+    ev.push({ field: "identity.description", value: i.description });
+  }
+  
   if (i.modules.length) {
-    parts.push(`${i.name || "A plataforma"} reúne ${joinPt(i.modules, 3)} em um único painel${i.audience ? ` para ${i.audience.toLowerCase()}` : ""}.`);
+    const modIntro = i.business ? `A solução completa para ${i.business.toLowerCase()}` : `Tudo o que você precisa`;
+    parts.push(`${modIntro}: ${joinPt(i.modules, 3)} integrados em uma única plataforma premium.`);
     ev.push({ field: "features.modules", value: i.modules.slice(0, 3).join(", ") });
   }
+
   return { headline, sub: parts.filter(Boolean).join(" "), evidence: ev };
 }
 
 export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string; title: string } {
-  const primary = i.name ? `Começar com ${i.name}` : i.goal ? `Quero ${stripDot(i.goal).toLowerCase()}` : "Criar conta";
+  const niche = (i.niche || "").toLowerCase();
+  
+  // CTA PREMIUM: Contextualizado por nicho
+  let primary = "Começar agora";
+  if (niche.includes("barbearia") || niche.includes("salao")) primary = "Agendar Horário";
+  else if (niche.includes("clinica") || niche.includes("medico")) primary = "Marcar Consulta";
+  else if (niche.includes("curso") || niche.includes("escola")) primary = "Começar a Aprender";
+  else if (niche.includes("restaurante")) primary = "Ver Cardápio";
+  else if (niche.includes("academia")) primary = "Treinar Agora";
+  else if (i.name) primary = `Testar ${i.name}`;
+
   const title = i.goal
-    ? `Comece hoje a ${stripDot(i.goal).toLowerCase()}`
-    : i.problem
-      ? `Pare de ${stripDot(i.problem).toLowerCase()}`
-      : i.name
-        ? `${i.name} pronto para usar`
-        : "Comece agora";
-  const secondary = i.audience ? "Já tenho conta" : "Entrar";
+    ? `Pronto para ${stripDot(i.goal).toLowerCase()}?`
+    : i.name ? `Sua jornada com ${i.name} começa aqui.` : "Comece sua transformação hoje.";
+
+  const secondary = "Saber mais";
   return { primary, secondary, title };
 }
+
 
 /**
  * LANDING DINÂMICA — a narrativa nasce da substância do projeto. Cada bloco
@@ -309,6 +340,10 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
  * O peso de cada bloco vem do que a entrevista enfatiza (dor, automações,
  * perfis, métricas, integrações, prova social). Conversão fica sempre no fim.
  */
+/**
+ * Ordem da landing derivada do contexto do cliente — não é um template fixo.
+ * NEXORA PREMIUM: O ritmo narrativo agora é controlado pela substância do Business DNA.
+ */
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock[] {
   const ctx = `${i.goal ?? ""} ${i.problem ?? ""} ${i.business ?? ""} ${i.niche ?? ""} ${i.modules.join(" ")}`.toLowerCase();
   const has = (re: RegExp) => re.test(ctx);
@@ -328,36 +363,26 @@ export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock
     cta: 999,
   };
 
-  if (has(/control|acompanh|evolu|indicador|m[ée]trica|desempenho|fluxo de caixa|faturament/)) weight.metrics -= 55;
-  if (i.automations.length >= 2 || has(/autom|lembr|alerta|cobran/)) weight.timeline -= 25;
-  if (i.roles.length >= 3 || has(/perfil|permiss|equipe|profissional|prestador/)) weight.stats -= 45;
-  if (i.integrations.length) weight.integrations -= 30;
-  if (has(/confian|avalia|reputa|marketplace|p[uú]blico|aluno|paciente|tutor|cliente final/)) weight.testimonials -= 40;
-  if (i.modules.length >= 5) weight.features -= 12;
-  if (has(/agenda|pedido|opera|cozinha|produ[çc][ãa]o|check-in/)) weight["how-it-works"] -= 18;
-  if (has(/plano|mensalidade|assinatura|premium|recorr/)) weight.pricing -= 480;
+  // NEXORA PREMIUM: Narrativa adaptativa baseada em prioridades estratégicas
+  if (has(/control|acompanh|evolu|indicador|m[ée]trica|desempenho|faturament|caixa/)) {
+    weight.metrics = 15; // Mover métricas para o topo se for o foco principal
+    weight.benefits = 25;
+  }
+  
+  if (i.automations.length >= 2 || has(/autom|alerta|intelig[êe]ncia|ia\b|ai\b/)) {
+    weight.cards = 22; // Mostrar inteligência/IA logo após benefícios
+    weight.timeline = 35;
+  }
 
-  // Ênfase fina: a ORDEM em que o cliente listou os módulos define o que vem antes.
-  const firstMatch = (re: RegExp) => {
-    const idx = i.modules.findIndex((m) => re.test(m.toLowerCase()));
-    return idx < 0 ? null : idx;
-  };
-  const boost = (kind: string, re: RegExp) => {
-    const idx = firstMatch(re);
-    if (idx === null) return;
-    weight[kind] -= Math.max(0, 6 - idx) * 9;
-  };
-  boost("metrics", /plano|pagamento|mensalidade|financ|fatur|caixa|comiss|venda|receb|pagar/);
-  boost("how-it-works", /pedido|agenda|check|produ|treino|cozinha|entrega|tarefa|prazo|matr[ií]cula|banho/);
-  boost("stats", /perfil|professor|personal|profissional|prestador|equipe|usu[áa]rio|trainer/);
-  boost("testimonials", /avalia|aluno|paciente|tutor|cliente|pet|contrata/);
-  boost("features", /cat[áa]logo|m[óo]dulo|cardápio|anúncio|estoque|insumo|prontu[áa]rio/);
+  if (has(/agenda|pedido|reserva|check-in|venda/)) weight["how-it-works"] = 28;
+  if (has(/plano|assinatura|recorr/)) weight.pricing = 400; // Trazer pricing antes se for SaaS puro
 
   return blocks
     .map((b, idx) => ({ b, idx, w: (weight[b.kind] ?? 500) + idx * 0.01 }))
     .sort((x, y) => x.w - y.w)
     .map((x) => x.b);
 }
+
 
 
 /** FAQ derivado dos dados do projeto — nunca banco de perguntas genérico. */

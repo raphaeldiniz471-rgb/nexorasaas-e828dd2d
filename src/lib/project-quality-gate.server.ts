@@ -47,6 +47,9 @@ import {
 export const BLOCKING_CODES = new Set<string>([
   "BLOCK_DELIVERY",
   "GENERIC_TEMPLATE_DETECTED",
+  "LOW_VISUAL_QUALITY",
+  "GENERIC_COPY_DETECTED",
+  "INCOHERENT_IMAGES",
   "WRONG_DOMAIN_MODULE",
   "WRONG_DASHBOARD",
   "WRONG_SEED_DATA",
@@ -102,6 +105,7 @@ export const BLOCKING_CODES = new Set<string>([
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
 ]);
+
 
 import { QUALITY_GATE_TAXONOMY, type QualityGateCategory } from "./quality-gate-taxonomy";
 
@@ -400,7 +404,33 @@ export async function evaluateProjectQualityGate(
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 
+  // V29 — Validação de Qualidade Visual Premium (Fase 11)
+  const visualAudit = await import("./project-saas-landing-visual-auditor");
+  const landing = asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).find(p => s(p.slug) === "" || s(p.slug) === "home");
+  if (landing) {
+    const vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+    if (!vResult.ok) {
+      return {
+        approved: false,
+        blockedBy: "auditVisualQuality",
+        errorCode: "LOW_VISUAL_QUALITY",
+        reasons: vResult.errors,
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_VISUAL_QUALITY", nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: vResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: vResult.errors, checks: [] } as any,
+        auditLayers: { ok: false, errors: vResult.errors, checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", score: 0, checks: [] } as any,
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+        auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] } as any,
+        auditSecurity: { approved: true, issues: [] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  }
+
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
+
   const specEntities = asArr((specObj as { entities?: unknown }).entities).map((e) => s((e as { name?: string }).name ?? ""));
   console.log(`[niche-trace] project-quality-gate :: category=${category ?? "-"} specNiche=${specNiche ?? "-"} entities=[${specEntities.join(",")}]`);
 

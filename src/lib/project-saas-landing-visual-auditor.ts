@@ -25,7 +25,9 @@ export type SaaSLandingVisualAudit = {
 const FORBIDDEN_LABELS = [
   "home", "hero", "benefits", "features",
   "how it works", "how-it-works", "pricing", "faq", "cta",
+  "serviços", "funcionalidades", "benefícios", "preços", "perguntas",
 ];
+
 
 function collectImages(sections: LandingSection[]): string[] {
   const out = new Set<string>();

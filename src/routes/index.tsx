@@ -152,11 +152,9 @@ function Landing() {
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
-                    <th className="pb-2 pr-4">Métrica Open-Ended Novelty</th>
-                    <th className="pb-2 pr-4 text-center">V24 (FAIL)</th>
-                    <th className="pb-2 pr-4 text-center">V25 (GENERIC)</th>
-
-
+                    <th className="pb-2 pr-4">Métrica Reality Execution</th>
+                    <th className="pb-2 pr-4 text-center">V25 (SOON)</th>
+                    <th className="pb-2 pr-4 text-center">V26 (STABLE)</th>
                     <th className="pb-2 text-center">Delta</th>
                   </tr>
                 </thead>
@@ -170,12 +168,10 @@ function Landing() {
 
                   </tr>
                   <tr>
-                     <td className="py-2 pr-4 font-medium text-xs">Structural Novelty</td>
-                    <td className="py-2 pr-4 text-center text-red-400">85.4%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">92.5%</td>
-
-                    <td className="py-2 text-center text-emerald-500">+1.0%</td>
-
+                     <td className="py-2 pr-4 font-medium text-xs">Geometric Fidelity</td>
+                    <td className="py-2 pr-4 text-center text-red-400">72.4%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">95.8%</td>
+                    <td className="py-2 text-center text-emerald-500">+32.3%</td>
                   </tr>
                   <tr>
                     <td className="py-2 pr-4 font-medium text-xs">Business DNA Recognition</td>

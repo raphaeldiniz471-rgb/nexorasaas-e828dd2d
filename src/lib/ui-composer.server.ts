@@ -36,6 +36,7 @@ import type { CreativeDirectionDocument } from "./creative-director.server";
 import { composePageStructure } from "./page-composition-engine.server";
 import { decideMotionStrategy, applyMotionToBlock, type MotionStrategy } from "./motion-strategy-engine.server";
 import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-engine.server";
+import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
 
 
 

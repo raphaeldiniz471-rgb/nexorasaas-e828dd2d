@@ -115,6 +115,10 @@ export const BLOCKING_CODES = new Set<string>([
   "LOW_ASSET_RELEVANCE",
   "EXCESSIVE_ASSETS",
   "INCONSISTENT_VISUAL_TREATMENT",
+  "STATIC_TYPOGRAPHY_DETECTED",
+  "MISSING_CRITICAL_CONTENT_PRIORITY",
+  "RESPONSIVE_OVERFLOW_RISK",
+  "RESPONSIVE_FAILED",
 
 
   ...Object.values(COMPLETENESS_CODES),
@@ -373,6 +377,32 @@ export async function evaluateProjectQualityGate(
         blockedBy: "auditAssetRelevance",
         errorCode,
         reasons: assetAudit.findings.map(f => f.reason),
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+        auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+        auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+        auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+        auditSecurity: { approved: false, issues: [errorCode] },
+        diagnostic: { findings: [], score: 0 } as any,
+      };
+    }
+  }
+  
+  // B6.6 — Responsive Intelligence Quality Gate (V33).
+  const { auditResponsiveQuality } = await import("./project-responsive-auditor.server");
+  const responsiveStrategy = (specObj.blueprint as any)?.responsiveStrategy;
+  if (responsiveStrategy) {
+    const respAudit = auditResponsiveQuality(responsiveStrategy, asArr((specObj.blueprint as any)?.pages?.[0]?.sections || []));
+    if (respAudit.status === "BLOCK_DELIVERY") {
+      const errorCode = respAudit.findings[0]?.code || "RESPONSIVE_FAILED";
+      return {
+        approved: false,
+        blockedBy: "auditResponsiveQuality",
+        errorCode,
+        reasons: respAudit.findings.map(f => f.reason),
         auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
         auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
         auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,

@@ -28,8 +28,37 @@ export function auditComponentFidelity(spec: any, intent: DesignIntentState): Fi
 }
 
 export function auditDomFidelity(spec: any): FidelityFinding[] {
-  // Simulação de auditoria estrutural
-  return [];
+  const findings: FidelityFinding[] = [];
+  const pages = spec.blueprint?.pages || [];
+  
+  pages.forEach((page: any) => {
+    // Auditoria de Poluição DOM e Estrutura Asimétrica (V37)
+    const sections = page.sections || [];
+    if (sections.length > 15) {
+      findings.push({
+        code: "DOM_OVERLOAD",
+        type: "DOM_POLLUTION",
+        severity: "LOW",
+        reason: `Página '${page.slug}' possui excesso de seções (${sections.length}), impactando performance.`,
+        path: page.slug
+      });
+    }
+    
+    // Verifica se seções consecutivas usam o mesmo pattern (V30 Regression)
+    for (let i = 0; i < sections.length - 1; i++) {
+      if (sections[i].kind === sections[i+1].kind && !sections[i].meta?.allowRepetition) {
+        findings.push({
+          code: "REPETITIVE_PATTERN_DETECTED",
+          type: "DOM_POLLUTION",
+          severity: "MEDIUM",
+          reason: `Seções consecutivas do mesmo tipo '${sections[i].kind}' detectadas sem justificativa criativa.`,
+          path: `${page.slug}/sections/${i}`
+        });
+      }
+    }
+  });
+
+  return findings;
 }
 
 export function auditResponsiveFidelity(spec: any, intent: DesignIntentState): FidelityFinding[] {

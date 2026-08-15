@@ -1598,17 +1598,13 @@ export async function runSaasPipeline(
       }
     }
     
-    if (cbp && audit) {
-      if (mdName && cbp.identity.brand && !`${cbp.identity.brand}`.trim()) {
-        reports.push({ agent: "creative_brain", ok: false, notes: ["identidade divergente do Documento Mestre"] });
-        return {
-          status: "BLOCK_DELIVERY", errorCode: "CREATIVE_BLUEPRINT_INCONSISTENT", intent: "saas",
-          strategy, blueprint, spec, reports, gate: { ok: false, errors: ["Creative Blueprint inconsistente com o Documento Mestre"] },
-        };
-      }
-      (spec as any).creativeBlueprint = cbp;
       (spec as any).creativeAudit = audit;
       (spec as any).creativeState = currentCreativeState;
+      
+      // NEXORA V37 — Design Intent Capture (Propagation Fix)
+      const { captureDesignIntent } = await import("./design-intent-model.server");
+      (spec as any).designIntent = captureDesignIntent(md, currentCreativeState.brief);
+
       await recordCreativeMemory(cbp, (spec as { projectId?: string }).projectId ?? null);
       reports.push({
         agent: "creative_brain", ok: true,

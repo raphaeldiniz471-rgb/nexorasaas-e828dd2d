@@ -31,32 +31,60 @@ export interface CreativeBrief {
 }
 
 export async function compileCreativeBrief(md: MasterDocument): Promise<CreativeBrief> {
+  const isPremium = md.identity.positioning === "premium" || md.identity.positioning === "luxury";
+  const styles = md.branding?.styles || [];
+  
+  // NEXORA V35 — Inteligência de Composição Baseada em DNA
+  const composition = styles.includes("Bento") ? "bento" 
+    : styles.includes("Editorial") ? "editorial"
+    : isPremium ? "asymmetric" 
+    : "grid";
+
+  const density = md.identity.sophistication === "high" ? "spacious" 
+    : md.identity.sophistication === "low" ? "compact" 
+    : "balanced";
+
+  // Mapeamento de Intenção Real (V35)
+  const intentMap: Record<string, string> = {
+    hero: isPremium ? "Cinematic Emotional Impact" : "High Conversion Direct Action",
+    composition: `${composition.toUpperCase()} Rhythm`,
+    motion: md.branding?.personality?.includes("Tech") ? "Kinetic Energy" : "Subtle Fluidity",
+    art: `Contextual ${md.identity.niche} assets`
+  };
+
   return {
     objective: md.identity?.goal || "Desenvolvimento de Solução Digital",
     audience: md.identity?.audience || "Público Geral",
     positioning: md.identity?.positioning || "standard",
     valueProposition: md.identity?.valueProposition || md.identity?.description || "",
     tone: md.branding?.tone || "Professional",
-    visualDirection: md.branding?.styles?.join(", ") || "Modern",
+    visualDirection: styles.join(", ") || "Modern",
     constraints: md.rules?.prohibitedElements || [],
-    intentMap: {
-      hero: md.identity.positioning === "premium" ? "Premium Impact" : "Direct Conversion",
-      composition: "Strategic Visual Rhythm",
-      motion: "Meaningful Interaction"
-    },
+    intentMap,
     visualStrategy: {
-      composition: "bento",
-      density: "balanced",
+      composition,
+      density,
       tokens: {
-        colors: md.branding?.brandName ? { primary: "#3B82F6" } : {}, // Fallback se colors não existirem
-        typography: { heading: md.branding?.typography || "Inter" },
-        spacing: { base: "1rem" },
-        radius: "0.5rem"
+        colors: md.branding?.palette ? { primary: md.branding.palette } : { primary: "#3B82F6" },
+        typography: { 
+          heading: md.branding?.typography || "Inter",
+          body: "Inter",
+          scale: isPremium ? "fluid" : "standard"
+        },
+        spacing: { base: density === "spacious" ? "1.5rem" : "1rem" },
+        radius: isPremium ? "1rem" : "0.5rem"
       },
-      motion: { personality: "subtle", intensity: 5 }
+      motion: { 
+        personality: intentMap.motion, 
+        intensity: isPremium ? 7 : 5 
+      }
     },
     contentStrategy: {
-      hierarchy: md.features?.modules?.map((m, i) => ({ id: m, importance: 10 - i, role: "feature" })) || [],
+      hierarchy: md.features?.modules?.map((m, i) => ({ 
+        id: m, 
+        importance: md.identity.mainOffer === m ? 10 : (8 - i), 
+        role: "feature" 
+      })) || [],
       priorityMap: {}
     }
   };

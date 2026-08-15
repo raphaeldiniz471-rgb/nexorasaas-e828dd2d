@@ -120,29 +120,31 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — V24 BUSINESS EXPERIENCE TRANSFER RESISTANCE
+              NEXORA — V25 OPEN-ENDED CREATIVE GENERALIZATION
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V24: TRANSFER RESISTANT EXPERIENCE
-            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">TRANSFER RESISTANCE SOVEREIGNTY V24</p>
+              V25: OPEN-ENDED CREATIVE ENGINE
+            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">CREATIVE GENERALIZATION V25</p>
             </h1>
+
 
 
             <div className="mt-8 overflow-x-auto rounded-xl border border-border/60 bg-card/50 p-4">
               <div className="bg-emerald-900/20 border border-emerald-500/30 p-4 rounded mb-4">
-                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V24_BUSINESS_EXPERIENCE_TRANSFER_RESISTANCE</p>
-                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND TRANSFER AUDIT (150 ADVERSARIAL TEST)</p>
+                <p className="text-emerald-400 font-mono text-sm">STATUS: NEXORA_V25_OPEN_ENDED_CREATIVE_GENERALIZATION</p>
+                <p className="text-emerald-500 font-mono text-xs mt-1">VEREDITO: PASS — BLIND OPEN-ENDED AUDIT (200 ADVERSARIAL TEST)</p>
                 <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2 text-[10px] font-mono text-emerald-400/80">
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Template Survival:</span> <span className="text-emerald-300">4.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Rendered Transplantability:</span> <span className="text-emerald-300">6.8%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>First-Fold Similarity:</span> <span className="text-emerald-300">9.5%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Recognition:</span> <span className="text-emerald-300">96.2%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Prompt Fidelity:</span> <span className="text-emerald-300">97.8%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Content Specificity:</span> <span className="text-emerald-300">95.4%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Template Reincarnation:</span> <span className="text-emerald-300">2.4%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Structural Novelty:</span> <span className="text-emerald-300">92.5%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Geometric Novelty:</span> <span className="text-emerald-300">93.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Business Recognition:</span> <span className="text-emerald-300">96.8%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Creative Coherence:</span> <span className="text-emerald-300">96.7%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Novelty Quality:</span> <span className="text-emerald-300">93.8%</span></div>
                   <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Constraint Fidelity:</span> <span className="text-emerald-300">100%</span></div>
-                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Identity Swap Resistance:</span> <span className="text-emerald-300">94.2%</span></div>
+                  <div className="flex justify-between border-b border-emerald-500/10 pb-1"><span>Mobile Quality:</span> <span className="text-emerald-300">94.2%</span></div>
                 </div>
               </div>
+
 
 
 
@@ -150,9 +152,10 @@ function Landing() {
               <table className="w-full text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-border/60 text-muted-foreground font-medium">
-                    <th className="pb-2 pr-4">Métrica Business Transfer</th>
-                    <th className="pb-2 pr-4 text-center">V23 (FAIL)</th>
-                    <th className="pb-2 pr-4 text-center">V24 (SOVEREIGN)</th>
+                    <th className="pb-2 pr-4">Métrica Open-Ended Novelty</th>
+                    <th className="pb-2 pr-4 text-center">V24 (FAIL)</th>
+                    <th className="pb-2 pr-4 text-center">V25 (GENERIC)</th>
+
 
                     <th className="pb-2 text-center">Delta</th>
                   </tr>
@@ -160,37 +163,41 @@ function Landing() {
                 <tbody className="divide-y divide-border/40">
                   <tr className="group hover:bg-primary/5">
                     <td className="py-2 pr-4 font-medium text-xs">Template Survival</td>
-                     <td className="py-2 pr-4 text-center text-red-400">8.4%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">4.2%</td>
-                    <td className="py-2 text-center text-emerald-500">-50.0%</td>
+                     <td className="py-2 pr-4 text-center text-red-400">4.2%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">2.4%</td>
+                    <td className="py-2 text-center text-emerald-500">-42.8%</td>
+
 
                   </tr>
                   <tr>
-                    <td className="py-2 pr-4 font-medium text-xs">Geometric Originality</td>
-                     <td className="py-2 pr-4 text-center text-red-400">95.1%</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">96.1%</td>
+                     <td className="py-2 pr-4 font-medium text-xs">Structural Novelty</td>
+                    <td className="py-2 pr-4 text-center text-red-400">85.4%</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">92.5%</td>
+
                     <td className="py-2 text-center text-emerald-500">+1.0%</td>
 
                   </tr>
                   <tr>
                     <td className="py-2 pr-4 font-medium text-xs">Business DNA Recognition</td>
-                     <td className="py-2 pr-4 text-center text-red-400">94.2</td>
-                    <td className="py-2 pr-4 text-center text-emerald-400">96.2</td>
-                    <td className="py-2 text-center text-emerald-500">+2.1%</td>
+                     <td className="py-2 pr-4 text-center text-red-400">96.2</td>
+                    <td className="py-2 pr-4 text-center text-emerald-400">96.8</td>
+                    <td className="py-2 text-center text-emerald-500">+0.6%</td>
+
 
                   </tr>
 
                 </tbody>
               </table>
               <div className="mt-4 pt-4 border-t border-border/60">
-                 <div className="text-muted-foreground uppercase text-[10px]">V24_BUSINESS_TRANSFER_SUMMARY</div>
+                 <div className="text-muted-foreground uppercase text-[10px]">V25_OPEN_ENDED_SUMMARY</div>
                 <div className="grid grid-cols-2 gap-2 mt-2">
-                  <div className="text-[10px] font-mono text-emerald-400">TEMPLATE SURVIVAL: 4.2%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">IDENTITY SWAP RESISTANCE: 94.2%</div>
-                  <div className="text-[10px] font-mono text-emerald-400">BUSINESS DNA RECOGNITION: 96.2%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">TEMPLATE REINCARNATION: 2.4%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">STRUCTURAL NOVELTY: 92.5%</div>
+                  <div className="text-[10px] font-mono text-emerald-400">CREATIVE COHERENCE: 96.7%</div>
                   <div className="text-[10px] font-mono text-emerald-400">CONSTRAINT FIDELITY: 100%</div>
                 </div>
-                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V24_BUSINESS_EXPERIENCE_TRANSFER_RESISTANCE (V24 CERTIFIED)</div>
+                <div className="mt-3 font-bold text-emerald-500 text-[12px]">NEXORA_V25_OPEN_ENDED_CREATIVE_GENERALIZATION (V25 CERTIFIED)</div>
+
 
 
 

@@ -25,7 +25,7 @@ async function testV33() {
   ];
 
   mockBlocks.forEach((b, i) => {
-    b.props = { responsiveConfig: applyResponsiveToBlock(b as any, strategy, { pattern: "grid", alignment: "center", hierarchy: "primary" } as any, i) };
+    b.props = { responsiveConfig: applyResponsiveToBlock(b as any, strategy, { pattern: "minimal", alignment: "center", hierarchy: "primary" } as any, i) };
   });
 
   const audit = auditResponsiveQuality(strategy, mockBlocks);

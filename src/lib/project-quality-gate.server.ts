@@ -144,6 +144,7 @@ export const BLOCKING_CODES = new Set<string>([
   "ARTIFICIAL_MULTI_PAGE_DETECTED",
   "SITE_MAP_TEMPLATE_DEPENDENCY",
   "CONTEXTUAL_SITE_MAP_MISMATCH",
+  "CONTEXTUAL_SITE_MAP_GATE",
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
   ...ENTERPRISE_BLOCKING,
@@ -407,6 +408,49 @@ export async function evaluateProjectQualityGate(
         auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
         auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
         auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+      };
+    }
+  }
+
+  // NEXORA V37_FINAL — CONTEXTUAL_SITE_MAP_GATE
+  if (md?.identity?.projectType === "website" && md.identity.siteMap) {
+    const { pages } = md.identity.siteMap;
+    const niche = md.identity.niche || "generic";
+    
+    // Regra ANTI-TEMPLATE: Verifica se o siteMap é idêntico ao fallback universal
+    const universalSlugs = ["home", "sobre", "servicos", "contato"];
+    const currentSlugs = pages.map(p => p.slug).sort();
+    const isUniversalFallback = universalSlugs.length === currentSlugs.length && 
+                                universalSlugs.every((s, i) => s === currentSlugs[i]);
+
+    if (isUniversalFallback && niche !== "generic" && niche !== "landing") {
+       // Não bloqueia, mas registra a dependência de template
+       console.warn(`[QualityGate] SITE_MAP_TEMPLATE_DEPENDENCY detected for niche: ${niche}`);
+    }
+
+    // Regra ANTI-ARTIFICIAL-PAGE: Verifica propósito das páginas
+    for (const page of pages) {
+      if (!page.purpose || page.purpose.length < 10) {
+        const errorCode = "ARTIFICIAL_MULTI_PAGE_DETECTED";
+        return {
+          approved: false,
+          blockedBy: "CONTEXTUAL_SITE_MAP_GATE",
+          errorCode,
+          reasons: [`Página "${page.title}" não possui propósito semântico claro ou conteúdo suficiente.`],
+          auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+          auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+          auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+          auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+          auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+          auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+          auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+          auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+          auditSecurity: { approved: false, issues: [errorCode] },
+          diagnostic: { findings: [], score: 0 } as any,
+        };
+      }
+    }
+  }
         auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
         auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
         auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },

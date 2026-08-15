@@ -34,18 +34,32 @@ const NICHE_TEMPLATES: Record<string, SiteMapPage[]> = {
     { slug: "localizacao", title: "Localização", purpose: "Como chegar e horários", navigationPriority: 5, primaryCTA: "Abrir Mapas" }
   ],
   clinica: [
-    { slug: "home", title: "Home", purpose: "Acolhimento e especialidades principais", navigationPriority: 1, primaryCTA: "Nossas Áreas" },
-    { slug: "especialidades", title: "Especialidades", purpose: "Detalhamento médico por área", navigationPriority: 2, primaryCTA: "Ver tratamentos" },
-    { slug: "equipe", title: "Corpo Clínico", purpose: "Médicos e profissionais", navigationPriority: 3, primaryCTA: "Conhecer Doutores" },
-    { slug: "convenios", title: "Convênios", purpose: "Planos aceitos", navigationPriority: 4, primaryCTA: "Consultar Plano" },
-    { slug: "contato", title: "Agendar Consulta", purpose: "Conversão direta para pacientes", navigationPriority: 5, primaryCTA: "Agendar Agora" }
+    { slug: "home", title: "Home", purpose: "Acolhimento e especialidades principais da clínica", navigationPriority: 1, primaryCTA: "Nossas Áreas" },
+    { slug: "especialidades", title: "Especialidades", purpose: "Detalhamento médico por área de atuação", navigationPriority: 2, primaryCTA: "Ver tratamentos" },
+    { slug: "equipe", title: "Corpo Clínico", purpose: "Médicos e profissionais qualificados", navigationPriority: 3, primaryCTA: "Conhecer Doutores" },
+    { slug: "convenios", title: "Convênios", purpose: "Planos de saúde aceitos pela clínica", navigationPriority: 4, primaryCTA: "Consultar Plano" },
+    { slug: "contato", title: "Agendar Consulta", purpose: "Conversão direta para agendamento de pacientes", navigationPriority: 5, primaryCTA: "Agendar Agora" }
   ],
   agencia: [
-    { slug: "home", title: "Home", purpose: "Posicionamento e autoridade", navigationPriority: 1, primaryCTA: "Ver Projetos" },
-    { slug: "servicos", title: "Serviços", purpose: "Soluções de marketing/design", navigationPriority: 2, primaryCTA: "Ver soluções" },
-    { slug: "cases", title: "Cases", purpose: "Resultados reais e portfolio", navigationPriority: 3, primaryCTA: "Ver resultados" },
-    { slug: "processo", title: "Nosso Método", purpose: "Como trabalhamos", navigationPriority: 4, primaryCTA: "Entender processo" },
-    { slug: "contato", title: "Falar com Consultor", purpose: "Conversão B2B", navigationPriority: 5, primaryCTA: "Solicitar Proposta" }
+    { slug: "home", title: "Home", purpose: "Posicionamento estratégico e autoridade", navigationPriority: 1, primaryCTA: "Ver Projetos" },
+    { slug: "servicos", title: "Serviços", purpose: "Soluções completas de marketing e design", navigationPriority: 2, primaryCTA: "Ver soluções" },
+    { slug: "cases", title: "Cases", purpose: "Resultados reais e portfolio de sucesso", navigationPriority: 3, primaryCTA: "Ver resultados" },
+    { slug: "processo", title: "Nosso Método", purpose: "Como trabalhamos para gerar valor", navigationPriority: 4, primaryCTA: "Entender processo" },
+    { slug: "contato", title: "Falar com Consultor", purpose: "Canal de conversão B2B direta", navigationPriority: 5, primaryCTA: "Solicitar Proposta" }
+  ],
+  academia: [
+    { slug: "home", title: "Home", purpose: "Impacto visual e energia do espaço", navigationPriority: 1, primaryCTA: "Ver Planos" },
+    { slug: "modalidades", title: "Modalidades", purpose: "Aulas, treinos e atividades disponíveis", navigationPriority: 2, primaryCTA: "Experimentar Aula" },
+    { slug: "planos", title: "Planos e Matrícula", purpose: "Opções de adesão e fidelidade", navigationPriority: 3, primaryCTA: "Matricular agora" },
+    { slug: "estrutura", title: "Estrutura", purpose: "Tour pelas máquinas e ambientes", navigationPriority: 4, primaryCTA: "Ver fotos" },
+    { slug: "unidades", title: "Unidades", purpose: "Localização das sedes da academia", navigationPriority: 5, primaryCTA: "Ver mapa" }
+  ],
+  pet: [
+    { slug: "home", title: "Home", purpose: "Amor pelos animais e serviços pet", navigationPriority: 1, primaryCTA: "Ver Serviços" },
+    { slug: "banho-e-tosa", title: "Estética Pet", purpose: "Serviços de banho, tosa e higiene", navigationPriority: 2, primaryCTA: "Agendar Banho" },
+    { slug: "veterinaria", title: "Clínica Vet", purpose: "Atendimento médico veterinário", navigationPriority: 3, primaryCTA: "Falar com Vet" },
+    { slug: "hotel", title: "Hospedagem", purpose: "Hotelzinho e creche para pets", navigationPriority: 4, primaryCTA: "Ver Vagas" },
+    { slug: "loja", title: "Shop", purpose: "Rações, acessórios e brinquedos", navigationPriority: 5, primaryCTA: "Comprar agora" }
   ]
 };
 

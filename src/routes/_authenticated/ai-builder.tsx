@@ -338,47 +338,49 @@ export function BuilderPage() {
   const isLoading = detail.isLoading && !!activeId;
 
   const ChatPanel = (
-    <div className="flex flex-col h-full bg-[#050514] relative overflow-hidden">
+    <div className="flex flex-col h-full bg-[#0c0d21] relative overflow-hidden">
       {/* Background Decorative Glows */}
       <div className="absolute top-0 left-1/4 w-64 h-64 bg-violet-600/10 blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-blue-600/5 blur-[120px] pointer-events-none" />
 
-      <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 scrollbar-none relative z-10 max-w-2xl mx-auto w-full">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 scrollbar-none relative z-10 w-full max-w-2xl mx-auto">
         {/* Compact Greeting Card */}
         {messages.length === 0 && (
-          <div className="flex items-center gap-4 rounded-3xl border border-white/5 bg-white/[0.02] p-6 mb-12 backdrop-blur-md">
-            <div className="h-14 w-14 shrink-0 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg shadow-violet-900/20">
-              <Sparkles className="h-7 w-7 text-white" />
-            </div>
-            <div className="min-w-0">
-              <div className="text-2xl font-bold text-white tracking-tight leading-none mb-2">
-                Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
+          <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-6 backdrop-blur-md mb-8">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 shrink-0 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-700 grid place-items-center shadow-lg">
+                <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <p className="text-sm text-white/40 font-medium">
-                Construtor Inteligente da Nexora — descreva seu projeto ou peça alterações.
-              </p>
+              <div className="min-w-0">
+                <div className="text-xl font-bold text-white tracking-tight leading-none mb-1">
+                  Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
+                </div>
+                <p className="text-xs text-white/30 font-medium">
+                  Descreva sua ideia e eu materializo o software completo.
+                </p>
+              </div>
             </div>
           </div>
         )}
 
-        {/* Messaging Area - Clean Start Enforced */}
+        {/* Messaging Area */}
         <div className="space-y-6 pb-20">
           {messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="flex items-start justify-end gap-3 group animate-in fade-in slide-in-from-right-4 duration-500">
-                <div className="max-w-[85%] rounded-[24px] rounded-tr-sm bg-violet-600 px-6 py-4 text-[16px] leading-relaxed text-white shadow-2xl shadow-violet-900/20 font-medium">
+              <div key={i} className="flex items-start justify-end gap-3 animate-in fade-in slide-in-from-right-2 duration-300">
+                <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-5 py-3.5 text-sm leading-relaxed text-white shadow-lg font-medium">
                   {m.text}
                 </div>
-                <div className="mt-1 h-10 w-10 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
-                  <User className="h-5 w-5 text-white/30" />
+                <div className="mt-1 h-8 w-8 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+                  <User className="h-4 w-4 text-white/30" />
                 </div>
               </div>
             ) : (
-              <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-4 duration-500">
-                <div className="h-10 w-10 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center shadow-inner">
-                  <Bot className="h-5 w-5 text-violet-400" />
+              <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-2 duration-300">
+                <div className="h-8 w-8 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center">
+                  <Bot className="h-4 w-4 text-violet-400" />
                 </div>
-                <div className="max-w-[85%] rounded-[24px] rounded-tl-sm border border-white/5 bg-white/[0.04] px-6 py-4 text-[16px] leading-relaxed text-white/90 shadow-xl backdrop-blur-sm">
+                <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-white/5 bg-white/[0.04] px-5 py-3.5 text-sm leading-relaxed text-white/90 shadow-md backdrop-blur-sm">
                   {m.text}
                 </div>
               </div>
@@ -386,19 +388,20 @@ export function BuilderPage() {
           )}
         </div>
 
-        {/* Repositioned Preview Button - Balanced for the container */}
-        <div className="fixed left-8 bottom-32 z-30 pointer-events-none hidden lg:block">
+        {/* Mobile View Toggle/Preview Button */}
+        <div className="fixed bottom-24 right-6 z-30 lg:hidden">
           <Button 
             onClick={() => openPreview("user_click_publish_preview")}
-            className="pointer-events-auto h-14 px-8 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold shadow-2xl shadow-blue-600/40 flex items-center gap-3 transition-all active:scale-95 border border-blue-400/20 text-lg"
+            className="h-12 w-12 rounded-full bg-violet-600 shadow-xl"
+            size="icon"
           >
-            <Eye className="h-6 w-6" /> Ver preview
+            <Eye className="h-5 w-5" />
           </Button>
         </div>
       </div>
 
       {/* Composer Section - Anchored Bottom */}
-      <div className="p-4 md:p-8 space-y-4 relative z-20 bg-gradient-to-t from-[#050514] via-[#050514]/95 to-transparent mt-auto">
+      <div className="p-4 md:p-6 bg-gradient-to-t from-[#0c0d21] to-transparent z-20">
         <div className="max-w-2xl mx-auto w-full">
           <form 
             onSubmit={(e) => { e.preventDefault(); send(input); }} 

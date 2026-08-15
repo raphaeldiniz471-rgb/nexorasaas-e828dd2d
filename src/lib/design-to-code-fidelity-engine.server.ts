@@ -7,6 +7,7 @@ import { type CreativeOrchestrator } from "./creative-orchestrator.server";
 import { captureDesignIntent, type DesignIntentState } from "./design-intent-model.server";
 import { auditDesignTokens, type FidelityFinding } from "./design-token-fidelity.server";
 import { calculateFidelityScore, type FidelityScoreReport } from "./fidelity-score-calculator.server";
+import { auditComponentFidelity, auditDomFidelity, auditResponsiveFidelity, auditAccessibilityFidelity } from "./design-fidelity-auditor.server";
 
 export interface FidelityEngineState {
   intent: DesignIntentState;
@@ -32,9 +33,18 @@ export class DesignToCodeFidelityEngine {
     
     // 2. Auditorias Iniciais
     const tokenFindings = auditDesignTokens(currentSpec, intent);
+    const componentFindings = auditComponentFidelity(currentSpec, intent);
+    const domFindings = auditDomFidelity(currentSpec);
+    const responsiveFindings = auditResponsiveFidelity(currentSpec, intent);
+    const accFindings = auditAccessibilityFidelity(currentSpec);
     
-    // TODO: Adicionar auditorias de DOM, CSS, Typography, Motion, Assets, Responsive
-    const allFindings = [...tokenFindings];
+    const allFindings = [
+      ...tokenFindings,
+      ...componentFindings,
+      ...domFindings,
+      ...responsiveFindings,
+      ...accFindings
+    ];
 
     // 3. Score
     const score = calculateFidelityScore(allFindings);

@@ -66,6 +66,19 @@ export type MasterDocument = {
     name: string | null;
     slogan: string | null;
     type: string | null;
+    projectType?: string | null;
+    siteArchitecture?: "single_page" | "multi_page" | "hybrid" | null;
+    siteMap?: {
+      pages: Array<{
+        slug: string;
+        title: string;
+        purpose: string;
+        navigationPriority: number;
+        primaryCTA: string;
+      }>;
+      globalNavigation: boolean;
+      globalFooter: boolean;
+    } | null;
     niche: string | null;
     subnicho?: string | null;
     goal: string | null;

@@ -121,7 +121,7 @@ export function BuilderPage() {
     }
   }, [activeId]);
 
-  const [device] = useState<DeviceKey>("desktop");
+  const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
@@ -425,14 +425,23 @@ export function BuilderPage() {
         <div className="flex items-center gap-2 text-sm font-bold text-white mb-4">
           <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
         </div>
-        <div className="flex-1 bg-white rounded-lg overflow-hidden border border-white/10">
-          {hasSystemSpec && activeId ? (
-            <SystemRenderEngine key={previewKey} projectId={activeId} />
-          ) : (
-             <div className="h-full flex items-center justify-center text-black/50 text-sm">
-                Aguardando geração...
-             </div>
-          )}
+        <div className="flex-1 bg-white rounded-lg overflow-hidden border border-white/10 relative">
+          <div 
+            className="mx-auto h-full transition-all duration-300 shadow-2xl"
+            style={{ 
+              width: VIEWPORTS[device].w, 
+              height: VIEWPORTS[device].h,
+              maxWidth: "100%" 
+            }}
+          >
+            {hasSystemSpec && activeId ? (
+              <SystemRenderEngine key={previewKey} projectId={activeId} />
+            ) : (
+               <div className="h-full flex items-center justify-center text-black/50 text-sm bg-slate-50">
+                  Aguardando geração...
+               </div>
+            )}
+          </div>
         </div>
       </div>
     </aside>
@@ -452,6 +461,21 @@ export function BuilderPage() {
             <div className="text-white font-semibold">Nexora AI Builder</div>
           </div>
           <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center bg-white/5 border border-white/10 rounded-lg p-1 mr-2">
+              {(["desktop", "tablet", "mobile"] as DeviceKey[]).map((k) => (
+                <Button
+                  key={k}
+                  variant="ghost"
+                  size="icon"
+                  className={`h-7 w-7 ${device === k ? "bg-violet-500/20 text-violet-400" : "text-white/40"}`}
+                  onClick={() => setDevice(k)}
+                >
+                  {k === "desktop" && <Globe className="h-3.5 w-3.5" />}
+                  {k === "tablet" && <Blocks className="h-3.5 w-3.5" />}
+                  {k === "mobile" && <Sparkles className="h-3.5 w-3.5" />}
+                </Button>
+              ))}
+            </div>
             {activeId && (
               <Button 
                 variant="ghost" 

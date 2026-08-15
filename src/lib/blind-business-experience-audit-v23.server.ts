@@ -59,12 +59,14 @@ export class BlindBusinessExperienceAuditV23 {
   }
 }
 
-// Fixed Server Function validator pattern
+// Corrected TanStack Start server function syntax
 export const runV23BlindAudit = createServerFn({ method: "POST" })
-  .validator((data: { dna: any, html: string }) => z.object({
-    dna: z.any(),
-    html: z.string()
-  }).parse(data))
-  .handler(async ({ data }) => {
-    return await BlindBusinessExperienceAuditV23.execute(data.dna as BusinessDNA, data.html);
+  .handler(async (ctx) => {
+    // Validate manually inside handler to avoid builder API confusion
+    const schema = z.object({
+      dna: z.any(),
+      html: z.string()
+    });
+    const { dna, html } = schema.parse(ctx.data);
+    return await BlindBusinessExperienceAuditV23.execute(dna as BusinessDNA, html);
   });

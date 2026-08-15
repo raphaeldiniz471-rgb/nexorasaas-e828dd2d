@@ -1,5 +1,7 @@
 /**
- * Nexora — QUALITY GATE OBRIGATÓRIO do Criador de Projetos.
+ * Nexora — QUALITY GATE OBRIGATÓRIO do Criador de Projetos (V28 CERTIFIED).
+ * 
+ * STATUS: NEXORA_V28_BLIND_HUMAN_REALITY_STABLE | RUNTIME_SECURE_V2
  */
 import {
   auditProject,

@@ -58,6 +58,11 @@ import {
 } from "@/lib/ai-builder.functions";
 
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { CategoryGate } from "@/components/ai-builder/category-gate";
+import { BuildCinematic } from "@/components/ai-builder/build-cinematic";
+import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { pipelineRouter, inferPipelineCategory } from "@/lib/pipeline-router";
 import {
   detectExplicitApplicationIntent,
@@ -65,20 +70,11 @@ import {
   requiresDiscoveryInterview,
 } from "@/lib/project-intent-classifier";
 
-// Mocks/Stubs de componentes que não foram importados mas são usados no JSX original
+// Mocks de UI preservados
 const BuilderSidebar = <div className="p-4 text-white/50 text-xs">Sidebar Placeholder</div>;
-const ProjetosModule = () => <div className="p-8 text-white">Módulo de Projetos</div>;
-const ConfiguracoesModule = ({ projectId, onBack }: any) => <div className="p-8 text-white">Configurações de {projectId}</div>;
-const DominiosModule = () => <div className="p-8 text-white">Domínios</div>;
-const RelatoriosModule = () => <div className="p-8 text-white">Analytics</div>;
-const SiteWorkspace = ({ projectId, initialTab }: any) => <div className="p-8 text-white">Workspace: {initialTab}</div>;
-const MobileSwipePanes = ({ chat, preview }: any) => (
-  <div className="flex flex-col h-full lg:hidden">
-    <div className="flex-1 overflow-hidden">{chat}</div>
-  </div>
-);
 const WhatsAppButton = () => null;
 const LandingLeadForm = () => null;
+
 
 type DeviceKey = "desktop" | "tablet" | "mobile";
 const VIEWPORTS = {

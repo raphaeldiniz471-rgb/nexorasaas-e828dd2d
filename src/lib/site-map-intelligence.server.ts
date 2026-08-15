@@ -60,6 +60,19 @@ const NICHE_TEMPLATES: Record<string, SiteMapPage[]> = {
     { slug: "veterinaria", title: "Clínica Vet", purpose: "Atendimento médico veterinário", navigationPriority: 3, primaryCTA: "Falar com Vet" },
     { slug: "hotel", title: "Hospedagem", purpose: "Hotelzinho e creche para pets", navigationPriority: 4, primaryCTA: "Ver Vagas" },
     { slug: "loja", title: "Shop", purpose: "Rações, acessórios e brinquedos", navigationPriority: 5, primaryCTA: "Comprar agora" }
+  ],
+  ecommerce: [
+    { slug: "home", title: "Home", purpose: "Destaques, promoções e categorias principais", navigationPriority: 1, primaryCTA: "Comprar agora" },
+    { slug: "catalogo", title: "Produtos", purpose: "Lista completa de itens com filtros avançados", navigationPriority: 2, primaryCTA: "Ver catálogo" },
+    { slug: "promocoes", title: "Ofertas", purpose: "Descontos exclusivos e queima de estoque", navigationPriority: 3, primaryCTA: "Aproveitar oferta" },
+    { slug: "carrinho", title: "Meu Carrinho", purpose: "Resumo de compras e checkout inicial", navigationPriority: 4, primaryCTA: "Finalizar pedido" },
+    { slug: "ajuda", title: "Suporte e FAQ", purpose: "Dúvidas, trocas e rastreio de pedidos", navigationPriority: 5, primaryCTA: "Rastrear pedido" }
+  ],
+  generic: [
+    { slug: "home", title: "Home", purpose: "Ponto de entrada e visão geral do ecossistema", navigationPriority: 1, primaryCTA: "Explorar serviços" },
+    { slug: "sobre", title: "Sobre", purpose: "História, valores e autoridade da marca", navigationPriority: 2, primaryCTA: "Conhecer nossa história" },
+    { slug: "servicos", title: "Serviços", purpose: "Detalhamento profundo das ofertas e soluções", navigationPriority: 3, primaryCTA: "Ver detalhes" },
+    { slug: "contato", title: "Contato", purpose: "Canal direto para conversão e suporte", navigationPriority: 4, primaryCTA: "Enviar mensagem" }
   ]
 };
 
@@ -72,17 +85,16 @@ export function generateContextualSiteMap(input: {
   
   // Detecção de páginas solicitadas explicitamente
   const explicitPages: SiteMapPage[] = [];
-  if (lp.includes("página de preços") || lp.includes("preços")) {
-    explicitPages.push({ slug: "precos", title: "Preços", purpose: "Tabela de valores e planos", navigationPriority: 10, primaryCTA: "Assinar agora" });
+  if (lp.includes("preços") || lp.includes("planos") || lp.includes("pricing")) {
+    explicitPages.push({ slug: "precos", title: "Preços", purpose: "Tabela de valores e planos de assinatura", navigationPriority: 10, primaryCTA: "Assinar agora" });
   }
   
+  if (lp.includes("equipe") || lp.includes("time") || lp.includes("especialistas")) {
+    explicitPages.push({ slug: "equipe", title: "Equipe", purpose: "Nossos especialistas e profissionais qualificados", navigationPriority: 11, primaryCTA: "Falar com time" });
+  }
+
   // Fallback Inteligente baseado no nicho
-  let basePages = NICHE_TEMPLATES[input.niche] || [
-    { slug: "home", title: "Home", purpose: "Visão geral", navigationPriority: 1, primaryCTA: "Começar" },
-    { slug: "sobre", title: "Sobre", purpose: "Identidade", navigationPriority: 2, primaryCTA: "Saber mais" },
-    { slug: "servicos", title: "Serviços", purpose: "Ofertas", navigationPriority: 3, primaryCTA: "Ver todos" },
-    { slug: "contato", title: "Contato", purpose: "Conexão", navigationPriority: 4, primaryCTA: "Enviar mensagem" }
-  ];
+  let basePages = NICHE_TEMPLATES[input.niche] || NICHE_TEMPLATES.generic;
 
   // Mesclar páginas explícitas se houver
   const pages = [...basePages];

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -73,6 +73,7 @@ import {
 } from "@/lib/project-intent-classifier";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 
 // Mocks de UI preservados
 const BuilderSidebar = <AppSidebar />;
@@ -413,10 +414,11 @@ export function BuilderPage() {
   );
 
   return (
-    <div className="flex h-screen bg-[#050514] overflow-hidden">
-      <div className="hidden lg:block border-r border-white/10">
-        {BuilderSidebar}
-      </div>
+    <SidebarProvider defaultOpen={false}>
+      <div className="flex h-screen bg-[#050514] overflow-hidden w-full">
+        <div className="hidden lg:block border-r border-white/10 shrink-0">
+          {BuilderSidebar}
+        </div>
 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-16 border-b border-white/10 flex items-center justify-between px-4">
@@ -499,7 +501,8 @@ export function BuilderPage() {
           </SheetContent>
         </Sheet>
       )}
-    </div>
+      </div>
+    </SidebarProvider>
   );
 }
 

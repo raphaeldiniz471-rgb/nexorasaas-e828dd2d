@@ -39,10 +39,30 @@ import { decideArtDirection, applyArtDirectionToBlock } from "./art-direction-en
 import { decideResponsiveStrategy, applyResponsiveToBlock } from "./responsive-intelligence-engine.server";
 import { extractMasterDocument } from "./master-document-accessors";
 
-async function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec, variant: string): Promise<UiBlock[]> {
-  // Mock ou implementação real que delega para o sistema de intenção
-  return landingPlan(buildProjectIntent(spec)) as unknown as UiBlock[];
+function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec): UiBlock[] {
+  const intent = buildProjectIntent(spec);
+  return landingPlan(intent) as unknown as UiBlock[];
 }
+
+/**
+ * NEXORA V35 — Injeção de Soberania do Orchestrator no Composer.
+ */
+function injectCreativeOrchestration(spec: any, blocks: UiBlock[]): void {
+  const creativeState = (spec as any).creativeState;
+  if (!creativeState) return;
+
+  // Propaga decisões do V35 para os blocos da UI antes do render
+  blocks.forEach(block => {
+    if (!block.meta) block.meta = {};
+    block.meta.creativeIntent = creativeState.brief?.intentMap?.[block.kind] || creativeState.brief?.intentMap?.composition;
+    block.meta.density = creativeState.brief?.visualStrategy?.density;
+    
+    // NEXORA V37 — Multi-page propagation
+    block.meta.projectType = creativeState.brief?.projectType;
+    block.meta.siteArchitecture = creativeState.brief?.siteArchitecture;
+  });
+}
+
 
 
 /**

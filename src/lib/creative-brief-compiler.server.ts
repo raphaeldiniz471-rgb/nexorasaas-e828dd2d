@@ -9,6 +9,25 @@ export interface CreativeBrief {
   visualDirection: string;
   constraints: string[];
   intentMap: Record<string, string>;
+  visualStrategy?: {
+    composition?: "grid" | "flex" | "bento" | "asymmetric";
+    density?: "compact" | "spacious" | "balanced";
+    tokens?: {
+      colors?: Record<string, string>;
+      typography?: Record<string, any>;
+      spacing?: Record<string, string | number>;
+      radius?: string;
+      shadows?: string[];
+    };
+    motion?: {
+      personality?: string;
+      intensity?: number;
+    };
+  };
+  contentStrategy?: {
+    hierarchy?: Array<{ id: string; importance: number; role: string }>;
+    priorityMap?: Record<string, number>;
+  };
 }
 
 export async function compileCreativeBrief(md: MasterDocument): Promise<CreativeBrief> {
@@ -24,6 +43,21 @@ export async function compileCreativeBrief(md: MasterDocument): Promise<Creative
       hero: md.identity.positioning === "premium" ? "Premium Impact" : "Direct Conversion",
       composition: "Strategic Visual Rhythm",
       motion: "Meaningful Interaction"
+    },
+    visualStrategy: {
+      composition: "bento",
+      density: "balanced",
+      tokens: {
+        colors: md.branding.colors?.primary ? { primary: md.branding.colors.primary } : {},
+        typography: { heading: md.branding.typography.headings },
+        spacing: { base: "1rem" },
+        radius: "0.5rem"
+      },
+      motion: { personality: "subtle", intensity: 5 }
+    },
+    contentStrategy: {
+      hierarchy: md.features.modules.map((m, i) => ({ id: m, importance: 10 - i, role: "feature" })),
+      priorityMap: {}
     }
   };
 }

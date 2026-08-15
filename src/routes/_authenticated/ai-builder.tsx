@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   Sparkles,
   ShoppingCart,
+  Bot,
 } from "lucide-react";
 
 
@@ -338,37 +339,37 @@ export function BuilderPage() {
 
   const ChatPanel = (
     <div className="flex flex-col h-full bg-[#050514]">
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        <div className="flex items-start gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="h-12 w-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center shadow-lg shadow-violet-500/20">
-            <Sparkles className="h-6 w-6 text-white" />
+      <div className="flex-1 overflow-y-auto p-4 space-y-6 scrollbar-none">
+        <div className="flex items-center gap-4 rounded-2xl border border-white/5 bg-white/[0.02] p-4 mb-6">
+          <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 grid place-items-center shadow-lg shadow-violet-500/20">
+            <Sparkles className="h-5 w-5 text-white" />
           </div>
           <div className="min-w-0">
-            <div className="text-xl font-bold text-white tracking-tight">
+            <div className="text-lg font-bold text-white leading-tight">
               Olá{greeting.data?.name ? `, ${greeting.data.name}` : ""}! 👋
             </div>
-            <p className="text-sm text-white/50">
-              O que vamos materializar hoje?
+            <p className="text-[11px] text-white/40 truncate">
+              Construtor Inteligente da Nexora — descreva seu projeto...
             </p>
           </div>
         </div>
 
         {messages.map((m, i) =>
           m.role === "user" ? (
-            <div key={i} className="flex items-start justify-end gap-3">
-              <div className="max-w-[85%] rounded-[20px] rounded-tr-none bg-violet-600 px-4 py-3 text-[15px] leading-relaxed text-white shadow-lg shadow-violet-600/10">
+            <div key={i} className="flex items-start justify-end gap-3 group animate-in fade-in slide-in-from-right-4 duration-300">
+              <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-violet-600 px-4 py-3 text-[14px] leading-relaxed text-white shadow-xl shadow-violet-900/20">
                 {m.text}
               </div>
-              <div className="mt-1 h-8 w-8 shrink-0 rounded-full bg-white/10 border border-white/10 grid place-items-center">
-                <User className="h-4 w-4 text-white/70" />
+              <div className="mt-1 h-8 w-8 shrink-0 rounded-full bg-white/5 border border-white/10 grid place-items-center">
+                <User className="h-4 w-4 text-white/40" />
               </div>
             </div>
           ) : (
-            <div key={i} className="flex items-start gap-3">
-              <div className="h-9 w-9 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center">
-                <Sparkles className="h-4 w-4 text-violet-400" />
+            <div key={i} className="flex items-start gap-3 animate-in fade-in slide-in-from-left-4 duration-300">
+              <div className="h-8 w-8 shrink-0 rounded-full bg-violet-600/20 border border-violet-500/30 grid place-items-center shadow-inner">
+                <Bot className="h-4 w-4 text-violet-400" />
               </div>
-              <div className="max-w-[85%] rounded-[20px] rounded-tl-none border border-white/10 bg-white/[0.04] px-4 py-3 text-[15px] leading-relaxed text-white/90">
+              <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-white/5 bg-white/[0.03] px-4 py-3 text-[14px] leading-relaxed text-white/90 shadow-lg">
                 {m.text}
               </div>
             </div>
@@ -376,11 +377,10 @@ export function BuilderPage() {
         )}
       </div>
 
-
-      <div className="p-4 bg-gradient-to-t from-[#050514] via-[#050514] to-transparent">
+      <div className="p-4 space-y-4">
         <form 
           onSubmit={(e) => { e.preventDefault(); send(input); }} 
-          className="relative rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl p-3 shadow-2xl"
+          className="relative rounded-3xl border border-white/10 bg-white/[0.02] backdrop-blur-2xl p-3 shadow-2xl transition-all focus-within:border-violet-500/30"
         >
           {clarification ? (
             <div className="p-4 rounded-2xl bg-violet-500/10 border border-violet-500/20 mb-3 animate-in fade-in zoom-in-95 duration-300">
@@ -418,8 +418,8 @@ export function BuilderPage() {
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Mande uma mensagem ou descreva sua ideia..."
-              className="w-full min-h-[60px] max-h-[160px] resize-none bg-transparent px-2 text-[15px] text-white placeholder:text-white/30 outline-none scrollbar-none"
+              placeholder="Descreva seu projeto, negócio ou ideia..."
+              className="w-full min-h-[50px] max-h-[140px] resize-none bg-transparent px-2 text-[14px] text-white placeholder:text-white/20 outline-none scrollbar-none"
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault();
@@ -429,45 +429,42 @@ export function BuilderPage() {
             />
           )}
           
-          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5">
-            <div className="flex items-center gap-1.5">
-              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-white/40 hover:text-white/70 hover:bg-white/5 rounded-xl">
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon" className="h-9 w-9 text-white/30 hover:text-white/60 hover:bg-white/5 rounded-xl">
                 <Paperclip className="h-5 w-5" />
               </Button>
               <Button
                 type="button"
                 onClick={() => openPreview("user_click_visualize")}
                 variant="ghost"
-                className="h-9 gap-2 px-3 text-sm font-medium text-white/60 hover:text-white hover:bg-white/5 rounded-xl transition-all"
+                className="h-9 gap-2 px-3 text-[13px] font-medium text-white/50 hover:text-white hover:bg-white/5 rounded-xl transition-all border border-transparent hover:border-white/10"
               >
                 <Eye className="h-4 w-4" /> Visualizar
               </Button>
             </div>
             
-            <div className="flex items-center gap-2">
-              <Button 
-                disabled={sending || !input.trim()} 
-                size="icon" 
-                className="h-10 w-10 rounded-2xl bg-violet-600 hover:bg-violet-500 shadow-lg shadow-violet-600/20 transition-all active:scale-90"
-              >
-                {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-              </Button>
-            </div>
+            <Button 
+              disabled={sending || !input.trim()} 
+              size="icon" 
+              className="h-10 w-10 rounded-2xl bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-600/30 transition-all active:scale-95 disabled:opacity-50 disabled:bg-white/5 disabled:text-white/20"
+            >
+              {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            </Button>
           </div>
         </form>
-        <div className="mt-3 flex items-center justify-center gap-2">
+
+        <div className="flex flex-col items-center gap-3">
           <Button 
             onClick={() => openPreview("user_click_publish_preview")}
-            variant="ghost" 
-            size="sm" 
-            className="h-8 rounded-full bg-violet-500/10 text-[11px] font-medium text-violet-300 hover:bg-violet-500/20 border border-violet-500/20"
+            className="w-full sm:w-auto h-11 px-6 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-semibold shadow-xl shadow-blue-600/20 flex items-center justify-center gap-2 transition-all active:scale-95"
           >
-            Ver preview completo
+            <Eye className="h-5 w-5" /> Ver preview
           </Button>
+          <p className="text-[10px] text-white/20 text-center max-w-[280px] leading-relaxed">
+            O arquiteto Nexora mantém o contexto e evolui o que já funciona.
+          </p>
         </div>
-        <p className="mt-2 text-center text-[10px] text-white/20 uppercase tracking-widest">
-          Inteligência Artificial Nexora &bull; Privado e Seguro
-        </p>
       </div>
     </div>
 

@@ -120,11 +120,11 @@ function Landing() {
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
           <div className="w-full animate-float-up lg:w-1/2">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              NEXORA — V27 HUMAN PERCEPTION & CREATIVE QUALITY
+              NEXORA — V28 BLIND HUMAN REALITY AUDIT
             </p>
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl text-balance">
-              V27: HUMAN PERCEPTION REALITY
-            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">CREATIVE QUALITY ACTIVE</p>
+              V28: BLIND HUMAN REALITY
+            <p className="mt-2 text-lg text-muted-foreground uppercase tracking-wider">CERTIFIED ACTIVE</p>
             </h1>
 
 

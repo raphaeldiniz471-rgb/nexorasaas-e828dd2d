@@ -235,20 +235,43 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const sourcePrompt = s(a.sourcePrompt) || "";
   const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
   
-  // NEXORA V37 — Multi-page Intent Logic
+  // NEXORA V37 — Multi-page Intent Logic & Architecture Invariant
   const lp = sourcePrompt.toLowerCase();
-  const isWebsite = lp.includes("site completo") || 
-                   lp.includes("site profissional") || 
-                   lp.includes("site institucional") ||
-                   (lp.includes("site") && !lp.includes("landing"));
   
-  const isLanding = lp.includes("landing page") || lp.includes("página de vendas") || lp.includes("uma única página");
+  // WEBSITE ARCHITECTURE INVARIANT (Regra 1 & 2)
+  const isExplicitSinglePage = lp.includes("uma única página") || 
+                               lp.includes("single page") || 
+                               lp.includes("one page") ||
+                               lp.includes("página única") ||
+                               lp.includes("página de vendas") ||
+                               lp.includes("landing de campanha");
+
+  const isWebsiteIntent = lp.includes("site completo") || 
+                          lp.includes("site profissional") || 
+                          lp.includes("site institucional") ||
+                          (lp.includes("site") && !lp.includes("landing"));
   
-  let projectType = "saas";
-  if (isWebsite) projectType = "website";
-  else if (isLanding) projectType = "landing_page";
+  const isLandingIntent = lp.includes("landing page") || isExplicitSinglePage;
+  
+  let projectType: "saas" | "website" | "landing_page" = "saas";
+  if (isWebsiteIntent && !isExplicitSinglePage) projectType = "website";
+  else if (isLandingIntent) projectType = "landing_page";
   else if (lp.includes("saas") || lp.includes("plataforma") || lp.includes("gestão")) projectType = "saas";
 
+  // WEBSITE ≠ LANDING PAGE (Regra 1 Absolute)
+  const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
+
+  // SITE MAP OBRIGATÓRIO (Regra 5 & 6)
+  const siteMap = (projectType === "website") ? {
+    pages: [
+      { slug: "home", title: "Home", purpose: "Ponto de entrada e visão geral do ecossistema", navigationPriority: 1, primaryCTA: "Explorar serviços" },
+      { slug: "sobre", title: "Sobre", purpose: "História, valores e autoridade da marca", navigationPriority: 2, primaryCTA: "Conhecer nossa história" },
+      { slug: "servicos", title: "Serviços", purpose: "Detalhamento profundo das ofertas e soluções", navigationPriority: 3, primaryCTA: "Ver detalhes" },
+      { slug: "contato", title: "Contato", purpose: "Canal direto para conversão e suporte", navigationPriority: 4, primaryCTA: "Enviar mensagem" }
+    ],
+    globalNavigation: true,
+    globalFooter: true
+  } : null;
 
   const doc: MasterDocument = {
     identity: {
@@ -265,17 +288,8 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
         return (SYSTEM_CATEGORIES as unknown as string[]).includes(v) ? v : "saas";
       })(),
       projectType,
-      siteArchitecture: isWebsite ? "multi_page" : "single_page",
-      siteMap: isWebsite ? {
-        pages: [
-          { slug: "home", title: "Home", purpose: "Principal", navigationPriority: 1, primaryCTA: "Conversão" },
-          { slug: "sobre", title: "Sobre", purpose: "Institucional", navigationPriority: 2, primaryCTA: "Saiba mais" },
-          { slug: "servicos", title: "Serviços", purpose: "Soluções", navigationPriority: 3, primaryCTA: "Ver serviços" },
-          { slug: "contato", title: "Contato", purpose: "Lead", navigationPriority: 4, primaryCTA: "Fale conosco" }
-        ],
-        globalNavigation: true,
-        globalFooter: true
-      } : null,
+      siteArchitecture,
+      siteMap,
       niche: inferNiche(a),
       goal: s(a.goal),
       problem: s(a.problem),
@@ -340,6 +354,16 @@ export function auditMasterDocument(doc: MasterDocument): AuditReport {
   const issues: AuditIssue[] = [];
   const err = (path: string, message: string) => issues.push({ severity: "error", path, message });
   const warn = (path: string, message: string) => issues.push({ severity: "warn", path, message });
+
+  // NEXORA V37 — WEBSITE ARCHITECTURE INVARIANT & QUALITY GATE (Regra 8)
+  if (doc.identity.projectType === "website") {
+    if (doc.identity.siteArchitecture === "single_page") {
+      err("identity.siteArchitecture", "WEBSITE_SINGLE_PAGE_BLOCKED: Websites não podem ser materializados como single_page.");
+    }
+    if (!doc.identity.siteMap || doc.identity.siteMap.pages.length < 2) {
+      err("identity.siteMap", "INVALID_WEBSITE_ARCHITECTURE: Websites exigem uma arquitetura multi-página contextual válida (min 2 páginas).");
+    }
+  }
 
   // SOBERANIA DO PROMPT — ORIGINAL_USER_PROMPT é artefato obrigatório.
   if (!doc.meta?.sourcePrompt) err("meta.sourcePrompt", "ORIGINAL_USER_PROMPT ausente: o prompt integral do usuário é obrigatório.");

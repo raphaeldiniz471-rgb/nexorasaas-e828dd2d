@@ -133,7 +133,8 @@ export function faqFromIntent(i: ProjectIntent): string[] | undefined {
 }
 
 export function landingPlan(i: ProjectIntent): UiBlock[] {
-  if (i.projectType === "website" && i.siteArchitecture === "multi_page" && i.currentPage === "home") {
+  // WEBSITE HOME PROTECTION (Regra 4)
+  if (i.projectType === "website" && i.siteArchitecture === "multi_page" && (i.currentPage === "home" || !i.currentPage)) {
     return websiteHomePlan(i);
   }
   
@@ -170,7 +171,8 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
   const blocks: UiBlock[] = [];
   
-  // Decisão de NARRATIVA para Home de Website (V37)
+  // Decisão de NARRATIVA para Home de Website (V37 - Regra 4)
+  // HOME ≠ LANDING PAGE (compositionMode = WEBSITE_EXPLORATION via page-composition-engine)
   blocks.push({
     kind: "hero",
     title: i.mainOffer || i.name,

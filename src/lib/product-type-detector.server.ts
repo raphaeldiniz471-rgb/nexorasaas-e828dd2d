@@ -32,10 +32,11 @@ export function detectProductType(md: MasterDocument): ProductType {
     md.meta.sourcePrompt
   ].filter(Boolean).join(" ").toLowerCase();
 
-  // PRIORIDADE 1: MasterDocument Explicit Intent
+  // PRIORIDADE 1: MasterDocument Explicit Intent (Regra 2)
   if (projectType === "website" && siteArchitecture === "multi_page") {
     // Regra de Prioridade: Evitar colapso para SaaS se for site completo de negócio local
-    const isSaaS = /plataforma|software|ferramenta|gestão de usuários|b2b/i.test(raw) && !/barbearia|clínica|restaurante|agência|advocacia/i.test(raw);
+    const isSaaS = /plataforma|software|ferramenta|gestão de usuários|b2b/i.test(raw) && 
+                   !/barbearia|clínica|restaurante|agência|advocacia|escritório|studio|estúdio/i.test(raw);
     if (!isSaaS) return "INSTITUTIONAL_WEBSITE";
   }
   

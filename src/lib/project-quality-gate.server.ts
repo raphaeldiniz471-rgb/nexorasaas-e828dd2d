@@ -95,6 +95,9 @@ export const BLOCKING_CODES = new Set<string>([
   "INTENT_MUTATION_DETECTED",
   "UNAUTHORIZED_TRACE_ORIGIN",
   "CONTAMINATION_DETECTION_FAIL",
+  "GENERATION_REJECTED",
+  "TEMPLATE_SURVIVAL_DETECTED",
+  "IDENTITY_SWAP_RESISTANCE_LOW",
 
   ...Object.values(COMPLETENESS_CODES),
   ...FUNCTIONAL_BLOCKING,
@@ -279,7 +282,8 @@ export async function evaluateProjectQualityGate(
   spec: unknown,
   category?: string,
   securityContext?: SecurityContext,
-  projectId?: string
+  projectId?: string,
+  renderedHtml?: string
 ): Promise<QualityGateResult> {
   const specObj = (spec ?? {}) as Loose;
   const targetProjectId = projectId || (specObj.projectId as string) || (specObj.project_id as string);
@@ -391,6 +395,43 @@ export async function evaluateProjectQualityGate(
     };
   }
 
+  // B6.4 — V23 Blind Creative & Business Reality Audit
+  if (renderedHtml) {
+    const { BlindBusinessExperienceAuditV23 } = await import("./blind-business-experience-audit-v23.server");
+    const { BusinessContentArchitectureGenerator } = await import("./business-content-architecture.server");
+    const intent = buildProjectIntent(specObj);
+    if (intent) {
+      const { businessModel } = BusinessContentArchitectureGenerator.generate(intent);
+      const auditV23 = await BlindBusinessExperienceAuditV23.execute(businessModel, renderedHtml);
+      
+      if (auditV23.verdict === "FAIL") {
+        const errorCode = "GENERATION_REJECTED";
+        return {
+          approved: false,
+          blockedBy: "auditV23BlindReality",
+          errorCode,
+          reasons: [
+            `Nexora V23 Gate Failure: ${auditV23.firstCause}`,
+            `Template Survival: ${auditV23.metrics.templateSurvival}% (Limit 10%)`,
+            `Transplantability: ${auditV23.metrics.renderedTransplantability}% (Limit 15%)`,
+            `Business Recognition: ${auditV23.metrics.businessRecognition}% (Min 90%)`
+          ],
+          auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode, nicheLabel: "", complete: false, checks: [] },
+          auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+          auditRules: { status: "BLOCK_DELIVERY", scores: { interpretation: 0, rulesCompliance: 0, structure: 0, visual: 0, technical: 0, total: 0 }, criticalErrors: [errorCode], project: "", type: "saas", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null as any } as any,
+          auditLayers: { ok: false, errors: [errorCode], checks: [] as any },
+          auditRender: { status: "BLOCK_DELIVERY", criticalErrors: [errorCode], score: 0, errorCode, checks: [], missing: [] },
+          auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], checkedAt: new Date().toISOString() },
+          auditFunctional: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: [errorCode], errorCode, findings: [], coverage: { score: 0, pages: [] } as any, durationMs: 0, checkedAt: new Date().toISOString() },
+          auditEnterprise: { status: "BLOCK_DELIVERY", scores: {} as any, findings: [], errorCode, criticalErrors: [errorCode], overall: 0, durationMs: 0, checkedAt: new Date().toISOString() },
+          auditSecurity: { approved: false, issues: [errorCode] },
+          diagnostic: { findings: [], score: 0 } as any,
+        };
+      }
+    }
+  }
+
+  const { buildProjectIntent } = await import("./ui-intent-composer.server");
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 

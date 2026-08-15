@@ -1,0 +1,75 @@
+/**
+ * NEXORA V37 — DESIGN-TO-CODE FIDELITY ENGINE.
+ * Orquestrador Central da Camada de Fidelidade.
+ */
+import { type MasterDocument } from "./master-document.server";
+import { type CreativeOrchestrator } from "./creative-orchestrator.server";
+import { captureDesignIntent, type DesignIntentState } from "./design-intent-model.server";
+import { auditDesignTokens, type FidelityFinding } from "./design-token-fidelity.server";
+import { calculateFidelityScore, type FidelityScoreReport } from "./fidelity-score-calculator.server";
+
+export interface FidelityEngineState {
+  intent: DesignIntentState;
+  findings: FidelityFinding[];
+  score: FidelityScoreReport;
+  status: "FIDELITY_PENDING" | "FIDELITY_RUNNING" | "FIDELITY_APPROVED" | "FIDELITY_BLOCKED";
+}
+
+export class DesignToCodeFidelityEngine {
+  private state: FidelityEngineState | null = null;
+
+  async process(projectId: string, md: MasterDocument, currentSpec: any, orchestrator: CreativeOrchestrator): Promise<FidelityEngineState> {
+    const brief = (orchestrator as any).state?.brief;
+    if (!brief) throw new Error("V37 requires V35 Creative Brief to be initialized.");
+
+    // 1. Captura Intenção
+    const intent = captureDesignIntent(md, brief);
+    
+    // 2. Auditorias Iniciais
+    const tokenFindings = auditDesignTokens(currentSpec, intent);
+    
+    // TODO: Adicionar auditorias de DOM, CSS, Typography, Motion, Assets, Responsive
+    const allFindings = [...tokenFindings];
+
+    // 3. Score
+    const score = calculateFidelityScore(allFindings);
+
+    // 4. Status
+    const isBlocked = allFindings.some(f => f.severity === "CRITICAL");
+    const status = isBlocked ? "FIDELITY_BLOCKED" : "FIDELITY_APPROVED";
+
+    this.state = {
+      intent,
+      findings: allFindings,
+      score,
+      status
+    };
+
+    orchestrator.recordDecision("V37_FIDELITY_ENGINE", "P1", "Design Fidelity Audit", { 
+      status, 
+      score: score.total,
+      findingsCount: allFindings.length 
+    });
+
+    return this.state;
+  }
+
+  adaptSpec(currentSpec: any, fidelity: FidelityEngineState): any {
+    const spec = { ...currentSpec };
+    spec.fidelity = fidelity;
+    
+    // Reforça tokens no spec se houver divergência não-crítica
+    if (fidelity.status === "FIDELITY_APPROVED" && fidelity.findings.length > 0) {
+      fidelity.findings.forEach(f => {
+        if (f.code === "COLOR_TOKEN_MISMATCH" && f.expected) {
+          // Correção automática de tokens (Autonomous Fidelity Fix)
+          if (!spec.designSystem) spec.designSystem = { tokens: { colors: {} } };
+          const colorKey = f.reason.match(/'(.*?)'/)?.[1];
+          if (colorKey) spec.designSystem.tokens.colors[colorKey] = f.expected;
+        }
+      });
+    }
+
+    return spec;
+  }
+}

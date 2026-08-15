@@ -91,16 +91,17 @@ function composeCreativeBlueprint(input: CreativeBrainInput, salt: number, preRe
   const goal = intent?.goal || s.intention?.goal || "";
   const positioning = [goal && stripDot(goal), audience && `para ${audience}`].filter(Boolean).join(" ");
   const personality = [
-    at(["confiável", "preciso", "acolhedor", "direto", "sofisticado", "técnico"], `${seed}::p1`),
-    at(["moderno", "sóbrio", "energético", "editorial", "clínico", "premium"], `${seed}::p2`),
+    at(["confiável", "preciso", "editorial", "direto", "sofisticado", "natural"], `${seed}::p1`),
+    at(["moderno", "sóbrio", "atemporal", "minimalista", "premium", "visionário"], `${seed}::p2`),
   ];
   writeCreative(bp, "creative_brain", "identity", {
     brand,
     personality,
     positioning: positioning || brand,
-    emotionalTone: intent?.problem ? `alívio de ${stripDot(intent.problem).toLowerCase()}` : "confiança operacional",
+    emotionalTone: intent?.problem ? `resolução definitiva de ${stripDot(intent.problem).toLowerCase()}` : "excelência operacional",
     language: "pt-BR",
-  }, ["identidade derivada do Documento Mestre"]);
+  }, ["identidade premium derivada do Business DNA"]);
+
 
   writeCreative(bp, "creative_brain", "niche", {
     slug: nicheSlug,

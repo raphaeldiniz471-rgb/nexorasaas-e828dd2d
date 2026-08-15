@@ -1621,12 +1621,15 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     );
   }
 
-  const newBlueprint: Blueprint = { 
-    ...blueprint, 
-    pages: ordered,
-    ...(activeCreative?.creativeDirection ? { motionStrategy: decideMotionStrategy(projectIntent, activeCreative.creativeDirection, arch, composition!) } : {})
-  };
+  const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
+  const creativeDir = (activeCreative as any)?.creativeDirection;
+  if (creativeDir && projectIntent) {
+    const lArch = resolveArch("motion", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
+    const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
+    (newBlueprint as any).motionStrategy = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
+  }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
+
 
   // Espelho read-only: consumidores legados que leem spec.pages recebem a
   // mesma lista materializada. blueprint.pages continua sendo a fonte da verdade.

@@ -70,10 +70,11 @@ import {
   requiresDiscoveryInterview,
 } from "@/lib/project-intent-classifier";
 
+import { AppSidebar } from "@/components/app-sidebar";
+
 // Mocks de UI preservados
-const BuilderSidebar = <div className="p-4 text-white/50 text-xs">Sidebar Placeholder</div>;
-const WhatsAppButton = () => null;
-const LandingLeadForm = () => null;
+const BuilderSidebar = <AppSidebar />;
+
 
 
 type DeviceKey = "desktop" | "tablet" | "mobile";

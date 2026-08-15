@@ -13,6 +13,11 @@ type Loose = Record<string, any>;
 const asArr = (v: unknown): Loose[] => (Array.isArray(v) ? (v as Loose[]) : []);
 const s = (v: unknown) => (v == null ? "" : String(v));
 const lc = (v: unknown) => s(v).toLowerCase().trim();
+const asArrRecursive = (v: unknown): Loose[] => {
+  if (!v) return [];
+  if (Array.isArray(v)) return v.flatMap(x => [x as Loose, ...asArrRecursive((x as Loose).children)]);
+  return [];
+};
 
 const KNOWN_SECTION_KINDS = new Set<string>([
   "kpi-grid","kpis","kpi","stats","metrics",
@@ -178,8 +183,13 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     if (needsCrud) {
       const hasCrudPage = pages.some((p) => {
         const slug = lc(p.slug);
-        if (slug === name || slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
-          return asArr(p.sections).some((sec) => {
+        const entityKey = lc(p.entity);
+        const title = lc(p.title);
+        
+        // Verifica se a página pertence à entidade
+        if (slug === name || slug.includes(name) || entityKey === name || title.includes(name)) {
+          const allSections = asArrRecursive(p.sections);
+          return allSections.some((sec) => {
             const k = lc(sec.kind);
             return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
           });
@@ -217,7 +227,7 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   // 3) Páginas
   for (const page of pages) {
     const slug = lc(page.slug);
-    const sections = asArr(page.sections);
+    const sections = asArrRecursive(page.sections);
     
     for (const sec of sections) {
       const kind = lc(sec.kind);

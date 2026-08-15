@@ -7,6 +7,13 @@ import { classifyEntities } from "./entity-semantics";
 const asArr = (v) => (Array.isArray(v) ? v : []);
 const s = (v) => (v == null ? "" : String(v));
 const lc = (v) => s(v).toLowerCase().trim();
+const asArrRecursive = (v) => {
+    if (!v)
+        return [];
+    if (Array.isArray(v))
+        return v.flatMap(x => [x, ...asArrRecursive(x.children)]);
+    return [];
+};
 const KNOWN_SECTION_KINDS = new Set([
     "kpi-grid", "kpis", "kpi", "stats", "metrics",
     "chart-line", "chart-area", "chart-bar", "chart-column", "chart-hist", "chart-donut", "chart-pie",
@@ -128,8 +135,12 @@ export function auditProjectCompleteness(spec, options = {}) {
         if (needsCrud) {
             const hasCrudPage = pages.some((p) => {
                 const slug = lc(p.slug);
-                if (slug === name || slug.includes(name) || lc(p.entity) === name || lc(p.title).includes(name)) {
-                    return asArr(p.sections).some((sec) => {
+                const entityKey = lc(p.entity);
+                const title = lc(p.title);
+                // Verifica se a página pertence à entidade
+                if (slug === name || slug.includes(name) || entityKey === name || title.includes(name)) {
+                    const allSections = asArrRecursive(p.sections);
+                    return allSections.some((sec) => {
                         const k = lc(sec.kind);
                         return TABLE_KIND_RE.test(k) || k === "form" || k === "cards" || k === "kanban" || k === "settings-form";
                     });
@@ -163,7 +174,7 @@ export function auditProjectCompleteness(spec, options = {}) {
     // 3) Páginas
     for (const page of pages) {
         const slug = lc(page.slug);
-        const sections = asArr(page.sections);
+        const sections = asArrRecursive(page.sections);
         for (const sec of sections) {
             const kind = lc(sec.kind);
             if (!kind)

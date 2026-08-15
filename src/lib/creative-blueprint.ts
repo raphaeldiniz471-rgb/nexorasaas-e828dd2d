@@ -42,7 +42,7 @@ export type CreativeDesignSystem = {
   shadows: string;
   grid: string;
   motion: string;
-  responsiveness: { breakpoints: string[]; strategy: string };
+  responsiveness: { breakpoints: string[]; strategy: string; recomposition?: boolean };
 };
 
 export type CreativeLandingBlock = {

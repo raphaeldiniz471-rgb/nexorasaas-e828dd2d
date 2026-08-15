@@ -23,7 +23,7 @@ const LAYER_REQUIREMENTS: Record<SaaSLayer, string[]> = {
 
 export const REQUIRED_LANDING_KINDS = [
   "hero", "benefits", "features", "how-it-works",
-  "testimonials", "pricing", "faq", "cta",
+  "testimonials", "pricing", "cta", // FAQ removido de obrigatório para permitir variação de ritmo V30
 ];
 
 const FORBIDDEN_PRIMARY_CTA = /whats|whatsapp|falar (com|conosco)|fale conosco/i;

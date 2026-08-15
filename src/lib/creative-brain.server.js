@@ -121,7 +121,11 @@ function composeCreativeBlueprint(input, salt, preResolvedNiche, md) {
         shadows: arch.card === "elevated" ? "soft-elevated" : arch.card === "brutal" ? "hard-offset" : arch.card === "glass" ? "diffuse-glass" : "flat",
         grid: arch.grid,
         motion: arch.motion,
-        responsiveness: { breakpoints: ["sm", "md", "lg", "xl"], strategy: "mobile-first" },
+        responsiveness: {
+            breakpoints: ["sm", "md", "lg", "xl"],
+            strategy: "mobile-first",
+            recomposition: true,
+        },
     }, [`arquitetura=${arch.id} (${decision.reason})`]);
     writeCreative(bp, "design_architecture_engine", "microinteractions", {
         animations: arch.motion === "none" ? [] : [`entrada:${arch.motion}`, `hero:${arch.hero}`, `cards:${arch.card}`],

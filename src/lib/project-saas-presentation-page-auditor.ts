@@ -99,7 +99,7 @@ export function auditSaaSPresentationPage(
 
   // 4. Estrutura comercial mínima.
   const kinds = new Set(sections.map((s) => (s.kind || "").toLowerCase()));
-  const commercial = ["benefits", "features", "testimonials", "cta"].filter((k) => kinds.has(k));
+  const commercial = ["benefits", "features", "how-it-works", "testimonials", "cta", "pricing"].filter((k) => kinds.has(k));
   if (commercial.length < 3) errors.push("SAAS_PRESENTATION_STRUCTURE_INCOMPLETE");
 
   // 5. Conteúdo específico — não puramente genérico.

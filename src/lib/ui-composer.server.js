@@ -9,6 +9,7 @@ const lc = (s) => String(s || "").toLowerCase();
 import { auditHeroQuality } from "./ui/hero-quality-auditor.server";
 import { getActiveCreativeBlueprint, setActiveCreativeBlueprint, getCreativeBlueprintFromSpec, activeLandingOrder, activeHeroCopy, } from "./creative-blueprint";
 import { applyCreativeDesign } from "./creative-design-bridge";
+import { composePageStructure } from "./page-composition-engine.server";
 /**
  * Erro lançado quando o UI Composer tenta tomar uma decisão criativa
  * (arquitetura, layout, hero, CTA, ordem de seções) existindo um Creative
@@ -625,15 +626,26 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
     }));
     const activeCreative = getActiveCreativeBlueprint();
     const direction = activeCreative?.creativeDirection;
-    const toSection = (b, zone) => {
+    // NEXORA V30 — PAGE COMPOSITION ENGINE
+    const cbp = getActiveCreativeBlueprint();
+    const cbpBlocks = cbp?.landing.blocks ?? [];
+    let plan = cbpBlocks.length > 0
+        ? cbpBlocks
+        : landingPlan(intent);
+    const composition = direction ? composePageStructure(intent, direction, arch, plan) : null;
+    const toSection = (b, zone, index) => {
         // Evolução: Propósito estratégico da seção via Creative Director
         const purpose = direction?.section_purpose[b.kind.toLowerCase()] || b.why;
+        const sectionComp = composition?.sections[b.kind + index];
         return {
             kind: b.kind, title: b.title,
             props: {
                 zone, why: purpose, evidence: b.evidence,
                 ...(b.items?.length ? { items: b.items } : {}),
                 ...(b.props ?? {}),
+                // NEXORA V30: Injeção de Composição e Grid
+                ...(sectionComp ? { composition: sectionComp } : {}),
+                ...(composition?.global ? { globalComposition: composition.global } : {}),
                 // Injeção de Direção de Imagem se disponível
                 ...(direction?.image_direction ? { imageDirection: direction.image_direction } : {})
             }
@@ -641,11 +653,7 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
     };
     // EXECUTOR PURO — com Creative Blueprint ativo, os blocos, a ordem das
     // seções e a copy do hero vêm CONGELADOS do Creative Brain.
-    const cbp = getActiveCreativeBlueprint();
-    const cbpBlocks = cbp?.landing.blocks ?? [];
-    let plan = cbpBlocks.length > 0
-        ? cbpBlocks
-        : landingPlan(intent);
+    // (Removido daqui pois plan já foi definido acima para o engine)
     // NEXORA — RITMO NARRATIVO DINÂMICO
     // Se for um WEBSITE puro com prompt curto, mantemos o minimalismo (apenas hero + seções cruciais).
     // Se houver intenção de SaaS ou substância no briefing, garantimos o ritmo completo.
@@ -726,7 +734,7 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
         : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
             : kind === "cta" ? "final" : "solution";
     const body = plan.map((b, idx) => {
-        const s = toSection(b, zoneOf(b.kind));
+        const s = toSection(b, zoneOf(b.kind), idx);
         const p = s.props;
         // NEXORA P0.4: Injeção de componentes reais em seções de features/metrics para o Gate
         if (b.kind === "features" || b.kind === "metrics" || b.kind === "stats") {
@@ -787,7 +795,7 @@ function landingFromIntent(intent, page, slug, category, entities, niche, seed) 
         for (const [kind, title] of REQUIRED) {
             if (present.has(kind))
                 continue;
-            const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind));
+            const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind), plan.length + present.size);
             if (kind === "testimonials") {
                 s.props.testimonials =
                     generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);

@@ -66,7 +66,7 @@ const NICHE_TEMPLATES: Record<string, SiteMapPage[]> = {
     { slug: "catalogo", title: "Produtos", purpose: "Lista completa de itens com filtros avançados", navigationPriority: 2, primaryCTA: "Ver catálogo" },
     { slug: "promocoes", title: "Ofertas", purpose: "Descontos exclusivos e queima de estoque", navigationPriority: 3, primaryCTA: "Aproveitar oferta" },
     { slug: "carrinho", title: "Meu Carrinho", purpose: "Resumo de compras e checkout inicial", navigationPriority: 4, primaryCTA: "Finalizar pedido" },
-    { slug: "ajuda", title: "Suporte e FAQ", purpose: "Dúvidas, trocas e rastreio de pedidos", navigationPriority: 5, primaryCTA: "Rastrear pedido" }
+    { slug: "ajuda", title: "Suporte e FAQ", purpose: "Dúvidas, trocas e rastreio de pedidos", navigationPriority: 5, primaryCTA: "Rastreio e Ajuda" }
   ],
   generic: [
     { slug: "home", title: "Home", purpose: "Ponto de entrada e visão geral do ecossistema", navigationPriority: 1, primaryCTA: "Explorar serviços" },
@@ -80,6 +80,7 @@ export function generateContextualSiteMap(input: {
   niche: string;
   sourcePrompt: string;
   businessName: string;
+  positioning?: string;
 }): SiteMap {
   const lp = input.sourcePrompt.toLowerCase();
   
@@ -94,7 +95,19 @@ export function generateContextualSiteMap(input: {
   }
 
   // Fallback Inteligente baseado no nicho
-  let basePages = NICHE_TEMPLATES[input.niche] || NICHE_TEMPLATES.generic;
+  let basePages = [...(NICHE_TEMPLATES[input.niche] || NICHE_TEMPLATES.generic)];
+
+  // DIVERSIDADE CONTEXTUAL POR POSICIONAMENTO
+  if (input.positioning === "luxury" || input.positioning === "premium") {
+    // Adicionar página de experiência/conceito para marcas premium
+    if (!basePages.find(p => p.slug === "experiencia" || p.slug === "conceito")) {
+      basePages.push({ slug: "conceito", title: "O Conceito", purpose: "Manifesto da marca e experiência premium exclusiva", navigationPriority: 1.5, primaryCTA: "Descobrir mais" });
+    }
+  }
+
+  if (lp.includes("carreira") || lp.includes("trabalhe conosco") || lp.includes("vagas")) {
+    basePages.push({ slug: "carreiras", title: "Carreiras", purpose: "Oportunidades de trabalho e cultura organizacional", navigationPriority: 12, primaryCTA: "Ver vagas" });
+  }
 
   // Mesclar páginas explícitas se houver
   const pages = [...basePages];

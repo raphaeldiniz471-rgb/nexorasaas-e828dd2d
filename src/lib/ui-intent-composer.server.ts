@@ -138,7 +138,6 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   }
   
   const blocks: UiBlock[] = [];
-  // LANDING_CONVERSION concentrada
   if (i.valueProposition) {
     blocks.push({
       kind: "benefits",
@@ -170,7 +169,6 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
 
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
   const blocks: UiBlock[] = [];
-  // WEBSITE_EXPLORATION portal
   blocks.push({
     kind: "features",
     title: "Conheça nosso ecossistema",
@@ -205,9 +203,9 @@ export function crudLayoutFor(entity: string, intent: ProjectIntent | null) {
   return { layout: "table", why: "padrão tabular" };
 }
 
-export function crudBlocks(layout: string, title: string, entity: string, intent: ProjectIntent | null) {
+export function crudBlocks(layout: string, title: string, entity: string, intent: ProjectIntent | null): UiBlock[] {
   return [
-    { kind: "page-header", title, why: "cabeçalho da página", evidence: [] },
-    { kind: "table", title: "Registros", why: "tabela de dados", evidence: [] }
+    { kind: "page-header", title, why: "cabeçalho da página", evidence: [], props: {} },
+    { kind: "table", title: "Registros", why: "tabela de dados", evidence: [], props: {} }
   ];
 }

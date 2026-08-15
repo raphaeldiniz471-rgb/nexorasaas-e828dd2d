@@ -227,7 +227,7 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
   // 3) Páginas
   for (const page of pages) {
     const slug = lc(page.slug);
-    const sections = asArr(page.sections);
+    const sections = asArrRecursive(page.sections);
     
     for (const sec of sections) {
       const kind = lc(sec.kind);

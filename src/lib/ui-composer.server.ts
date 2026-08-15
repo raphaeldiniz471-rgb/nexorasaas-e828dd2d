@@ -883,7 +883,7 @@ function landingFromIntent(
     : kind === "cta" ? "final" : "solution";
 
   const body = plan.map((b: UiBlock, idx: number) => {
-    const s = toSection(b, zoneOf(b.kind));
+    const s = toSection(b, zoneOf(b.kind), idx);
     const p = (s as unknown as { props: Record<string, unknown> }).props;
 
     // NEXORA P0.4: Injeção de componentes reais em seções de features/metrics para o Gate

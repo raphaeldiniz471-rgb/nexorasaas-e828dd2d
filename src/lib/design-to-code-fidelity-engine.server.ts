@@ -5,9 +5,10 @@
 import { type MasterDocument } from "./master-document.server";
 import { type CreativeOrchestrator } from "./creative-orchestrator.server";
 import { captureDesignIntent, type DesignIntentState } from "./design-intent-model.server";
-import { auditDesignTokens, type FidelityFinding } from "./design-token-fidelity.server";
+import { auditDesignTokens, enforceTokenIntegrity, type FidelityFinding } from "./design-token-fidelity.server";
 import { calculateFidelityScore, type FidelityScoreReport } from "./fidelity-score-calculator.server";
 import { auditComponentFidelity, auditDomFidelity, auditResponsiveFidelity, auditAccessibilityFidelity } from "./design-fidelity-auditor.server";
+
 
 export interface FidelityEngineState {
   intent: DesignIntentState;
@@ -70,14 +71,17 @@ export class DesignToCodeFidelityEngine {
   }
 
   adaptSpec(currentSpec: any, fidelity: FidelityEngineState): any {
-    const spec = { ...currentSpec };
+    let spec = { ...currentSpec };
     spec.fidelity = fidelity;
     
-    // Reforça tokens no spec se houver divergência não-crítica
+    // V37_FINAL: TOKEN_DRIFT Remediation
+    // Força a integridade de tokens em tempo de execução.
+    spec = enforceTokenIntegrity(spec, fidelity.intent);
+    
+    // Reforça tokens no spec se houver divergência não-crítica detectada em auditoria
     if (fidelity.status === "FIDELITY_APPROVED" && fidelity.findings.length > 0) {
       fidelity.findings.forEach(f => {
-        if (f.code === "COLOR_TOKEN_MISMATCH" && f.expected) {
-          // Correção automática de tokens (Autonomous Fidelity Fix)
+        if (f.code === "COLOR_TOKEN_INTEGRITY_VIOLATION" && f.expected) {
           if (!spec.designSystem) spec.designSystem = { tokens: { colors: {} } };
           const colorKey = f.reason.match(/'(.*?)'/)?.[1];
           if (colorKey) spec.designSystem.tokens.colors[colorKey] = f.expected;
@@ -88,3 +92,4 @@ export class DesignToCodeFidelityEngine {
     return spec;
   }
 }
+

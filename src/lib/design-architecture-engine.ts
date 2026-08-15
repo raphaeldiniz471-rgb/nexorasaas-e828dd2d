@@ -397,7 +397,7 @@ export const PRIMARY_COLORS = [
   "#DB2777", "#D97706", "#1E3A8A", "#059669",
 ] as const;
 
-/** Pares tipográficos autorizados (display + corpo). */
+/** Pares tipográficos autorizados (display + corpo). Expandido para V37_FINAL. */
 export const TYPE_PAIRS = [
   "Sora + Inter", "Manrope + IBM Plex Sans", "Fraunces + Figtree",
   "Space Grotesk + DM Sans", "Epilogue + Karla", "Archivo + Lora",
@@ -407,7 +407,10 @@ export const TYPE_PAIRS = [
   "Cabinet Grotesk + Satoshi", "Instrument Serif + Geist",
   "Unbounded + Onest", "Clash Display + General Sans",
   "Newsreader + Mulish", "Antonio + Assistant",
+  "Plus Jakarta Sans + Inter", "Cormorant Garamond + Proza Libre",
+  "Montserrat + Open Sans", "Roboto Slab + Roboto",
 ] as const;
+
 
 /** Famílias de nomenclatura de componentes — diversifica o design system. */
 export const COMPONENT_FAMILIES = [

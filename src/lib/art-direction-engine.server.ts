@@ -99,14 +99,38 @@ export function decideArtDirection(
   };
 
 
-  // Adaptação por Nicho (Padrão V32)
-  if (niche.includes("restaurante") || niche.includes("gastronomia")) {
+  // Aesthetic Collision Remediation — SaaS / Tech Pivot Logic (V37_FINAL)
+  // Evita a convergência excessiva para 'Minimal' em nichos SaaS.
+  if (niche.includes("saas") || niche.includes("tecnologia")) {
+    const pivotSeed = (h32(`${intent.name || 'saas'}|pivot`) % 100) / 100;
+    
+    if (soph > 1.1) {
+      strategy.visualLanguage.photography = "luxury-tech";
+      strategy.personality = "luxury-tech";
+      strategy.treatment.contrast = 85;
+      strategy.fallback.type = "abstract";
+    } else if (pivotSeed > 0.7) {
+      // Pivot: GLASSMORPHISM / FUTURISTIC
+      strategy.visualLanguage.photography = "futuristic-interface";
+      strategy.treatment.temperature = "cold";
+      strategy.fallback.type = "ui-mockup";
+      strategy.personality = "futuristic";
+    } else if (pivotSeed > 0.4) {
+      // Pivot: DATA-DRIVEN / TECHNICAL
+      strategy.visualLanguage.photography = "data-visualization";
+      strategy.visualLanguage.graphic = "textured";
+      strategy.treatment.saturation = 30;
+      strategy.personality = "technical";
+    } else {
+      // Standard SaaS: Interface-led
+      strategy.visualLanguage.photography = "product-interface";
+      strategy.fallback.type = "ui-mockup";
+      strategy.personality = "minimal";
+    }
+  } else if (niche.includes("restaurante") || niche.includes("gastronomia")) {
     strategy.visualLanguage.photography = "gastronomic";
     strategy.treatment.temperature = "warm";
     strategy.treatment.saturation = 85;
-  } else if (niche.includes("saas") || niche.includes("tecnologia")) {
-    strategy.visualLanguage.photography = "product-interface";
-    strategy.fallback.type = "ui-mockup";
   } else if (niche.includes("clinica") || niche.includes("saude")) {
     strategy.visualLanguage.lighting = "soft";
     strategy.treatment.saturation = 30;
@@ -120,6 +144,7 @@ export function decideArtDirection(
     strategy.treatment.saturation = 20; // Black & White sophisticated feel
     strategy.personality = "premium-rebel";
   }
+
 
   return strategy;
 }

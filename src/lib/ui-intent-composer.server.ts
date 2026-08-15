@@ -119,14 +119,38 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
 
 export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evidence: UiEvidence[] } {
   const ev: UiEvidence[] = [];
-  let headline = i.mainOffer ? capUp(stripDot(i.mainOffer)) : (i.name || "NEXORA");
+  
+  // V37_FINAL: GENERIC_COPY Remediation
+  // Force deeper semantic extraction from business description if mainOffer is missing.
+  let headline = i.mainOffer ? capUp(stripDot(i.mainOffer)) : "";
+  if (!headline && i.description) {
+     const descWords = i.description.split(" ");
+     if (descWords.length > 3) {
+        headline = capUp(stripDot(descWords.slice(0, 5).join(" ")));
+     }
+  }
+  if (!headline) headline = i.name || "NEXORA";
+
   let sub = i.description ? capUp(stripDot(i.description)) : "";
+  
+  // Anti-Cliché logic
+  if (sub.toLowerCase().includes("soluções personalizadas") && i.goal) {
+     sub = capUp(stripDot(i.goal));
+  }
+
   return { headline, sub, evidence: ev };
 }
 
 export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string; title: string } {
-  return { primary: "Começar agora", secondary: "Saber mais", title: "Pronto para começar?" };
+  // V37_FINAL: Intent-based CTAs
+  const isPremium = i.positioning === "luxury" || i.positioning === "premium";
+  return { 
+    primary: isPremium ? "Descobrir experiência" : "Começar agora", 
+    secondary: isPremium ? "Conhecer manifesto" : "Saber mais", 
+    title: isPremium ? "Inicie sua jornada exclusiva" : "Pronto para começar?" 
+  };
 }
+
 
 export function faqFromIntent(i: ProjectIntent): string[] | undefined {
   return ["Como funciona?"];

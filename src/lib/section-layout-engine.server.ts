@@ -109,9 +109,9 @@ export function planSectionVisuals(kinds: string[], d: DesignDirective): Section
       layout === "statement" ? (d.emphasis.value === "typographic" ? "left" : "center")
         : layout === "split" || layout === "asymmetric" ? "split" : "left";
 
-    const spacingY = Math.round(
-      d.spacing.sectionY * (layout === "statement" || layout === "image-led" ? 1.25 : layout === "table" || layout === "list" ? 0.85 : 1),
-    );
+    // Snap para o grid base (múltiplos de 8) — evita espaçamentos arbitrários.
+    const rawY = d.spacing.sectionY * (layout === "statement" || layout === "image-led" ? 1.25 : layout === "table" || layout === "list" ? 0.85 : 1);
+    const spacingY = Math.max(56, Math.round(rawY / 8) * 8);
 
     const columns = layout === "grid" ? (d.density.value === "compact" ? 4 : 3)
       : layout === "showcase" ? 2

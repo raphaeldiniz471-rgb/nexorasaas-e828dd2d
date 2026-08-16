@@ -1,5 +1,7 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
 import { generateContextualSiteMap } from "./site-map-intelligence.server";
+import { resolveProjectArchitecture, architectureComposerContext } from "./architecture-resolver.server";
+
 import {
   extractRequirements,
   buildSiteArchitecture,

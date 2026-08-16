@@ -129,13 +129,11 @@ export function planSectionVisuals(kinds: string[], d: DesignDirective): Section
   const hasDominant = out.some((v) => v.layout === "statement" || v.layout === "image-led" || v.tone === "inverted");
   if (!hasDominant && out.length) {
     const anchor = out[0];
-    anchor.tone = d.emphasis.value === "visual" ? "inverted" : anchor.tone;
-    if (anchor.tone !== "inverted") {
-      anchor.layout = "statement";
-      anchor.align = d.emphasis.value === "typographic" ? "left" : "center";
-    }
+    // Preserva a forma decidida pela arquitetura: a dominância vem do tom e do
+    // respiro, não de trocar todo mundo por "statement".
+    anchor.tone = "inverted";
     anchor.spacingY = Math.round((anchor.spacingY * 1.25) / 8) * 8;
-    anchor.reason += " | âncora de hierarquia";
+    anchor.reason += " | âncora de hierarquia (tom dominante)";
   }
 
   // Espaçamento não-mecânico: respiro extra antes da seção final.

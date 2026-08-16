@@ -380,7 +380,12 @@ export function buildSiteArchitecture(
       navigationRole: i === 0 ? "primary" : (pageType === "auth" ? "utility" : "secondary"),
       primaryGoal: nicheP?.primaryCTA || (pageWantsCta(pageType) ? "conversão" : "informação"),
       requirements: extraction.requirements
-        .filter((r) => r.type === "page" && deaccent(r.text).includes(deaccent(dict?.title || slug)))
+        .filter((r) => {
+          const t = deaccent(r.text);
+          const named = t.includes(deaccent(dict?.title || slug));
+          const criticalGlobal = r.priority === "critical" && r.type !== "page";
+          return named || criticalGlobal;
+        })
         .map((r) => r.id),
     };
   });
@@ -394,6 +399,7 @@ export function buildSiteArchitecture(
     pageBlueprints,
     prohibited: Array.from(new Set(extraction.prohibited)),
     source,
+    architectureConflicts: conflicts,
   };
 }
 

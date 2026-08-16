@@ -945,6 +945,32 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: true });
     const intent = classifyIntent(data.message, hasVersion);
+
+    // NEXORA — INTELLIGENT PROJECT & SITE ARCHITECTURE RESOLVER
+    // Na criação (sem versão), resolve identidade + tipo de experiência + plano de páginas.
+    if (!hasVersion) {
+      try {
+        const { resolveProjectArchitecture, isGenericProjectName } =
+          await import("./architecture-resolver.server");
+        const plan = resolveProjectArchitecture(data.message, { currentName: project.name });
+        await supabaseAdmin
+          .from("ai_builder_projects")
+          .update({
+            ...(isGenericProjectName(project.name) ? { name: plan.project_name } : {}),
+            source_prompt: data.message,
+            experience_type: plan.experience_type,
+            primary_goal: plan.primary_goal,
+            conversion_goal: plan.conversion_goal,
+            architecture_plan: plan as unknown as Record<string, unknown>,
+            architecture_version: plan.architecture_version,
+          } as never)
+          .eq("id", data.projectId)
+          .eq("user_id", userId);
+      } catch (e) {
+        console.warn("[ai-builder][architecture-resolver] falhou", (e as Error).message);
+      }
+    }
+
     const cost = COST[intent];
     const { data: adminRole } = await supabaseAdmin
       .from("user_roles")

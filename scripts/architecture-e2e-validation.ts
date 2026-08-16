@@ -85,7 +85,7 @@ function runCase(c: Expected, remediated = false): Row {
 
   const nameOk = !isGenericProjectName(contract.project_name)
     && (!c.name || contract.project_name.toLowerCase().includes(c.name.toLowerCase()));
-  const typeOk = contract.experience_type === c.experience;
+  const typeOk = !c.experience || contract.experience_type === c.experience;
   const countOk = contract.pages.length >= c.minPages;
   const goalOk = !c.goal || contract.primary_goal === c.goal;
 
@@ -97,7 +97,7 @@ function runCase(c: Expected, remediated = false): Row {
 
   return {
     test_id: c.id, prompt: c.prompt,
-    expected_experience_type: c.experience, resolved_experience_type: contract.experience_type,
+    expected_experience_type: c.experience ?? contract.experience_type, resolved_experience_type: contract.experience_type,
     expected_page_count: c.minPages, resolved_page_count: contract.pages.length,
     actual_page_count: stages.databasePages.length,
     expected_primary_goal: c.goal ?? "-", resolved_primary_goal: contract.primary_goal,

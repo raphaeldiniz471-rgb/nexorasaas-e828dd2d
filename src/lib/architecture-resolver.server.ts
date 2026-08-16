@@ -218,11 +218,21 @@ export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
 // 2. PROJECT IDENTITY RESOLVER
 // ---------------------------------------------------------------------------
 
+const BRAND_LABEL =
+  "empresa|marca|cl[íi]nica|barbearia|academia|restaurante|escrit[óo]rio(?:\\s+de\\s+advocacia)?|ag[êe]ncia|loja|studio|est[úu]dio|consultoria|petshop|pet shop|hotel|projeto|produto|neg[óo]cio|imobili[áa]ria|construtora|escola";
+
 const BRAND_PATTERNS: RegExp[] = [
-  /(?:empresa|marca|cl[íi]nica|barbearia|academia|restaurante|escrit[óo]rio|ag[êe]ncia|loja|studio|est[úu]dio|consultoria|petshop|pet shop|hotel|projeto|produto|neg[óo]cio)\s+(?:chamad[ao]\s+|de nome\s+)?["“']?([A-ZÀ-Ú][\wÀ-ú&.'-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú&.'-]*){0,3})["”']?/,
+  // "Clínica Vitalis", "Restaurante Alma Mineira", "Escritório de advocacia Lima & Prado"
+  new RegExp(
+    `(?:${BRAND_LABEL})\\s+(?:chamad[ao]\\s+|de nome\\s+)?["“']?((?:[A-ZÀ-Ú][\\wÀ-ú&.'-]*)(?:\\s+(?:&|e)?\\s*[A-ZÀ-Ú][\\wÀ-ú&.'-]*){0,3})["”']?`,
+    "i",
+  ),
   /\bpara\s+a?o?\s*["“']([^"”']{2,40})["”']/,
   /\bchamad[ao]\s+["“']?([A-ZÀ-Ú][\wÀ-ú&.'-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú&.'-]*){0,3})["”']?/,
 ];
+
+const BRAND_NOISE = /^(profissional|digital|completo|completa|institucional|online|simples|novo|nova)$/i;
+
 
 const STOP_BRAND = new Set([
   "minha", "meu", "nossa", "nosso", "uma", "um", "a", "o", "de", "do", "da", "empresa", "cliente",

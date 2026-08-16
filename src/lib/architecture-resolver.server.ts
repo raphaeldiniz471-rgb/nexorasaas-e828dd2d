@@ -17,6 +17,9 @@ export type IntentAnalysis = {
   business_context: string;
   requested_experience: string | null;
   primary_goal: string;
+  secondary_goals: string[];
+  conflict: { detected: boolean; dominant_intent: string; resolution_strategy: string };
+
   conversion_goal: string;
   products: string[];
   services: string[];

@@ -256,21 +256,52 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const extraction = extractRequirements(sourcePrompt);
   const websiteType = extraction.websiteType;
 
+  // NEXORA — INTELLIGENT PROJECT & SITE ARCHITECTURE RESOLVER
+  // Autoridade: USER REQUIREMENTS > NICHE TEMPLATE > NEXORA INTELLIGENCE > DEFAULTS.
+  const architecturePlan = resolveProjectArchitecture(sourcePrompt, { currentName: s(a.name) });
+
   let projectType: "saas" | "website" | "landing_page" =
     websiteType === "landing" ? "landing_page"
       : (websiteType === "saas" || websiteType === "dashboard") ? "saas"
         : websiteType === "custom" ? "website"
           : "website";
 
+  // O resolver decide LANDING vs MULTIPAGE quando não é SaaS/dashboard.
+  if (projectType !== "saas") {
+    projectType = architecturePlan.experience_type === "LANDING_PAGE" ? "landing_page" : "website";
+  }
+
   // Arquitetura derivada do contrato, não de palavras-chave.
+  const resolverPages = architecturePlan.pages
+    .filter((p) => p.slug !== "/" && !p.slug.slice(1).includes("/"))
+    .map((p, i) => ({
+      slug: p.slug.replace(/^\//, ""),
+      title: p.name,
+      purpose: p.justification || p.purpose,
+      navigationPriority: i + 2,
+      primaryCTA: p.purpose === "conversion" ? "Fale conosco" : `Ver ${p.name}`,
+    }));
+
   const nichePages = (projectType !== "landing_page")
-    ? generateContextualSiteMap({
-        niche: inferNiche(a) || "generic",
-        sourcePrompt: sourcePrompt.toLowerCase(),
-        businessName: s(a.name) || "",
-        positioning: (a as any).positioning || "standard",
-      }).pages
+    ? (() => {
+        const contextual = generateContextualSiteMap({
+          niche: inferNiche(a) || "generic",
+          sourcePrompt: sourcePrompt.toLowerCase(),
+          businessName: s(a.name) || "",
+          positioning: (a as any).positioning || "standard",
+        }).pages;
+        // Páginas resolvidas (usuário/inteligência) prevalecem sobre o template de nicho.
+        const merged = [
+          { slug: "home", title: "Home", purpose: "Centro da experiência", navigationPriority: 1, primaryCTA: "Explorar" },
+          ...resolverPages,
+        ];
+        for (const p of contextual) {
+          if (!merged.some((m) => m.slug === p.slug)) merged.push(p);
+        }
+        return merged;
+      })()
     : undefined;
+
 
   const siteArchitectureContract = buildSiteArchitecture(extraction, {
     goalInterpreted: s(a.goal) || "",

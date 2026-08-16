@@ -1,6 +1,8 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
 import { generateContextualSiteMap } from "./site-map-intelligence.server";
 import { resolveProjectArchitecture, architectureComposerContext } from "./architecture-resolver.server";
+import { buildArchitectureContract, enforceArchitectureContract } from "./architecture-contract.server";
+
 
 import {
   extractRequirements,
@@ -305,12 +307,19 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     : undefined;
 
 
-  const siteArchitectureContract = buildSiteArchitecture(extraction, {
+  const rawArchitecture = buildSiteArchitecture(extraction, {
     goalInterpreted: s(a.goal) || "",
     nichePages,
   });
 
+  // ARCHITECTURE CONTRACT — a decisão do Resolver governa a arquitetura final
+  // (o Composer não pode reinterpretar a intenção quando já existe decisão válida).
+  const architectureContract = buildArchitectureContract(architecturePlan);
+  const enforcedArchitecture = enforceArchitectureContract(architectureContract, rawArchitecture);
+  const siteArchitectureContract = enforcedArchitecture.arch;
+
   const siteArchitecture = siteArchitectureContract.pageCount > 1 ? "multi_page" : "single_page";
+
 
   const siteMap = siteArchitectureContract.pageCount > 1 ? {
     pages: siteArchitectureContract.pageBlueprints.map((p) => ({
@@ -403,6 +412,9 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   (doc.identity as any).primaryGoal = architecturePlan.primary_goal;
   (doc.identity as any).conversionGoal = architecturePlan.conversion_goal;
   (doc as any).architectureContext = architectureComposerContext(architecturePlan);
+  (doc as any).architectureContract = architectureContract;
+  (doc as any).architectureContractRemediations = enforcedArchitecture.remediations;
+
 
   (doc.identity as any).goalOriginal = extraction.goalOriginal;
   (doc.identity as any).goalInterpreted = s(a.goal) || extraction.goalOriginal;

@@ -123,6 +123,8 @@ const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: Re
   { slug: "cardapio", name: "Cardápio", purpose: "catalog", terms: /card[áa]pio|\bmenu\b/i },
   { slug: "catalogo", name: "Catálogo", purpose: "catalog", terms: /cat[áa]logo|vitrine de produtos/i },
   { slug: "precos", name: "Preços", purpose: "pricing", terms: /\bpre[çc]os\b|\bplanos\b|pricing|tabela de valores/i },
+  { slug: "recursos", name: "Recursos", purpose: "features", terms: /\brecursos\b|funcionalidades|features/i },
+  { slug: "integracoes", name: "Integrações", purpose: "features", terms: /integra[çc][õo]es/i },
   { slug: "faq", name: "FAQ", purpose: "support", terms: /\bfaq\b|perguntas frequentes|d[úu]vidas frequentes/i },
   { slug: "blog", name: "Blog", purpose: "content", terms: /\bblog\b|artigos|conte[úu]dos/i },
   { slug: "agendamento", name: "Agendamento", purpose: "conversion", terms: /agendamento|agendar|marcar (hor[áa]rio|consulta)|reservas?/i },
@@ -130,8 +132,10 @@ const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: Re
 ];
 
 function detectIndustry(flat: string): string | null {
+  // Termos como "curso" não podem casar dentro de "recursos": exige fronteira de palavra.
+  const hit = (term: string) => new RegExp(`(^|[^a-z0-9])${term.trim()}`, "i").test(flat);
   for (const [industry, terms] of INDUSTRY_MAP) {
-    if (terms.some((t) => flat.includes(t))) return industry;
+    if (terms.some(hit)) return industry;
   }
   return null;
 }
@@ -329,7 +333,7 @@ export function resolveExperienceType(intent: IntentAnalysis): ExperienceType {
   if (multipage > landing) return "SITE_MULTIPAGE";
   if (landing > multipage) return "LANDING_PAGE";
   // Empate: escopo de conteúdo decide (a palavra "site" sozinha não decide).
-  if (intent.requested_pages.length >= 3 || intent.content_scope === "broad") return "SITE_MULTIPAGE";
+  if (intent.requested_pages.length >= 2 || intent.content_scope === "broad") return "SITE_MULTIPAGE";
   return "LANDING_PAGE";
 }
 

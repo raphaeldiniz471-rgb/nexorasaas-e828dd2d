@@ -119,7 +119,7 @@ const PAGE_DICT: Array<{ slug: string; title: string; terms: string[]; pageType:
   { slug: "portfolio", title: "Portfólio", terms: ["portfolio", "portifolio", "projetos", "cases"], pageType: "portfolio" },
   { slug: "cardapio", title: "Cardápio", terms: ["cardapio", "menu"], pageType: "menu" },
   { slug: "reservas", title: "Reservas", terms: ["reservas", "reserva"], pageType: "booking" },
-  { slug: "agendamento", title: "Agendamento", terms: ["agendamento", "agendar"], pageType: "booking" },
+  { slug: "agendamento", title: "Agendamento", terms: ["agendamento", "pagina de agendamento"], pageType: "booking" },
   { slug: "precos", title: "Preços", terms: ["precos", "planos", "pricing", "assinatura"], pageType: "pricing" },
   { slug: "recursos", title: "Recursos", terms: ["recursos", "features", "funcionalidades"], pageType: "features" },
   { slug: "integracoes", title: "Integrações", terms: ["integracoes", "integrations"], pageType: "integrations" },
@@ -353,6 +353,19 @@ export function buildSiteArchitecture(
       const explicitSlugs = new Set(explicit.map((p) => p.slug).concat("home"));
       const keep = slugs.filter((s) => explicitSlugs.has(s)).slice(0, want);
       const filler = slugs.filter((s) => !explicitSlugs.has(s));
+      const dropped = slugs.filter((s) => !keep.includes(s));
+      if (dropped.length) {
+        conflicts.push({
+          id: `C${String(conflicts.length + 1).padStart(3, "0")}`,
+          type: "count_conflict",
+          source: "nexora_intelligence",
+          userRequirement: `Exatamente ${want} páginas`,
+          systemSuggestion: `Páginas adicionais: ${dropped.join(", ")}`,
+          resolution: `Manter ${keep.join(", ")} e registrar o restante como sugestão`,
+          resolutionReason: "Limite explícito de páginas definido pelo usuário",
+          status: "suggestion_only",
+        });
+      }
       while (keep.length < want && filler.length) keep.push(filler.shift() as string);
       slugs = keep;
     }

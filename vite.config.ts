@@ -12,4 +12,12 @@ export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
+  // NEXORA V2.1 — SHADOW JS PROTECTION.
+  // A ordem padrao do Vite resolve ".js" ANTES de ".ts": artefatos .js obsoletos
+  // em src/lib estavam sequestrando os modulos TypeScript reais em runtime.
+  vite: {
+    resolve: {
+      extensions: [".mts", ".ts", ".tsx", ".mjs", ".js", ".jsx", ".json"],
+    },
+  },
 });

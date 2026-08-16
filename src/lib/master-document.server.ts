@@ -414,6 +414,9 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   (doc.identity as any).primaryGoal = architecturePlan.primary_goal;
   (doc.identity as any).conversionGoal = architecturePlan.conversion_goal;
   (doc as any).architectureContext = architectureComposerContext(architecturePlan);
+  (doc as any).architectureContract = architectureContract;
+  (doc as any).architectureContractRemediations = enforcedArchitecture.remediations;
+
 
   (doc.identity as any).goalOriginal = extraction.goalOriginal;
   (doc.identity as any).goalInterpreted = s(a.goal) || extraction.goalOriginal;

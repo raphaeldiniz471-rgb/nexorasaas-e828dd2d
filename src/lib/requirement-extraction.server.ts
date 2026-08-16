@@ -221,7 +221,6 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
       if (!m) continue;
       const idx = deaccent(sentence).indexOf(deaccent(m[0]));
       requirements.push(req(sentence.trim(), type, polarityFor(deaccent(sentence), idx), prio, 0.6));
-      break;
     }
   }
 

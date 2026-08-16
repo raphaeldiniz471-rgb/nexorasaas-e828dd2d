@@ -17,6 +17,9 @@ export type IntentAnalysis = {
   business_context: string;
   requested_experience: string | null;
   primary_goal: string;
+  secondary_goals: string[];
+  conflict: { detected: boolean; dominant_intent: string; resolution_strategy: string };
+
   conversion_goal: string;
   products: string[];
   services: string[];
@@ -96,20 +99,48 @@ const INDUSTRY_MAP: Array<[string, string[]]> = [
 
 const LANDING_SIGNALS: Array<[RegExp, number, string]> = [
   [/\blanding\s*page\b|\bone\s*page\b|p[áa]gina\s+[úu]nica|single\s*page/i, 6, "pedido explícito de página única"],
-  [/p[áa]gina\s+de\s+vendas|p[áa]gina\s+de\s+captura/i, 5, "página de vendas/captura"],
+  [/\blanding\b(?!\s*page)/i, 5, "termo 'landing' isolado indica experiência única"],
+  [/p[áa]gina\s+de\s+vendas|p[áa]gina\s+de\s+captura|p[áa]gina\s+comercial|p[áa]gina\s+de\s+convers[ãa]o|p[áa]gina\s+de\s+campanha|p[áa]gina\s+para\s+(vender|captar)/i, 5, "página de vendas/conversão"],
   [/\bcampanha\b|an[úu]ncio|tr[áa]fego\s+pago|google\s*ads|meta\s*ads|lan[çc]amento/i, 4, "campanha/tráfego pago"],
   [/\bvender\b|\bvenda\b|\boferta\b|convers[ãa]o|captar\s+leads?|gera[çr]\w*\s+de\s+leads?|capta[çc][ãa]o\s+de\s+leads?/i, 3, "objetivo dominante de conversão"],
-  [/somente\s+uma\s+p[áa]gina|apenas\s+uma\s+p[áa]gina|\b1\s+p[áa]gina\b|uma\s+p[áa]gina\b/i, 6, "quantidade explícita: 1 página"],
+  [/\bcomprar\b|\bcheckout\b|\bcarrinho\b|\badquirir\b|levar\s+o\s+visitante/i, 3, "jornada direta de compra"],
+  [/experi[êe]ncia\s+[úu]nica|foco\s+(total\s+)?(em|na)\s+convers[ãa]o|direto\s+ao\s+ponto/i, 4, "experiência única focada"],
+  [/somente\s+uma\s+p[áa]gina|apenas\s+uma\s+p[áa]gina|\b1\s+p[áa]gina\b|uma\s+p[áa]gina\b|de\s+uma\s+p[áa]gina/i, 6, "quantidade explícita: 1 página"],
 ];
 
 const MULTIPAGE_SIGNALS: Array<[RegExp, number, string]> = [
-  [/site\s+institucional|institucional\s+completo|site\s+completo|site\s+profissional/i, 6, "site institucional/completo"],
-  [/v[áa]rias\s+p[áa]ginas|multi\s*p[áa]gina|multip[áa]gina|p[áa]ginas\s+separadas/i, 6, "várias páginas"],
-  [/presen[çc]a\s+digital\s+completa|apresentar\s+(todos\s+os|nossos)\s+servi[çc]os|nossa\s+hist[óo]ria/i, 4, "presença digital completa"],
+  [/site\s+(institucional|corporativo|completo|profissional|empresarial|da\s+empresa)|institucional\s+completo/i, 6, "site institucional/completo"],
+  [/v[áa]rias\s+p[áa]ginas|multi\s*p[áa]gina|multip[áa]gina|p[áa]ginas\s+separadas|cada\s+parte\s+(organizada\s+)?separadamente|se[çc][õo]es\s+separadas/i, 6, "várias páginas"],
+  [/presen[çc]a\s+digital\s+completa|apresentar\s+(todos\s+os|nossos)\s+servi[çc]os|nossa\s+hist[óo]ria|sua\s+hist[óo]ria/i, 4, "presença digital completa"],
   [/\bequipe\b|\bsobre\s+n[óo]s\b|nossa\s+equipe|corpo\s+cl[íi]nico/i, 2, "conteúdo institucional (equipe/sobre)"],
   [/\bblog\b|\bcases?\b|portf[óo]lio|depoimentos|\bfaq\b|especialidades|servi[çc]os\s+e\s+/i, 2, "escopo de conteúdo amplo"],
   [/\b([4-9]|1\d)\s+p[áa]ginas\b|quatro\s+p[áa]ginas|cinco\s+p[áa]ginas|seis\s+p[áa]ginas|sete\s+p[áa]ginas/i, 6, "quantidade explícita de páginas"],
 ];
+
+/**
+ * Normalização semântica: remove acentos e corrige erros comuns de digitação /
+ * linguagem informal ANTES da leitura de sinais. Não afeta extração de marca
+ * (que continua lendo o texto original, com capitalização preservada).
+ */
+const TYPO_MAP: Array<[RegExp, string]> = [
+  [/\blandig\b|\blandng\b|\blaning\b/gi, "landing"],
+  [/\bproficional\b|\bprofisional\b|\bprofissonal\b/gi, "profissional"],
+  [/\binstitucinal\b|\binstitucionl\b/gi, "institucional"],
+  [/\bpra\b|\bpro\b/gi, "para"],
+  [/\bvarias\b/gi, "várias"],
+  [/\bcompletoo?\b/gi, "completo"],
+  [/\bempreza\b/gi, "empresa"],
+  [/\bcliníca\b|\bclinca\b/gi, "clinica"],
+  [/\bpagina(s)?\b/gi, "página$1"],
+  [/\bservico(s)?\b/gi, "serviço$1"],
+];
+
+export function normalizeSemanticText(prompt: string): string {
+  let t = String(prompt || "");
+  for (const [rx, to] of TYPO_MAP) t = t.replace(rx, to);
+  return t;
+}
+
 
 const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: RegExp }> = [
   { slug: "sobre", name: "Sobre", purpose: "trust", terms: /\bsobre\b|quem somos|nossa hist[óo]ria|\bhist[óo]ria\b|miss[ãa]o|valores/i },
@@ -151,28 +182,31 @@ function detectConversionGoal(prompt: string, industry: string | null): string {
 }
 
 export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
-  const prompt = String(sourcePrompt || "").trim();
+  const raw = String(sourcePrompt || "").trim();
+  // Leitura de sinais sempre sobre o texto normalizado (typos/informalidade).
+  const prompt = normalizeSemanticText(raw);
   const flat = deaccent(prompt);
   const reasons: string[] = [];
   let landing = 0;
   let multipage = 0;
 
   for (const [rx, weight, why] of LANDING_SIGNALS) {
-    if (rx.test(prompt)) { landing += weight; reasons.push(`LANDING(+${weight}): ${why}`); }
+    if (rx.test(prompt) || rx.test(flat)) { landing += weight; reasons.push(`LANDING(+${weight}): ${why}`); }
   }
   for (const [rx, weight, why] of MULTIPAGE_SIGNALS) {
-    if (rx.test(prompt)) { multipage += weight; reasons.push(`MULTIPAGE(+${weight}): ${why}`); }
+    if (rx.test(prompt) || rx.test(flat)) { multipage += weight; reasons.push(`MULTIPAGE(+${weight}): ${why}`); }
   }
 
   const requested_pages: string[] = [];
   const implied_pages: string[] = [];
   for (const p of PAGE_TERMS) {
-    if (p.terms.test(prompt)) requested_pages.push(p.slug);
+    if (p.terms.test(prompt) || p.terms.test(flat)) requested_pages.push(p.slug);
   }
   if (requested_pages.length >= 3) {
     multipage += 4;
     reasons.push("MULTIPAGE(+4): 3+ áreas de conteúdo distintas mencionadas");
   }
+
 
   const industry = detectIndustry(flat);
   const services = (prompt.match(/servi[çc]os?\s+de\s+([^.,;]+)/i)?.[1] || "")
@@ -198,25 +232,55 @@ export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
     || prompt.match(/para\s+(pacientes|clientes|empresas|jovens|mulheres|homens|atletas|pais)[^.;]*/i)?.[0]?.trim()
     || null;
 
+  // Objetivos secundários: preservados mesmo quando não determinam a arquitetura.
+  const secondary_goals: string[] = [];
+  const addGoal = (rx: RegExp, goal: string) => {
+    if (rx.test(prompt) && !secondary_goals.includes(goal)) secondary_goals.push(goal);
+  };
+  addGoal(/whats\s*app/i, "whatsapp");
+  addGoal(/captar\s+leads?|lead|newsletter|cadastro/i, "lead_capture");
+  addGoal(/vender|venda|comprar|checkout/i, "purchase");
+  addGoal(/apresentar|institucional|hist[óo]ria|quem somos/i, "institutional_presence");
+  addGoal(/agendar|agendamento|consulta|reserva/i, "appointment");
+  const secondary = secondary_goals.filter((g) => g !== primary_goal);
+
+  // Conflito arquitetural: sinais fortes de landing e de multipágina no mesmo prompt.
+  const conflict_detected = landing >= 4 && multipage >= 4;
+  const dominant_intent = multipage > landing ? "SITE_MULTIPAGE" : landing > multipage ? "LANDING_PAGE" : "TIE";
+  if (conflict_detected) {
+    reasons.push(`CONFLICT: landing=${landing} vs multipage=${multipage} → dominante ${dominant_intent}`);
+  }
+
   return {
     business_type: industry,
     industry,
     business_context: prompt.slice(0, 600),
     requested_experience: /landing/i.test(prompt) ? "landing" : /site/i.test(prompt) ? "site" : null,
     primary_goal,
+    secondary_goals: secondary,
     conversion_goal: detectConversionGoal(prompt, industry),
     products,
     services,
     audience,
-    brand_context: extractBrandName(prompt),
+    brand_context: extractBrandName(raw),
     complexity,
     content_scope,
     requested_pages,
     implied_pages,
     navigation_requirements: multipage > landing ? "routes" : "anchors",
+    conflict: {
+      detected: conflict_detected,
+      dominant_intent,
+      resolution_strategy: conflict_detected
+        ? (multipage > landing
+            ? "estrutura enumerada de páginas prevalece sobre o termo isolado"
+            : "objetivo de conversão único prevalece sobre menções institucionais")
+        : "sem conflito",
+    },
     signals: { landing, multipage, reasons },
   };
 }
+
 
 // ---------------------------------------------------------------------------
 // 2. PROJECT IDENTITY RESOLVER
@@ -227,7 +291,9 @@ const BRAND_LABEL =
 
 const LABEL_FINDER = new RegExp(`\\b(${BRAND_LABEL})\\b`, "i");
 // Nome próprio: palavras capitalizadas (case-sensitive de propósito).
-const PROPER_NAME = /^\s*(?:chamad[ao]\s+|de nome\s+)?["“']?((?:[A-ZÀ-Ú][\wÀ-ú.'-]*)(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?)/;
+const PROPER_NAME = /^\s*(?:chamad[ao]\s+|de nome\s+)?["“']?((?:[A-ZÀ-Ú][\wÀ-ú.'-]*)(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú0-9][\wÀ-ú.'-]*)?(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú0-9][\wÀ-ú.'-]*)?)/;
+// Rótulos que descrevem o negócio genericamente e nunca compõem o nome da marca.
+const GENERIC_LABEL = /^(empresa|marca|projeto|produto|neg[óo]cio|cliente)$/i;
 
 const QUOTED_PATTERNS: RegExp[] = [
   /\bpara\s+a?o?\s*["“']([^"”']{2,40})["”']/,
@@ -274,7 +340,11 @@ export function extractBrandName(prompt: string): string | null {
     const rest = raw.slice(label.index + label[0].length);
     const proper = rest.match(PROPER_NAME)?.[1]?.trim();
     if (proper) {
-      const brand = sanitizeBrand(`${label[0]} ${proper}`);
+      const labelWord = label[0];
+      const properHead = deaccent(proper.split(/\s+/)[0] ?? "");
+      // Nunca duplicar o rótulo ("clínica Clínica 360") nem prefixar rótulos genéricos.
+      const usesLabel = !GENERIC_LABEL.test(labelWord) && properHead !== deaccent(labelWord);
+      const brand = sanitizeBrand(usesLabel ? `${labelWord} ${proper}` : proper);
       if (brand) return brand;
     }
   }
@@ -392,6 +462,15 @@ export function planPageArchitecture(intent: IntentAnalysis, experience: Experie
   // Conversão é obrigatória em todo site multipágina.
   if (!wanted.has("contato") && !wanted.has("agendamento")) {
     wanted.add(intent.conversion_goal === "appointment" ? "agendamento" : "contato");
+  }
+
+  // Prompt curto e sem enumeração: arquitetura mínima suficiente (nunca inflada).
+  if (intent.complexity === "simple" && intent.requested_pages.length <= 1) {
+    const conversion = wanted.has("agendamento") ? "agendamento" : "contato";
+    const trimmed = [...wanted].filter((s) => s !== conversion).slice(0, 2);
+    wanted.clear();
+    for (const s of trimmed) wanted.add(s);
+    wanted.add(conversion);
   }
 
   // Conteúdos de baixo volume viram seção, não página.

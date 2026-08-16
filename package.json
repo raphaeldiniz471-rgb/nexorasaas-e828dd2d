@@ -12,6 +12,8 @@
     "format": "prettier --write .",
     "audit:authority": "bun .audit-authority/run-authority-audit.ts",
     "audit:creative": "bun .audit-creative/run-creative-audit.ts",
+    "arch:adversarial": "bun scripts/architecture-adversarial-validation.ts",
+    "arch:guard": "bun scripts/architecture-regression-guard.ts",
     "test": "vitest run"
   },
   "dependencies": {

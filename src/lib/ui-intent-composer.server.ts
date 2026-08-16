@@ -3,6 +3,16 @@
  * manifests do pipeline, nunca de templates, pools de frases ou RNG.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+import {
+  scopeRequirements,
+  isComponentProhibited,
+  type RequirementRuntime,
+} from "./requirement-consumption.server";
+import {
+  homeStrategyFor,
+  chooseOpening,
+  detectGenericHomePattern,
+} from "./home-composition-strategy.server";
 
 export type UiEvidence = { field: string; value: string };
 
@@ -48,8 +58,11 @@ export type ProjectIntent = {
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
   websiteType?: string;
-  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string }>;
+  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string; requirements?: string[] }>;
   currentPage?: string;
+  /** V2.2 — requisitos consumidos pelo composer (fonte: Documento Mestre). */
+  requirements?: Array<{ id: string; text: string; type: string; polarity: string; priority: string; status: string }>;
+  architectureConflicts?: Array<Record<string, unknown>>;
 };
 
 export type UiBlock = {
@@ -109,6 +122,8 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
         : md.identity.projectType === "saas" ? "saas"
           : md.identity.projectType === "website" ? "institutional" : "custom"),
     pageBlueprints: md.siteArchitectureContract?.pageBlueprints || [],
+    requirements: Array.isArray(md.requirements) ? md.requirements : [],
+    architectureConflicts: md.siteArchitectureContract?.architectureConflicts || md.architectureConflicts || [],
 
     positioning: str(id.positioning) as any,
     sophistication: str(id.sophistication) as any,
@@ -184,16 +199,26 @@ const CTA_PAGES = ["home", "services", "pricing", "product", "booking", "contact
 function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
   const bp = (i.pageBlueprints || []).find((p) => p.slug === slug);
   const pageType = bp?.pageType || "content";
+  const rt = runtimeFor(i);
   const ev = [{ field: "siteArchitectureContract.pageBlueprints", value: slug }];
-  const blocks: UiBlock[] = [{
-    kind: "hero",
-    title: bp?.name || HEADING[pageType] || i.name,
-    why: `abertura da página ${slug} (${pageType})`,
-    evidence: ev,
-  }];
+  const heroCheck = isComponentProhibited("hero", rt, slug);
+  const blocks: UiBlock[] = [];
+
+  if (!heroCheck.prohibited) {
+    const opening = heroCheck.traditionalOnly
+      ? chooseOpening(i.websiteType, { traditionalHeroProhibited: true }).kind
+      : "hero";
+    blocks.push({
+      kind: opening,
+      title: bp?.name || HEADING[pageType] || i.name,
+      why: `abertura da página ${slug} (${pageType})`,
+      evidence: ev,
+    });
+  }
 
   for (const sec of (bp?.sections || ["content"])) {
     if (sec === "hero" || sec === "cta") continue;
+    if (isComponentProhibited(sec, rt, slug).prohibited) continue;
     blocks.push({
       kind: sec,
       title: HEADING[sec] || HEADING[pageType] || "Conteúdo",
@@ -202,8 +227,8 @@ function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
     });
   }
 
-  // CTA condicional: jornada e tipo de página decidem, não um default global.
-  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false) {
+  // CTA condicional: jornada, requisitos e tipo de página decidem — nunca um default global.
+  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false && !isComponentProhibited("cta", rt, slug).prohibited) {
     blocks.push({
       kind: "cta",
       title: bp?.primaryGoal && bp.primaryGoal !== "informação" ? bp.primaryGoal : "Fale conosco",
@@ -214,13 +239,23 @@ function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
   return blocks;
 }
 
+/** Runtime de requisitos derivado do Documento Mestre (fonte única). */
+function runtimeFor(i: ProjectIntent): RequirementRuntime {
+  const slugs = (i.pageBlueprints || []).map((p) => p.slug);
+  return scopeRequirements((i.requirements || []) as any, slugs.length ? slugs : ["home"], i.sourcePrompt || "");
+}
+
+function allowed(kind: string, rt: RequirementRuntime, page: string): boolean {
+  return !isComponentProhibited(kind, rt, page).prohibited;
+}
+
 export function composeSiteArchitecture(i: ProjectIntent): UiBlock[] {
   const wt = i.websiteType || (i.projectType === "landing_page" ? "landing" : "custom");
   const page = i.currentPage || "home";
 
-  if (wt === "landing") return landingPlan({ ...i, websiteType: "landing", currentPage: "home" });
+  if (wt === "landing" && page === "home") return landingPlan({ ...i, websiteType: "landing", currentPage: "home" });
   if (page !== "home") return composePageByBlueprint(i, page);
-  if (wt === "dashboard") return composePageByBlueprint(i, "home");
+  if (wt === "dashboard") return websiteHomePlan({ ...i, websiteType: "dashboard" });
   return websiteHomePlan(i);
 }
 
@@ -228,38 +263,21 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   // Roteamento arquitetural: landingPlan só compõe quando o site É uma landing.
   const wt = i.websiteType;
   if (wt && wt !== "landing") return composeSiteArchitecture(i);
-
-  // WEBSITE HOME PROTECTION (Regra 4)
-  if (i.projectType === "website" && i.siteArchitecture === "multi_page" && (i.currentPage === "home" || !i.currentPage)) {
-    return websiteHomePlan(i);
-  }
-
-
-  // Multi-page internal page logic (V37.1)
+  if (i.projectType === "website" && (i.currentPage === "home" || !i.currentPage)) return websiteHomePlan(i);
   if (i.projectType === "website" && i.currentPage && i.currentPage !== "home") {
-    return [
-      {
-        kind: "hero",
-        title: i.name,
-        why: "cabeçalho da página interna",
-        evidence: [{ field: "identity.name", value: i.name }]
-      },
-      {
-        kind: "features",
-        title: "Conteúdo",
-        why: "seção principal de conteúdo",
-        evidence: [{ field: "identity.currentPage", value: i.currentPage }]
-      },
-      {
-        kind: "cta",
-        title: "Entre em contato",
-        why: "conversão secundária",
-        evidence: [{ field: "identity.goal", value: i.goal }]
-      }
-    ];
+    return composePageByBlueprint(i, i.currentPage);
   }
-  
+
+  const rt = runtimeFor(i);
   const blocks: UiBlock[] = [];
+  if (allowed("hero", rt, "home")) {
+    blocks.push({
+      kind: "hero",
+      title: i.mainOffer || i.name,
+      why: "abertura de conversão da landing",
+      evidence: [{ field: "identity.mainOffer", value: i.mainOffer || "" }],
+    });
+  }
   if (i.valueProposition) {
     blocks.push({
       kind: "benefits",
@@ -268,7 +286,7 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
       evidence: [{ field: "identity.valueProposition", value: i.valueProposition }]
     });
   }
-  
+
   if (i.modules.length) {
     blocks.push({
       kind: "features",
@@ -278,66 +296,124 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
       items: i.modules.map(m => `Recurso ${m}`)
     });
   }
-  
-  blocks.push({
-    kind: "cta",
-    title: "Comece agora",
-    why: "conversão concentrada",
-    evidence: [{ field: "identity.goal", value: i.goal }]
-  });
-  
+
+  if (allowed("cta", rt, "home")) {
+    blocks.push({
+      kind: "cta",
+      title: "Comece agora",
+      why: "conversão concentrada",
+      evidence: [{ field: "identity.goal", value: i.goal }]
+    });
+  }
+
   return blocks;
 }
 
+const FLOW_TITLES: Record<string, string> = {
+  identity: "Quem somos", "company-context": "Nosso contexto", capabilities: "Nossas competências",
+  proof: "Provas e resultados", services: "Serviços", "institutional-content": "Informações institucionais",
+  contact: "Fale conosco", "brand-positioning": "Posicionamento", "business-areas": "Áreas de atuação",
+  scale: "Escala e capacidade", leadership: "Liderança", "institutional-info": "Governança",
+  "visual-identity": "A casa", "signature-offerings": "Nossas assinaturas", "menu-highlights": "Destaques do cardápio",
+  atmosphere: "Ambiente", experience: "A experiência", "location-reservation": "Reserve sua mesa",
+  "creative-identity": "Identidade criativa", "selected-work": "Trabalhos selecionados",
+  "project-exploration": "Explorar projetos", process: "Processo", about: "Sobre",
+  "product-value": "Valor do produto", "product-experience": "Experiência do produto", workflow: "Fluxo de trabalho",
+  integrations: "Integrações", pricing: "Planos", trust: "Segurança e confiança",
+  navigation: "Navegação", overview: "Visão geral", data: "Dados", actions: "Ações", status: "Status",
+  "contextual-modules": "Módulos", "brand-context": "A marca", categories: "Categorias",
+  "featured-products": "Produtos em destaque", "product-discovery": "Descubra produtos",
+  "filters-search": "Busca e filtros", "shopping-intent": "Comece a comprar", products: "Produtos",
+  offers: "Ofertas", "purchase-path": "Finalize sua compra", "editorial-identity": "Linha editorial",
+  "featured-content": "Destaques", "latest-content": "Publicações recentes", "authors-topics": "Autores e temas",
+  "service-positioning": "Como atuamos", "service-categories": "Categorias de serviço", expertise: "Especialidade",
+  context: "Contexto", benefits: "Benefícios", offer: "Oferta", "cta": "Vamos conversar",
+};
+
+const OPENING_WHY: Record<string, string> = {
+  "editorial-intro": "abertura editorial (não-hero) definida pela estratégia do tipo de site",
+  "split-intro": "abertura dividida entre discurso e prova visual",
+  "product-showcase": "abertura demonstrando o produto",
+  "visual-statement": "declaração visual como abertura",
+  "navigation-led": "abertura conduzida pela navegação",
+  "immersive-opening": "abertura imersiva sensorial",
+  "content-first": "conteúdo como abertura",
+  "contextual-intro": "introdução contextual do negócio",
+  hero: "abertura principal",
+};
+
+/**
+ * V2.2 — HOME orientada por websiteType + requirements + arquitetura + contexto.
+ * Não existe mais estrutura universal hero > features > cta.
+ */
 export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
-  const blocks: UiBlock[] = [];
-  
-  // Decisão de NARRATIVA para Home de Website (V37 - Regra 4)
-  // HOME ≠ LANDING PAGE (compositionMode = WEBSITE_EXPLORATION via page-composition-engine)
-  blocks.push({
-    kind: "hero",
-    title: i.mainOffer || i.name,
-    why: "promessa central do website",
-    evidence: [{ field: "identity.mainOffer", value: i.mainOffer || "" }]
+  const rt = runtimeFor(i);
+  const wt = i.websiteType || "custom";
+  const heroCheck = isComponentProhibited("hero", rt, "home");
+  const strategy = homeStrategyFor(wt);
+  const opening = chooseOpening(wt, {
+    heroProhibited: heroCheck.prohibited,
+    traditionalHeroProhibited: heroCheck.traditionalOnly,
+    businessSignal: i.niche,
   });
 
-  if (i.valueProposition) {
+  const blocks: UiBlock[] = [{
+    kind: opening.kind,
+    title: i.mainOffer || i.valueProposition || i.name,
+    why: OPENING_WHY[opening.kind] || opening.reason,
+    evidence: [
+      { field: "identity.websiteType", value: wt },
+      { field: "composition.opening", value: opening.kind },
+    ],
+    meta: { openingKind: opening.kind, openingReason: opening.reason },
+  }];
+
+  const seen = new Set<string>([opening.kind]);
+  for (const step of strategy.flow) {
+    if (step === "hero" || seen.has(step)) continue;
+    if (!allowed(step, rt, "home")) continue;
+    seen.add(step);
     blocks.push({
-      kind: "benefits",
-      title: i.valueProposition,
-      why: "proposta de valor institucional",
-      evidence: [{ field: "identity.valueProposition", value: i.valueProposition }]
+      kind: step,
+      title: FLOW_TITLES[step] || capUp(step.replace(/-/g, " ")),
+      why: `etapa da narrativa arquitetural de ${wt}: ${strategy.rationale}`,
+      evidence: [{ field: "identity.websiteType", value: wt }],
+      items: step === "services" || step === "capabilities" || step === "business-areas"
+        ? (i.modules.length ? i.modules : i.differentiators || [])
+        : undefined,
     });
   }
 
-  // Bloco de Descoberta (Serviços/Páginas)
-  blocks.push({
-    kind: "features",
-    title: "Explore nossos serviços",
-    why: "direcionamento para páginas internas",
-    evidence: [{ field: "identity.projectType", value: "website" }],
-    items: i.modules.length ? i.modules : ["Serviços", "Sobre nós", "Diferenciais", "Contato"]
-  });
-
-  if (i.differentiators?.length) {
+  // CTA nunca é automático: precisa de intenção e não pode estar restrito a outra página.
+  const wantsCta = wt !== "dashboard" && i.linkIntent?.intentDetected !== false;
+  if (wantsCta && allowed("cta", rt, "home") && !blocks.some((b) => b.kind === "cta")) {
     blocks.push({
-      kind: "cards",
-      title: "Por que a " + (i.name || "nossa marca") + "?",
-      why: "autoridade e diferenciais",
-      evidence: i.differentiators.map(d => ({ field: "identity.differentiators", value: d })),
-      items: i.differentiators
+      kind: "cta",
+      title: FLOW_TITLES.cta,
+      why: "conversão coerente com a jornada da home",
+      evidence: [{ field: "identity.goal", value: i.goal }],
     });
   }
 
-  blocks.push({
-    kind: "cta",
-    title: "Conheça mais",
-    why: "conversão de exploração",
-    evidence: [{ field: "identity.goal", value: i.goal }]
-  });
-  
   return blocks;
 }
+
+/** Gate de validação da Home (detecta, não bloqueia cegamente). */
+export function validateHomeComposition(i: ProjectIntent, blocks: UiBlock[]): {
+  ok: boolean; issues: string[]; genericPattern: boolean;
+} {
+  const rt = runtimeFor(i);
+  const kinds = blocks.map((b) => b.kind);
+  const issues: string[] = [];
+  const genericPattern = detectGenericHomePattern(kinds, i.websiteType);
+  if (genericPattern) issues.push("generic_home_pattern");
+  for (const k of kinds) {
+    if (isComponentProhibited(k, rt, "home").prohibited) issues.push(`prohibited_component:${k}`);
+  }
+  if (!blocks.length) issues.push("empty_composition");
+  return { ok: issues.length === 0, issues, genericPattern };
+}
+
 
 export function orderLandingBlocks(i: ProjectIntent, blocks: UiBlock[]): UiBlock[] {
   return blocks;

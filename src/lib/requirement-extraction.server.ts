@@ -45,6 +45,17 @@ export type PageBlueprint = {
   requirements: string[];
 };
 
+export type ArchitectureConflictRecord = {
+  id: string;
+  type: "page_conflict" | "component_conflict" | "count_conflict";
+  source: "niche_template" | "nexora_intelligence" | "defaults";
+  userRequirement: string;
+  systemSuggestion: string;
+  resolution: string;
+  resolutionReason: string;
+  status: "resolved_user_priority" | "suggestion_only" | "open";
+};
+
 export type SiteArchitectureContract = {
   websiteType: WebsiteType;
   goal: { original: string; interpreted: string };
@@ -54,6 +65,7 @@ export type SiteArchitectureContract = {
   pageBlueprints: PageBlueprint[];
   prohibited: string[];
   source: "explicit_user" | "inferred_context" | "neutral_fallback";
+  architectureConflicts: ArchitectureConflictRecord[];
 };
 
 export type ExtractionResult = {
@@ -107,7 +119,7 @@ const PAGE_DICT: Array<{ slug: string; title: string; terms: string[]; pageType:
   { slug: "portfolio", title: "Portfólio", terms: ["portfolio", "portifolio", "projetos", "cases"], pageType: "portfolio" },
   { slug: "cardapio", title: "Cardápio", terms: ["cardapio", "menu"], pageType: "menu" },
   { slug: "reservas", title: "Reservas", terms: ["reservas", "reserva"], pageType: "booking" },
-  { slug: "agendamento", title: "Agendamento", terms: ["agendamento", "agendar"], pageType: "booking" },
+  { slug: "agendamento", title: "Agendamento", terms: ["agendamento", "pagina de agendamento"], pageType: "booking" },
   { slug: "precos", title: "Preços", terms: ["precos", "planos", "pricing", "assinatura"], pageType: "pricing" },
   { slug: "recursos", title: "Recursos", terms: ["recursos", "features", "funcionalidades"], pageType: "features" },
   { slug: "integracoes", title: "Integrações", terms: ["integracoes", "integrations"], pageType: "integrations" },
@@ -187,7 +199,8 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
       }
       if (!explicitPages.find((x) => x.slug === p.slug)) {
         explicitPages.push({ slug: p.slug, title: p.title });
-        requirements.push(req(`O site deve conter a página "${p.title}".`, "page", "positive", "high", 0.85));
+        // V2.2 — página explicitada pelo usuário é USER_EXPLICIT_PAGE e crítica.
+        requirements.push(req(`USER_EXPLICIT_PAGE: o site deve conter a página "${p.title}".`, "page", "positive", "critical", 0.95));
       }
       break;
     }
@@ -195,7 +208,7 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
 
   // Quantidade de páginas
   let pageCountRequested: number | null = null;
-  const numMatch = flatAll.match(/(\d{1,2}|uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+paginas?/);
+  const numMatch = flatAll.match(/(\d{1,2}|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+paginas\b/);
   if (numMatch) {
     const v = /^\d+$/.test(numMatch[1]) ? parseInt(numMatch[1], 10) : NUM_WORDS[numMatch[1]];
     if (v && v > 0) {
@@ -288,13 +301,37 @@ export function buildSiteArchitecture(
 ): SiteArchitectureContract {
   const wt = extraction.websiteType;
   const explicit = extraction.explicitPages;
+  const conflicts: ArchitectureConflictRecord[] = [];
   let slugs: string[];
   let source: SiteArchitectureContract["source"];
+  const want = extraction.pageCountRequested;
 
   if (explicit.length >= 2) {
+    // AUTORIDADE V2.2: páginas explícitas do usuário são preservadas integralmente.
     slugs = explicit.map((p) => p.slug);
     if (!slugs.includes("home")) slugs.unshift("home");
     source = "explicit_user";
+
+    const suggestions = (ctx.nichePages ?? []).map((p) => p.slug).filter((s) => !slugs.includes(s));
+    for (const sug of suggestions) {
+      const hardLimit = !!want && slugs.length >= want;
+      const title = ctx.nichePages?.find((p) => p.slug === sug)?.title || sug;
+      conflicts.push({
+        id: `C${String(conflicts.length + 1).padStart(3, "0")}`,
+        type: "page_conflict",
+        source: "niche_template",
+        userRequirement: `Páginas explícitas: ${slugs.join(", ")}`,
+        systemSuggestion: `Página ${title}`,
+        resolution: hardLimit
+          ? `Manter páginas do usuário; ${title} registrada como sugestão`
+          : `Preservar páginas do usuário e adicionar ${title} como página complementar`,
+        resolutionReason: hardLimit
+          ? `Restrição explícita de ${want} páginas — sugestão do nicho não pode substituir página do usuário`
+          : "Nicho pode enriquecer, nunca substituir",
+        status: hardLimit ? "suggestion_only" : "resolved_user_priority",
+      });
+      if (!hardLimit) slugs.push(sug);
+    }
   } else if (ctx.nichePages?.length && wt !== "landing") {
     slugs = ctx.nichePages.map((p) => p.slug);
     source = "inferred_context";
@@ -303,16 +340,42 @@ export function buildSiteArchitecture(
     source = wt === "custom" ? "neutral_fallback" : "inferred_context";
   }
 
-  // Quantidade explícita de páginas é soberana
-  const want = extraction.pageCountRequested;
+  // Páginas explicitamente proibidas nunca entram (nem por sugestão de nicho).
+  const bannedPages = extraction.requirements
+    .filter((r) => r.type === "page" && r.polarity === "negative")
+    .map((r) => PAGE_DICT.find((p) => deaccent(r.text).includes(deaccent(p.title)))?.slug)
+    .filter(Boolean) as string[];
+  if (bannedPages.length) slugs = slugs.filter((s) => !bannedPages.includes(s) || explicit.some((e) => e.slug === s));
+
+  // Quantidade explícita de páginas é soberana (sem cortar páginas do usuário)
   if (want && want > 0) {
-    if (slugs.length > want) slugs = slugs.slice(0, want);
+    if (slugs.length > want) {
+      const explicitSlugs = new Set(explicit.map((p) => p.slug).concat("home"));
+      const keep = slugs.filter((s) => explicitSlugs.has(s)).slice(0, want);
+      const filler = slugs.filter((s) => !explicitSlugs.has(s));
+      const dropped = slugs.filter((s) => !keep.includes(s));
+      if (dropped.length) {
+        conflicts.push({
+          id: `C${String(conflicts.length + 1).padStart(3, "0")}`,
+          type: "count_conflict",
+          source: "nexora_intelligence",
+          userRequirement: `Exatamente ${want} páginas`,
+          systemSuggestion: `Páginas adicionais: ${dropped.join(", ")}`,
+          resolution: `Manter ${keep.join(", ")} e registrar o restante como sugestão`,
+          resolutionReason: "Limite explícito de páginas definido pelo usuário",
+          status: "suggestion_only",
+        });
+      }
+      while (keep.length < want && filler.length) keep.push(filler.shift() as string);
+      slugs = keep;
+    }
     while (slugs.length < want) {
-      const pool = DEFAULT_PAGES[wt].concat(DEFAULT_PAGES.institutional).filter((s) => !slugs.includes(s));
+      const pool = (DEFAULT_PAGES[wt] ?? []).concat(DEFAULT_PAGES.institutional).filter((s) => !slugs.includes(s));
       if (!pool.length) break;
       slugs.push(pool[0]);
     }
   }
+  slugs = Array.from(new Set(slugs));
 
   const reqIds = extraction.requirements.map((r) => r.id);
   const pageBlueprints: PageBlueprint[] = slugs.map((slug, i) => {
@@ -330,7 +393,12 @@ export function buildSiteArchitecture(
       navigationRole: i === 0 ? "primary" : (pageType === "auth" ? "utility" : "secondary"),
       primaryGoal: nicheP?.primaryCTA || (pageWantsCta(pageType) ? "conversão" : "informação"),
       requirements: extraction.requirements
-        .filter((r) => r.type === "page" && deaccent(r.text).includes(deaccent(dict?.title || slug)))
+        .filter((r) => {
+          const t = deaccent(r.text);
+          const named = t.includes(deaccent(dict?.title || slug));
+          const criticalGlobal = r.priority === "critical" && r.type !== "page";
+          return named || criticalGlobal;
+        })
         .map((r) => r.id),
     };
   });
@@ -344,6 +412,7 @@ export function buildSiteArchitecture(
     pageBlueprints,
     prohibited: Array.from(new Set(extraction.prohibited)),
     source,
+    architectureConflicts: conflicts,
   };
 }
 

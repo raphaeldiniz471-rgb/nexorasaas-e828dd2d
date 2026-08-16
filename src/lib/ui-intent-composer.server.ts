@@ -249,14 +249,48 @@ function allowed(kind: string, rt: RequirementRuntime, page: string): boolean {
   return !isComponentProhibited(kind, rt, page).prohibited;
 }
 
+/**
+ * V3.0 — aplica a direção visual (forma de cada seção) sobre os blocos já
+ * decididos pela arquitetura. Não altera nem reordena a arquitetura: só anexa
+ * `meta.design`, consumido pelo renderer e pelo Design Quality Audit.
+ */
+export function applyDesignDirection(i: ProjectIntent, blocks: UiBlock[]): UiBlock[] {
+  const directive = buildDesignDirective({
+    sourcePrompt: i.sourcePrompt,
+    styles: i.styles,
+    niche: i.niche || i.business,
+    websiteType: i.websiteType || (i.projectType === "landing_page" ? "landing" : "custom"),
+    positioning: i.positioning,
+  });
+  const visuals = planSectionVisuals(blocks.map((b) => b.kind), directive);
+  return blocks.map((b, idx) => ({
+    ...b,
+    meta: { ...(b.meta || {}), design: visuals[idx], designDirective: { tokens: directiveTokens(directive), directive } },
+  }));
+}
+
+export function designDirectiveFor(i: ProjectIntent) {
+  return buildDesignDirective({
+    sourcePrompt: i.sourcePrompt,
+    styles: i.styles,
+    niche: i.niche || i.business,
+    websiteType: i.websiteType || (i.projectType === "landing_page" ? "landing" : "custom"),
+    positioning: i.positioning,
+  });
+}
+
 export function composeSiteArchitecture(i: ProjectIntent): UiBlock[] {
   const wt = i.websiteType || (i.projectType === "landing_page" ? "landing" : "custom");
   const page = i.currentPage || "home";
 
-  if (wt === "landing" && page === "home") return landingPlan({ ...i, websiteType: "landing", currentPage: "home" });
-  if (page !== "home") return composePageByBlueprint(i, page);
-  if (wt === "dashboard") return websiteHomePlan({ ...i, websiteType: "dashboard" });
-  return websiteHomePlan(i);
+  const blocks = wt === "landing" && page === "home"
+    ? landingPlan({ ...i, websiteType: "landing", currentPage: "home" })
+    : page !== "home"
+      ? composePageByBlueprint(i, page)
+      : wt === "dashboard"
+        ? websiteHomePlan({ ...i, websiteType: "dashboard" })
+        : websiteHomePlan(i);
+  return applyDesignDirection(i, blocks);
 }
 
 export function landingPlan(i: ProjectIntent): UiBlock[] {

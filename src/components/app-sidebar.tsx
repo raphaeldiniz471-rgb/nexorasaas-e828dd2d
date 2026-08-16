@@ -55,7 +55,7 @@ export function AppSidebar() {
       const roles = new Set((data ?? []).map((r) => r.role as string));
       setIsAdmin(roles.has("admin") || roles.has("owner"));
       setIsOwner(roles.has("owner"));
-      setIsAffiliate(roles.has("affiliate") || roles.has("afiliado"));
+      setIsAffiliate(roles.has("admin_affiliate") || roles.has("affiliate") || roles.has("afiliado"));
     })();
   }, []);
 
@@ -119,6 +119,26 @@ export function AppSidebar() {
                     <Link to="/biblioteca" className="flex items-center gap-2">
                       <Library className="h-4 w-4" />
                       {!collapsed && <span className="flex-1">Biblioteca Design</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
+              {isAffiliate && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/admin-dashboard")}>
+                    <Link to="/admin-dashboard" className="flex items-center gap-2">
+                      <TrendingUp className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">Admin Dashboard</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              )}
+              {isOwner && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/afiliados")}>
+                    <Link to="/afiliados" className="flex items-center gap-2">
+                      <Users className="h-4 w-4" />
+                      {!collapsed && <span className="flex-1">Gestão de Afiliados</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

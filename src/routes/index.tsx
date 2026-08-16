@@ -50,9 +50,9 @@ function NexoraLanding() {
             <a href="#precos" className="hover:text-white transition-colors">Preços</a>
           </div>
           <div className="flex items-center gap-4">
-            <Link to="/login" className="text-sm font-medium text-gray-400 hover:text-white transition-colors">Login</Link>
+            <Link to="/auth" className="text-sm font-medium text-gray-400 hover:text-white transition-colors">Login</Link>
             <Button asChild size="sm" className="bg-violet-600 hover:bg-violet-700 text-white border-none glow-sm">
-              <Link to="/signup">Começar grátis</Link>
+              <Link to="/auth">Começar grátis</Link>
             </Button>
           </div>
         </div>
@@ -81,7 +81,7 @@ function NexoraLanding() {
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
             <Button asChild size="lg" className="h-14 px-8 bg-violet-600 hover:bg-violet-700 text-lg glow-md w-full sm:w-auto">
-              <Link to="/signup">
+              <Link to="/auth">
                 Criar conta grátis
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>

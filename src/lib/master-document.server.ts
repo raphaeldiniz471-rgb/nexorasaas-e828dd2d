@@ -398,6 +398,12 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   };
 
   (doc.identity as any).websiteType = websiteType as WebsiteType;
+  (doc.identity as any).architecturePlan = architecturePlan;
+  (doc.identity as any).experienceType = architecturePlan.experience_type;
+  (doc.identity as any).primaryGoal = architecturePlan.primary_goal;
+  (doc.identity as any).conversionGoal = architecturePlan.conversion_goal;
+  (doc as any).architectureContext = architectureComposerContext(architecturePlan);
+
   (doc.identity as any).goalOriginal = extraction.goalOriginal;
   (doc.identity as any).goalInterpreted = s(a.goal) || extraction.goalOriginal;
 

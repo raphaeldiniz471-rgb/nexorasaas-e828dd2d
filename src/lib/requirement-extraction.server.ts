@@ -212,7 +212,7 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
     [/(responsiv\w*|mobile|celular|smartphone)/i, "responsive", "high"],
     [/\b(seo|performance|acessibilidade|integra[çc][ãa]o|api|supabase|pagamento)\b/i, "technical", "high"],
     [/\b(parecido com|inspirado|refer[êe]ncia|estilo do)\b/i, "reference", "medium"],
-    [/(p[úu]blico|clientes?|audi[êe]ncia|neg[óo]cio|empresa)/i, "business", "medium"],
+    [/(p[úu]blico|clientes?|audi[êe]ncia|neg[óo]cio|empresa|institucional|marca|servi[çc]os?)/i, "business", "medium"],
   ];
   for (const sentence of sents) {
     if (sentence.length < 6) continue;

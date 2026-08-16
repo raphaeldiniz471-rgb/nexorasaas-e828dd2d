@@ -1,5 +1,15 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
 import { generateContextualSiteMap } from "./site-map-intelligence.server";
+import {
+  extractRequirements,
+  buildSiteArchitecture,
+  auditRequirementCoverage,
+  normalizeLegacyArchitecture,
+  type Requirement,
+  type SiteArchitectureContract,
+  type WebsiteType,
+} from "./requirement-extraction.server";
+
 
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.

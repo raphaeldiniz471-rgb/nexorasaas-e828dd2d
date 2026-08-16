@@ -16,7 +16,7 @@ import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-bluepri
 import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
-import { buildProjectIntent, landingPlan, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
@@ -42,7 +42,7 @@ import { extractMasterDocument } from "./master-document-accessors";
 function deriveBlocksForPage(page: BlueprintPage, spec: SystemSpec): UiBlock[] {
   const intent = buildProjectIntent(spec);
   if (!intent) return [];
-  return landingPlan(intent) as unknown as UiBlock[];
+  return composeSiteArchitecture({ ...intent, currentPage: (page as any)?.slug || intent.currentPage || "home" }) as unknown as UiBlock[];
 }
 
 /**
@@ -794,7 +794,7 @@ function landingFromIntent(
   const cbpBlocks = (cbp?.landing.blocks as unknown as UiBlock[]) ?? [];
   let plan: UiBlock[] = cbpBlocks.length > 0
     ? cbpBlocks
-    : landingPlan(intent);
+    : composeSiteArchitecture(intent);
 
   const composition = direction ? composePageStructure(intent, direction, arch, plan) : null;
 
@@ -837,10 +837,19 @@ function landingFromIntent(
     ? ["features", "cta"] // Sites ultra-objetivos
     : ["benefits", "features", "how-it-works", "pricing", "cta"]; // SaaS/Landing completa
     
-  for (const k of requiredKinds) {
-    if (!plan.some(b => b.kind === k)) {
-      const b = landingPlan(intent).find(x => x.kind === k);
-      if (b) plan.push(b);
+  // V2.2 — reforço de blocos só vale para landing; websites seguem a estratégia do tipo.
+  const isLandingComposition = !intent.websiteType || intent.websiteType === "landing";
+  if (isLandingComposition) {
+    for (const k of requiredKinds) {
+      if (!plan.some(b => b.kind === k)) {
+        const b = landingPlan(intent).find(x => x.kind === k);
+        if (b) plan.push(b);
+      }
+    }
+  } else {
+    const homeCheck = validateHomeComposition(intent, plan as any);
+    if (!homeCheck.ok && homeCheck.genericPattern) {
+      plan = composeSiteArchitecture({ ...intent, currentPage: "home" }) as unknown as UiBlock[];
     }
   }
 
@@ -1625,7 +1634,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   }));
   
   if (projectIntent && creativeDirection) {
-    const composition = composePageStructure(projectIntent, creativeDirection, arch, landingPlan(projectIntent));
+    const composition = composePageStructure(projectIntent, creativeDirection, arch, composeSiteArchitecture(projectIntent));
     const motionStrategy = decideMotionStrategy(projectIntent, creativeDirection, arch, composition);
     const artDirection = decideArtDirection(projectIntent, creativeDirection, arch, composition, motionStrategy);
     const responsiveStrategy = decideResponsiveStrategy(projectIntent, creativeDirection, arch, composition);

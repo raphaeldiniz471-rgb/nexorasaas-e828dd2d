@@ -68,7 +68,7 @@ function LandingPage() {
           <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-8">
               <Sparkles className="h-3 w-3" />
-              Nexora V37_FINAL Ativa
+              NEXORA V37.1 FINAL | SYSTEM_SYNC = FULLY_SYNCHRONIZED
             </div>
 
             <h1 className="text-6xl md:text-8xl font-bold tracking-tighter mb-8 leading-[1.1] bg-clip-text text-transparent bg-gradient-to-b from-white to-white/60">

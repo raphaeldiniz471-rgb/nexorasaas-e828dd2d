@@ -208,7 +208,7 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
 
   // Quantidade de páginas
   let pageCountRequested: number | null = null;
-  const numMatch = flatAll.match(/(\d{1,2}|uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+paginas?/);
+  const numMatch = flatAll.match(/(\d{1,2}|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+paginas\b/);
   if (numMatch) {
     const v = /^\d+$/.test(numMatch[1]) ? parseInt(numMatch[1], 10) : NUM_WORDS[numMatch[1]];
     if (v && v > 0) {

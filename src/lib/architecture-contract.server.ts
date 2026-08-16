@@ -46,18 +46,25 @@ export function decisionConfidence(plan: ArchitecturePlan): number {
   return Math.round(Math.min(0.99, 0.5 + conf / 2) * 100) / 100;
 }
 
+/** Objetivo canônico do contrato (o detalhe semântico permanece no plano). */
+export function canonicalGoal(goal: string): string {
+  if (/convers|lead|sale|venda|captur/i.test(goal)) return "conversion";
+  if (/institu|presence|presen/i.test(goal)) return "institutional";
+  return goal || "institutional";
+}
+
 export function buildArchitectureContract(plan: ArchitecturePlan): ArchitectureContract {
   return {
     project_name: plan.project_name,
     experience_type: plan.experience_type,
-    primary_goal: plan.primary_goal,
+    primary_goal: canonicalGoal(plan.primary_goal),
     confidence: decisionConfidence(plan),
     pages: plan.pages.map((p, i) => ({
       page_id: `P${String(i + 1).padStart(3, "0")}`,
       name: p.name,
       slug: normSlug(p.slug),
       purpose: p.purpose,
-      primary_goal: p.purpose === "conversion" ? "conversion" : plan.primary_goal,
+      primary_goal: p.purpose === "conversion" ? "conversion" : canonicalGoal(plan.primary_goal),
       navigation_label: p.slug === "/" ? "Início" : p.name,
     })),
     navigation: plan.navigation_structure,
@@ -110,6 +117,22 @@ export function enforceArchitectureContract(
       have.add(page.slug);
       remediations.push(`ARCHITECTURE_CONSISTENCY: página "${page.slug}" do contrato materializada`);
     }
+    // O contrato é fonte de verdade: páginas fora do contrato não são materializadas.
+    const contractSlugs = new Set(contract.pages.map((p) => p.slug));
+    const pruned = blueprints.filter((p) => contractSlugs.has(normSlug(p.slug)) || normSlug(p.slug) === "home");
+    if (pruned.length !== blueprints.length) {
+      remediations.push(`ARCHITECTURE_CONSISTENCY: ${blueprints.length - pruned.length} página(s) fora do contrato removida(s)`);
+      blueprints = pruned;
+    }
+    blueprints = blueprints
+      .slice()
+      .sort((a, b) => {
+        const ia = contract.pages.findIndex((p) => p.slug === normSlug(a.slug));
+        const ib = contract.pages.findIndex((p) => p.slug === normSlug(b.slug));
+        return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+      })
+      .map((p, i) => ({ ...p, priority: i + 1 }));
+
     if (!have.has("home")) {
       blueprints.unshift({
         id: "AC-HOME", slug: "home", name: "Home", purpose: "overview_and_conversion",

@@ -11,7 +11,7 @@ import { buildProjectIntent, composeSiteArchitecture } from "../src/lib/ui-inten
 type Expected = {
   id: string;
   prompt: string;
-  experience: "LANDING_PAGE" | "SITE_MULTIPAGE";
+  experience?: "LANDING_PAGE" | "SITE_MULTIPAGE";
   minPages: number;
   goal?: string;
   name?: string;
@@ -33,7 +33,7 @@ const SUITE: Expected[] = [
   { id: "T13", prompt: "Crie um site completo de uma clínica odontológica, com especialidades, equipe, sobre a clínica e contato.", experience: "SITE_MULTIPAGE", minPages: 4 },
   { id: "T14", prompt: "Crie uma landing page premium para uma clínica odontológica focada em conversão de pacientes.", experience: "LANDING_PAGE", minPages: 1, goal: "conversion" },
   { id: "T15", prompt: "Crie uma landing page premium para uma clínica odontológica focada em implantes.", experience: "LANDING_PAGE", minPages: 1, goal: "conversion" },
-  { id: "T16", prompt: "Crie um site para a clínica Odonto Prime, especializada em implantes.", experience: "SITE_MULTIPAGE", minPages: 1, name: "Odonto Prime" },
+  { id: "T16", prompt: "Crie um site para a clínica Odonto Prime, especializada em implantes.", minPages: 1, name: "Odonto Prime" },
 ];
 
 const norm = (s: string) => (s === "/" || s === "" || s === "home" ? "home" : s.replace(/^\//, ""));

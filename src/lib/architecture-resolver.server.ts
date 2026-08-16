@@ -221,44 +221,69 @@ export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
 const BRAND_LABEL =
   "empresa|marca|cl[íi]nica|barbearia|academia|restaurante|escrit[óo]rio(?:\\s+de\\s+advocacia)?|ag[êe]ncia|loja|studio|est[úu]dio|consultoria|petshop|pet shop|hotel|projeto|produto|neg[óo]cio|imobili[áa]ria|construtora|escola";
 
-const BRAND_PATTERNS: RegExp[] = [
-  // "Clínica Vitalis", "Restaurante Alma Mineira", "Escritório de advocacia Lima & Prado"
-  new RegExp(
-    `(?:${BRAND_LABEL})\\s+(?:chamad[ao]\\s+|de nome\\s+)?["“']?((?:[A-ZÀ-Ú][\\wÀ-ú&.'-]*)(?:\\s+(?:&|e)?\\s*[A-ZÀ-Ú][\\wÀ-ú&.'-]*){0,3})["”']?`,
-    "i",
-  ),
+const LABEL_FINDER = new RegExp(`\\b(${BRAND_LABEL})\\b`, "i");
+// Nome próprio: palavras capitalizadas (case-sensitive de propósito).
+const PROPER_NAME = /^\s*(?:chamad[ao]\s+|de nome\s+)?["“']?((?:[A-ZÀ-Ú][\wÀ-ú.'-]*)(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?)/;
+
+const QUOTED_PATTERNS: RegExp[] = [
   /\bpara\s+a?o?\s*["“']([^"”']{2,40})["”']/,
   /\bchamad[ao]\s+["“']?([A-ZÀ-Ú][\wÀ-ú&.'-]*(?:\s+[A-ZÀ-Ú][\wÀ-ú&.'-]*){0,3})["”']?/,
 ];
 
-const BRAND_NOISE = /^(profissional|digital|completo|completa|institucional|online|simples|novo|nova)$/i;
-
+const BRAND_NOISE = /^(profissional|digital|completo|completa|institucional|online|simples|novo|nova|com|de|da|do|e)$/i;
 
 const STOP_BRAND = new Set([
   "minha", "meu", "nossa", "nosso", "uma", "um", "a", "o", "de", "do", "da", "empresa", "cliente",
 ]);
 
+function sanitizeBrand(candidate: string): string | null {
+  const words = candidate
+    .replace(/["“”']/g, "")
+    .replace(/[.,;:]+$/, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  const kept: string[] = [];
+  for (const w of words) {
+    if (w === "&") { kept.push(w); continue; }
+    if (BRAND_NOISE.test(w) && kept.length === 0) continue;
+    if (BRAND_NOISE.test(w) && !/^[A-ZÀ-Ú]/.test(w)) {
+      // "e"/"&"/"de" só permanecem se ligarem dois nomes próprios
+      if (/^(e|de|da|do)$/i.test(w)) { kept.push(w); continue; }
+      break;
+    }
+    if (BRAND_NOISE.test(w)) continue;
+    kept.push(w);
+  }
+  while (kept.length && BRAND_NOISE.test(kept[kept.length - 1]!)) kept.pop();
+  const name = kept.join(" ").trim();
+  if (!name || name.length < 2 || name.length > 48) return null;
+  if (STOP_BRAND.has(deaccent(kept[0]!))) return null;
+  return titleCase(name);
+}
+
 export function extractBrandName(prompt: string): string | null {
   const raw = String(prompt || "");
-  for (let i = 0; i < BRAND_PATTERNS.length; i++) {
-    const m = raw.match(BRAND_PATTERNS[i]!);
-    let cand = m?.[1]?.trim();
+
+  // 1) Rótulo do negócio (case-insensitive) + nome próprio (case-sensitive).
+  const label = raw.match(LABEL_FINDER);
+  if (label && label.index !== undefined) {
+    const rest = raw.slice(label.index + label[0].length);
+    const proper = rest.match(PROPER_NAME)?.[1]?.trim();
+    if (proper) {
+      const brand = sanitizeBrand(`${label[0]} ${proper}`);
+      if (brand) return brand;
+    }
+  }
+
+  // 2) Nome entre aspas / "chamado X".
+  for (const rx of QUOTED_PATTERNS) {
+    const cand = raw.match(rx)?.[1]?.trim();
     if (!cand) continue;
-    // Remove ruído descritivo ("Clínica Odontológica Completa" → "Clínica Odontológica")
-    const words = cand.split(/\s+/).filter((w) => !BRAND_NOISE.test(w));
-    if (!words.length) continue;
-    cand = words.join(" ");
-    const first = deaccent(words[0]!);
-    if (STOP_BRAND.has(first)) continue;
-    if (cand.length < 2 || cand.length > 48) continue;
-    // Pattern 0 consome o rótulo do negócio: reconstitui "Clínica Vitalis".
-    const full = i === 0 ? (m?.[0] ?? cand) : cand;
-    const cleaned = (i === 0 ? full : cand).replace(/["“”']/g, "").replace(/\s+/g, " ").replace(/[.,;:]+$/, "").trim();
-    const finalName = cleaned.split(/\s+/).filter((w) => !BRAND_NOISE.test(w)).join(" ");
-    if (!finalName || finalName.length < 2) continue;
-    return titleCase(finalName);
+    const brand = sanitizeBrand(cand);
+    if (brand) return brand;
   }
   return null;
+
 
 }
 

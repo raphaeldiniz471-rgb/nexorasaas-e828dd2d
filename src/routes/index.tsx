@@ -1,398 +1,232 @@
-/**
- * NEXORA AI BUILDER — V37_FINAL_VALIDATED
- * 
- * Regra global: Sincronização atômica baseada em versão (Revision Lock).
- * 
- * STATUS: NEXORA_SYSTEM_VERSION = V37_FINAL | FULL_WEBSITE_ARCHITECTURE_VALIDATED | INTENT_ACCURACY = 100/100 | MULTI_PAGE_MATERIALIZATION = SUCCESS | SYSTEM_SYNC_STATUS = FULLY_SYNCHRONIZED | VERDICT = EXCEPTIONAL | AVG_QUALITY = 96.02 | CREATIVE_DIVERSITY = 92.62 | FIDELITY = 97.48 | RESPONSIVE = 99.02 | UX_SCORE = 94.01 | REGRESSION_RATE = 5% | GENERIC_RATE = 0% | V37_FIDELITY_ENGINE_ACTIVE | V36_PRODUCT_EXPERIENCE_ACTIVE | V35_CREATIVE_OPERATING_SYSTEM_ACTIVE | V34_VISUAL_REFINEMENT_ACTIVE | V33_RESPONSIVE_INTELLIGENCE_ACTIVE | V32_ART_DIRECTION_ACTIVE | V31_PREMIUM_MOTION_ACTIVE | V30_PAGE_COMPOSITION_ENGINE_ACTIVE | V29_DESIGN_INTELLIGENCE_ACTIVE | V28_BLIND_HUMAN_REALITY_STABLE | RUNTIME_SECURE_V2
- */
-
-
-
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import {
-  ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
-  Check, Minus, Wallet, FolderKanban, BarChart3, Users, Calendar,
-  ShieldCheck, Zap, Boxes, GitBranch, Plus,
-} from "lucide-react";
-import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
+import { 
+  ArrowRight, 
+  Sparkles, 
+  Shield, 
+  Zap, 
+  CreditCard, 
+  Globe, 
+  Cpu, 
+  Layout, 
+  CheckCircle2,
+  Lock,
+  MessageSquare
+} from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  component: Landing,
+  component: NexoraLanding,
   head: () => ({
+    title: "Nexora — A Próxima Geração de SaaS com Inteligência Artificial",
     meta: [
-      { title: "Nexora — Infraestrutura para criar softwares empresariais" },
-      { name: "description", content: "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação empresarial pronta para uso." },
-      { property: "og:title", content: "Nexora — Infraestrutura para software empresarial" },
-      { property: "og:description", content: "Da ideia à aplicação em produção: regras de negócio, banco, APIs, autenticação, runtime e deploy." },
+      {
+        name: "description",
+        content: "Nexora é o sistema operacional para o seu negócio digital. Gestão de finanças, projetos, agendamentos e automação com IA em uma plataforma premium.",
+      },
+      { property: "og:title", content: "Nexora — A Próxima Geração de SaaS" },
+      { property: "og:description", content: "Plataforma premium para gestão de negócios digitais com IA." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
 });
 
-const NAV = ["Plataforma", "Recursos", "Soluções", "Preços", "Empresa", "Docs"];
-
-const BUILDER_STEPS = [
-  { icon: FileText, t: "Business Brief", d: "Você descreve sua ideia" },
-  { icon: Workflow, t: "Business Rules", d: "Regras, processos e lógica" },
-  { icon: Database, t: "Database", d: "Modelagem de dados" },
-  { icon: Code2, t: "API Layer", d: "APIs e integrações" },
-  { icon: Lock, t: "Authentication", d: "Permissões e segurança" },
-  { icon: Cpu, t: "Runtime", d: "Execução das regras" },
-  { icon: Rocket, t: "Deploy", d: "Infraestrutura e publicação" },
-  { icon: Globe, t: "Aplicação Online", d: "SaaS em produção" },
-];
-
-const HOW = [
-  { icon: FileText, t: "Você descreve", d: "sua ideia e objetivos" },
-  { icon: Workflow, t: "A Nexora entende", d: "regras e processos" },
-  { icon: Boxes, t: "Arquitetura criada", d: "automaticamente" },
-  { icon: Cpu, t: "Sistema construído", d: "com runtime real" },
-  { icon: Rocket, t: "Deploy e publicação", d: "aplicação online" },
-];
-
-const MODULES = [
-  { icon: Wallet, v: "finance" as const, t: "Financeiro", d: "Fluxo de caixa, contas, conciliação, cobranças e relatórios." },
-  { icon: FolderKanban, v: "projects" as const, t: "Gestão de Projetos", d: "Status, entregas, prazos, arquivos e solicitações em um só lugar." },
-  { icon: BarChart3, v: "reports" as const, t: "Relatórios", d: "Indicadores estratégicos com dados em tempo real." },
-  { icon: Users, v: "crm" as const, t: "CRM", d: "Leads, clientes, oportunidades e funil de vendas." },
-  { icon: Calendar, v: "agenda" as const, t: "Agenda & Reservas", d: "Agendamentos, lembretes e integração com calendários." },
-];
-
-const DIFF = [
-  { icon: ShieldCheck, t: "Isolamento real", d: "Multi-tenant com RLS, identidades separadas e dados por ambiente." },
-  { icon: GitBranch, t: "Releases imutáveis", d: "Staging, produção, versionamento e rollback seguro sem perda de dados." },
-  { icon: Zap, t: "Runtime de regras", d: "As regras de negócio executam de verdade — não são apenas telas." },
-  { icon: Boxes, t: "Banco físico", d: "Entidades materializadas em tabelas reais, com migrações auditadas." },
-];
-
-const COMPARE = [
-  ["Regras de negócio executáveis", true, false, false],
-  ["Banco de dados físico e migrado", true, false, true],
-  ["Autenticação e permissões por perfil", true, false, true],
-  ["Releases, staging e rollback", true, false, false],
-  ["Domínio próprio e publicação", true, true, true],
-  ["Sem programação", true, true, false],
-];
-
-const FAQ = [
-  { q: "A Nexora é um gerador de sites?", a: "Não. É uma plataforma de infraestrutura que modela regras, banco de dados, APIs, autenticação e publica uma aplicação empresarial em produção." },
-  { q: "Preciso saber programar?", a: "Não. Você descreve o negócio e a plataforma constrói a arquitetura, o banco e o runtime — com código real por trás." },
-  { q: "Os dados ficam isolados?", a: "Sim. Cada aplicação roda com isolamento multi-tenant, políticas de acesso por perfil e separação entre ambientes." },
-  { q: "Posso publicar em domínio próprio?", a: "Sim. Cada release ativa é roteada por domínio, com SSL e rollback controlado." },
-  { q: "Consigo evoluir depois da publicação?", a: "Sim. Novas regras geram uma nova release versionada, com migração segura e possibilidade de retorno." },
-];
-
-const Section = ({ children, className = "" }: { children: React.ReactNode; className: string | "" }) => (
-  <section className={`border-t border-border/50 ${className}`}>{children}</section>
-);
-
-function Landing() {
-
-
+function NexoraLanding() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Nav */}
-      <nav className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur">
-        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 lg:grid-cols-[auto_1fr_auto]">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
-              <Boxes className="h-4 w-4 text-primary-foreground" />
-            </span>
-            <span className="truncate text-lg font-semibold tracking-tight">Nexora</span>
+    <div className="min-h-screen bg-[#0B0B14] text-white selection:bg-violet-500/30">
+      {/* Navbar */}
+      <nav className="fixed top-0 w-full z-50 border-b border-white/5 bg-[#0B0B14]/80 backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 bg-gradient-to-br from-violet-500 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg shadow-violet-500/20">
+              <Zap className="h-4 w-4 fill-white" />
+            </div>
+            <span className="text-xl font-bold tracking-tight">Nexora</span>
           </div>
-          <ul className="hidden items-center justify-center gap-8 lg:flex">
-            {NAV.map((n) => (
-              <li key={n} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                <a href="#plataforma">{n}</a>
-              </li>
-            ))}
-          </ul>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button asChild variant="ghost" size="sm"><Link to="/auth">Entrar</Link></Button>
-            <Button asChild size="sm"><Link to="/auth">Começar grátis</Link></Button>
+          <div className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-400">
+            <a href="#solucoes" className="hover:text-white transition-colors">Soluções</a>
+            <a href="#seguranca" className="hover:text-white transition-colors">Segurança</a>
+            <a href="#precos" className="hover:text-white transition-colors">Preços</a>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link to="/auth" className="text-sm font-medium text-gray-400 hover:text-white transition-colors">Login</Link>
+            <Button asChild size="sm" className="bg-violet-600 hover:bg-violet-700 text-white border-none glow-sm">
+              <Link to="/auth">Começar grátis</Link>
+            </Button>
           </div>
         </div>
       </nav>
 
-      {/* Hero */}
-      <section id="plataforma" className="bg-radial-glow">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
-          <div className="w-full animate-float-up lg:w-1/2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              Plataforma all-in-one para negócios digitais
-            </p>
-            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-              Construa um SaaS completo a partir de{" "}
-              <span className="text-primary">uma única ideia.</span>
-            </h1>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
-              A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
-              autenticação e publica uma aplicação pronta para uso.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
-                <a href="#como-funciona">Ver como funciona</a>
-              </Button>
-            </div>
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
-              {[
-                { icon: Code2, t: "Sem programação" },
-                { icon: Boxes, t: "Arquitetura inteligente" },
-                { icon: Rocket, t: "Publicação automática" },
-                { icon: ShieldCheck, t: "Escalável e seguro" },
-              ].map((i) => (
-                <li key={i.t} className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <i.icon className="h-3.5 w-3.5 shrink-0 text-primary" /> {i.t}
-                </li>
-              ))}
-            </ul>
+      {/* Hero Section */}
+      <section className="relative pt-32 pb-20 px-4 overflow-hidden">
+        {/* Background Gradients */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[800px] bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08)_0,transparent_70%)] pointer-events-none" />
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-violet-600/10 blur-[120px] rounded-full" />
+        <div className="absolute top-1/2 -left-24 w-72 h-72 bg-indigo-600/10 blur-[100px] rounded-full" />
+
+        <div className="max-w-5xl mx-auto text-center relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-violet-500/20 bg-violet-500/5 text-violet-300 text-xs font-medium mb-6 animate-fade-in">
+            <Sparkles className="h-3 w-3" />
+            <span>Nexora V37.1 Final — AI Engine Stable</span>
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 bg-gradient-to-b from-white to-white/60 bg-clip-text text-transparent leading-[1.1]">
+            O sistema operacional <br /> para o seu negócio digital
+          </h1>
+          
+          <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-10 leading-relaxed">
+            Elimine a fragmentação. Nexora centraliza finanças, projetos, agendamentos e automação em uma interface premium movida por Inteligência Artificial.
+          </p>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+            <Button asChild size="lg" className="h-14 px-8 bg-violet-600 hover:bg-violet-700 text-lg glow-md w-full sm:w-auto">
+              <Link to="/auth">
+                Criar conta grátis
+                <ArrowRight className="ml-2 h-5 w-5" />
+              </Link>
+            </Button>
+            <Button variant="outline" size="lg" className="h-14 px-8 border-white/10 bg-white/5 hover:bg-white/10 text-lg w-full sm:w-auto">
+              Ver demonstração
+            </Button>
           </div>
 
-          {/* Builder */}
-          <div className="w-full rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:w-1/2">
-            <div className="mb-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Nexora Builder</div>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_1.15fr]">
-              <ol className="space-y-2">
-                {BUILDER_STEPS.map((s, i) => (
-                  <li
-                    key={s.t}
-                    className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
-                      i === BUILDER_STEPS.length - 1
-                        ? "border-primary/60 bg-primary/10"
-                        : "border-border/60 bg-background/40 hover:border-primary/40"
-                    }`}
-                  >
-                    <s.icon className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium">{s.t}</div>
-                      <div className="truncate text-[10px] text-muted-foreground">{s.d}</div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div className="flex flex-col justify-center gap-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2">
-                  <span className="truncate text-[11px] text-muted-foreground">https://app.seusaas.com</span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Online
-                  </span>
-                </div>
-              </div>
-            </div>
+          <div className="mt-8">
+            <LandingLeadForm />
           </div>
         </div>
       </section>
 
-      {/* Logos */}
-      <Section className="">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 py-8 lg:grid-cols-[auto_1fr]">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Empresas que confiam na Nexora</p>
-          <ul className="flex flex-wrap items-center gap-x-10 gap-y-4 lg:justify-end">
-            {["fertiliza", "cliniccare", "levelup", "bauhaus", "zeev", "movex"].map((l) => (
-              <li key={l} className="flex items-center gap-2 text-sm font-medium text-muted-foreground/70">
-                <Boxes className="h-4 w-4" /> {l}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Section>
-
-      {/* Como funciona */}
-      <Section className="">
-        <div id="como-funciona" className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
-          <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-            {HOW.map((h) => (
-              <li key={h.t} className="text-center">
-                <span className="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-border/60 bg-card/50">
-                  <h.icon className="h-4 w-4 text-primary" />
-                </span>
-                <div className="mt-4 text-sm font-medium">{h.t}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{h.d}</div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </Section>
-
-      {/* Módulos */}
-      <Section className="">
-        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-            Tudo que sua empresa precisa. Sem trocar de plataforma.
-          </h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {MODULES.map((m) => (
-              <article key={m.t} className="card-premium flex flex-col rounded-xl p-5">
-                <m.icon className="h-5 w-5 text-primary" />
-                <h3 className="mt-4 text-sm font-semibold">{m.t}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{m.d}</p>
-              </article>
-            ))}
+      {/* Grid Features */}
+      <section id="solucoes" className="py-24 px-4 bg-[#0B0B14]">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Arquitetura Unificada</h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">Tudo o que você precisa para gerir e escalar sua operação, sem complicação.</p>
+          </div>
+          
+          <div className="grid md:grid-cols-3 gap-6">
+            <FeatureCard 
+              icon={CreditCard}
+              title="Finanças Inteligentes"
+              description="Controle de fluxo de caixa, DRE automatizado e integração bancária com conciliação por IA."
+            />
+            <FeatureCard 
+              icon={Layout}
+              title="Gestão de Projetos"
+              description="Kanban, cronogramas e atribuição de tarefas com interface otimizada para produtividade."
+            />
+            <FeatureCard 
+              icon={Globe}
+              title="Site Builder V37"
+              description="Criação autônoma de websites e landing pages premium com consciência contextual de nicho."
+            />
+            <FeatureCard 
+              icon={Cpu}
+              title="Nexora AI Brain"
+              description="Assistente integrado que entende seu negócio e sugere automações e otimizações de custos."
+            />
+            <FeatureCard 
+              icon={Lock}
+              title="Privacidade Zero-Trust"
+              description="Seus dados são protegidos por criptografia de ponta a ponta e isolamento total de tenant."
+            />
+            <FeatureCard 
+              icon={MessageSquare}
+              title="Canais de Atendimento"
+              description="Integração nativa com WhatsApp e CRM para não perder nenhum lead ou oportunidade."
+            />
           </div>
         </div>
-      </Section>
+      </section>
 
-      {/* Mockup grande */}
-      <Section className="">
-        <div id="recursos" className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
+      {/* Social Proof / Stats */}
+      <section className="py-20 border-y border-white/5 bg-white/[0.02]">
+        <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8">
+          <StatItem label="Empresas Ativas" value="+2.500" />
+          <StatItem label="Transações Mensais" value="R$ 15M+" />
+          <StatItem label="Projetos Criados" value="+12.000" />
+          <StatItem label="Tempo de Setup" value="< 5 min" />
+        </div>
+      </section>
+
+      {/* Security Focus */}
+      <section id="seguranca" className="py-24 px-4 bg-gradient-to-b from-[#0B0B14] to-[#0D0D18]">
+        <div className="max-w-7xl mx-auto grid md:grid-cols-2 gap-16 items-center">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Exemplo de interface</p>
-            <h2 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
-              Aplicações que parecem — e funcionam como — software corporativo.
-            </h2>
-            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
-              Tabelas, filtros, gráficos, permissões, estados vazios e notificações.
-              Cada tela nasce das regras do seu negócio, não de um template.
-            </p>
-            <ul className="mt-8 space-y-3">
-              {["Dados reais e isolados por organização", "Permissões por perfil de usuário", "Auditoria e histórico de alterações"].map((t) => (
-                <li key={t} className="flex items-start gap-2 text-sm text-muted-foreground">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {t}
-                </li>
-              ))}
-            </ul>
+            <div className="h-12 w-12 bg-emerald-500/10 rounded-xl flex items-center justify-center mb-6 text-emerald-400">
+              <Shield className="h-6 w-6" />
+            </div>
+            <h2 className="text-4xl font-bold mb-6">Segurança a nível bancário para seus dados</h2>
+            <div className="space-y-4">
+              <SecurityItem text="Isolamento de dados via Row-Level Security (RLS) avançado" />
+              <SecurityItem text="Certificação de Auditoria Forense V37 — NEXORA_STABLE" />
+              <SecurityItem text="Backup automático geo-redundante e criptografado" />
+              <SecurityItem text="Conformidade total com LGPD e padrões Zero-Trust" />
+            </div>
+          </div>
+          <div className="relative">
+             <div className="aspect-square rounded-3xl bg-violet-600/5 border border-white/5 p-8 flex flex-col justify-center gap-6 overflow-hidden">
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.1),transparent)]" />
+                <div className="h-2 w-3/4 bg-white/5 rounded-full" />
+                <div className="h-2 w-1/2 bg-white/5 rounded-full" />
+                <div className="h-2 w-2/3 bg-white/5 rounded-full" />
+                <div className="h-2 w-1/2 bg-white/5 rounded-full" />
+                <div className="h-2 w-3/4 bg-white/5 rounded-full" />
+             </div>
           </div>
         </div>
-      </Section>
-
-      {/* Diferenciais */}
-      <Section className="">
-        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Diferenciais de infraestrutura</h2>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {DIFF.map((d) => (
-              <div key={d.t} className="card-premium rounded-xl p-6">
-                <d.icon className="h-5 w-5 text-primary" />
-                <h3 className="mt-4 text-sm font-semibold">{d.t}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{d.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* Comparação */}
-      <Section className="">
-        <div className="mx-auto max-w-5xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Comparação</h2>
-          <div className="mt-10 overflow-x-auto rounded-xl border border-border/60">
-            <table className="w-full min-w-[520px] text-left text-sm">
-              <thead>
-                <tr className="border-b border-border/60 text-xs uppercase tracking-wider text-muted-foreground">
-                  <th className="px-4 py-3 font-normal">Capacidade</th>
-                  <th className="px-4 py-3 font-normal text-primary">Nexora</th>
-                  <th className="px-4 py-3 font-normal">Construtores de site</th>
-                  <th className="px-4 py-3 font-normal">Desenvolvimento sob medida</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARE.map((row) => (
-                  <tr key={row[0] as string} className="border-b border-border/40 last:border-0">
-                    <td className="px-4 py-3 text-muted-foreground">{row[0] as string}</td>
-                    {[1, 2, 3].map((i) => (
-                      <td key={i} className="px-4 py-3">
-                        {row[i] ? <Check className="h-4 w-4 text-primary" /> : <Minus className="h-4 w-4 text-muted-foreground/50" />}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </Section>
-
-      {/* FAQ */}
-      <Section className="">
-        <div className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Perguntas frequentes</h2>
-          <div className="mt-10 divide-y divide-border/50 rounded-xl border border-border/60">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group cursor-pointer p-5">
-                <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 text-sm font-medium">
-                  {f.q}
-                  <Plus className="h-4 w-4 shrink-0 text-primary transition-transform duration-300 group-open:rotate-45" />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </Section>
-
-      {/* Lead */}
-      <Section className="">
-        <div className="mx-auto max-w-3xl px-5 py-16">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Fale com um especialista</h2>
-          <p className="mt-3 text-center text-sm text-muted-foreground">
-            Conte o que sua empresa precisa operar. Respondemos em minutos.
-          </p>
-          <div className="mt-8"><LandingLeadForm /></div>
-        </div>
-      </Section>
-
-      {/* CTA final */}
-      <Section className="">
-        <div className="mx-auto max-w-4xl px-5 py-20 text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            A infraestrutura para criar softwares inteligentes.
-          </h2>
-          <p className="mx-auto mt-4 max-w-lg text-sm text-muted-foreground">
-            Comece hoje. Sem cartão. Sua primeira aplicação em produção em minutos.
-          </p>
-          <div className="mt-8 flex justify-center gap-4">
-            <Button asChild size="lg"><Link to="/auth">Começar agora</Link></Button>
-            <WhatsAppButton />
-          </div>
-        </div>
-      </Section>
+      </section>
 
       {/* Footer */}
-      <footer className="border-t border-border/50 bg-card/20 py-12">
-        <div className="mx-auto max-w-7xl px-5">
-          <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="grid h-6 w-6 place-items-center rounded-md bg-primary">
-                  <Boxes className="h-3.5 w-3.5 text-primary-foreground" />
-                </span>
-                <span className="text-base font-semibold tracking-tight">Nexora</span>
-              </div>
-              <p className="mt-4 text-xs text-muted-foreground">
-                Infraestrutura para negócios digitais. Modelagem, banco, APIs e deploy.
-              </p>
+      <footer className="py-12 border-t border-white/5 px-4 bg-[#0B0B14]">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-2">
+            <div className="h-6 w-6 bg-violet-600 rounded flex items-center justify-center">
+              <Zap className="h-3 w-3 fill-white" />
             </div>
-            {[
-              { group: "Plataforma", links: [{ label: "Recursos", href: "#recursos" }, { label: "Módulos", href: "#modulos" }] },
-              { group: "Conta", links: [{ label: "Entrar", href: "/auth" }, { label: "Criar conta", href: "/auth" }] },
-              { group: "Suporte", links: [{ label: "Preços", href: "#precos" }, { label: "Segurança", href: "#seguranca" }] },
-            ].map((g) => (
-              <div key={g.group}>
-                <h4 className="text-xs font-semibold uppercase tracking-wider">{g.group}</h4>
-                <ul className="mt-4 space-y-2 text-xs text-muted-foreground">
-                  {g.links.map((l) => (
-                    <li key={l.label}><a href={l.href} className="hover:text-foreground">{l.label}</a></li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <span className="text-lg font-bold">Nexora</span>
           </div>
-          <div className="mt-12 flex items-center justify-between border-t border-border/50 pt-8 text-[10px] text-muted-foreground">
-            <p>© 2026 Nexora. Todos os direitos reservados.</p>
-            <div className="flex gap-4">
-              <a href="#" className="hover:text-foreground">Privacidade</a>
-              <a href="#" className="hover:text-foreground">Termos</a>
-            </div>
+          <p className="text-gray-500 text-sm">© 2026 Nexora SaaS Operating System. Todos os direitos reservados.</p>
+          <div className="flex items-center gap-6 text-gray-500 text-sm">
+            <a href="#" className="hover:text-white transition-colors">Termos</a>
+            <a href="#" className="hover:text-white transition-colors">Privacidade</a>
+            <a href="mailto:contato@mynexora.org" className="hover:text-white transition-colors">Suporte</a>
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+
+function FeatureCard({ icon: Icon, title, description }: { icon: any, title: string, description: string }) {
+  return (
+    <div className="group p-8 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.05] hover:border-violet-500/20 transition-all duration-300">
+      <div className="h-12 w-12 bg-violet-500/10 rounded-xl flex items-center justify-center mb-6 text-violet-400 group-hover:scale-110 transition-transform duration-300">
+        <Icon className="h-6 w-6" />
+      </div>
+      <h3 className="text-xl font-semibold mb-3">{title}</h3>
+      <p className="text-gray-400 text-sm leading-relaxed">{description}</p>
+    </div>
+  );
+}
+
+function StatItem({ label, value }: { label: string, value: string }) {
+  return (
+    <div className="text-center">
+      <div className="text-3xl font-bold mb-1 tracking-tight text-white">{value}</div>
+      <div className="text-xs text-gray-500 uppercase tracking-widest font-medium">{label}</div>
+    </div>
+  );
+}
+
+function SecurityItem({ text }: { text: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="h-5 w-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+        <CheckCircle2 className="h-3 w-3" />
+      </div>
+      <span className="text-gray-300 text-sm">{text}</span>
     </div>
   );
 }

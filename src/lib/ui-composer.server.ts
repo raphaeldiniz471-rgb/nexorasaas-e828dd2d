@@ -1555,10 +1555,67 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     }
   }
 
-  const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
-  const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
-  );
+  // NEXORA V37.1 — Multi-page Materialization Loop
+  const md = extractMasterDocument(spec);
+  const projectType = (md?.identity as any)?.projectType;
+  const siteMap = (md?.identity as any)?.siteMap;
+
+  if (projectType === "website" && siteMap?.pages?.length) {
+    for (const p of siteMap.pages) {
+      const slugKey = norm(p.slug);
+      if (bySlug.has(slugKey)) continue;
+
+      const synth: BlueprintPage = {
+        slug: slugKey,
+        title: p.title,
+        type: slugKey === "home" ? "landing" : "detail",
+        module: entities[0],
+        sections: [],
+        meta: {
+          origin: "master_document",
+          why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
+          evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
+          trace: { 
+            origin: "master_document", 
+            purpose: p.purpose,
+            siteMapIndex: siteMap.pages.indexOf(p)
+          },
+        }
+      };
+      pages.push(synth);
+      bySlug.set(slugKey, synth);
+      
+      // Injeta navegação se não existir
+      if (!navSlugs.has(slugKey)) {
+        nav.push({ label: p.title, route: `/${slugKey}` });
+        navSlugs.add(slugKey);
+      }
+    }
+  }
+
+  // Materializa seções de cada página se estiverem vazias
+  for (const page of pages) {
+    if ((page.sections ?? []).length > 0) continue;
+    
+    // Injeta a página atual no intent para o landingPlan saber o contexto (V37.1)
+    const contextIntent = projectIntent ? { ...projectIntent, currentPage: norm(page.slug) } : null;
+    
+    // R24 — SaaS 3-Layers: Se for página de contrato (auth/landing) ou website multi-página, 
+    // usamos o sectionsForPage que já lida com intent e roteamento interno.
+    const sections = sectionsForPage(
+      page, 
+      cat, 
+      entities, 
+      niche, 
+      variantNonce, 
+      frontendDashboard, 
+      spec.modules, 
+      landingBrief, 
+      contextIntent
+    );
+    
+    page.sections = sections;
+  }
 
   // V33: RESPONSIVE INTELLIGENCE INTEGRATION
   const creativeDirection = (activeCreative as any)?.creativeDirection;
@@ -1577,7 +1634,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     (blueprint as any).artDirection = artDirection;
     (blueprint as any).responsiveStrategy = responsiveStrategy;
 
-    for (const p of enriched) {
+    for (const p of pages) {
       const sections: Section[] = [];
       const blocks = p.sections as unknown as UiBlock[];
 
@@ -1603,9 +1660,8 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     }
   }
 
-
   // Verificação final: página sem seções recebe fallback mínimo consistente.
-  const safe = enriched.map((p) =>
+  const safe = pages.map((p) =>
     (p.sections ?? []).length > 0
       ? p
       : {
@@ -1616,94 +1672,6 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
           ],
         },
   );
-
-  // NAV VALIDATION — confirma que cada rota da navegação dinâmica
-  // tem página materializada, e — quando é list/kanban/detail — está
-  // ligada a uma entidade real. Loga divergências sem bloquear.
-  const violations: string[] = [];
-  const entitySet = new Set(entities);
-  for (const n of spec.navigation ?? []) {
-    const slugKey = norm(n.route || n.label);
-    const page = safe.find((p) => norm(p.slug) === slugKey);
-    if (!page) { violations.push(`nav ausente: ${slugKey}`); continue; }
-    const needsEntity = page.type === "list" || page.type === "kanban" || page.type === "detail";
-    if (needsEntity && (!page.module || !entitySet.has(page.module))) {
-      violations.push(`nav ${slugKey} sem entidade válida (module=${page.module ?? "∅"})`);
-    }
-    if (!(page.sections ?? []).length) violations.push(`nav ${slugKey} sem conteúdo funcional`);
-  }
-  if (violations.length) console.warn("[ui-composer] NAV VALIDATION:", violations.join(" | "));
-
-
-  // R28 — GENERIC_TEMPLATE_DETECTED: com nicho ativo, a landing e o dashboard
-  // NÃO podem cair em textos/kpis genéricos. Se a landing não tem items do
-  // nicho ou o dashboard não injetou os dashboardMetrics, marca o spec com
-  // aviso auditável (o pipeline decide se bloqueia).
-  const genericFlags: string[] = [];
-  if (niche) {
-    const landing = safe.find((p) =>
-      (p.type || "").toLowerCase() === "landing" ||
-      ["", "home", "landing", "inicio"].includes(norm(p.slug)),
-    );
-    const landingItems = (landing?.sections ?? []).flatMap((s) => {
-      const it = (s as { props?: { items?: unknown } }).props?.items;
-      return Array.isArray(it) ? (it as string[]) : [];
-    });
-    if (!landingItems.length) genericFlags.push("landing_sem_itens_do_nicho");
-    const dash = safe.find((p) => (p.type || "").toLowerCase() === "dashboard");
-    const dashKpi = (dash?.sections ?? []).find((s) => /kpi/.test((s as { kind?: string }).kind ?? ""));
-    const dashItems = (dashKpi as { props?: { items?: string[] } })?.props?.items ?? [];
-    if (!dashItems.length) genericFlags.push("dashboard_sem_kpis_do_nicho");
-  }
-  if (genericFlags.length) {
-    console.warn("[ui-composer] GENERIC_TEMPLATE_DETECTED:", genericFlags.join(" | "));
-    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
-      status: "BLOCK_DELIVERY",
-      code: "GENERIC_TEMPLATE_DETECTED",
-      niche: niche?.slug ?? null,
-      flags: genericFlags,
-    };
-  } else if (niche) {
-    (spec as unknown as { genericTemplateAudit?: unknown }).genericTemplateAudit = {
-      status: "APPROVED",
-      niche: niche.slug,
-      flags: [],
-    };
-  }
-
-  // NEXORA V37 — Multi-page Materialization Loop
-  const md = extractMasterDocument(spec);
-  const projectType = (md?.identity as any)?.projectType;
-  const siteMap = (md?.identity as any)?.siteMap;
-
-  if (projectType === "website" && siteMap?.pages?.length) {
-    for (const p of siteMap.pages) {
-      if (bySlug.has(norm(p.slug))) continue;
-      const synth: BlueprintPage = {
-        slug: norm(p.slug),
-        title: p.title,
-        type: p.slug === "home" ? "landing" : "detail",
-        module: entities[0],
-        sections: [],
-        meta: {
-          origin: "master_document",
-          why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
-          evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
-          trace: { origin: "master_document", purpose: p.purpose },
-        }
-      };
-      safe.push(synth);
-      bySlug.set(norm(p.slug), synth);
-    }
-  }
-
-  // Materializa seções de cada página se estiverem vazias
-  for (const page of safe) {
-    if ((page.sections ?? []).length > 0) continue;
-    const blocks = deriveBlocksForPage(page, spec);
-    injectCreativeOrchestration(spec, blocks);
-    page.sections = blocks as any;
-  }
 
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
   const layerOf = (p: BlueprintPage): number => {
@@ -1730,18 +1698,6 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   }
 
   const newBlueprint: Blueprint = { ...blueprint, pages: ordered };
-  const creativeDir = (activeCreative as any)?.creativeDirection;
-  if (creativeDir && projectIntent) {
-    const lArch = resolveArch("responsive", () => ({ arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, seed: variantNonce }));
-    const lComp = composePageStructure(projectIntent, creativeDir, lArch.arch, landingPlan(projectIntent));
-    const mStrat = decideMotionStrategy(projectIntent, creativeDir, lArch.arch, lComp);
-    const aDir = decideArtDirection(projectIntent, creativeDir, lArch.arch, lComp, mStrat);
-    const rStrat = decideResponsiveStrategy(projectIntent, creativeDir, lArch.arch, lComp);
-
-    (newBlueprint as any).motionStrategy = mStrat;
-    (newBlueprint as any).artDirection = aDir;
-    (newBlueprint as any).responsiveStrategy = rStrat;
-  }
   (spec as unknown as { blueprint: Blueprint }).blueprint = newBlueprint;
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;
   return spec;

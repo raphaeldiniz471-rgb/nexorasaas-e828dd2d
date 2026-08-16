@@ -245,7 +245,7 @@ function sanitizeBrand(candidate: string): string | null {
   const kept: string[] = [];
   for (const w of words) {
     if (w === "&") { kept.push(w); continue; }
-    if (BRAND_NOISE.test(w) && kept.length === 0) continue;
+    if (BRAND_NOISE.test(w) && kept.length === 0 && !/^[A-ZÀ-Ú]/.test(w)) continue;
     if (BRAND_NOISE.test(w) && !/^[A-ZÀ-Ú]/.test(w)) {
       // "e"/"&"/"de" só permanecem se ligarem dois nomes próprios
       if (/^(e|de|da|do)$/i.test(w)) { kept.push(w); continue; }

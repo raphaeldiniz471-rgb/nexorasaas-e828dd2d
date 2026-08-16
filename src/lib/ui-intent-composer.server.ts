@@ -3,6 +3,16 @@
  * manifests do pipeline, nunca de templates, pools de frases ou RNG.
  */
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
+import {
+  scopeRequirements,
+  isComponentProhibited,
+  type RequirementRuntime,
+} from "./requirement-consumption.server";
+import {
+  homeStrategyFor,
+  chooseOpening,
+  detectGenericHomePattern,
+} from "./home-composition-strategy.server";
 
 export type UiEvidence = { field: string; value: string };
 

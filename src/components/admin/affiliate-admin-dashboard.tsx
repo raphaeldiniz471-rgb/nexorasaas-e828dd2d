@@ -204,7 +204,7 @@ export function AffiliateAdminDashboard() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Cliente</TableHead><TableHead>Plano</TableHead><TableHead>Valor</TableHead>
-                    <TableHead>Comissão</TableHead><TableHead>Data</TableHead><TableHead>Status</TableHead><TableHead /># 
+                    <TableHead>Comissão</TableHead><TableHead>Data</TableHead><TableHead>Status</TableHead><TableHead /> 
                   </TableRow>
                 </TableHeader>
                 <TableBody>

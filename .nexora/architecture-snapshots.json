@@ -354,5 +354,65 @@
     "routes": [
       "/"
     ]
+  },
+  "A3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "A5": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/portfolio",
+      "/sobre",
+      "/contato"
+    ]
+  },
+  "K3": {
+    "experience_type": "LANDING_PAGE",
+    "primary_goal": "conversion",
+    "page_count": 1,
+    "routes": [
+      "/"
+    ]
+  },
+  "K4": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/sobre",
+      "/servicos",
+      "/contato"
+    ]
+  },
+  "K5": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/sobre",
+      "/servicos",
+      "/contato"
+    ]
+  },
+  "K6": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 4,
+    "routes": [
+      "/",
+      "/especialidades",
+      "/contato",
+      "/sobre"
+    ]
   }
 }

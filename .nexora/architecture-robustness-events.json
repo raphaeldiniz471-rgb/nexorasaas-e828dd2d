@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-08-16T19:41:25.574Z",
+  "generated_at": "2026-08-16T19:42:01.326Z",
   "architecture_decisions": 44,
   "architecture_failures": 0,
   "composer_mismatches": 0,
   "navigation_mismatches": 0,
   "render_mismatches": 0,
   "auto_remediations": 0,
-  "regressions": 6,
-  "resolver_confidence_avg": 0.91,
+  "regressions": 0,
+  "resolver_confidence_avg": 0.92,
   "events": [
     {
       "scenario": "A1",
@@ -34,13 +34,13 @@
     {
       "scenario": "A3",
       "architecture_decision": "LANDING_PAGE",
-      "resolver_confidence": 0.5,
+      "resolver_confidence": 0.99,
       "architecture_failure": false,
       "composer_mismatch": false,
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "A4",
@@ -62,7 +62,7 @@
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "B1",
@@ -403,7 +403,7 @@
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "K4",
@@ -414,7 +414,7 @@
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "K5",
@@ -425,7 +425,7 @@
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "K6",
@@ -436,7 +436,7 @@
       "navigation_mismatch": false,
       "render_mismatch": false,
       "auto_remediation": false,
-      "regression": true
+      "regression": false
     },
     {
       "scenario": "L1",

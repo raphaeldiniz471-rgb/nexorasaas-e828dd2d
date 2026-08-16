@@ -99,6 +99,7 @@ const INDUSTRY_MAP: Array<[string, string[]]> = [
 
 const LANDING_SIGNALS: Array<[RegExp, number, string]> = [
   [/\blanding\s*page\b|\bone\s*page\b|p[áa]gina\s+[úu]nica|single\s*page/i, 6, "pedido explícito de página única"],
+  [/\blanding\b(?!\s*page)/i, 5, "termo 'landing' isolado indica experiência única"],
   [/p[áa]gina\s+de\s+vendas|p[áa]gina\s+de\s+captura|p[áa]gina\s+comercial|p[áa]gina\s+de\s+convers[ãa]o|p[áa]gina\s+de\s+campanha|p[áa]gina\s+para\s+(vender|captar)/i, 5, "página de vendas/conversão"],
   [/\bcampanha\b|an[úu]ncio|tr[áa]fego\s+pago|google\s*ads|meta\s*ads|lan[çc]amento/i, 4, "campanha/tráfego pago"],
   [/\bvender\b|\bvenda\b|\boferta\b|convers[ãa]o|captar\s+leads?|gera[çr]\w*\s+de\s+leads?|capta[çc][ãa]o\s+de\s+leads?/i, 3, "objetivo dominante de conversão"],
@@ -290,7 +291,9 @@ const BRAND_LABEL =
 
 const LABEL_FINDER = new RegExp(`\\b(${BRAND_LABEL})\\b`, "i");
 // Nome próprio: palavras capitalizadas (case-sensitive de propósito).
-const PROPER_NAME = /^\s*(?:chamad[ao]\s+|de nome\s+)?["“']?((?:[A-ZÀ-Ú][\wÀ-ú.'-]*)(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú][\wÀ-ú.'-]*)?)/;
+const PROPER_NAME = /^\s*(?:chamad[ao]\s+|de nome\s+)?["“']?((?:[A-ZÀ-Ú][\wÀ-ú.'-]*)(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú0-9][\wÀ-ú.'-]*)?(?:\s+(?:&|e)\s+|\s+)?(?:[A-ZÀ-Ú0-9][\wÀ-ú.'-]*)?)/;
+// Rótulos que descrevem o negócio genericamente e nunca compõem o nome da marca.
+const GENERIC_LABEL = /^(empresa|marca|projeto|produto|neg[óo]cio|cliente)$/i;
 
 const QUOTED_PATTERNS: RegExp[] = [
   /\bpara\s+a?o?\s*["“']([^"”']{2,40})["”']/,
@@ -337,7 +340,11 @@ export function extractBrandName(prompt: string): string | null {
     const rest = raw.slice(label.index + label[0].length);
     const proper = rest.match(PROPER_NAME)?.[1]?.trim();
     if (proper) {
-      const brand = sanitizeBrand(`${label[0]} ${proper}`);
+      const labelWord = label[0];
+      const properHead = deaccent(proper.split(/\s+/)[0] ?? "");
+      // Nunca duplicar o rótulo ("clínica Clínica 360") nem prefixar rótulos genéricos.
+      const usesLabel = !GENERIC_LABEL.test(labelWord) && properHead !== deaccent(labelWord);
+      const brand = sanitizeBrand(usesLabel ? `${labelWord} ${proper}` : proper);
       if (brand) return brand;
     }
   }
@@ -455,6 +462,15 @@ export function planPageArchitecture(intent: IntentAnalysis, experience: Experie
   // Conversão é obrigatória em todo site multipágina.
   if (!wanted.has("contato") && !wanted.has("agendamento")) {
     wanted.add(intent.conversion_goal === "appointment" ? "agendamento" : "contato");
+  }
+
+  // Prompt curto e sem enumeração: arquitetura mínima suficiente (nunca inflada).
+  if (intent.complexity === "simple" && intent.requested_pages.length <= 1) {
+    const conversion = wanted.has("agendamento") ? "agendamento" : "contato";
+    const trimmed = [...wanted].filter((s) => s !== conversion).slice(0, 2);
+    wanted.clear();
+    for (const s of trimmed) wanted.add(s);
+    wanted.add(conversion);
   }
 
   // Conteúdos de baixo volume viram seção, não página.

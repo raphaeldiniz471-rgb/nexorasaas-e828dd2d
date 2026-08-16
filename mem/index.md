@@ -10,6 +10,7 @@ Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowin
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Architecture Engine V1](mem://features/architecture-engine-v1.md) — Requirements extraction, websiteType, pageBlueprints, fim do landingPlan universal.
 - [Shadow Module Protection](mem://constraints/shadow-module-protection) — Bloqueio de artefatos .js obsoletos no src/
 - [Application Knowledge Core](mem://knowledge/application-knowledge-core) — Princípios, arquitetura e regras de decisão para APPLICATIONS.
 - [Project Type Classification](mem://features/project-intent-classification) — Separação formal entre Website, SaaS e Application.

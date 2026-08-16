@@ -682,3 +682,11 @@ export async function unlockMasterDocument(
     .eq("project_id", projectId);
   if (error) throw error;
 }
+
+/**
+ * COMPATIBILIDADE — projetos legados sem requirements/websiteType/pageBlueprints.
+ * LEGACY PROJECT → NORMALIZATION → NEW ARCHITECTURE (sem destruir dados).
+ */
+export function normalizeMasterDocumentArchitecture(doc: MasterDocument): MasterDocument {
+  return normalizeLegacyArchitecture(doc) as MasterDocument;
+}

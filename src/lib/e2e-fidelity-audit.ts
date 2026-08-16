@@ -144,9 +144,10 @@ export function runE2EAudit() {
   const componentFidelity = Math.round((slugs.filter((s) => pages[s].length >= 3).length / Math.max(1, slugs.length)) * 100);
   const mdFidelity = [
     !!md.meta?.sourcePrompt, !!(md as any).requirements?.length, !!(md.identity as any).websiteType,
-    !!contract, !!contract?.pageBlueprints?.length, !!(md.identity as any).goalOriginal !== undefined,
-    !!(md as any).siteMap,
-  ].filter(Boolean).length / 7 * 100;
+    !!contract, !!contract?.pageBlueprints?.length, (md.identity as any).goalOriginal !== undefined,
+    !!((md as any).siteMap || (md.identity as any).siteMap),
+    Array.isArray((contract as any)?.architectureConflicts),
+  ].filter(Boolean).length / 8 * 100;
   const landingBias = Math.round((landingHomes / Math.max(1, typeRows.length - 1)) * 100);
 
   out.push("=== A. END-TO-END PIPELINE (prompt complexo) ===");

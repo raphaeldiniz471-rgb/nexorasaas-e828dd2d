@@ -102,6 +102,12 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || "website"),
     projectType: md.identity.projectType || "saas",
     siteArchitecture: md.identity.siteArchitecture || "single_page",
+    websiteType: md.identity.websiteType
+      || (md.identity.projectType === "landing_page" ? "landing"
+        : md.identity.projectType === "saas" ? "saas"
+          : md.identity.projectType === "website" ? "institutional" : "custom"),
+    pageBlueprints: md.siteArchitectureContract?.pageBlueprints || [],
+
     positioning: str(id.positioning) as any,
     sophistication: str(id.sophistication) as any,
     mainOffer: str(id.mainOffer),

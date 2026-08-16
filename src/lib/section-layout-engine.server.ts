@@ -125,6 +125,25 @@ export function planSectionVisuals(kinds: string[], d: DesignDirective): Section
     prev = layout;
   });
 
+  // Âncora de hierarquia: toda página precisa de um elemento dominante.
+  const hasDominant = out.some((v) => v.layout === "statement" || v.layout === "image-led" || v.tone === "inverted");
+  if (!hasDominant && out.length) {
+    const anchor = out[0];
+    anchor.tone = d.emphasis.value === "visual" ? "inverted" : anchor.tone;
+    if (anchor.tone !== "inverted") {
+      anchor.layout = "statement";
+      anchor.align = d.emphasis.value === "typographic" ? "left" : "center";
+    }
+    anchor.spacingY = Math.round((anchor.spacingY * 1.25) / 8) * 8;
+    anchor.reason += " | âncora de hierarquia";
+  }
+
+  // Espaçamento não-mecânico: respiro extra antes da seção final.
+  if (out.length > 3) {
+    const last = out[out.length - 1];
+    last.spacingY = Math.round((last.spacingY * 1.15) / 8) * 8;
+  }
+
   return out;
 }
 

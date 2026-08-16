@@ -1671,38 +1671,58 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     };
   }
 
-  // NEXORA V37 — Multi-page Materialization Loop
+  // NEXORA V37.1 — Multi-page Materialization Loop
   const md = extractMasterDocument(spec);
   const projectType = (md?.identity as any)?.projectType;
   const siteMap = (md?.identity as any)?.siteMap;
 
   if (projectType === "website" && siteMap?.pages?.length) {
     for (const p of siteMap.pages) {
-      if (bySlug.has(norm(p.slug))) continue;
+      const slugKey = norm(p.slug);
+      if (bySlug.has(slugKey)) continue;
+
       const synth: BlueprintPage = {
-        slug: norm(p.slug),
+        slug: slugKey,
         title: p.title,
-        type: p.slug === "home" ? "landing" : "detail",
+        type: slugKey === "home" ? "landing" : "detail",
         module: entities[0],
         sections: [],
         meta: {
           origin: "master_document",
           why: `página "${p.title}" declarada no siteMap do Documento Mestre`,
           evidence: [`master_document.identity.siteMap.pages:${p.slug}`],
-          trace: { origin: "master_document", purpose: p.purpose },
+          trace: { 
+            origin: "master_document", 
+            purpose: p.purpose,
+            siteMapIndex: siteMap.pages.indexOf(p)
+          },
         }
       };
       safe.push(synth);
-      bySlug.set(norm(p.slug), synth);
+      bySlug.set(slugKey, synth);
+      
+      // Injeta navegação se não existir
+      if (!navSlugs.has(slugKey)) {
+        nav.push({ label: p.title, route: `/${slugKey}` });
+        navSlugs.add(slugKey);
+      }
     }
   }
 
   // Materializa seções de cada página se estiverem vazias
   for (const page of safe) {
     if ((page.sections ?? []).length > 0) continue;
+    
+    // Injeta a página atual no intent para o landingPlan saber o contexto (V37.1)
+    const contextIntent = projectIntent ? { ...projectIntent, currentPage: norm(page.slug) } : null;
+    
     const blocks = deriveBlocksForPage(page, spec);
     injectCreativeOrchestration(spec, blocks);
-    page.sections = blocks as any;
+    
+    // Se deriveBlocksForPage retornou algo genérico, tentamos o landingPlan contextualizado
+    const contextBlocks = contextIntent ? landingPlan(contextIntent) : blocks;
+    
+    page.sections = (contextBlocks.length ? contextBlocks : blocks) as any;
   }
 
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).

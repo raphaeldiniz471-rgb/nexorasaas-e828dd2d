@@ -161,6 +161,30 @@ export function landingPlan(i: ProjectIntent): UiBlock[] {
   if (i.projectType === "website" && i.siteArchitecture === "multi_page" && (i.currentPage === "home" || !i.currentPage)) {
     return websiteHomePlan(i);
   }
+
+  // Multi-page internal page logic (V37.1)
+  if (i.projectType === "website" && i.currentPage && i.currentPage !== "home") {
+    return [
+      {
+        kind: "hero",
+        title: i.name,
+        why: "cabeçalho da página interna",
+        evidence: [{ field: "identity.name", value: i.name }]
+      },
+      {
+        kind: "features",
+        title: "Conteúdo",
+        why: "seção principal de conteúdo",
+        evidence: [{ field: "identity.currentPage", value: i.currentPage }]
+      },
+      {
+        kind: "cta",
+        title: "Entre em contato",
+        why: "conversão secundária",
+        evidence: [{ field: "identity.goal", value: i.goal }]
+      }
+    ];
+  }
   
   const blocks: UiBlock[] = [];
   if (i.valueProposition) {

@@ -178,28 +178,31 @@ function detectConversionGoal(prompt: string, industry: string | null): string {
 }
 
 export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
-  const prompt = String(sourcePrompt || "").trim();
+  const raw = String(sourcePrompt || "").trim();
+  // Leitura de sinais sempre sobre o texto normalizado (typos/informalidade).
+  const prompt = normalizeSemanticText(raw);
   const flat = deaccent(prompt);
   const reasons: string[] = [];
   let landing = 0;
   let multipage = 0;
 
   for (const [rx, weight, why] of LANDING_SIGNALS) {
-    if (rx.test(prompt)) { landing += weight; reasons.push(`LANDING(+${weight}): ${why}`); }
+    if (rx.test(prompt) || rx.test(flat)) { landing += weight; reasons.push(`LANDING(+${weight}): ${why}`); }
   }
   for (const [rx, weight, why] of MULTIPAGE_SIGNALS) {
-    if (rx.test(prompt)) { multipage += weight; reasons.push(`MULTIPAGE(+${weight}): ${why}`); }
+    if (rx.test(prompt) || rx.test(flat)) { multipage += weight; reasons.push(`MULTIPAGE(+${weight}): ${why}`); }
   }
 
   const requested_pages: string[] = [];
   const implied_pages: string[] = [];
   for (const p of PAGE_TERMS) {
-    if (p.terms.test(prompt)) requested_pages.push(p.slug);
+    if (p.terms.test(prompt) || p.terms.test(flat)) requested_pages.push(p.slug);
   }
   if (requested_pages.length >= 3) {
     multipage += 4;
     reasons.push("MULTIPAGE(+4): 3+ áreas de conteúdo distintas mencionadas");
   }
+
 
   const industry = detectIndustry(flat);
   const services = (prompt.match(/servi[çc]os?\s+de\s+([^.,;]+)/i)?.[1] || "")

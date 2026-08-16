@@ -360,9 +360,16 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     features: { modules: arr(a.modules), custom: s(a.customModules) },
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
+    requirements: auditRequirementCoverage(extraction.requirements, siteArchitectureContract).report,
+    siteArchitectureContract,
   };
 
+  (doc.identity as any).websiteType = websiteType as WebsiteType;
+  (doc.identity as any).goalOriginal = extraction.goalOriginal;
+  (doc.identity as any).goalInterpreted = s(a.goal) || extraction.goalOriginal;
+
   return doc;
+
 }
 
 // ---------------------------------------------------------------------------

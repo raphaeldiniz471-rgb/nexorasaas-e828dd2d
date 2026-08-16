@@ -47,6 +47,8 @@ export type ProjectIntent = {
   // Contexto V37
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
+  websiteType?: string;
+  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string }>;
   currentPage?: string;
 };
 

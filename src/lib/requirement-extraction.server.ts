@@ -45,6 +45,17 @@ export type PageBlueprint = {
   requirements: string[];
 };
 
+export type ArchitectureConflictRecord = {
+  id: string;
+  type: "page_conflict" | "component_conflict" | "count_conflict";
+  source: "niche_template" | "nexora_intelligence" | "defaults";
+  userRequirement: string;
+  systemSuggestion: string;
+  resolution: string;
+  resolutionReason: string;
+  status: "resolved_user_priority" | "suggestion_only" | "open";
+};
+
 export type SiteArchitectureContract = {
   websiteType: WebsiteType;
   goal: { original: string; interpreted: string };
@@ -54,6 +65,7 @@ export type SiteArchitectureContract = {
   pageBlueprints: PageBlueprint[];
   prohibited: string[];
   source: "explicit_user" | "inferred_context" | "neutral_fallback";
+  architectureConflicts: ArchitectureConflictRecord[];
 };
 
 export type ExtractionResult = {

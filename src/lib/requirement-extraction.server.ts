@@ -187,7 +187,8 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
       }
       if (!explicitPages.find((x) => x.slug === p.slug)) {
         explicitPages.push({ slug: p.slug, title: p.title });
-        requirements.push(req(`O site deve conter a página "${p.title}".`, "page", "positive", "high", 0.85));
+        // V2.2 — página explicitada pelo usuário é USER_EXPLICIT_PAGE e crítica.
+        requirements.push(req(`USER_EXPLICIT_PAGE: o site deve conter a página "${p.title}".`, "page", "positive", "critical", 0.95));
       }
       break;
     }

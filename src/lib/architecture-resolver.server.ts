@@ -245,13 +245,13 @@ function sanitizeBrand(candidate: string): string | null {
   const kept: string[] = [];
   for (const w of words) {
     if (w === "&") { kept.push(w); continue; }
-    if (BRAND_NOISE.test(w) && kept.length === 0 && !/^[A-ZÀ-Ú]/.test(w)) continue;
-    if (BRAND_NOISE.test(w) && !/^[A-ZÀ-Ú]/.test(w)) {
-      // "e"/"&"/"de" só permanecem se ligarem dois nomes próprios
-      if (/^(e|de|da|do)$/i.test(w)) { kept.push(w); continue; }
-      break;
+    const isProper = /^[A-ZÀ-Ú]/.test(w);
+    if (BRAND_NOISE.test(w) && !isProper) {
+      // "e"/"de" só permanecem se ligarem dois nomes próprios
+      if (kept.length && /^(e|de|da|do)$/i.test(w)) { kept.push(w); continue; }
+      if (kept.length) break;
+      continue;
     }
-    if (BRAND_NOISE.test(w)) continue;
     kept.push(w);
   }
   while (kept.length && BRAND_NOISE.test(kept[kept.length - 1]!)) kept.pop();

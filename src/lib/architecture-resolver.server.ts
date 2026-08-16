@@ -96,20 +96,47 @@ const INDUSTRY_MAP: Array<[string, string[]]> = [
 
 const LANDING_SIGNALS: Array<[RegExp, number, string]> = [
   [/\blanding\s*page\b|\bone\s*page\b|p[áa]gina\s+[úu]nica|single\s*page/i, 6, "pedido explícito de página única"],
-  [/p[áa]gina\s+de\s+vendas|p[áa]gina\s+de\s+captura/i, 5, "página de vendas/captura"],
+  [/p[áa]gina\s+de\s+vendas|p[áa]gina\s+de\s+captura|p[áa]gina\s+comercial|p[áa]gina\s+de\s+convers[ãa]o|p[áa]gina\s+de\s+campanha|p[áa]gina\s+para\s+(vender|captar)/i, 5, "página de vendas/conversão"],
   [/\bcampanha\b|an[úu]ncio|tr[áa]fego\s+pago|google\s*ads|meta\s*ads|lan[çc]amento/i, 4, "campanha/tráfego pago"],
   [/\bvender\b|\bvenda\b|\boferta\b|convers[ãa]o|captar\s+leads?|gera[çr]\w*\s+de\s+leads?|capta[çc][ãa]o\s+de\s+leads?/i, 3, "objetivo dominante de conversão"],
-  [/somente\s+uma\s+p[áa]gina|apenas\s+uma\s+p[áa]gina|\b1\s+p[áa]gina\b|uma\s+p[áa]gina\b/i, 6, "quantidade explícita: 1 página"],
+  [/\bcomprar\b|\bcheckout\b|\bcarrinho\b|\badquirir\b|levar\s+o\s+visitante/i, 3, "jornada direta de compra"],
+  [/experi[êe]ncia\s+[úu]nica|foco\s+(total\s+)?(em|na)\s+convers[ãa]o|direto\s+ao\s+ponto/i, 4, "experiência única focada"],
+  [/somente\s+uma\s+p[áa]gina|apenas\s+uma\s+p[áa]gina|\b1\s+p[áa]gina\b|uma\s+p[áa]gina\b|de\s+uma\s+p[áa]gina/i, 6, "quantidade explícita: 1 página"],
 ];
 
 const MULTIPAGE_SIGNALS: Array<[RegExp, number, string]> = [
-  [/site\s+institucional|institucional\s+completo|site\s+completo|site\s+profissional/i, 6, "site institucional/completo"],
-  [/v[áa]rias\s+p[áa]ginas|multi\s*p[áa]gina|multip[áa]gina|p[áa]ginas\s+separadas/i, 6, "várias páginas"],
-  [/presen[çc]a\s+digital\s+completa|apresentar\s+(todos\s+os|nossos)\s+servi[çc]os|nossa\s+hist[óo]ria/i, 4, "presença digital completa"],
+  [/site\s+(institucional|corporativo|completo|profissional|empresarial|da\s+empresa)|institucional\s+completo/i, 6, "site institucional/completo"],
+  [/v[áa]rias\s+p[áa]ginas|multi\s*p[áa]gina|multip[áa]gina|p[áa]ginas\s+separadas|cada\s+parte\s+(organizada\s+)?separadamente|se[çc][õo]es\s+separadas/i, 6, "várias páginas"],
+  [/presen[çc]a\s+digital\s+completa|apresentar\s+(todos\s+os|nossos)\s+servi[çc]os|nossa\s+hist[óo]ria|sua\s+hist[óo]ria/i, 4, "presença digital completa"],
   [/\bequipe\b|\bsobre\s+n[óo]s\b|nossa\s+equipe|corpo\s+cl[íi]nico/i, 2, "conteúdo institucional (equipe/sobre)"],
   [/\bblog\b|\bcases?\b|portf[óo]lio|depoimentos|\bfaq\b|especialidades|servi[çc]os\s+e\s+/i, 2, "escopo de conteúdo amplo"],
   [/\b([4-9]|1\d)\s+p[áa]ginas\b|quatro\s+p[áa]ginas|cinco\s+p[áa]ginas|seis\s+p[áa]ginas|sete\s+p[áa]ginas/i, 6, "quantidade explícita de páginas"],
 ];
+
+/**
+ * Normalização semântica: remove acentos e corrige erros comuns de digitação /
+ * linguagem informal ANTES da leitura de sinais. Não afeta extração de marca
+ * (que continua lendo o texto original, com capitalização preservada).
+ */
+const TYPO_MAP: Array<[RegExp, string]> = [
+  [/\blandig\b|\blandng\b|\blaning\b/gi, "landing"],
+  [/\bproficional\b|\bprofisional\b|\bprofissonal\b/gi, "profissional"],
+  [/\binstitucinal\b|\binstitucionl\b/gi, "institucional"],
+  [/\bpra\b|\bpro\b/gi, "para"],
+  [/\bvarias\b/gi, "várias"],
+  [/\bcompletoo?\b/gi, "completo"],
+  [/\bempreza\b/gi, "empresa"],
+  [/\bcliníca\b|\bclinca\b/gi, "clinica"],
+  [/\bpagina(s)?\b/gi, "página$1"],
+  [/\bservico(s)?\b/gi, "serviço$1"],
+];
+
+export function normalizeSemanticText(prompt: string): string {
+  let t = String(prompt || "");
+  for (const [rx, to] of TYPO_MAP) t = t.replace(rx, to);
+  return t;
+}
+
 
 const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: RegExp }> = [
   { slug: "sobre", name: "Sobre", purpose: "trust", terms: /\bsobre\b|quem somos|nossa hist[óo]ria|\bhist[óo]ria\b|miss[ãa]o|valores/i },

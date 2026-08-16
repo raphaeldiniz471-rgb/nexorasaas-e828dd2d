@@ -327,7 +327,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
 
   const doc: MasterDocument = {
     identity: {
-      name: s(a.name),
+      name: s(a.name) || architecturePlan.project_name,
       slogan: a.sloganMode === "existing" ? s(a.slogan) : a.sloganMode === "ai" ? "IA_GERA" : null,
       type: (() => {
         const v = typeVal.toLowerCase().trim();

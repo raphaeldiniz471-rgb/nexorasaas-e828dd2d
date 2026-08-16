@@ -209,10 +209,10 @@ export function extractRequirements(sourcePrompt: string): ExtractionResult {
     [/\b(cor|cores|paleta|azul|verde|preto|dourado|vermelho|roxo|bege)\b/i, "design", "medium"],
     [/\b(fonte|tipografia|serif|sans)\b/i, "design", "medium"],
     [/\b(cta|bot[ãa]o|whatsapp|orçamento|or[çc]amento|agendar)\b/i, "conversion", "high"],
-    [/\b(responsiv|mobile|celular)\b/i, "responsive", "high"],
+    [/(responsiv\w*|mobile|celular|smartphone)/i, "responsive", "high"],
     [/\b(seo|performance|acessibilidade|integra[çc][ãa]o|api|supabase|pagamento)\b/i, "technical", "high"],
     [/\b(parecido com|inspirado|refer[êe]ncia|estilo do)\b/i, "reference", "medium"],
-    [/\b(p[úu]blico|clientes|audi[êe]ncia)\b/i, "business", "medium"],
+    [/(p[úu]blico|clientes?|audi[êe]ncia|neg[óo]cio|empresa)/i, "business", "medium"],
   ];
   for (const sentence of sents) {
     if (sentence.length < 6) continue;

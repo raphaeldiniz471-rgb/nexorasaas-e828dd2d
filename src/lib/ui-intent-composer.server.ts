@@ -13,6 +13,8 @@ import {
   chooseOpening,
   detectGenericHomePattern,
 } from "./home-composition-strategy.server";
+import { buildDesignDirective, directiveTokens } from "./design-directive.server";
+import { planSectionVisuals } from "./section-layout-engine.server";
 
 export type UiEvidence = { field: string; value: string };
 

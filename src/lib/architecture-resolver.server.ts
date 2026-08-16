@@ -240,16 +240,26 @@ const STOP_BRAND = new Set([
 
 export function extractBrandName(prompt: string): string | null {
   const raw = String(prompt || "");
-  for (const rx of BRAND_PATTERNS) {
-    const m = raw.match(rx);
-    const cand = m?.[1]?.trim();
+  for (let i = 0; i < BRAND_PATTERNS.length; i++) {
+    const m = raw.match(BRAND_PATTERNS[i]!);
+    let cand = m?.[1]?.trim();
     if (!cand) continue;
-    const first = deaccent(cand.split(/\s+/)[0]);
+    // Remove ruído descritivo ("Clínica Odontológica Completa" → "Clínica Odontológica")
+    const words = cand.split(/\s+/).filter((w) => !BRAND_NOISE.test(w));
+    if (!words.length) continue;
+    cand = words.join(" ");
+    const first = deaccent(words[0]!);
     if (STOP_BRAND.has(first)) continue;
     if (cand.length < 2 || cand.length > 48) continue;
-    return titleCase(cand.replace(/[.,;:]+$/, ""));
+    // Pattern 0 consome o rótulo do negócio: reconstitui "Clínica Vitalis".
+    const full = i === 0 ? (m?.[0] ?? cand) : cand;
+    const cleaned = (i === 0 ? full : cand).replace(/["“”']/g, "").replace(/\s+/g, " ").replace(/[.,;:]+$/, "").trim();
+    const finalName = cleaned.split(/\s+/).filter((w) => !BRAND_NOISE.test(w)).join(" ");
+    if (!finalName || finalName.length < 2) continue;
+    return titleCase(finalName);
   }
   return null;
+
 }
 
 const INDUSTRY_LABEL: Record<string, string> = {

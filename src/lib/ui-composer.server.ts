@@ -1555,55 +1555,6 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     }
   }
 
-  const socialProofSeed = `${niche?.slug ?? cat}|${(spec.intention?.goal ?? "").slice(0, 80)}|${(spec.intention?.summary ?? "").slice(0, 80)}|${entities.slice(0, 3).join(",")}|${variantNonce}`;
-  const enriched = pages.map((p) =>
-    (p.sections ?? []).length > 0 ? p : { ...p, sections: sectionsForPage(p, cat, entities, niche, socialProofSeed, frontendDashboard, spec.modules, landingBrief, projectIntent) },
-  );
-
-  // V33: RESPONSIVE INTELLIGENCE INTEGRATION
-  const creativeDirection = (activeCreative as any)?.creativeDirection;
-  const { arch, tokens } = resolveArch("responsive", () => ({ 
-    arch: decideArchitecture({ niche: cat, seed: variantNonce }).arch, 
-    seed: variantNonce 
-  }));
-  
-  if (projectIntent && creativeDirection) {
-    const composition = composePageStructure(projectIntent, creativeDirection, arch, landingPlan(projectIntent));
-    const motionStrategy = decideMotionStrategy(projectIntent, creativeDirection, arch, composition);
-    const artDirection = decideArtDirection(projectIntent, creativeDirection, arch, composition, motionStrategy);
-    const responsiveStrategy = decideResponsiveStrategy(projectIntent, creativeDirection, arch, composition);
-
-    (blueprint as any).motionStrategy = motionStrategy;
-    (blueprint as any).artDirection = artDirection;
-    (blueprint as any).responsiveStrategy = responsiveStrategy;
-
-    for (const p of enriched) {
-      const sections: Section[] = [];
-      const blocks = p.sections as unknown as UiBlock[];
-
-      blocks.forEach((block, idx) => {
-        const sectionComp = composition.sections[block.kind + idx] || { pattern: "minimal", alignment: "center", hierarchy: "secondary", width: "contained", density: "balanced", spacing: { paddingY: "4rem", gap: "2rem" } };
-        const motionProps = applyMotionToBlock(block, motionStrategy, sectionComp as any, idx);
-        const assetConfig = applyArtDirectionToBlock(block, artDirection, sectionComp as any, idx);
-        const responsiveConfig = applyResponsiveToBlock(block, responsiveStrategy, sectionComp as any, idx);
-
-        sections.push({
-          kind: block.kind,
-          title: block.title,
-          props: {
-            ...(block.props ?? {}),
-            composition: sectionComp,
-            motion: motionProps,
-            assetConfig,
-            responsiveConfig,
-          },
-        });
-      });
-      p.sections = sections as any;
-    }
-  }
-
-
   // NEXORA V37.1 — Multi-page Materialization Loop
   const md = extractMasterDocument(spec);
   const projectType = (md?.identity as any)?.projectType;

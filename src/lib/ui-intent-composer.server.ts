@@ -122,6 +122,8 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
         : md.identity.projectType === "saas" ? "saas"
           : md.identity.projectType === "website" ? "institutional" : "custom"),
     pageBlueprints: md.siteArchitectureContract?.pageBlueprints || [],
+    requirements: Array.isArray(md.requirements) ? md.requirements : [],
+    architectureConflicts: md.siteArchitectureContract?.architectureConflicts || md.architectureConflicts || [],
 
     positioning: str(id.positioning) as any,
     sophistication: str(id.sophistication) as any,

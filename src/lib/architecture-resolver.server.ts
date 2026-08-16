@@ -228,25 +228,55 @@ export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
     || prompt.match(/para\s+(pacientes|clientes|empresas|jovens|mulheres|homens|atletas|pais)[^.;]*/i)?.[0]?.trim()
     || null;
 
+  // Objetivos secundários: preservados mesmo quando não determinam a arquitetura.
+  const secondary_goals: string[] = [];
+  const addGoal = (rx: RegExp, goal: string) => {
+    if (rx.test(prompt) && !secondary_goals.includes(goal)) secondary_goals.push(goal);
+  };
+  addGoal(/whats\s*app/i, "whatsapp");
+  addGoal(/captar\s+leads?|lead|newsletter|cadastro/i, "lead_capture");
+  addGoal(/vender|venda|comprar|checkout/i, "purchase");
+  addGoal(/apresentar|institucional|hist[óo]ria|quem somos/i, "institutional_presence");
+  addGoal(/agendar|agendamento|consulta|reserva/i, "appointment");
+  const secondary = secondary_goals.filter((g) => g !== primary_goal);
+
+  // Conflito arquitetural: sinais fortes de landing e de multipágina no mesmo prompt.
+  const conflict_detected = landing >= 4 && multipage >= 4;
+  const dominant_intent = multipage > landing ? "SITE_MULTIPAGE" : landing > multipage ? "LANDING_PAGE" : "TIE";
+  if (conflict_detected) {
+    reasons.push(`CONFLICT: landing=${landing} vs multipage=${multipage} → dominante ${dominant_intent}`);
+  }
+
   return {
     business_type: industry,
     industry,
     business_context: prompt.slice(0, 600),
     requested_experience: /landing/i.test(prompt) ? "landing" : /site/i.test(prompt) ? "site" : null,
     primary_goal,
+    secondary_goals: secondary,
     conversion_goal: detectConversionGoal(prompt, industry),
     products,
     services,
     audience,
-    brand_context: extractBrandName(prompt),
+    brand_context: extractBrandName(raw),
     complexity,
     content_scope,
     requested_pages,
     implied_pages,
     navigation_requirements: multipage > landing ? "routes" : "anchors",
+    conflict: {
+      detected: conflict_detected,
+      dominant_intent,
+      resolution_strategy: conflict_detected
+        ? (multipage > landing
+            ? "estrutura enumerada de páginas prevalece sobre o termo isolado"
+            : "objetivo de conversão único prevalece sobre menções institucionais")
+        : "sem conflito",
+    },
     signals: { landing, multipage, reasons },
   };
 }
+
 
 // ---------------------------------------------------------------------------
 // 2. PROJECT IDENTITY RESOLVER

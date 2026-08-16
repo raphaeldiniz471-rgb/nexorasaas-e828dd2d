@@ -10,6 +10,7 @@ Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowin
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Architecture Resolver](mem://features/architecture-resolver.md) — Resolver semântico de identidade, LANDING vs MULTIPAGE, páginas e navegação.
 - [Architecture Fidelity V2.2](mem://features/architecture-fidelity-v22.md) — Requirements executáveis, conflict registry e Home diversificada por websiteType.
 - [Shadow JS Resolution](mem://constraints/shadow-js-resolution.md) — Vite resolvia .js antes de .ts; ordem corrigida no vite.config.
 - [Architecture Engine V1](mem://features/architecture-engine-v1.md) — Requirements extraction, websiteType, pageBlueprints, fim do landingPlan universal.

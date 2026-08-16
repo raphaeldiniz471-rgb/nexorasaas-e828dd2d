@@ -296,10 +296,14 @@ export type Database = {
       ai_builder_projects: {
         Row: {
           architectural_policy_version: number | null
+          architecture_plan: Json | null
+          architecture_version: number
           category: string | null
+          conversion_goal: string | null
           cover_image_url: string | null
           created_at: string
           current_version_id: string | null
+          experience_type: string | null
           id: string
           intent_lock_active: boolean | null
           is_archived: boolean
@@ -308,6 +312,7 @@ export type Database = {
           needs_revalidation: boolean
           organization_id: string | null
           preview_token: string
+          primary_goal: string | null
           source_prompt: string | null
           status: string | null
           updated_at: string
@@ -315,10 +320,14 @@ export type Database = {
         }
         Insert: {
           architectural_policy_version?: number | null
+          architecture_plan?: Json | null
+          architecture_version?: number
           category?: string | null
+          conversion_goal?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
+          experience_type?: string | null
           id?: string
           intent_lock_active?: boolean | null
           is_archived?: boolean
@@ -327,6 +336,7 @@ export type Database = {
           needs_revalidation?: boolean
           organization_id?: string | null
           preview_token?: string
+          primary_goal?: string | null
           source_prompt?: string | null
           status?: string | null
           updated_at?: string
@@ -334,10 +344,14 @@ export type Database = {
         }
         Update: {
           architectural_policy_version?: number | null
+          architecture_plan?: Json | null
+          architecture_version?: number
           category?: string | null
+          conversion_goal?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
+          experience_type?: string | null
           id?: string
           intent_lock_active?: boolean | null
           is_archived?: boolean
@@ -346,6 +360,7 @@ export type Database = {
           needs_revalidation?: boolean
           organization_id?: string | null
           preview_token?: string
+          primary_goal?: string | null
           source_prompt?: string | null
           status?: string | null
           updated_at?: string

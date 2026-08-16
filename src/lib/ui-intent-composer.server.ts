@@ -58,8 +58,11 @@ export type ProjectIntent = {
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
   websiteType?: string;
-  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string }>;
+  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string; requirements?: string[] }>;
   currentPage?: string;
+  /** V2.2 — requisitos consumidos pelo composer (fonte: Documento Mestre). */
+  requirements?: Array<{ id: string; text: string; type: string; polarity: string; priority: string; status: string }>;
+  architectureConflicts?: Array<Record<string, unknown>>;
 };
 
 export type UiBlock = {

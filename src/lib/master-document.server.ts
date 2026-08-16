@@ -236,40 +236,46 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const sourcePrompt = s(a.sourcePrompt) || "";
   const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
   
-  // NEXORA V37 — Multi-page Intent Logic & Architecture Invariant
-  const lp = sourcePrompt.toLowerCase();
-  
-  // WEBSITE ARCHITECTURE INVARIANT (Regra 1 & 2)
-  const isExplicitSinglePage = lp.includes("uma única página") || 
-                               lp.includes("single page") || 
-                               lp.includes("one page") ||
-                               lp.includes("página única") ||
-                               lp.includes("página de vendas") ||
-                               lp.includes("landing de campanha");
+  // NEXORA — MASTER DOCUMENT + ARCHITECTURE ENGINE V1
+  // Classificação por REQUIREMENTS (contexto + polaridade), nunca por includes isolado.
+  const extraction = extractRequirements(sourcePrompt);
+  const websiteType = extraction.websiteType;
 
-  const isWebsiteIntent = lp.includes("site completo") || 
-                          lp.includes("site profissional") || 
-                          lp.includes("site institucional") ||
-                          (lp.includes("site") && !lp.includes("landing"));
-  
-  const isLandingIntent = lp.includes("landing page") || isExplicitSinglePage;
-  
-  let projectType: "saas" | "website" | "landing_page" = "saas";
-  if (isWebsiteIntent && !isExplicitSinglePage) projectType = "website";
-  else if (isLandingIntent) projectType = "landing_page";
-  else if (lp.includes("saas") || lp.includes("plataforma") || lp.includes("gestão")) projectType = "saas";
+  let projectType: "saas" | "website" | "landing_page" =
+    websiteType === "landing" ? "landing_page"
+      : (websiteType === "saas" || websiteType === "dashboard") ? "saas"
+        : websiteType === "custom" ? "website"
+          : "website";
 
-  // WEBSITE ≠ LANDING PAGE (Regra 1 Absolute)
-  const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
+  // Arquitetura derivada do contrato, não de palavras-chave.
+  const nichePages = (projectType !== "landing_page")
+    ? generateContextualSiteMap({
+        niche: inferNiche(a) || "generic",
+        sourcePrompt: sourcePrompt.toLowerCase(),
+        businessName: s(a.name) || "",
+        positioning: (a as any).positioning || "standard",
+      }).pages
+    : undefined;
 
-  // SITE MAP CONTEXTUAL (Regra 5, 6 & NEXORA V37_FINAL Contextual Architecture)
-  // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio e posicionamento.
-  const siteMap = (projectType === "website") ? generateContextualSiteMap({
-    niche: inferNiche(a) || "landing",
-    sourcePrompt: lp,
-    businessName: s(a.name) || "",
-    positioning: (a as any).positioning || "standard"
-  }) : null;
+  const siteArchitectureContract = buildSiteArchitecture(extraction, {
+    goalInterpreted: s(a.goal) || "",
+    nichePages,
+  });
+
+  const siteArchitecture = siteArchitectureContract.pageCount > 1 ? "multi_page" : "single_page";
+
+  const siteMap = siteArchitectureContract.pageCount > 1 ? {
+    pages: siteArchitectureContract.pageBlueprints.map((p) => ({
+      slug: p.slug,
+      title: p.name,
+      purpose: p.purpose,
+      navigationPriority: p.priority,
+      primaryCTA: p.primaryGoal,
+    })),
+    globalNavigation: siteArchitectureContract.navigation.global,
+    globalFooter: siteArchitectureContract.navigation.footer,
+  } : null;
+
 
   const doc: MasterDocument = {
     identity: {

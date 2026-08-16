@@ -203,7 +203,7 @@ function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
   }
 
   // CTA condicional: jornada e tipo de página decidem, não um default global.
-  if (CTA_PAGES.includes(pageType) && i.linkIntent?.hasCta !== false) {
+  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false) {
     blocks.push({
       kind: "cta",
       title: bp?.primaryGoal && bp.primaryGoal !== "informação" ? bp.primaryGoal : "Fale conosco",

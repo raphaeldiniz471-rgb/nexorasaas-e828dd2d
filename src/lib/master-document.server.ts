@@ -1,5 +1,15 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
 import { generateContextualSiteMap } from "./site-map-intelligence.server";
+import {
+  extractRequirements,
+  buildSiteArchitecture,
+  auditRequirementCoverage,
+  normalizeLegacyArchitecture,
+  type Requirement,
+  type SiteArchitectureContract,
+  type WebsiteType,
+} from "./requirement-extraction.server";
+
 
 /**
  * NEXORA — Documento Mestre do Projeto (Project Blueprint) — server-only.
@@ -158,7 +168,12 @@ export type MasterDocument = {
     /** ORIGINAL_USER_PROMPT — prompt integral, obrigatório e imutável. */
     sourcePrompt: string | null;
   };
+  /** V1 — Requisitos rastreáveis extraídos do prompt integral. */
+  requirements?: Requirement[];
+  /** V1 — Contrato de arquitetura (websiteType, pageBlueprints, jornada). */
+  siteArchitectureContract?: SiteArchitectureContract;
   structuredFields?: import("./master-document-parser.server").StructuredField[];
+
   parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;
 };
 
@@ -236,40 +251,46 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   const sourcePrompt = s(a.sourcePrompt) || "";
   const typeVal = s(a.systemType === "Outro" ? a.systemTypeCustom : a.systemType) || "";
   
-  // NEXORA V37 — Multi-page Intent Logic & Architecture Invariant
-  const lp = sourcePrompt.toLowerCase();
-  
-  // WEBSITE ARCHITECTURE INVARIANT (Regra 1 & 2)
-  const isExplicitSinglePage = lp.includes("uma única página") || 
-                               lp.includes("single page") || 
-                               lp.includes("one page") ||
-                               lp.includes("página única") ||
-                               lp.includes("página de vendas") ||
-                               lp.includes("landing de campanha");
+  // NEXORA — MASTER DOCUMENT + ARCHITECTURE ENGINE V1
+  // Classificação por REQUIREMENTS (contexto + polaridade), nunca por includes isolado.
+  const extraction = extractRequirements(sourcePrompt);
+  const websiteType = extraction.websiteType;
 
-  const isWebsiteIntent = lp.includes("site completo") || 
-                          lp.includes("site profissional") || 
-                          lp.includes("site institucional") ||
-                          (lp.includes("site") && !lp.includes("landing"));
-  
-  const isLandingIntent = lp.includes("landing page") || isExplicitSinglePage;
-  
-  let projectType: "saas" | "website" | "landing_page" = "saas";
-  if (isWebsiteIntent && !isExplicitSinglePage) projectType = "website";
-  else if (isLandingIntent) projectType = "landing_page";
-  else if (lp.includes("saas") || lp.includes("plataforma") || lp.includes("gestão")) projectType = "saas";
+  let projectType: "saas" | "website" | "landing_page" =
+    websiteType === "landing" ? "landing_page"
+      : (websiteType === "saas" || websiteType === "dashboard") ? "saas"
+        : websiteType === "custom" ? "website"
+          : "website";
 
-  // WEBSITE ≠ LANDING PAGE (Regra 1 Absolute)
-  const siteArchitecture = (projectType === "website") ? "multi_page" : "single_page";
+  // Arquitetura derivada do contrato, não de palavras-chave.
+  const nichePages = (projectType !== "landing_page")
+    ? generateContextualSiteMap({
+        niche: inferNiche(a) || "generic",
+        sourcePrompt: sourcePrompt.toLowerCase(),
+        businessName: s(a.name) || "",
+        positioning: (a as any).positioning || "standard",
+      }).pages
+    : undefined;
 
-  // SITE MAP CONTEXTUAL (Regra 5, 6 & NEXORA V37_FINAL Contextual Architecture)
-  // O siteMap não é mais uma lista fixa, mas derivado do DNA do negócio e posicionamento.
-  const siteMap = (projectType === "website") ? generateContextualSiteMap({
-    niche: inferNiche(a) || "landing",
-    sourcePrompt: lp,
-    businessName: s(a.name) || "",
-    positioning: (a as any).positioning || "standard"
-  }) : null;
+  const siteArchitectureContract = buildSiteArchitecture(extraction, {
+    goalInterpreted: s(a.goal) || "",
+    nichePages,
+  });
+
+  const siteArchitecture = siteArchitectureContract.pageCount > 1 ? "multi_page" : "single_page";
+
+  const siteMap = siteArchitectureContract.pageCount > 1 ? {
+    pages: siteArchitectureContract.pageBlueprints.map((p) => ({
+      slug: p.slug,
+      title: p.name,
+      purpose: p.purpose,
+      navigationPriority: p.priority,
+      primaryCTA: p.primaryGoal,
+    })),
+    globalNavigation: siteArchitectureContract.navigation.global,
+    globalFooter: siteArchitectureContract.navigation.footer,
+  } : null;
+
 
   const doc: MasterDocument = {
     identity: {
@@ -339,9 +360,16 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
     features: { modules: arr(a.modules), custom: s(a.customModules) },
     rules: { automations: arr(a.automations), ai: arr(a.aiFeatures) },
     meta: { createdBy: "wizard", sourceVersion: 1, sourcePrompt: s(a.sourcePrompt) },
+    requirements: auditRequirementCoverage(extraction.requirements, siteArchitectureContract).report,
+    siteArchitectureContract,
   };
 
+  (doc.identity as any).websiteType = websiteType as WebsiteType;
+  (doc.identity as any).goalOriginal = extraction.goalOriginal;
+  (doc.identity as any).goalInterpreted = s(a.goal) || extraction.goalOriginal;
+
   return doc;
+
 }
 
 // ---------------------------------------------------------------------------

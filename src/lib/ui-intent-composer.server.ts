@@ -47,6 +47,8 @@ export type ProjectIntent = {
   // Contexto V37
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
+  websiteType?: string;
+  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string }>;
   currentPage?: string;
 };
 
@@ -102,6 +104,12 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     linkIntent: detectLinkIntent(str(md.meta?.sourcePrompt), s?.projectIntent || "website"),
     projectType: md.identity.projectType || "saas",
     siteArchitecture: md.identity.siteArchitecture || "single_page",
+    websiteType: md.identity.websiteType
+      || (md.identity.projectType === "landing_page" ? "landing"
+        : md.identity.projectType === "saas" ? "saas"
+          : md.identity.projectType === "website" ? "institutional" : "custom"),
+    pageBlueprints: md.siteArchitectureContract?.pageBlueprints || [],
+
     positioning: str(id.positioning) as any,
     sophistication: str(id.sophistication) as any,
     mainOffer: str(id.mainOffer),
@@ -156,11 +164,76 @@ export function faqFromIntent(i: ProjectIntent): string[] | undefined {
   return ["Como funciona?"];
 }
 
+/**
+ * NEXORA V1 — ARCHITECTURE COMPOSER.
+ * Seleciona o compositor pelo `websiteType` + tipo da página atual.
+ * `landingPlan()` deixa de ser compositor universal.
+ */
+const HEADING: Record<string, string> = {
+  about: "Nossa história", services: "O que fazemos", gallery: "Galeria",
+  portfolio: "Projetos", menu: "Cardápio", booking: "Agende seu horário",
+  pricing: "Planos e preços", features: "Recursos", integrations: "Integrações",
+  product: "O produto", blog: "Publicações", catalog: "Catálogo",
+  team: "Nossa equipe", location: "Onde estamos", contact: "Fale conosco",
+  auth: "Acesso", content: "Conteúdo",
+};
+
+const CTA_PAGES = ["home", "services", "pricing", "product", "booking", "contact", "catalog", "features"];
+
+/** Composição de página interna coerente com sua finalidade (sem CTA universal). */
+function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
+  const bp = (i.pageBlueprints || []).find((p) => p.slug === slug);
+  const pageType = bp?.pageType || "content";
+  const ev = [{ field: "siteArchitectureContract.pageBlueprints", value: slug }];
+  const blocks: UiBlock[] = [{
+    kind: "hero",
+    title: bp?.name || HEADING[pageType] || i.name,
+    why: `abertura da página ${slug} (${pageType})`,
+    evidence: ev,
+  }];
+
+  for (const sec of (bp?.sections || ["content"])) {
+    if (sec === "hero" || sec === "cta") continue;
+    blocks.push({
+      kind: sec,
+      title: HEADING[sec] || HEADING[pageType] || "Conteúdo",
+      why: `seção derivada do blueprint (${pageType})`,
+      evidence: ev,
+    });
+  }
+
+  // CTA condicional: jornada e tipo de página decidem, não um default global.
+  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false) {
+    blocks.push({
+      kind: "cta",
+      title: bp?.primaryGoal && bp.primaryGoal !== "informação" ? bp.primaryGoal : "Fale conosco",
+      why: "conversão coerente com a jornada da página",
+      evidence: ev,
+    });
+  }
+  return blocks;
+}
+
+export function composeSiteArchitecture(i: ProjectIntent): UiBlock[] {
+  const wt = i.websiteType || (i.projectType === "landing_page" ? "landing" : "custom");
+  const page = i.currentPage || "home";
+
+  if (wt === "landing") return landingPlan({ ...i, websiteType: "landing", currentPage: "home" });
+  if (page !== "home") return composePageByBlueprint(i, page);
+  if (wt === "dashboard") return composePageByBlueprint(i, "home");
+  return websiteHomePlan(i);
+}
+
 export function landingPlan(i: ProjectIntent): UiBlock[] {
+  // Roteamento arquitetural: landingPlan só compõe quando o site É uma landing.
+  const wt = i.websiteType;
+  if (wt && wt !== "landing") return composeSiteArchitecture(i);
+
   // WEBSITE HOME PROTECTION (Regra 4)
   if (i.projectType === "website" && i.siteArchitecture === "multi_page" && (i.currentPage === "home" || !i.currentPage)) {
     return websiteHomePlan(i);
   }
+
 
   // Multi-page internal page logic (V37.1)
   if (i.projectType === "website" && i.currentPage && i.currentPage !== "home") {

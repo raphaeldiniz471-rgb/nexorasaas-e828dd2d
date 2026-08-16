@@ -1716,13 +1716,21 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     // Injeta a página atual no intent para o landingPlan saber o contexto (V37.1)
     const contextIntent = projectIntent ? { ...projectIntent, currentPage: norm(page.slug) } : null;
     
-    const blocks = deriveBlocksForPage(page, spec);
-    injectCreativeOrchestration(spec, blocks);
+    // R24 — SaaS 3-Layers: Se for página de contrato (auth/landing) ou website multi-página, 
+    // usamos o sectionsForPage que já lida com intent e roteamento interno.
+    const sections = sectionsForPage(
+      page, 
+      cat, 
+      entities, 
+      niche, 
+      variantNonce, 
+      frontendDashboard, 
+      spec.modules, 
+      landingBrief, 
+      contextIntent
+    );
     
-    // Se deriveBlocksForPage retornou algo genérico, tentamos o landingPlan contextualizado
-    const contextBlocks = contextIntent ? landingPlan(contextIntent) : blocks;
-    
-    page.sections = (contextBlocks.length ? contextBlocks : blocks) as any;
+    page.sections = sections;
   }
 
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).

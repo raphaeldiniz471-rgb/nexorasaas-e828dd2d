@@ -168,7 +168,12 @@ export type MasterDocument = {
     /** ORIGINAL_USER_PROMPT — prompt integral, obrigatório e imutável. */
     sourcePrompt: string | null;
   };
+  /** V1 — Requisitos rastreáveis extraídos do prompt integral. */
+  requirements?: Requirement[];
+  /** V1 — Contrato de arquitetura (websiteType, pageBlueprints, jornada). */
+  siteArchitectureContract?: SiteArchitectureContract;
   structuredFields?: import("./master-document-parser.server").StructuredField[];
+
   parserAudit?: import("./master-document-parser.server").ParserCoverageAudit;
 };
 

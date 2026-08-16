@@ -69,7 +69,6 @@ import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
-import { Route as ApiPublicProbeResolutionRouteImport } from './routes/api/public/probe-resolution'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
@@ -422,12 +421,6 @@ const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
   path: '/api/public/site-image',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicProbeResolutionRoute =
-  ApiPublicProbeResolutionRouteImport.update({
-    id: '/api/public/probe-resolution',
-    path: '/api/public/probe-resolution',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicFitcoreRecoveryRoute =
   ApiPublicFitcoreRecoveryRouteImport.update({
     id: '/api/public/fitcore-recovery',
@@ -752,7 +745,6 @@ export interface FileRoutesByFullPath {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
-  '/api/public/probe-resolution': typeof ApiPublicProbeResolutionRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
@@ -857,7 +849,6 @@ export interface FileRoutesByTo {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
-  '/api/public/probe-resolution': typeof ApiPublicProbeResolutionRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
@@ -965,7 +956,6 @@ export interface FileRoutesById {
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
-  '/api/public/probe-resolution': typeof ApiPublicProbeResolutionRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
@@ -1073,7 +1063,6 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
-    | '/api/public/probe-resolution'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm/'
@@ -1178,7 +1167,6 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
-    | '/api/public/probe-resolution'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/crm'
@@ -1285,7 +1273,6 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
     | '/api/public/fitcore-recovery'
-    | '/api/public/probe-resolution'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/_authenticated/crm/'
@@ -1348,7 +1335,6 @@ export interface RootRouteChildren {
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
-  ApiPublicProbeResolutionRoute: typeof ApiPublicProbeResolutionRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
@@ -1803,13 +1789,6 @@ declare module '@tanstack/react-router' {
       path: '/api/public/site-image'
       fullPath: '/api/public/site-image'
       preLoaderRoute: typeof ApiPublicSiteImageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/probe-resolution': {
-      id: '/api/public/probe-resolution'
-      path: '/api/public/probe-resolution'
-      fullPath: '/api/public/probe-resolution'
-      preLoaderRoute: typeof ApiPublicProbeResolutionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/fitcore-recovery': {
@@ -2308,7 +2287,6 @@ const rootRouteChildren: RootRouteChildren = {
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
-  ApiPublicProbeResolutionRoute: ApiPublicProbeResolutionRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:

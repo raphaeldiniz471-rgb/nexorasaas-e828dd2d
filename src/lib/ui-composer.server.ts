@@ -1751,4 +1751,3 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   (spec as unknown as { pages: BlueprintPage[] }).pages = newBlueprint.pages;
   return spec;
 }
-}

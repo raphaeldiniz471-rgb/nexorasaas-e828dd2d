@@ -197,16 +197,26 @@ const CTA_PAGES = ["home", "services", "pricing", "product", "booking", "contact
 function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
   const bp = (i.pageBlueprints || []).find((p) => p.slug === slug);
   const pageType = bp?.pageType || "content";
+  const rt = runtimeFor(i);
   const ev = [{ field: "siteArchitectureContract.pageBlueprints", value: slug }];
-  const blocks: UiBlock[] = [{
-    kind: "hero",
-    title: bp?.name || HEADING[pageType] || i.name,
-    why: `abertura da página ${slug} (${pageType})`,
-    evidence: ev,
-  }];
+  const heroCheck = isComponentProhibited("hero", rt, slug);
+  const blocks: UiBlock[] = [];
+
+  if (!heroCheck.prohibited) {
+    const opening = heroCheck.traditionalOnly
+      ? chooseOpening(i.websiteType, { traditionalHeroProhibited: true }).kind
+      : "hero";
+    blocks.push({
+      kind: opening,
+      title: bp?.name || HEADING[pageType] || i.name,
+      why: `abertura da página ${slug} (${pageType})`,
+      evidence: ev,
+    });
+  }
 
   for (const sec of (bp?.sections || ["content"])) {
     if (sec === "hero" || sec === "cta") continue;
+    if (isComponentProhibited(sec, rt, slug).prohibited) continue;
     blocks.push({
       kind: sec,
       title: HEADING[sec] || HEADING[pageType] || "Conteúdo",
@@ -215,8 +225,8 @@ function composePageByBlueprint(i: ProjectIntent, slug: string): UiBlock[] {
     });
   }
 
-  // CTA condicional: jornada e tipo de página decidem, não um default global.
-  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false) {
+  // CTA condicional: jornada, requisitos e tipo de página decidem — nunca um default global.
+  if (CTA_PAGES.includes(pageType) && i.linkIntent?.intentDetected !== false && !isComponentProhibited("cta", rt, slug).prohibited) {
     blocks.push({
       kind: "cta",
       title: bp?.primaryGoal && bp.primaryGoal !== "informação" ? bp.primaryGoal : "Fale conosco",

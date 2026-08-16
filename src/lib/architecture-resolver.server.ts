@@ -123,6 +123,8 @@ const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: Re
   { slug: "cardapio", name: "Cardápio", purpose: "catalog", terms: /card[áa]pio|\bmenu\b/i },
   { slug: "catalogo", name: "Catálogo", purpose: "catalog", terms: /cat[áa]logo|vitrine de produtos/i },
   { slug: "precos", name: "Preços", purpose: "pricing", terms: /\bpre[çc]os\b|\bplanos\b|pricing|tabela de valores/i },
+  { slug: "recursos", name: "Recursos", purpose: "features", terms: /\brecursos\b|funcionalidades|features/i },
+  { slug: "integracoes", name: "Integrações", purpose: "features", terms: /integra[çc][õo]es/i },
   { slug: "faq", name: "FAQ", purpose: "support", terms: /\bfaq\b|perguntas frequentes|d[úu]vidas frequentes/i },
   { slug: "blog", name: "Blog", purpose: "content", terms: /\bblog\b|artigos|conte[úu]dos/i },
   { slug: "agendamento", name: "Agendamento", purpose: "conversion", terms: /agendamento|agendar|marcar (hor[áa]rio|consulta)|reservas?/i },

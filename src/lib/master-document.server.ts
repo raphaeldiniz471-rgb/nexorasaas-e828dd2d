@@ -315,9 +315,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   // ARCHITECTURE CONTRACT — a decisão do Resolver governa a arquitetura final
   // (o Composer não pode reinterpretar a intenção quando já existe decisão válida).
   const architectureContract = buildArchitectureContract(architecturePlan);
-  const enforcedArchitecture = projectType === "saas"
-    ? { arch: rawArchitecture, remediations: [] as string[] }
-    : enforceArchitectureContract(architectureContract, rawArchitecture);
+  const enforcedArchitecture = enforceArchitectureContract(architectureContract, rawArchitecture);
   const siteArchitectureContract = enforcedArchitecture.arch;
 
   const siteArchitecture = siteArchitectureContract.pageCount > 1 ? "multi_page" : "single_page";

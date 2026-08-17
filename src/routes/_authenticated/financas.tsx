@@ -151,6 +151,19 @@ function FinanceAssistant() {
                 <Button variant="outline" onClick={() => setAnalysis(null)}><History className="h-4 w-4 mr-2" /> Nova Análise</Button>
              </div>
 
+             {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0) && (
+               <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
+                 <div className="flex items-center gap-2 font-medium text-amber-400"><AlertTriangle className="h-4 w-4" /> Integridade dos dados</div>
+                 {analysis.reconciliation?.reason === "RECONCILIATION_WARNING" && (
+                   <p>RECONCILIATION_WARNING: saldo declarado não fecha com créditos/débitos extraídos (diferença R$ {analysis.reconciliation.difference}).</p>
+                 )}
+                 {analysis.summary.unknownDirection > 0 && (
+                   <p>{analysis.summary.unknownDirection} transações sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
+                 )}
+                 {(analysis.warnings ?? []).map((w: string, i: number) => <p key={i}>{w}</p>)}
+               </div>
+             )}
+
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                <StatCard label="Total Gasto" value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
                <StatCard label="Receita Total" value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
@@ -263,6 +276,24 @@ function FinanceAssistant() {
                         <div className="text-sm font-bold text-rose-400">R$ {m.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
                      </div>
                    ))}
+                </div>
+             </div>
+
+             <div className="p-6 bg-card rounded-3xl border border-border/60">
+                <h3 className="font-semibold mb-4 flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Histórico (outros documentos)</h3>
+                <div className="space-y-2">
+                  {(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).slice(0, 8).map((h: any) => (
+                    <div key={h.id} className="flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm">
+                      <div>
+                        <div className="font-medium">{h.file_name}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações</div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleDateString("pt-BR")}</div>
+                    </div>
+                  ))}
+                  {!(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).length && (
+                    <p className="text-sm text-muted-foreground">Nenhuma análise anterior.</p>
+                  )}
                 </div>
              </div>
           </div>

@@ -62,7 +62,12 @@ async function main() {
   // Teste 7 — Anti-hallucination
   const ui = buildUiAnalysis({ documentId: "doc-test", transactions: t1.transactions, context: ctx, status: "COMPLETED" });
   const raw = t1.ingestion.fullText;
-  const invented = ui.transactions.filter((t) => !raw.includes(String(t.amount).replace(".", ",")) && !raw.includes(String(t.amount)));
+  const fmt = (n: number) => [
+    n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    n.toFixed(2),
+    n.toFixed(2).replace(".", ","),
+  ];
+  const invented = ui.transactions.filter((t) => !fmt(t.amount).some((v) => raw.includes(v)));
   check("T7 nenhum valor inventado", invented.length === 0, `${invented.length} suspeitos`);
   check("T7 período vem do documento", ui.period !== "Período não identificado", ui.period);
   check("T7 doc_id propagado", ui.document_id === "doc-test");

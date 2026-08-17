@@ -383,11 +383,14 @@ export function buildDocumentProfile(args: {
     totals[classifyExpenseType(t)] += t.amount_cents;
   }
 
-  const documentType = /fatura|cart[aã]o de cr[eé]dito/i.test(text)
-    ? "FATURA_CARTAO"
-    : /extrato/i.test(text)
-      ? "EXTRATO_BANCARIO"
+  // "Cartão de crédito" pode aparecer apenas como forma de pagamento num extrato:
+  // extrato tem prioridade sobre fatura quando ambos os termos existem.
+  const documentType = /extrato/i.test(text)
+    ? "EXTRATO_BANCARIO"
+    : /fatura|limite dispon[ií]vel|vencimento da fatura/i.test(text)
+      ? "FATURA_CARTAO"
       : "DOCUMENTO_FINANCEIRO";
+
 
   return {
     document_type: documentType,

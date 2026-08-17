@@ -222,6 +222,9 @@ export function detectOpportunities(txs: FinancialTransaction[], totalExpensesCe
   for (const t of debits) {
     if (classifyExpenseType(t) !== "DISCRETIONARY") continue;
     const cat = t.category || "Outros";
+    // Nunca tratar categoria essencial como oportunidade, mesmo que a transação pareça opcional.
+    if (ESSENTIAL_CATEGORY_RE.test(cat)) continue;
+
     const g = groups.get(cat) ?? { cents: 0, count: 0, merchants: new Set<string>(), subs: new Set<string>() };
     g.cents += t.amount_cents;
     g.count += 1;

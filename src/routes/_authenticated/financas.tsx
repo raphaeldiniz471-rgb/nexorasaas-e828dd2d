@@ -15,8 +15,29 @@ import {
   analyzeFinanceFile, 
   getFinanceUsage, 
   getFinanceHistory,
-  type FinanceAnalysisResult 
 } from "@/lib/finance-assistant.functions";
+
+type PipelineStage =
+  | "IDLE" | "UPLOADING" | "VALIDATING" | "EXTRACTING" | "OCR_PROCESSING"
+  | "NORMALIZING" | "VALIDATING_DATA" | "CALCULATING" | "ANALYZING"
+  | "COMPLETED" | "PARTIAL" | "FAILED" | "NEEDS_REVIEW" | "NO_VERIFIABLE_DATA";
+
+const STAGE_LABEL: Record<PipelineStage, string> = {
+  IDLE: "", UPLOADING: "Enviando documento...", VALIDATING: "Validando assinatura do arquivo...",
+  EXTRACTING: "Extraindo texto real do documento...", OCR_PROCESSING: "OCR necessário",
+  NORMALIZING: "Normalizando transações...", VALIDATING_DATA: "Validando dados financeiros...",
+  CALCULATING: "Calculando métricas determinísticas...", ANALYZING: "Gerando insights...",
+  COMPLETED: "Concluído", PARTIAL: "Parcial", FAILED: "Falhou",
+  NEEDS_REVIEW: "Requer revisão", NO_VERIFIABLE_DATA: "Nenhum dado financeiro verificável",
+};
+
+async function fileToBase64(file: File): Promise<string> {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < buf.length; i += chunk) bin += String.fromCharCode(...buf.subarray(i, i + chunk));
+  return btoa(bin);
+}
 import { 
   ResponsiveContainer, PieChart as RePie, Pie, Cell, 
   BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid 
@@ -34,8 +55,10 @@ export const Route = createFileRoute("/_authenticated/financas")({
 function FinanceAssistant() {
   const [file, setFile] = useState<File | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
+  const [stage, setStage] = useState<PipelineStage>("IDLE");
   const [analysis, setAnalysis] = useState<any>(null);
   const analyze = useServerFn(analyzeFinanceFile);
+  const qc = useQueryClient();
   const { data: usage } = useQuery({ 
     queryKey: ["fin-usage"], 
     queryFn: () => getFinanceUsage()
@@ -43,21 +66,30 @@ function FinanceAssistant() {
   const handleUpload = async () => {
     if (!file) return;
     setAnalyzing(true);
+    setStage("VALIDATING");
     try {
-      const content = await file.text();
-      if (!content.trim()) throw new Error("EMPTY_FILE");
-      const res = await analyze({ data: { content, fileName: file.name } });
+      setStage("UPLOADING");
+      const base64 = await fileToBase64(file);
+      setStage("EXTRACTING");
+      const res = await analyze({ data: { base64, fileName: file.name, mimeType: file.type || undefined } });
+      setStage("COMPLETED");
       setAnalysis(res);
-      toast.success(`Análise concluída: ${res.summary.txCount} transações`);
+      toast.success(`${res.summary.txCount} transações extraídas do documento`);
+      qc.invalidateQueries({ queryKey: ["fin-history"] });
+      qc.invalidateQueries({ queryKey: ["fin-usage"] });
     } catch (e: any) {
       const msg = String(e?.message ?? "");
-      toast.error(
-        msg.includes("LIMIT_REACHED")
-          ? "Limite de análises atingido."
-          : msg.includes("NO_TRANSACTIONS") || msg.includes("EMPTY_FILE")
-            ? "Não foi possível ler transações. Envie CSV, OFX ou TXT do seu banco."
-            : "Erro na análise.",
-      );
+      const map: Record<string, string> = {
+        LIMIT_REACHED: "Limite de análises atingido.",
+        OCR_REQUIRED: "Este PDF é digitalizado (sem camada de texto). OCR ainda não está disponível — envie o PDF original, OFX ou CSV.",
+        NO_VERIFIABLE_DATA: "Nenhuma transação verificável foi encontrada no documento. Nada foi inventado.",
+        UNSUPPORTED_FORMAT: "Formato não suportado. Envie PDF com texto, OFX, CSV, TSV ou TXT.",
+        INVALID_FILE: "Arquivo inválido ou vazio.",
+        FILE_TOO_LARGE: "Arquivo maior que 20MB.",
+      };
+      const key = Object.keys(map).find((k) => msg.includes(k));
+      setStage(key === "OCR_REQUIRED" ? "OCR_PROCESSING" : key === "NO_VERIFIABLE_DATA" ? "NO_VERIFIABLE_DATA" : "FAILED");
+      toast.error(key ? map[key]! : "Erro no processamento do documento.");
     } finally {
       setAnalyzing(false);
     }
@@ -91,7 +123,7 @@ function FinanceAssistant() {
                 <FileUp className="h-10 w-10 text-primary" />
              </div>
              <h2 className="text-2xl font-bold mb-3">Arraste seu extrato aqui</h2>
-             <p className="text-muted-foreground max-w-sm mx-auto mb-8">PDF, OFX, CSV ou imagens. A IA Nexora vai processar e classificar tudo automaticamente.</p>
+             <p className="text-muted-foreground max-w-sm mx-auto mb-8">PDF com texto, OFX, CSV, TSV ou TXT. PDFs digitalizados (imagem) ainda não são suportados — OCR indisponível.</p>
              <input type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} className="hidden" id="file" />
              <Button size="lg" onClick={() => document.getElementById("file")?.click()}>Selecionar Arquivo</Button>
              
@@ -102,7 +134,7 @@ function FinanceAssistant() {
                    <div className="text-xs text-muted-foreground">{(file.size/1024).toFixed(0)} KB</div>
                  </div>
                  <Button onClick={handleUpload} disabled={analyzing} className="bg-violet-600 hover:bg-violet-700">
-                   {analyzing ? "Processando..." : "Analisar Agora"}
+                   {analyzing ? (STAGE_LABEL[stage] || "Processando...") : "Analisar Agora"}
                  </Button>
                </div>
              )}
@@ -110,9 +142,27 @@ function FinanceAssistant() {
         ) : (
           <div className="space-y-8">
              <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-bold">Relatório: Agosto 2026</h2>
+                <div>
+                  <h2 className="text-2xl font-bold">Documento atual: {analysis.statement?.institution ?? "Instituição não identificada"}</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Período: {analysis.period} · {analysis.summary.txCount} transações · doc {String(analysis.document_id ?? "-").slice(0, 8)}
+                  </p>
+                </div>
                 <Button variant="outline" onClick={() => setAnalysis(null)}><History className="h-4 w-4 mr-2" /> Nova Análise</Button>
              </div>
+
+             {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0) && (
+               <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
+                 <div className="flex items-center gap-2 font-medium text-amber-400"><AlertTriangle className="h-4 w-4" /> Integridade dos dados</div>
+                 {analysis.reconciliation?.reason === "RECONCILIATION_WARNING" && (
+                   <p>RECONCILIATION_WARNING: saldo declarado não fecha com créditos/débitos extraídos (diferença R$ {analysis.reconciliation.difference}).</p>
+                 )}
+                 {analysis.summary.unknownDirection > 0 && (
+                   <p>{analysis.summary.unknownDirection} transações sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
+                 )}
+                 {(analysis.warnings ?? []).map((w: string, i: number) => <p key={i}>{w}</p>)}
+               </div>
+             )}
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                <StatCard label="Total Gasto" value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
@@ -218,11 +268,32 @@ function FinanceAssistant() {
                      <div key={i} className="flex justify-between items-center p-3 hover:bg-background/50 rounded-xl transition-colors">
                         <div className="flex items-center gap-4">
                            <div className="text-xs text-muted-foreground font-mono">{new Date(m.date).toLocaleDateString("pt-BR")}</div>
-                           <div className="text-sm font-medium">{m.establishment}</div>
+                           <div>
+                             <div className="text-sm font-medium">{m.establishment}</div>
+                             <div className="text-[10px] text-muted-foreground">Origem: página {m.source_page ?? "?"} · “{(m.source_text ?? "").slice(0, 60)}”</div>
+                           </div>
                         </div>
                         <div className="text-sm font-bold text-rose-400">R$ {m.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
                      </div>
                    ))}
+                </div>
+             </div>
+
+             <div className="p-6 bg-card rounded-3xl border border-border/60">
+                <h3 className="font-semibold mb-4 flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Histórico (outros documentos)</h3>
+                <div className="space-y-2">
+                  {(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).slice(0, 8).map((h: any) => (
+                    <div key={h.id} className="flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm">
+                      <div>
+                        <div className="font-medium">{h.file_name}</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações</div>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleDateString("pt-BR")}</div>
+                    </div>
+                  ))}
+                  {!(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).length && (
+                    <p className="text-sm text-muted-foreground">Nenhuma análise anterior.</p>
+                  )}
                 </div>
              </div>
           </div>

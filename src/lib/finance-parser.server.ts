@@ -101,38 +101,77 @@ function parseOfx(text: string): ParsedTx[] {
   return out;
 }
 
-/** CSV / TSV / texto tabular livre */
+/** Data plausível: entre 2000 e 1 ano no futuro */
+function isPlausibleDate(iso: string): boolean {
+  const t = Date.parse(iso + "T00:00:00Z");
+  if (!isFinite(t)) return false;
+  const min = Date.UTC(2000, 0, 1);
+  const max = Date.now() + 365 * 86400000;
+  return t >= min && t <= max;
+}
+
+/** Descrição significativa: ao menos 3 letras e não só ruído/estrutura de PDF */
+export function isMeaningfulDescription(desc: string): boolean {
+  const d = (desc ?? "").trim();
+  if (d.length < 3) return false;
+  const letters = (d.match(/[A-Za-zÀ-ÿ]/g) ?? []).length;
+  if (letters < 3) return false;
+  if (letters / d.length < 0.3) return false;
+  // estruturas internas de PDF nunca são transações
+  if (/\b(obj|endobj|stream|endstream|xref|trailer|startxref|FlateDecode|MediaBox|Producer|CreationDate|ModDate|Font|Type0|Catalog|Metadata|Linearized)\b/i.test(d)) return false;
+  if (/^[\d\s.,;:/\\|+_-]+$/.test(d)) return false;
+  return true;
+}
+
+function isValidAmount(v: number): boolean {
+  return isFinite(v) && v !== 0 && Math.abs(v) < 1_000_000_000 && Math.abs(v) >= 0.01;
+}
+
+/** Valor monetário explícito: exige separador decimal ou símbolo de moeda. */
+const MONEY_RE = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?|(?:R\$\s?)-?\(?\d+(?:\.\d{2})?\)?|-?\d+\.\d{2}(?![\d.])/g;
+
+/** CSV / TSV / texto tabular livre — endurecido contra falsos positivos */
 function parseDelimited(text: string): ParsedTx[] {
   const out: ParsedTx[] = [];
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   for (const line of lines) {
-    const cols = line.includes(";") ? line.split(";") : line.includes("\t") ? line.split("\t") : line.split(",");
-    if (cols.length >= 2) {
-      const date = normDate(cols[0]!);
-      if (date) {
-        // último campo numérico válido = valor
-        let value: number | null = null;
-        let vi = -1;
-        for (let i = cols.length - 1; i >= 1; i--) {
-          const v = normValue(cols[i]!);
-          if (v !== null) { value = v; vi = i; break; }
-        }
-        if (value !== null) {
-          const desc = cols.slice(1, vi).join(" ").trim() || cols.slice(1).join(" ");
-          out.push({ date, description: desc, value, method: detectMethod(desc) });
-          continue;
+    if (line.length > 400) continue; // linhas gigantes = ruído binário
+    const delimited = /[;\t]/.test(line) || (line.match(/,/g) ?? []).length >= 2;
+    if (delimited) {
+      const cols = line.includes(";") ? line.split(";") : line.includes("\t") ? line.split("\t") : line.split(",");
+      if (cols.length >= 3) {
+        const date = normDate(cols[0]!);
+        if (date && isPlausibleDate(date)) {
+          let value: number | null = null;
+          let vi = -1;
+          for (let i = cols.length - 1; i >= 1; i--) {
+            const raw = cols[i]!.trim();
+            if (!raw) continue;
+            if (!MONEY_RE.test(raw)) { MONEY_RE.lastIndex = 0; continue; }
+            MONEY_RE.lastIndex = 0;
+            const v = normValue(raw);
+            if (v !== null) { value = v; vi = i; break; }
+          }
+          const desc = (vi > 1 ? cols.slice(1, vi).join(" ") : cols.slice(1).join(" ")).trim();
+          if (value !== null && isValidAmount(value) && isMeaningfulDescription(desc)) {
+            out.push({ date, description: desc, value, method: detectMethod(desc) });
+            continue;
+          }
         }
       }
     }
     // linha livre: "12/08/2026 IFOOD *PEDIDO R$ -45,90"
     const dm = line.match(/(\d{2}[/.-]\d{2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/);
-    const vm = [...line.matchAll(/-?R?\$?\s?-?\d{1,3}(?:\.\d{3})*,\d{2}|-?\d+\.\d{2}\b/g)].pop();
+    MONEY_RE.lastIndex = 0;
+    const vm = [...line.matchAll(MONEY_RE)].pop();
     if (dm && vm) {
       const date = normDate(dm[1]!);
       const value = normValue(vm[0]!);
-      if (date && value !== null) {
+      if (date && isPlausibleDate(date) && value !== null && isValidAmount(value)) {
         const desc = line.replace(dm[0]!, "").replace(vm[0]!, "").trim();
-        out.push({ date, description: desc, value, method: detectMethod(desc) });
+        if (isMeaningfulDescription(desc)) {
+          out.push({ date, description: desc, value, method: detectMethod(desc) });
+        }
       }
     }
   }
@@ -141,17 +180,12 @@ function parseDelimited(text: string): ParsedTx[] {
 
 export function parseStatement(text: string): ParsedTx[] {
   const txs = /<STMTTRN>/i.test(text) ? parseOfx(text) : parseDelimited(text);
-  // heurística de sinal: se tudo positivo, trata descrições de receita como entrada e resto como gasto
-  const allPositive = txs.length > 0 && txs.every((t) => t.value >= 0);
-  if (allPositive) {
-    for (const t of txs) {
-      if (!/salario|sal[aá]rio|recebid|rendimento|estorno|dep[oó]sito|reembolso|cr[eé]dito em conta/i.test(t.description)) {
-        t.value = -Math.abs(t.value);
-      }
-    }
-  }
+  // Sem heurística "allPositive": a direção nunca é invertida silenciosamente.
   return txs.filter((t) => t.value !== 0).sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export { normDate, normValue, categorize, cleanDesc, detectMethod, isPlausibleDate, isValidAmount };
+
 
 export function analyzeTransactions(txs: ParsedTx[]) {
   const spends = txs.filter((t) => t.value < 0);

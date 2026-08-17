@@ -57,45 +57,25 @@ export const getFinanceHistory = createServerFn({ method: "GET" })
 
 export const analyzeFinanceFile = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { content: string; fileName: string }) => z.object({
-    content: z.string().min(1).max(4_000_000),
-    fileName: z.string(),
+  .inputValidator((d: { base64: string; fileName: string; mimeType?: string }) => z.object({
+    base64: z.string().min(8).max(28_000_000),
+    fileName: z.string().min(1).max(300),
+    mimeType: z.string().max(200).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-
-    // 1. Parsear o arquivo real ANTES de consumir a cota (falha de parse não deve gastar limite)
-    const { parseStatement, analyzeTransactions } = await import("@/lib/finance-parser.server");
-    const txs = parseStatement(data.content);
-    if (txs.length === 0) throw new Error("NO_TRANSACTIONS");
-
-    // 2. Consumir limite via Time Awareness Layer somente após parse válido
-    const consumption = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
-    if (!consumption.ok) throw new Error("LIMIT_REACHED");
-
-    const analyzed = analyzeTransactions(txs);
-    const { period, ...result } = analyzed;
-
-    // 3. Detectar banco pelo conteúdo
-    const head = data.content.slice(0, 4000).toLowerCase();
-    const bank =
-      ["nubank", "itau", "itaú", "bradesco", "santander", "banco do brasil", "caixa", "inter", "c6", "picpay", "mercado pago", "sicoob", "sicredi", "btg"]
-        .find((b) => head.includes(b)) ?? null;
-
-    // 4. Persistir análise
-    const { error: createError } = await supabase.from("finance_analyses").insert({
-      user_id: userId,
-      file_url: data.fileName,
-      file_name: data.fileName,
-      status: "completed",
-      analysis_result: JSON.parse(JSON.stringify(result)),
-      bank_name: bank,
-      period,
+    const { executeFinanceAnalysis } = await import("@/lib/financial-execution.server");
+    const res = await executeFinanceAnalysis({
+      base64: data.base64,
+      fileName: data.fileName,
+      mimeType: data.mimeType,
+      userId,
+      supabase,
+      consumeQuota: async () => {
+        const c = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
+        return !!c.ok;
+      },
     });
-    if (createError) throw createError;
-
-    // 5. O uso já foi incrementado atomicamente pelo consumeResource no passo 1
-
-
-    return { ...result, period } as FinanceAnalysisResult & { period: string };
+    if (!res.ok) throw new Error(res.status);
+    return res.analysis;
   });

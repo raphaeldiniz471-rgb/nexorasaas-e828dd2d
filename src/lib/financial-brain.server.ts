@@ -15,6 +15,7 @@ import {
   parseStatement,
 } from "./finance-parser.server";
 import type { ExtractedPage, FinancialFormat } from "./financial-ingestion.server";
+import { isTableHeader, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
 
 export type Direction = "credit" | "debit" | "UNKNOWN";
 
@@ -37,6 +38,8 @@ export type FinancialTransaction = {
   flow_type: FlowType;
   affects_result: boolean;
   category: string;
+  merchant: string | null;
+  raw_description: string;
   method: string;
   source_document_id: string | null;
   source_page: number | null;
@@ -67,9 +70,9 @@ const INSTITUTIONS = [
 ];
 
 const REFUND_HINTS = /(estorno|reembolso|devolu[cç][aã]o|chargeback|cancelamento de compra|compra cancelada)/i;
-const TRANSFER_INTERNAL_HINTS = /(entre contas|contas pr[oó]prias|conta pr[oó]pria|mesma titularidade|mesmo titular|aplica[cç][aã]o autom|resgate autom|resgate de aplica|transfer[eê]ncia interna|poupan[cç]a)/i;
+const TRANSFER_INTERNAL_HINTS = /(entre contas|contas pr[oó]prias|conta pr[oó]pria|mesma titularidade|mesmo titular|aplica[cç][aã]o autom|resgate autom|resgate de aplica|transfer[eê]ncia interna|poupan[cç]a|conta reserva|conta investimento|reserva de emerg)/i;
 const FEE_HINTS = /(tarifa|anuidade|iof|juros|multa|encargo|manuten[cç][aã]o de conta|cesta de servi)/i;
-const CREDIT_HINTS = /(cr[eé]dito em conta|dep[oó]sito|sal[aá]rio|salario|recebid|rendimento|entrada|provento|transfer[eê]ncia recebida|pix recebido|\bcr\b|\bc\b$)/i;
+const CREDIT_HINTS = /(cr[eé]dito em conta|dep[oó]sito|sal[aá]rio|salario|recebid|rendimento|entrada|provento|transfer[eê]ncia recebida|pix recebido|\bcr[eé]dito\b|\bcr\b|\bc\b$)/i;
 const DEBIT_HINTS = /(d[eé]bito|compra|pagamento|saque|tarifa|juros|iof|anuidade|multa|boleto|pix enviado|transfer[eê]ncia enviada|\bdb\b|\bd\b$)/i;
 
 /** Linhas estruturais do extrato — nunca são transações. */
@@ -153,6 +156,7 @@ function buildRows(pages: ExtractedPage[]): Row[] {
     for (const rawLine of page.text.split(/\r?\n/)) {
       const line = rawLine.trim();
       if (!line || line.length > 400) continue;
+      if (isTableHeader(line)) { current = null; currentHasMoney = false; continue; }
       const isStructural = STRUCTURAL_LINE.test(line) || STRUCTURAL_ANYWHERE.test(line);
       const hasDate = DATE_RE.test(line);
       const hasMoney = MONEY.test(line);
@@ -167,6 +171,7 @@ function buildRows(pages: ExtractedPage[]): Row[] {
       }
       // continuação: linha sem data que completa a anterior (descrição e/ou valor)
       if (current && current.text.length < 300 && (!currentHasMoney || !hasMoney)) {
+        if (isTableHeader(line)) { current = null; currentHasMoney = false; continue; }
         current.text = `${current.text} ${line}`.trim();
         currentHasMoney = currentHasMoney || hasMoney;
         continue;
@@ -214,11 +219,13 @@ export function normalizeTransactions(
         amount_cents: cents,
         direction,
         ...flow,
-        category: categorize(t.description),
+        category: parseSemanticParts(t.description, { flow_type: flow.flow_type }).category,
+        merchant: parseSemanticParts(t.description, { flow_type: flow.flow_type }).merchant,
+        raw_description: t.description,
         method: t.method,
         source_document_id: opts.documentId ?? null,
         source_page: 1,
-        source_text: `${t.date} ${t.description} ${t.value}`,
+        source_text: stripHeaderContamination(`${t.date} ${t.description} ${t.value}`),
         confidence: 0.98,
       };
       if (validateTransaction(tx)) out.push(tx);
@@ -267,12 +274,13 @@ export function normalizeTransactions(
     const signed = amountToken.value;
     if (!isValidAmount(signed)) continue;
 
-    let descRaw = line.replace(dm[0]!, " ").replace(amountToken.raw, " ");
+    let descRaw = stripHeaderContamination(line).replace(dm[0]!, " ").replace(amountToken.raw, " ");
     if (balanceToken) descRaw = descRaw.replace(balanceToken.raw, " ");
-    const description = tidyDescription(descRaw);
+    const description = stripTrailingMeta(tidyDescription(descRaw));
     if (!isMeaningfulDescription(description)) continue;
 
     const cls = classifyTransaction(description, signed, line, balanceDirection);
+    const semantic = parseSemanticParts(description, { flow_type: cls.flow_type, method: cls.method });
     const cents = Math.abs(toCents(signed));
     const tx: FinancialTransaction = {
       id: uid(line, idx++),
@@ -283,11 +291,13 @@ export function normalizeTransactions(
       direction: cls.direction,
       flow_type: cls.flow_type,
       affects_result: cls.affects_result,
-      category: cls.category,
+      category: semantic.category,
+      merchant: semantic.merchant,
+      raw_description: description,
       method: cls.method,
       source_document_id: opts.documentId ?? null,
       source_page: row.page,
-      source_text: line.slice(0, 240),
+      source_text: stripHeaderContamination(line).slice(0, 240),
       confidence: balanceDirection ? 0.97 : cls.direction === "UNKNOWN" ? 0.6 : 0.9,
     };
     if (validateTransaction(tx)) out.push(tx);

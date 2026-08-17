@@ -11,6 +11,7 @@ import {
   ArrowUpRight, ArrowDownRight, CreditCard, Receipt
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatDateBR } from "@/lib/date-only";
 import { 
   analyzeFinanceFile, 
   getFinanceUsage, 
@@ -290,20 +291,40 @@ function FinanceAssistant() {
                </div>
              </div>
 
+             {analysis.gastosRecorrentes?.length > 0 && (
              <div className="p-6 bg-card rounded-3xl border border-border/60">
-                <h3 className="font-semibold mb-6 flex items-center gap-2"><Receipt className="h-5 w-5 text-violet-400" /> Gastos Recorrentes Detectados</h3>
+                <h3 className="font-semibold mb-6 flex items-center gap-2"><Receipt className="h-5 w-5 text-violet-400" /> Gastos Recorrentes Confirmados</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                    {analysis.gastosRecorrentes.map((g: any, i: number) => (
                      <div key={i} className="p-4 bg-background border border-border/40 rounded-2xl flex justify-between items-center">
                         <div>
                           <div className="text-sm font-bold">{g.name}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase">{g.frequency}</div>
+                          <div className="text-[10px] text-muted-foreground uppercase">{g.frequency} · {g.occurrences}x</div>
                         </div>
-                        <div className="text-violet-400 font-bold">R$ {g.value.toLocaleString("pt-BR")}</div>
+                        <div className="text-violet-400 font-bold">R$ {g.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
                      </div>
                    ))}
                 </div>
              </div>
+             )}
+
+             {analysis.internalTransfers?.length > 0 && (
+             <div className="p-6 bg-card rounded-3xl border border-border/60">
+                <h3 className="font-semibold mb-4 flex items-center gap-2"><Receipt className="h-5 w-5 text-sky-400" /> Transferências internas</h3>
+                <p className="text-xs text-muted-foreground mb-4">Movimentações entre contas próprias — não contam como receita nem despesa.</p>
+                <div className="space-y-2">
+                   {analysis.internalTransfers.map((t: any, i: number) => (
+                     <div key={i} className="flex justify-between items-center p-3 bg-background/50 rounded-xl">
+                        <div className="flex items-center gap-4">
+                          <span className="text-xs font-mono text-muted-foreground">{formatDateBR(t.date)}</span>
+                          <span className="text-sm">{t.description}</span>
+                        </div>
+                        <span className="text-sm font-bold text-sky-400">R$ {t.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</span>
+                     </div>
+                   ))}
+                </div>
+             </div>
+             )}
 
              <div className="p-6 bg-card rounded-3xl border border-border/60">
                 <div className="flex justify-between items-center mb-6">
@@ -314,7 +335,7 @@ function FinanceAssistant() {
                    {analysis.maioresCompras.map((m: any, i: number) => (
                      <div key={i} className="flex justify-between items-center p-3 hover:bg-background/50 rounded-xl transition-colors">
                         <div className="flex items-center gap-4">
-                           <div className="text-xs text-muted-foreground font-mono">{new Date(m.date).toLocaleDateString("pt-BR")}</div>
+                           <div className="text-xs text-muted-foreground font-mono">{formatDateBR(m.date)}</div>
                            <div>
                              <div className="text-sm font-medium">{m.establishment}</div>
                              <div className="text-[10px] text-muted-foreground">Origem: página {m.source_page ?? "?"} · “{(m.source_text ?? "").slice(0, 60)}”</div>

@@ -72,8 +72,12 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
       userId,
       supabase,
       consumeQuota: async () => {
-        const c = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
-        return !!c.ok;
+        try {
+          const c = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
+          return !!c.ok;
+        } catch {
+          return false;
+        }
       },
     });
     if (!res.ok) throw new Error(res.status);

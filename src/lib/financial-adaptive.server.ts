@@ -214,6 +214,9 @@ export type SavingOpportunity = {
 
 const SUBSCRIPTION_RE = /(streaming|netflix|spotify|disney|hbo|max\b|prime video|deezer|globoplay|paramount|assinatura|subscription)/i;
 
+/** Categorias essenciais nunca viram oportunidade de corte. */
+export const ESSENTIAL_CATEGORY_RE = /(moradia|utilidades|[aá]gua|energia|aluguel|imposto|sa[uú]de|supermercado|mercado|educa[cç][aã]o)/i;
+
 /** Oportunidades nascem apenas de despesas discricionárias com evidência real. */
 export function detectOpportunities(txs: FinancialTransaction[], totalExpensesCents: number): SavingOpportunity[] {
   const debits = txs.filter((t) => t.direction === "debit" && t.flow_type !== "INTERNAL_TRANSFER");

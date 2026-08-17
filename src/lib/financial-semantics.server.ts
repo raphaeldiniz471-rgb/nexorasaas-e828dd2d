@@ -16,44 +16,8 @@ import { categorize } from "./finance-parser.server";
  * 1. DATE INTEGRITY (date-only, sem timezone)
  * ------------------------------------------------------------------ */
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-export function isDateOnly(iso: string): boolean {
-  const m = iso.match(ISO_DATE);
-  if (!m) return false;
-  const mo = Number(m[2]);
-  const d = Number(m[3]);
-  return mo >= 1 && mo <= 12 && d >= 1 && d <= 31;
-}
-
-/** Partes da data sem qualquer construção de Date (zero deslocamento). */
-export function dateParts(iso: string): { year: number; month: number; day: number } | null {
-  const m = iso.match(ISO_DATE);
-  if (!m) return null;
-  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) };
-}
-
-/** Formata DD/MM/YYYY puramente por string. Nunca usa Date. */
-export function formatDateBR(iso: string): string {
-  const p = dateParts(iso);
-  if (!p) return iso;
-  return `${String(p.day).padStart(2, "0")}/${String(p.month).padStart(2, "0")}/${p.year}`;
-}
-
-/** "YYYY-MM" — chave de período mensal, sem timezone. */
-export function monthKey(iso: string): string {
-  return iso.slice(0, 7);
-}
-
-/** Diferença em dias entre duas datas date-only, via aritmética de calendário (UTC puro). */
-export function daysBetween(a: string, b: string): number {
-  const pa = dateParts(a);
-  const pb = dateParts(b);
-  if (!pa || !pb) return 0;
-  const ta = Date.UTC(pa.year, pa.month - 1, pa.day);
-  const tb = Date.UTC(pb.year, pb.month - 1, pb.day);
-  return Math.round((tb - ta) / 86400000);
-}
+export { isDateOnly, dateParts, formatDateBR, monthKey, daysBetween } from "./date-only";
+import { isDateOnly, monthKey, daysBetween } from "./date-only";
 
 /* ------------------------------------------------------------------ *
  * 2. TABLE HEADER DETECTION (anti contaminação)

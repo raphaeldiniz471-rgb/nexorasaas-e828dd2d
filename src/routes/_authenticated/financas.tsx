@@ -11,6 +11,7 @@ import {
   ArrowUpRight, ArrowDownRight, CreditCard, Receipt
 } from "lucide-react";
 import { toast } from "sonner";
+import { formatDateBR } from "@/lib/date-only";
 import { 
   analyzeFinanceFile, 
   getFinanceUsage, 

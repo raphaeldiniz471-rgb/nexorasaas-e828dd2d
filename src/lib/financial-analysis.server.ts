@@ -16,6 +16,7 @@ import {
   renderInsight,
   validateFinancialPresentation,
   centsToBRL,
+  daysBetween,
   type InsightContract,
   type PresentationIssue,
 } from "./financial-semantics.server";
@@ -82,11 +83,12 @@ export function buildUiAnalysis(args: {
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
-  const debits = txs.filter((t) => t.direction === "debit");
+  // Movimentação real de despesa: transferências internas nunca entram nas métricas de gasto.
+  const debits = txs.filter((t) => t.direction === "debit" && t.flow_type !== "INTERNAL_TRANSFER");
 
   const first = context.statement.period_start;
   const last = context.statement.period_end;
-  const spanDays = first && last ? Math.max(1, (Date.parse(last) - Date.parse(first)) / 86400000 + 1) : 1;
+  const spanDays = first && last ? Math.max(1, daysBetween(first, last) + 1) : 1;
 
   const categories = Object.entries(m.category_totals)
     .map(([name, value]) => ({ name, value: r2(value), percentage: m.total_expenses ? r2((value / m.total_expenses) * 100) : 0 }))
@@ -105,7 +107,7 @@ export function buildUiAnalysis(args: {
   const timeline = [...byDate.entries()].map(([date, amount]) => ({ date, amount: r2(amount) })).sort((a, b) => a.date.localeCompare(b.date));
 
   const maioresCompras = debits
-    .map((t) => ({ date: t.date, establishment: t.description, value: r2(t.amount), source_page: t.source_page, source_text: t.source_text }))
+    .map((t) => ({ date: t.date, establishment: t.merchant ?? t.description, value: r2(t.amount), source_page: t.source_page, source_text: t.source_text }))
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
   const recurrences = detectRecurrence(txs).filter((r) => r.level === "RECURRENCE_CONFIRMED");

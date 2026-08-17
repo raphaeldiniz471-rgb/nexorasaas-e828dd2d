@@ -1398,39 +1398,119 @@ export type Database = {
           analysis_result: Json | null
           bank_name: string | null
           created_at: string | null
+          document_id: string | null
           file_name: string | null
           file_url: string | null
           id: string
           period: string | null
+          period_end: string | null
+          period_start: string | null
+          processing_status: string | null
           raw_data: Json | null
           status: string
+          tx_count: number | null
           updated_at: string | null
           user_id: string
+          warnings: Json | null
         }
         Insert: {
           analysis_result?: Json | null
           bank_name?: string | null
           created_at?: string | null
+          document_id?: string | null
           file_name?: string | null
           file_url?: string | null
           id?: string
           period?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          processing_status?: string | null
           raw_data?: Json | null
           status?: string
+          tx_count?: number | null
           updated_at?: string | null
           user_id: string
+          warnings?: Json | null
         }
         Update: {
           analysis_result?: Json | null
           bank_name?: string | null
           created_at?: string | null
+          document_id?: string | null
           file_name?: string | null
           file_url?: string | null
           id?: string
           period?: string | null
+          period_end?: string | null
+          period_start?: string | null
+          processing_status?: string | null
           raw_data?: Json | null
           status?: string
+          tx_count?: number | null
           updated_at?: string | null
+          user_id?: string
+          warnings?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finance_analyses_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "finance_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      finance_documents: {
+        Row: {
+          checksum: string | null
+          created_at: string
+          detected_format: string | null
+          file_name: string
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          ocr_used: boolean
+          page_count: number | null
+          processing_error: string | null
+          processing_status: string
+          storage_path: string | null
+          updated_at: string
+          uploaded_at: string
+          user_id: string
+        }
+        Insert: {
+          checksum?: string | null
+          created_at?: string
+          detected_format?: string | null
+          file_name: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          ocr_used?: boolean
+          page_count?: number | null
+          processing_error?: string | null
+          processing_status?: string
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string
+          user_id: string
+        }
+        Update: {
+          checksum?: string | null
+          created_at?: string
+          detected_format?: string | null
+          file_name?: string
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          ocr_used?: boolean
+          page_count?: number | null
+          processing_error?: string | null
+          processing_status?: string
+          storage_path?: string | null
+          updated_at?: string
+          uploaded_at?: string
           user_id?: string
         }
         Relationships: []

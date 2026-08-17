@@ -9,7 +9,16 @@ import {
   buildFinancialContext,
   type FinancialTransaction,
 } from "./financial-brain.server";
-import { cleanDesc } from "./finance-parser.server";
+import {
+  groupMerchants,
+  detectRecurrence,
+  buildCategoryReduction,
+  renderInsight,
+  validateFinancialPresentation,
+  centsToBRL,
+  type InsightContract,
+  type PresentationIssue,
+} from "./financial-semantics.server";
 
 export type FinanceUiAnalysis = {
   status: string;
@@ -39,7 +48,10 @@ export type FinanceUiAnalysis = {
   paymentMethods: { name: string; value: number; percentage: number }[];
   timeline: { date: string; amount: number }[];
   maioresCompras: { date: string; establishment: string; value: number; source_page: number | null; source_text: string | null }[];
-  gastosRecorrentes: { name: string; value: number; frequency: string }[];
+  gastosRecorrentes: { name: string; value: number; frequency: string; occurrences: number; level: string }[];
+  internalTransfers: { date: string; description: string; value: number; direction: string }[];
+  insightContracts: InsightContract[];
+  presentation: { valid: boolean; issues: PresentationIssue[] };
   transactions: FinancialTransaction[];
   reconciliation: { reconciled: boolean; reason: string; difference: number | null };
   anomalies: { type: string; message: string; tx_id?: string }[];
@@ -48,13 +60,7 @@ export type FinanceUiAnalysis = {
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const brl = (n: number) => `R$ ${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-function merchantKey(desc: string): string {
-  const c = cleanDesc(desc).toLowerCase();
-  const w = c.split(/[\s/*-]+/).filter((x) => x.length > 2).slice(0, 2).join(" ");
-  return (w || c).replace(/\b\w/g, (m) => m.toUpperCase());
-}
+const toCents = (n: number) => Math.round(n * 100);
 
 export async function runFinancialPipeline(input: { base64: string; fileName: string; mimeType?: string; documentId?: string | null }) {
   const bytes = decodeBase64(input.base64);
@@ -86,16 +92,7 @@ export function buildUiAnalysis(args: {
     .map(([name, value]) => ({ name, value: r2(value), percentage: m.total_expenses ? r2((value / m.total_expenses) * 100) : 0 }))
     .sort((a, b) => b.value - a.value);
 
-  const byMerch = new Map<string, { total: number; count: number }>();
-  for (const t of debits) {
-    const k = merchantKey(t.description);
-    const cur = byMerch.get(k) ?? { total: 0, count: 0 };
-    cur.total += t.amount; cur.count += 1;
-    byMerch.set(k, cur);
-  }
-  const establishments = [...byMerch.entries()]
-    .map(([name, v]) => ({ name, total: r2(v.total), count: v.count, avg: r2(v.total / v.count) }))
-    .sort((a, b) => b.total - a.total).slice(0, 8);
+  const establishments = groupMerchants(txs).map((m) => ({ name: m.name, total: m.total, count: m.count, avg: m.avg }));
 
   const byMethod = new Map<string, number>();
   for (const t of debits) byMethod.set(t.method, (byMethod.get(t.method) ?? 0) + t.amount);
@@ -111,40 +108,59 @@ export function buildUiAnalysis(args: {
     .map((t) => ({ date: t.date, establishment: t.description, value: r2(t.amount), source_page: t.source_page, source_text: t.source_text }))
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
-  const groups = new Map<string, FinancialTransaction[]>();
-  for (const t of debits) groups.set(merchantKey(t.description), [...(groups.get(merchantKey(t.description)) ?? []), t]);
-  const gastosRecorrentes: { name: string; value: number; frequency: string }[] = [];
-  for (const [name, list] of groups) {
-    if (list.length < 2) continue;
-    const vals = list.map((t) => t.amount);
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    if (vals.some((v) => Math.abs(v - avg) / avg > 0.15)) continue;
-    const gaps: number[] = [];
-    for (let i = 1; i < list.length; i++) gaps.push((Date.parse(list[i]!.date) - Date.parse(list[i - 1]!.date)) / 86400000);
-    const gap = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 30;
-    gastosRecorrentes.push({ name, value: r2(avg), frequency: gap <= 10 ? "Semanal" : gap <= 45 ? "Mensal" : gap <= 120 ? "Trimestral" : "Esporádico" });
-  }
-  gastosRecorrentes.sort((a, b) => b.value - a.value);
+  const recurrences = detectRecurrence(txs).filter((r) => r.level === "RECURRENCE_CONFIRMED");
+  const gastosRecorrentes = recurrences.map((r) => ({
+    name: r.name,
+    value: r.value,
+    frequency: r.frequency,
+    occurrences: r.occurrences,
+    level: r.level,
+  }));
+
+  const internalTransfers = txs
+    .filter((t) => t.flow_type === "INTERNAL_TRANSFER")
+    .map((t) => ({ date: t.date, description: t.description, value: t.amount, direction: t.direction }));
 
   const positives: string[] = [];
   const negatives: string[] = [];
   const suggestions: string[] = [];
-  if (m.net_result > 0) positives.push(`Resultado positivo de ${brl(m.net_result)} no período.`);
-  else if (m.net_result < 0) negatives.push(`Saída líquida de ${brl(Math.abs(m.net_result))} no período.`);
+  const insightContracts: InsightContract[] = [];
+
+  const netContract: InsightContract = { type: "NET_RESULT", net_cents: toCents(m.net_result) };
+  insightContracts.push(netContract);
+  const netText = renderInsight(netContract);
+  if (netText && m.net_result !== 0) (m.net_result > 0 ? positives : negatives).push(netText);
+
   const top = categories[0];
   if (top) {
-    if (top.percentage > 40) negatives.push(`${top.name} concentra ${top.percentage}% das despesas (${brl(top.value)}).`);
-    suggestions.push(`Reduzir 15% em ${top.name} liberaria ${brl(r2(top.value * 0.15))} no período.`);
+    const baseCents = toCents(top.value);
+    if (top.percentage > 40) {
+      const conc: InsightContract = {
+        type: "CATEGORY_CONCENTRATION",
+        category: top.name,
+        base_amount_cents: baseCents,
+        total_expenses_cents: toCents(m.total_expenses),
+        share_percent: top.percentage,
+      };
+      insightContracts.push(conc);
+      const t = renderInsight(conc);
+      if (t) negatives.push(t);
+    }
+    const reduction = buildCategoryReduction(top.name, baseCents, 15);
+    insightContracts.push(reduction);
+    const rt = renderInsight(reduction);
+    if (rt) suggestions.push(rt);
   }
+
   if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);
   if (context.reconciliation.reason === "RECONCILIATION_WARNING") {
-    negatives.push(`RECONCILIATION_WARNING: diferença de ${brl(Math.abs(context.reconciliation.difference ?? 0))} entre saldo declarado e calculado.`);
+    negatives.push(`RECONCILIATION_WARNING: diferença de ${centsToBRL(Math.abs(toCents(context.reconciliation.difference ?? 0)))} entre saldo declarado e calculado.`);
   }
   if (!positives.length) positives.push(`${txs.length} transações extraídas e rastreáveis até o documento.`);
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
-  return {
+  const ui: FinanceUiAnalysis = {
     status: args.status,
     document_id: args.documentId,
     period: first && last ? `${first} a ${last}` : "Período não identificado",
@@ -173,10 +189,30 @@ export function buildUiAnalysis(args: {
     timeline,
     maioresCompras,
     gastosRecorrentes: gastosRecorrentes.slice(0, 9),
+    internalTransfers,
+    insightContracts,
     transactions: txs,
     reconciliation: context.reconciliation,
     anomalies: context.anomalies,
     warnings: context.warnings,
     insights: { positives, negatives, suggestions },
+    presentation: { valid: true, issues: [] },
   };
+
+  ui.presentation = validateFinancialPresentation(
+    {
+      summary: ui.summary,
+      categories: ui.categories,
+      establishments: ui.establishments,
+      gastosRecorrentes: ui.gastosRecorrentes,
+      maioresCompras: ui.maioresCompras,
+      paymentMethods: ui.paymentMethods,
+      insights: ui.insights,
+    },
+    txs,
+  );
+  if (!ui.presentation.valid) {
+    ui.warnings = [...ui.warnings, ...ui.presentation.issues.map((i) => `PRESENTATION_${i.code}: ${i.message}`)];
+  }
+  return ui;
 }

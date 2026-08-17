@@ -88,7 +88,7 @@ function FinanceAssistant() {
         FILE_TOO_LARGE: "Arquivo maior que 20MB.",
       };
       const key = Object.keys(map).find((k) => msg.includes(k));
-      setStage((key as PipelineStage) === "OCR_REQUIRED" ? "OCR_PROCESSING" : key === "NO_VERIFIABLE_DATA" ? "NO_VERIFIABLE_DATA" : "FAILED");
+      setStage(key === "OCR_REQUIRED" ? "OCR_PROCESSING" : key === "NO_VERIFIABLE_DATA" ? "NO_VERIFIABLE_DATA" : "FAILED");
       toast.error(key ? map[key]! : "Erro no processamento do documento.");
     } finally {
       setAnalyzing(false);

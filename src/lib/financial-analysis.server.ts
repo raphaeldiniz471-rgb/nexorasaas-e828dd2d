@@ -75,7 +75,14 @@ export type FinanceUiAnalysis = {
   anomalies: { type: string; message: string; tx_id?: string }[];
   warnings: string[];
   insights: { positives: string[]; negatives: string[]; suggestions: string[] };
+  terminology: FinancialDocumentTerminology;
+  semanticProfile: DocumentSemanticProfile;
+  chart: ChartSlice[];
+  opportunities: SavingOpportunity[];
+  actionableRecurring: ActionableRecurring[];
+  adaptiveInsights: AdaptiveInsight[];
 };
+
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const toCents = (n: number) => Math.round(n * 100);

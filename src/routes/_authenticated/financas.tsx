@@ -361,13 +361,20 @@ function FinanceAssistant() {
                 <h3 className="font-semibold mb-4 flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Histórico (outros documentos)</h3>
                 <div className="space-y-2">
                   {(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).slice(0, 8).map((h: any) => (
-                    <div key={h.id} className="flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm">
+                    <button
+                      key={h.id}
+                      type="button"
+                      disabled={!h.analysis_result}
+                      onClick={() => setAnalysis({ ...(h.analysis_result ?? {}), analysis_id: h.id, document_id: h.document_id })}
+                      className="w-full flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm text-left hover:bg-background disabled:opacity-50"
+                    >
                       <div>
                         <div className="font-medium">{h.file_name}</div>
                         <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações</div>
                       </div>
                       <div className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleDateString("pt-BR")}</div>
-                    </div>
+                    </button>
+
                   ))}
                   {!(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).length && (
                     <p className="text-sm text-muted-foreground">Nenhuma análise anterior.</p>

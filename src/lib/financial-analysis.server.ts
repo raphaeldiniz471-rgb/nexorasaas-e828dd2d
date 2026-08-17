@@ -104,6 +104,7 @@ export function buildUiAnalysis(args: {
   transactions: FinancialTransaction[];
   context: NonNullable<Awaited<ReturnType<typeof runFinancialPipeline>>["context"]>;
   status: string;
+  documentText?: string;
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;

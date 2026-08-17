@@ -213,25 +213,13 @@ function FinanceAssistant() {
              )}
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-               <StatCard label="Total Gasto" value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
-               <StatCard label="Receita Total" value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
-               <StatCard label="Saldo Final" value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
+               <StatCard label={analysis.terminology?.expenseLabel ?? "Total de Saídas"} value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
+               <StatCard label={analysis.terminology?.incomeLabel ?? "Total de Entradas"} value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
+               <StatCard label={analysis.terminology?.balanceLabel ?? "Saldo do Período"} value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
              </div>
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-               <div className="p-6 bg-card rounded-3xl border border-border/60">
-                 <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
-                 <div className="h-[300px]">
-                   <ResponsiveContainer width="100%" height="100%">
-                     <RePie>
-                       <Pie data={analysis.categories} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
-                         {analysis.categories.map((entry: any, index: number) => <Cell key={`cell-${index}`} fill={["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#64748b"][index % 6]} />)}
-                       </Pie>
-                       <Tooltip />
-                     </RePie>
-                   </ResponsiveContainer>
-                 </div>
-               </div>
+               <DistributionChart slices={analysis.chart ?? []} />
 
                <div className="p-6 bg-card rounded-3xl border border-border/60">
                  <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-400" /> Insights & Sugestões</h3>
@@ -245,6 +233,28 @@ function FinanceAssistant() {
                  </div>
                </div>
              </div>
+
+             {analysis.opportunities?.length > 0 && (
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-emerald-400" /> Oportunidades de economia</h3>
+                 <div className="grid gap-4 md:grid-cols-2">
+                   {analysis.opportunities.map((o: any, i: number) => (
+                     <div key={i} className="p-4 rounded-2xl border border-border/40 bg-background/60 space-y-1">
+                       <div className="flex items-center justify-between gap-3">
+                         <span className="text-sm font-semibold">{o.category}</span>
+                         <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${o.potential === "alto" ? "bg-emerald-500/15 text-emerald-400" : o.potential === "moderado" ? "bg-amber-500/15 text-amber-400" : "bg-muted text-muted-foreground"}`}>
+                           potencial {o.potential}
+                         </span>
+                       </div>
+                       <div className="text-xs text-muted-foreground">{o.transactions} transações · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                       <p className="text-sm pt-1">{o.recommendation}</p>
+                       <div className="text-[11px] text-muted-foreground">{o.saving_label}</div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             )}
+
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                <div className="p-6 bg-card rounded-3xl border border-border/60">

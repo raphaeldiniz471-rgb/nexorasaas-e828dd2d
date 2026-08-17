@@ -116,25 +116,35 @@ export const consumeResource = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     
     // Trigger lazy reset/context check
-    const ctx = await getTemporalContext();
-    const res = ctx.resources[data.resourceKey];
+    let updated: any = null;
+    let res: any = null;
+    let lastError: any = null;
 
-    if (!res) throw new Error("RESOURCE_NOT_FOUND");
-    // Atomic consumption: only update if user_id and resource_key match AND there is remaining limit
-    const { data: updated, error } = await supabaseAdmin
-      .from("resource_usage")
-      .update({ 
-        used_count: res.used + data.amount,
-        updated_at: new Date().toISOString()
-      })
-      .eq("user_id", context.userId)
-      .eq("resource_key", data.resourceKey)
-      .filter("used_count", "eq", res.used) // Optimistic locking
-      .filter("total_limit", "gte", res.used + data.amount) // Server-side limit validation
-      .select()
-      .single();
+    // Optimistic locking com retry: uma leitura desatualizada não pode falhar a operação inteira.
+    for (let attempt = 0; attempt < 3 && !updated; attempt++) {
+      const ctx = await getTemporalContext();
+      res = ctx.resources[data.resourceKey];
+      if (!res) throw new Error("RESOURCE_NOT_FOUND");
+      if (res.used + data.amount > res.limit) throw new Error("LIMIT_REACHED");
 
-    if (error) throw error;
+      const { data: row, error } = await supabaseAdmin
+        .from("resource_usage")
+        .update({
+          used_count: res.used + data.amount,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", context.userId)
+        .eq("resource_key", data.resourceKey)
+        .filter("used_count", "eq", res.used) // Optimistic locking
+        .filter("total_limit", "gte", res.used + data.amount) // Server-side limit validation
+        .select()
+        .maybeSingle();
+
+      lastError = error;
+      updated = row ?? null;
+    }
+
+    if (!updated) throw lastError ?? new Error("RESOURCE_CONSUMPTION_CONFLICT");
 
     await supabaseAdmin.from("time_audit_logs").insert({
       user_id: context.userId,

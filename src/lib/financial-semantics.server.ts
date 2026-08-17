@@ -107,7 +107,7 @@ const SPLIT_RE = /\s+[—–\-]\s+/;
 
 /** Colunas "Tipo" e "Forma de pagamento" grudadas no fim da descrição. */
 const TRAILING_META =
-  /\s+(d[eé]bito|cr[eé]dito|pix|boleto|ted|doc|dinheiro|saque|transfer[eê]ncia banc[aá]ria|cart[aã]o(\s+de)?\s+(cr[eé]dito|d[eé]bito)|autom[aá]tico)\s*$/i;
+  /\s+(d[eé]bito|cr[eé]dito|pix|boleto|ted|doc|dinheiro|saque|transfer[eê]ncia( banc[aá]ria)?|cart[aã]o(\s+de)?\s+(cr[eé]dito|d[eé]bito)|autom[aá]tico)\s*$/i;
 
 export function stripTrailingMeta(text: string): string {
   let out = text.trim();
@@ -119,7 +119,10 @@ export function stripTrailingMeta(text: string): string {
   return out;
 }
 
+/** Só normaliza caixa quando o texto vem TODO em maiúsculas (ruído de extrato). */
 function titleCasePreserve(s: string): string {
+  const hasLower = /[a-zà-ÿ]/.test(s);
+  if (hasLower) return s.replace(/\s{2,}/g, " ").trim();
   return s
     .split(/\s+/)
     .map((w) => (w.length <= 2 && /^[a-zà-ÿ]+$/i.test(w) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))

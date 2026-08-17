@@ -15,7 +15,7 @@ import {
   parseStatement,
 } from "./finance-parser.server";
 import type { ExtractedPage, FinancialFormat } from "./financial-ingestion.server";
-import { isTableHeader, stripHeaderContamination, parseSemanticParts } from "./financial-semantics.server";
+import { isTableHeader, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
 
 export type Direction = "credit" | "debit" | "UNKNOWN";
 
@@ -276,7 +276,7 @@ export function normalizeTransactions(
 
     let descRaw = stripHeaderContamination(line).replace(dm[0]!, " ").replace(amountToken.raw, " ");
     if (balanceToken) descRaw = descRaw.replace(balanceToken.raw, " ");
-    const description = tidyDescription(descRaw);
+    const description = stripTrailingMeta(tidyDescription(descRaw));
     if (!isMeaningfulDescription(description)) continue;
 
     const cls = classifyTransaction(description, signed, line, balanceDirection);

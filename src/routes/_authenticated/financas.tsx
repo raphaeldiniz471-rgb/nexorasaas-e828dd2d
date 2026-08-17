@@ -122,7 +122,7 @@ function FinanceAssistant() {
                 </p>
               </div>
             </div>
-            <HistoryDialog items={historyItems} />
+            <HistoryDialog items={historyItems} onOpen={(h) => { setStage("COMPLETED"); setAnalysis({ ...(h.analysis_result ?? {}), analysis_id: h.id, document_id: h.document_id }); }} />
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-background/40 px-3 py-2">

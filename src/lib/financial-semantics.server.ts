@@ -434,7 +434,10 @@ export function validateFinancialPresentation(
     if (!isDateOnly(t.date)) issues.push({ code: "TX_DATE_INVALID", message: `Transação com data inválida: ${t.date}` });
     if (t.source_text && columnWordHits(t.source_text) >= 3)
       issues.push({ code: "HEADER_CONTAMINATION", message: `source_text contaminado por cabeçalho: ${t.id}` });
+  }
+
   // ADAPTIVE LAYER — terminologia, gráfico e oportunidades
+
   const term = ui.terminology;
   if (term) {
     for (const [k, v] of Object.entries(term)) {

@@ -66,15 +66,21 @@ function FinanceAssistant() {
   const handleUpload = async () => {
     if (!file) return;
     setAnalyzing(true);
+    setAnalysis(null); // nunca exibir números do documento anterior durante o processamento
     setStage("VALIDATING");
     try {
       setStage("UPLOADING");
       const base64 = await fileToBase64(file);
       setStage("EXTRACTING");
       const res = await analyze({ data: { base64, fileName: file.name, mimeType: file.type || undefined } });
-      setStage("COMPLETED");
+      const duplicated = res?.status === "DOCUMENT_DUPLICATE";
+      setStage(duplicated ? "COMPLETED" : res?.summary?.unknownDirection > 0 ? "NEEDS_REVIEW" : "COMPLETED");
       setAnalysis(res);
-      toast.success(`${res.summary.txCount} transações extraídas do documento`);
+      toast.success(
+        duplicated
+          ? "DOCUMENT_DUPLICATE — documento já processado. Reutilizando a análise existente."
+          : `${res.summary.txCount} transações extraídas do documento`,
+      );
       qc.invalidateQueries({ queryKey: ["fin-history"] });
       qc.invalidateQueries({ queryKey: ["fin-usage"] });
     } catch (e: any) {
@@ -151,7 +157,7 @@ function FinanceAssistant() {
                 <Button variant="outline" onClick={() => setAnalysis(null)}><History className="h-4 w-4 mr-2" /> Nova Análise</Button>
              </div>
 
-             {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0) && (
+             {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0 || analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0 || analysis.status === "DOCUMENT_DUPLICATE") && (
                <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
                  <div className="flex items-center gap-2 font-medium text-amber-400"><AlertTriangle className="h-4 w-4" /> Integridade dos dados</div>
                  {analysis.reconciliation?.reason === "RECONCILIATION_WARNING" && (
@@ -160,6 +166,12 @@ function FinanceAssistant() {
                  {analysis.summary.unknownDirection > 0 && (
                    <p>{analysis.summary.unknownDirection} transações sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
                  )}
+                 {(analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0) && (
+                   <p>
+                     Movimentação entre contas próprias detectada (entradas R$ {analysis.summary.internalTransfersIn} · saídas R$ {analysis.summary.internalTransfersOut}) — excluída de receita e despesa reais.
+                   </p>
+                 )}
+                 {analysis.status === "DOCUMENT_DUPLICATE" && <p>DOCUMENT_DUPLICATE: análise reaproveitada; nenhuma transação foi duplicada.</p>}
                  {(analysis.warnings ?? []).map((w: string, i: number) => <p key={i}>{w}</p>)}
                </div>
              )}

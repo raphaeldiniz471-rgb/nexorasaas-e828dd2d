@@ -24,6 +24,12 @@ export type FinanceUiAnalysis = {
     balance: number;
     txCount: number;
     unknownDirection: number;
+    internalTransfersIn: number;
+    internalTransfersOut: number;
+    grossInflow: number;
+    grossOutflow: number;
+    refunds: number;
+    fees: number;
     dailyAvg: number;
     weeklyAvg: number;
     monthlyAvg: number;
@@ -151,6 +157,12 @@ export function buildUiAnalysis(args: {
       balance: m.net_result,
       txCount: m.transaction_count,
       unknownDirection: m.unknown_direction_count,
+      internalTransfersIn: m.transfers_in,
+      internalTransfersOut: m.transfers_out,
+      grossInflow: m.gross_inflow,
+      grossOutflow: m.gross_outflow,
+      refunds: m.total_refunds,
+      fees: m.total_fees,
       dailyAvg: r2(m.total_expenses / spanDays),
       weeklyAvg: r2((m.total_expenses / spanDays) * 7),
       monthlyAvg: r2((m.total_expenses / spanDays) * 30),

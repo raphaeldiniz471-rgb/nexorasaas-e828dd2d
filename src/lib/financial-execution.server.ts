@@ -18,7 +18,7 @@ export type ExecuteInput = {
 };
 
 export type ExecuteOutput =
-  | { ok: true; analysis: FinanceUiAnalysis }
+  | { ok: true; analysis: FinanceUiAnalysis; duplicate?: boolean }
   | { ok: false; status: string; document_id: string | null; message: string };
 
 export async function executeFinanceAnalysis(input: ExecuteInput): Promise<ExecuteOutput> {
@@ -30,6 +30,34 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
     fileName: input.fileName,
     mimeType: input.mimeType,
   });
+
+  // 1.1 IDEMPOTÊNCIA — documento já processado (mesmo checksum, mesmo usuário)
+  type ExistingDoc = { id: string; processing_status: string | null };
+  let existingDoc: ExistingDoc | null = null;
+  if (ingestion.checksum) {
+    const { data } = await supabase
+      .from("finance_documents")
+      .select("id, processing_status")
+      .eq("user_id", userId)
+      .eq("checksum", ingestion.checksum)
+      .maybeSingle();
+    existingDoc = (data as ExistingDoc | null) ?? null;
+  }
+  if (existingDoc) {
+    const { data: prev } = await supabase
+      .from("finance_analyses")
+      .select("analysis_result")
+      .eq("user_id", userId)
+      .eq("document_id", existingDoc.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const previous = (prev as { analysis_result?: FinanceUiAnalysis } | null)?.analysis_result;
+    if (previous) {
+      // DOCUMENT_DUPLICATE: reutiliza a análise existente, nunca duplica transações.
+      return { ok: true, analysis: { ...previous, status: "DOCUMENT_DUPLICATE" }, duplicate: true };
+    }
+  }
 
   // 2. Persistir documento original em storage privado
   const storagePath = `${userId}/${ingestion.checksum || Date.now()}-${input.fileName.replace(/[^\w.\-]/g, "_")}`;
@@ -51,25 +79,27 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
   const hasData = ingestion.status === "EXTRACTED" && transactions.length > 0;
   const docStatus = ingestion.status === "EXTRACTED" && !hasData ? "NO_VERIFIABLE_DATA" : ingestion.status;
 
-  const { data: doc } = await supabase
-    .from("finance_documents")
-    .insert({
-      user_id: userId,
-      file_name: input.fileName,
-      storage_path: uploaded ? storagePath : null,
-      mime_type: ingestion.mimeType,
-      file_size: ingestion.fileSize,
-      checksum: ingestion.checksum || null,
-      detected_format: ingestion.format,
-      page_count: ingestion.pageCount,
-      ocr_used: ingestion.ocrUsed,
-      processing_status: docStatus,
-      processing_error: ingestion.error ?? null,
-    })
-    .select("id")
-    .maybeSingle();
+  const docPayload = {
+    user_id: userId,
+    file_name: input.fileName,
+    storage_path: uploaded ? storagePath : null,
+    mime_type: ingestion.mimeType,
+    file_size: ingestion.fileSize,
+    checksum: ingestion.checksum || null,
+    detected_format: ingestion.format,
+    page_count: ingestion.pageCount,
+    ocr_used: ingestion.ocrUsed,
+    processing_status: docStatus,
+    processing_error: ingestion.error ?? null,
+  };
 
-  const documentId: string | null = doc?.id ?? null;
+  // REPROCESSAMENTO: falha anterior reaproveita a mesma linha (nunca duplica documento).
+  const { data: doc } = existingDoc
+    ? await supabase.from("finance_documents").update(docPayload).eq("id", existingDoc.id).eq("user_id", userId).select("id").maybeSingle()
+    : await supabase.from("finance_documents").insert(docPayload).select("id").maybeSingle();
+
+  const documentId: string | null = doc?.id ?? existingDoc?.id ?? null;
+
 
   if (!hasData || !context) {
     return {

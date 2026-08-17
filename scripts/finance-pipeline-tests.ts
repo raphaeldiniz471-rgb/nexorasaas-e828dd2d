@@ -47,9 +47,9 @@ async function main() {
   // Teste 5 — Financial Brain
   const ctx = t1.context!;
   const m = ctx.metrics;
-  const debitos = t1.transactions.filter((t) => t.direction === "debit");
+  const debitos = t1.transactions.filter((t) => t.direction === "debit" && t.flow_type !== "INTERNAL_TRANSFER");
   const somaDebitos = Math.round(debitos.reduce((s, t) => s + t.amount, 0) * 100) / 100;
-  check("T5 métricas determinísticas", m.total_expenses === somaDebitos, `${m.total_expenses} vs ${somaDebitos}`);
+  check("T5 métricas determinísticas (transferência interna fora do resultado)", m.total_expenses === somaDebitos, `${m.total_expenses} vs ${somaDebitos}`);
   check("T5 classificação de direção", t1.transactions.some((t) => t.direction === "credit") && debitos.length > 0);
   const rec = reconcileStatement(ctx.statement, m);
   check("T5 reconciliação executada", ["OK", "RECONCILIATION_WARNING", "INSUFFICIENT_DATA"].includes(rec.reason), rec.reason);

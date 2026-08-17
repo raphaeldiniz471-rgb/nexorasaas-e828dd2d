@@ -2,12 +2,12 @@
  * NEXORA FINANCIAL BRAIN
  * DATA TRUTH -> BUSINESS LOGIC -> (depois) AI INTELLIGENCE
  * Nenhum número é inventado: tudo vem do documento ou de cálculo determinístico.
+ * Toda aritmética monetária é feita em centavos (inteiros) — sem erro de float.
  */
 import {
   normDate,
   normValue,
   categorize,
-  cleanDesc,
   detectMethod,
   isPlausibleDate,
   isValidAmount,
@@ -18,12 +18,24 @@ import type { ExtractedPage, FinancialFormat } from "./financial-ingestion.serve
 
 export type Direction = "credit" | "debit" | "UNKNOWN";
 
+/** Semântica financeira: nem toda movimentação é receita/despesa real. */
+export type FlowType =
+  | "INCOME"
+  | "EXPENSE"
+  | "INTERNAL_TRANSFER"
+  | "REFUND"
+  | "FEE"
+  | "UNKNOWN";
+
 export type FinancialTransaction = {
   id: string;
   date: string;
   description: string;
   amount: number; // sempre positivo
+  amount_cents: number;
   direction: Direction;
+  flow_type: FlowType;
+  affects_result: boolean;
   category: string;
   method: string;
   source_document_id: string | null;
@@ -54,11 +66,23 @@ const INSTITUTIONS = [
   "inter", "c6", "picpay", "mercado pago", "sicoob", "sicredi", "btg", "original", "neon", "will bank",
 ];
 
-const CREDIT_HINTS = /(cr[eé]dito em conta|dep[oó]sito|sal[aá]rio|salario|recebid|rendimento|estorno|reembolso|entrada|provento|transfer[eê]ncia recebida|pix recebido|\bcr\b|\bc\b$)/i;
+const REFUND_HINTS = /(estorno|reembolso|devolu[cç][aã]o|chargeback|cancelamento de compra|compra cancelada)/i;
+const TRANSFER_INTERNAL_HINTS = /(entre contas|contas pr[oó]prias|conta pr[oó]pria|mesma titularidade|mesmo titular|aplica[cç][aã]o autom|resgate autom|resgate de aplica|transfer[eê]ncia interna|poupan[cç]a)/i;
+const FEE_HINTS = /(tarifa|anuidade|iof|juros|multa|encargo|manuten[cç][aã]o de conta|cesta de servi)/i;
+const CREDIT_HINTS = /(cr[eé]dito em conta|dep[oó]sito|sal[aá]rio|salario|recebid|rendimento|entrada|provento|transfer[eê]ncia recebida|pix recebido|\bcr\b|\bc\b$)/i;
 const DEBIT_HINTS = /(d[eé]bito|compra|pagamento|saque|tarifa|juros|iof|anuidade|multa|boleto|pix enviado|transfer[eê]ncia enviada|\bdb\b|\bd\b$)/i;
 
-const MONEY = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?|-?\d+\.\d{2}(?![\d.])/;
+/** Linhas estruturais do extrato — nunca são transações. */
+const STRUCTURAL_LINE =
+  /^(saldo|total|subtotal|sub-total|p[aá]gina|page|extrato|ag[eê]ncia|agencia|conta\s|ouvidoria|sac\b|central de|banco\s|data\s+hist|hist[oó]rico\s|lan[cç]amentos|per[ií]odo|cliente\s|cpf|cnpj|documento gerado|gerado eletronic)/i;
+const STRUCTURAL_ANYWHERE = /(saldo\s+(anterior|inicial|final|atual|do dia|em conta)|p[aá]gina\s+\d+\s+de\s+\d+|gerad[oa] eletronicamente|ouvidoria)/i;
+
+const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?|-?\d+\.\d{2}(?![\d.])/;
+const MONEY = new RegExp(MONEY_SRC.source);
 const DATE_RE = /(\d{2}[/.-]\d{2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/;
+
+export const toCents = (n: number): number => Math.round(n * 100);
+export const fromCents = (c: number): number => Math.round(c) / 100;
 
 function uid(seed: string, i: number): string {
   let h = 2166136261;
@@ -67,13 +91,35 @@ function uid(seed: string, i: number): string {
   return `tx_${(h >>> 0).toString(16)}_${i}`;
 }
 
-export function classifyTransaction(description: string, rawSigned: number | null, lineContext: string): { direction: Direction; category: string; method: string } {
+export function classifyFlow(context: string, direction: Direction): { flow_type: FlowType; affects_result: boolean } {
+  if (TRANSFER_INTERNAL_HINTS.test(context)) return { flow_type: "INTERNAL_TRANSFER", affects_result: false };
+  if (REFUND_HINTS.test(context)) return { flow_type: "REFUND", affects_result: true };
+  if (FEE_HINTS.test(context)) return { flow_type: "FEE", affects_result: true };
+  if (direction === "credit") return { flow_type: "INCOME", affects_result: true };
+  if (direction === "debit") return { flow_type: "EXPENSE", affects_result: true };
+  return { flow_type: "UNKNOWN", affects_result: false };
+}
+
+/**
+ * Prioridade da direção (mais forte -> mais fraca):
+ * 1) evidência de saldo acumulado  2) sinal explícito  3) estorno/reembolso
+ * 4) pistas de débito              5) pistas de crédito
+ */
+export function classifyTransaction(
+  description: string,
+  rawSigned: number | null,
+  lineContext: string,
+  balanceDirection: Direction | null = null,
+): { direction: Direction; category: string; method: string; flow_type: FlowType; affects_result: boolean } {
   const ctx = `${description} ${lineContext}`;
   let direction: Direction = "UNKNOWN";
-  if (rawSigned !== null && rawSigned < 0) direction = "debit";
+  if (balanceDirection) direction = balanceDirection;
+  else if (rawSigned !== null && rawSigned < 0) direction = "debit";
+  else if (REFUND_HINTS.test(ctx)) direction = "credit";
   else if (DEBIT_HINTS.test(ctx)) direction = "debit";
   else if (CREDIT_HINTS.test(ctx)) direction = "credit";
-  return { direction, category: categorize(description), method: detectMethod(description) };
+  const flow = classifyFlow(ctx, direction);
+  return { direction, category: categorize(ctx), method: detectMethod(ctx), ...flow };
 }
 
 export function validateTransaction(tx: FinancialTransaction): boolean {
@@ -82,6 +128,69 @@ export function validateTransaction(tx: FinancialTransaction): boolean {
     isMeaningfulDescription(tx.description) &&
     isValidAmount(tx.amount)
   );
+}
+
+/** Limpeza conservadora: preserva a semântica do histórico bancário. */
+function tidyDescription(raw: string): string {
+  return raw
+    .replace(/["']/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[-*•|,;:\s]+/, "")
+    .replace(/[-*•|,;:\s]+$/, "")
+    .trim()
+    .slice(0, 120);
+}
+
+type Row = { page: number; text: string };
+
+/** Junta linhas de continuação (descrição quebrada em várias linhas / tabela partida entre páginas). */
+function buildRows(pages: ExtractedPage[]): Row[] {
+  const rows: Row[] = [];
+  let current: Row | null = null;
+  let currentHasMoney = false;
+
+  for (const page of pages) {
+    for (const rawLine of page.text.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || line.length > 400) continue;
+      const isStructural = STRUCTURAL_LINE.test(line) || STRUCTURAL_ANYWHERE.test(line);
+      const hasDate = DATE_RE.test(line);
+      const hasMoney = MONEY.test(line);
+
+      if (isStructural) { current = null; currentHasMoney = false; continue; }
+
+      if (hasDate) {
+        current = { page: page.pageNumber, text: line };
+        currentHasMoney = hasMoney;
+        rows.push(current);
+        continue;
+      }
+      // continuação: linha sem data que completa a anterior (descrição e/ou valor)
+      if (current && current.text.length < 300 && (!currentHasMoney || !hasMoney)) {
+        current.text = `${current.text} ${line}`.trim();
+        currentHasMoney = currentHasMoney || hasMoney;
+        continue;
+      }
+      current = null;
+      currentHasMoney = false;
+    }
+  }
+  return rows;
+}
+
+type MoneyToken = { raw: string; value: number };
+
+function moneyTokens(text: string): MoneyToken[] {
+  const out: MoneyToken[] = [];
+  for (const m of text.matchAll(new RegExp(MONEY_SRC.source, "g"))) {
+    const v = normValue(m[0]!);
+    if (v !== null) out.push({ raw: m[0]!, value: v });
+  }
+  return out;
+}
+
+function findOpeningBalance(fullText: string): number | null {
+  return matchBalance(fullText, /(saldo\s+(?:anterior|inicial)|opening\s+balance)/i);
 }
 
 /** Extrai transações com proveniência (página + trecho original). */
@@ -94,12 +203,17 @@ export function normalizeTransactions(
   if (opts.format === "OFX") {
     const text = pages.map((p) => p.text).join("\n");
     parseStatement(text).forEach((t, i) => {
+      const cents = Math.abs(toCents(t.value));
+      const direction: Direction = t.value < 0 ? "debit" : "credit";
+      const flow = classifyFlow(t.description, direction);
       const tx: FinancialTransaction = {
         id: uid(t.description + t.date, i),
         date: t.date,
-        description: t.description,
-        amount: Math.abs(t.value),
-        direction: t.value < 0 ? "debit" : "credit",
+        description: tidyDescription(t.description),
+        amount: fromCents(cents),
+        amount_cents: cents,
+        direction,
+        ...flow,
         category: categorize(t.description),
         method: t.method,
         source_document_id: opts.documentId ?? null,
@@ -112,38 +226,71 @@ export function normalizeTransactions(
     return out;
   }
 
+  const fullText = pages.map((p) => p.text).join("\n");
+  let running = findOpeningBalance(fullText);
+  const rows = buildRows(pages);
+
   let idx = 0;
-  for (const page of pages) {
-    const lines = page.text.split(/\r?\n/);
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line || line.length > 400) continue;
-      const dm = line.match(DATE_RE);
-      if (!dm) continue;
-      const date = normDate(dm[1]!);
-      if (!date || !isPlausibleDate(date)) continue;
-      const money = [...line.matchAll(new RegExp(MONEY.source, "g"))].pop();
-      if (!money) continue;
-      const signed = normValue(money[0]!);
-      if (signed === null || !isValidAmount(signed)) continue;
-      const description = cleanDesc(line.replace(dm[0]!, "").replace(money[0]!, ""));
-      if (!isMeaningfulDescription(description)) continue;
-      const { direction, category, method } = classifyTransaction(description, signed, line);
-      const tx: FinancialTransaction = {
-        id: uid(line, idx++),
-        date,
-        description,
-        amount: Math.abs(signed),
-        direction,
-        category,
-        method,
-        source_document_id: opts.documentId ?? null,
-        source_page: page.pageNumber,
-        source_text: line.slice(0, 240),
-        confidence: direction === "UNKNOWN" ? 0.6 : 0.9,
-      };
-      if (validateTransaction(tx)) out.push(tx);
+  for (const row of rows) {
+    const line = row.text;
+    const dm = line.match(DATE_RE);
+    if (!dm) continue;
+    const date = normDate(dm[1]!);
+    if (!date || !isPlausibleDate(date)) continue;
+
+    const tokens = moneyTokens(line);
+    if (!tokens.length) continue;
+
+    let amountToken: MoneyToken | null = null;
+    let balanceToken: MoneyToken | null = null;
+    let balanceDirection: Direction | null = null;
+
+    // Coluna de saldo acumulado: o último valor fecha a conta com o valor da transação.
+    if (tokens.length >= 2 && running !== null) {
+      const last = tokens[tokens.length - 1]!;
+      const balCents = toCents(last.value);
+      const runCents = toCents(running);
+      for (let i = tokens.length - 2; i >= 0; i--) {
+        const cand = Math.abs(toCents(tokens[i]!.value));
+        if (Math.abs(runCents + cand - balCents) <= 2) {
+          amountToken = tokens[i]!; balanceToken = last; balanceDirection = "credit"; break;
+        }
+        if (Math.abs(runCents - cand - balCents) <= 2) {
+          amountToken = tokens[i]!; balanceToken = last; balanceDirection = "debit"; break;
+        }
+      }
+      if (balanceToken) running = last.value;
     }
+
+    if (!amountToken) amountToken = tokens[tokens.length - 1]!;
+
+    const signed = amountToken.value;
+    if (!isValidAmount(signed)) continue;
+
+    let descRaw = line.replace(dm[0]!, " ").replace(amountToken.raw, " ");
+    if (balanceToken) descRaw = descRaw.replace(balanceToken.raw, " ");
+    const description = tidyDescription(descRaw);
+    if (!isMeaningfulDescription(description)) continue;
+
+    const cls = classifyTransaction(description, signed, line, balanceDirection);
+    const cents = Math.abs(toCents(signed));
+    const tx: FinancialTransaction = {
+      id: uid(line, idx++),
+      date,
+      description,
+      amount: fromCents(cents),
+      amount_cents: cents,
+      direction: cls.direction,
+      flow_type: cls.flow_type,
+      affects_result: cls.affects_result,
+      category: cls.category,
+      method: cls.method,
+      source_document_id: opts.documentId ?? null,
+      source_page: row.page,
+      source_text: line.slice(0, 240),
+      confidence: balanceDirection ? 0.97 : cls.direction === "UNKNOWN" ? 0.6 : 0.9,
+    };
+    if (validateTransaction(tx)) out.push(tx);
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -152,7 +299,7 @@ export function extractStatementInfo(fullText: string, txs: FinancialTransaction
   const low = fullText.toLowerCase();
   const institution = INSTITUTIONS.find((b) => low.includes(b)) ?? null;
 
-  const opening = matchBalance(fullText, /(saldo\s+(?:anterior|inicial)|opening\s+balance)/i);
+  const opening = findOpeningBalance(fullText);
   const closing = matchBalance(fullText, /(saldo\s+(?:final|atual|em conta)|closing\s+balance)/i);
 
   const dates = txs.map((t) => t.date).sort();
@@ -173,7 +320,7 @@ function matchBalance(text: string, label: RegExp): number | null {
   const lines = text.split(/\r?\n/);
   for (const l of lines) {
     if (!label.test(l)) continue;
-    const m = l.match(new RegExp(MONEY.source));
+    const m = l.match(MONEY);
     if (m) {
       const v = normValue(m[0]!);
       if (v !== null) return v;
@@ -183,31 +330,58 @@ function matchBalance(text: string, label: RegExp): number | null {
 }
 
 export function calculateFinancialMetrics(txs: FinancialTransaction[]) {
+  const sum = (list: FinancialTransaction[]) => list.reduce((s, t) => s + t.amount_cents, 0);
   const credits = txs.filter((t) => t.direction === "credit");
   const debits = txs.filter((t) => t.direction === "debit");
   const unknown = txs.filter((t) => t.direction === "UNKNOWN");
-  const r2 = (n: number) => Math.round(n * 100) / 100;
-  const total_income = r2(credits.reduce((s, t) => s + t.amount, 0));
-  const total_expenses = r2(debits.reduce((s, t) => s + t.amount, 0));
+
+  const transfersIn = credits.filter((t) => t.flow_type === "INTERNAL_TRANSFER");
+  const transfersOut = debits.filter((t) => t.flow_type === "INTERNAL_TRANSFER");
+  const realCredits = credits.filter((t) => t.flow_type !== "INTERNAL_TRANSFER");
+  const realDebits = debits.filter((t) => t.flow_type !== "INTERNAL_TRANSFER");
+  const refunds = credits.filter((t) => t.flow_type === "REFUND");
+  const fees = debits.filter((t) => t.flow_type === "FEE");
+
+  const incomeCents = sum(realCredits);
+  const expenseCents = sum(realDebits);
+  const grossInCents = sum(credits);
+  const grossOutCents = sum(debits);
+
   const category_totals: Record<string, number> = {};
-  for (const t of debits) category_totals[t.category] = r2((category_totals[t.category] ?? 0) + t.amount);
+  for (const t of realDebits) {
+    category_totals[t.category] = fromCents(toCents(category_totals[t.category] ?? 0) + t.amount_cents);
+  }
+
   return {
-    total_income,
-    total_expenses,
-    net_result: r2(total_income - total_expenses),
+    total_income: fromCents(incomeCents),
+    total_expenses: fromCents(expenseCents),
+    net_result: fromCents(incomeCents - expenseCents),
+    gross_inflow: fromCents(grossInCents),
+    gross_outflow: fromCents(grossOutCents),
+    transfers_in: fromCents(sum(transfersIn)),
+    transfers_out: fromCents(sum(transfersOut)),
+    total_refunds: fromCents(sum(refunds)),
+    total_fees: fromCents(sum(fees)),
     transaction_count: txs.length,
     unknown_direction_count: unknown.length,
-    average_transaction: txs.length ? r2(txs.reduce((s, t) => s + t.amount, 0) / txs.length) : 0,
+    internal_transfer_count: transfersIn.length + transfersOut.length,
+    average_transaction: txs.length ? fromCents(Math.round(sum(txs) / txs.length)) : 0,
     category_totals,
   };
 }
 
-export function reconcileStatement(statement: StatementInfo, metrics: { total_income: number; total_expenses: number }) {
+export function reconcileStatement(
+  statement: StatementInfo,
+  metrics: { total_income: number; total_expenses: number; gross_inflow?: number; gross_outflow?: number },
+) {
   if (statement.opening_balance === null || statement.closing_balance === null) {
     return { reconciled: false, reason: "INSUFFICIENT_DATA" as const, difference: null as number | null };
   }
-  const expected = statement.opening_balance + metrics.total_income - metrics.total_expenses;
-  const difference = Math.round((statement.closing_balance - expected) * 100) / 100;
+  // Reconciliação usa movimentação BRUTA (inclui transferências internas).
+  const inflow = metrics.gross_inflow ?? metrics.total_income;
+  const outflow = metrics.gross_outflow ?? metrics.total_expenses;
+  const expected = toCents(statement.opening_balance) + toCents(inflow) - toCents(outflow);
+  const difference = fromCents(toCents(statement.closing_balance) - expected);
   if (Math.abs(difference) <= 0.02) return { reconciled: true, reason: "OK" as const, difference: 0 };
   return { reconciled: false, reason: "RECONCILIATION_WARNING" as const, difference };
 }
@@ -229,6 +403,8 @@ export function detectFinancialAnomalies(txs: FinancialTransaction[]) {
   for (const [k, n] of seen) if (n > 1) anomalies.push({ type: "POSSIBLE_DUPLICATE", message: `Possível duplicidade (${n}x): ${k.split("|")[2]}` });
   const unknown = txs.filter((t) => t.direction === "UNKNOWN").length;
   if (unknown) anomalies.push({ type: "UNKNOWN_DIRECTION", message: `${unknown} transações sem direção comprovável (crédito/débito).` });
+  const transfers = txs.filter((t) => t.flow_type === "INTERNAL_TRANSFER").length;
+  if (transfers) anomalies.push({ type: "INTERNAL_TRANSFER", message: `${transfers} movimentações entre contas próprias — não contabilizadas como receita/despesa.` });
   return anomalies;
 }
 

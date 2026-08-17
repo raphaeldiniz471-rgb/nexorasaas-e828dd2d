@@ -32,7 +32,8 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
   });
 
   // 1.1 IDEMPOTÊNCIA — documento já processado (mesmo checksum, mesmo usuário)
-  let existingDoc: { id: string; processing_status: string | null } | null = null;
+  type ExistingDoc = { id: string; processing_status: string | null };
+  let existingDoc: ExistingDoc | null = null;
   if (ingestion.checksum) {
     const { data } = await supabase
       .from("finance_documents")
@@ -40,7 +41,7 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
       .eq("user_id", userId)
       .eq("checksum", ingestion.checksum)
       .maybeSingle();
-    existingDoc = (data as typeof existingDoc) ?? null;
+    existingDoc = (data as ExistingDoc | null) ?? null;
   }
   if (existingDoc) {
     const { data: prev } = await supabase

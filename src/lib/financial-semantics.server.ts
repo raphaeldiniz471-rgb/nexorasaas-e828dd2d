@@ -434,7 +434,45 @@ export function validateFinancialPresentation(
     if (!isDateOnly(t.date)) issues.push({ code: "TX_DATE_INVALID", message: `Transação com data inválida: ${t.date}` });
     if (t.source_text && columnWordHits(t.source_text) >= 3)
       issues.push({ code: "HEADER_CONTAMINATION", message: `source_text contaminado por cabeçalho: ${t.id}` });
+  // ADAPTIVE LAYER — terminologia, gráfico e oportunidades
+  const term = ui.terminology;
+  if (term) {
+    for (const [k, v] of Object.entries(term)) {
+      if (typeof v === "string" && !v.trim()) issues.push({ code: "EMPTY_LABEL", message: `Rótulo vazio: ${k}` });
+    }
+  }
+
+  if (ui.chart?.length) {
+    const chartSum = ui.chart.reduce((s, c) => s + cents(c.value), 0);
+    if (Math.abs(chartSum - expected.expense) > 2)
+      issues.push({ code: "CHART_SUM_MISMATCH", message: "Soma do gráfico ≠ total de despesas reais." });
+    const pctSum = ui.chart.reduce((s, c) => s + c.percentage, 0);
+    if (Math.abs(pctSum - 100) > 1.5)
+      issues.push({ code: "CHART_PERCENT_MISMATCH", message: `Percentuais do gráfico somam ${pctSum}%.` });
+    for (const c of ui.chart) {
+      if (/transfer[eê]ncia/i.test(c.name))
+        issues.push({ code: "CHART_TRANSFER_INCLUDED", message: `Transferência no gráfico de gastos: ${c.name}` });
+    }
+  }
+
+  const ESSENTIAL_CATEGORY = /(moradia|utilidades|[aá]gua|energia|aluguel|imposto|sa[uú]de|supermercado)/i;
+  for (const o of ui.opportunities ?? []) {
+    if (ESSENTIAL_CATEGORY.test(o.category))
+      issues.push({ code: "ESSENTIAL_AS_OPPORTUNITY", message: `Despesa essencial tratada como oportunidade: ${o.category}` });
+    if (o.calculated_saving_cents === null && /R\$\s?[\d.,]+/.test(o.recommendation))
+      issues.push({ code: "INVENTED_SAVING", message: `Economia sem cálculo determinístico: ${o.category}` });
+  }
+
+  for (const r of ui.gastosRecorrentes) {
+    if (ESSENTIAL_CATEGORY.test(r.name))
+      issues.push({ code: "ESSENTIAL_AS_RECURRING_OPPORTUNITY", message: `Despesa essencial listada como recorrência acionável: ${r.name}` });
+  }
+
+  for (const c of ui.categories) {
+    if (ui.establishments.some((e) => merchantGroupKey(e.name) === merchantGroupKey(c.name)))
+      issues.push({ code: "CATEGORY_AS_MERCHANT", message: `Categoria listada como estabelecimento: ${c.name}` });
   }
 
   return { valid: issues.length === 0, issues };
 }
+

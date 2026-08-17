@@ -431,6 +431,75 @@ function HistoryDialog({ items }: { items: any[] }) {
 }
 
 
+function DistributionChart({ slices }: { slices: any[] }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const active = selected !== null ? slices[selected] : null;
+  const colors = ["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#ec4899", "#64748b"];
+  return (
+    <div className="p-6 bg-card rounded-3xl border border-border/60">
+      <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
+      {slices.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Sem gastos válidos no documento.</p>
+      ) : (
+        <>
+          <div className="h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RePie>
+                <Pie
+                  data={slices}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={62}
+                  outerRadius={100}
+                  paddingAngle={2}
+                  onClick={(_: any, index: number) => setSelected(index === selected ? null : index)}
+                >
+                  {slices.map((_s, i) => (
+                    <Cell key={i} fill={colors[i % colors.length]} opacity={selected === null || selected === i ? 1 : 0.35} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: any) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
+              </RePie>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-4 space-y-1">
+            {slices.map((s, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setSelected(i === selected ? null : i)}
+                className={`w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${selected === i ? "bg-background" : "hover:bg-background/60"}`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
+                  <span className="truncate">{s.name}</span>
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  R$ {s.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {s.percentage}%
+                </span>
+              </button>
+            ))}
+          </div>
+          {active && (
+            <div className="mt-3 rounded-xl border border-border/50 bg-background/60 p-3 text-sm">
+              <div className="font-semibold">{active.name}</div>
+              <div className="text-muted-foreground text-xs mt-1">
+                R$ {active.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {active.percentage}% · {active.transactions} transação(ões)
+              </div>
+              {active.merchants?.length > 0 && (
+                <div className="text-xs mt-1">Principais: {active.merchants.join(", ")}</div>
+              )}
+              {active.grouped && <div className="text-[11px] text-muted-foreground mt-1">Agrupamento determinístico de categorias menores.</div>}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   return (
     <div className="p-6 bg-card rounded-3xl border border-border/60">

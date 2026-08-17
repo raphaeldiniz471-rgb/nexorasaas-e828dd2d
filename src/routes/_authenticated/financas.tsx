@@ -396,9 +396,10 @@ function FinanceAssistant() {
   );
 }
 
-function HistoryDialog({ items }: { items: any[] }) {
+function HistoryDialog({ items, onOpen }: { items: any[]; onOpen: (h: any) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="shrink-0">
           <History className="h-4 w-4 sm:mr-2" />
@@ -412,23 +413,31 @@ function HistoryDialog({ items }: { items: any[] }) {
         <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
           {items.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda.</p>}
           {items.map((h: any) => (
-            <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3">
+            <button
+              key={h.id}
+              type="button"
+              disabled={!h.analysis_result}
+              onClick={() => { onOpen(h); setOpen(false); }}
+              className="w-full flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3 text-left transition-colors hover:bg-background disabled:opacity-50"
+            >
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">{h.file_name}</div>
                 <div className="text-[10px] uppercase text-muted-foreground truncate">
                   {h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações
                 </div>
               </div>
-              <div className="text-xs text-muted-foreground shrink-0">
+              <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
                 {new Date(h.created_at).toLocaleDateString("pt-BR")}
+                <ChevronRight className="h-4 w-4" />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </DialogContent>
     </Dialog>
   );
 }
+
 
 
 function DistributionChart({ slices }: { slices: any[] }) {

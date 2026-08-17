@@ -102,60 +102,95 @@ function FinanceAssistant() {
   };
   const history = useQuery({ queryKey: ["fin-history"], queryFn: () => getFinanceHistory() });
 
+  const historyItems = (history.data ?? []) as any[];
+
   return (
     <PageShell title="Assistente Financeiro IA" description="Transforme seus extratos em insights inteligentes.">
-      <div className="max-w-6xl mx-auto space-y-8">
-        {/* Header Stats */}
-        <div className="flex justify-between items-center bg-card/60 p-4 rounded-2xl border border-border/60">
-          <div className="flex items-center gap-4">
-             <div className="h-12 w-12 rounded-full bg-violet-500/10 grid place-items-center text-violet-400">
-               <Sparkles className="h-6 w-6" />
-             </div>
-             <div>
-               <h3 className="font-semibold text-lg">Central Financeira</h3>
-               <p className="text-sm text-muted-foreground">IA Nexora Pro • {usage?.total_limit === 1 ? "Plano Grátis" : "Plano Pro"}</p>
-             </div>
+      <div className="max-w-6xl mx-auto space-y-6 pb-28 sm:pb-8">
+        {/* Header */}
+        <div className="rounded-2xl border border-border/60 bg-card/60 p-4 sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-11 w-11 shrink-0 rounded-xl bg-violet-500/10 grid place-items-center text-violet-400">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-semibold text-base sm:text-lg leading-tight truncate">Central Financeira</h3>
+                <p className="text-xs sm:text-sm text-muted-foreground truncate">
+                  IA Nexora Pro • {usage?.total_limit === 1 ? "Plano Grátis" : "Plano Pro"}
+                </p>
+              </div>
+            </div>
+            <HistoryDialog items={historyItems} />
           </div>
-          <div className="text-right">
-             <p className="text-sm font-medium">Uso Mensal</p>
-             <div className="text-2xl font-bold text-violet-400">{usage?.used_count ?? 0} <span className="text-sm font-normal text-muted-foreground">/ {usage?.total_limit ?? 1}</span></div>
+
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-background/40 px-3 py-2">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">Uso mensal</span>
+            <span className="text-lg font-bold text-violet-400">
+              {usage?.used_count ?? 0}
+              <span className="text-xs font-normal text-muted-foreground"> / {usage?.total_limit ?? 1}</span>
+            </span>
           </div>
         </div>
 
         {/* Main Content */}
         {!analysis ? (
-           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="border-2 border-dashed border-border/60 rounded-3xl p-16 text-center bg-card/40 hover:bg-card/60 transition-colors">
-             <div className="h-20 w-20 rounded-full bg-primary/10 grid place-items-center mx-auto mb-6">
-                <FileUp className="h-10 w-10 text-primary" />
+           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-dashed border-border/60 bg-card/40 p-6 sm:p-10 text-center">
+             <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-2xl bg-primary/10 grid place-items-center mx-auto mb-4">
+                <FileUp className="h-7 w-7 text-primary" />
              </div>
-             <h2 className="text-2xl font-bold mb-3">Arraste seu extrato aqui</h2>
-             <p className="text-muted-foreground max-w-sm mx-auto mb-8">PDF com texto, OFX, CSV, TSV ou TXT. PDFs digitalizados (imagem) ainda não são suportados — OCR indisponível.</p>
+             <h2 className="text-lg sm:text-2xl font-bold mb-2 text-balance">Arraste seu extrato aqui</h2>
+             <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto mb-6 text-pretty">
+               PDF com texto, OFX, CSV, TSV ou TXT. PDFs digitalizados (imagem) ainda não são suportados — OCR indisponível.
+             </p>
              <input type="file" onChange={(e) => setFile(e.target.files?.[0] || null)} className="hidden" id="file" />
-             <Button size="lg" onClick={() => document.getElementById("file")?.click()}>Selecionar Arquivo</Button>
-             
+             <Button variant="outline" size="lg" className="w-full sm:w-auto" onClick={() => document.getElementById("file")?.click()}>
+               Selecionar arquivo
+             </Button>
+
              {file && (
-               <div className="mt-8 p-4 bg-background/50 rounded-xl inline-flex items-center gap-4">
-                 <div className="text-left">
-                   <div className="font-medium text-sm">{file.name}</div>
-                   <div className="text-xs text-muted-foreground">{(file.size/1024).toFixed(0)} KB</div>
+               <div className="mt-5 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/60 p-3 text-left">
+                 <div className="min-w-0">
+                   <div className="text-sm font-medium truncate">{file.name}</div>
+                   <div className="text-[11px] text-muted-foreground">{(file.size/1024).toFixed(0)} KB</div>
                  </div>
-                 <Button onClick={handleUpload} disabled={analyzing} className="bg-violet-600 hover:bg-violet-700">
-                   {analyzing ? (STAGE_LABEL[stage] || "Processando...") : "Analisar Agora"}
+                 <Button size="sm" variant="ghost" onClick={() => setFile(null)} disabled={analyzing}>
+                   <XCircle className="h-4 w-4" />
                  </Button>
                </div>
              )}
+
+             {analyzing && (
+               <p className="mt-4 text-xs text-violet-300">{STAGE_LABEL[stage] || "Processando..."}</p>
+             )}
+
+             {/* Ação principal: sempre visível */}
+             <div className="mt-6 hidden sm:block">
+               <Button
+                 size="lg"
+                 onClick={handleUpload}
+                 disabled={!file || analyzing}
+                 className="w-full sm:w-auto bg-violet-600 hover:bg-violet-700"
+               >
+                 <Sparkles className="h-4 w-4 mr-2" />
+                 {analyzing ? (STAGE_LABEL[stage] || "Processando...") : "Realizar avaliação"}
+               </Button>
+             </div>
            </motion.div>
         ) : (
-          <div className="space-y-8">
-             <div className="flex justify-between items-center">
-                <div>
-                  <h2 className="text-2xl font-bold">Documento atual: {analysis.statement?.institution ?? "Instituição não identificada"}</h2>
-                  <p className="text-sm text-muted-foreground">
+          <div className="space-y-6">
+             <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg sm:text-2xl font-bold text-balance">{analysis.statement?.institution ?? "Instituição não identificada"}</h2>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Período: {analysis.period} · {analysis.summary.txCount} transações · doc {String(analysis.document_id ?? "-").slice(0, 8)}
                   </p>
                 </div>
-                <Button variant="outline" onClick={() => setAnalysis(null)}><History className="h-4 w-4 mr-2" /> Nova Análise</Button>
+                <Button variant="outline" size="sm" onClick={() => { setAnalysis(null); setFile(null); setStage("IDLE"); }}>
+                  <FileUp className="h-4 w-4 mr-2" /> Nova avaliação
+                </Button>
              </div>
+
 
              {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0 || analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0 || analysis.status === "DOCUMENT_DUPLICATE") && (
                <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
@@ -311,9 +346,59 @@ function FinanceAssistant() {
           </div>
         )}
       </div>
+
+      {/* Barra de ação fixa (mobile) */}
+      {!analysis && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur p-3 sm:hidden">
+          <Button
+            size="lg"
+            onClick={handleUpload}
+            disabled={!file || analyzing}
+            className="w-full bg-violet-600 hover:bg-violet-700"
+          >
+            <Sparkles className="h-4 w-4 mr-2" />
+            {analyzing ? (STAGE_LABEL[stage] || "Processando...") : "Realizar avaliação"}
+          </Button>
+        </div>
+      )}
     </PageShell>
   );
 }
+
+function HistoryDialog({ items }: { items: any[] }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="shrink-0">
+          <History className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">Histórico</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Histórico de avaliações</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          {items.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda.</p>}
+          {items.map((h: any) => (
+            <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium truncate">{h.file_name}</div>
+                <div className="text-[10px] uppercase text-muted-foreground truncate">
+                  {h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground shrink-0">
+                {new Date(h.created_at).toLocaleDateString("pt-BR")}
+              </div>
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   return (

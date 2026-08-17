@@ -346,9 +346,59 @@ function FinanceAssistant() {
           </div>
         )}
       </div>
+
+      {/* Barra de ação fixa (mobile) */}
+      {!analysis && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur p-3 sm:hidden">
+          <Button
+            size="lg"
+            onClick={handleUpload}
+            disabled={!file || analyzing}
+            className="w-full bg-violet-600 hover:bg-violet-700"
+          >
+            <Sparkles className="h-4 w-4 mr-2" />
+            {analyzing ? (STAGE_LABEL[stage] || "Processando...") : "Realizar avaliação"}
+          </Button>
+        </div>
+      )}
     </PageShell>
   );
 }
+
+function HistoryDialog({ items }: { items: any[] }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm" className="shrink-0">
+          <History className="h-4 w-4 sm:mr-2" />
+          <span className="hidden sm:inline">Histórico</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Histórico de avaliações</DialogTitle>
+        </DialogHeader>
+        <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
+          {items.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda.</p>}
+          {items.map((h: any) => (
+            <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3">
+              <div className="min-w-0">
+                <div className="text-sm font-medium truncate">{h.file_name}</div>
+                <div className="text-[10px] uppercase text-muted-foreground truncate">
+                  {h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações
+                </div>
+              </div>
+              <div className="text-xs text-muted-foreground shrink-0">
+                {new Date(h.created_at).toLocaleDateString("pt-BR")}
+              </div>
+            </div>
+          ))}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   return (

@@ -20,6 +20,23 @@ import {
   type InsightContract,
   type PresentationIssue,
 } from "./financial-semantics.server";
+import {
+  detectTerminology,
+  buildDocumentProfile,
+  detectActionableRecurring,
+  detectOpportunities,
+  buildDistributionChart,
+  buildAdaptiveInsights,
+  isStrongInsight,
+  classifyExpenseType,
+  type FinancialDocumentTerminology,
+  type DocumentSemanticProfile,
+  type SavingOpportunity,
+  type ChartSlice,
+  type AdaptiveInsight,
+  type ActionableRecurring,
+} from "./financial-adaptive.server";
+
 
 export type FinanceUiAnalysis = {
   status: string;
@@ -58,7 +75,14 @@ export type FinanceUiAnalysis = {
   anomalies: { type: string; message: string; tx_id?: string }[];
   warnings: string[];
   insights: { positives: string[]; negatives: string[]; suggestions: string[] };
+  terminology: FinancialDocumentTerminology;
+  semanticProfile: DocumentSemanticProfile;
+  chart: ChartSlice[];
+  opportunities: SavingOpportunity[];
+  actionableRecurring: ActionableRecurring[];
+  adaptiveInsights: AdaptiveInsight[];
 };
+
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const toCents = (n: number) => Math.round(n * 100);
@@ -80,6 +104,7 @@ export function buildUiAnalysis(args: {
   transactions: FinancialTransaction[];
   context: NonNullable<Awaited<ReturnType<typeof runFinancialPipeline>>["context"]>;
   status: string;
+  documentText?: string;
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -110,14 +135,27 @@ export function buildUiAnalysis(args: {
     .map((t) => ({ date: t.date, establishment: t.merchant ?? t.description, value: r2(t.amount), source_page: t.source_page, source_text: t.source_text }))
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
-  const recurrences = detectRecurrence(txs).filter((r) => r.level === "RECURRENCE_CONFIRMED");
-  const gastosRecorrentes = recurrences.map((r) => ({
+  const totalExpensesCents = toCents(m.total_expenses);
+  const terminology = detectTerminology(args.documentText ?? "");
+  const semanticProfile = buildDocumentProfile({
+    documentText: args.documentText ?? "",
+    statement: context.statement,
+    transactions: txs,
+  });
+  const chart = buildDistributionChart(txs);
+  const opportunities = detectOpportunities(txs, totalExpensesCents);
+  const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
+  const adaptiveInsights = buildAdaptiveInsights({ opportunities, actionableRecurring, totalExpensesCents });
+
+  // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).
+  const gastosRecorrentes = actionableRecurring.map((r) => ({
     name: r.name,
     value: r.value,
     frequency: r.frequency,
     occurrences: r.occurrences,
     level: r.level,
   }));
+
 
   const internalTransfers = txs
     .filter((t) => t.flow_type === "INTERNAL_TRANSFER")
@@ -134,25 +172,36 @@ export function buildUiAnalysis(args: {
   if (netText && m.net_result !== 0) (m.net_result > 0 ? positives : negatives).push(netText);
 
   const top = categories[0];
-  if (top) {
-    const baseCents = toCents(top.value);
-    if (top.percentage > 40) {
-      const conc: InsightContract = {
-        type: "CATEGORY_CONCENTRATION",
-        category: top.name,
-        base_amount_cents: baseCents,
-        total_expenses_cents: toCents(m.total_expenses),
-        share_percent: top.percentage,
-      };
-      insightContracts.push(conc);
-      const t = renderInsight(conc);
-      if (t) negatives.push(t);
-    }
-    const reduction = buildCategoryReduction(top.name, baseCents, 15);
+  if (top && top.percentage > 40) {
+    const conc: InsightContract = {
+      type: "CATEGORY_CONCENTRATION",
+      category: top.name,
+      base_amount_cents: toCents(top.value),
+      total_expenses_cents: totalExpensesCents,
+      share_percent: top.percentage,
+    };
+    insightContracts.push(conc);
+    const t = renderInsight(conc);
+    if (t) negatives.push(t);
+  }
+
+  // Redução percentual só existe para categoria comprovadamente discricionária.
+  const discretionaryCats = new Set(
+    debits.filter((t) => classifyExpenseType(t) === "DISCRETIONARY").map((t) => t.category),
+  );
+  const reducible = categories.find((c) => discretionaryCats.has(c.name));
+  if (reducible) {
+    const reduction = buildCategoryReduction(reducible.name, toCents(reducible.value), 15);
     insightContracts.push(reduction);
     const rt = renderInsight(reduction);
     if (rt) suggestions.push(rt);
   }
+
+  for (const i of adaptiveInsights) {
+    if (isStrongInsight(i)) suggestions.push(i.recommendation);
+    else negatives.push(`Observação: ${i.evidence}`);
+  }
+
 
   if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);
@@ -198,6 +247,12 @@ export function buildUiAnalysis(args: {
     anomalies: context.anomalies,
     warnings: context.warnings,
     insights: { positives, negatives, suggestions },
+    terminology,
+    semanticProfile,
+    chart,
+    opportunities,
+    actionableRecurring,
+    adaptiveInsights,
     presentation: { valid: true, issues: [] },
   };
 
@@ -210,6 +265,9 @@ export function buildUiAnalysis(args: {
       maioresCompras: ui.maioresCompras,
       paymentMethods: ui.paymentMethods,
       insights: ui.insights,
+      terminology: ui.terminology,
+      chart: ui.chart,
+      opportunities: ui.opportunities,
     },
     txs,
   );

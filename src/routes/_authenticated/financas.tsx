@@ -122,7 +122,7 @@ function FinanceAssistant() {
                 </p>
               </div>
             </div>
-            <HistoryDialog items={historyItems} />
+            <HistoryDialog items={historyItems} onOpen={(h) => { setStage("COMPLETED"); setAnalysis({ ...(h.analysis_result ?? {}), analysis_id: h.id, document_id: h.document_id }); }} />
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-4 rounded-xl border border-border/50 bg-background/40 px-3 py-2">
@@ -213,25 +213,13 @@ function FinanceAssistant() {
              )}
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-               <StatCard label="Total Gasto" value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
-               <StatCard label="Receita Total" value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
-               <StatCard label="Saldo Final" value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
+               <StatCard label={analysis.terminology?.expenseLabel ?? "Total de Saídas"} value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
+               <StatCard label={analysis.terminology?.incomeLabel ?? "Total de Entradas"} value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
+               <StatCard label={analysis.terminology?.balanceLabel ?? "Saldo do Período"} value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
              </div>
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-               <div className="p-6 bg-card rounded-3xl border border-border/60">
-                 <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
-                 <div className="h-[300px]">
-                   <ResponsiveContainer width="100%" height="100%">
-                     <RePie>
-                       <Pie data={analysis.categories} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label>
-                         {analysis.categories.map((entry: any, index: number) => <Cell key={`cell-${index}`} fill={["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#64748b"][index % 6]} />)}
-                       </Pie>
-                       <Tooltip />
-                     </RePie>
-                   </ResponsiveContainer>
-                 </div>
-               </div>
+               <DistributionChart slices={analysis.chart ?? []} />
 
                <div className="p-6 bg-card rounded-3xl border border-border/60">
                  <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-400" /> Insights & Sugestões</h3>
@@ -245,6 +233,28 @@ function FinanceAssistant() {
                  </div>
                </div>
              </div>
+
+             {analysis.opportunities?.length > 0 && (
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-emerald-400" /> Oportunidades de economia</h3>
+                 <div className="grid gap-4 md:grid-cols-2">
+                   {analysis.opportunities.map((o: any, i: number) => (
+                     <div key={i} className="p-4 rounded-2xl border border-border/40 bg-background/60 space-y-1">
+                       <div className="flex items-center justify-between gap-3">
+                         <span className="text-sm font-semibold">{o.category}</span>
+                         <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${o.potential === "alto" ? "bg-emerald-500/15 text-emerald-400" : o.potential === "moderado" ? "bg-amber-500/15 text-amber-400" : "bg-muted text-muted-foreground"}`}>
+                           potencial {o.potential}
+                         </span>
+                       </div>
+                       <div className="text-xs text-muted-foreground">{o.transactions} transações · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                       <p className="text-sm pt-1">{o.recommendation}</p>
+                       <div className="text-[11px] text-muted-foreground">{o.saving_label}</div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             )}
+
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                <div className="p-6 bg-card rounded-3xl border border-border/60">
@@ -351,13 +361,20 @@ function FinanceAssistant() {
                 <h3 className="font-semibold mb-4 flex items-center gap-2"><History className="h-5 w-5 text-muted-foreground" /> Histórico (outros documentos)</h3>
                 <div className="space-y-2">
                   {(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).slice(0, 8).map((h: any) => (
-                    <div key={h.id} className="flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm">
+                    <button
+                      key={h.id}
+                      type="button"
+                      disabled={!h.analysis_result}
+                      onClick={() => setAnalysis({ ...(h.analysis_result ?? {}), analysis_id: h.id, document_id: h.document_id })}
+                      className="w-full flex justify-between items-center p-3 bg-background/50 rounded-xl text-sm text-left hover:bg-background disabled:opacity-50"
+                    >
                       <div>
                         <div className="font-medium">{h.file_name}</div>
                         <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações</div>
                       </div>
                       <div className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleDateString("pt-BR")}</div>
-                    </div>
+                    </button>
+
                   ))}
                   {!(history.data ?? []).filter((h: any) => h.document_id !== analysis.document_id).length && (
                     <p className="text-sm text-muted-foreground">Nenhuma análise anterior.</p>
@@ -386,9 +403,10 @@ function FinanceAssistant() {
   );
 }
 
-function HistoryDialog({ items }: { items: any[] }) {
+function HistoryDialog({ items, onOpen }: { items: any[]; onOpen: (h: any) => void }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm" className="shrink-0">
           <History className="h-4 w-4 sm:mr-2" />
@@ -402,17 +420,24 @@ function HistoryDialog({ items }: { items: any[] }) {
         <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
           {items.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma avaliação ainda.</p>}
           {items.map((h: any) => (
-            <div key={h.id} className="flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3">
+            <button
+              key={h.id}
+              type="button"
+              disabled={!h.analysis_result}
+              onClick={() => { onOpen(h); setOpen(false); }}
+              className="w-full flex items-center justify-between gap-3 rounded-xl border border-border/50 bg-background/50 p-3 text-left transition-colors hover:bg-background disabled:opacity-50"
+            >
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">{h.file_name}</div>
                 <div className="text-[10px] uppercase text-muted-foreground truncate">
                   {h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações
                 </div>
               </div>
-              <div className="text-xs text-muted-foreground shrink-0">
+              <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
                 {new Date(h.created_at).toLocaleDateString("pt-BR")}
+                <ChevronRight className="h-4 w-4" />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </DialogContent>
@@ -420,6 +445,76 @@ function HistoryDialog({ items }: { items: any[] }) {
   );
 }
 
+
+
+function DistributionChart({ slices }: { slices: any[] }) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const active = selected !== null ? slices[selected] : null;
+  const colors = ["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#ec4899", "#64748b"];
+  return (
+    <div className="p-6 bg-card rounded-3xl border border-border/60">
+      <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
+      {slices.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Sem gastos válidos no documento.</p>
+      ) : (
+        <>
+          <div className="h-[260px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <RePie>
+                <Pie
+                  data={slices}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={62}
+                  outerRadius={100}
+                  paddingAngle={2}
+                  onClick={(_: any, index: number) => setSelected(index === selected ? null : index)}
+                >
+                  {slices.map((_s, i) => (
+                    <Cell key={i} fill={colors[i % colors.length]} opacity={selected === null || selected === i ? 1 : 0.35} />
+                  ))}
+                </Pie>
+                <Tooltip formatter={(v: any) => `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`} />
+              </RePie>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-4 space-y-1">
+            {slices.map((s, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setSelected(i === selected ? null : i)}
+                className={`w-full flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${selected === i ? "bg-background" : "hover:bg-background/60"}`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
+                  <span className="truncate">{s.name}</span>
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  R$ {s.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {s.percentage}%
+                </span>
+              </button>
+            ))}
+          </div>
+          {active && (
+            <div className="mt-3 rounded-xl border border-border/50 bg-background/60 p-3 text-sm">
+              <div className="font-semibold">{active.name}</div>
+              <div className="text-muted-foreground text-xs mt-1">
+                R$ {active.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {active.percentage}% · {active.transactions} transação(ões)
+              </div>
+              {active.merchants?.length > 0 && (
+                <div className="text-xs mt-1">Principais: {active.merchants.join(", ")}</div>
+              )}
+              {active.grouped && <div className="text-[11px] text-muted-foreground mt-1">Agrupamento determinístico de categorias menores.</div>}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
 
 function StatCard({ label, value, icon: Icon, color }: { label: string; value: number; icon: any; color: string }) {
   return (

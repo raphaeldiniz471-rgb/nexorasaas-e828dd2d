@@ -172,25 +172,36 @@ export function buildUiAnalysis(args: {
   if (netText && m.net_result !== 0) (m.net_result > 0 ? positives : negatives).push(netText);
 
   const top = categories[0];
-  if (top) {
-    const baseCents = toCents(top.value);
-    if (top.percentage > 40) {
-      const conc: InsightContract = {
-        type: "CATEGORY_CONCENTRATION",
-        category: top.name,
-        base_amount_cents: baseCents,
-        total_expenses_cents: toCents(m.total_expenses),
-        share_percent: top.percentage,
-      };
-      insightContracts.push(conc);
-      const t = renderInsight(conc);
-      if (t) negatives.push(t);
-    }
-    const reduction = buildCategoryReduction(top.name, baseCents, 15);
+  if (top && top.percentage > 40) {
+    const conc: InsightContract = {
+      type: "CATEGORY_CONCENTRATION",
+      category: top.name,
+      base_amount_cents: toCents(top.value),
+      total_expenses_cents: totalExpensesCents,
+      share_percent: top.percentage,
+    };
+    insightContracts.push(conc);
+    const t = renderInsight(conc);
+    if (t) negatives.push(t);
+  }
+
+  // Redução percentual só existe para categoria comprovadamente discricionária.
+  const discretionaryCats = new Set(
+    debits.filter((t) => classifyExpenseType(t) === "DISCRETIONARY").map((t) => t.category),
+  );
+  const reducible = categories.find((c) => discretionaryCats.has(c.name));
+  if (reducible) {
+    const reduction = buildCategoryReduction(reducible.name, toCents(reducible.value), 15);
     insightContracts.push(reduction);
     const rt = renderInsight(reduction);
     if (rt) suggestions.push(rt);
   }
+
+  for (const i of adaptiveInsights) {
+    if (isStrongInsight(i)) suggestions.push(i.recommendation);
+    else negatives.push(`Observação: ${i.evidence}`);
+  }
+
 
   if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);

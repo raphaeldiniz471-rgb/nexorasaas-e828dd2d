@@ -70,7 +70,7 @@ const INSTITUTIONS = [
 ];
 
 const REFUND_HINTS = /(estorno|reembolso|devolu[cç][aã]o|chargeback|cancelamento de compra|compra cancelada)/i;
-const TRANSFER_INTERNAL_HINTS = /(entre contas|contas pr[oó]prias|conta pr[oó]pria|mesma titularidade|mesmo titular|aplica[cç][aã]o autom|resgate autom|resgate de aplica|transfer[eê]ncia interna|poupan[cç]a)/i;
+const TRANSFER_INTERNAL_HINTS = /(entre contas|contas pr[oó]prias|conta pr[oó]pria|mesma titularidade|mesmo titular|aplica[cç][aã]o autom|resgate autom|resgate de aplica|transfer[eê]ncia interna|poupan[cç]a|conta reserva|conta investimento|reserva de emerg)/i;
 const FEE_HINTS = /(tarifa|anuidade|iof|juros|multa|encargo|manuten[cç][aã]o de conta|cesta de servi)/i;
 const CREDIT_HINTS = /(cr[eé]dito em conta|dep[oó]sito|sal[aá]rio|salario|recebid|rendimento|entrada|provento|transfer[eê]ncia recebida|pix recebido|\bcr\b|\bc\b$)/i;
 const DEBIT_HINTS = /(d[eé]bito|compra|pagamento|saque|tarifa|juros|iof|anuidade|multa|boleto|pix enviado|transfer[eê]ncia enviada|\bdb\b|\bd\b$)/i;

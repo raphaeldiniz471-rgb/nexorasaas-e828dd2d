@@ -376,7 +376,11 @@ export type PresentationInput = {
   maioresCompras: { date: string; value: number }[];
   paymentMethods: { name: string; value: number }[];
   insights: { positives: string[]; negatives: string[]; suggestions: string[] };
+  terminology?: { incomeLabel: string; expenseLabel: string; balanceLabel: string };
+  chart?: { name: string; value: number; percentage: number }[];
+  opportunities?: { category: string; calculated_saving_cents: number | null; recommendation: string }[];
 };
+
 
 export function validateFinancialPresentation(
   ui: PresentationInput,

@@ -247,6 +247,12 @@ export function buildUiAnalysis(args: {
     anomalies: context.anomalies,
     warnings: context.warnings,
     insights: { positives, negatives, suggestions },
+    terminology,
+    semanticProfile,
+    chart,
+    opportunities,
+    actionableRecurring,
+    adaptiveInsights,
     presentation: { valid: true, issues: [] },
   };
 
@@ -259,6 +265,9 @@ export function buildUiAnalysis(args: {
       maioresCompras: ui.maioresCompras,
       paymentMethods: ui.paymentMethods,
       insights: ui.insights,
+      terminology: ui.terminology,
+      chart: ui.chart,
+      opportunities: ui.opportunities,
     },
     txs,
   );

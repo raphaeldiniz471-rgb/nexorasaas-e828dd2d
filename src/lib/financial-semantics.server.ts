@@ -462,7 +462,7 @@ export function validateFinancialPresentation(
   for (const o of ui.opportunities ?? []) {
     if (ESSENTIAL_CATEGORY.test(o.category))
       issues.push({ code: "ESSENTIAL_AS_OPPORTUNITY", message: `Despesa essencial tratada como oportunidade: ${o.category}` });
-    if (o.calculated_saving_cents === null && /R\$\s?[\d.,]+/.test(o.recommendation))
+    if (o.calculated_saving_cents === null && /(economi\w*|poupar\w*|reduzir\w*)[^.]{0,40}R\$\s?[\d.,]+/i.test(o.recommendation))
       issues.push({ code: "INVENTED_SAVING", message: `Economia sem cálculo determinístico: ${o.category}` });
   }
 

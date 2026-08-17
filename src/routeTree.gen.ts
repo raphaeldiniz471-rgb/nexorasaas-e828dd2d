@@ -70,6 +70,7 @@ import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticat
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
+import { Route as ApiPublicFinanceRuntimeCheckRouteImport } from './routes/api/public/finance-runtime-check'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
 import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
@@ -427,6 +428,12 @@ const ApiPublicFitcoreRecoveryRoute =
     path: '/api/public/fitcore-recovery',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicFinanceRuntimeCheckRoute =
+  ApiPublicFinanceRuntimeCheckRouteImport.update({
+    id: '/api/public/finance-runtime-check',
+    path: '/api/public/finance-runtime-check',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedWhatsappTemplatesRoute =
   AuthenticatedWhatsappTemplatesRouteImport.update({
     id: '/whatsapp/templates',
@@ -744,6 +751,7 @@ export interface FileRoutesByFullPath {
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/finance-runtime-check': typeof ApiPublicFinanceRuntimeCheckRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
@@ -848,6 +856,7 @@ export interface FileRoutesByTo {
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/finance-runtime-check': typeof ApiPublicFinanceRuntimeCheckRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
@@ -955,6 +964,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/api/public/finance-runtime-check': typeof ApiPublicFinanceRuntimeCheckRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
@@ -1062,6 +1072,7 @@ export interface FileRouteTypes {
     | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
+    | '/api/public/finance-runtime-check'
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
@@ -1166,6 +1177,7 @@ export interface FileRouteTypes {
     | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
+    | '/api/public/finance-runtime-check'
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
@@ -1272,6 +1284,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
+    | '/api/public/finance-runtime-check'
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
@@ -1334,6 +1347,7 @@ export interface RootRouteChildren {
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
+  ApiPublicFinanceRuntimeCheckRoute: typeof ApiPublicFinanceRuntimeCheckRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
@@ -1796,6 +1810,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/fitcore-recovery'
       fullPath: '/api/public/fitcore-recovery'
       preLoaderRoute: typeof ApiPublicFitcoreRecoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/finance-runtime-check': {
+      id: '/api/public/finance-runtime-check'
+      path: '/api/public/finance-runtime-check'
+      fullPath: '/api/public/finance-runtime-check'
+      preLoaderRoute: typeof ApiPublicFinanceRuntimeCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/whatsapp/templates': {
@@ -2286,6 +2307,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
+  ApiPublicFinanceRuntimeCheckRoute: ApiPublicFinanceRuntimeCheckRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,

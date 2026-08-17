@@ -3,6 +3,8 @@
  * Uso: bun scripts/finance-semantic-tests.ts
  * Nenhum número é forçado: tudo é derivado do documento sintético abaixo.
  */
+import { existsSync, readFileSync } from "node:fs";
+import { runFinancialPipeline } from "../src/lib/financial-analysis.server";
 import { normalizeTransactions, extractStatementInfo, buildFinancialContext } from "../src/lib/financial-brain.server";
 import { buildUiAnalysis } from "../src/lib/financial-analysis.server";
 import {
@@ -186,10 +188,32 @@ function main() {
   check("17.2 nenhum merchant inventado", txs.every((t) => !t.merchant || fullText.toLowerCase().includes(t.merchant.toLowerCase())),
     txs.filter((t) => t.merchant && !fullText.toLowerCase().includes(t.merchant.toLowerCase())).map((t) => t.merchant).join(","));
 
+  return { ui, txs };
+}
+
+async function e2e() {
+  const file = `${process.env["FIN_FIXTURES"] ?? "/tmp/fin"}/extrato.pdf`;
+  if (!existsSync(file)) { lines.push("SKIP · E2E PDF real (fixture ausente)"); return; }
+  const r = await runFinancialPipeline({ base64: Buffer.from(readFileSync(file)).toString("base64"), fileName: "extrato.pdf" });
+  if (!r.context) { check("E2E pipeline extraiu documento", false, r.ingestion.status); return; }
+  const ui = buildUiAnalysis({ documentId: "doc-e2e", transactions: r.transactions, context: r.context, status: "COMPLETED" });
+  check("E2E receita 11.550,00", ui.summary.totalReceived === 11550, String(ui.summary.totalReceived));
+  check("E2E gastos 5.559,34", ui.summary.totalSpent === 5559.34, String(ui.summary.totalSpent));
+  check("E2E saldo 5.990,66", ui.summary.balance === 5990.66, String(ui.summary.balance));
+  check("E2E data 04/08/2026 intacta", r.transactions.some((t) => t.date === "2026-08-04") && !r.transactions.some((t) => t.date === "2026-08-03"));
+  check("E2E reconciliação OK", ui.reconciliation.reason === "OK", ui.reconciliation.reason);
+  check("E2E sem recorrência falsa", ui.gastosRecorrentes.length === 0, String(ui.gastosRecorrentes.length));
+  check("E2E transferência não é estabelecimento", !ui.establishments.some((e) => /transfer|conta reserva/i.test(e.name)));
+  check("E2E validação de apresentação", ui.presentation.valid, ui.presentation.issues.map((i) => i.code).join(","));
+}
+
+async function report() {
+  main();
+  await e2e();
   console.log("\nNEXORA FINANCIAL SEMANTIC INTEGRITY REPORT");
   console.log(lines.join("\n"));
   console.log(`\nTOTAL: ${pass} PASS / ${fail} FAIL`);
   if (fail > 0) process.exitCode = 1;
 }
 
-main();
+report();

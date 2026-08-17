@@ -105,6 +105,20 @@ const GENERIC_MERCHANT =
 
 const SPLIT_RE = /\s+[—–\-]\s+/;
 
+/** Colunas "Tipo" e "Forma de pagamento" grudadas no fim da descrição. */
+const TRAILING_META =
+  /\s+(d[eé]bito|cr[eé]dito|pix|boleto|ted|doc|dinheiro|saque|transfer[eê]ncia banc[aá]ria|cart[aã]o(\s+de)?\s+(cr[eé]dito|d[eé]bito)|autom[aá]tico)\s*$/i;
+
+export function stripTrailingMeta(text: string): string {
+  let out = text.trim();
+  for (let i = 0; i < 4; i++) {
+    const next = out.replace(TRAILING_META, "").trim();
+    if (next === out || next.length < 3) break;
+    out = next;
+  }
+  return out;
+}
+
 function titleCasePreserve(s: string): string {
   return s
     .split(/\s+/)
@@ -130,7 +144,7 @@ export function isValidMerchant(candidate: string | null | undefined): boolean {
  */
 export function parseSemanticParts(rawDescription: string, opts?: { flow_type?: string; method?: string }): SemanticParts {
   const raw = (rawDescription ?? "").trim();
-  const clean = stripHeaderContamination(raw);
+  const clean = stripTrailingMeta(stripHeaderContamination(raw));
   const parts = clean.split(SPLIT_RE).map((p) => p.trim()).filter(Boolean);
 
   const head = parts[0] ?? clean;

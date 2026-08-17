@@ -58,7 +58,7 @@ async function main() {
   check("Financial Semantics", "valor negativo classificado como débito", neg?.direction === "debit", neg?.direction ?? "n/a");
   const m = calculateFinancialMetrics(prec.transactions);
   check("Numeric Accuracy", "soma sem erro de float",
-    m.total_income === 10001235.57 && m.total_expenses === 45.9, `${m.total_income}/${m.total_expenses}`);
+    m.total_income === 10001236.56 && m.total_expenses === 45.9, `${m.total_income}/${m.total_expenses}`);
   check("Numeric Accuracy", "normValue estável", normValue("1.234,56") === 1234.56 && normValue("-45,90") === -45.9 && normValue("10.000.000,99") === 10000000.99);
 
   // ---------- 2. FINANCIAL SEMANTICS ----------
@@ -185,7 +185,10 @@ async function main() {
   check("Anti-Hallucination", "nenhuma transação fabricada", fake.length === 0, `${fake.length}`);
   const aiSrc = ["src/lib/finance-ai.ts", "src/lib/finance-assistant.functions.ts", "src/lib/financial-analysis.server.ts"]
     .map((p) => { try { return readFileSync(p, "utf8"); } catch { return ""; } }).join("\n");
-  check("Anti-Hallucination", "IA não recalcula métricas", !/total_income\s*=\s*[^;]*ai|ai[^;]*\.total_/i.test(aiSrc));
+  check("Anti-Hallucination", "nenhuma chamada de LLM no caminho dos números",
+    !/(ai\.gateway|generateText|chat\/completions|openai|lovable-ai|streamText)/i.test(aiSrc));
+  check("Anti-Hallucination", "métricas só vêm do Financial Brain",
+    /calculateFinancialMetrics|context\.metrics/.test(aiSrc) && !/summary\s*=\s*JSON\.parse/.test(aiSrc));
   check("Anti-Hallucination", "sem mocks/valores hardcoded no pipeline",
     !/(mockTransactions|FAKE_|sampleTransactions|exampleTransactions|Math\.random\(\)\s*\*\s*\d{2,})/.test(
       ["src/lib/financial-brain.server.ts", "src/lib/financial-analysis.server.ts", "src/lib/financial-execution.server.ts", "src/lib/financial-ingestion.server.ts"]

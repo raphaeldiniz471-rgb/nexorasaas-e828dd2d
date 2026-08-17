@@ -134,14 +134,27 @@ export function buildUiAnalysis(args: {
     .map((t) => ({ date: t.date, establishment: t.merchant ?? t.description, value: r2(t.amount), source_page: t.source_page, source_text: t.source_text }))
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
-  const recurrences = detectRecurrence(txs).filter((r) => r.level === "RECURRENCE_CONFIRMED");
-  const gastosRecorrentes = recurrences.map((r) => ({
+  const totalExpensesCents = toCents(m.total_expenses);
+  const terminology = detectTerminology(args.documentText ?? "");
+  const semanticProfile = buildDocumentProfile({
+    documentText: args.documentText ?? "",
+    statement: context.statement,
+    transactions: txs,
+  });
+  const chart = buildDistributionChart(txs);
+  const opportunities = detectOpportunities(txs, totalExpensesCents);
+  const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
+  const adaptiveInsights = buildAdaptiveInsights({ opportunities, actionableRecurring, totalExpensesCents });
+
+  // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).
+  const gastosRecorrentes = actionableRecurring.map((r) => ({
     name: r.name,
     value: r.value,
     frequency: r.frequency,
     occurrences: r.occurrences,
     level: r.level,
   }));
+
 
   const internalTransfers = txs
     .filter((t) => t.flow_type === "INTERNAL_TRANSFER")

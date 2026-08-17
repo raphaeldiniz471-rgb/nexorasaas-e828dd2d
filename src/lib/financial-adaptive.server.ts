@@ -214,6 +214,9 @@ export type SavingOpportunity = {
 
 const SUBSCRIPTION_RE = /(streaming|netflix|spotify|disney|hbo|max\b|prime video|deezer|globoplay|paramount|assinatura|subscription)/i;
 
+/** Categorias essenciais nunca viram oportunidade de corte. */
+export const ESSENTIAL_CATEGORY_RE = /(moradia|utilidades|[aá]gua|energia|aluguel|imposto|sa[uú]de|supermercado|mercado|educa[cç][aã]o)/i;
+
 /** Oportunidades nascem apenas de despesas discricionárias com evidência real. */
 export function detectOpportunities(txs: FinancialTransaction[], totalExpensesCents: number): SavingOpportunity[] {
   const debits = txs.filter((t) => t.direction === "debit" && t.flow_type !== "INTERNAL_TRANSFER");
@@ -222,6 +225,9 @@ export function detectOpportunities(txs: FinancialTransaction[], totalExpensesCe
   for (const t of debits) {
     if (classifyExpenseType(t) !== "DISCRETIONARY") continue;
     const cat = t.category || "Outros";
+    // Nunca tratar categoria essencial como oportunidade, mesmo que a transação pareça opcional.
+    if (ESSENTIAL_CATEGORY_RE.test(cat)) continue;
+
     const g = groups.get(cat) ?? { cents: 0, count: 0, merchants: new Set<string>(), subs: new Set<string>() };
     g.cents += t.amount_cents;
     g.count += 1;

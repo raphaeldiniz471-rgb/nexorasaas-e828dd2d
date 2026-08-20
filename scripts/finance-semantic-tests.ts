@@ -134,14 +134,15 @@ function main() {
   check("6.2 texto contém R$ 270,00", text.includes("R$ 270,00"), text);
   check("6.3 valor divergente é rejeitado", !validateInsightText("Reduzir 15% em Moradia liberaria R$ 371,80 no período.", contract));
 
-  // 7 — INSIGHT CONTRACT
+  // 7 — INSIGHT CONTRACT (unificado: nenhuma redução percentual sobre categoria)
   const reductions = ui.insightContracts.filter((c) => c.type === "CATEGORY_REDUCTION");
-  const ok7 = reductions.every((c) =>
-    c.type === "CATEGORY_REDUCTION" && c.projected_saving_cents === Math.round((c.base_amount_cents * c.reduction_percent) / 100));
-  check("7.1 todo insight numérico tem contrato válido", reductions.length > 0 && ok7);
+  check("7.1 nenhuma redução percentual sobre total de categoria", reductions.length === 0, String(reductions.length));
   const suggestion = ui.insights.suggestions[0] ?? "";
-  const rc = reductions[0];
-  check("7.2 texto da UI bate com o contrato", rc?.type === "CATEGORY_REDUCTION" ? validateInsightText(suggestion, rc) : false, suggestion);
+  check(
+    "7.2 sugestão vem do Opportunity Engine com rótulo de economia",
+    /não estimado|Potencial calculado|Mantenha o padrão atual/i.test(suggestion),
+    suggestion,
+  );
 
   // 8 — HEADER CONTAMINATION
   check("8.1 cabeçalho detectado", isTableHeader(HEADER));

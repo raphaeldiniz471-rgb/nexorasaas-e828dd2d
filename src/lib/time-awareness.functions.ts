@@ -59,12 +59,18 @@ export const getTemporalContext = createServerFn({ method: "GET" })
     const resources: Record<string, ResourceState> = {};
     const resourcesToSync = ["finance_ai", "generations"];
 
+    // Dono (owner): cota mensal soberana de 1000 usos, sem consumo real.
+    const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
+      _user_id: context.userId,
+    } as never);
+    const OWNER_LIMIT = 1000;
+
     // Lazy Reset Logic for each resource
     for (const key of resourcesToSync) {
       const usage = usages?.find(u => u.resource_key === key);
       
       if (!usage || new Date(usage.next_reset_at) <= now) {
-        const limit = (profile as any)?.plan === "pro" ? 20 : 1;
+        const limit = isUnlimited === true ? OWNER_LIMIT : (profile as any)?.plan === "pro" ? 20 : 1;
 
         const { data: newUsageData, error } = await supabaseAdmin.rpc("nexora_resource_reset", {
           _user_id: context.userId,
@@ -85,11 +91,12 @@ export const getTemporalContext = createServerFn({ method: "GET" })
           };
         }
       } else {
+        const total = isUnlimited === true ? OWNER_LIMIT : usage.total_limit;
         resources[key] = {
           key,
           used: usage.used_count,
-          limit: usage.total_limit,
-          remaining: Math.max(0, usage.total_limit - usage.used_count),
+          limit: total,
+          remaining: Math.max(0, total - usage.used_count),
           cycleStartAt: usage.cycle_start_at,
           cycleEndAt: usage.cycle_end_at,
           nextResetAt: usage.next_reset_at

@@ -190,22 +190,18 @@ export function buildUiAnalysis(args: {
     if (t) negatives.push(t);
   }
 
-  // Redução percentual só existe para categoria comprovadamente discricionária.
-  const discretionaryCats = new Set(
-    debits.filter((t) => classifyExpenseType(t) === "DISCRETIONARY").map((t) => t.category),
-  );
-  const reducible = categories.find((c) => discretionaryCats.has(c.name));
-  if (reducible) {
-    const reduction = buildCategoryReduction(reducible.name, toCents(reducible.value), 15);
-    insightContracts.push(reduction);
-    const rt = renderInsight(reduction);
-    if (rt) suggestions.push(rt);
-  }
-
+  // PROIBIDO: percentual arbitrário sobre o total bruto de uma categoria.
+  // Toda sugestão vem do Opportunity Engine (transações classificadas + provenance).
   for (const i of adaptiveInsights) {
-    if (isStrongInsight(i)) suggestions.push(i.recommendation);
+    if (i.confidence >= 0.65 && i.actionability !== "LOW") suggestions.push(renderUnifiedSuggestion(i));
     else negatives.push(`Observação: ${i.evidence}`);
   }
+  for (const r of actionableRecurring.slice(0, 3)) {
+    negatives.push(
+      `${r.name}: ${r.occurrences === 1 ? "1 cobrança" : `${r.occurrences} cobranças`} ${r.frequency.toLowerCase()} de ${centsToBRL(Math.round(r.value * 100))}. Potencial de economia: não estimado.`,
+    );
+  }
+
 
 
   if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);

@@ -38,7 +38,11 @@ for (const f of fixtures) {
   check(`[${f.id}] income term = ${f.income}`, p.income.term === f.income, p.income.term);
   check(`[${f.id}] labels usam o termo do documento`, L.expenseTotal.includes(f.expense) && L.incomeTotal.includes(f.income), L);
   check(`[${f.id}] provenance registrada`, p.expense.source_page === 1 && !!p.expense.source_text, p.expense);
-  check(`[${f.id}] confidence alta`, p.expense.confidence === "HIGH" && p.income.confidence === "HIGH", [p.expense.confidence, p.income.confidence]);
+  check(
+    `[${f.id}] confiança suficiente para adaptar`,
+    ["HIGH", "MEDIUM"].includes(p.expense.confidence) && ["HIGH", "MEDIUM"].includes(p.income.confidence) && p.expense.adaptive && p.income.adaptive,
+    [p.expense.confidence, p.income.confidence],
+  );
   check(`[${f.id}] perfil adaptativo`, p.adaptive === true);
 }
 

@@ -139,9 +139,15 @@ export function buildUiAnalysis(args: {
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
   const totalExpensesCents = toCents(m.total_expenses);
-  const terminology = detectTerminology(args.documentText ?? "");
+  // ADAPTIVE TERMINOLOGY: o documento define a linguagem; a Nexora define a interpretação.
+  const terminologyProfile = args.pages?.length
+    ? buildTerminologyProfile(args.pages)
+    : buildTerminologyProfileFromText(args.documentText ?? "");
+  const terminology = terminologyFromProfile(terminologyProfile);
+  const terminologyLabels = buildTerminologyLabels(terminologyProfile);
   const semanticProfile = buildDocumentProfile({
     documentText: args.documentText ?? "",
+    pages: args.pages,
     statement: context.statement,
     transactions: txs,
   });

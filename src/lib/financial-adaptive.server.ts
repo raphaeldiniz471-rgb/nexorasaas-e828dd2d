@@ -67,20 +67,26 @@ function pick(text: string, families: TermFamily[]): { label: string; terms: str
  * Identifica semanticamente como o documento denomina seus fluxos.
  * Sem evidência textual -> rótulos neutros (nunca "Total de Gastos" fixo).
  */
-export function detectTerminology(documentText: string): FinancialDocumentTerminology {
-  const text = documentText ?? "";
-  const inc = pick(text, INCOME_TERMS);
-  const exp = pick(text, EXPENSE_TERMS);
-  const bal = pick(text, BALANCE_TERMS);
-  const hasTransfer = /\btransfer[eê]ncias?\b/i.test(text);
+export function detectTerminology(documentText: string, pages?: TerminologyPage[]): FinancialDocumentTerminology {
+  const profile = pages?.length
+    ? buildTerminologyProfile(pages)
+    : buildTerminologyProfileFromText(documentText ?? "");
+  return terminologyFromProfile(profile);
+}
 
+/** Projeção legacy do Adaptive Terminology Model (apenas rótulos). */
+export function terminologyFromProfile(profile: TerminologyProfile): FinancialDocumentTerminology {
   return {
-    incomeLabel: inc?.label ?? "Total de Entradas",
-    expenseLabel: exp?.label ?? "Total de Saídas",
-    balanceLabel: bal?.label ?? "Saldo do Período",
-    transactionLabel: /\blan[cç]amentos?\b/i.test(text) ? "Lançamentos" : "Transações",
-    transferLabel: hasTransfer ? "Transferências" : undefined,
-    sourceTerms: { income: inc?.terms, expense: exp?.terms, balance: bal?.terms },
+    incomeLabel: profile.income.label,
+    expenseLabel: profile.expense.label,
+    balanceLabel: profile.balance.label,
+    transactionLabel: profile.transaction.term,
+    transferLabel: profile.transfer.adaptive ? profile.transfer.term : undefined,
+    sourceTerms: {
+      income: profile.income.source_terms,
+      expense: profile.expense.source_terms,
+      balance: profile.balance.source_terms,
+    },
   };
 }
 

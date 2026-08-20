@@ -268,7 +268,7 @@ function FinanceAssistant() {
                            <div className="h-8 w-8 rounded-lg bg-muted grid place-items-center text-xs font-bold uppercase">{e.name.substring(0,2)}</div>
                            <div>
                              <div className="text-sm font-medium">{e.name}</div>
-                             <div className="text-[10px] text-muted-foreground uppercase">{e.count} transações</div>
+                             <div className="text-[10px] text-muted-foreground uppercase">{e.count === 1 ? "1 transação" : `${e.count} transações`}</div>
                            </div>
                         </div>
                         <div className="text-right">

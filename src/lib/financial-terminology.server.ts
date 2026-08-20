@@ -78,21 +78,21 @@ type Candidate = {
 };
 
 const INCOME: Candidate[] = [
-  { term: "Créditos", singular: "Crédito", label: "Total de Créditos", re: /cr[eé]ditos?/ },
-  { term: "Entradas", singular: "Entrada", label: "Total de Entradas", re: /entradas?/ },
-  { term: "Receitas", singular: "Receita", label: "Total de Receitas", re: /receitas?/ },
-  { term: "Recebimentos", singular: "Recebimento", label: "Total de Recebimentos", re: /recebimentos?/ },
-  { term: "Depósitos", singular: "Depósito", label: "Total de Depósitos", re: /dep[oó]sitos?/ },
-  { term: "Proventos", singular: "Provento", label: "Total de Proventos", re: /proventos?/ },
+  { term: "Créditos", singular: "Crédito", label: "Total de Créditos", re: /\bcr[eé]ditos?\b/ },
+  { term: "Entradas", singular: "Entrada", label: "Total de Entradas", re: /\bentradas?\b/ },
+  { term: "Receitas", singular: "Receita", label: "Total de Receitas", re: /\breceitas?\b/ },
+  { term: "Recebimentos", singular: "Recebimento", label: "Total de Recebimentos", re: /\brecebimentos?\b/ },
+  { term: "Depósitos", singular: "Depósito", label: "Total de Depósitos", re: /\bdep[oó]sitos?\b/ },
+  { term: "Proventos", singular: "Provento", label: "Total de Proventos", re: /\bproventos?\b/ },
 ];
 
 const EXPENSE: Candidate[] = [
-  { term: "Débitos", singular: "Débito", label: "Total de Débitos", re: /d[eé]bitos?/ },
-  { term: "Saídas", singular: "Saída", label: "Total de Saídas", re: /sa[ií]das?/ },
-  { term: "Despesas", singular: "Despesa", label: "Total de Despesas", re: /despesas?/ },
-  { term: "Pagamentos", singular: "Pagamento", label: "Total de Pagamentos", re: /pagamentos?/ },
-  { term: "Compras", singular: "Compra", label: "Total de Compras", re: /compras/ },
-  { term: "Gastos", singular: "Gasto", label: "Total de Gastos", re: /gastos?/ },
+  { term: "Débitos", singular: "Débito", label: "Total de Débitos", re: /\bd[eé]bitos?\b/ },
+  { term: "Saídas", singular: "Saída", label: "Total de Saídas", re: /\bsa[ií]das?\b/ },
+  { term: "Despesas", singular: "Despesa", label: "Total de Despesas", re: /\bdespesas?\b/ },
+  { term: "Pagamentos", singular: "Pagamento", label: "Total de Pagamentos", re: /\bpagamentos?\b/ },
+  { term: "Compras", singular: "Compra", label: "Total de Compras", re: /\bcompras?\b/ },
+  { term: "Gastos", singular: "Gasto", label: "Total de Gastos", re: /\bgastos?\b/ },
 ];
 
 const BALANCE: Candidate[] = [
@@ -161,7 +161,14 @@ function neutral(type: TerminologyType): TerminologyTerm {
   };
 }
 
-function findEvidence(pages: TerminologyPage[], re: RegExp) {
+/** "Forma de pagamento" é coluna de método, não vocabulário de fluxo. */
+const PAYMENT_PHRASE = /(formas?|meios?) de pagamento/gi;
+
+function maskPaymentPhrases(line: string): string {
+  return line.replace(PAYMENT_PHRASE, (m) => "\u2591".repeat(m.length));
+}
+
+function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false) {
   const rx = new RegExp(re.source, "gi");
   let occurrences = 0;
   let source_page: number | null = null;
@@ -170,13 +177,14 @@ function findEvidence(pages: TerminologyPage[], re: RegExp) {
 
   for (const page of pages) {
     const lines = (page.text ?? "").split(/\r?\n/);
-    for (const line of lines) {
+    for (const raw of lines) {
+      const line = maskPayment ? maskPaymentPhrases(raw) : raw;
       const hits = line.match(rx);
       if (!hits || !hits.length) continue;
       occurrences += hits.length;
       const header = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 3 || /\|/.test(line));
       if (source_text === null || (header && !inHeader)) {
-        source_text = line.trim().slice(0, 200);
+        source_text = raw.trim().slice(0, 200);
         source_page = page.pageNumber;
         inHeader = inHeader || header;
       }
@@ -187,7 +195,7 @@ function findEvidence(pages: TerminologyPage[], re: RegExp) {
 
 function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Candidate[]): TerminologyTerm {
   const scored = candidates
-    .map((c) => ({ c, ev: findEvidence(pages, c.re) }))
+    .map((c) => ({ c, ev: findEvidence(pages, c.re, type !== "payment_method") }))
     .filter((s) => s.ev.occurrences > 0)
     .sort((a, b) => (b.ev.inHeader ? 1 : 0) - (a.ev.inHeader ? 1 : 0) || b.ev.occurrences - a.ev.occurrences);
 
@@ -342,7 +350,7 @@ export function buildTerminologyLabels(profile: TerminologyProfile): Terminology
     paymentMethodsTitle: profile.payment_method.term,
     categoriesTitle: profile.category.term,
     distributionTitle: `Distribuição de ${profile.expense.term}`,
-    recurringTitle: `${profile.expense.term} recorrentes confirmadas`,
+    recurringTitle: `Recorrências confirmadas · ${profile.expense.term}`,
     emptyDistribution: `Nenhum registro de ${profile.expense.term.toLowerCase()} válido no documento.`,
     adaptive: profile.adaptive,
     confidence: profile.confidence,

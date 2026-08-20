@@ -80,9 +80,10 @@ export type FinanceUiAnalysis = {
   terminology: FinancialDocumentTerminology;
   semanticProfile: DocumentSemanticProfile;
   chart: ChartSlice[];
-  opportunities: SavingOpportunity[];
+  opportunities: OpportunityRecord[];
   actionableRecurring: ActionableRecurring[];
-  adaptiveInsights: AdaptiveInsight[];
+  adaptiveInsights: UnifiedInsight[];
+
 };
 
 

@@ -146,9 +146,11 @@ export function buildUiAnalysis(args: {
     transactions: txs,
   });
   const chart = buildDistributionChart(txs);
-  const opportunities = detectOpportunities(txs, totalExpensesCents);
+  // FONTE DE VERDADE ÚNICA: Opportunity Engine -> Insights & Sugestões e Oportunidades de economia.
+  const opportunities = buildOpportunityModel(txs, totalExpensesCents);
   const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
-  const adaptiveInsights = buildAdaptiveInsights({ opportunities, actionableRecurring, totalExpensesCents });
+  const adaptiveInsights = buildUnifiedInsights(opportunities);
+
 
   // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).
   const gastosRecorrentes = actionableRecurring.map((r) => ({

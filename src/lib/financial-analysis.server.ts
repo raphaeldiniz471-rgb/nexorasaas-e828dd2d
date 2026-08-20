@@ -30,6 +30,15 @@ import {
   type ActionableRecurring,
 } from "./financial-adaptive.server";
 import {
+  buildTerminologyProfile,
+  buildTerminologyProfileFromText,
+  buildTerminologyLabels,
+  pluralizeTransactions,
+  type TerminologyProfile,
+  type TerminologyLabels,
+  type TerminologyPage,
+} from "./financial-terminology.server";
+import {
   buildOpportunityModel,
   buildUnifiedInsights,
   renderUnifiedSuggestion,
@@ -78,6 +87,8 @@ export type FinanceUiAnalysis = {
   warnings: string[];
   insights: { positives: string[]; negatives: string[]; suggestions: string[] };
   terminology: FinancialDocumentTerminology;
+  terminologyProfile: TerminologyProfile;
+  terminologyLabels: TerminologyLabels;
   semanticProfile: DocumentSemanticProfile;
   chart: ChartSlice[];
   opportunities: OpportunityRecord[];
@@ -108,6 +119,7 @@ export function buildUiAnalysis(args: {
   context: NonNullable<Awaited<ReturnType<typeof runFinancialPipeline>>["context"]>;
   status: string;
   documentText?: string;
+  pages?: TerminologyPage[];
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -256,6 +268,8 @@ export function buildUiAnalysis(args: {
     warnings: context.warnings,
     insights: { positives, negatives, suggestions },
     terminology,
+    terminologyProfile,
+    terminologyLabels,
     semanticProfile,
     chart,
     opportunities,

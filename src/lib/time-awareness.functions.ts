@@ -91,11 +91,12 @@ export const getTemporalContext = createServerFn({ method: "GET" })
           };
         }
       } else {
+        const total = isUnlimited === true ? OWNER_LIMIT : usage.total_limit;
         resources[key] = {
           key,
           used: usage.used_count,
-          limit: usage.total_limit,
-          remaining: Math.max(0, usage.total_limit - usage.used_count),
+          limit: total,
+          remaining: Math.max(0, total - usage.used_count),
           cycleStartAt: usage.cycle_start_at,
           cycleEndAt: usage.cycle_end_at,
           nextResetAt: usage.next_reset_at

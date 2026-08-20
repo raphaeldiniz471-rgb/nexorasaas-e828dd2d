@@ -10996,6 +10996,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      nexora_is_unlimited: { Args: { _user_id: string }; Returns: boolean }
       nexora_next_reset: { Args: never; Returns: string }
       nexora_resource_reset: {
         Args: { _new_limit: number; _resource_key: string; _user_id: string }

@@ -387,11 +387,12 @@ export type DocumentSemanticProfile = {
 
 export function buildDocumentProfile(args: {
   documentText: string;
+  pages?: TerminologyPage[];
   statement: { institution: string | null; period_start: string | null; period_end: string | null; opening_balance: number | null; closing_balance: number | null };
   transactions: FinancialTransaction[];
 }): DocumentSemanticProfile {
   const text = args.documentText ?? "";
-  const terminology = detectTerminology(text);
+  const terminology = detectTerminology(text, args.pages);
   const columns = ["Data", "Descrição", "Valor", "Tipo", "Forma de pagamento", "Saldo"].filter((c) =>
     new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text),
   );

@@ -176,6 +176,7 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
   let source_page: number | null = null;
   let source_text: string | null = null;
   let inHeader = false;
+  let inStructuredHeader = false;
 
   for (const page of pages) {
     const lines = (page.text ?? "").split(/\r?\n/);
@@ -186,6 +187,7 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
       occurrences += hits.length;
       const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 3 || /\|/.test(line));
       const header = structuredHeader || TOTALIZER_HINT.test(line);
+      if (structuredHeader) inStructuredHeader = true;
       if (source_text === null || (header && !inHeader)) {
         source_text = raw.trim().slice(0, 200);
         source_page = page.pageNumber;
@@ -193,14 +195,19 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
       }
     }
   }
-  return { occurrences, source_page, source_text, inHeader };
+  return { occurrences, source_page, source_text, inHeader, inStructuredHeader };
 }
 
 function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Candidate[]): TerminologyTerm {
   const scored = candidates
     .map((c) => ({ c, ev: findEvidence(pages, c.re, type !== "payment_method") }))
     .filter((s) => s.ev.occurrences > 0)
-    .sort((a, b) => (b.ev.inHeader ? 1 : 0) - (a.ev.inHeader ? 1 : 0) || b.ev.occurrences - a.ev.occurrences);
+    .sort(
+      (a, b) =>
+        (b.ev.inStructuredHeader ? 1 : 0) - (a.ev.inStructuredHeader ? 1 : 0) ||
+        (b.ev.inHeader ? 1 : 0) - (a.ev.inHeader ? 1 : 0) ||
+        b.ev.occurrences - a.ev.occurrences,
+    );
 
   const best = scored[0];
   if (!best) return neutral(type);

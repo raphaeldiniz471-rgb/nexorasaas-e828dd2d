@@ -20,7 +20,7 @@ import {
   type PresentationIssue,
 } from "./financial-semantics.server";
 import {
-  detectTerminology,
+  terminologyFromProfile,
   buildDocumentProfile,
   detectActionableRecurring,
   buildDistributionChart,

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/lib/date-only";
+import { AdaptiveLabel } from "@/components/finance/adaptive-label";
 import { 
   analyzeFinanceFile, 
   getFinanceUsage, 
@@ -101,6 +102,28 @@ function FinanceAssistant() {
       setAnalyzing(false);
     }
   };
+  // ADAPTIVE TERMINOLOGY — o documento define a linguagem; a Nexora, a interpretação.
+  const t = useMemo(() => {
+    const L = analysis?.terminologyLabels ?? {};
+    return {
+      incomeTotal: L.incomeTotal ?? "Total de Entradas",
+      expenseTotal: L.expenseTotal ?? "Total de Saídas",
+      balance: L.balance ?? "Saldo do Período",
+      transactionsTitle: L.transactionsTitle ?? "Transações",
+      transactionSingular: (L.transactionSingular ?? "Transação").toLowerCase(),
+      transactionPlural: (L.transactionPlural ?? "Transações").toLowerCase(),
+      transfersTitle: L.transfersTitle ?? "Transferências internas",
+      paymentMethodsTitle: L.paymentMethodsTitle ?? "Formas de Pagamento",
+      categoriesTitle: L.categoriesTitle ?? "Categorias",
+      distributionTitle: L.distributionTitle ?? "Distribuição de Saídas",
+      recurringTitle: L.recurringTitle ?? "Saídas recorrentes confirmadas",
+      emptyDistribution: L.emptyDistribution ?? "Nenhum registro válido no documento.",
+      adaptive: !!L.adaptive,
+      confidence: L.confidence ?? "NONE",
+      count: (n: number) => `${n} ${n === 1 ? (L.transactionSingular ?? "transação").toLowerCase() : (L.transactionPlural ?? "transações").toLowerCase()}`,
+    };
+  }, [analysis]);
+
   const history = useQuery({ queryKey: ["fin-history"], queryFn: () => getFinanceHistory() });
 
   const historyItems = (history.data ?? []) as any[];
@@ -200,7 +223,7 @@ function FinanceAssistant() {
                    <p>RECONCILIATION_WARNING: saldo declarado não fecha com créditos/débitos extraídos (diferença R$ {analysis.reconciliation.difference}).</p>
                  )}
                  {analysis.summary.unknownDirection > 0 && (
-                   <p>{analysis.summary.unknownDirection} transações sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
+                   <p>{t.count(analysis.summary.unknownDirection)} sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
                  )}
                  {(analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0) && (
                    <p>
@@ -213,13 +236,13 @@ function FinanceAssistant() {
              )}
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-               <StatCard label={analysis.terminology?.expenseLabel ?? "Total de Saídas"} value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
-               <StatCard label={analysis.terminology?.incomeLabel ?? "Total de Entradas"} value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
-               <StatCard label={analysis.terminology?.balanceLabel ?? "Saldo do Período"} value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
+               <StatCard label={t.expenseTotal} value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
+               <StatCard label={t.incomeTotal} value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
+               <StatCard label={t.balance} value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
              </div>
 
              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-               <DistributionChart slices={analysis.chart ?? []} />
+               <DistributionChart slices={analysis.chart ?? []} title={t.distributionTitle} empty={t.emptyDistribution} countLabel={t.count} />
 
                <div className="p-6 bg-card rounded-3xl border border-border/60">
                  <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet-400" /> Insights & Sugestões</h3>
@@ -241,12 +264,12 @@ function FinanceAssistant() {
                    {analysis.opportunities.map((o: any, i: number) => (
                      <div key={i} className="p-4 rounded-2xl border border-border/40 bg-background/60 space-y-1">
                        <div className="flex items-center justify-between gap-3">
-                         <span className="text-sm font-semibold">{o.category}</span>
+                         <span className="text-sm font-semibold min-w-0"><AdaptiveLabel text={o.category} /></span>
                          <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full ${o.potential === "alto" ? "bg-emerald-500/15 text-emerald-400" : o.potential === "moderado" ? "bg-amber-500/15 text-amber-400" : "bg-muted text-muted-foreground"}`}>
                            potencial {o.potential}
                          </span>
                        </div>
-                       <div className="text-xs text-muted-foreground">{o.transactions === 1 ? "1 transação" : `${o.transactions} transações`} · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                       <div className="text-xs text-muted-foreground">{t.count(o.transactions)} · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
                        <p className="text-sm pt-1">{o.recommendation}</p>
                        <div className="text-[11px] text-muted-foreground">{o.saving_label}</div>
                        {o.reason && <div className="text-[11px] text-muted-foreground/80">{o.reason}</div>}
@@ -267,8 +290,8 @@ function FinanceAssistant() {
                         <div className="flex items-center gap-3">
                            <div className="h-8 w-8 rounded-lg bg-muted grid place-items-center text-xs font-bold uppercase">{e.name.substring(0,2)}</div>
                            <div>
-                             <div className="text-sm font-medium">{e.name}</div>
-                             <div className="text-[10px] text-muted-foreground uppercase">{e.count === 1 ? "1 transação" : `${e.count} transações`}</div>
+                             <div className="text-sm font-medium min-w-0"><AdaptiveLabel text={e.name} /></div>
+                             <div className="text-[10px] text-muted-foreground uppercase">{t.count(e.count)}</div>
                            </div>
                         </div>
                         <div className="text-right">
@@ -281,7 +304,7 @@ function FinanceAssistant() {
                </div>
 
                <div className="p-6 bg-card rounded-3xl border border-border/60">
-                 <h3 className="font-semibold mb-6 flex items-center gap-2"><CreditCard className="h-5 w-5 text-violet-400" /> Formas de Pagamento</h3>
+                 <h3 className="font-semibold mb-6 flex items-center gap-2"><CreditCard className="h-5 w-5 text-violet-400" /> {t.paymentMethodsTitle}</h3>
                  <div className="h-[200px]">
                    <ResponsiveContainer width="100%" height="100%">
                      <RePie>
@@ -295,7 +318,7 @@ function FinanceAssistant() {
                  <div className="grid grid-cols-3 gap-2 mt-4 text-center">
                     {analysis.paymentMethods.map((p: any, i: number) => (
                       <div key={i}>
-                         <div className="text-xs text-muted-foreground">{p.name}</div>
+                         <div className="text-xs text-muted-foreground"><AdaptiveLabel text={p.name} /></div>
                          <div className="text-sm font-bold">{p.percentage}%</div>
                       </div>
                     ))}
@@ -305,12 +328,12 @@ function FinanceAssistant() {
 
              {analysis.gastosRecorrentes?.length > 0 && (
              <div className="p-6 bg-card rounded-3xl border border-border/60">
-                <h3 className="font-semibold mb-6 flex items-center gap-2"><Receipt className="h-5 w-5 text-violet-400" /> Gastos Recorrentes Confirmados</h3>
+                <h3 className="font-semibold mb-6 flex items-center gap-2"><Receipt className="h-5 w-5 text-violet-400" /> {t.recurringTitle}</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                    {analysis.gastosRecorrentes.map((g: any, i: number) => (
                      <div key={i} className="p-4 bg-background border border-border/40 rounded-2xl flex justify-between items-center">
                         <div>
-                          <div className="text-sm font-bold">{g.name}</div>
+                          <div className="text-sm font-bold min-w-0"><AdaptiveLabel text={g.name} /></div>
                           <div className="text-[10px] text-muted-foreground uppercase">{g.frequency} · {g.occurrences}x</div>
                         </div>
                         <div className="text-violet-400 font-bold">R$ {g.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
@@ -322,7 +345,7 @@ function FinanceAssistant() {
 
              {analysis.internalTransfers?.length > 0 && (
              <div className="p-6 bg-card rounded-3xl border border-border/60">
-                <h3 className="font-semibold mb-4 flex items-center gap-2"><Receipt className="h-5 w-5 text-sky-400" /> Transferências internas</h3>
+                <h3 className="font-semibold mb-4 flex items-center gap-2"><Receipt className="h-5 w-5 text-sky-400" /> {t.transfersTitle}</h3>
                 <p className="text-xs text-muted-foreground mb-4">Movimentações entre contas próprias — não contam como receita nem despesa.</p>
                 <div className="space-y-2">
                    {analysis.internalTransfers.map((t: any, i: number) => (
@@ -372,7 +395,7 @@ function FinanceAssistant() {
                     >
                       <div>
                         <div className="font-medium">{h.file_name}</div>
-                        <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} transações</div>
+                        <div className="text-[10px] text-muted-foreground uppercase">{h.period ?? "Período não identificado"} · {h.tx_count ?? 0} {(h.analysis_result?.terminologyLabels?.transactionPlural ?? "transações").toLowerCase()}</div>
                       </div>
                       <div className="text-xs text-muted-foreground">{new Date(h.created_at).toLocaleDateString("pt-BR")}</div>
                     </button>
@@ -449,15 +472,20 @@ function HistoryDialog({ items, onOpen }: { items: any[]; onOpen: (h: any) => vo
 
 
 
-function DistributionChart({ slices }: { slices: any[] }) {
+function DistributionChart({
+  slices,
+  title = "Distribuição de Saídas",
+  empty = "Nenhum registro válido no documento.",
+  countLabel = (n: number) => `${n} ${n === 1 ? "transação" : "transações"}`,
+}: { slices: any[]; title?: string; empty?: string; countLabel?: (n: number) => string }) {
   const [selected, setSelected] = useState<number | null>(null);
   const active = selected !== null ? slices[selected] : null;
   const colors = ["#8b5cf6", "#10b981", "#ef4444", "#f59e0b", "#3b82f6", "#ec4899", "#64748b"];
   return (
     <div className="p-6 bg-card rounded-3xl border border-border/60">
-      <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> Distribuição de Gastos</h3>
+      <h3 className="font-semibold mb-6 flex items-center gap-2"><PieChart className="h-5 w-5 text-violet-400" /> {title}</h3>
       {slices.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sem gastos válidos no documento.</p>
+        <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
         <>
           <div className="h-[260px]">
@@ -492,7 +520,7 @@ function DistributionChart({ slices }: { slices: any[] }) {
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
-                  <span className="truncate">{s.name}</span>
+                  <AdaptiveLabel text={s.name} className="text-left" />
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   R$ {s.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {s.percentage}%
@@ -502,9 +530,9 @@ function DistributionChart({ slices }: { slices: any[] }) {
           </div>
           {active && (
             <div className="mt-3 rounded-xl border border-border/50 bg-background/60 p-3 text-sm">
-              <div className="font-semibold">{active.name}</div>
+              <div className="font-semibold"><AdaptiveLabel text={active.name} /></div>
               <div className="text-muted-foreground text-xs mt-1">
-                R$ {active.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {active.percentage}% · {active.transactions} transação(ões)
+                R$ {active.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {active.percentage}% · {countLabel(active.transactions)}
               </div>
               {active.merchants?.length > 0 && (
                 <div className="text-xs mt-1">Principais: {active.merchants.join(", ")}</div>

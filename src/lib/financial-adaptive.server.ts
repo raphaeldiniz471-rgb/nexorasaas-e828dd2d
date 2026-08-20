@@ -11,6 +11,12 @@
 
 import type { FinancialTransaction } from "./financial-brain.server";
 import { detectRecurrence, isValidMerchant, merchantGroupKey, centsToBRL } from "./financial-semantics.server";
+import {
+  buildTerminologyProfile,
+  buildTerminologyProfileFromText,
+  type TerminologyPage,
+  type TerminologyProfile,
+} from "./financial-terminology.server";
 
 /* ------------------------------------------------------------------ *
  * 1. TERMINOLOGIA DO DOCUMENTO
@@ -67,20 +73,26 @@ function pick(text: string, families: TermFamily[]): { label: string; terms: str
  * Identifica semanticamente como o documento denomina seus fluxos.
  * Sem evidência textual -> rótulos neutros (nunca "Total de Gastos" fixo).
  */
-export function detectTerminology(documentText: string): FinancialDocumentTerminology {
-  const text = documentText ?? "";
-  const inc = pick(text, INCOME_TERMS);
-  const exp = pick(text, EXPENSE_TERMS);
-  const bal = pick(text, BALANCE_TERMS);
-  const hasTransfer = /\btransfer[eê]ncias?\b/i.test(text);
+export function detectTerminology(documentText: string, pages?: TerminologyPage[]): FinancialDocumentTerminology {
+  const profile = pages?.length
+    ? buildTerminologyProfile(pages)
+    : buildTerminologyProfileFromText(documentText ?? "");
+  return terminologyFromProfile(profile);
+}
 
+/** Projeção legacy do Adaptive Terminology Model (apenas rótulos). */
+export function terminologyFromProfile(profile: TerminologyProfile): FinancialDocumentTerminology {
   return {
-    incomeLabel: inc?.label ?? "Total de Entradas",
-    expenseLabel: exp?.label ?? "Total de Saídas",
-    balanceLabel: bal?.label ?? "Saldo do Período",
-    transactionLabel: /\blan[cç]amentos?\b/i.test(text) ? "Lançamentos" : "Transações",
-    transferLabel: hasTransfer ? "Transferências" : undefined,
-    sourceTerms: { income: inc?.terms, expense: exp?.terms, balance: bal?.terms },
+    incomeLabel: profile.income.label,
+    expenseLabel: profile.expense.label,
+    balanceLabel: profile.balance.label,
+    transactionLabel: profile.transaction.term,
+    transferLabel: profile.transfer.adaptive ? profile.transfer.term : undefined,
+    sourceTerms: {
+      income: profile.income.source_terms,
+      expense: profile.expense.source_terms,
+      balance: profile.balance.source_terms,
+    },
   };
 }
 
@@ -375,11 +387,12 @@ export type DocumentSemanticProfile = {
 
 export function buildDocumentProfile(args: {
   documentText: string;
+  pages?: TerminologyPage[];
   statement: { institution: string | null; period_start: string | null; period_end: string | null; opening_balance: number | null; closing_balance: number | null };
   transactions: FinancialTransaction[];
 }): DocumentSemanticProfile {
   const text = args.documentText ?? "";
-  const terminology = detectTerminology(text);
+  const terminology = detectTerminology(text, args.pages);
   const columns = ["Data", "Descrição", "Valor", "Tipo", "Forma de pagamento", "Saldo"].filter((c) =>
     new RegExp(c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(text),
   );

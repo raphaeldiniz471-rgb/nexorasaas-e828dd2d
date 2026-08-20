@@ -20,7 +20,7 @@ import {
   type PresentationIssue,
 } from "./financial-semantics.server";
 import {
-  detectTerminology,
+  terminologyFromProfile,
   buildDocumentProfile,
   detectActionableRecurring,
   buildDistributionChart,
@@ -29,6 +29,15 @@ import {
   type ChartSlice,
   type ActionableRecurring,
 } from "./financial-adaptive.server";
+import {
+  buildTerminologyProfile,
+  buildTerminologyProfileFromText,
+  buildTerminologyLabels,
+  pluralizeTransactions,
+  type TerminologyProfile,
+  type TerminologyLabels,
+  type TerminologyPage,
+} from "./financial-terminology.server";
 import {
   buildOpportunityModel,
   buildUnifiedInsights,
@@ -78,6 +87,8 @@ export type FinanceUiAnalysis = {
   warnings: string[];
   insights: { positives: string[]; negatives: string[]; suggestions: string[] };
   terminology: FinancialDocumentTerminology;
+  terminologyProfile: TerminologyProfile;
+  terminologyLabels: TerminologyLabels;
   semanticProfile: DocumentSemanticProfile;
   chart: ChartSlice[];
   opportunities: OpportunityRecord[];
@@ -108,6 +119,7 @@ export function buildUiAnalysis(args: {
   context: NonNullable<Awaited<ReturnType<typeof runFinancialPipeline>>["context"]>;
   status: string;
   documentText?: string;
+  pages?: TerminologyPage[];
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -139,9 +151,15 @@ export function buildUiAnalysis(args: {
     .sort((a, b) => b.value - a.value).slice(0, 10);
 
   const totalExpensesCents = toCents(m.total_expenses);
-  const terminology = detectTerminology(args.documentText ?? "");
+  // ADAPTIVE TERMINOLOGY: o documento define a linguagem; a Nexora define a interpretação.
+  const terminologyProfile = args.pages?.length
+    ? buildTerminologyProfile(args.pages)
+    : buildTerminologyProfileFromText(args.documentText ?? "");
+  const terminology = terminologyFromProfile(terminologyProfile);
+  const terminologyLabels = buildTerminologyLabels(terminologyProfile);
   const semanticProfile = buildDocumentProfile({
     documentText: args.documentText ?? "",
+    pages: args.pages,
     statement: context.statement,
     transactions: txs,
   });
@@ -204,12 +222,12 @@ export function buildUiAnalysis(args: {
 
 
 
-  if (m.unknown_direction_count) negatives.push(`${pluralTransactions(m.unknown_direction_count)} sem direção comprovável — marcadas como NEEDS_REVIEW.`);
+  if (m.unknown_direction_count) negatives.push(`${pluralizeTransactions(terminologyProfile, m.unknown_direction_count)} sem direção comprovável — status NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);
   if (context.reconciliation.reason === "RECONCILIATION_WARNING") {
     negatives.push(`RECONCILIATION_WARNING: diferença de ${centsToBRL(Math.abs(toCents(context.reconciliation.difference ?? 0)))} entre saldo declarado e calculado.`);
   }
-  if (!positives.length) positives.push(`${pluralTransactions(txs.length)} extraídas e rastreáveis até o documento.`);
+  if (!positives.length) positives.push(`${pluralizeTransactions(terminologyProfile, txs.length)} com rastreabilidade até o documento.`);
 
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
@@ -250,6 +268,8 @@ export function buildUiAnalysis(args: {
     warnings: context.warnings,
     insights: { positives, negatives, suggestions },
     terminology,
+    terminologyProfile,
+    terminologyLabels,
     semanticProfile,
     chart,
     opportunities,

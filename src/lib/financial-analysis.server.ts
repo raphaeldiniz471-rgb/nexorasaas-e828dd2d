@@ -204,12 +204,13 @@ export function buildUiAnalysis(args: {
 
 
 
-  if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);
+  if (m.unknown_direction_count) negatives.push(`${pluralTransactions(m.unknown_direction_count)} sem direção comprovável — marcadas como NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);
   if (context.reconciliation.reason === "RECONCILIATION_WARNING") {
     negatives.push(`RECONCILIATION_WARNING: diferença de ${centsToBRL(Math.abs(toCents(context.reconciliation.difference ?? 0)))} entre saldo declarado e calculado.`);
   }
-  if (!positives.length) positives.push(`${txs.length} transações extraídas e rastreáveis até o documento.`);
+  if (!positives.length) positives.push(`${pluralTransactions(txs.length)} extraídas e rastreáveis até o documento.`);
+
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
   const ui: FinanceUiAnalysis = {

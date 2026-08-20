@@ -114,7 +114,15 @@ export const consumeResource = createServerFn({ method: "POST" })
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    
+
+    // Dono (owner): uso ilimitado — nunca consome recursos/créditos.
+    const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
+      _user_id: context.userId,
+    } as never);
+    if (isUnlimited === true) {
+      return { ok: true, used: 0, remaining: Number.MAX_SAFE_INTEGER, unlimited: true };
+    }
+
     // Trigger lazy reset/context check
     let updated: any = null;
     let res: any = null;

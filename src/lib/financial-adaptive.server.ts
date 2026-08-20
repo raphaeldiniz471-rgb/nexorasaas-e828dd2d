@@ -11,6 +11,12 @@
 
 import type { FinancialTransaction } from "./financial-brain.server";
 import { detectRecurrence, isValidMerchant, merchantGroupKey, centsToBRL } from "./financial-semantics.server";
+import {
+  buildTerminologyProfile,
+  buildTerminologyProfileFromText,
+  type TerminologyPage,
+  type TerminologyProfile,
+} from "./financial-terminology.server";
 
 /* ------------------------------------------------------------------ *
  * 1. TERMINOLOGIA DO DOCUMENTO

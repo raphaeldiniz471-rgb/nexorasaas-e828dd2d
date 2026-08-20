@@ -12,7 +12,6 @@ import {
 import {
   groupMerchants,
   detectRecurrence,
-  buildCategoryReduction,
   renderInsight,
   validateFinancialPresentation,
   centsToBRL,
@@ -24,18 +23,21 @@ import {
   detectTerminology,
   buildDocumentProfile,
   detectActionableRecurring,
-  detectOpportunities,
   buildDistributionChart,
-  buildAdaptiveInsights,
-  isStrongInsight,
-  classifyExpenseType,
   type FinancialDocumentTerminology,
   type DocumentSemanticProfile,
-  type SavingOpportunity,
   type ChartSlice,
-  type AdaptiveInsight,
   type ActionableRecurring,
 } from "./financial-adaptive.server";
+import {
+  buildOpportunityModel,
+  buildUnifiedInsights,
+  renderUnifiedSuggestion,
+  pluralTransactions,
+  type OpportunityRecord,
+  type UnifiedInsight,
+} from "./financial-opportunity-engine.server";
+
 
 
 export type FinanceUiAnalysis = {

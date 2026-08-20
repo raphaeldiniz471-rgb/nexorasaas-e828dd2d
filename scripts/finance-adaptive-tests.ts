@@ -73,7 +73,7 @@ check("2 income label derivado", /cr[eé]dito/i.test(term.sourceTerms.income?.jo
 check("3 expense label derivado", term.expenseLabel === "Total de Débitos", term.expenseLabel);
 check("4 balance label derivado", /saldo/i.test(term.balanceLabel), term.balanceLabel);
 check("4.1 documento com 'Entradas/Saídas'", detectTerminology("Entradas Saídas Saldo Disponível").expenseLabel === "Total de Saídas");
-check("4.2 documento com 'Receitas/Despesas'", detectTerminology("Receitas Despesas Saldo").incomeLabel === "Receita Total");
+check("4.2 documento com 'Receitas/Despesas'", detectTerminology("Receitas Despesas Saldo").incomeLabel === "Total de Receitas");
 
 // 5-6 — MERCHANT vs CATEGORY
 const aluguel = txs.find((t) => /aluguel/i.test(t.description))!;

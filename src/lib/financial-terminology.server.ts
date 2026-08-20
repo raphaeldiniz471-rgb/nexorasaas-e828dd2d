@@ -146,6 +146,8 @@ const NEUTRAL: Record<TerminologyType, { term: string; singular: string; label: 
 };
 
 const HEADER_HINT = /(data|descri[cç][aã]o|hist[oó]rico|valor|tipo|saldo|documento|forma)/i;
+/** Linhas de totalização/resumo também são evidência estrutural do documento. */
+const TOTALIZER_HINT = /(total|totais|totalizador|resumo|subtotal|saldo|r\$)/i;
 
 function neutral(type: TerminologyType): TerminologyTerm {
   const n = NEUTRAL[type];
@@ -182,7 +184,8 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
       const hits = line.match(rx);
       if (!hits || !hits.length) continue;
       occurrences += hits.length;
-      const header = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 3 || /\|/.test(line));
+      const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 3 || /\|/.test(line));
+      const header = structuredHeader || TOTALIZER_HINT.test(line);
       if (source_text === null || (header && !inHeader)) {
         source_text = raw.trim().slice(0, 200);
         source_page = page.pageNumber;

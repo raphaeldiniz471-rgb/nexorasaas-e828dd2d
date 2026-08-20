@@ -12,7 +12,6 @@ import {
 import {
   groupMerchants,
   detectRecurrence,
-  buildCategoryReduction,
   renderInsight,
   validateFinancialPresentation,
   centsToBRL,
@@ -24,18 +23,21 @@ import {
   detectTerminology,
   buildDocumentProfile,
   detectActionableRecurring,
-  detectOpportunities,
   buildDistributionChart,
-  buildAdaptiveInsights,
-  isStrongInsight,
-  classifyExpenseType,
   type FinancialDocumentTerminology,
   type DocumentSemanticProfile,
-  type SavingOpportunity,
   type ChartSlice,
-  type AdaptiveInsight,
   type ActionableRecurring,
 } from "./financial-adaptive.server";
+import {
+  buildOpportunityModel,
+  buildUnifiedInsights,
+  renderUnifiedSuggestion,
+  pluralTransactions,
+  type OpportunityRecord,
+  type UnifiedInsight,
+} from "./financial-opportunity-engine.server";
+
 
 
 export type FinanceUiAnalysis = {
@@ -78,9 +80,10 @@ export type FinanceUiAnalysis = {
   terminology: FinancialDocumentTerminology;
   semanticProfile: DocumentSemanticProfile;
   chart: ChartSlice[];
-  opportunities: SavingOpportunity[];
+  opportunities: OpportunityRecord[];
   actionableRecurring: ActionableRecurring[];
-  adaptiveInsights: AdaptiveInsight[];
+  adaptiveInsights: UnifiedInsight[];
+
 };
 
 
@@ -143,9 +146,11 @@ export function buildUiAnalysis(args: {
     transactions: txs,
   });
   const chart = buildDistributionChart(txs);
-  const opportunities = detectOpportunities(txs, totalExpensesCents);
+  // FONTE DE VERDADE ÚNICA: Opportunity Engine -> Insights & Sugestões e Oportunidades de economia.
+  const opportunities = buildOpportunityModel(txs, totalExpensesCents);
   const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
-  const adaptiveInsights = buildAdaptiveInsights({ opportunities, actionableRecurring, totalExpensesCents });
+  const adaptiveInsights = buildUnifiedInsights(opportunities);
+
 
   // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).
   const gastosRecorrentes = actionableRecurring.map((r) => ({
@@ -185,30 +190,27 @@ export function buildUiAnalysis(args: {
     if (t) negatives.push(t);
   }
 
-  // Redução percentual só existe para categoria comprovadamente discricionária.
-  const discretionaryCats = new Set(
-    debits.filter((t) => classifyExpenseType(t) === "DISCRETIONARY").map((t) => t.category),
-  );
-  const reducible = categories.find((c) => discretionaryCats.has(c.name));
-  if (reducible) {
-    const reduction = buildCategoryReduction(reducible.name, toCents(reducible.value), 15);
-    insightContracts.push(reduction);
-    const rt = renderInsight(reduction);
-    if (rt) suggestions.push(rt);
-  }
-
+  // PROIBIDO: percentual arbitrário sobre o total bruto de uma categoria.
+  // Toda sugestão vem do Opportunity Engine (transações classificadas + provenance).
   for (const i of adaptiveInsights) {
-    if (isStrongInsight(i)) suggestions.push(i.recommendation);
+    if (i.confidence >= 0.65 && i.actionability !== "LOW") suggestions.push(renderUnifiedSuggestion(i));
     else negatives.push(`Observação: ${i.evidence}`);
   }
+  for (const r of actionableRecurring.slice(0, 3)) {
+    negatives.push(
+      `${r.name}: ${r.occurrences === 1 ? "1 cobrança" : `${r.occurrences} cobranças`} ${r.frequency.toLowerCase()} de ${centsToBRL(Math.round(r.value * 100))}. Potencial de economia: não estimado.`,
+    );
+  }
 
 
-  if (m.unknown_direction_count) negatives.push(`${m.unknown_direction_count} transações sem direção comprovável — marcadas como NEEDS_REVIEW.`);
+
+  if (m.unknown_direction_count) negatives.push(`${pluralTransactions(m.unknown_direction_count)} sem direção comprovável — marcadas como NEEDS_REVIEW.`);
   for (const a of context.anomalies) negatives.push(a.message);
   if (context.reconciliation.reason === "RECONCILIATION_WARNING") {
     negatives.push(`RECONCILIATION_WARNING: diferença de ${centsToBRL(Math.abs(toCents(context.reconciliation.difference ?? 0)))} entre saldo declarado e calculado.`);
   }
-  if (!positives.length) positives.push(`${txs.length} transações extraídas e rastreáveis até o documento.`);
+  if (!positives.length) positives.push(`${pluralTransactions(txs.length)} extraídas e rastreáveis até o documento.`);
+
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
   const ui: FinanceUiAnalysis = {

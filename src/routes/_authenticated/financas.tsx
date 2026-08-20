@@ -246,9 +246,11 @@ function FinanceAssistant() {
                            potencial {o.potential}
                          </span>
                        </div>
-                       <div className="text-xs text-muted-foreground">{o.transactions} transações · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
+                       <div className="text-xs text-muted-foreground">{o.transactions === 1 ? "1 transação" : `${o.transactions} transações`} · R$ {o.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</div>
                        <p className="text-sm pt-1">{o.recommendation}</p>
                        <div className="text-[11px] text-muted-foreground">{o.saving_label}</div>
+                       {o.reason && <div className="text-[11px] text-muted-foreground/80">{o.reason}</div>}
+
                      </div>
                    ))}
                  </div>
@@ -266,7 +268,7 @@ function FinanceAssistant() {
                            <div className="h-8 w-8 rounded-lg bg-muted grid place-items-center text-xs font-bold uppercase">{e.name.substring(0,2)}</div>
                            <div>
                              <div className="text-sm font-medium">{e.name}</div>
-                             <div className="text-[10px] text-muted-foreground uppercase">{e.count} transações</div>
+                             <div className="text-[10px] text-muted-foreground uppercase">{e.count === 1 ? "1 transação" : `${e.count} transações`}</div>
                            </div>
                         </div>
                         <div className="text-right">

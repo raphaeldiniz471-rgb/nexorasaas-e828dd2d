@@ -183,6 +183,8 @@ function buildRows(pages: ExtractedPage[]): Row[] {
         rows.push(current);
         continue;
       }
+      // TOTALIZADOR: resumo do documento nunca é transação nem continuação.
+      if (isTotalizerLine(line)) { current = null; continue; }
       // continuação: linha sem data que completa a anterior (descrição e/ou valor)
       if (current && current.text.length < 300) {
         if (isTableHeader(line)) { current = null; continue; }

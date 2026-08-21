@@ -1040,6 +1040,71 @@ function landingFromIntent(
   return filteredSections.map(withArch);
 }
 
+/**
+ * PÁGINA DE CONTEÚDO DE SITE (sobre, serviços, cardápio, contato, ...).
+ *
+ * Nasce do blueprint da página (Documento Mestre → siteArchitectureContract)
+ * e do Website Structural Contract — nunca do ramo CRUD e nunca de um
+ * template fixo. Garante mínimo estrutural e fecha com footer.
+ */
+function websiteContentSections(
+  intent: ProjectIntent,
+  page: BlueprintPage,
+  slug: string,
+  niche: NicheBlueprint | null | undefined,
+  seed: string,
+): Section[] {
+  const bp = (intent.pageBlueprints || []).find((p) => p.slug === slug) || null;
+  const contract = contractForPage(page, bp);
+
+  // Arquitetura de blocos decidida pelo UI Intent Composer para ESTA página.
+  const blocks = composeSiteArchitecture({ ...intent, currentPage: slug }) as unknown as UiBlock[];
+  const present = blocks.map((b) => b.kind);
+  const added = fillToMinimum(contract, present);
+
+  const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? "", `${seed}|${slug}`);
+  const { tokens } = resolveArch("website.content", () => ({
+    arch: decideArchitecture({ niche: niche?.slug ?? intent.niche, label: intent.name, seed: `${seed}|${slug}` }).arch,
+    seed: `${seed}|${slug}`,
+  }));
+
+  const toSection = (b: { kind: string; title?: string; why?: string; evidence?: unknown; items?: string[]; props?: Record<string, unknown> }): Section => ({
+    kind: b.kind,
+    title: b.title || page.title,
+    props: {
+      zone: b.kind === "hero" ? "hero" : b.kind === "cta" ? "final" : "content",
+      why: b.why || `papel narrativo da página ${slug} (${contract.pageType})`,
+      evidence: b.evidence ?? [{ field: "siteArchitectureContract.pageBlueprints", value: slug }],
+      pageContract: { pageType: contract.pageType, minSections: contract.minSections },
+      ...(b.items?.length ? { items: b.items } : {}),
+      ...(b.props ?? {}),
+      arch: tokens,
+    },
+  }) as unknown as Section;
+
+  const sections: Section[] = [
+    ...blocks.map((b) => toSection(b)),
+    ...added.map((kind) =>
+      toSection({ kind, title: page.title, why: `mínimo estrutural do contrato de página (${contract.pageType})` }),
+    ),
+  ];
+
+  // Ritmo visual: imagem no bloco de abertura e num bloco intermediário.
+  if (images.hero && sections[0]) {
+    (sections[0] as unknown as { props: Record<string, unknown> }).props.image = images.hero;
+  }
+  const mid = sections[Math.min(2, sections.length - 1)];
+  if (images.features && mid && mid !== sections[0]) {
+    (mid as unknown as { props: Record<string, unknown> }).props.image = images.features;
+    (mid as unknown as { props: Record<string, unknown> }).props.imageAlignment = "left";
+  }
+
+  sections.push({ kind: "footer", title: "", props: { variant: "site", arch: tokens } } as unknown as Section);
+  return dedupeSingletonSections(sections as Array<Section & { kind?: string }>) as Section[];
+}
+
+
+
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null, intent?: ProjectIntent | null): Section[] {
 
   const t = (page.type || "").toLowerCase();

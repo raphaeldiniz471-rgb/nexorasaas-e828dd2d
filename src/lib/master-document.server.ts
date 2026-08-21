@@ -621,12 +621,12 @@ export async function provisionDefaultMasterDocument(
 ): Promise<{ id: string; version: number; document: MasterDocument }> {
   const { data: row } = (await admin
     .from("ai_builder_projects")
-    .select("name, category, source_prompt, description")
+    .select("name, category, source_prompt")
     .eq("id", projectId)
-    .maybeSingle()) as { data: { name: string; category: string | null; source_prompt: string | null; description: string | null } | null };
+    .maybeSingle()) as { data: { name: string; category: string | null; source_prompt: string | null } | null };
 
-  const proj = row ?? { name: "Novo projeto", category: null, source_prompt: null, description: null };
-  const prompt = proj.source_prompt || proj.description || proj.name || "Novo projeto";
+  const proj = row ?? { name: "Novo projeto", category: null, source_prompt: null };
+  const prompt = proj.source_prompt || proj.name || "Novo projeto";
 
   
   // Reutiliza a inteligência de auto-preenchimento para garantir consistência.

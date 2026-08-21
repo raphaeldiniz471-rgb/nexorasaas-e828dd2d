@@ -9,10 +9,13 @@ export function AdaptiveLabel({
   text,
   className = "",
   lines = 2,
+  expandOnClick = true,
 }: {
   text: string;
   className?: string;
   lines?: 1 | 2 | 3;
+  /** Quando false, o clique passa para o elemento pai (ex.: botão de seleção). */
+  expandOnClick?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const clamp = lines === 1 ? "line-clamp-1" : lines === 3 ? "line-clamp-3" : "line-clamp-2";
@@ -21,10 +24,14 @@ export function AdaptiveLabel({
   return (
     <span
       title={text}
-      onClick={(e) => {
-        e.stopPropagation();
-        setOpen((v) => !v);
-      }}
+      onClick={
+        expandOnClick
+          ? (e) => {
+              e.stopPropagation();
+              setOpen((v) => !v);
+            }
+          : undefined
+      }
       className={`inline-block break-words hyphens-auto ${open ? "" : clamp} ${className}`}
     >
       {soft}

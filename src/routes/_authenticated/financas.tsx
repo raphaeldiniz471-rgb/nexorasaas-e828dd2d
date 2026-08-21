@@ -546,7 +546,7 @@ function DistributionChart({
               >
                 <span className="flex items-center gap-2 min-w-0">
                   <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: colors[i % colors.length] }} />
-                  <AdaptiveLabel text={s.name} className="text-left" />
+                  <AdaptiveLabel text={s.name} className="text-left" expandOnClick={false} />
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   R$ {s.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} · {s.percentage}%

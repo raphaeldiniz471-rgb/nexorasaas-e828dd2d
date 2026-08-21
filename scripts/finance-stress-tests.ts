@@ -247,8 +247,8 @@ async function main() {
   check("documento incompleto: gate bloqueado", !incomplete.gate.allowed, incomplete.gate.reason, "Incomplete-as-Completed");
 
   /* 16. OFX ------------------------------------------------------------------ */
-  const ofxBytes = new Uint8Array(readFileSync("tests/fixtures/finance/stress/14_ofx_realistic.ofx"));
-  const ofx = parseOfx(ofxBytes, { documentId: "ofx-doc" });
+  const ofxText = readFileSync("tests/fixtures/finance/stress/14_ofx_realistic.ofx", "utf8");
+  const ofx = parseOfx(ofxText, { documentId: "ofx-doc" });
   metrics.transactions += ofx.transactions.length;
   check("OFX: 5 transações estruturadas", ofx.transactions.length === 5, String(ofx.transactions.length), "Numeric Mismatches");
   check("OFX: datas DTPOSTED normalizadas", ofx.transactions.map((t) => t.date).join(",") === "2026-08-01,2026-08-04,2026-08-10,2026-08-15,2026-08-31", ofx.transactions.map((t) => t.date).join(","), "Date Shifts");

@@ -75,8 +75,11 @@ export function detectLiteralTerminology(pages: TerminologyPage[]): LiteralTermi
       // Termos como "Pagamento boleto 120,00" são transações, não resumos.
       if (DATE_PREFIX.test(raw)) continue;
       const hasSeparator = /^\s*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?\s*[:–]\s*/.test(raw);
+      // O rótulo exatamente igual a um termo de fluxo ("Gastos 740,00") já é
+      // um totalizador do documento: exigir ":" ou "R$" descartava resumos reais.
       const trustedTotalizer = EXPLICIT_TOTALIZER.test(label)
         || BALANCE_TOTALIZER.test(label)
+        || FLOW_TOTALIZER.test(label)
         || (FLOW_TOTALIZER.test(label) && (hasSeparator || /R\$/.test(raw)));
       if (!trustedTotalizer) continue;
 

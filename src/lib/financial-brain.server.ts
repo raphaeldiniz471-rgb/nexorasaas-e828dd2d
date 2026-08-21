@@ -15,7 +15,7 @@ import {
   parseStatement,
 } from "./finance-parser.server";
 import type { ExtractedPage, FinancialFormat } from "./financial-ingestion.server";
-import { isTableHeader, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
+import { isTableHeader, isTotalizerLine, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
 
 export type Direction = "credit" | "debit" | "UNKNOWN";
 

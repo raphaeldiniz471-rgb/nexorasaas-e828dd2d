@@ -165,7 +165,11 @@ export function buildUiAnalysis(args: {
   extraUnparsedRows?: { page: number; text: string; reason: string }[];
   ingestionStatus?: string;
 }): FinanceUiAnalysis {
-  const { transactions: txs, context } = args;
+  // PROVENIÊNCIA: toda transação apresentada carrega o documento de origem.
+  const txs = args.documentId
+    ? args.transactions.map((t) => (t.source_document_id ? t : { ...t, source_document_id: args.documentId }))
+    : args.transactions;
+  const { context } = args;
   const m = context.metrics;
   // Movimentação real de despesa: transferências internas nunca entram nas métricas de gasto.
   const debits = txs.filter((t) => t.direction === "debit" && t.flow_type !== "INTERNAL_TRANSFER");

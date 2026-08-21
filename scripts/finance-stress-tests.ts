@@ -256,7 +256,7 @@ async function main() {
   check("OFX: NAME preservado", ofx.transactions.every((t) => t.description.length > 3) && /salario/i.test(ofx.transactions[0]!.description), ofx.transactions[0]!.description);
   check("OFX: TRNTYPE mapeado", ofx.transactions[0]!.direction === "credit" && ofx.transactions[1]!.direction === "debit", "");
   check("OFX: FITID em proveniência", ofx.transactions.every((t) => (t.provenance.source_text ?? "").length > 0), "");
-  check("OFX: não processado como texto livre", ofx.source_format === "OFX", String(ofx.source_format));
+  check("OFX: não processado como texto livre", ofx.source === "OFX", String(ofx.source));
 
   /* 17. XLSX ----------------------------------------------------------------- */
   const xlsxBytes = new Uint8Array(readFileSync("tests/fixtures/finance/stress/15_financial_data.xlsx"));

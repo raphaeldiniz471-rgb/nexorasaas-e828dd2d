@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { appUrl } from "@/lib/app-url";
 import { acceptSaasInvitation } from "@/lib/saas-access.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,7 +64,7 @@ function SaasInvitePage() {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}/auth/confirm`, data: { full_name: name } },
+          options: { emailRedirectTo: appUrl("/auth/confirm"), data: { full_name: name } },
         });
         if (error && !/already registered/i.test(error.message)) throw error;
         const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({

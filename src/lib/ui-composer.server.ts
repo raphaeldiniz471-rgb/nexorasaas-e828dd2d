@@ -17,6 +17,15 @@ import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import {
+  isMarketingSite,
+  isWebsiteContentPage,
+  contractForPage,
+  fillToMinimum,
+  dedupeSingletonSections,
+  auditStructuralIntegrity,
+  type WebsitePageContract,
+} from "./website-structural-contract.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
@@ -758,6 +767,17 @@ export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
 
 const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const noDot = (t: string) => t.replace(/[.!?]+\s*$/, "");
+
+/** Títulos de papéis narrativos usados só quando o briefing não nomeia a seção. */
+const FALLBACK_ROLE_TITLES: Record<string, string> = {
+  benefits: "Por que escolher",
+  features: "O que entregamos",
+  "how-it-works": "Como funciona",
+  proof: "Resultados e provas",
+  services: "Serviços",
+  faq: "Perguntas frequentes",
+  cta: "Vamos conversar",
+};
 function listPt(items: string[], max = 3): string {
   const l = items.slice(0, max).map((x) => x.toLowerCase());
   if (l.length === 0) return "";
@@ -828,25 +848,32 @@ function landingFromIntent(
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
   // (Removido daqui pois plan já foi definido acima para o engine)
 
-  // NEXORA — RITMO NARRATIVO DINÂMICO
-  // Se for um WEBSITE puro com prompt curto, mantemos o minimalismo (apenas hero + seções cruciais).
-  // Se houver intenção de SaaS ou substância no briefing, garantimos o ritmo completo.
+  // NEXORA — RITMO NARRATIVO MÍNIMO (Website Structural Contract)
+  // Objetividade não é ausência de narrativa: uma home nunca colapsa em
+  // "hero + cta". O mínimo estrutural é garantido com papéis reais.
   const isMinimalWebsite = intent.niche?.toLowerCase().includes("website") || (!intent.modules.length && !intent.problem);
-  
-  const requiredKinds = isMinimalWebsite 
-    ? ["features", "cta"] // Sites ultra-objetivos
-    : ["benefits", "features", "how-it-works", "pricing", "cta"]; // SaaS/Landing completa
-    
+
+  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "cta"];
+
   // V2.2 — reforço de blocos só vale para landing; websites seguem a estratégia do tipo.
   const isLandingComposition = !intent.websiteType || intent.websiteType === "landing";
   if (isLandingComposition) {
+    const homeContract = contractForPage({ slug: slug || "home", type: "landing" }, null);
     for (const k of requiredKinds) {
-      if (!plan.some(b => b.kind === k)) {
-        const b = landingPlan(intent).find(x => x.kind === k);
-        if (b) plan.push(b);
-      }
+      if (plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) break;
+      if (plan.some((b) => b.kind === k)) continue;
+      const fromPlan = landingPlan(intent).find((x) => x.kind === k);
+      plan.push(
+        fromPlan ?? {
+          kind: k,
+          title: FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
+          why: "papel narrativo exigido pelo mínimo estrutural da home",
+          evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+        },
+      );
     }
   } else {
+
     const homeCheck = validateHomeComposition(intent, plan as any);
     if (!homeCheck.ok && homeCheck.genericPattern) {
       plan = composeSiteArchitecture({ ...intent, currentPage: "home" }) as unknown as UiBlock[];
@@ -931,7 +958,8 @@ function landingFromIntent(
     : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
     : kind === "cta" ? "final" : "solution";
 
-  const body = plan.map((b: UiBlock, idx: number) => {
+  // O hero é materializado à parte — nunca duplicado dentro do corpo.
+  const body = plan.filter((b: UiBlock) => b.kind !== "hero").map((b: UiBlock, idx: number) => {
     const s = toSection(b, zoneOf(b.kind), idx);
     const p = (s as unknown as { props: Record<string, unknown> }).props;
 
@@ -1015,8 +1043,14 @@ function landingFromIntent(
     },
   }) as Section;
 
+  // Ritmo: conversão fecha a narrativa — CTA nunca aparece antes do conteúdo.
+  const bodyOrdered = [
+    ...body.filter((s) => (s as { kind: string }).kind !== "cta"),
+    ...body.filter((s) => (s as { kind: string }).kind === "cta"),
+  ];
+
   // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
-  const institutionalSections = [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
+  const institutionalSections = [hero, ...bodyOrdered, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
   const filteredSections = institutionalSections.filter((s) => 
     !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
   );
@@ -1039,6 +1073,71 @@ function landingFromIntent(
 
   return filteredSections.map(withArch);
 }
+
+/**
+ * PÁGINA DE CONTEÚDO DE SITE (sobre, serviços, cardápio, contato, ...).
+ *
+ * Nasce do blueprint da página (Documento Mestre → siteArchitectureContract)
+ * e do Website Structural Contract — nunca do ramo CRUD e nunca de um
+ * template fixo. Garante mínimo estrutural e fecha com footer.
+ */
+function websiteContentSections(
+  intent: ProjectIntent,
+  page: BlueprintPage,
+  slug: string,
+  niche: NicheBlueprint | null | undefined,
+  seed: string,
+): Section[] {
+  const bp = (intent.pageBlueprints || []).find((p) => p.slug === slug) || null;
+  const contract = contractForPage(page, bp);
+
+  // Arquitetura de blocos decidida pelo UI Intent Composer para ESTA página.
+  const blocks = composeSiteArchitecture({ ...intent, currentPage: slug }) as unknown as UiBlock[];
+  const present = blocks.map((b) => b.kind);
+  const added = fillToMinimum(contract, present);
+
+  const images = pickNicheImages(niche?.slug ?? niche?.label ?? intent.niche ?? "", `${seed}|${slug}`);
+  const { tokens } = resolveArch("website.content", () => ({
+    arch: decideArchitecture({ niche: niche?.slug ?? intent.niche, label: intent.name, seed: `${seed}|${slug}` }).arch,
+    seed: `${seed}|${slug}`,
+  }));
+
+  const toSection = (b: { kind: string; title?: string; why?: string; evidence?: unknown; items?: string[]; props?: Record<string, unknown> }): Section => ({
+    kind: b.kind,
+    title: b.title || page.title,
+    props: {
+      zone: b.kind === "hero" ? "hero" : b.kind === "cta" ? "final" : "content",
+      why: b.why || `papel narrativo da página ${slug} (${contract.pageType})`,
+      evidence: b.evidence ?? [{ field: "siteArchitectureContract.pageBlueprints", value: slug }],
+      pageContract: { pageType: contract.pageType, minSections: contract.minSections },
+      ...(b.items?.length ? { items: b.items } : {}),
+      ...(b.props ?? {}),
+      arch: tokens,
+    },
+  }) as unknown as Section;
+
+  const sections: Section[] = [
+    ...blocks.map((b) => toSection(b)),
+    ...added.map((kind) =>
+      toSection({ kind, title: page.title, why: `mínimo estrutural do contrato de página (${contract.pageType})` }),
+    ),
+  ];
+
+  // Ritmo visual: imagem no bloco de abertura e num bloco intermediário.
+  if (images.hero && sections[0]) {
+    (sections[0] as unknown as { props: Record<string, unknown> }).props.image = images.hero;
+  }
+  const mid = sections[Math.min(2, sections.length - 1)];
+  if (images.features && mid && mid !== sections[0]) {
+    (mid as unknown as { props: Record<string, unknown> }).props.image = images.features;
+    (mid as unknown as { props: Record<string, unknown> }).props.imageAlignment = "left";
+  }
+
+  sections.push({ kind: "footer", title: "", props: { variant: "site", arch: tokens } } as unknown as Section);
+  return dedupeSingletonSections(sections as Array<Section & { kind?: string }>) as Section[];
+}
+
+
 
 function sectionsForPage(page: BlueprintPage, category: string, entities: string[], niche?: NicheBlueprint | null, seed = "", frontendDashboard?: FrontendDashboardManifest | null, modules?: Array<{ name: string; label?: string; entities?: string[] }>, brief?: LandingBrief | null, intent?: ProjectIntent | null): Section[] {
 
@@ -1309,6 +1408,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     return [
       { kind: "auth-split", title: page.title, props: authProps(intent ?? null, slug, page.title) } as unknown as Section,
     ];
+
+  // WEBSITE STRUCTURAL CONTRACT — páginas internas de SITE são páginas de
+  // CONTEÚDO, nunca telas CRUD. Aqui morre o colapso "detail/tabs/timeline".
+  if (intent && isWebsiteContentPage(intent.projectType, page)) {
+    return websiteContentSections(intent, page, slug, niche, seed);
+  }
+
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
     // Sem manifest, fallback é derivado do contexto real (módulos + entidades),
@@ -1468,19 +1574,28 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // landing pública e entrada de sessão, exigidas pelo contrato R24.
   const isApplication = (spec as any).projectIntent === "application" || (spec as any).intention?.intent === "application";
   const isSaaSCat = !isApplication && (cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace");
+  // WEBSITE/LANDING não é SaaS: não recebe camada de sessão nem página de planos
+  // por contrato. Site institucional com /login e /planos órfãos era ruído
+  // estrutural — as páginas de site vêm exclusivamente do Documento Mestre.
+  const marketingSite = isMarketingSite(
+    ((extractMasterDocument(spec)?.identity as any)?.projectType) as string | undefined,
+  ) && !isApplication && !isSaaSCat;
   const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = isApplication
     ? [
         { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
         { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
         { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
       ]
-    : [
+    : marketingSite
+      ? [{ slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] }]
+      : [
         { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
         { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
         { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
         { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
         { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
       ];
+
   for (const g of layerPages) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {
@@ -1577,7 +1692,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
       const synth: BlueprintPage = {
         slug: slugKey,
         title: p.title,
-        type: slugKey === "home" ? "landing" : "detail",
+        type: slugKey === "home" ? "landing" : "content",
         module: entities[0],
         sections: [],
         meta: {
@@ -1670,17 +1785,51 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   }
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
-  const safe = pages.map((p) =>
-    (p.sections ?? []).length > 0
-      ? p
-      : {
-          ...p,
-          sections: [
-            { kind: "kpi-grid", title: p.title } as Section,
-            { kind: "activity-feed", title: "Atividade" } as Section,
-          ],
-        },
-  );
+  // Em SITE, o fallback é narrativo (nunca kpi-grid/activity-feed de app).
+  const safe = pages.map((p) => {
+    if ((p.sections ?? []).length > 0) return p;
+    if (projectIntent && isWebsiteContentPage(projectIntent.projectType, p)) {
+      const contract = contractForPage(p, (projectIntent.pageBlueprints || []).find((b) => b.slug === norm(p.slug)) || null);
+      return {
+        ...p,
+        sections: [
+          ...contract.plannedKinds.slice(0, contract.minSections).map((kind) => ({
+            kind,
+            title: kind === "hero" ? p.title : undefined,
+            props: { why: `fallback estrutural do contrato de página (${contract.pageType})` },
+          })),
+          { kind: "footer", title: "" },
+        ] as unknown as Section[],
+      };
+    }
+    return {
+      ...p,
+      sections: [
+        { kind: "kpi-grid", title: p.title } as Section,
+        { kind: "activity-feed", title: "Atividade" } as Section,
+      ],
+    };
+  });
+
+  // AUDITORIA PLANEJADO × GERADO — perda estrutural deixa de ser silenciosa.
+  if (projectIntent && isMarketingSite(projectIntent.projectType)) {
+    const contracts = new Map<string, WebsitePageContract>();
+    for (const p of safe) {
+      const slugKey = norm(p.slug) || "home";
+      const bp = (projectIntent.pageBlueprints || []).find((b) => b.slug === slugKey) || null;
+      contracts.set(slugKey, contractForPage(p, bp));
+    }
+    const structural = auditStructuralIntegrity(
+      projectIntent.websiteType || projectIntent.projectType || "website",
+      safe as Array<{ slug?: string; type?: string; sections?: Array<{ kind?: string }> }>,
+      contracts,
+    );
+    (spec as unknown as { structuralIntegrity?: unknown }).structuralIntegrity = structural;
+    if (!structural.ok) {
+      console.warn(`[structural-integrity] perdas: ${structural.losses.join(" | ")}`);
+    }
+  }
+
 
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
   const layerOf = (p: BlueprintPage): number => {

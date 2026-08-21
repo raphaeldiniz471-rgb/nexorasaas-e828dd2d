@@ -98,7 +98,14 @@ function FinanceAssistant() {
         QUOTA_UNAVAILABLE: "Não foi possível validar sua cota agora. Nenhum limite foi atingido — tente novamente.",
         OCR_REQUIRED: "Este PDF é digitalizado (sem camada de texto). OCR ainda não está disponível — envie o PDF original, OFX ou CSV.",
         NO_VERIFIABLE_DATA: "Nenhuma transação verificável foi encontrada no documento. Nada foi inventado.",
-        UNSUPPORTED_FORMAT: "Formato não suportado. Envie PDF com texto, OFX, CSV, TSV ou TXT.",
+        UNSUPPORTED_FORMAT: "Formato não suportado. Envie PDF com texto, OFX, XLSX, CSV, TSV ou TXT.",
+        DOCUMENT_ANALYSIS_BLOCKED:
+          "Não foi possível concluir a leitura de todas as páginas deste documento. A análise foi bloqueada para evitar resultados incompletos.",
+        DOCUMENT_INCOMPLETE:
+          "A leitura do documento ficou incompleta. A análise foi bloqueada para não apresentar números que não podem ser comprovados.",
+        DOCUMENT_LOW_CONFIDENCE:
+          "O layout deste documento não pôde ser reconstruído com segurança. A análise foi bloqueada para evitar valores incorretos.",
+        DOCUMENT_UNREADABLE: "Não foi possível ler este arquivo. Envie um extrato em PDF com texto, OFX, XLSX ou CSV.",
         INVALID_FILE: "Arquivo inválido ou vazio.",
         FILE_TOO_LARGE: "Arquivo maior que 20MB.",
       };

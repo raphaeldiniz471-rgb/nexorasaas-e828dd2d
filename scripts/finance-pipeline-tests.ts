@@ -2,13 +2,12 @@
  * NEXORA FINANCIAL INTELLIGENCE — testes reais do pipeline (sem mocks).
  * Uso: bun scripts/finance-pipeline-tests.ts
  */
-import { readFileSync } from "node:fs";
+import { fixtureBase64, fixtureBytes } from "../tests/fixtures/finance/index";
 import { runFinancialPipeline, buildUiAnalysis } from "../src/lib/financial-analysis.server";
 import { detectFinancialFormat, ingestFinancialDocument } from "../src/lib/financial-ingestion.server";
 import { reconcileStatement } from "../src/lib/financial-brain.server";
 
-const DIR = process.env["FIN_FIXTURES"] ?? "/tmp/fin";
-const b64 = (p: string) => Buffer.from(readFileSync(`${DIR}/${p}`)).toString("base64");
+const b64 = (p: string) => fixtureBase64(p);
 
 let pass = 0;
 let fail = 0;
@@ -73,7 +72,7 @@ async function main() {
   check("T7 doc_id propagado", ui.document_id === "doc-test");
 
   // Detecção de formato por assinatura, não extensão
-  const pdfBytes = new Uint8Array(readFileSync(`${DIR}/extrato.pdf`));
+  const pdfBytes = fixtureBytes("extrato.pdf");
   check("MIME/assinatura: PDF detectado com extensão errada", detectFinancialFormat(pdfBytes, "extrato.csv") === "PDF");
   const empty = await ingestFinancialDocument({ bytes: new Uint8Array(), fileName: "x.pdf" });
   check("Validação: arquivo vazio rejeitado", empty.status === "INVALID_FILE");

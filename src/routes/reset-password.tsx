@@ -26,17 +26,63 @@ function ResetPasswordPage() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Supabase parseia o hash da URL automaticamente e emite PASSWORD_RECOVERY.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "PASSWORD_RECOVERY" || (session && event === "SIGNED_IN")) setReady(true);
     });
-    // Se o usuário já chegou com sessão de recuperação hidratada
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-    });
-    return () => subscription.unsubscribe();
+
+    const hydrate = async () => {
+      if (typeof window === "undefined") return;
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const query = new URLSearchParams(window.location.search);
+
+      const errCode = hash.get("error_code") || query.get("error_code");
+      if (errCode) {
+        setLinkError(
+          errCode === "otp_expired"
+            ? "Este link de redefinição expirou ou já foi usado. Solicite um novo."
+            : hash.get("error_description") || query.get("error_description") || "Link inválido.",
+        );
+        return;
+      }
+
+      // 1) Link legado com tokens no hash (#access_token=...&type=recovery)
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!active) return;
+        if (error) setLinkError("Não foi possível validar o link. Solicite um novo.");
+        else setReady(true);
+        return;
+      }
+
+      // 2) Fluxo PKCE (?code=...)
+      const code = query.get("code");
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!active) return;
+        if (error) setLinkError("Não foi possível validar o link. Solicite um novo.");
+        else setReady(true);
+        return;
+      }
+
+      // 3) Sessão já hidratada (usuário logado ou recovery processado)
+      const { data } = await supabase.auth.getSession();
+      if (active && data.session) setReady(true);
+    };
+
+    void hydrate();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,7 +97,10 @@ function ResetPasswordPage() {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { must_change_password: false },
+      });
       if (error) throw error;
       setDone(true);
       toast.success("Senha redefinida com sucesso!");
@@ -83,7 +132,9 @@ function ResetPasswordPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Redefinir senha</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {done
-              ? "Sua senha foi atualizada. Redirecionando…"
+              ? "Sua senha foi atualizada. Redirecionando para o painel…"
+              : linkError
+              ? linkError
               : ready
               ? "Escolha uma nova senha para acessar sua conta."
               : "Validando link de redefinição…"}
@@ -92,6 +143,12 @@ function ResetPasswordPage() {
           {done ? (
             <div className="mt-6 flex items-center gap-2 text-emerald-500">
               <CheckCircle2 className="h-5 w-5" /> Senha redefinida
+            </div>
+          ) : linkError ? (
+            <div className="mt-6 space-y-3">
+              <Button asChild className="w-full">
+                <Link to="/auth">Solicitar novo link</Link>
+              </Button>
             </div>
           ) : ready ? (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">

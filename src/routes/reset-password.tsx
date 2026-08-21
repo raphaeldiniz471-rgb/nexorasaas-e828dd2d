@@ -26,17 +26,63 @@ function ResetPasswordPage() {
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Supabase parseia o hash da URL automaticamente e emite PASSWORD_RECOVERY.
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") setReady(true);
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      if (event === "PASSWORD_RECOVERY" || (session && event === "SIGNED_IN")) setReady(true);
     });
-    // Se o usuário já chegou com sessão de recuperação hidratada
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-    });
-    return () => subscription.unsubscribe();
+
+    const hydrate = async () => {
+      if (typeof window === "undefined") return;
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const query = new URLSearchParams(window.location.search);
+
+      const errCode = hash.get("error_code") || query.get("error_code");
+      if (errCode) {
+        setLinkError(
+          errCode === "otp_expired"
+            ? "Este link de redefinição expirou ou já foi usado. Solicite um novo."
+            : hash.get("error_description") || query.get("error_description") || "Link inválido.",
+        );
+        return;
+      }
+
+      // 1) Link legado com tokens no hash (#access_token=...&type=recovery)
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!active) return;
+        if (error) setLinkError("Não foi possível validar o link. Solicite um novo.");
+        else setReady(true);
+        return;
+      }
+
+      // 2) Fluxo PKCE (?code=...)
+      const code = query.get("code");
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        window.history.replaceState(null, "", window.location.pathname);
+        if (!active) return;
+        if (error) setLinkError("Não foi possível validar o link. Solicite um novo.");
+        else setReady(true);
+        return;
+      }
+
+      // 3) Sessão já hidratada (usuário logado ou recovery processado)
+      const { data } = await supabase.auth.getSession();
+      if (active && data.session) setReady(true);
+    };
+
+    void hydrate();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

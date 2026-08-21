@@ -9,7 +9,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowRight, FileText, Workflow, Code2,
+  ArrowRight, FileText, Workflow, Code2, Cpu, Rocket,
   Wallet, FolderKanban, BarChart3, Users, Calendar,
   ShieldCheck, Zap, Boxes, GitBranch, Plus,
 } from "lucide-react";

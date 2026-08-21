@@ -54,6 +54,33 @@ export function isTableHeader(line: string): boolean {
   return columnWordHits(t) >= 3;
 }
 
+/* ------------------------------------------------------------------ *
+ * 2.1 TOTALIZER DETECTION (resumo do documento != transação)
+ * ------------------------------------------------------------------ */
+
+const TOTALIZER_DATE_PREFIX = /^\s*\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?\b/;
+const TOTALIZER_EXPLICIT = /^(total|totais|subtotal|resumo|totalizador)\b/i;
+const TOTALIZER_BALANCE =
+  /^(quanto sobrou|saldo(?: inicial| final| atual| restante| dispon[ií]vel| em conta)?|resultado(?: l[ií]quido)?|l[ií]quido|restante)$/i;
+const TOTALIZER_FLOW =
+  /^(sal[aá]rio|salario|receitas?|entradas?|cr[eé]ditos?|creditos?|proventos?|recebimentos?|renda|ganhos?|dep[oó]sitos?|faturamento|gastos?|despesas?|sa[ií]das?|saidas?|d[eé]bitos?|debitos?|custos?|desembolsos?)$/i;
+const TOTALIZER_LINE =
+  /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\(?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\)?\s*[DC]?\s*$/i;
+
+/**
+ * TOTALIZADOR: linha "rótulo + valor" que resume o documento
+ * (ex.: "Gastos 740,00", "Saldo restante 5.260,00").
+ * Nunca é uma transação e nunca é continuação de uma transação.
+ */
+export function isTotalizerLine(line: string): boolean {
+  const t = (line ?? "").trim();
+  if (!t || TOTALIZER_DATE_PREFIX.test(t)) return false;
+  const m = t.match(TOTALIZER_LINE);
+  if (!m) return false;
+  const label = m[1]!.replace(/\s+/g, " ").trim();
+  return TOTALIZER_EXPLICIT.test(label) || TOTALIZER_BALANCE.test(label) || TOTALIZER_FLOW.test(label);
+}
+
 /**
  * Remove o rabicho de cabeçalho grudado no fim de uma linha de transação
  * (cabeçalho repetido em páginas posteriores / layout quebrado).

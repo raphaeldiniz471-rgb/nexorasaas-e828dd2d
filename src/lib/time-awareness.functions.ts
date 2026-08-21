@@ -125,9 +125,22 @@ export const consumeResource = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Dono (owner): uso ilimitado — nunca é bloqueado, mas o contador de uso é atualizado.
-    const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
-      _user_id: context.userId,
-    } as never);
+    let isUnlimited: boolean | null = null;
+    try {
+      const { data: rpcUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
+        _user_id: context.userId,
+      } as never);
+      isUnlimited = rpcUnlimited === true;
+    } catch {
+      isUnlimited = null;
+    }
+    if (isUnlimited !== true) {
+      // Fallback soberano: se a RPC falhar, valida o dono pelo e-mail autenticado.
+      try {
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+        if ((u?.user?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com") isUnlimited = true;
+      } catch { /* noop */ }
+    }
     if (isUnlimited === true) {
       const OWNER_LIMIT = 1000;
       let used = 0;

@@ -1309,6 +1309,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     return [
       { kind: "auth-split", title: page.title, props: authProps(intent ?? null, slug, page.title) } as unknown as Section,
     ];
+
+  // WEBSITE STRUCTURAL CONTRACT — páginas internas de SITE são páginas de
+  // CONTEÚDO, nunca telas CRUD. Aqui morre o colapso "detail/tabs/timeline".
+  if (intent && isWebsiteContentPage(intent.projectType, page)) {
+    return websiteContentSections(intent, page, slug, niche, seed);
+  }
+
   if (t === "dashboard" || slug === "dashboard" || slug === "painel") {
     // FrontendManifest é a ÚNICA fonte de verdade quando disponível.
     // Sem manifest, fallback é derivado do contexto real (módulos + entidades),

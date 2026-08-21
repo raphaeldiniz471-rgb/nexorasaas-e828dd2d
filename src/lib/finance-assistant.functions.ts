@@ -131,8 +131,11 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
         try {
           const c = await consumeResource({ data: { resourceKey: "finance_ai", amount: 1 } });
           return !!c.ok;
-        } catch {
-          return false;
+        } catch (e: unknown) {
+          const msg = String((e as Error)?.message ?? "");
+          // Só é limite quando o backend diz explicitamente LIMIT_REACHED.
+          if (msg.includes("LIMIT_REACHED")) return false;
+          throw new Error("QUOTA_UNAVAILABLE");
         }
       },
     });

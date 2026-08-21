@@ -767,6 +767,17 @@ export function landingBriefFromMaster(spec: unknown): LandingBrief | null {
 
 const cap = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 const noDot = (t: string) => t.replace(/[.!?]+\s*$/, "");
+
+/** Títulos de papéis narrativos usados só quando o briefing não nomeia a seção. */
+const FALLBACK_ROLE_TITLES: Record<string, string> = {
+  benefits: "Por que escolher",
+  features: "O que entregamos",
+  "how-it-works": "Como funciona",
+  proof: "Resultados e provas",
+  services: "Serviços",
+  faq: "Perguntas frequentes",
+  cta: "Vamos conversar",
+};
 function listPt(items: string[], max = 3): string {
   const l = items.slice(0, max).map((x) => x.toLowerCase());
   if (l.length === 0) return "";

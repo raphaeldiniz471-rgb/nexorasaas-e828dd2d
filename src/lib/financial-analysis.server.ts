@@ -101,6 +101,8 @@ export type FinanceUiAnalysis = {
   opportunities: OpportunityRecord[];
   actionableRecurring: ActionableRecurring[];
   adaptiveInsights: UnifiedInsight[];
+  documentRead: DocumentReadReport;
+  outputs: FinancialOutput[];
 
 };
 

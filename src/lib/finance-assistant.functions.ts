@@ -133,11 +133,14 @@ export const analyzeFinanceFile = createServerFn({ method: "POST" })
           return !!c.ok;
         } catch (e: unknown) {
           const msg = String((e as Error)?.message ?? "");
-          // Só é limite quando o backend diz explicitamente LIMIT_REACHED.
+          // Só bloqueia quando o backend confirma limite atingido.
           if (msg.includes("LIMIT_REACHED")) return false;
-          throw new Error("QUOTA_UNAVAILABLE");
+          // Falha de validação de cota não deve impedir a avaliação (fail-open).
+          console.warn("[finance] quota validation unavailable, proceeding:", msg);
+          return true;
         }
       },
+
     });
     if (!res.ok) throw new Error(res.status);
     return res.analysis;

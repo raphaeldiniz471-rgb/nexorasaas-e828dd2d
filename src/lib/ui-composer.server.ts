@@ -1760,17 +1760,51 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   }
 
   // Verificação final: página sem seções recebe fallback mínimo consistente.
-  const safe = pages.map((p) =>
-    (p.sections ?? []).length > 0
-      ? p
-      : {
-          ...p,
-          sections: [
-            { kind: "kpi-grid", title: p.title } as Section,
-            { kind: "activity-feed", title: "Atividade" } as Section,
-          ],
-        },
-  );
+  // Em SITE, o fallback é narrativo (nunca kpi-grid/activity-feed de app).
+  const safe = pages.map((p) => {
+    if ((p.sections ?? []).length > 0) return p;
+    if (projectIntent && isWebsiteContentPage(projectIntent.projectType, p)) {
+      const contract = contractForPage(p, (projectIntent.pageBlueprints || []).find((b) => b.slug === norm(p.slug)) || null);
+      return {
+        ...p,
+        sections: [
+          ...contract.plannedKinds.slice(0, contract.minSections).map((kind) => ({
+            kind,
+            title: kind === "hero" ? p.title : undefined,
+            props: { why: `fallback estrutural do contrato de página (${contract.pageType})` },
+          })),
+          { kind: "footer", title: "" },
+        ] as unknown as Section[],
+      };
+    }
+    return {
+      ...p,
+      sections: [
+        { kind: "kpi-grid", title: p.title } as Section,
+        { kind: "activity-feed", title: "Atividade" } as Section,
+      ],
+    };
+  });
+
+  // AUDITORIA PLANEJADO × GERADO — perda estrutural deixa de ser silenciosa.
+  if (projectIntent && isMarketingSite(projectIntent.projectType)) {
+    const contracts = new Map<string, WebsitePageContract>();
+    for (const p of safe) {
+      const slugKey = norm(p.slug) || "home";
+      const bp = (projectIntent.pageBlueprints || []).find((b) => b.slug === slugKey) || null;
+      contracts.set(slugKey, contractForPage(p, bp));
+    }
+    const structural = auditStructuralIntegrity(
+      projectIntent.websiteType || projectIntent.projectType || "website",
+      safe as Array<{ slug?: string; type?: string; sections?: Array<{ kind?: string }> }>,
+      contracts,
+    );
+    (spec as unknown as { structuralIntegrity?: unknown }).structuralIntegrity = structural;
+    if (!structural.ok) {
+      console.warn(`[structural-integrity] perdas: ${structural.losses.join(" | ")}`);
+    }
+  }
+
 
   // ORDEM DE GERAÇÃO OFICIAL — Landing (público) → Auth → Product (interno).
   const layerOf = (p: BlueprintPage): number => {

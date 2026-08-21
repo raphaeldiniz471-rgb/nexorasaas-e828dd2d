@@ -85,7 +85,7 @@ export function detectLiteralTerminology(pages: TerminologyPage[]): LiteralTermi
           source_text: raw.trim().slice(0, 200),
           source_page: page.pageNumber,
           occurrences: 1,
-          value_cents: value === null ? null : Math.abs(Math.round(value * 100)),
+          value_cents: value === null ? null : type === "balance" ? Math.round(value * 100) : Math.abs(Math.round(value * 100)),
         });
     }
   }

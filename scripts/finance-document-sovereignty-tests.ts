@@ -162,11 +162,12 @@ async function main() {
     transactions: r.transactions,
     context: r.context,
     status: "COMPLETED",
-    pages: [{ pageNumber: 1, text: "Data | Histórico | Entrada | Saída | Disponível\n" + LINES.slice(5).join("\n") }],
+    pages: [{ pageNumber: 1, text: "Data | Histórico | Entrada | Saída | Saldo disponível\n" + LINES.slice(5).join("\n") }],
     totalPages: 1,
   });
   check("rótulo literal Entrada preservado", headerUi.terminologyLabels.incomeTotal === "Entrada", headerUi.terminologyLabels.incomeTotal);
   check("rótulo literal Saída preservado", headerUi.terminologyLabels.expenseTotal === "Saída", headerUi.terminologyLabels.expenseTotal);
+  check("rótulo literal Saldo disponível preservado", headerUi.terminologyLabels.balance.toLowerCase() === "saldo disponível", headerUi.terminologyLabels.balance);
 
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));

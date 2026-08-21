@@ -345,6 +345,7 @@ export function buildUiAnalysis(args: {
   );
   if (!ui.presentation.valid) {
     ui.warnings = [...ui.warnings, ...ui.presentation.issues.map((i) => `PRESENTATION_${i.code}: ${i.message}`)];
+    ui.status = "NEEDS_REVIEW";
   }
   return ui;
 }

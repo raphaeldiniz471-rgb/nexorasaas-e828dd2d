@@ -837,25 +837,32 @@ function landingFromIntent(
   // seções e a copy do hero vêm CONGELADOS do Creative Brain.
   // (Removido daqui pois plan já foi definido acima para o engine)
 
-  // NEXORA — RITMO NARRATIVO DINÂMICO
-  // Se for um WEBSITE puro com prompt curto, mantemos o minimalismo (apenas hero + seções cruciais).
-  // Se houver intenção de SaaS ou substância no briefing, garantimos o ritmo completo.
+  // NEXORA — RITMO NARRATIVO MÍNIMO (Website Structural Contract)
+  // Objetividade não é ausência de narrativa: uma home nunca colapsa em
+  // "hero + cta". O mínimo estrutural é garantido com papéis reais.
   const isMinimalWebsite = intent.niche?.toLowerCase().includes("website") || (!intent.modules.length && !intent.problem);
-  
-  const requiredKinds = isMinimalWebsite 
-    ? ["features", "cta"] // Sites ultra-objetivos
-    : ["benefits", "features", "how-it-works", "pricing", "cta"]; // SaaS/Landing completa
-    
+
+  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "cta"];
+
   // V2.2 — reforço de blocos só vale para landing; websites seguem a estratégia do tipo.
   const isLandingComposition = !intent.websiteType || intent.websiteType === "landing";
   if (isLandingComposition) {
+    const homeContract = contractForPage({ slug: slug || "home", type: "landing" }, null);
     for (const k of requiredKinds) {
-      if (!plan.some(b => b.kind === k)) {
-        const b = landingPlan(intent).find(x => x.kind === k);
-        if (b) plan.push(b);
-      }
+      if (plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) break;
+      if (plan.some((b) => b.kind === k)) continue;
+      const fromPlan = landingPlan(intent).find((x) => x.kind === k);
+      plan.push(
+        fromPlan ?? {
+          kind: k,
+          title: FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
+          why: "papel narrativo exigido pelo mínimo estrutural da home",
+          evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+        },
+      );
     }
   } else {
+
     const homeCheck = validateHomeComposition(intent, plan as any);
     if (!homeCheck.ok && homeCheck.genericPattern) {
       plan = composeSiteArchitecture({ ...intent, currentPage: "home" }) as unknown as UiBlock[];

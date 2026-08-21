@@ -1043,8 +1043,14 @@ function landingFromIntent(
     },
   }) as Section;
 
+  // Ritmo: conversão fecha a narrativa — CTA nunca aparece antes do conteúdo.
+  const bodyOrdered = [
+    ...body.filter((s) => (s as { kind: string }).kind !== "cta"),
+    ...body.filter((s) => (s as { kind: string }).kind === "cta"),
+  ];
+
   // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
-  const institutionalSections = [hero, ...body, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
+  const institutionalSections = [hero, ...bodyOrdered, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
   const filteredSections = institutionalSections.filter((s) => 
     !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
   );

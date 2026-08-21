@@ -1549,19 +1549,28 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
   // landing pública e entrada de sessão, exigidas pelo contrato R24.
   const isApplication = (spec as any).projectIntent === "application" || (spec as any).intention?.intent === "application";
   const isSaaSCat = !isApplication && (cat === "saas" || cat === "internal" || cat === "app" || cat === "marketplace");
+  // WEBSITE/LANDING não é SaaS: não recebe camada de sessão nem página de planos
+  // por contrato. Site institucional com /login e /planos órfãos era ruído
+  // estrutural — as páginas de site vêm exclusivamente do Documento Mestre.
+  const marketingSite = isMarketingSite(
+    ((extractMasterDocument(spec)?.identity as any)?.projectType) as string | undefined,
+  ) && !isApplication && !isSaaSCat;
   const layerPages: Array<{ slug: string; title: string; type: BlueprintPage["type"] }> = isApplication
     ? [
         { slug: "login", title: "Entrar", type: "auth" as BlueprintPage["type"] },
         { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
         { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
       ]
-    : [
+    : marketingSite
+      ? [{ slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] }]
+      : [
         { slug: "home", title: "Home", type: "landing" as BlueprintPage["type"] },
         { slug: "planos", title: "Planos", type: "landing" as BlueprintPage["type"] },
         { slug: "signup", title: "Criar conta", type: "auth" as BlueprintPage["type"] },
         { slug: "login", title: "Login", type: "auth" as BlueprintPage["type"] },
         { slug: "recuperar-senha", title: "Recuperar senha", type: "auth" as BlueprintPage["type"] },
       ];
+
   for (const g of layerPages) {
     const key = g.slug || "home";
     if (!bySlug.has(key)) {

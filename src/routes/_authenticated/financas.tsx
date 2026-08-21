@@ -40,6 +40,10 @@ async function fileToBase64(file: File): Promise<string> {
   for (let i = 0; i < buf.length; i += chunk) bin += String.fromCharCode(...buf.subarray(i, i + chunk));
   return btoa(bin);
 }
+
+function brl(value: number): string {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
 import { 
   ResponsiveContainer, PieChart as RePie, Pie, Cell, 
   BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid 

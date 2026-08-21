@@ -46,6 +46,13 @@ import {
   type OpportunityRecord,
   type UnifiedInsight,
 } from "./financial-opportunity-engine.server";
+import {
+  applyLiteralTerminology,
+  buildDocumentReadReport,
+  buildOutputTriad,
+  type DocumentReadReport,
+  type FinancialOutput,
+} from "./financial-document-read.server";
 
 
 

@@ -324,7 +324,7 @@ export function buildUiAnalysis(args: {
     adaptiveInsights,
     documentRead,
     outputs,
-    pipelineVersion: "FINANCIAL_INTEGRITY_V4",
+    pipelineVersion: "FINANCIAL_INTEGRITY_V5",
     presentation: { valid: true, issues: [] },
   };
 

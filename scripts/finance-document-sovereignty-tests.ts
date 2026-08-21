@@ -169,6 +169,14 @@ async function main() {
   check("rótulo literal Saída preservado", headerUi.terminologyLabels.expenseTotal === "Saída", headerUi.terminologyLabels.expenseTotal);
   check("rótulo literal Saldo disponível preservado", headerUi.terminologyLabels.balance.toLowerCase() === "saldo disponível", headerUi.terminologyLabels.balance);
 
+  const splitColumns = normalizeTransactions([{ pageNumber: 1, text: [
+    "Data | Histórico | Entrada | Saída | Saldo disponível",
+    "01/09/2026 | Salário | 3.000,00 | | 4.000,00",
+    "02/09/2026 | Aluguel | | 900,00 | 3.100,00",
+  ].join("\n") }], { format: "PDF" });
+  check("colunas separadas preservam valores", splitColumns.map((t) => t.amount_cents).join(",") === "300000,90000", splitColumns.map((t) => t.amount_cents).join(","));
+  check("colunas separadas preservam direção", splitColumns.map((t) => t.direction).join(",") === "credit,debit", splitColumns.map((t) => t.direction).join(","));
+
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));
   console.log(`\nTOTAL: ${pass} PASS / ${fail} FAIL`);

@@ -225,9 +225,9 @@ function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Ca
         ? "MEDIUM"
         : "LOW";
 
-//  if (confidence === "LOW") {
-//    return { ...neutral(type), source_terms: scored.map((s) => s.c.term) };
-//  }
+  if (confidence === "LOW") {
+    return { ...neutral(type), source_terms: scored.map((s) => s.c.term) };
+  }
 
   return {
     // Em cabeçalhos, preserve o nome literal da coluna. "Crédito" não pode

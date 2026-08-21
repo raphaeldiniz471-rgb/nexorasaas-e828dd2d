@@ -207,7 +207,16 @@ export function buildUiAnalysis(args: {
   );
   const terminology = terminologyFromProfile(terminologyProfile);
   const terminologyLabels = buildTerminologyLabels(terminologyProfile);
-  const declaredTotals = detectLiteralTerminology(readPages);
+  const rawDeclaredTotals = detectLiteralTerminology(readPages);
+  // "Saldo final/anterior/atual" é saldo de conta, NÃO resultado do período:
+  // ele alimenta a reconciliação, nunca o KPI de resultado.
+  const declaredBalanceIsAccountBalance = /saldo\s*(final|inicial|anterior|atual|em conta|dispon)/i.test(
+    rawDeclaredTotals.balance?.literal ?? "",
+  );
+  const declaredTotals: typeof rawDeclaredTotals = {
+    ...rawDeclaredTotals,
+    balance: declaredBalanceIsAccountBalance ? null : rawDeclaredTotals.balance,
+  };
   const semanticProfile = buildDocumentProfile({
     documentText: args.documentText ?? "",
     pages: args.pages,
@@ -398,5 +407,7 @@ export function buildUiAnalysis(args: {
     ui.warnings = [...ui.warnings, ...ui.presentation.issues.map((i) => `PRESENTATION_${i.code}: ${i.message}`)];
     ui.status = "NEEDS_REVIEW";
   }
+  // O bloqueio de integridade prevalece sobre qualquer outro status.
+  if (!gate.allowed) ui.status = "DOCUMENT_ANALYSIS_BLOCKED";
   return ui;
 }

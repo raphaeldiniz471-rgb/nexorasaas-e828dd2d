@@ -164,8 +164,6 @@ function buildRows(pages: ExtractedPage[]): Row[] {
       if (isTableHeader(line)) { current = null; continue; }
       const isStructural = STRUCTURAL_LINE.test(line) || STRUCTURAL_ANYWHERE.test(line);
       const hasDate = DATE_RE.test(line);
-      const hasMoney = MONEY.test(line);
-
       if (isStructural) { current = null; continue; }
 
       if (hasDate) {

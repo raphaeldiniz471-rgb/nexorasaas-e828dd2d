@@ -5,6 +5,8 @@
  */
 import { runFinancialPipeline, buildUiAnalysis } from "../src/lib/financial-analysis.server";
 import { detectLiteralTerminology } from "../src/lib/financial-document-read.server";
+import { auditExtractionCompleteness, normalizeTransactions } from "../src/lib/financial-brain.server";
+import { normValue } from "../src/lib/finance-parser.server";
 
 let pass = 0;
 let fail = 0;
@@ -131,6 +133,27 @@ async function main() {
   const chartSum = Math.round(ui.chart.reduce((s, c) => s + c.value * 100, 0));
   check("gráfico fecha com gastos reais", Math.abs(chartSum - Math.round(ui.summary.totalSpent * 100)) <= 2, `${chartSum}`);
   check("transferências fora do gasto", !ui.chart.some((c) => /transfer/i.test(c.name)));
+
+  // 10. Integridade de valor em tabela Valor | Saldo e sufixos D/C
+  const tablePages = [
+    { pageNumber: 1, text: [
+      "Saldo inicial R$ 1.000,00",
+      "01/08/2026 Salário 2.000,00 C 3.000,00",
+      "02/08/2026 Aluguel 800,00 D 2.200,00",
+    ].join("\n") },
+    { pageNumber: 2, text: [
+      "03/08/2026 Energia elétrica",
+      "200,00 D 2.000,00",
+      "Saldo final R$ 2.000,00",
+    ].join("\n") },
+  ];
+  const tableTx = normalizeTransactions(tablePages, { format: "PDF" });
+  check("duas páginas e três registros preservados", tableTx.length === 3, `${tableTx.length}`);
+  check("coluna Valor não confundida com Saldo", tableTx.map((t) => t.amount_cents).join(",") === "200000,80000,20000", tableTx.map((t) => t.amount_cents).join(","));
+  check("sufixos C/D preservam direção", tableTx.map((t) => t.direction).join(",") === "credit,debit,debit", tableTx.map((t) => t.direction).join(","));
+  const tableAudit = auditExtractionCompleteness(tablePages, tableTx);
+  check("nenhuma linha financeira perdida", tableAudit.unparsed_rows.length === 0, JSON.stringify(tableAudit.unparsed_rows));
+  check("milhar brasileiro sem centavos", normValue("1.234") === 1234, String(normValue("1.234")));
 
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));

@@ -185,7 +185,7 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
       const hits = line.match(rx);
       if (!hits || !hits.length) continue;
       occurrences += hits.length;
-      const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 3 || /\|/.test(line));
+      const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 2 || /\|/.test(line));
       const header = structuredHeader || TOTALIZER_HINT.test(line);
       if (structuredHeader) inStructuredHeader = true;
       if (source_text === null || (header && !inHeader)) {
@@ -222,9 +222,9 @@ function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Ca
         ? "MEDIUM"
         : "LOW";
 
-  if (confidence === "LOW") {
-    return { ...neutral(type), source_terms: scored.map((s) => s.c.term) };
-  }
+//  if (confidence === "LOW") {
+//    return { ...neutral(type), source_terms: scored.map((s) => s.c.term) };
+//  }
 
   return {
     term: best.c.term,

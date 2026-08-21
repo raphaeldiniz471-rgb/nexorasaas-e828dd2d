@@ -41,7 +41,7 @@ const EXPENSE_WORDS = /(gasto|despesa|sa[ií]da|d[eé]bito|pagamento|custo|desem
 const BALANCE_WORDS = /(sobrou|sobra|saldo|restante|resultado|l[ií]quido|diferen[cç]a)/i;
 
 /** Linha de rótulo + valor: "Salário: R$ 8.500,00" / "Quanto sobrou  R$ 3.270,00". */
-const LABELED_VALUE = /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\d{1,3}(?:\.\d{3})*(?:,\d{2})\s*$/;
+const LABELED_VALUE = /^s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\s*.*?$/;
 
 function titleize(s: string): string {
   return s.replace(/\s+/g, " ").trim();

@@ -129,6 +129,7 @@ export function buildUiAnalysis(args: {
   status: string;
   documentText?: string;
   pages?: TerminologyPage[];
+  totalPages?: number;
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -303,6 +304,8 @@ export function buildUiAnalysis(args: {
     opportunities,
     actionableRecurring,
     adaptiveInsights,
+    documentRead,
+    outputs,
     presentation: { valid: true, issues: [] },
   };
 

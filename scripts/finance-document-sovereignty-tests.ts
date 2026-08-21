@@ -69,6 +69,7 @@ async function main() {
 
   // 2. Pipeline real com PDF
   const r = await runFinancialPipeline({ base64: buildPdf(LINES), fileName: "extrato-pessoal.pdf" });
+  if (process.env["DEBUG_TEXT"]) console.log(JSON.stringify(r.ingestion.fullText.slice(0, 400)));
   check("PDF EXTRACTED", r.ingestion.status === "EXTRACTED", r.ingestion.status);
   check("transações extraídas", r.transactions.length >= 12, `${r.transactions.length}`);
   if (!r.context) {

@@ -27,22 +27,71 @@ export type FinanceAnalysisResult = {
   };
 };
 
+const OWNER_MONTHLY_LIMIT = 1000;
+
 export const getFinanceUsage = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
-      _user_id: context.userId,
-    } as never);
 
-    const ctx = await getTemporalContext();
-    const usage = ctx.resources["finance_ai"];
+    let isUnlimited = false;
+    try {
+      const { data } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
+        _user_id: context.userId,
+      } as never);
+      isUnlimited = data === true;
+    } catch {
+      isUnlimited = false;
+    }
+
+    // Leitura direta (não depende do contexto temporal) para nunca exibir limite errado.
+    const { data: row } = await supabaseAdmin
+      .from("resource_usage")
+      .select("used_count, total_limit, next_reset_at")
+      .eq("user_id", context.userId)
+      .eq("resource_key", "finance_ai")
+      .maybeSingle();
+
+    if (isUnlimited) {
+      // Garante persistência da cota soberana de 1000 avaliações mensais.
+      if (!row) {
+        try {
+          await supabaseAdmin.rpc("nexora_resource_reset", {
+            _user_id: context.userId,
+            _resource_key: "finance_ai",
+            _new_limit: OWNER_MONTHLY_LIMIT,
+          });
+        } catch { /* noop */ }
+      } else if ((row.total_limit ?? 0) !== OWNER_MONTHLY_LIMIT) {
+        try {
+          await supabaseAdmin
+            .from("resource_usage")
+            .update({ total_limit: OWNER_MONTHLY_LIMIT, updated_at: new Date().toISOString() })
+            .eq("user_id", context.userId)
+            .eq("resource_key", "finance_ai");
+        } catch { /* noop */ }
+      }
+
+      return {
+        used_count: row?.used_count ?? 0,
+        total_limit: OWNER_MONTHLY_LIMIT,
+        next_reset_at: row?.next_reset_at,
+        unlimited: true,
+      };
+    }
+
+    let usage: { used: number; limit: number; nextResetAt?: string } | undefined;
+    try {
+      const ctx = await getTemporalContext();
+      const r = ctx.resources["finance_ai"];
+      if (r) usage = { used: r.used, limit: r.limit, nextResetAt: r.nextResetAt };
+    } catch { /* noop */ }
 
     return {
-      used_count: usage?.used ?? 0,
-      total_limit: isUnlimited === true ? 1000 : (usage?.limit ?? 1),
-      next_reset_at: usage?.nextResetAt,
-      unlimited: isUnlimited === true,
+      used_count: usage?.used ?? row?.used_count ?? 0,
+      total_limit: usage?.limit ?? row?.total_limit ?? 1,
+      next_reset_at: usage?.nextResetAt ?? row?.next_reset_at,
+      unlimited: false,
     };
   });
 

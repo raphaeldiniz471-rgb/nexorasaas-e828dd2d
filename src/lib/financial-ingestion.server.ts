@@ -27,6 +27,7 @@ export type IngestionResult = {
   fileSize: number;
   mimeType: string;
   warnings: string[];
+  pagesWithoutText: number[];
   error?: string;
 };
 
@@ -98,8 +99,13 @@ export async function extractPdfText(bytes: Uint8Array): Promise<{ pages: Extrac
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const { totalPages, text } = await extractText(pdf, { mergePages: false });
   const arr: string[] = Array.isArray(text) ? text : [String(text ?? "")];
-  const pages = arr.map((t, i) => ({ pageNumber: i + 1, text: (t ?? "").replace(/\u0000/g, "").trim() }));
-  return { pages, fullText: pages.map((p) => p.text).join("\n"), pageCount: totalPages ?? pages.length };
+  const pageCount = totalPages ?? arr.length;
+  const pages = Array.from({ length: pageCount }, (_, i) => ({
+    pageNumber: i + 1,
+    text: (arr[i] ?? "").replace(/\u0000/g, "").replace(/\r\n?/g, "\n").trim(),
+  }));
+  const fullText = pages.map((p) => `--- PÁGINA ${p.pageNumber} ---\n${p.text}`).join("\n\n");
+  return { pages, fullText, pageCount };
 }
 
 function hasTextLayer(fullText: string): boolean {
@@ -122,6 +128,7 @@ export async function ingestFinancialDocument(input: {
     fileSize: bytes?.length ?? 0,
     mimeType: input.mimeType || "application/octet-stream",
     warnings,
+    pagesWithoutText: [] as number[],
   };
 
   const valid = validateFinancialFile(bytes, fileName);
@@ -139,11 +146,14 @@ export async function ingestFinancialDocument(input: {
   if (format === "PDF") {
     try {
       const { pages, fullText, pageCount } = await extractPdfText(bytes);
-      if (!hasTextLayer(fullText)) {
+      const pagesWithoutText = pages.filter((page) => !hasTextLayer(page.text)).map((page) => page.pageNumber);
+      const pagesWithText = pages.filter((page) => !pagesWithoutText.includes(page.pageNumber));
+      if (!pagesWithText.length) {
         warnings.push("PDF sem camada de texto extraível. OCR necessário.");
-        return { ...base, format, status: "OCR_REQUIRED", checksum, pageCount, pages };
+        return { ...base, format, status: "OCR_REQUIRED", checksum, pageCount, pages, pagesWithoutText };
       }
-      return { ...base, format, status: "EXTRACTED", checksum, pages, fullText, pageCount };
+      if (pagesWithoutText.length) warnings.push(`PAGES_WITHOUT_TEXT_LAYER: ${pagesWithoutText.join(", ")}. Leitura incompleta; revisão necessária.`);
+      return { ...base, format, status: "EXTRACTED", checksum, pages, fullText, pageCount, pagesWithoutText };
     } catch (e: unknown) {
       return {
         ...base,

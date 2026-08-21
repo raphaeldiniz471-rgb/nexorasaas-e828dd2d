@@ -41,7 +41,7 @@ const EXPENSE_WORDS = /(gasto|despesa|sa[ií]da|d[eé]bito|pagamento|custo|desem
 const BALANCE_WORDS = /(sobrou|sobra|saldo|restante|resultado|l[ií]quido|diferen[cç]a)/i;
 
 /** Linha de rótulo + valor: "Salário: R$ 8.500,00" / "Quanto sobrou  R$ 3.270,00". */
-const LABELED_VALUE = /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\d{1,3}(?:\.\d{3})*(?:,\d{2})\s*$/;
+const LABELED_VALUE = /^s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\s*.*?$/;
 
 function titleize(s: string): string {
   return s.replace(/\s+/g, " ").trim();
@@ -151,6 +151,9 @@ export type DocumentReadReport = {
   period_identified: boolean;
   transfers_separated: number;
   unresolved: string[];
+  candidate_rows: number;
+  unparsed_rows: { page: number; text: string; reason: string }[];
+  pages_without_text: number[];
 };
 
 const HEADER_LINE = /(data|descri[cç][aã]o|hist[oó]rico)\b.*\b(valor|saldo|tipo|d[eé]bito|cr[eé]dito)/i;
@@ -164,6 +167,9 @@ export function buildDocumentReadReport(args: {
   reconciliationReason: string;
   periodStart: string | null;
   periodEnd: string | null;
+  candidateRows?: number;
+  unparsedRows?: { page: number; text: string; reason: string }[];
+  pagesWithoutText?: number[];
 }): DocumentReadReport {
   const pages = args.pages ?? [];
   let headers = 0;
@@ -185,10 +191,12 @@ export function buildDocumentReadReport(args: {
 
   const unresolved: string[] = [];
   if (pages.length < args.totalPages) unresolved.push("PAGES_NOT_PROCESSED");
+  if ((args.pagesWithoutText?.length ?? 0) > 0) unresolved.push("PAGES_WITHOUT_TEXT_LAYER");
   if (!args.transactions.length) unresolved.push("NO_TRANSACTIONS_EXTRACTED");
   if (withProvenance !== args.transactions.length) unresolved.push("PROVENANCE_INCOMPLETE");
   if (!periodIdentified) unresolved.push("PERIOD_NOT_IDENTIFIED");
   if (args.reconciliationReason === "RECONCILIATION_WARNING") unresolved.push("RECONCILIATION_WARNING");
+  if ((args.unparsedRows?.length ?? 0) > 0) unresolved.push("UNPARSED_FINANCIAL_ROWS");
 
   return {
     stage: "DOCUMENT_COMPLETE_READ",
@@ -212,6 +220,9 @@ export function buildDocumentReadReport(args: {
     period_identified: periodIdentified,
     transfers_separated: transfers,
     unresolved,
+    candidate_rows: args.candidateRows ?? args.transactions.length,
+    unparsed_rows: args.unparsedRows ?? [],
+    pages_without_text: args.pagesWithoutText ?? [],
   };
 }
 

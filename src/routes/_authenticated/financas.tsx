@@ -76,12 +76,14 @@ function FinanceAssistant() {
       setStage("EXTRACTING");
       const res = await analyze({ data: { base64, fileName: file.name, mimeType: file.type || undefined } });
       const duplicated = res?.status === "DOCUMENT_DUPLICATE";
-      setStage(duplicated ? "COMPLETED" : res?.summary?.unknownDirection > 0 ? "NEEDS_REVIEW" : "COMPLETED");
+       setStage(res?.status === "NEEDS_REVIEW" || res?.summary?.unknownDirection > 0 ? "NEEDS_REVIEW" : "COMPLETED");
       setAnalysis(res);
       toast.success(
         duplicated
           ? "DOCUMENT_DUPLICATE — documento já processado. Reutilizando a análise existente."
-          : `${res.summary.txCount} transações extraídas do documento`,
+           : res?.status === "NEEDS_REVIEW"
+             ? `${res.summary.txCount} registros extraídos; há itens que precisam de revisão.`
+             : `${res.summary.txCount} ${res?.terminologyLabels?.transactionPlural?.toLowerCase() ?? "transações"} extraídas do documento`,
       );
       qc.invalidateQueries({ queryKey: ["fin-history"] });
       qc.invalidateQueries({ queryKey: ["fin-usage"] });
@@ -207,7 +209,7 @@ function FinanceAssistant() {
                 <div className="min-w-0">
                   <h2 className="text-lg sm:text-2xl font-bold text-balance">{analysis.statement?.institution ?? "Instituição não identificada"}</h2>
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    Período: {analysis.period} · {analysis.summary.txCount} transações · doc {String(analysis.document_id ?? "-").slice(0, 8)}
+                     Período: {analysis.period} · {t.count(analysis.summary.txCount)} · doc {String(analysis.document_id ?? "-").slice(0, 8)}
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => { setAnalysis(null); setFile(null); setStage("IDLE"); }}>
@@ -216,7 +218,7 @@ function FinanceAssistant() {
              </div>
 
 
-             {(analysis.warnings?.length || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0 || analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0 || analysis.status === "DOCUMENT_DUPLICATE") && (
+             {(analysis.warnings?.length || analysis.status === "NEEDS_REVIEW" || analysis.reconciliation?.reason === "RECONCILIATION_WARNING" || analysis.summary.unknownDirection > 0 || analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0 || analysis.status === "DOCUMENT_DUPLICATE") && (
                <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
                  <div className="flex items-center gap-2 font-medium text-amber-400"><AlertTriangle className="h-4 w-4" /> Integridade dos dados</div>
                  {analysis.reconciliation?.reason === "RECONCILIATION_WARNING" && (
@@ -231,6 +233,8 @@ function FinanceAssistant() {
                    </p>
                  )}
                  {analysis.status === "DOCUMENT_DUPLICATE" && <p>DOCUMENT_DUPLICATE: análise reaproveitada; nenhuma transação foi duplicada.</p>}
+                  {analysis.status === "NEEDS_REVIEW" && <p>A avaliação não foi marcada como concluída porque a leitura integral ou a reconciliação precisa de revisão.</p>}
+                  {(analysis.documentRead?.unparsed_rows ?? []).slice(0, 5).map((row: any, i: number) => <p key={`unparsed-${i}`}>Página {row.page}: registro não interpretado — “{row.text}”.</p>)}
                  {(analysis.warnings ?? []).map((w: string, i: number) => <p key={i}>{w}</p>)}
                </div>
              )}

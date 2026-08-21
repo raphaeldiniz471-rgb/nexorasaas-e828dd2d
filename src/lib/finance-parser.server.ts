@@ -28,9 +28,11 @@ function normDate(raw: string): string | null {
 function normValue(raw: string): number | null {
   let s = raw.replace(/\s|R\$|BRL/gi, "").trim();
   if (!s) return null;
-  const neg = /^-/.test(s) || /^\(.*\)$/.test(s);
-  s = s.replace(/[()]/g, "").replace(/^-/, "");
+  const suffix = s.match(/([DC])$/i)?.[1]?.toUpperCase();
+  const neg = /^-/.test(s) || /^\(.*\)$/.test(s) || suffix === "D";
+  s = s.replace(/[DC]$/i, "").replace(/[()]/g, "").replace(/^-/, "");
   if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   else s = s.replace(/,/g, "");
   if (!/^\d+(\.\d+)?$/.test(s)) return null;
   const n = Number(s);
@@ -128,7 +130,7 @@ function isValidAmount(v: number): boolean {
 }
 
 /** Valor monetário explícito: exige separador decimal ou símbolo de moeda. */
-const MONEY_RE = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?|(?:R\$\s?)-?\(?\d+(?:\.\d{2})?\)?|-?\d+\.\d{2}(?![\d.])/g;
+const MONEY_RE = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?\s*[DC]?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?\s*[DC]?|(?:R\$\s?)-?\(?\d+(?:\.\d{2})?\)?\s*[DC]?|-?\d+\.\d{2}(?![\d.])\s*[DC]?/g;
 
 /** CSV / TSV / texto tabular livre — endurecido contra falsos positivos */
 function parseDelimited(text: string): ParsedTx[] {

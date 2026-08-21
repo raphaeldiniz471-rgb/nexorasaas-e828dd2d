@@ -4,6 +4,8 @@
  */
 import { runFinancialPipeline, buildUiAnalysis, type FinanceUiAnalysis } from "./financial-analysis.server";
 
+const FINANCIAL_PIPELINE_VERSION = "FINANCIAL_INTEGRITY_V4";
+
 type SupabaseLike = {
   from: (t: string) => any;
 };
@@ -53,7 +55,7 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
       .limit(1)
       .maybeSingle();
     const previous = (prev as { analysis_result?: FinanceUiAnalysis } | null)?.analysis_result;
-    if (previous) {
+    if (previous?.pipelineVersion === FINANCIAL_PIPELINE_VERSION) {
       // DOCUMENT_DUPLICATE: reutiliza a análise existente, nunca duplica transações.
       return { ok: true, analysis: { ...previous, status: "DOCUMENT_DUPLICATE" }, duplicate: true };
     }
@@ -125,15 +127,18 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
     documentText: ingestion.fullText,
     pages: ingestion.pages,
     totalPages: ingestion.pageCount,
+    pagesWithoutText: ingestion.pagesWithoutText,
   });
+
+  const persistedStatus = analysis.status === "NEEDS_REVIEW" ? "needs_review" : "completed";
 
   await supabase.from("finance_analyses").insert({
     user_id: userId,
     document_id: documentId,
     file_url: uploaded ? storagePath : input.fileName,
     file_name: input.fileName,
-    status: "completed",
-    processing_status: "COMPLETED",
+    status: persistedStatus,
+    processing_status: analysis.status,
     analysis_result: JSON.parse(JSON.stringify(analysis)),
     bank_name: context.statement.institution,
     period: analysis.period,

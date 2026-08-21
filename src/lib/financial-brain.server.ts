@@ -64,6 +64,12 @@ export type FinancialExtractionResult = {
   source_references: { page: number; text: string }[];
 };
 
+export type ExtractionCompleteness = {
+  candidate_rows: number;
+  parsed_rows: number;
+  unparsed_rows: { page: number; text: string; reason: string }[];
+};
+
 const INSTITUTIONS = [
   "nubank", "itau", "itaú", "bradesco", "santander", "banco do brasil", "caixa",
   "inter", "c6", "picpay", "mercado pago", "sicoob", "sicredi", "btg", "original", "neon", "will bank",
@@ -80,7 +86,7 @@ const STRUCTURAL_LINE =
   /^(saldo|total|subtotal|sub-total|p[aá]gina|page|extrato|ag[eê]ncia|agencia|conta\s|ouvidoria|sac\b|central de|banco\s|data\s+hist|hist[oó]rico\s|lan[cç]amentos|per[ií]odo|cliente\s|cpf|cnpj|documento gerado|gerado eletronic)/i;
 const STRUCTURAL_ANYWHERE = /(saldo\s+(anterior|inicial|final|atual|do dia|em conta)|p[aá]gina\s+\d+\s+de\s+\d+|gerad[oa] eletronicamente|ouvidoria)/i;
 
-const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?|-?\d+\.\d{2}(?![\d.])/;
+const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?\s*[DC]?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?\s*[DC]?|-?\d+\.\d{2}(?![\d.])\s*[DC]?/;
 const MONEY = new RegExp(MONEY_SRC.source);
 const DATE_RE = /(\d{2}[/.-]\d{2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/;
 
@@ -170,7 +176,7 @@ function buildRows(pages: ExtractedPage[]): Row[] {
         continue;
       }
       // continuação: linha sem data que completa a anterior (descrição e/ou valor)
-      if (current && current.text.length < 300 && (!currentHasMoney || !hasMoney)) {
+      if (current && current.text.length < 300) {
         if (isTableHeader(line)) { current = null; currentHasMoney = false; continue; }
         current.text = `${current.text} ${line}`.trim();
         currentHasMoney = currentHasMoney || hasMoney;
@@ -183,13 +189,16 @@ function buildRows(pages: ExtractedPage[]): Row[] {
   return rows;
 }
 
-type MoneyToken = { raw: string; value: number };
+type MoneyToken = { raw: string; value: number; explicitDirection: Direction | null };
 
 function moneyTokens(text: string): MoneyToken[] {
   const out: MoneyToken[] = [];
   for (const m of text.matchAll(new RegExp(MONEY_SRC.source, "g"))) {
     const v = normValue(m[0]!);
-    if (v !== null) out.push({ raw: m[0]!, value: v });
+    if (v !== null) {
+      const suffix = m[0]!.trim().match(/([DC])$/i)?.[1]?.toUpperCase();
+      out.push({ raw: m[0]!, value: v, explicitDirection: suffix === "D" ? "debit" : suffix === "C" ? "credit" : null });
+    }
   }
   return out;
 }
@@ -269,7 +278,7 @@ export function normalizeTransactions(
       if (balanceToken) running = last.value;
     }
 
-    if (!amountToken) amountToken = tokens[tokens.length - 1]!;
+    if (!amountToken) amountToken = tokens.length >= 2 ? tokens[tokens.length - 2]! : tokens[0]!;
 
     const signed = amountToken.value;
     if (!isValidAmount(signed)) continue;
@@ -279,7 +288,8 @@ export function normalizeTransactions(
     const description = stripTrailingMeta(tidyDescription(descRaw));
     if (!isMeaningfulDescription(description)) continue;
 
-    const cls = classifyTransaction(description, signed, line, balanceDirection);
+    const explicitDirection = amountToken.explicitDirection;
+    const cls = classifyTransaction(description, signed, line, balanceDirection ?? explicitDirection);
     const semantic = parseSemanticParts(description, { flow_type: cls.flow_type, method: cls.method });
     const cents = Math.abs(toCents(signed));
     const tx: FinancialTransaction = {
@@ -298,11 +308,23 @@ export function normalizeTransactions(
       source_document_id: opts.documentId ?? null,
       source_page: row.page,
       source_text: stripHeaderContamination(line).slice(0, 240),
-      confidence: balanceDirection ? 0.97 : cls.direction === "UNKNOWN" ? 0.6 : 0.9,
+      confidence: balanceDirection ? 0.97 : explicitDirection ? 0.96 : tokens.length >= 2 ? 0.72 : cls.direction === "UNKNOWN" ? 0.6 : 0.9,
     };
     if (validateTransaction(tx)) out.push(tx);
   }
   return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function auditExtractionCompleteness(pages: ExtractedPage[], transactions: FinancialTransaction[]): ExtractionCompleteness {
+  const rows = buildRows(pages);
+  const parsed = new Set(transactions.map((t) => `${t.source_page}|${t.source_text ?? ""}`));
+  const unparsed_rows = rows.flatMap((row) => {
+    if (!DATE_RE.test(row.text)) return [];
+    const source = `${row.page}|${stripHeaderContamination(row.text).slice(0, 240)}`;
+    if (parsed.has(source)) return [];
+    return [{ page: row.page, text: stripHeaderContamination(row.text).slice(0, 240), reason: moneyTokens(row.text).length ? "ROW_NOT_NORMALIZED" : "VALUE_NOT_FOUND" }];
+  });
+  return { candidate_rows: rows.length, parsed_rows: transactions.length, unparsed_rows };
 }
 
 export function extractStatementInfo(fullText: string, txs: FinancialTransaction[]): StatementInfo {

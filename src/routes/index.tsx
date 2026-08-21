@@ -139,19 +139,6 @@ function Landing() {
         </div>
       </section>
 
-      {/* Logos */}
-      <Section className="">
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 py-8 lg:grid-cols-[auto_1fr]">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Empresas que confiam na Nexora</p>
-          <ul className="flex flex-wrap items-center gap-x-10 gap-y-4 lg:justify-end">
-            {["fertiliza", "cliniccare", "levelup", "bauhaus", "zeev", "movex"].map((l) => (
-              <li key={l} className="flex items-center gap-2 text-sm font-medium text-muted-foreground/70">
-                <Boxes className="h-4 w-4" /> {l}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Section>
 
       {/* Como funciona */}
       <Section className="">

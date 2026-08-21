@@ -1667,7 +1667,7 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
       const synth: BlueprintPage = {
         slug: slugKey,
         title: p.title,
-        type: slugKey === "home" ? "landing" : "detail",
+        type: slugKey === "home" ? "landing" : "content",
         module: entities[0],
         sections: [],
         meta: {

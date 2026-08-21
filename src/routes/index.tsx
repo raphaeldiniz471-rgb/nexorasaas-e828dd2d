@@ -9,8 +9,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
-  Check, Minus, Wallet, FolderKanban, BarChart3, Users, Calendar,
+  ArrowRight, FileText, Workflow, Code2,
+  Wallet, FolderKanban, BarChart3, Users, Calendar,
   ShieldCheck, Zap, Boxes, GitBranch, Plus,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";

@@ -947,7 +947,8 @@ function landingFromIntent(
     : ["testimonials", "metrics", "stats", "pricing", "faq"].includes(kind) ? "transformation"
     : kind === "cta" ? "final" : "solution";
 
-  const body = plan.map((b: UiBlock, idx: number) => {
+  // O hero é materializado à parte — nunca duplicado dentro do corpo.
+  const body = plan.filter((b: UiBlock) => b.kind !== "hero").map((b: UiBlock, idx: number) => {
     const s = toSection(b, zoneOf(b.kind), idx);
     const p = (s as unknown as { props: Record<string, unknown> }).props;
 

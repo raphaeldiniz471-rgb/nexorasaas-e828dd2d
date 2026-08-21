@@ -55,6 +55,15 @@ import {
   type DocumentReadReport,
   type FinancialOutput,
 } from "./financial-document-read.server";
+import { parseOfx } from "./financial-ofx-parser.server";
+import { parseXlsx } from "./financial-xlsx-parser.server";
+import { canonicalToFinancial } from "./financial-canonical-adapter.server";
+import {
+  analysisGate,
+  validateDocumentIntegrity,
+  type AnalysisGateResult,
+  type DocumentIntegrityReport,
+} from "./financial-document-state.server";
 
 
 
@@ -104,6 +113,8 @@ export type FinanceUiAnalysis = {
   actionableRecurring: ActionableRecurring[];
   adaptiveInsights: UnifiedInsight[];
   documentRead: DocumentReadReport;
+  integrity: DocumentIntegrityReport;
+  gate: { allowed: boolean; reason: string; message: string };
   outputs: FinancialOutput[];
   pipelineVersion: string;
 
@@ -116,13 +127,28 @@ const toCents = (n: number) => Math.round(n * 100);
 export async function runFinancialPipeline(input: { base64: string; fileName: string; mimeType?: string; documentId?: string | null }) {
   const bytes = decodeBase64(input.base64);
   const ingestion = await ingestFinancialDocument({ bytes, fileName: input.fileName, mimeType: input.mimeType });
-  if (ingestion.status !== "EXTRACTED") {
-    return { ingestion, bytes, transactions: [] as FinancialTransaction[], context: null };
+  if (ingestion.status !== "EXTRACTED" && ingestion.status !== "DOCUMENT_INCOMPLETE") {
+    return { ingestion, bytes, transactions: [] as FinancialTransaction[], context: null, layoutConfidence: 0, unparsedRows: [] as { page: number; text: string; reason: string }[] };
   }
-  const transactions = normalizeTransactions(ingestion.pages, { documentId: input.documentId ?? null, format: ingestion.format });
+
+  // MULTI-FORMAT: OFX e XLSX têm parsers estruturados próprios e convergem
+  // para o mesmo modelo canônico antes de entrar no Financial Brain.
+  let transactions: FinancialTransaction[];
+  let layoutConfidence = 1;
+  let unparsedRows: { page: number; text: string; reason: string }[] = [];
+  if (ingestion.format === "OFX" || ingestion.format === "XLSX") {
+    const canonical = ingestion.format === "OFX"
+      ? parseOfx(ingestion.fullText, { documentId: input.documentId ?? null })
+      : parseXlsx(bytes, { documentId: input.documentId ?? null });
+    transactions = canonicalToFinancial(canonical.transactions, ingestion.checksum || input.fileName);
+    layoutConfidence = canonical.layout_confidence;
+    unparsedRows = canonical.unparsed_rows;
+  } else {
+    transactions = normalizeTransactions(ingestion.pages, { documentId: input.documentId ?? null, format: ingestion.format });
+  }
   const statement = extractStatementInfo(ingestion.fullText, transactions);
   const context = buildFinancialContext({ statement, transactions, warnings: ingestion.warnings, source_references: [] });
-  return { ingestion, bytes, transactions, context };
+  return { ingestion, bytes, transactions, context, layoutConfidence, unparsedRows };
 }
 
 export function buildUiAnalysis(args: {
@@ -134,6 +160,10 @@ export function buildUiAnalysis(args: {
   pages?: TerminologyPage[];
   totalPages?: number;
   pagesWithoutText?: number[];
+  format?: string;
+  layoutConfidence?: number;
+  extraUnparsedRows?: { page: number; text: string; reason: string }[];
+  ingestionStatus?: string;
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -177,7 +207,16 @@ export function buildUiAnalysis(args: {
   );
   const terminology = terminologyFromProfile(terminologyProfile);
   const terminologyLabels = buildTerminologyLabels(terminologyProfile);
-  const declaredTotals = detectLiteralTerminology(readPages);
+  const rawDeclaredTotals = detectLiteralTerminology(readPages);
+  // "Saldo final/anterior/atual" é saldo de conta, NÃO resultado do período:
+  // ele alimenta a reconciliação, nunca o KPI de resultado.
+  const declaredBalanceIsAccountBalance = /saldo\s*(final|inicial|anterior|atual|em conta|dispon)/i.test(
+    rawDeclaredTotals.balance?.literal ?? "",
+  );
+  const declaredTotals: typeof rawDeclaredTotals = {
+    ...rawDeclaredTotals,
+    balance: declaredBalanceIsAccountBalance ? null : rawDeclaredTotals.balance,
+  };
   const semanticProfile = buildDocumentProfile({
     documentText: args.documentText ?? "",
     pages: args.pages,
@@ -200,9 +239,28 @@ export function buildUiAnalysis(args: {
     periodStart: first,
     periodEnd: last,
     candidateRows: extractionAudit.candidate_rows,
-    unparsedRows: extractionAudit.unparsed_rows,
+    unparsedRows: [...extractionAudit.unparsed_rows, ...(args.extraUnparsedRows ?? [])],
     pagesWithoutText: args.pagesWithoutText,
   });
+  // INTEGRITY VALIDATOR + ANALYSIS GATE: leitura parcial nunca vira análise completa.
+  const integrity = validateDocumentIntegrity({
+    ingestion: {
+      status: (args.ingestionStatus ?? "EXTRACTED") as never,
+      pageCount: args.totalPages ?? readPages.length,
+      pages: readPages,
+      pagesWithoutText: args.pagesWithoutText ?? [],
+      warnings: context.warnings,
+      format: (args.format ?? "PDF") as never,
+    },
+    transactions: txs,
+    readReport: documentRead,
+    reconciliationReason: context.reconciliation.reason,
+    declaredTotals,
+    layoutConfidence: args.layoutConfidence,
+    ocrAvailable: false,
+  });
+  const gate: AnalysisGateResult = analysisGate(integrity);
+
   // FATO / OBSERVAÇÃO / OPORTUNIDADE — nunca converter fato em recomendação.
   const outputs = buildOutputTriad({ transactions: txs, opportunities, expenseTerm: terminologyProfile.expense.term });
 
@@ -270,7 +328,7 @@ export function buildUiAnalysis(args: {
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
   const ui: FinanceUiAnalysis = {
-    status: documentRead.complete ? args.status : "NEEDS_REVIEW",
+    status: gate.allowed ? args.status : "DOCUMENT_ANALYSIS_BLOCKED",
     document_id: args.documentId,
     period: first && last ? `${first} a ${last}` : "Período não identificado",
     period_start: first,
@@ -323,8 +381,10 @@ export function buildUiAnalysis(args: {
     actionableRecurring,
     adaptiveInsights,
     documentRead,
+    integrity: gate.integrity,
+    gate: { allowed: gate.allowed, reason: gate.reason, message: gate.message },
     outputs,
-    pipelineVersion: "FINANCIAL_INTEGRITY_V5",
+    pipelineVersion: "FINANCIAL_INTEGRITY_V6",
     presentation: { valid: true, issues: [] },
   };
 
@@ -347,5 +407,7 @@ export function buildUiAnalysis(args: {
     ui.warnings = [...ui.warnings, ...ui.presentation.issues.map((i) => `PRESENTATION_${i.code}: ${i.message}`)];
     ui.status = "NEEDS_REVIEW";
   }
+  // O bloqueio de integridade prevalece sobre qualquer outro status.
+  if (!gate.allowed) ui.status = "DOCUMENT_ANALYSIS_BLOCKED";
   return ui;
 }

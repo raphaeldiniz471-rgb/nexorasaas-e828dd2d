@@ -4,10 +4,11 @@
  * Nenhum dado é inventado. PDF sem camada de texto => OCR_REQUIRED.
  */
 
-export type FinancialFormat = "PDF" | "OFX" | "CSV" | "TSV" | "TXT" | "UNKNOWN";
+export type FinancialFormat = "PDF" | "OFX" | "XLSX" | "CSV" | "TSV" | "TXT" | "UNKNOWN";
 
 export type ProcessingStatus =
   | "EXTRACTED"
+  | "DOCUMENT_INCOMPLETE"
   | "OCR_REQUIRED"
   | "NO_VERIFIABLE_DATA"
   | "UNSUPPORTED_FORMAT"
@@ -76,6 +77,8 @@ export function detectFinancialFormat(bytes: Uint8Array, fileName = ""): Financi
   const head = asciiHead(bytes);
   if (head.startsWith("%PDF-") || head.slice(0, 1024).includes("%PDF-")) return "PDF";
   if (/<OFX>|OFXHEADER|<STMTTRN>/i.test(head)) return "OFX";
+  // ZIP (PK\x03\x04) + marcador de planilha = XLSX real (formato binário suportado).
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b && /xl\/|\[Content_Types\]/.test(asciiHead(bytes, 6000))) return "XLSX";
   if (isProbablyBinary(bytes)) return "UNKNOWN";
 
   const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes.slice(0, 8192));
@@ -152,7 +155,11 @@ export async function ingestFinancialDocument(input: {
         warnings.push("PDF sem camada de texto extraível. OCR necessário.");
         return { ...base, format, status: "OCR_REQUIRED", checksum, pageCount, pages, pagesWithoutText };
       }
-      if (pagesWithoutText.length) warnings.push(`PAGES_WITHOUT_TEXT_LAYER: ${pagesWithoutText.join(", ")}. Leitura incompleta; revisão necessária.`);
+      if (pagesWithoutText.length) {
+        // INVARIANTE: leitura parcial NUNCA vira "EXTRACTED" — a análise é bloqueada a jusante.
+        warnings.push(`PAGES_WITHOUT_TEXT_LAYER: ${pagesWithoutText.join(", ")}. Leitura incompleta; análise bloqueada.`);
+        return { ...base, format, status: "DOCUMENT_INCOMPLETE", checksum, pages, fullText, pageCount, pagesWithoutText };
+      }
       return { ...base, format, status: "EXTRACTED", checksum, pages, fullText, pageCount, pagesWithoutText };
     } catch (e: unknown) {
       return {
@@ -163,6 +170,11 @@ export async function ingestFinancialDocument(input: {
         error: `PDF_EXTRACTION_FAILED: ${(e as Error)?.message ?? "unknown"}`,
       };
     }
+  }
+
+  if (format === "XLSX") {
+    // XLSX é lido como planilha estruturada (parser dedicado), não como texto.
+    return { ...base, format, status: "EXTRACTED", checksum, pages: [], fullText: "", pageCount: 1 };
   }
 
   const text = new TextDecoder("utf-8", { fatal: false }).decode(bytes).replace(/\u0000/g, "");

@@ -109,11 +109,19 @@ const SPLIT_RE = /\s+[—–\-]\s+/;
 const TRAILING_META =
   /\s+(d[eé]bito|cr[eé]dito|pix|boleto|ted|doc|dinheiro|saque|transfer[eê]ncia( banc[aá]ria)?|cart[aã]o(\s+de)?\s+(cr[eé]dito|d[eé]bito)|autom[aá]tico)\s*$/i;
 
+/** Sobra inválida: uma palavra só, ou terminando em preposição/artigo. */
+function isTruncatedRemainder(s: string): boolean {
+  const words = s.split(/\s+/).filter(Boolean);
+  return words.length < 2 || /^(de|da|do|das|dos|em|no|na|para|por|com|a|o|e)$/i.test(words[words.length - 1]!);
+}
+
 export function stripTrailingMeta(text: string): string {
   let out = text.trim();
   for (let i = 0; i < 4; i++) {
     const next = out.replace(TRAILING_META, "").trim();
-    if (next === out || next.length < 3) break;
+    // Nunca truncar a descrição real do documento: metadado só é removido
+    // quando a sobra continua sendo uma descrição legível.
+    if (next === out || next.length < 3 || isTruncatedRemainder(next)) break;
     out = next;
   }
   return out;

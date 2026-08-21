@@ -4,13 +4,13 @@
  * Uso: bun scripts/finance-production-audit.ts
  */
 import { readFileSync } from "node:fs";
+import { fixtureBase64, fixtureBytes } from "../tests/fixtures/finance/index";
 import { runFinancialPipeline, buildUiAnalysis } from "../src/lib/financial-analysis.server";
 import { ingestFinancialDocument, detectFinancialFormat } from "../src/lib/financial-ingestion.server";
 import { reconcileStatement, calculateFinancialMetrics } from "../src/lib/financial-brain.server";
 import { normDate, normValue } from "../src/lib/finance-parser.server";
 
-const DIR = process.env["FIN_FIXTURES"] ?? "/tmp/finaudit/fx";
-const b64 = (p: string) => Buffer.from(readFileSync(`${DIR}/${p}`)).toString("base64");
+const b64 = (p: string) => fixtureBase64(p);
 const run = (f: string) => runFinancialPipeline({ base64: b64(f), fileName: f });
 
 type Cat =
@@ -127,7 +127,7 @@ async function main() {
   const [c1, c2] = await Promise.all([run("simple.pdf"), run("semantics.pdf")]);
   check("Concurrency Safety", "uploads simultâneos isolados (sem mistura)",
     c1.transactions.length === 3 && c2.transactions.length >= 10 &&
-    !c1.transactions.some((t) => /salario/i.test(t.description)), `${c1.transactions.length}/${c2.transactions.length}`);
+    !c1.transactions.some((t) => /pix|tarifa|estorno|saque/i.test(t.description)), `${c1.transactions.length}/${c2.transactions.length}`);
   check("Concurrency Safety", "checksums distintos por documento", c1.ingestion.checksum !== c2.ingestion.checksum);
   const conc = await Promise.all(Array.from({ length: 6 }, () => run("multipage.pdf")));
   check("Concurrency Safety", "6 execuções paralelas com resultado idêntico",
@@ -161,7 +161,7 @@ async function main() {
   const huge = await ingestFinancialDocument({ bytes: new Uint8Array(21 * 1024 * 1024), fileName: "big.pdf" });
   check("PDF Robustness", "arquivo gigante => FILE_TOO_LARGE", huge.error === "FILE_TOO_LARGE");
   check("PDF Robustness", "formato por assinatura, não extensão",
-    detectFinancialFormat(new Uint8Array(readFileSync(`${DIR}/simple.pdf`)), "extrato.csv") === "PDF");
+    detectFinancialFormat(new Uint8Array(fixtureBytes(`simple.pdf`)), "extrato.csv") === "PDF");
 
   // ---------- 9. OCR ----------
   const sc = await run("scanned.pdf");

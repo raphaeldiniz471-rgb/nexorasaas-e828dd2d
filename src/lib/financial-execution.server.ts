@@ -3,8 +3,9 @@
  * Ordem obrigatória: validar -> extrair -> normalizar -> brain -> persistir -> (só então) consumir cota IA.
  */
 import { runFinancialPipeline, buildUiAnalysis, type FinanceUiAnalysis } from "./financial-analysis.server";
+import { DOCUMENT_STATE_MESSAGES } from "./financial-document-state.server";
 
-const FINANCIAL_PIPELINE_VERSION = "FINANCIAL_INTEGRITY_V5";
+const FINANCIAL_PIPELINE_VERSION = "FINANCIAL_INTEGRITY_V6";
 
 type SupabaseLike = {
   from: (t: string) => any;
@@ -27,7 +28,7 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
   const { supabase, userId } = input;
 
   // 1. Ingestão real (validação + extração)
-  const { ingestion, bytes, transactions, context } = await runFinancialPipeline({
+  const { ingestion, bytes, transactions, context, layoutConfidence, unparsedRows } = await runFinancialPipeline({
     base64: input.base64,
     fileName: input.fileName,
     mimeType: input.mimeType,
@@ -78,7 +79,8 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
     ingestion.warnings.push(`STORAGE_UPLOAD_FAILED: ${(e as Error)?.message ?? "unknown"}`);
   }
 
-  const hasData = ingestion.status === "EXTRACTED" && transactions.length > 0;
+  const readable = ingestion.status === "EXTRACTED" || ingestion.status === "DOCUMENT_INCOMPLETE";
+  const hasData = readable && transactions.length > 0;
   const docStatus = ingestion.status === "EXTRACTED" && !hasData ? "NO_VERIFIABLE_DATA" : ingestion.status;
 
   const docPayload = {
@@ -108,18 +110,16 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
       ok: false,
       status: docStatus,
       document_id: documentId,
-      message: ingestion.error ?? docStatus,
+      message: DOCUMENT_STATE_MESSAGES[docStatus] ?? ingestion.error ?? docStatus,
     };
   }
 
   // 3. Amarrar proveniência ao documento persistido
   for (const t of transactions) t.source_document_id = documentId;
 
-  // 4. Só agora consumir a cota de IA (existem dados verificáveis)
-  const quotaOk = await input.consumeQuota();
-  if (!quotaOk) return { ok: false, status: "LIMIT_REACHED", document_id: documentId, message: "LIMIT_REACHED" };
-
-  const analysis = buildUiAnalysis({
+  // 4. ANALYSIS GATE — antes da cota: documento incompleto não consome crédito
+  //    e nunca produz análise apresentada como concluída.
+  const preliminary = buildUiAnalysis({
     documentId,
     transactions,
     context,
@@ -128,7 +128,31 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
     pages: ingestion.pages,
     totalPages: ingestion.pageCount,
     pagesWithoutText: ingestion.pagesWithoutText,
+    format: ingestion.format,
+    layoutConfidence,
+    extraUnparsedRows: unparsedRows,
+    ingestionStatus: ingestion.status,
   });
+
+  if (!preliminary.gate.allowed) {
+    await supabase
+      .from("finance_documents")
+      .update({ processing_status: preliminary.integrity.state, processing_error: preliminary.gate.reason })
+      .eq("id", documentId)
+      .eq("user_id", userId);
+    return {
+      ok: false,
+      status: preliminary.integrity.state,
+      document_id: documentId,
+      message: preliminary.gate.message,
+    };
+  }
+
+  // 5. Só agora consumir a cota de IA (leitura integral validada)
+  const quotaOk = await input.consumeQuota();
+  if (!quotaOk) return { ok: false, status: "LIMIT_REACHED", document_id: documentId, message: "LIMIT_REACHED" };
+
+  const analysis = preliminary;
 
   const persistedStatus = analysis.status === "NEEDS_REVIEW" ? "needs_review" : "completed";
 

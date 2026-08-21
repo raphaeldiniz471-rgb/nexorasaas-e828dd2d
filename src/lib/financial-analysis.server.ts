@@ -183,6 +183,19 @@ export function buildUiAnalysis(args: {
   const opportunities = buildOpportunityModel(txs, totalExpensesCents);
   const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
   const adaptiveInsights = buildUnifiedInsights(opportunities);
+  // DOCUMENT_COMPLETE_READ: relatório explícito de leitura ponta a ponta.
+  const documentRead = buildDocumentReadReport({
+    pages: readPages,
+    totalPages: args.totalPages ?? readPages.length,
+    transactions: txs,
+    terminologyProfile,
+    reconciliationReason: context.reconciliation.reason,
+    periodStart: first,
+    periodEnd: last,
+  });
+  // FATO / OBSERVAÇÃO / OPORTUNIDADE — nunca converter fato em recomendação.
+  const outputs = buildOutputTriad({ transactions: txs, opportunities, expenseTerm: terminologyProfile.expense.term });
+
 
 
   // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).

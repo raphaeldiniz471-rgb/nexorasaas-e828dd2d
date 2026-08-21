@@ -117,7 +117,15 @@ export async function executeFinanceAnalysis(input: ExecuteInput): Promise<Execu
   const quotaOk = await input.consumeQuota();
   if (!quotaOk) return { ok: false, status: "LIMIT_REACHED", document_id: documentId, message: "LIMIT_REACHED" };
 
-  const analysis = buildUiAnalysis({ documentId, transactions, context, status: "COMPLETED", documentText: ingestion.fullText, pages: ingestion.pages });
+  const analysis = buildUiAnalysis({
+    documentId,
+    transactions,
+    context,
+    status: "COMPLETED",
+    documentText: ingestion.fullText,
+    pages: ingestion.pages,
+    totalPages: ingestion.pageCount,
+  });
 
   await supabase.from("finance_analyses").insert({
     user_id: userId,

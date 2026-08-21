@@ -122,13 +122,47 @@ export const consumeResource = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Dono (owner): uso ilimitado — nunca consome recursos/créditos.
+    // Dono (owner): uso ilimitado — nunca é bloqueado, mas o contador de uso é atualizado.
     const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
       _user_id: context.userId,
     } as never);
     if (isUnlimited === true) {
-      return { ok: true, used: 0, remaining: Number.MAX_SAFE_INTEGER, unlimited: true };
+      const OWNER_LIMIT = 1000;
+      let used = 0;
+      try {
+        const { data: row } = await supabaseAdmin
+          .from("resource_usage")
+          .select("used_count")
+          .eq("user_id", context.userId)
+          .eq("resource_key", data.resourceKey)
+          .maybeSingle();
+
+        used = (row?.used_count ?? 0) + data.amount;
+
+        if (row) {
+          await supabaseAdmin
+            .from("resource_usage")
+            .update({ used_count: used, total_limit: OWNER_LIMIT, updated_at: new Date().toISOString() })
+            .eq("user_id", context.userId)
+            .eq("resource_key", data.resourceKey);
+        } else {
+          await supabaseAdmin.rpc("nexora_resource_reset", {
+            _user_id: context.userId,
+            _resource_key: data.resourceKey,
+            _new_limit: OWNER_LIMIT,
+          });
+          await supabaseAdmin
+            .from("resource_usage")
+            .update({ used_count: used, updated_at: new Date().toISOString() })
+            .eq("user_id", context.userId)
+            .eq("resource_key", data.resourceKey);
+        }
+      } catch {
+        // Nunca bloquear o dono por falha de contabilização.
+      }
+      return { ok: true, used, remaining: Number.MAX_SAFE_INTEGER, unlimited: true };
     }
+
 
     // Trigger lazy reset/context check
     let updated: any = null;

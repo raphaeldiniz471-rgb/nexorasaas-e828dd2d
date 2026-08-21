@@ -17,6 +17,15 @@ import { pickNicheImages } from "./site-image-search.server";
 import { generateNicheTestimonials } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
+import {
+  isMarketingSite,
+  isWebsiteContentPage,
+  contractForPage,
+  fillToMinimum,
+  dedupeSingletonSections,
+  auditStructuralIntegrity,
+  type WebsitePageContract,
+} from "./website-structural-contract.server";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 

@@ -14,7 +14,9 @@
     "audit:creative": "bun .audit-creative/run-creative-audit.ts",
     "arch:adversarial": "bun scripts/architecture-adversarial-validation.ts",
     "arch:guard": "bun scripts/architecture-regression-guard.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:finance:stress": "bun scripts/finance-stress-tests.ts",
+    "fixtures:finance:stress": "bun scripts/finance-stress-fixtures.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^3.0.85",

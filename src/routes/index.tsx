@@ -9,8 +9,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowRight, FileText, Workflow, Database, Code2, Lock, Cpu, Rocket, Globe,
-  Check, Minus, Wallet, FolderKanban, BarChart3, Users, Calendar,
+  ArrowRight, FileText, Workflow, Code2, Cpu, Rocket,
+  Wallet, FolderKanban, BarChart3, Users, Calendar,
   ShieldCheck, Zap, Boxes, GitBranch, Plus,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
@@ -32,16 +32,6 @@ export const Route = createFileRoute("/")({
 
 const NAV = ["Plataforma", "Recursos", "Soluções", "Preços", "Empresa", "Docs"];
 
-const BUILDER_STEPS = [
-  { icon: FileText, t: "Business Brief", d: "Você descreve sua ideia" },
-  { icon: Workflow, t: "Business Rules", d: "Regras, processos e lógica" },
-  { icon: Database, t: "Database", d: "Modelagem de dados" },
-  { icon: Code2, t: "API Layer", d: "APIs e integrações" },
-  { icon: Lock, t: "Authentication", d: "Permissões e segurança" },
-  { icon: Cpu, t: "Runtime", d: "Execução das regras" },
-  { icon: Rocket, t: "Deploy", d: "Infraestrutura e publicação" },
-  { icon: Globe, t: "Aplicação Online", d: "SaaS em produção" },
-];
 
 const HOW = [
   { icon: FileText, t: "Você descreve", d: "sua ideia e objetivos" },
@@ -115,20 +105,17 @@ function Landing() {
 
       {/* Hero */}
       <section id="plataforma" className="bg-radial-glow overflow-hidden">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-12 px-5 py-16 lg:flex-row lg:py-24">
-          <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000 lg:w-1/2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-              Plataforma all-in-one para negócios digitais
-            </p>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-16 text-center lg:py-24">
+          <div className="w-full max-w-3xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
               Construa um SaaS completo a partir de{" "}
               <span className="text-primary">uma única ideia.</span>
             </h1>
-            <p className="mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
+            <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
               autenticação e publica uma aplicação pronta para uso.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button asChild size="lg">
                 <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
@@ -136,7 +123,7 @@ function Landing() {
                 <a href="#como-funciona">Ver como funciona</a>
               </Button>
             </div>
-            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3">
+            <ul className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3">
               {[
                 { icon: Code2, t: "Sem programação" },
                 { icon: Boxes, t: "Arquitetura inteligente" },
@@ -148,39 +135,6 @@ function Landing() {
                 </li>
               ))}
             </ul>
-          </div>
-
-          {/* Builder */}
-          <div className="w-full rounded-2xl border border-border/60 bg-card/40 p-4 sm:p-6 lg:w-1/2">
-            <div className="mb-4 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Nexora Builder</div>
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_1.15fr]">
-              <ol className="space-y-2">
-                {BUILDER_STEPS.map((s, i) => (
-                  <li
-                    key={s.t}
-                    className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors ${
-                      i === BUILDER_STEPS.length - 1
-                        ? "border-primary/60 bg-primary/10"
-                        : "border-border/60 bg-background/40 hover:border-primary/40"
-                    }`}
-                  >
-                    <s.icon className="h-4 w-4 shrink-0 text-primary" />
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-medium">{s.t}</div>
-                      <div className="truncate text-[10px] text-muted-foreground">{s.d}</div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-              <div className="flex flex-col justify-center gap-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg border border-border/60 bg-background/40 px-3 py-2">
-                  <span className="truncate text-[11px] text-muted-foreground">https://app.seusaas.com</span>
-                  <span className="flex shrink-0 items-center gap-1.5 text-[11px]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" /> Online
-                  </span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </section>

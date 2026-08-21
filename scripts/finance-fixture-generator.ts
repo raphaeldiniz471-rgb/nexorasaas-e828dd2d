@@ -123,7 +123,7 @@ const DUPLICATE = [
 const PRECISION = [
   "BANCO SINTETICO NEXORA",
   "Data | Historico | Valor",
-  "01/08/2026 | Rendimento poupanca conta | 0,01 C",
+  "01/08/2026 | Credito rendimento mensal | 0,01 C",
   "02/08/2026 | Deposito identificado cliente | 1,00 C",
   "03/08/2026 | Compra padaria bairro | -45,90",
   "04/08/2026 | Transferencia recebida projeto | 1.234,56 C",

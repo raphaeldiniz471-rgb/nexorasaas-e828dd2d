@@ -127,7 +127,7 @@ async function main() {
   const [c1, c2] = await Promise.all([run("simple.pdf"), run("semantics.pdf")]);
   check("Concurrency Safety", "uploads simultâneos isolados (sem mistura)",
     c1.transactions.length === 3 && c2.transactions.length >= 10 &&
-    !c1.transactions.some((t) => /salario/i.test(t.description)), `${c1.transactions.length}/${c2.transactions.length}`);
+    !c1.transactions.some((t) => /pix|tarifa|estorno|saque/i.test(t.description)), `${c1.transactions.length}/${c2.transactions.length}`);
   check("Concurrency Safety", "checksums distintos por documento", c1.ingestion.checksum !== c2.ingestion.checksum);
   const conc = await Promise.all(Array.from({ length: 6 }, () => run("multipage.pdf")));
   check("Concurrency Safety", "6 execuções paralelas com resultado idêntico",

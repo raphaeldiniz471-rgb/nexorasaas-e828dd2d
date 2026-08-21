@@ -91,6 +91,7 @@ function FinanceAssistant() {
       const msg = String(e?.message ?? "");
       const map: Record<string, string> = {
         LIMIT_REACHED: "Limite de análises atingido.",
+        QUOTA_UNAVAILABLE: "Não foi possível validar sua cota agora. Nenhum limite foi atingido — tente novamente.",
         OCR_REQUIRED: "Este PDF é digitalizado (sem camada de texto). OCR ainda não está disponível — envie o PDF original, OFX ou CSV.",
         NO_VERIFIABLE_DATA: "Nenhuma transação verificável foi encontrada no documento. Nada foi inventado.",
         UNSUPPORTED_FORMAT: "Formato não suportado. Envie PDF com texto, OFX, CSV, TSV ou TXT.",

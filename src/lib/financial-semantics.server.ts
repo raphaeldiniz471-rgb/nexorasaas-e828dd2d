@@ -199,7 +199,17 @@ export function parseSemanticParts(rawDescription: string, opts?: { flow_type?: 
 
   let merchant: string | null = null;
   if (!isTransfer) {
-    const candidate = tail || (parts.length === 1 && !CATEGORY_BY_PREFIX.some(([re]) => re.test(head)) ? head : "");
+    // Sem separador explícito, o restante do histórico após o termo de categoria
+    // ("Roupas Urban Store") é evidência textual do estabelecimento.
+    let remainder = "";
+    if (!tail && parts.length === 1) {
+      const prefix = CATEGORY_BY_PREFIX.find(([re]) => re.test(head));
+      if (prefix) {
+        const m = head.match(prefix[0]);
+        remainder = m ? head.slice((m.index ?? 0) + m[0].length).trim() : "";
+      }
+    }
+    const candidate = tail || remainder || (parts.length === 1 && !CATEGORY_BY_PREFIX.some(([re]) => re.test(head)) ? head : "");
     const cleaned = candidate.replace(/\b(ltda|me|epp|s\.?a\.?)\b\.?/gi, "").replace(/\s{2,}/g, " ").trim();
     if (isValidMerchant(cleaned)) merchant = titleCasePreserve(cleaned);
   }
@@ -287,7 +297,10 @@ export function detectRecurrence(txs: FinancialTransaction[]): RecurrenceResult[
     if (t.flow_type === "INTERNAL_TRANSFER") continue;
     const merchant = (t as FinancialTransaction & { merchant?: string | null }).merchant
       ?? parseSemanticParts(t.description, { flow_type: t.flow_type }).merchant;
-    const key = merchant ? merchantGroupKey(merchant) : null;
+    // Sem merchant, a própria descrição literal repetida é evidência documental
+    // suficiente para AGRUPAR (a confirmação de recorrência continua exigindo
+    // 3 meses distintos e valores estáveis).
+    const key = merchant ? merchantGroupKey(merchant) : merchantGroupKey(t.description);
     if (!key) continue;
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }

@@ -141,7 +141,7 @@ function FinanceAssistant() {
               <div className="min-w-0">
                 <h3 className="font-semibold text-base sm:text-lg leading-tight truncate">Central Financeira</h3>
                 <p className="text-xs sm:text-sm text-muted-foreground truncate">
-                  IA Nexora Pro • {usage?.total_limit === 1 ? "Plano Grátis" : "Plano Pro"}
+                  IA Nexora Pro • {usage?.unlimited ? "Conta Dono • Ilimitado" : usage?.total_limit === 1 ? "Plano Grátis" : "Plano Pro"}
                 </p>
               </div>
             </div>

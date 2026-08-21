@@ -29,16 +29,23 @@ export type FinanceAnalysisResult = {
 
 export const getFinanceUsage = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
-  .handler(async () => {
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: isUnlimited } = await supabaseAdmin.rpc("nexora_is_unlimited" as never, {
+      _user_id: context.userId,
+    } as never);
+
     const ctx = await getTemporalContext();
     const usage = ctx.resources["finance_ai"];
-    
+
     return {
       used_count: usage?.used ?? 0,
-      total_limit: usage?.limit ?? 1,
-      next_reset_at: usage?.nextResetAt
+      total_limit: isUnlimited === true ? 1000 : (usage?.limit ?? 1),
+      next_reset_at: usage?.nextResetAt,
+      unlimited: isUnlimited === true,
     };
   });
+
 
 
 export const getFinanceHistory = createServerFn({ method: "GET" })

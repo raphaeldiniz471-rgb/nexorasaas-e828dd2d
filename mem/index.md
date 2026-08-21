@@ -33,3 +33,4 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Arquitetura Nexora](mem://architecture/nexora-overview) — 4 pilares, fluxos de criação/edição/publicação.
 - [SaaS 3 Camadas](mem://architecture/saas-three-layers) — Marketing+Auth+Product obrigatórios.
 - [Financial Adaptive Intelligence](mem://features/financial-adaptive-intelligence) — Terminologia adaptativa, essencial vs discricionário, economia determinística, gráfico consistente.
+- [Website Structural Contract](mem://features/website-structural-contract.md) — Mínimo estrutural por página, fim do colapso landing/CRUD em sites.

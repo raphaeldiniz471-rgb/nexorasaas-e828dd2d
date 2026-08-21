@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { appUrl } from "@/lib/app-url";
 import { PageShell } from "@/components/page-shell";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,7 @@ export function Configuracoes() {
   const sendReset = async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user?.email) return toast.error("Sem e-mail");
-    const { error } = await supabase.auth.resetPasswordForEmail(u.user.email, { redirectTo: window.location.origin });
+    const { error } = await supabase.auth.resetPasswordForEmail(u.user.email, { redirectTo: appUrl("/reset-password") });
     if (error) toast.error(error.message); else toast.success("Enviamos um e-mail para redefinir sua senha");
   };
 

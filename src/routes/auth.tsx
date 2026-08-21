@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
+import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -63,8 +64,7 @@ function AuthPage() {
   }, [navigate]);
 
 
-  const confirmRedirect = () =>
-    typeof window !== "undefined" ? `${window.location.origin}/auth/confirm` : undefined;
+  const confirmRedirect = () => appUrl("/auth/confirm");
 
   const friendlyAuthError = (msg: string) => {
     const lower = msg.toLowerCase();
@@ -123,7 +123,7 @@ function AuthPage() {
         });
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: appUrl("/reset-password"),
         });
         if (error) throw error;
         toast.success("Enviamos um link de redefinição para seu e-mail.", {

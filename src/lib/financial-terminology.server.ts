@@ -177,6 +177,7 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
   let source_text: string | null = null;
   let inHeader = false;
   let inStructuredHeader = false;
+  let literal: string | null = null;
 
   for (const page of pages) {
     const lines = (page.text ?? "").split(/\r?\n/);
@@ -193,10 +194,11 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
         source_text = raw.trim().slice(0, 200);
         source_page = page.pageNumber;
         inHeader = inHeader || header;
+        if (structuredHeader) literal = hits[0]?.trim() ?? null;
       }
     }
   }
-  return { occurrences, source_page, source_text, inHeader, inStructuredHeader };
+  return { occurrences, source_page, source_text, inHeader, inStructuredHeader, literal };
 }
 
 function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Candidate[]): TerminologyTerm {
@@ -228,9 +230,11 @@ function resolve(pages: TerminologyPage[], type: TerminologyType, candidates: Ca
 //  }
 
   return {
-    term: best.c.term,
-    singular: best.c.singular,
-    label: best.c.label,
+    // Em cabeçalhos, preserve o nome literal da coluna. "Crédito" não pode
+    // virar "Total de Créditos" e "Saída" não pode virar "Total de Saídas".
+    term: best.ev.inStructuredHeader && best.ev.literal ? best.ev.literal : best.c.term,
+    singular: best.ev.inStructuredHeader && best.ev.literal ? best.ev.literal : best.c.singular,
+    label: best.ev.inStructuredHeader && best.ev.literal ? best.ev.literal : best.c.label,
     terminology_type: type,
     confidence,
     adaptive: true,

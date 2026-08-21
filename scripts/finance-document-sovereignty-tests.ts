@@ -94,6 +94,8 @@ async function main() {
   check("label de receita = Salário", ui.terminologyLabels.incomeTotal === "Salário", ui.terminologyLabels.incomeTotal);
   check("label de despesa = Gastos", ui.terminologyLabels.expenseTotal === "Gastos", ui.terminologyLabels.expenseTotal);
   check("label de saldo = Quanto sobrou", ui.terminologyLabels.balance === "Quanto sobrou", ui.terminologyLabels.balance);
+  check("três valores iniciais seguem totalizadores do arquivo", ui.summary.totalReceived === 8500 && ui.summary.totalSpent === 5230 && ui.summary.balance === 3270,
+    `${ui.summary.totalReceived}/${ui.summary.totalSpent}/${ui.summary.balance}`);
   check("nenhum label canônico vazado", !/Receita Total|Total de Despesas|Saldo Final/.test(
     [ui.terminologyLabels.incomeTotal, ui.terminologyLabels.expenseTotal, ui.terminologyLabels.balance].join(" "),
   ));
@@ -154,6 +156,17 @@ async function main() {
   const tableAudit = auditExtractionCompleteness(tablePages, tableTx);
   check("nenhuma linha financeira perdida", tableAudit.unparsed_rows.length === 0, JSON.stringify(tableAudit.unparsed_rows));
   check("milhar brasileiro sem centavos", normValue("1.234") === 1234, String(normValue("1.234")));
+
+  const headerUi = buildUiAnalysis({
+    documentId: "doc-header",
+    transactions: r.transactions,
+    context: r.context,
+    status: "COMPLETED",
+    pages: [{ pageNumber: 1, text: "Data | Histórico | Entrada | Saída | Disponível\n" + LINES.slice(5).join("\n") }],
+    totalPages: 1,
+  });
+  check("rótulo literal Entrada preservado", headerUi.terminologyLabels.incomeTotal === "Entrada", headerUi.terminologyLabels.incomeTotal);
+  check("rótulo literal Saída preservado", headerUi.terminologyLabels.expenseTotal === "Saída", headerUi.terminologyLabels.expenseTotal);
 
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));

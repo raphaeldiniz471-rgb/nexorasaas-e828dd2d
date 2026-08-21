@@ -18,6 +18,7 @@ import type { FinancialTransaction } from "./financial-brain.server";
 import type { OpportunityRecord } from "./financial-opportunity-engine.server";
 import { centsToBRL } from "./financial-semantics.server";
 import { classifyExpenseType } from "./financial-adaptive.server";
+import { normValue } from "./finance-parser.server";
 
 /* ------------------------------------------------------------------ *
  * 1. Terminologia literal do documento
@@ -28,6 +29,7 @@ export type LiteralTerm = {
   source_text: string;
   source_page: number;
   occurrences: number;
+  value_cents: number | null;
 };
 
 export type LiteralTerminology = {
@@ -41,7 +43,7 @@ const EXPENSE_WORDS = /(gasto|despesa|sa[ií]da|d[eé]bito|pagamento|custo|desem
 const BALANCE_WORDS = /(sobrou|sobra|saldo|restante|resultado|l[ií]quido|diferen[cç]a)/i;
 
 /** Linha de rótulo + valor: "Salário: R$ 8.500,00" / "Quanto sobrou  R$ 3.270,00". */
-const LABELED_VALUE = /^s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\s*.*?$/;
+const LABELED_VALUE = /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*((?:R\$\s*)?-?\(?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\)?\s*[DC]?)\s*.*?$/i;
 
 function titleize(s: string): string {
   return s.replace(/\s+/g, " ").trim();
@@ -63,6 +65,7 @@ export function detectLiteralTerminology(pages: TerminologyPage[]): LiteralTermi
       const m = raw.match(LABELED_VALUE);
       if (!m) continue;
       const label = titleize(m[1]!);
+      const value = normValue(m[2]!);
       if (!label || label.length < 3) continue;
       // Descrição de transação com data no início não é totalizador.
       if (/^\d/.test(label)) continue;
@@ -82,6 +85,7 @@ export function detectLiteralTerminology(pages: TerminologyPage[]): LiteralTermi
           source_text: raw.trim().slice(0, 200),
           source_page: page.pageNumber,
           occurrences: 1,
+          value_cents: value === null ? null : Math.abs(Math.round(value * 100)),
         });
     }
   }

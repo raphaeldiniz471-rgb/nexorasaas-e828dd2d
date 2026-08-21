@@ -49,6 +49,7 @@ import {
 } from "./financial-opportunity-engine.server";
 import {
   applyLiteralTerminology,
+  detectLiteralTerminology,
   buildDocumentReadReport,
   buildOutputTriad,
   type DocumentReadReport,
@@ -176,6 +177,7 @@ export function buildUiAnalysis(args: {
   );
   const terminology = terminologyFromProfile(terminologyProfile);
   const terminologyLabels = buildTerminologyLabels(terminologyProfile);
+  const declaredTotals = detectLiteralTerminology(readPages);
   const semanticProfile = buildDocumentProfile({
     documentText: args.documentText ?? "",
     pages: args.pages,
@@ -275,9 +277,18 @@ export function buildUiAnalysis(args: {
     period_end: last,
     statement: context.statement,
     summary: {
-      totalSpent: m.total_expenses,
-      totalReceived: m.total_income,
-      balance: m.net_result,
+      // Os três indicadores principais reproduzem totalizadores declarados
+      // pelo arquivo quando existem. O cálculo por transações continua sendo
+      // auditado e divergências impedem o status COMPLETED.
+      totalSpent: declaredTotals.expense?.value_cents !== null && declaredTotals.expense?.value_cents !== undefined
+        ? declaredTotals.expense.value_cents / 100
+        : m.total_expenses,
+      totalReceived: declaredTotals.income?.value_cents !== null && declaredTotals.income?.value_cents !== undefined
+        ? declaredTotals.income.value_cents / 100
+        : m.total_income,
+      balance: declaredTotals.balance?.value_cents !== null && declaredTotals.balance?.value_cents !== undefined
+        ? declaredTotals.balance.value_cents / 100
+        : context.statement.closing_balance ?? m.net_result,
       txCount: m.transaction_count,
       unknownDirection: m.unknown_direction_count,
       internalTransfersIn: m.transfers_in,

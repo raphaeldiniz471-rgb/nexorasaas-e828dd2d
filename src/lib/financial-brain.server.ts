@@ -86,7 +86,7 @@ const STRUCTURAL_LINE =
   /^(saldo|total|subtotal|sub-total|p[aá]gina|page|extrato|ag[eê]ncia|agencia|conta\s|ouvidoria|sac\b|central de|banco\s|data\s+hist|hist[oó]rico\s|lan[cç]amentos|per[ií]odo|cliente\s|cpf|cnpj|documento gerado|gerado eletronic)/i;
 const STRUCTURAL_ANYWHERE = /(saldo\s+(anterior|inicial|final|atual|do dia|em conta)|p[aá]gina\s+\d+\s+de\s+\d+|gerad[oa] eletronicamente|ouvidoria)/i;
 
-const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?\s*[DC]?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?\s*[DC]?|-?\d+\.\d{2}(?![\d.])\s*[DC]?/;
+const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|-?\d+\.\d{2}(?![\d.])(?:\s*[DC](?![A-Za-zÀ-ÿ]))?/;
 const MONEY = new RegExp(MONEY_SRC.source);
 const DATE_RE = /(\d{2}[/.-]\d{2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/;
 
@@ -150,7 +150,18 @@ function tidyDescription(raw: string): string {
     .slice(0, 120);
 }
 
-type Row = { page: number; text: string };
+type TableSchema = { columns: string[]; credit: number; debit: number; balance: number };
+type Row = { page: number; text: string; schema: TableSchema | null };
+
+function tableSchema(line: string): TableSchema | null {
+  if (!/[|;\t]/.test(line)) return null;
+  const columns = line.split(/\s*[|;\t]\s*/).map((c) => c.trim().toLowerCase());
+  const index = (re: RegExp) => columns.findIndex((c) => re.test(c));
+  const credit = index(/^(cr[eé]dito|entrada|receita|recebimento|dep[oó]sito)s?$/i);
+  const debit = index(/^(d[eé]bito|sa[ií]da|despesa|pagamento|gasto)s?$/i);
+  const balance = index(/^(saldo|dispon[ií]vel|saldo dispon[ií]vel|saldo atual|saldo final)$/i);
+  return credit >= 0 || debit >= 0 ? { columns, credit, debit, balance } : null;
+}
 
 /** Junta linhas de continuação (descrição quebrada em várias linhas / tabela partida entre páginas). */
 function buildRows(pages: ExtractedPage[]): Row[] {
@@ -158,16 +169,17 @@ function buildRows(pages: ExtractedPage[]): Row[] {
   let current: Row | null = null;
 
   for (const page of pages) {
+    let schema: TableSchema | null = null;
     for (const rawLine of page.text.split(/\r?\n/)) {
       const line = rawLine.trim();
       if (!line || line.length > 400) continue;
-      if (isTableHeader(line)) { current = null; continue; }
+      if (isTableHeader(line)) { schema = tableSchema(line) ?? schema; current = null; continue; }
       const isStructural = STRUCTURAL_LINE.test(line) || STRUCTURAL_ANYWHERE.test(line);
       const hasDate = DATE_RE.test(line);
       if (isStructural) { current = null; continue; }
 
       if (hasDate) {
-        current = { page: page.pageNumber, text: line };
+        current = { page: page.pageNumber, text: line, schema };
         rows.push(current);
         continue;
       }
@@ -255,8 +267,21 @@ export function normalizeTransactions(
     let balanceToken: MoneyToken | null = null;
     let balanceDirection: Direction | null = null;
 
+    // Tabelas com colunas separadas são soberanas: a posição da célula define
+    // direção e impede que crédito/débito/saldo sejam confundidos entre si.
+    if (row.schema && /[|;\t]/.test(line)) {
+      const cells = line.split(/\s*[|;\t]\s*/);
+      const pickCell = (index: number) => index >= 0 ? moneyTokens(cells[index] ?? "")[0] ?? null : null;
+      const creditToken = pickCell(row.schema.credit);
+      const debitToken = pickCell(row.schema.debit);
+      balanceToken = pickCell(row.schema.balance);
+      if (creditToken && !debitToken) { amountToken = creditToken; balanceDirection = "credit"; }
+      if (debitToken && !creditToken) { amountToken = debitToken; balanceDirection = "debit"; }
+      if (balanceToken) running = balanceToken.value;
+    }
+
     // Coluna de saldo acumulado: o último valor fecha a conta com o valor da transação.
-    if (tokens.length >= 2 && running !== null) {
+    if (!amountToken && tokens.length >= 2 && running !== null) {
       const last = tokens[tokens.length - 1]!;
       const balCents = toCents(last.value);
       const runCents = toCents(running);

@@ -130,7 +130,7 @@ function isValidAmount(v: number): boolean {
 }
 
 /** Valor monetário explícito: exige separador decimal ou símbolo de moeda. */
-const MONEY_RE = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?\s*[DC]?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?\s*[DC]?|(?:R\$\s?)-?\(?\d+(?:\.\d{2})?\)?\s*[DC]?|-?\d+\.\d{2}(?![\d.])\s*[DC]?/g;
+const MONEY_RE = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|(?:R\$\s?)-?\(?\d+(?:\.\d{2})?\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|-?\d+\.\d{2}(?![\d.])(?:\s*[DC](?![A-Za-zÀ-ÿ]))?/g;
 
 /** CSV / TSV / texto tabular livre — endurecido contra falsos positivos */
 function parseDelimited(text: string): ParsedTx[] {

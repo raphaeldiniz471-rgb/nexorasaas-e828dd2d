@@ -63,7 +63,7 @@ const headerPriority = buildTerminologyProfile([
   { pageNumber: 1, text: "Data | Descrição | Valor | Crédito | Débito | Saldo" },
   { pageNumber: 2, text: "resumo de gastos\nresumo de gastos\nresumo de gastos" },
 ]);
-check("cabeçalho prevalece", headerPriority.expense.term === "Débitos", headerPriority.expense.term);
+check("cabeçalho prevalece com termo literal", headerPriority.expense.term === "Débito", headerPriority.expense.term);
 check("provenance aponta a página do cabeçalho", headerPriority.expense.source_page === 1);
 
 // Pluralização adaptativa

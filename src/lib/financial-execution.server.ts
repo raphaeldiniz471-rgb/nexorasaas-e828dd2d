@@ -4,7 +4,7 @@
  */
 import { runFinancialPipeline, buildUiAnalysis, type FinanceUiAnalysis } from "./financial-analysis.server";
 
-const FINANCIAL_PIPELINE_VERSION = "FINANCIAL_INTEGRITY_V4";
+const FINANCIAL_PIPELINE_VERSION = "FINANCIAL_INTEGRITY_V5";
 
 type SupabaseLike = {
   from: (t: string) => any;

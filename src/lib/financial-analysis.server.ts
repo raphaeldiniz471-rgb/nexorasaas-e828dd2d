@@ -288,7 +288,7 @@ export function buildUiAnalysis(args: {
         : m.total_income,
       balance: declaredTotals.balance?.value_cents !== null && declaredTotals.balance?.value_cents !== undefined
         ? declaredTotals.balance.value_cents / 100
-        : context.statement.closing_balance ?? m.net_result,
+        : m.net_result,
       txCount: m.transaction_count,
       unknownDirection: m.unknown_direction_count,
       internalTransfersIn: m.transfers_in,

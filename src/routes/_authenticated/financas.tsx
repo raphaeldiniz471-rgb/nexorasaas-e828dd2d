@@ -223,14 +223,14 @@ function FinanceAssistant() {
                <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 text-sm space-y-1">
                  <div className="flex items-center gap-2 font-medium text-amber-400"><AlertTriangle className="h-4 w-4" /> Integridade dos dados</div>
                  {analysis.reconciliation?.reason === "RECONCILIATION_WARNING" && (
-                   <p>RECONCILIATION_WARNING: saldo declarado não fecha com créditos/débitos extraídos (diferença R$ {analysis.reconciliation.difference}).</p>
+                    <p>RECONCILIATION_WARNING: saldo declarado não fecha com créditos/débitos extraídos (diferença {brl(analysis.reconciliation.difference)}).</p>
                  )}
                  {analysis.summary.unknownDirection > 0 && (
                    <p>{t.count(analysis.summary.unknownDirection)} sem direção comprovável (NEEDS_REVIEW) — não foram somadas como receita nem despesa.</p>
                  )}
                  {(analysis.summary.internalTransfersIn > 0 || analysis.summary.internalTransfersOut > 0) && (
                    <p>
-                     Movimentação entre contas próprias detectada (entradas R$ {analysis.summary.internalTransfersIn} · saídas R$ {analysis.summary.internalTransfersOut}) — excluída de receita e despesa reais.
+                      Movimentação entre contas próprias detectada (entradas {brl(analysis.summary.internalTransfersIn)} · saídas {brl(analysis.summary.internalTransfersOut)}) — excluída de receita e despesa reais.
                    </p>
                  )}
                  {analysis.status === "DOCUMENT_DUPLICATE" && <p>DOCUMENT_DUPLICATE: análise reaproveitada; nenhuma transação foi duplicada.</p>}
@@ -241,8 +241,8 @@ function FinanceAssistant() {
              )}
 
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-               <StatCard label={t.expenseTotal} value={analysis.summary.totalSpent} icon={ArrowUpRight} color="text-rose-400" />
-               <StatCard label={t.incomeTotal} value={analysis.summary.totalReceived} icon={ArrowDownRight} color="text-emerald-400" />
+                <StatCard label={t.expenseTotal} value={analysis.summary.totalSpent} icon={ArrowDownRight} color="text-rose-400" />
+                <StatCard label={t.incomeTotal} value={analysis.summary.totalReceived} icon={ArrowUpRight} color="text-emerald-400" />
                <StatCard label={t.balance} value={analysis.summary.balance} icon={Wallet} color="text-violet-400" />
              </div>
 

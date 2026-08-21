@@ -178,6 +178,12 @@ async function main() {
   check("colunas separadas preservam direção", splitColumns.map((t) => t.direction).join(",") === "credit,debit", splitColumns.map((t) => t.direction).join(","));
   const wordDirection = normalizeTransactions([{ pageNumber: 1, text: "05/09/2026 ALUGUEL — Imobiliária XPTO R$ -1.800,00 Débito Boleto" }], { format: "PDF" });
   check("palavra Débito não contamina descrição", wordDirection[0]?.merchant === "Imobiliária XPTO", String(wordDirection[0]?.merchant));
+  const falseTotals = detectLiteralTerminology([{ pageNumber: 1, text: [
+    "Pagamento boleto 120,00",
+    "Recebimento cliente 900,00",
+    "Crédito parcelado 350,00",
+  ].join("\n") }]);
+  check("transação avulsa não vira totalizador", !falseTotals.income && !falseTotals.expense && !falseTotals.balance, JSON.stringify(falseTotals));
 
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));

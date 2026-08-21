@@ -2,11 +2,7 @@
 
 import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "../supabase/client";
-let _lovableAuth: ReturnType<typeof createLovableAuth> | null = null;
-const getLovableAuth = () => {
-  if (!_lovableAuth) _lovableAuth = createLovableAuth();
-  return _lovableAuth;
-};
+const lovableAuth = createLovableAuth();
 
 type SignInOptions = {
   redirect_uri?: string;
@@ -16,8 +12,8 @@ type SignInOptions = {
 export const lovable = {
   auth: {
     signInWithOAuth: async (provider: "google" | "apple" | "microsoft" | "lovable", opts?: SignInOptions) => {
-      const result = await getLovableAuth().signInWithOAuth(provider, {
-        redirect_uri: opts?.redirect_uri,
+      const result = await lovableAuth.signInWithOAuth(provider, {
+        ...opts,
         extraParams: {
           ...opts?.extraParams,
         },

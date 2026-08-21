@@ -9,9 +9,11 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -114,6 +116,11 @@ import { Route as ApiPublicV1RenderCompleteRouteImport } from './routes/api/publ
 import { Route as ApiPublicOauthAdsCallbackRouteImport } from './routes/api/public/oauth/ads/callback'
 import { Route as ApiPublicCalendarTokenIcsRouteImport } from './routes/api/public/calendar.$token.ics'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
@@ -127,6 +134,11 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InstallRoute = InstallRouteImport.update({
@@ -684,9 +696,11 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/admin-dashboard': typeof AuthenticatedAdminDashboardRoute
   '/afiliados': typeof AuthenticatedAfiliadosRoute
@@ -789,9 +803,11 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/admin-dashboard': typeof AuthenticatedAdminDashboardRoute
   '/afiliados': typeof AuthenticatedAfiliadosRoute
   '/agendamentos': typeof AuthenticatedAgendamentosRoute
@@ -895,9 +911,11 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/_authenticated/admin-dashboard': typeof AuthenticatedAdminDashboardRoute
   '/_authenticated/afiliados': typeof AuthenticatedAfiliadosRoute
@@ -1002,9 +1020,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/terms'
     | '/crm'
     | '/admin-dashboard'
     | '/afiliados'
@@ -1107,9 +1127,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/terms'
     | '/admin-dashboard'
     | '/afiliados'
     | '/agendamentos'
@@ -1212,9 +1234,11 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/privacy'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
+    | '/terms'
     | '/_authenticated/crm'
     | '/_authenticated/admin-dashboard'
     | '/_authenticated/afiliados'
@@ -1319,9 +1343,11 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   ApiExecuteBenchmarkRoute: typeof ApiExecuteBenchmarkRoute
   ApiExecuteTestRoute: typeof ApiExecuteTestRoute
@@ -1371,6 +1397,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -1390,6 +1423,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/install': {
@@ -2271,9 +2311,11 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   ApiExecuteBenchmarkRoute: ApiExecuteBenchmarkRoute,
   ApiExecuteTestRoute: ApiExecuteTestRoute,

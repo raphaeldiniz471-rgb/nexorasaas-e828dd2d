@@ -7,6 +7,7 @@ import {
   normalizeTransactions,
   extractStatementInfo,
   buildFinancialContext,
+  auditExtractionCompleteness,
   type FinancialTransaction,
 } from "./financial-brain.server";
 import {
@@ -103,6 +104,7 @@ export type FinanceUiAnalysis = {
   adaptiveInsights: UnifiedInsight[];
   documentRead: DocumentReadReport;
   outputs: FinancialOutput[];
+  pipelineVersion: string;
 
 };
 
@@ -130,6 +132,7 @@ export function buildUiAnalysis(args: {
   documentText?: string;
   pages?: TerminologyPage[];
   totalPages?: number;
+  pagesWithoutText?: number[];
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -185,6 +188,7 @@ export function buildUiAnalysis(args: {
   const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
   const adaptiveInsights = buildUnifiedInsights(opportunities);
   // DOCUMENT_COMPLETE_READ: relatório explícito de leitura ponta a ponta.
+  const extractionAudit = auditExtractionCompleteness(readPages, txs);
   const documentRead = buildDocumentReadReport({
     pages: readPages,
     totalPages: args.totalPages ?? readPages.length,
@@ -193,6 +197,9 @@ export function buildUiAnalysis(args: {
     reconciliationReason: context.reconciliation.reason,
     periodStart: first,
     periodEnd: last,
+    candidateRows: extractionAudit.candidate_rows,
+    unparsedRows: extractionAudit.unparsed_rows,
+    pagesWithoutText: args.pagesWithoutText,
   });
   // FATO / OBSERVAÇÃO / OPORTUNIDADE — nunca converter fato em recomendação.
   const outputs = buildOutputTriad({ transactions: txs, opportunities, expenseTerm: terminologyProfile.expense.term });
@@ -261,7 +268,7 @@ export function buildUiAnalysis(args: {
   if (!suggestions.length) suggestions.push("Mantenha o padrão atual e revise as transações sem direção definida.");
 
   const ui: FinanceUiAnalysis = {
-    status: args.status,
+    status: documentRead.complete ? args.status : "NEEDS_REVIEW",
     document_id: args.documentId,
     period: first && last ? `${first} a ${last}` : "Período não identificado",
     period_start: first,
@@ -306,6 +313,7 @@ export function buildUiAnalysis(args: {
     adaptiveInsights,
     documentRead,
     outputs,
+    pipelineVersion: "FINANCIAL_INTEGRITY_V4",
     presentation: { valid: true, issues: [] },
   };
 

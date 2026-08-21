@@ -156,34 +156,30 @@ type Row = { page: number; text: string };
 function buildRows(pages: ExtractedPage[]): Row[] {
   const rows: Row[] = [];
   let current: Row | null = null;
-  let currentHasMoney = false;
 
   for (const page of pages) {
     for (const rawLine of page.text.split(/\r?\n/)) {
       const line = rawLine.trim();
       if (!line || line.length > 400) continue;
-      if (isTableHeader(line)) { current = null; currentHasMoney = false; continue; }
+      if (isTableHeader(line)) { current = null; continue; }
       const isStructural = STRUCTURAL_LINE.test(line) || STRUCTURAL_ANYWHERE.test(line);
       const hasDate = DATE_RE.test(line);
       const hasMoney = MONEY.test(line);
 
-      if (isStructural) { current = null; currentHasMoney = false; continue; }
+      if (isStructural) { current = null; continue; }
 
       if (hasDate) {
         current = { page: page.pageNumber, text: line };
-        currentHasMoney = hasMoney;
         rows.push(current);
         continue;
       }
       // continuação: linha sem data que completa a anterior (descrição e/ou valor)
       if (current && current.text.length < 300) {
-        if (isTableHeader(line)) { current = null; currentHasMoney = false; continue; }
+        if (isTableHeader(line)) { current = null; continue; }
         current.text = `${current.text} ${line}`.trim();
-        currentHasMoney = currentHasMoney || hasMoney;
         continue;
       }
       current = null;
-      currentHasMoney = false;
     }
   }
   return rows;

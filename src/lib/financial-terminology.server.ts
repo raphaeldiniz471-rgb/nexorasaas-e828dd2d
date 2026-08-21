@@ -185,7 +185,8 @@ function findEvidence(pages: TerminologyPage[], re: RegExp, maskPayment = false)
       const hits = line.match(rx);
       if (!hits || !hits.length) continue;
       occurrences += hits.length;
-      const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 2 || /\|/.test(line));
+      const headerTerms = line.match(/\b(data|descri[cç][aã]o|hist[oó]rico|valor|tipo|saldo|cr[eé]dito|d[eé]bito|lan[cç]amento)\b/gi)?.length ?? 0;
+      const structuredHeader = HEADER_HINT.test(line) && (line.split(/\s*[|;\t]\s*/).length >= 2 || /\|/.test(line) || headerTerms >= 3);
       const header = structuredHeader || TOTALIZER_HINT.test(line);
       if (structuredHeader) inStructuredHeader = true;
       if (source_text === null || (header && !inHeader)) {

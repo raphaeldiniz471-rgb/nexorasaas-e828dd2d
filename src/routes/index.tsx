@@ -32,16 +32,6 @@ export const Route = createFileRoute("/")({
 
 const NAV = ["Plataforma", "Recursos", "Soluções", "Preços", "Empresa", "Docs"];
 
-const BUILDER_STEPS = [
-  { icon: FileText, t: "Business Brief", d: "Você descreve sua ideia" },
-  { icon: Workflow, t: "Business Rules", d: "Regras, processos e lógica" },
-  { icon: Database, t: "Database", d: "Modelagem de dados" },
-  { icon: Code2, t: "API Layer", d: "APIs e integrações" },
-  { icon: Lock, t: "Authentication", d: "Permissões e segurança" },
-  { icon: Cpu, t: "Runtime", d: "Execução das regras" },
-  { icon: Rocket, t: "Deploy", d: "Infraestrutura e publicação" },
-  { icon: Globe, t: "Aplicação Online", d: "SaaS em produção" },
-];
 
 const HOW = [
   { icon: FileText, t: "Você descreve", d: "sua ideia e objetivos" },

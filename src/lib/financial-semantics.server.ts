@@ -54,6 +54,33 @@ export function isTableHeader(line: string): boolean {
   return columnWordHits(t) >= 3;
 }
 
+/* ------------------------------------------------------------------ *
+ * 2.1 TOTALIZER DETECTION (resumo do documento != transação)
+ * ------------------------------------------------------------------ */
+
+const TOTALIZER_DATE_PREFIX = /^\s*\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?\b/;
+const TOTALIZER_EXPLICIT = /^(total|totais|subtotal|resumo|totalizador)\b/i;
+const TOTALIZER_BALANCE =
+  /^(quanto sobrou|saldo(?: inicial| final| atual| restante| dispon[ií]vel| em conta)?|resultado(?: l[ií]quido)?|l[ií]quido|restante)$/i;
+const TOTALIZER_FLOW =
+  /^(sal[aá]rio|salario|receitas?|entradas?|cr[eé]ditos?|creditos?|proventos?|recebimentos?|renda|ganhos?|dep[oó]sitos?|faturamento|gastos?|despesas?|sa[ií]das?|saidas?|d[eé]bitos?|debitos?|custos?|desembolsos?)$/i;
+const TOTALIZER_LINE =
+  /^\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s/().-]{2,44}?)\s*[:\-–]?\s*(?:R\$\s*)?-?\(?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\)?\s*[DC]?\s*$/i;
+
+/**
+ * TOTALIZADOR: linha "rótulo + valor" que resume o documento
+ * (ex.: "Gastos 740,00", "Saldo restante 5.260,00").
+ * Nunca é uma transação e nunca é continuação de uma transação.
+ */
+export function isTotalizerLine(line: string): boolean {
+  const t = (line ?? "").trim();
+  if (!t || TOTALIZER_DATE_PREFIX.test(t)) return false;
+  const m = t.match(TOTALIZER_LINE);
+  if (!m) return false;
+  const label = m[1]!.replace(/\s+/g, " ").trim();
+  return TOTALIZER_EXPLICIT.test(label) || TOTALIZER_BALANCE.test(label) || TOTALIZER_FLOW.test(label);
+}
+
 /**
  * Remove o rabicho de cabeçalho grudado no fim de uma linha de transação
  * (cabeçalho repetido em páginas posteriores / layout quebrado).
@@ -172,7 +199,17 @@ export function parseSemanticParts(rawDescription: string, opts?: { flow_type?: 
 
   let merchant: string | null = null;
   if (!isTransfer) {
-    const candidate = tail || (parts.length === 1 && !CATEGORY_BY_PREFIX.some(([re]) => re.test(head)) ? head : "");
+    // Sem separador explícito, o restante do histórico após o termo de categoria
+    // ("Roupas Urban Store") é evidência textual do estabelecimento.
+    let remainder = "";
+    if (!tail && parts.length === 1) {
+      const prefix = CATEGORY_BY_PREFIX.find(([re]) => re.test(head));
+      if (prefix) {
+        const m = head.match(prefix[0]);
+        remainder = m ? head.slice((m.index ?? 0) + m[0].length).trim() : "";
+      }
+    }
+    const candidate = tail || remainder || (parts.length === 1 && !CATEGORY_BY_PREFIX.some(([re]) => re.test(head)) ? head : "");
     const cleaned = candidate.replace(/\b(ltda|me|epp|s\.?a\.?)\b\.?/gi, "").replace(/\s{2,}/g, " ").trim();
     if (isValidMerchant(cleaned)) merchant = titleCasePreserve(cleaned);
   }
@@ -260,7 +297,10 @@ export function detectRecurrence(txs: FinancialTransaction[]): RecurrenceResult[
     if (t.flow_type === "INTERNAL_TRANSFER") continue;
     const merchant = (t as FinancialTransaction & { merchant?: string | null }).merchant
       ?? parseSemanticParts(t.description, { flow_type: t.flow_type }).merchant;
-    const key = merchant ? merchantGroupKey(merchant) : null;
+    // Sem merchant, a própria descrição literal repetida é evidência documental
+    // suficiente para AGRUPAR (a confirmação de recorrência continua exigindo
+    // 3 meses distintos e valores estáveis).
+    const key = merchant ? merchantGroupKey(merchant) : merchantGroupKey(t.description);
     if (!key) continue;
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }

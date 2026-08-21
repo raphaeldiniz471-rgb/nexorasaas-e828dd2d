@@ -15,7 +15,7 @@ import {
   parseStatement,
 } from "./finance-parser.server";
 import type { ExtractedPage, FinancialFormat } from "./financial-ingestion.server";
-import { isTableHeader, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
+import { isTableHeader, isTotalizerLine, stripHeaderContamination, stripTrailingMeta, parseSemanticParts } from "./financial-semantics.server";
 
 export type Direction = "credit" | "debit" | "UNKNOWN";
 
@@ -183,6 +183,8 @@ function buildRows(pages: ExtractedPage[]): Row[] {
         rows.push(current);
         continue;
       }
+      // TOTALIZADOR: resumo do documento nunca é transação nem continuação.
+      if (isTotalizerLine(line)) { current = null; continue; }
       // continuação: linha sem data que completa a anterior (descrição e/ou valor)
       if (current && current.text.length < 300) {
         if (isTableHeader(line)) { current = null; continue; }

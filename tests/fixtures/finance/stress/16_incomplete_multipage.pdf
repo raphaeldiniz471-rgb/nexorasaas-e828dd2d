@@ -1,0 +1,76 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 3 /Kids [4 0 R 6 0 R 8 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 402 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(BANCO SINTETICO NEXORA - EXTRATO DE CONTA) Tj
+T* (Periodo: 01/08/2026 a 31/08/2026) Tj
+T* (Data | Historico | Valor) Tj
+T* (01/08/2026 | Deposito cliente Alfa | 3.200,00 C) Tj
+T* (07/08/2026 | Energia Eletrica conta mensal | 310,00 D) Tj
+T* (18/08/2026 | Internet fibra plano mensal | 120,00 D) Tj
+T* (Creditos 3.200,00) Tj
+T* (Debitos 430,00) Tj
+T* (Saldo 2.770,00) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+7 0 obj
+<< /Length 404 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+(BANCO SINTETICO NEXORA - RESUMO FINANCEIRO) Tj
+T* (Periodo: 01/08/2026 a 31/08/2026) Tj
+T* (Data | Historico | Valor) Tj
+T* (02/08/2026 | Recebimento servico prestado | 2.500,00 C) Tj
+T* (09/08/2026 | Agua Saneamento conta mensal | 95,00 D) Tj
+T* (22/08/2026 | Cinema Multiplex ingresso | 60,00 D) Tj
+T* (Entradas 2.500,00) Tj
+T* (Saidas 155,00) Tj
+T* (Saldo 2.345,00) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+9 0 obj
+<< /Length 32 >>
+stream
+BT /F1 10 Tf 40 800 Td 14 TL
+
+ET
+endstream
+endobj
+xref
+0 10
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000350 00000 n 
+0000000803 00000 n 
+0000000929 00000 n 
+0000001384 00000 n 
+0000001510 00000 n 
+trailer
+<< /Size 10 /Root 1 0 R >>
+startxref
+1592
+%%EOF

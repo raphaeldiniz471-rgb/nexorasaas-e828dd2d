@@ -70,7 +70,9 @@ export const getTemporalContext = createServerFn({ method: "GET" })
       const usage = usages?.find(u => u.resource_key === key);
       
       if (!usage || new Date(usage.next_reset_at) <= now) {
-        const limit = isUnlimited === true ? OWNER_LIMIT : (profile as any)?.plan === "pro" ? 20 : 1;
+        const planLimit = isUnlimited === true ? OWNER_LIMIT : (profile as any)?.plan === "pro" ? 20 : 1;
+        // Nunca rebaixar uma cota já concedida (ex.: 1000 do dono) num reset de ciclo.
+        const limit = Math.max(planLimit, usage?.total_limit ?? 0);
 
         const { data: newUsageData, error } = await supabaseAdmin.rpc("nexora_resource_reset", {
           _user_id: context.userId,

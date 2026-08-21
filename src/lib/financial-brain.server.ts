@@ -86,7 +86,7 @@ const STRUCTURAL_LINE =
   /^(saldo|total|subtotal|sub-total|p[aá]gina|page|extrato|ag[eê]ncia|agencia|conta\s|ouvidoria|sac\b|central de|banco\s|data\s+hist|hist[oó]rico\s|lan[cç]amentos|per[ií]odo|cliente\s|cpf|cnpj|documento gerado|gerado eletronic)/i;
 const STRUCTURAL_ANYWHERE = /(saldo\s+(anterior|inicial|final|atual|do dia|em conta)|p[aá]gina\s+\d+\s+de\s+\d+|gerad[oa] eletronicamente|ouvidoria)/i;
 
-const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?\s*[DC]?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?\s*[DC]?|-?\d+\.\d{2}(?![\d.])\s*[DC]?/;
+const MONEY_SRC = /(?:R\$\s?)?-?\(?\d{1,3}(?:\.\d{3})+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|(?:R\$\s?)?-?\(?\d+,\d{2}\)?(?:\s*[DC](?![A-Za-zÀ-ÿ]))?|-?\d+\.\d{2}(?![\d.])(?:\s*[DC](?![A-Za-zÀ-ÿ]))?/;
 const MONEY = new RegExp(MONEY_SRC.source);
 const DATE_RE = /(\d{2}[/.-]\d{2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/;
 

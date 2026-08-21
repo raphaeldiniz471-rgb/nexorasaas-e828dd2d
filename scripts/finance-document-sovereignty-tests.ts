@@ -176,6 +176,8 @@ async function main() {
   ].join("\n") }], { format: "PDF" });
   check("colunas separadas preservam valores", splitColumns.map((t) => t.amount_cents).join(",") === "300000,90000", splitColumns.map((t) => t.amount_cents).join(","));
   check("colunas separadas preservam direção", splitColumns.map((t) => t.direction).join(",") === "credit,debit", splitColumns.map((t) => t.direction).join(","));
+  const wordDirection = normalizeTransactions([{ pageNumber: 1, text: "05/09/2026 ALUGUEL — Imobiliária XPTO R$ -1.800,00 Débito Boleto" }], { format: "PDF" });
+  check("palavra Débito não contamina descrição", wordDirection[0]?.merchant === "Imobiliária XPTO", String(wordDirection[0]?.merchant));
 
   console.log("\nNEXORA — DOCUMENT SOVEREIGNTY TEST REPORT");
   console.log(log.join("\n"));

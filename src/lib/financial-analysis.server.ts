@@ -46,6 +46,13 @@ import {
   type OpportunityRecord,
   type UnifiedInsight,
 } from "./financial-opportunity-engine.server";
+import {
+  applyLiteralTerminology,
+  buildDocumentReadReport,
+  buildOutputTriad,
+  type DocumentReadReport,
+  type FinancialOutput,
+} from "./financial-document-read.server";
 
 
 
@@ -94,6 +101,8 @@ export type FinanceUiAnalysis = {
   opportunities: OpportunityRecord[];
   actionableRecurring: ActionableRecurring[];
   adaptiveInsights: UnifiedInsight[];
+  documentRead: DocumentReadReport;
+  outputs: FinancialOutput[];
 
 };
 
@@ -120,6 +129,7 @@ export function buildUiAnalysis(args: {
   status: string;
   documentText?: string;
   pages?: TerminologyPage[];
+  totalPages?: number;
 }): FinanceUiAnalysis {
   const { transactions: txs, context } = args;
   const m = context.metrics;
@@ -152,9 +162,15 @@ export function buildUiAnalysis(args: {
 
   const totalExpensesCents = toCents(m.total_expenses);
   // ADAPTIVE TERMINOLOGY: o documento define a linguagem; a Nexora define a interpretação.
-  const terminologyProfile = args.pages?.length
-    ? buildTerminologyProfile(args.pages)
-    : buildTerminologyProfileFromText(args.documentText ?? "");
+  const readPages: TerminologyPage[] = args.pages?.length
+    ? args.pages
+    : [{ pageNumber: 1, text: args.documentText ?? "" }];
+  // O DOCUMENTO É SOBERANO: rótulo literal do arquivo ("Salário", "Gastos",
+  // "Quanto sobrou") prevalece sobre a nomenclatura canônica da Nexora.
+  const terminologyProfile = applyLiteralTerminology(
+    args.pages?.length ? buildTerminologyProfile(args.pages) : buildTerminologyProfileFromText(args.documentText ?? ""),
+    readPages,
+  );
   const terminology = terminologyFromProfile(terminologyProfile);
   const terminologyLabels = buildTerminologyLabels(terminologyProfile);
   const semanticProfile = buildDocumentProfile({
@@ -168,6 +184,19 @@ export function buildUiAnalysis(args: {
   const opportunities = buildOpportunityModel(txs, totalExpensesCents);
   const actionableRecurring = detectActionableRecurring(txs, totalExpensesCents);
   const adaptiveInsights = buildUnifiedInsights(opportunities);
+  // DOCUMENT_COMPLETE_READ: relatório explícito de leitura ponta a ponta.
+  const documentRead = buildDocumentReadReport({
+    pages: readPages,
+    totalPages: args.totalPages ?? readPages.length,
+    transactions: txs,
+    terminologyProfile,
+    reconciliationReason: context.reconciliation.reason,
+    periodStart: first,
+    periodEnd: last,
+  });
+  // FATO / OBSERVAÇÃO / OPORTUNIDADE — nunca converter fato em recomendação.
+  const outputs = buildOutputTriad({ transactions: txs, opportunities, expenseTerm: terminologyProfile.expense.term });
+
 
 
   // "Gastos recorrentes" na UI = apenas recorrências acionáveis (essenciais ficam fora).
@@ -275,6 +304,8 @@ export function buildUiAnalysis(args: {
     opportunities,
     actionableRecurring,
     adaptiveInsights,
+    documentRead,
+    outputs,
     presentation: { valid: true, issues: [] },
   };
 

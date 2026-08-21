@@ -15,4 +15,9 @@ A IA nunca compensa erro de parsing nem calcula números.
 - `isTableHeader` / `stripHeaderContamination` / `stripTrailingMeta` impedem cabeçalho e colunas Tipo/Forma de pagamento de virarem descrição ou source_text.
 - `validateFinancialPresentation` valida totais, categorias, merchants, recorrência, maiores compras, formas de pagamento e datas antes da UI.
 
-Regressão obrigatória: `bun scripts/finance-semantic-tests.ts` (56/56) e `bun scripts/finance-pipeline-tests.ts` (20/20, fixtures em /tmp/fin).
+SOBERANIA DO DOCUMENTO (`src/lib/financial-document-read.server.ts`):
+- `detectLiteralTerminology`/`applyLiteralTerminology`: rótulo literal do arquivo ("Salário", "Gastos", "Quanto sobrou") prevalece na apresentação sobre a nomenclatura canônica; só a partir de linhas "rótulo + valor", com source_text/source_page.
+- `buildDocumentReadReport`: estágio DOCUMENT_COMPLETE_READ (total/processed pages, transações, headers/footers ignorados, proveniência, terminologia, reconciliação, período).
+- `buildOutputTriad`: separa FACT / OBSERVATION / OPPORTUNITY; fato nunca vira recomendação; essencial/contratual só gera observação.
+
+Regressão obrigatória: `bun scripts/finance-document-sovereignty-tests.ts` (28/28); `bun scripts/finance-semantic-tests.ts` (56/56) e `bun scripts/finance-pipeline-tests.ts` (20/20, fixtures em /tmp/fin).

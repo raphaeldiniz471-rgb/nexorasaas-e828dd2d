@@ -257,6 +257,32 @@ function FinanceAssistant() {
                </div>
              </div>
 
+             {analysis.outputs?.length > 0 && (
+               <div className="p-6 bg-card rounded-3xl border border-border/60">
+                 <h3 className="font-semibold mb-2 flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-sky-400" /> Leitura do documento</h3>
+                 <p className="text-[11px] text-muted-foreground mb-5">
+                   {analysis.documentRead?.processed_pages ?? 0}/{analysis.documentRead?.total_pages ?? 0} páginas lidas ·{" "}
+                   {analysis.documentRead?.extracted_transactions ?? 0} registros com origem no arquivo ·{" "}
+                   terminologia {analysis.documentRead?.terminology_profile?.adaptive ? "do documento" : "neutra"}
+                 </p>
+                 <div className="grid gap-3 md:grid-cols-3">
+                   {(["FACT", "OBSERVATION", "OPPORTUNITY"] as const).map((kind) => (
+                     <div key={kind} className="space-y-2">
+                       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                         {kind === "FACT" ? "Fatos" : kind === "OBSERVATION" ? "Observações" : "Oportunidades"}
+                       </div>
+                       {analysis.outputs.filter((o: any) => o.kind === kind).slice(0, 6).map((o: any, i: number) => (
+                         <div key={i} className="p-3 rounded-xl border border-border/40 bg-background/60 text-xs">
+                           <p>{o.text}</p>
+                           {o.saving_label && <div className="mt-1 text-[10px] text-muted-foreground">{o.saving_label}</div>}
+                         </div>
+                       ))}
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             )}
+
              {analysis.opportunities?.length > 0 && (
                <div className="p-6 bg-card rounded-3xl border border-border/60">
                  <h3 className="font-semibold mb-6 flex items-center gap-2"><Sparkles className="h-5 w-5 text-emerald-400" /> Oportunidades de economia</h3>

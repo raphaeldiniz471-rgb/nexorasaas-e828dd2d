@@ -161,9 +161,15 @@ export function buildUiAnalysis(args: {
 
   const totalExpensesCents = toCents(m.total_expenses);
   // ADAPTIVE TERMINOLOGY: o documento define a linguagem; a Nexora define a interpretação.
-  const terminologyProfile = args.pages?.length
-    ? buildTerminologyProfile(args.pages)
-    : buildTerminologyProfileFromText(args.documentText ?? "");
+  const readPages: TerminologyPage[] = args.pages?.length
+    ? args.pages
+    : [{ pageNumber: 1, text: args.documentText ?? "" }];
+  // O DOCUMENTO É SOBERANO: rótulo literal do arquivo ("Salário", "Gastos",
+  // "Quanto sobrou") prevalece sobre a nomenclatura canônica da Nexora.
+  const terminologyProfile = applyLiteralTerminology(
+    args.pages?.length ? buildTerminologyProfile(args.pages) : buildTerminologyProfileFromText(args.documentText ?? ""),
+    readPages,
+  );
   const terminology = terminologyFromProfile(terminologyProfile);
   const terminologyLabels = buildTerminologyLabels(terminologyProfile);
   const semanticProfile = buildDocumentProfile({

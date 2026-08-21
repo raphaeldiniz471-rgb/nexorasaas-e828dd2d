@@ -97,7 +97,10 @@ function ResetPasswordPage() {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
+      const { error } = await supabase.auth.updateUser({
+        password,
+        data: { must_change_password: false },
+      });
       if (error) throw error;
       setDone(true);
       toast.success("Senha redefinida com sucesso!");
@@ -129,7 +132,9 @@ function ResetPasswordPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Redefinir senha</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {done
-              ? "Sua senha foi atualizada. Redirecionando…"
+              ? "Sua senha foi atualizada. Redirecionando para o painel…"
+              : linkError
+              ? linkError
               : ready
               ? "Escolha uma nova senha para acessar sua conta."
               : "Validando link de redefinição…"}
@@ -138,6 +143,12 @@ function ResetPasswordPage() {
           {done ? (
             <div className="mt-6 flex items-center gap-2 text-emerald-500">
               <CheckCircle2 className="h-5 w-5" /> Senha redefinida
+            </div>
+          ) : linkError ? (
+            <div className="mt-6 space-y-3">
+              <Button asChild className="w-full">
+                <Link to="/auth">Solicitar novo link</Link>
+              </Button>
             </div>
           ) : ready ? (
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">

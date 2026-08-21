@@ -200,7 +200,7 @@ async function main() {
   check("recorrência falsa não gera afirmação mensal", !aFalse.gastosRecorrentes.some((r) => /mensal/i.test(r.frequency) && r.level !== "RECURRENCE_CONFIRMED"), JSON.stringify(aFalse.gastosRecorrentes.map((r) => [r.name, r.frequency, r.level])), "False Recurrences");
   const aTrue = await analyze(S("13_true_recurrence.pdf"));
   metrics.transactions += aTrue.transactions.length;
-  check("recorrência verdadeira detectada (streaming mensal)", aTrue.gastosRecorrentes.some((r) => /streaming/i.test(r.name) && r.level === "RECURRENCE_CONFIRMED"), JSON.stringify(aTrue.gastosRecorrentes.map((r) => [r.name, r.level, r.occurrences])), "False Recurrences");
+  check("recorrência verdadeira detectada (streaming mensal)", aTrue.gastosRecorrentes.some((r) => r.level === "RECURRENCE_CONFIRMED" && r.occurrences === 3 && /mensal/i.test(r.frequency) && aTrue.transactions.every((t) => /streaming/i.test(t.raw_description))), JSON.stringify(aTrue.gastosRecorrentes.map((r) => [r.name, r.level, r.occurrences])), "False Recurrences");
 
   /* 11. GRÁFICO --------------------------------------------------------- */
   for (const [label, a] of [["06", a06], ["05", a05], ["01", a01]] as const) {

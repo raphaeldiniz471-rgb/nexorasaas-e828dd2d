@@ -43,7 +43,7 @@ const EXPENSE_WORDS = /(gasto|despesa|sa[ií]da|d[eé]bito|pagamento|custo|desem
 const BALANCE_WORDS = /(sobrou|sobra|saldo|restante|resultado|l[ií]quido|diferen[cç]a)/i;
 const DATE_PREFIX = /^\s*\d{1,2}[/.\-]\d{1,2}(?:[/.\-]\d{2,4})?\b/;
 const EXPLICIT_TOTALIZER = /\b(total|totais|subtotal|resumo|totalizador)\b/i;
-const BALANCE_TOTALIZER = /^(quanto sobrou|saldo(?: inicial| final| atual| disponível| em conta)?|resultado(?: líquido)?|líquido|restante)$/i;
+const BALANCE_TOTALIZER = /^(quanto sobrou|saldo(?: inicial| final| atual| restante| dispon[ií]vel| em conta)?|resultado(?: l[ií]quido)?|l[ií]quido|restante)$/i;
 const FLOW_TOTALIZER = /^(sal[aá]rio|receitas?|entradas?|cr[eé]ditos?|proventos?|recebimentos?|renda|ganhos?|dep[oó]sitos?|faturamento|gastos?|despesas?|sa[ií]das?|d[eé]bitos?|custos?|desembolsos?)$/i;
 
 /** Linha de rótulo + valor: "Salário: R$ 8.500,00" / "Quanto sobrou  R$ 3.270,00". */

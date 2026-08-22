@@ -1,0 +1,173 @@
+import React, { useEffect, useRef } from "react";
+import { useSettings } from "@/components/settings-provider";
+import { translateStrings } from "@/lib/translate.functions";
+
+const CACHE_PREFIX = "nexora.i18n.";
+const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "SVG", "PATH", "TEXTAREA"]);
+const MIN_LEN = 2;
+
+type Dict = Record<string, string>;
+
+function loadCache(lang: string): Dict {
+  try {
+    return JSON.parse(localStorage.getItem(CACHE_PREFIX + lang) || "{}") as Dict;
+  } catch {
+    return {};
+  }
+}
+
+function saveCache(lang: string, dict: Dict) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + lang, JSON.stringify(dict));
+  } catch {
+    /* quota */
+  }
+}
+
+function isTranslatable(value: string) {
+  const v = value.trim();
+  if (v.length < MIN_LEN) return false;
+  if (!/[a-zA-ZÀ-ÿ]{2,}/.test(v)) return false;
+  if (/^https?:\/\//i.test(v)) return false;
+  return true;
+}
+
+/**
+ * Traduz toda a interface da Nexora para o idioma selecionado.
+ * Apenas camada de apresentação: nenhum dado é alterado.
+ */
+export function GlobalTranslator() {
+  const { language } = useSettings();
+  const originals = useRef(new WeakMap<Node, string>());
+  const attrOriginals = useRef(new WeakMap<Element, Record<string, string>>());
+  const pending = useRef(new Set<string>());
+  const dict = useRef<Dict>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const lang = language;
+    let cancelled = false;
+    dict.current = lang === "pt-BR" ? {} : loadCache(lang);
+
+    const applyToTextNode = (node: Text) => {
+      const original = originals.current.get(node) ?? node.nodeValue ?? "";
+      if (!originals.current.has(node)) originals.current.set(node, original);
+      if (!isTranslatable(original)) return;
+
+      if (lang === "pt-BR") {
+        if (node.nodeValue !== original) node.nodeValue = original;
+        return;
+      }
+      const key = original.trim();
+      const hit = dict.current[key];
+      if (hit) {
+        const next = original.replace(key, hit);
+        if (node.nodeValue !== next) node.nodeValue = next;
+      } else {
+        pending.current.add(key);
+      }
+    };
+
+    const applyToAttrs = (el: Element) => {
+      const attrs = ["placeholder", "title", "aria-label", "alt"];
+      let store = attrOriginals.current.get(el);
+      if (!store) {
+        store = {};
+        for (const a of attrs) {
+          const v = el.getAttribute(a);
+          if (v) store[a] = v;
+        }
+        attrOriginals.current.set(el, store);
+      }
+      for (const [a, original] of Object.entries(store)) {
+        if (!isTranslatable(original)) continue;
+        if (lang === "pt-BR") {
+          el.setAttribute(a, original);
+          continue;
+        }
+        const hit = dict.current[original.trim()];
+        if (hit) el.setAttribute(a, hit);
+        else pending.current.add(original.trim());
+      }
+    };
+
+    const walk = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) {
+        const parent = (root as Text).parentElement;
+        if (parent && !SKIP_TAGS.has(parent.tagName) && !parent.closest("[data-no-translate]")) {
+          applyToTextNode(root as Text);
+        }
+        return;
+      }
+      if (root.nodeType !== Node.ELEMENT_NODE) return;
+      const el = root as Element;
+      if (SKIP_TAGS.has(el.tagName) || el.hasAttribute("data-no-translate")) return;
+
+      applyToAttrs(el);
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const nodes: Text[] = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+      for (const n of nodes) {
+        const p = n.parentElement;
+        if (!p || SKIP_TAGS.has(p.tagName) || p.closest("[data-no-translate]")) continue;
+        applyToTextNode(n);
+      }
+      el.querySelectorAll("[placeholder],[title],[aria-label],img[alt]").forEach(applyToAttrs);
+    };
+
+    const flush = async () => {
+      if (cancelled || lang === "pt-BR") return;
+      const batch = Array.from(pending.current).slice(0, 100);
+      if (!batch.length) return;
+      batch.forEach((b) => pending.current.delete(b));
+      try {
+        const res = await translateStrings({ data: { texts: batch, target: lang } });
+        if (cancelled) return;
+        const got = res?.translations ?? {};
+        if (Object.keys(got).length) {
+          dict.current = { ...dict.current, ...got };
+          saveCache(lang, dict.current);
+          walk(document.body);
+        }
+      } catch {
+        /* mantém texto original */
+      }
+      if (pending.current.size) schedule();
+    };
+
+    const schedule = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 250);
+    };
+
+    walk(document.body);
+    if (pending.current.size) schedule();
+
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.type === "characterData" && m.target.nodeType === Node.TEXT_NODE) {
+          originals.current.delete(m.target);
+          walk(m.target);
+        }
+        m.addedNodes.forEach((n) => walk(n));
+      }
+      if (pending.current.size) schedule();
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["placeholder", "title", "aria-label", "alt"],
+    });
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [language]);
+
+  return null;
+}

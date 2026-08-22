@@ -1,107 +1,63 @@
 import React from "react";
 import { useSettings } from "@/components/settings-provider";
 import { useTranslation } from "@/hooks/use-translation";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-  DropdownMenuSub,
-  DropdownMenuSubTrigger,
-  DropdownMenuPortal,
-  DropdownMenuSubContent,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Settings, Globe, Palette, Check } from "lucide-react";
 
 export function GlobalSettingsButton() {
   const { language, theme, setLanguage, setTheme } = useSettings();
   const { t } = useTranslation();
-  const [open, setOpen] = React.useState(false);
+  const detailsRef = React.useRef<HTMLDetailsElement>(null);
+
+  const chooseLanguage = (value: "pt-BR" | "en-US" | "es-ES") => {
+    detailsRef.current?.removeAttribute("open");
+    setLanguage(value);
+  };
+
+  const chooseTheme = (value: "white" | "black" | "blue") => {
+    detailsRef.current?.removeAttribute("open");
+    setTheme(value);
+  };
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("settings.title")}
-          title={t("settings.title")}
-          onPointerDownCapture={(event) => {
-            event.preventDefault();
-            setOpen(true);
-          }}
-          className="h-9 w-9 rounded-full hover:bg-accent/50 transition-none"
-        >
+    <details ref={detailsRef} className="group/settings relative" data-no-translate>
+      <Button asChild variant="ghost" size="icon" className="h-9 w-9 rounded-full transition-none hover:bg-accent/50">
+        <summary aria-label={t("settings.title")} title={t("settings.title")} className="list-none [&::-webkit-details-marker]:hidden">
           <Settings className="h-5 w-5 text-muted-foreground" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        forceMount
-        align="end"
-        data-no-translate
-        className="w-56 glass-effect data-[state=closed]:hidden data-[state=open]:animate-none"
-      >
-        <DropdownMenuLabel className="font-bold text-primary">{t("settings.title")}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="flex items-center gap-2 cursor-pointer">
+        </summary>
+      </Button>
+
+      <div role="menu" className="glass-effect absolute left-0 top-full z-50 mt-1 w-56 rounded-md border bg-popover p-1 text-popover-foreground shadow-md">
+        <div className="px-2 py-1.5 text-sm font-bold text-primary">{t("settings.title")}</div>
+        <div className="-mx-1 my-1 h-px bg-muted" />
+
+        <div className="px-2 py-1.5">
+          <div className="mb-1 flex items-center gap-2 text-sm font-medium">
             <Globe className="h-4 w-4 text-blue-400" />
             <span>{t("settings.language")}</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent className="glass-effect">
-              <DropdownMenuItem onClick={() => setLanguage("pt-BR")} className="flex items-center justify-between cursor-pointer">
-                <span className="flex items-center gap-2">🇧🇷 Português</span>
-                {language === "pt-BR" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLanguage("en-US")} className="flex items-center justify-between cursor-pointer">
-                <span className="flex items-center gap-2">🇺🇸 English</span>
-                {language === "en-US" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setLanguage("es-ES")} className="flex items-center justify-between cursor-pointer">
-                <span className="flex items-center gap-2">🇪🇸 Español</span>
-                {language === "es-ES" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
+          </div>
+          {(["pt-BR", "en-US", "es-ES"] as const).map((value) => (
+            <Button key={value} variant="ghost" onClick={() => chooseLanguage(value)} className="h-8 w-full justify-between px-2 font-normal">
+              <span>{value === "pt-BR" ? "🇧🇷 Português" : value === "en-US" ? "🇺🇸 English" : "🇪🇸 Español"}</span>
+              {language === value && <Check className="h-4 w-4 text-primary" />}
+            </Button>
+          ))}
+        </div>
 
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger className="flex items-center gap-2 cursor-pointer">
+        <div className="-mx-1 my-1 h-px bg-muted" />
+        <div className="px-2 py-1.5">
+          <div className="mb-1 flex items-center gap-2 text-sm font-medium">
             <Palette className="h-4 w-4 text-purple-400" />
             <span>{t("settings.theme")}</span>
-          </DropdownMenuSubTrigger>
-          <DropdownMenuPortal>
-            <DropdownMenuSubContent className="glass-effect">
-              <DropdownMenuItem onClick={() => setTheme("white")} className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full border bg-white" title={t("settings.themes.white")} />
-                  <span>{t("settings.themes.white")}</span>
-                </div>
-                {theme === "white" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("black")} className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full border bg-black shadow-inner" title={t("settings.themes.black")} />
-                  <span>{t("settings.themes.black")}</span>
-                </div>
-                {theme === "black" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("blue")} className="flex items-center justify-between cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full border bg-blue-600 shadow-inner" title={t("settings.themes.blue")} />
-                  <span>{t("settings.themes.blue")}</span>
-                </div>
-                {theme === "blue" && <Check className="h-4 w-4 text-primary" />}
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuPortal>
-        </DropdownMenuSub>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </div>
+          {(["white", "black", "blue"] as const).map((value) => (
+            <Button key={value} variant="ghost" onClick={() => chooseTheme(value)} className="h-8 w-full justify-between px-2 font-normal">
+              <span>{t(`settings.themes.${value}`)}</span>
+              {theme === value && <Check className="h-4 w-4 text-primary" />}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </details>
   );
 }

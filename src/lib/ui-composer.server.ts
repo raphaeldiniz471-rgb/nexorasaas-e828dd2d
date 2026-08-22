@@ -897,6 +897,17 @@ function landingFromIntent(
     }
   }
 
+  // Garantia final: site sem depoimentos não é entregável.
+  if (isSiteProject && !plan.some((b) => b.kind === "testimonials")) {
+    plan.push({
+      kind: "testimonials",
+      title: testimonialsTitleFor(intent.name || intent.business),
+      why: "área de depoimentos obrigatória no contrato de site",
+      evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+    } as UiBlock);
+  }
+
+
   const order = activeLandingOrder();
   if (order) {
     const rank = new Map(order.map((k, i) => [k, i]));

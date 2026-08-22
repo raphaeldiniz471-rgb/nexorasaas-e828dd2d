@@ -13,6 +13,7 @@
  */
 
 import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
+import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 
 export type Palette = {
   bg: string;
@@ -404,6 +405,10 @@ a{color:inherit;text-decoration:none}
 .nx-card h3{font-family:'${ctx.font}',Inter,sans-serif;font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:1.65;margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
+.nx-person{display:flex!important;flex-direction:row!important;align-items:center;gap:12px}
+.nx-avatar{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:0 0 48px}
+.nx-avatar-fallback{display:grid;place-items:center;background:var(--primary,#222);color:#fff;font-size:14px;font-weight:600}
+.nx-person-info{display:flex;flex-direction:column;min-width:0}
 .nx-quote footer span{color:var(--muted);font-size:13px}
 .nx-stars{color:var(--accent);margin-bottom:12px}
 .nx-note{color:var(--muted);font-size:13px;margin:16px 0 0}

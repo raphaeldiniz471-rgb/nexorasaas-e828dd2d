@@ -10,6 +10,7 @@ Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowin
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Website Content Contract](mem://features/website-content-contract-testimonials.md) — SITES: título+texto+primeira imagem, depoimentos obrigatórios "O que nossos clientes falam sobre <nome>", mais texto/imagens.
 - [Architecture Robustness Guard](mem://features/architecture-robustness-guard.md) — Suíte adversarial (44 cenários), metamórficos, snapshots e guard permanente de regressão arquitetural.
 - [Architecture Resolver](mem://features/architecture-resolver.md) — Resolver semântico de identidade, LANDING vs MULTIPAGE, páginas e navegação.
 - [Architecture Fidelity V2.2](mem://features/architecture-fidelity-v22.md) — Requirements executáveis, conflict registry e Home diversificada por websiteType.

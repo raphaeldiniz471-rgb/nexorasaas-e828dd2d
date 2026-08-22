@@ -11,6 +11,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { SettingsProvider } from "@/components/settings-provider";
+import { GlobalTranslator } from "@/components/global-translator";
 
 import appCss from "../styles.css?url";
 
@@ -159,6 +160,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
+        <GlobalTranslator />
         <Outlet />
         <Toaster richColors closeButton position="top-right" />
       </SettingsProvider>

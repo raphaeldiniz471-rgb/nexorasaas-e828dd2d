@@ -6,6 +6,9 @@ import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
+import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
+import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
+import { contractForPage } from "./website-structural-contract.server";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {

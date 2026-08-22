@@ -855,26 +855,41 @@ function landingFromIntent(
   // "hero + cta". O mínimo estrutural é garantido com papéis reais.
   const isMinimalWebsite = intent.niche?.toLowerCase().includes("website") || (!intent.modules.length && !intent.problem);
 
-  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "cta"];
+  // Contrato de SITE: depoimentos são obrigatórios (só projetos website/landing).
+  const isSiteProject = isMarketingSite((intent as { projectType?: string }).projectType) || isMinimalWebsite;
+  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "testimonials", "cta"];
 
   // V2.2 — reforço de blocos só vale para landing; websites seguem a estratégia do tipo.
   const isLandingComposition = !intent.websiteType || intent.websiteType === "landing";
   if (isLandingComposition) {
     const homeContract = contractForPage({ slug: slug || "home", type: "landing" }, null);
     for (const k of requiredKinds) {
-      if (plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) break;
+      const mandatory = isSiteProject && k === "testimonials";
+      if (!mandatory && plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) continue;
       if (plan.some((b) => b.kind === k)) continue;
       const fromPlan = landingPlan(intent).find((x) => x.kind === k);
       plan.push(
         fromPlan ?? {
           kind: k,
-          title: FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
+          title:
+            k === "testimonials"
+              ? testimonialsTitleFor(intent.name || intent.business)
+              : FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
           why: "papel narrativo exigido pelo mínimo estrutural da home",
           evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
         },
       );
     }
-  } else {
+  } else if (isSiteProject && !plan.some((b) => b.kind === "testimonials")) {
+    plan.push({
+      kind: "testimonials",
+      title: testimonialsTitleFor(intent.name || intent.business),
+      why: "área de depoimentos obrigatória no contrato de site",
+      evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+    } as UiBlock);
+  }
+  if (!isLandingComposition) {
+
 
     const homeCheck = validateHomeComposition(intent, plan as any);
     if (!homeCheck.ok && homeCheck.genericPattern) {

@@ -29,7 +29,10 @@ export function GlobalSettingsButton() {
           size="icon"
           aria-label={t("settings.title")}
           title={t("settings.title")}
-          onPointerDownCapture={() => setOpen(true)}
+          onPointerDownCapture={(event) => {
+            event.preventDefault();
+            setOpen(true);
+          }}
           className="h-9 w-9 rounded-full hover:bg-accent/50 transition-none"
         >
           <Settings className="h-5 w-5 text-muted-foreground" />

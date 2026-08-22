@@ -1,0 +1,494 @@
+/**
+ * NEXORA — SEMANTIC STRUCTURAL FALLBACK & REPAIR
+ *
+ * Substitui o antigo fallback destrutivo (hero + content + CTA + 1 imagem).
+ *
+ * Princípios:
+ *  - o fallback NUNCA reduz a arquitetura: ele reconstrói a estrutura a partir
+ *    do CONTRATO ESTRUTURAL (papéis narrativos por tipo de página);
+ *  - o conteúdo é adaptado ao nicho/tipo de negócio — não é um template único;
+ *  - nenhum fato comercial é inventado (sem endereço, telefone, preço, número
+ *    de clientes ou avaliações reais). Placeholders explícitos quando faltar dado;
+ *  - depoimentos gerados são marcados como demonstrativos.
+ */
+
+import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
+
+export type Palette = {
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  accent: string;
+  accent2: string;
+};
+
+export const NEUTRAL_PALETTE: Palette = {
+  bg: "#0b0b0d",
+  surface: "#141417",
+  text: "#f5f5f6",
+  muted: "#a1a1aa",
+  accent: "#c9a227",
+  accent2: "#8b6f1f",
+};
+
+export type SiteContext = {
+  brand: string;
+  niche: string;
+  businessType: string;
+  pageType: string;
+  images: string[];
+  palette: Palette;
+  font: string;
+  /** Depoimentos fornecidos pelo usuário (nunca inventados). */
+  userTestimonials?: Array<{ name: string; role: string; quote: string }>;
+};
+
+type Vocab = {
+  eyebrow: string;
+  lead: string;
+  intro: string;
+  services: Array<{ h: string; p: string }>;
+  benefits: Array<{ h: string; p: string }>;
+  process: Array<{ h: string; p: string }>;
+  story: string;
+  faq: Array<{ q: string; a: string }>;
+  ctaTitle: string;
+  ctaLead: string;
+  ctaLabel: string;
+  demoTestimonials: Array<{ name: string; role: string; quote: string }>;
+};
+
+const GENERIC: Vocab = {
+  eyebrow: "EXPERIÊNCIA PROFISSIONAL",
+  lead: "Uma marca construída sobre consistência, cuidado com o detalhe e resultado percebido em cada entrega.",
+  intro:
+    "Cada projeto começa com escuta: entender o objetivo, o contexto e o padrão esperado antes de executar. É esse método que sustenta a experiência que você encontra aqui.",
+  services: [
+    { h: "Atendimento consultivo", p: "Diagnóstico do objetivo antes da execução, com recomendação clara do melhor caminho." },
+    { h: "Execução especializada", p: "Processo padronizado, revisão de qualidade e acompanhamento do início ao fim." },
+    { h: "Acompanhamento contínuo", p: "Suporte após a entrega para garantir que o resultado se mantenha ao longo do tempo." },
+  ],
+  benefits: [
+    { h: "Padrão consistente", p: "O mesmo nível de execução em todos os atendimentos, independentemente do profissional." },
+    { h: "Comunicação direta", p: "Você sabe exatamente o que será feito, em quanto tempo e com qual resultado esperado." },
+    { h: "Ambiente cuidado", p: "Cada detalhe da experiência é pensado para transmitir confiança e conforto." },
+  ],
+  process: [
+    { h: "1. Entendimento", p: "Conversa inicial para alinhar objetivo, preferências e expectativas." },
+    { h: "2. Execução", p: "Trabalho realizado com método próprio e checagem de qualidade em cada etapa." },
+    { h: "3. Entrega e cuidado", p: "Orientações finais e acompanhamento para preservar o resultado." },
+  ],
+  story:
+    "A marca nasceu da vontade de elevar o padrão de um mercado acostumado ao improviso. Desde o primeiro dia, a decisão foi simples: fazer menos, com muito mais cuidado.",
+  faq: [
+    { q: "Como faço para iniciar?", a: "Entre em contato pelo canal disponível nesta página e retornaremos com as próximas etapas." },
+    { q: "Preciso agendar com antecedência?", a: "Recomendamos agendar previamente para garantir horário e atendimento dedicado." },
+    { q: "Quais formas de contato existem?", a: "Utilize o formulário ou os canais indicados na seção de contato desta página." },
+  ],
+  ctaTitle: "Vamos conversar sobre o seu próximo passo.",
+  ctaLead: "Fale com a equipe e receba uma recomendação clara para o seu objetivo.",
+  ctaLabel: "Entrar em contato",
+  demoTestimonials: [
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "A experiência superou o que eu esperava — do primeiro contato à entrega final." },
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Atendimento atencioso, processo claro e resultado exatamente como combinado." },
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Voltei porque encontrei consistência: o padrão se mantém em todas as vezes." },
+  ],
+};
+
+const VOCAB: Record<string, Partial<Vocab>> = {
+  barbearia: {
+    eyebrow: "BARBEARIA PREMIUM",
+    lead: "Cortes autorais, barba trabalhada e um ritual completo de cuidado masculino em ambiente reservado.",
+    intro:
+      "Não é só um corte. É leitura de rosto, técnica, acabamento e um tempo dedicado exclusivamente a você. Cada atendimento segue um ritual pensado para entregar resultado e conforto.",
+    services: [
+      { h: "Corte masculino", p: "Leitura de rosto, técnica clássica e contemporânea e acabamento na navalha." },
+      { h: "Barba", p: "Toalha quente, modelagem, navalha e finalização com produtos de cuidado." },
+      { h: "Acabamento", p: "Manutenção entre visitas para manter o desenho e o contorno sempre alinhados." },
+      { h: "Sobrancelha", p: "Design masculino discreto, respeitando o traço natural do rosto." },
+      { h: "Cuidados premium", p: "Hidratação, tratamento capilar e produtos selecionados para uso diário." },
+    ],
+    benefits: [
+      { h: "Barbeiros autorais", p: "Profissionais formados em técnica clássica e atualizados em tendências." },
+      { h: "Ambiente reservado", p: "Espaço pensado para o cliente relaxar, sem pressa e sem fila." },
+      { h: "Produtos selecionados", p: "Linha profissional de cuidado masculino usada e indicada em cada serviço." },
+      { h: "Padrão consistente", p: "O mesmo nível de acabamento em toda visita, com qualquer profissional." },
+    ],
+    process: [
+      { h: "1. Consulta rápida", p: "Entendimento do estilo, rotina e resultado desejado antes de começar." },
+      { h: "2. Ritual completo", p: "Corte, barba, toalha quente e finalização com técnica e tempo adequados." },
+      { h: "3. Cuidado em casa", p: "Orientação de manutenção e produtos para preservar o resultado." },
+    ],
+    story:
+      "A casa nasceu de uma ideia simples: devolver ao cuidado masculino o tempo e a técnica que ele merece. Um espaço onde o cliente entra para ser atendido, não para ser mais um da fila.",
+    faq: [
+      { q: "Preciso agendar?", a: "Sim, o agendamento garante horário exclusivo e atendimento sem espera." },
+      { q: "Quanto tempo dura o atendimento?", a: "O ritual completo costuma levar entre 45 e 90 minutos, conforme os serviços escolhidos." },
+      { q: "Atendem por ordem de chegada?", a: "A prioridade é sempre de quem agendou previamente." },
+    ],
+    ctaTitle: "Reserve o seu horário.",
+    ctaLead: "Escolha o serviço e o melhor horário para viver a experiência completa.",
+    ctaLabel: "Agendar horário",
+    demoTestimonials: [
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Acabamento impecável e um atendimento que respeita o tempo do cliente." },
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "O ritual da barba com toalha quente virou parte da minha rotina." },
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Encontrei consistência: o corte sai do jeito certo todas as vezes." },
+    ],
+  },
+  restaurante: {
+    eyebrow: "GASTRONOMIA AUTORAL",
+    lead: "Cozinha autoral, ingredientes selecionados e um serviço que transforma a refeição em experiência.",
+    services: [
+      { h: "Menu autoral", p: "Pratos criados pela cozinha com combinações sazonais e ingredientes selecionados." },
+      { h: "Serviço de salão", p: "Atendimento atento ao ritmo da mesa, do couvert à sobremesa." },
+      { h: "Eventos privados", p: "Espaço e menu adaptados para celebrações e encontros corporativos." },
+    ],
+    ctaTitle: "Reserve a sua mesa.",
+    ctaLabel: "Reservar mesa",
+  },
+  salao: {
+    eyebrow: "BELEZA E CUIDADO",
+    lead: "Cabelo, estética e cuidado com técnica, produtos profissionais e leitura individual de cada cliente.",
+    ctaTitle: "Agende o seu atendimento.",
+    ctaLabel: "Agendar",
+  },
+  clinica: {
+    eyebrow: "CUIDADO CLÍNICO",
+    lead: "Atendimento profissional, protocolos claros e acompanhamento responsável em cada etapa.",
+    ctaTitle: "Marque a sua avaliação.",
+    ctaLabel: "Agendar avaliação",
+  },
+  academia: {
+    eyebrow: "TREINO E PERFORMANCE",
+    lead: "Treinos orientados, acompanhamento profissional e estrutura pensada para evolução real.",
+    ctaTitle: "Comece a treinar.",
+    ctaLabel: "Fazer matrícula",
+  },
+  advogado: {
+    eyebrow: "ADVOCACIA",
+    lead: "Atuação técnica, comunicação transparente e acompanhamento próximo de cada caso.",
+    ctaTitle: "Fale com o escritório.",
+    ctaLabel: "Solicitar contato",
+  },
+  saas: {
+    eyebrow: "PLATAFORMA",
+    lead: "Uma plataforma para organizar a operação, reduzir trabalho manual e acompanhar resultados em tempo real.",
+    ctaTitle: "Comece agora.",
+    ctaLabel: "Criar conta",
+  },
+  curso: {
+    eyebrow: "FORMAÇÃO",
+    lead: "Conteúdo estruturado, aplicação prática e acompanhamento para gerar resultado real.",
+    ctaTitle: "Garanta a sua vaga.",
+    ctaLabel: "Quero participar",
+  },
+  imobiliaria: {
+    eyebrow: "IMÓVEIS",
+    lead: "Curadoria de imóveis, assessoria completa e acompanhamento em toda a negociação.",
+    ctaTitle: "Encontre o seu imóvel.",
+    ctaLabel: "Falar com corretor",
+  },
+};
+
+function vocabFor(niche: string): Vocab {
+  return { ...GENERIC, ...(VOCAB[niche] ?? {}) } as Vocab;
+}
+
+function esc(v: string) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function img(ctx: SiteContext, i: number, alt: string, cls = "") {
+  const src = ctx.images[i % Math.max(ctx.images.length, 1)];
+  if (!src) return "";
+  return `<img class="${cls}" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
+}
+
+function cardsHtml(items: Array<{ h: string; p: string }>) {
+  return `<div class="nx-cards">${items
+    .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3><p>${esc(c.p)}</p></article>`)
+    .join("")}</div>`;
+}
+
+function head(kind: string, tag: string, title: string) {
+  return `<header class="nx-head"><span class="nx-tag">${esc(tag)}</span><h2 class="nx-title">${esc(title)}</h2></header>`;
+}
+
+function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean) {
+  const media = img(ctx, imgIndex, `${ctx.brand} — ${tag.toLowerCase()}`, "nx-media");
+  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
+}
+
+/** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
+export function testimonialsSection(ctx: SiteContext): string {
+  const v = vocabFor(ctx.niche);
+  const provided = ctx.userTestimonials ?? [];
+  const items = provided.length ? provided : v.demoTestimonials;
+  const isDemo = provided.length === 0;
+  const note = isDemo
+    ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
+    : "";
+  return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
+    "testimonials",
+    "Depoimentos",
+    testimonialsTitleFor(ctx.brand),
+  )}${note}<div class="nx-cards">${items
+    .map(
+      (t) =>
+        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer><strong>${esc(
+          t.name,
+        )}</strong><span>${esc(t.role)}</span></footer></article>`,
+    )
+    .join("")}</div></div></section>`;
+}
+
+/** Construtor de seção por papel narrativo do contrato estrutural. */
+export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): string {
+  const v = vocabFor(ctx.niche);
+  const flip = position % 2 === 1;
+  switch (kind) {
+    case "hero":
+      return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
+        v.eyebrow,
+      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+        v.ctaLabel,
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div><figure class="nx-figure nx-hero-figure">${img(
+        ctx,
+        0,
+        `${ctx.brand}`,
+        "nx-media",
+      )}</figure></div></section>`;
+    case "intro":
+    case "context":
+      return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
+    case "about":
+    case "story":
+      return splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip);
+    case "services":
+    case "menu":
+    case "features":
+    case "product-value":
+    case "projects":
+    case "categories":
+    case "featured-products":
+      return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
+        "services",
+        "Serviços",
+        "O que oferecemos",
+      )}${cardsHtml(v.services)}${img(ctx, 3, `${ctx.brand} — serviços`, "nx-wide")}</div></section>`;
+    case "benefits":
+    case "values":
+    case "highlights":
+    case "credentials":
+      return `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
+        "benefits",
+        "Diferenciais",
+        `Por que escolher a ${ctx.brand}`,
+      )}${cardsHtml(v.benefits)}</div></section>`;
+    case "process":
+    case "how-it-works":
+      return `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
+        "process",
+        "Como funciona",
+        "Um processo claro do início ao fim",
+      )}${cardsHtml(v.process)}</div></section>`;
+    case "proof":
+      return splitBlock(
+        ctx,
+        "proof",
+        "Confiança",
+        "Consistência que se percebe na prática",
+        "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
+        4,
+        flip,
+      );
+    case "testimonials":
+      return testimonialsSection(ctx);
+    case "team":
+      return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
+        "team",
+        "Equipe",
+        "Profissionais por trás da experiência",
+      )}${cardsHtml([
+        { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
+        { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
+        { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
+      ])}<p class="nx-note">Substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+    case "gallery":
+    case "gallery-context":
+    case "atmosphere":
+      return `<section data-section="gallery" class="nx-block"><div class="nx-wrap">${head(
+        "gallery",
+        "Ambiente",
+        "O espaço e a experiência",
+      )}<div class="nx-gallery">${[5, 6, 7].map((i) => `<figure class="nx-figure">${img(ctx, i, `${ctx.brand} — ambiente`, "nx-media")}</figure>`).join("")}</div></div></section>`;
+    case "faq":
+      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
+        .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
+        .join("")}</div></div></section>`;
+    case "pricing":
+      return `<section data-section="pricing" class="nx-block"><div class="nx-wrap">${head(
+        "pricing",
+        "Planos",
+        "Formatos de atendimento",
+      )}${cardsHtml(
+        v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
+      )}</div></section>`;
+    case "hours":
+    case "location":
+    case "map":
+    case "channels":
+      return `<section data-section="location" class="nx-block"><div class="nx-wrap">${head(
+        "location",
+        "Onde estamos",
+        "Localização e horários",
+      )}${cardsHtml([
+        { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
+        { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },
+        { h: "Canais", p: "Informe telefone, WhatsApp e redes sociais para exibi-los aqui." },
+      ])}</div></section>`;
+    case "booking-form":
+    case "contact-form":
+    case "cta":
+    default:
+      return `<section data-section="cta" id="contato" class="nx-cta"><div class="nx-wrap"><h2 class="nx-title">${esc(
+        v.ctaTitle,
+      )}</h2><p class="nx-lead">${esc(v.ctaLead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+        v.ctaLabel,
+      )}</a></div></div></section>`;
+  }
+}
+
+function baseStyles(ctx: SiteContext) {
+  const p = ctx.palette;
+  return `:root{--bg:${p.bg};--surface:${p.surface};--text:${p.text};--muted:${p.muted};--accent:${p.accent};--accent2:${p.accent2};--line:color-mix(in oklab,var(--text) 12%,transparent)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.nx-wrap{width:min(1180px,calc(100% - 32px));margin:auto}
+.nx-nav{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 80%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.nx-navin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.nx-logo{font-family:'${ctx.font}',Inter,sans-serif;font-weight:800;letter-spacing:-.01em}
+.nx-links{display:flex;gap:22px;color:var(--muted);font-size:14px}
+.nx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:#0a0a0a;font-weight:700;border:0;cursor:pointer}
+.nx-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.nx-hero{padding:92px 0 76px}
+.nx-grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.nx-flip .nx-grid2{direction:rtl}.nx-flip .nx-grid2>*{direction:ltr}
+.nx-eyebrow{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin-bottom:16px}
+.nx-h1{font-family:'${ctx.font}',Inter,sans-serif;font-size:clamp(40px,6vw,72px);line-height:1.03;letter-spacing:-.02em;margin:0 0 20px;font-weight:800}
+.nx-lead{font-size:clamp(16px,1.5vw,19px);line-height:1.65;color:var(--muted);max-width:64ch}
+.nx-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.nx-block{padding:96px 0;border-top:1px solid var(--line)}
+.nx-head{margin-bottom:28px}
+.nx-tag{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase;margin-bottom:12px}
+.nx-title{font-family:'${ctx.font}',Inter,sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.1;letter-spacing:-.015em;margin:0;font-weight:800;max-width:24ch}
+.nx-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:32px}
+.nx-card{padding:28px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
+.nx-card h3{font-family:'${ctx.font}',Inter,sans-serif;font-size:19px;margin:0 0 10px;font-weight:700}
+.nx-card p{color:var(--muted);line-height:1.65;margin:0;font-size:15px}
+.nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
+.nx-quote footer span{color:var(--muted);font-size:13px}
+.nx-stars{color:var(--accent);margin-bottom:12px}
+.nx-note{color:var(--muted);font-size:13px;margin:16px 0 0}
+.nx-figure{margin:0;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--surface);aspect-ratio:4/3}
+.nx-hero-figure{aspect-ratio:4/5}
+.nx-media{width:100%;height:100%;object-fit:cover;display:block}
+.nx-wide{width:100%;border-radius:22px;margin-top:36px;display:block;max-height:520px;object-fit:cover}
+.nx-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}
+.nx-faq details{border-top:1px solid var(--line);padding:18px 0}
+.nx-faq summary{cursor:pointer;font-weight:700}
+.nx-faq p{color:var(--muted);line-height:1.65}
+.nx-cta{padding:110px 0;text-align:center;background:linear-gradient(180deg,transparent,color-mix(in oklab,var(--accent) 10%,var(--bg)))}
+.nx-cta .nx-title,.nx-cta .nx-lead{margin-left:auto;margin-right:auto}
+.nx-cta .nx-actions{justify-content:center}
+.nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:64px 0 48px}.nx-block{padding:64px 0}.nx-cta{padding:80px 0}}`;
+}
+
+/**
+ * Fallback estruturalmente consciente: reconstrói o site inteiro respeitando o
+ * contrato do tipo de página (nunca 3 seções genéricas).
+ */
+export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageContract): string {
+  const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
+  const kinds = c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const body = kinds.map((k, i) => buildSectionHtml(k, ctx, i)).join("\n");
+  const hasCta = kinds.includes("cta");
+  const font = ctx.font || "Inter";
+  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
+  const v = vocabFor(ctx.niche);
+  return `<!--SITE_START--><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(ctx.brand)} | Site oficial</title>
+<meta name="description" content="${esc(`${ctx.brand} — ${v.lead}`).slice(0, 155)}" />
+<meta property="og:title" content="${esc(ctx.brand)}" />
+<meta property="og:description" content="${esc(v.lead).slice(0, 155)}" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="${fontHref}" rel="stylesheet">
+<style>${baseStyles(ctx)}</style>
+</head>
+<body>
+<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links"><a href="#servicos">Serviços</a><a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a></div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
+<main>
+${body}
+${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
+</main>
+<footer class="nx-footer"><div class="nx-wrap">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
+</body>
+</html><!--SITE_END-->`;
+}
+
+/**
+ * AUTO-REPAIR POR CAMADA — repara a MENOR unidade necessária.
+ * Insere apenas os papéis narrativos ausentes, preservando o HTML existente.
+ */
+export function repairSiteStructure(
+  html: string,
+  ctx: SiteContext,
+  contract: WebsitePageContract,
+  presentKinds: string[],
+): { html: string; repaired: string[] } {
+  const present = new Set(presentKinds);
+  const missing: string[] = [];
+  for (const kind of contract.plannedKinds) {
+    if (present.size + missing.length >= Math.max(contract.minSections, presentKinds.length + 1) && missing.length) {
+      if (present.size + missing.length >= contract.minSections) break;
+    }
+    if (present.has(kind) || missing.includes(kind)) continue;
+    if (present.size + missing.length >= contract.minSections) continue;
+    missing.push(kind);
+  }
+  if (!present.has("testimonials") && !missing.includes("testimonials")) missing.push("testimonials");
+  if (!missing.length) return { html, repaired: [] };
+
+  const injected = missing
+    .filter((k) => k !== "hero")
+    .map((k, i) => buildSectionHtml(k, ctx, presentKinds.length + i))
+    .join("\n");
+  if (!injected) return { html, repaired: [] };
+
+  const styleTag = /nexora-semantic-repair/.test(html)
+    ? ""
+    : `<style id="nexora-semantic-repair">${baseStyles(ctx)}</style>`;
+  let out = html;
+  if (styleTag && /<\/head>/i.test(out)) out = out.replace(/<\/head>/i, `${styleTag}</head>`);
+  else if (styleTag) out = styleTag + out;
+
+  if (/<\/main>/i.test(out)) out = out.replace(/<\/main>/i, `${injected}</main>`);
+  else if (/<footer/i.test(out)) out = out.replace(/<footer/i, `${injected}<footer`);
+  else if (/<\/body>/i.test(out)) out = out.replace(/<\/body>/i, `${injected}</body>`);
+  else out = out + injected;
+
+  return { html: out, repaired: missing.filter((k) => k !== "hero") };
+}

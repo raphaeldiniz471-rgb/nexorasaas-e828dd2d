@@ -24,8 +24,10 @@ import {
   fillToMinimum,
   dedupeSingletonSections,
   auditStructuralIntegrity,
+  testimonialsTitleFor,
   type WebsitePageContract,
 } from "./website-structural-contract.server";
+
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 
@@ -853,32 +855,58 @@ function landingFromIntent(
   // "hero + cta". O mínimo estrutural é garantido com papéis reais.
   const isMinimalWebsite = intent.niche?.toLowerCase().includes("website") || (!intent.modules.length && !intent.problem);
 
-  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "cta"];
+  // Contrato de SITE: depoimentos são obrigatórios (só projetos website/landing).
+  const isSiteProject = isMarketingSite((intent as { projectType?: string }).projectType) || isMinimalWebsite;
+  const requiredKinds = ["benefits", "features", "how-it-works", "proof", "testimonials", "cta"];
 
   // V2.2 — reforço de blocos só vale para landing; websites seguem a estratégia do tipo.
   const isLandingComposition = !intent.websiteType || intent.websiteType === "landing";
   if (isLandingComposition) {
     const homeContract = contractForPage({ slug: slug || "home", type: "landing" }, null);
     for (const k of requiredKinds) {
-      if (plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) break;
+      const mandatory = isSiteProject && k === "testimonials";
+      if (!mandatory && plan.filter((b) => b.kind !== "hero").length >= homeContract.minSections) continue;
       if (plan.some((b) => b.kind === k)) continue;
       const fromPlan = landingPlan(intent).find((x) => x.kind === k);
       plan.push(
         fromPlan ?? {
           kind: k,
-          title: FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
+          title:
+            k === "testimonials"
+              ? testimonialsTitleFor(intent.name || intent.business)
+              : FALLBACK_ROLE_TITLES[k] || capUp(k.replace(/-/g, " ")),
           why: "papel narrativo exigido pelo mínimo estrutural da home",
           evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
         },
       );
     }
-  } else {
+  } else if (isSiteProject && !plan.some((b) => b.kind === "testimonials")) {
+    plan.push({
+      kind: "testimonials",
+      title: testimonialsTitleFor(intent.name || intent.business),
+      why: "área de depoimentos obrigatória no contrato de site",
+      evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+    } as UiBlock);
+  }
+  if (!isLandingComposition) {
+
 
     const homeCheck = validateHomeComposition(intent, plan as any);
     if (!homeCheck.ok && homeCheck.genericPattern) {
       plan = composeSiteArchitecture({ ...intent, currentPage: "home" }) as unknown as UiBlock[];
     }
   }
+
+  // Garantia final: site sem depoimentos não é entregável.
+  if (isSiteProject && !plan.some((b) => b.kind === "testimonials")) {
+    plan.push({
+      kind: "testimonials",
+      title: testimonialsTitleFor(intent.name || intent.business),
+      why: "área de depoimentos obrigatória no contrato de site",
+      evidence: [{ field: "identity.name", value: intent.name || intent.niche }],
+    } as UiBlock);
+  }
+
 
   const order = activeLandingOrder();
   if (order) {
@@ -972,6 +1000,10 @@ function landingFromIntent(
 
     if (b.kind === "testimonials") {
       p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      if (isSiteProject) {
+        (s as unknown as { title: string }).title = testimonialsTitleFor(intent.name || intent.business);
+        p.zone = "transformation";
+      }
     }
     if (b.kind === "cta") {
       if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
@@ -993,9 +1025,14 @@ function landingFromIntent(
   // DISTRIBUIÇÃO NATURAL DE IMAGENS (Ritmo Narrativo)
   // Em vez de uma seção de galeria, distribuímos as imagens do nicho
   // ao longo das seções principais para criar uma narrativa visual fluida.
-  const sectionsToImage = body.filter((s: Section) => 
-    ["features", "how-it-works", "benefits", "about", "servicos"].includes((s as { kind: string }).kind)
+  // Em projetos SITE o contrato pede mais imagens ao longo da página.
+  const IMAGEABLE_KINDS = isSiteProject
+    ? ["features", "how-it-works", "benefits", "about", "servicos", "services", "story", "proof", "process", "menu", "team", "highlights", "values", "intro"]
+    : ["features", "how-it-works", "benefits", "about", "servicos"];
+  const sectionsToImage = body.filter((s: Section) =>
+    IMAGEABLE_KINDS.includes((s as { kind: string }).kind)
   );
+
 
   // Imagens disponíveis (exceto hero)
   const availableImages = [images.benefits, images.features].filter(Boolean);
@@ -1116,25 +1153,49 @@ function websiteContentSections(
     },
   }) as unknown as Section;
 
+  const siteName = intent.name || intent.business || intent.niche || "";
+
   const sections: Section[] = [
     ...blocks.map((b) => toSection(b)),
     ...added.map((kind) =>
-      toSection({ kind, title: page.title, why: `mínimo estrutural do contrato de página (${contract.pageType})` }),
+      toSection({
+        kind,
+        title: kind === "testimonials" ? testimonialsTitleFor(siteName) : page.title,
+        why:
+          kind === "testimonials"
+            ? "área de depoimentos obrigatória no contrato de site"
+            : `mínimo estrutural do contrato de página (${contract.pageType})`,
+      }),
     ),
   ];
 
-  // Ritmo visual: imagem no bloco de abertura e num bloco intermediário.
-  if (images.hero && sections[0]) {
-    (sections[0] as unknown as { props: Record<string, unknown> }).props.image = images.hero;
+  // Contrato de site: a área de depoimentos sempre nomeia o negócio e traz cards reais.
+  for (const s of sections) {
+    if ((s as { kind: string }).kind !== "testimonials") continue;
+    (s as unknown as { title: string }).title = testimonialsTitleFor(siteName);
+    (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}`, 8);
   }
-  const mid = sections[Math.min(2, sections.length - 1)];
-  if (images.features && mid && mid !== sections[0]) {
-    (mid as unknown as { props: Record<string, unknown> }).props.image = images.features;
-    (mid as unknown as { props: Record<string, unknown> }).props.imageAlignment = "left";
+
+  // Ritmo visual: imagens distribuídas ao longo da página (nunca adjacentes).
+  const pool = [images.hero, images.features, images.benefits].filter(Boolean) as string[];
+  if (pool.length) {
+    let imgIdx = 0;
+    sections.forEach((s, i) => {
+      const kind = (s as { kind: string }).kind;
+      if (kind === "testimonials" || kind === "footer") return;
+      if (i % 2 !== 0) return; // alterna: nunca duas seções seguidas com imagem
+      const props = (s as unknown as { props: Record<string, unknown> }).props;
+      if (props.image) return;
+      props.image = pool[imgIdx % pool.length];
+      props.imageAlignment = imgIdx % 2 === 0 ? "right" : "left";
+      imgIdx++;
+    });
   }
 
   sections.push({ kind: "footer", title: "", props: { variant: "site", arch: tokens } } as unknown as Section);
   return dedupeSingletonSections(sections as Array<Section & { kind?: string }>) as Section[];
+
 }
 
 

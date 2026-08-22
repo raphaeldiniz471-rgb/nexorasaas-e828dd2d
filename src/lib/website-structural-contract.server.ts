@@ -36,36 +36,56 @@ export type StructuralIntegrityReport = {
   losses: string[];
 };
 
-/** Papéis narrativos por tipo de página de conteúdo (não-CRUD). */
+/**
+ * Papéis narrativos por tipo de página de conteúdo (não-CRUD).
+ *
+ * NEXORA — CONTRATO DE SITE (obrigatório em projetos WEBSITE/LANDING):
+ *   título + texto principal + primeira imagem + área de depoimentos
+ *   ("O que nossos clientes falam sobre <nome>") + mais texto e imagens
+ *   ao longo da página. `testimonials` é papel OBRIGATÓRIO em toda página
+ *   de conteúdo de site (não se aplica a SaaS/Application).
+ */
 const CONTENT_FLOW: Record<string, string[]> = {
-  home: ["hero", "benefits", "services", "proof", "about", "cta"],
-  about: ["hero", "story", "values", "team", "proof", "cta"],
-  services: ["hero", "services", "process", "benefits", "faq", "cta"],
-  pricing: ["hero", "pricing", "benefits", "faq", "cta"],
-  features: ["hero", "features", "benefits", "how-it-works", "cta"],
-  product: ["hero", "product-value", "features", "proof", "cta"],
-  portfolio: ["hero", "projects", "process", "proof", "cta"],
-  gallery: ["hero", "gallery-context", "highlights", "cta"],
-  menu: ["hero", "menu", "highlights", "atmosphere", "cta"],
-  booking: ["hero", "booking-form", "hours", "location", "faq"],
-  blog: ["hero", "featured-content", "latest-content", "authors-topics"],
-  catalog: ["hero", "categories", "featured-products", "filters-search", "cta"],
-  team: ["hero", "team", "credentials", "values", "cta"],
-  location: ["hero", "map", "hours", "channels", "cta"],
-  contact: ["hero", "contact-form", "channels", "hours", "map"],
-  content: ["hero", "context", "benefits", "proof", "cta"],
+  home: ["hero", "intro", "benefits", "services", "proof", "testimonials", "about", "cta"],
+  about: ["hero", "story", "values", "team", "proof", "testimonials", "cta"],
+  services: ["hero", "services", "process", "benefits", "testimonials", "faq", "cta"],
+  pricing: ["hero", "pricing", "benefits", "testimonials", "faq", "cta"],
+  features: ["hero", "features", "benefits", "how-it-works", "testimonials", "cta"],
+  product: ["hero", "product-value", "features", "proof", "testimonials", "cta"],
+  portfolio: ["hero", "projects", "process", "proof", "testimonials", "cta"],
+  gallery: ["hero", "gallery-context", "highlights", "testimonials", "cta"],
+  menu: ["hero", "menu", "highlights", "atmosphere", "testimonials", "cta"],
+  booking: ["hero", "booking-form", "hours", "location", "testimonials", "faq"],
+  blog: ["hero", "featured-content", "latest-content", "testimonials", "authors-topics"],
+  catalog: ["hero", "categories", "featured-products", "filters-search", "testimonials", "cta"],
+  team: ["hero", "team", "credentials", "values", "testimonials", "cta"],
+  location: ["hero", "map", "hours", "channels", "testimonials", "cta"],
+  contact: ["hero", "contact-form", "channels", "hours", "testimonials", "map"],
+  content: ["hero", "context", "benefits", "proof", "testimonials", "cta"],
 };
+
+/** Papel obrigatório em toda página de site. */
+export const WEBSITE_MANDATORY_KINDS = ["hero", "testimonials"] as const;
+
+/** Título canônico da área de depoimentos de um site. */
+export function testimonialsTitleFor(siteName?: string | null): string {
+  const name = String(siteName ?? "").trim();
+  return name
+    ? `O que nossos clientes falam sobre ${name}`
+    : "O que nossos clientes falam sobre nós";
+}
 
 const MIN_BY_PAGETYPE: Record<string, number> = {
-  home: 6,
-  contact: 4,
-  booking: 4,
-  gallery: 4,
-  blog: 4,
+  home: 8,
+  contact: 5,
+  booking: 5,
+  gallery: 5,
+  blog: 5,
 };
 
-const DEFAULT_MIN = 4;
-const DEFAULT_TARGET = 6;
+const DEFAULT_MIN = 5;
+const DEFAULT_TARGET = 7;
+
 
 export function isMarketingSite(projectType?: string | null): boolean {
   return projectType === "website" || projectType === "landing_page";
@@ -149,7 +169,14 @@ export function fillToMinimum(
     if (present.has(kind) || added.includes(kind)) continue;
     added.push(kind);
   }
+  // Papéis obrigatórios do contrato de site (depoimentos) nunca são opcionais.
+  for (const kind of WEBSITE_MANDATORY_KINDS) {
+    if (kind === "hero") continue;
+    if (present.has(kind) || added.includes(kind)) continue;
+    added.push(kind);
+  }
   return added;
+
 }
 
 /** Remove seções duplicadas de papel único (hero/footer aparecendo 2x). */

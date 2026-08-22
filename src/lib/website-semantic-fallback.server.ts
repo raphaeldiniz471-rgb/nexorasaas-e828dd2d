@@ -13,6 +13,7 @@
  */
 
 import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
+import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 
 export type Palette = {
   bg: string;
@@ -226,13 +227,21 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
 export function testimonialsSection(ctx: SiteContext): string {
-  const v = vocabFor(ctx.niche);
   const provided = ctx.userTestimonials ?? [];
-  const items = provided.length ? provided : v.demoTestimonials;
   const isDemo = provided.length === 0;
+  const generated = generateNicheTestimonials(
+    ctx.niche,
+    `${ctx.brand}|${creationVariationSeed()}`,
+    8,
+  );
+  const items: Array<{ name: string; role: string; quote: string; company?: string; avatar?: string }> =
+    provided.length
+      ? provided.map((t, i) => ({ ...t, avatar: generated[i % generated.length]?.avatar }))
+      : generated;
   const note = isDemo
     ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
     : "";
+  const initials = (n: string) => n.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
   return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
     "testimonials",
     "Depoimentos",
@@ -240,9 +249,13 @@ export function testimonialsSection(ctx: SiteContext): string {
   )}${note}<div class="nx-cards">${items
     .map(
       (t) =>
-        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer><strong>${esc(
-          t.name,
-        )}</strong><span>${esc(t.role)}</span></footer></article>`,
+        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer class="nx-person">${
+          t.avatar
+            ? `<img class="nx-avatar" src="${esc(t.avatar)}" alt="${esc(t.name)}" loading="lazy" width="48" height="48" />`
+            : `<span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(initials(t.name))}</span>`
+        }<span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(
+          [t.role, t.company].filter(Boolean).join(" · "),
+        )}</span></span></footer></article>`,
     )
     .join("")}</div></div></section>`;
 }
@@ -392,6 +405,10 @@ a{color:inherit;text-decoration:none}
 .nx-card h3{font-family:'${ctx.font}',Inter,sans-serif;font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:1.65;margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
+.nx-person{display:flex!important;flex-direction:row!important;align-items:center;gap:12px}
+.nx-avatar{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:0 0 48px}
+.nx-avatar-fallback{display:grid;place-items:center;background:var(--primary,#222);color:#fff;font-size:14px;font-weight:600}
+.nx-person-info{display:flex;flex-direction:column;min-width:0}
 .nx-quote footer span{color:var(--muted);font-size:13px}
 .nx-stars{color:var(--accent);margin-bottom:12px}
 .nx-note{color:var(--muted);font-size:13px;margin:16px 0 0}

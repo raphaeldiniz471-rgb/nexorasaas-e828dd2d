@@ -14,7 +14,7 @@ import type { FrontendDashboardManifest, FrontendManifest } from "./frontend-eng
 import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
-import { generateNicheTestimonials } from "./testimonials-generator";
+import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import {
@@ -999,7 +999,7 @@ function landingFromIntent(
     }
 
     if (b.kind === "testimonials") {
-      p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8);
       if (isSiteProject) {
         (s as unknown as { title: string }).title = testimonialsTitleFor(intent.name || intent.business);
         p.zone = "transformation";
@@ -1064,7 +1064,7 @@ function landingFromIntent(
       const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind), plan.length + present.size);
       if (kind === "testimonials") {
         (s as unknown as { props: Record<string, unknown> }).props.testimonials =
-          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8);
       }
       const ctaIdx = body.findIndex((x) => (x as { kind: string }).kind === "cta");
       if (ctaIdx > 0) body.splice(ctaIdx, 0, s); else body.push(s);
@@ -1174,7 +1174,7 @@ function websiteContentSections(
     if ((s as { kind: string }).kind !== "testimonials") continue;
     (s as unknown as { title: string }).title = testimonialsTitleFor(siteName);
     (s as unknown as { props: Record<string, unknown> }).props.testimonials =
-      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}`, 8);
+      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}|${creationVariationSeed()}`, 8);
   }
 
   // Ritmo visual: imagens distribuídas ao longo da página (nunca adjacentes).
@@ -1275,7 +1275,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       : [];
     const benefits = briefBenefits.length ? briefBenefits : benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
     const features = briefFeatures.length ? briefFeatures : featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
-    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`, 8);
+    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, `${seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`}|${creationVariationSeed()}`, 8);
     const testimonials = L?.socialProof?.length
       ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
       : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);

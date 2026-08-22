@@ -240,6 +240,15 @@ function nichePool(slug?: string | null): { personas: Persona[]; quotes: string[
 }
 
 /**
+ * Token de variação por criação: garante que cada geração de site produza
+ * nomes/fotos diferentes, mesmo para o mesmo negócio.
+ */
+export function creationVariationSeed(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+
+/**
  * Gera de 6 a 12 depoimentos realistas, contextualizados ao nicho,
  * determinísticos por seed. Nunca repete nomes, quotes ou avatares no
  * mesmo projeto.

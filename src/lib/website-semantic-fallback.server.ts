@@ -226,13 +226,21 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
 export function testimonialsSection(ctx: SiteContext): string {
-  const v = vocabFor(ctx.niche);
   const provided = ctx.userTestimonials ?? [];
-  const items = provided.length ? provided : v.demoTestimonials;
   const isDemo = provided.length === 0;
+  const generated = generateNicheTestimonials(
+    ctx.niche,
+    `${ctx.brand}|${creationVariationSeed()}`,
+    8,
+  );
+  const items: Array<{ name: string; role: string; quote: string; company?: string; avatar?: string }> =
+    provided.length
+      ? provided.map((t, i) => ({ ...t, avatar: generated[i % generated.length]?.avatar }))
+      : generated;
   const note = isDemo
     ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
     : "";
+  const initials = (n: string) => n.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
   return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
     "testimonials",
     "Depoimentos",
@@ -240,9 +248,13 @@ export function testimonialsSection(ctx: SiteContext): string {
   )}${note}<div class="nx-cards">${items
     .map(
       (t) =>
-        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer><strong>${esc(
-          t.name,
-        )}</strong><span>${esc(t.role)}</span></footer></article>`,
+        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer class="nx-person">${
+          t.avatar
+            ? `<img class="nx-avatar" src="${esc(t.avatar)}" alt="${esc(t.name)}" loading="lazy" width="48" height="48" />`
+            : `<span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(initials(t.name))}</span>`
+        }<span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(
+          [t.role, t.company].filter(Boolean).join(" · "),
+        )}</span></span></footer></article>`,
     )
     .join("")}</div></div></section>`;
 }

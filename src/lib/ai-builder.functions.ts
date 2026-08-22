@@ -1318,6 +1318,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         : "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.");
 
     let newVersionId: string | null = null;
+    let structuralReport: {
+      ok: boolean;
+      planned: number;
+      minSections: number;
+      rendered: number;
+      repaired: string[];
+      missing: string[];
+      losses: string[];
+      stages: StageMetrics[];
+    } | null = null;
+    let publishBlocked = false;
     if (html) {
       // Determine plan to inject badge
       const { data: prof } = await supabaseAdmin

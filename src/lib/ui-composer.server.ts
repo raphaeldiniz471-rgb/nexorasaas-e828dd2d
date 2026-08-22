@@ -1000,6 +1000,10 @@ function landingFromIntent(
 
     if (b.kind === "testimonials") {
       p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}`, 8);
+      if (isSiteProject) {
+        (s as unknown as { title: string }).title = testimonialsTitleFor(intent.name || intent.business);
+        p.zone = "transformation";
+      }
     }
     if (b.kind === "cta") {
       if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
@@ -1021,9 +1025,14 @@ function landingFromIntent(
   // DISTRIBUIÇÃO NATURAL DE IMAGENS (Ritmo Narrativo)
   // Em vez de uma seção de galeria, distribuímos as imagens do nicho
   // ao longo das seções principais para criar uma narrativa visual fluida.
-  const sectionsToImage = body.filter((s: Section) => 
-    ["features", "how-it-works", "benefits", "about", "servicos"].includes((s as { kind: string }).kind)
+  // Em projetos SITE o contrato pede mais imagens ao longo da página.
+  const IMAGEABLE_KINDS = isSiteProject
+    ? ["features", "how-it-works", "benefits", "about", "servicos", "services", "story", "proof", "process", "menu", "team", "highlights", "values", "intro"]
+    : ["features", "how-it-works", "benefits", "about", "servicos"];
+  const sectionsToImage = body.filter((s: Section) =>
+    IMAGEABLE_KINDS.includes((s as { kind: string }).kind)
   );
+
 
   // Imagens disponíveis (exceto hero)
   const availableImages = [images.benefits, images.features].filter(Boolean);

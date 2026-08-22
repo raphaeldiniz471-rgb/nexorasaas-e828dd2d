@@ -169,7 +169,14 @@ export function fillToMinimum(
     if (present.has(kind) || added.includes(kind)) continue;
     added.push(kind);
   }
+  // Papéis obrigatórios do contrato de site (depoimentos) nunca são opcionais.
+  for (const kind of WEBSITE_MANDATORY_KINDS) {
+    if (kind === "hero") continue;
+    if (present.has(kind) || added.includes(kind)) continue;
+    added.push(kind);
+  }
   return added;
+
 }
 
 /** Remove seções duplicadas de papel único (hero/footer aparecendo 2x). */

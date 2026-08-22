@@ -1242,9 +1242,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (error instanceof QualityGateFailure) {
-        // Quality Gate reprovou após maxAttempts: NUNCA entregar o output reprovado.
-        // Cai no builder local determinístico e sinaliza fallback ao cliente.
-        raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+        // Quality Gate reprovou após maxAttempts.
+        // NÃO destruímos a geração: tentamos AUTO-REPAIR estrutural da melhor
+        // tentativa (mantendo conteúdo real do briefing) e só reconstruímos por
+        // completo quando não há HTML aproveitável.
+        const salvage = extractHtml(String(error.lastOutput ?? "")).html;
+        if (salvage && analyzeSiteHtml(salvage).sectionCount >= 3) {
+          const actual = analyzeSiteHtml(salvage);
+          raw = repairSiteStructure(salvage, siteCtx, siteContract, actual.kinds).html;
+        } else {
+          raw = buildSemanticSiteHtml(siteCtx, siteContract);
+        }
         qualityStatus = "fallback";
         qualityMeta = {
           score: error.report.score,

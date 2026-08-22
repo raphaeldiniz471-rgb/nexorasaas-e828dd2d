@@ -75,6 +75,8 @@ export class QualityGateFailure extends Error {
   flow: string;
   semantic?: SemanticReport;
   finalScore?: number;
+  /** Melhor tentativa gerada (usada só para AUTO-REPAIR, nunca entregue crua). */
+  lastOutput?: unknown;
   constructor(flow: string, report: QualityReport, attempts: number, durationMs: number, semantic?: SemanticReport, finalScore?: number) {
     super(
       `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,
@@ -362,8 +364,12 @@ export async function runWithQualityGate<T>(opts: QualityGateOptions<T>): Promis
   }
 
   if (!passed) {
-    // Falha controlada: nunca entregar conteúdo reprovado ao chamador.
-    throw new QualityGateFailure(opts.flow, report, attempt, durationMs, semantic, finalScore);
+    // Falha controlada: o conteúdo reprovado NÃO é entregue como válido, mas é
+    // anexado ao erro para permitir AUTO-REPAIR estrutural pelo chamador
+    // (evita fallback destrutivo quando a geração já tem informação suficiente).
+    const failure = new QualityGateFailure(opts.flow, report, attempt, durationMs, semantic, finalScore);
+    failure.lastOutput = output;
+    throw failure;
   }
 
   return { output, report, attempts: attempt, durationMs, semantic, finalScore };

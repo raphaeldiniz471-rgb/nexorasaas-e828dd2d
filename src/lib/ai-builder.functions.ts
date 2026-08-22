@@ -6,6 +6,9 @@ import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
+import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
+import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
+import { contractForPage } from "./website-structural-contract.server";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {
@@ -405,7 +408,7 @@ function lockedPalette(message: string) {
 function extractLockedTestimonials(message: string) {
   const raw = extractBriefLine(message, /Depoimentos?/);
   if (!raw) return [];
-  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 4).map((line, i) => {
+  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8).map((line, i) => {
     const [name, quote, role] = line.split("|").map((p) => p.trim());
     return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" };
   });
@@ -554,7 +557,7 @@ function buildLocalBuilderHtml(
       ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`
       : `<img class="hero-banner" src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'">`;
   const galleryHtml = ""; // REMOÇÃO DEFINITIVA DA SEÇÃO GALERIA - Imagens devem ser distribuídas naturalmente
-  const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 3);
+  const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8);
   const testimonialsHtml = testimonials.length ? `<section class="block" id="depoimentos"><div class="wrap"><span class="stag">Depoimentos</span><h2 class="section-title">O que clientes dizem</h2><div class="cards">${testimonials.map((line) => { const [name, quote] = line.split("|").map((p) => p.trim()); return `<article class="card"><p>“${escapeHtml(quote || line)}”</p><h3>${escapeHtml(name || "Cliente")}</h3></article>`; }).join("")}</div></div></section>` : "";
 
   return `<!--SITE_START--><!DOCTYPE html>
@@ -1168,6 +1171,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     let raw = "";
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
+
+    // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
+    const siteCtx: SiteContext = {
+      brand: inferFallbackBrand(data.message, project.name),
+      niche: detectNicheLocal(`${data.message}\n${project.name}`),
+      businessType: detectNicheLocal(data.message),
+      pageType: "home",
+      images: availableImages ?? [],
+      palette: (lockedPalette(data.message) as SiteContext["palette"]) ?? NEUTRAL_PALETTE,
+      font: "Inter",
+      userTestimonials: extractLockedTestimonials(data.message),
+    };
+    const siteContract = contractForPage({ slug: "home" });
     try {
       const gate = await runWithQualityGate<string>({
         flow: "projects",
@@ -1226,9 +1242,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       if (error instanceof QualityGateFailure) {
-        // Quality Gate reprovou após maxAttempts: NUNCA entregar o output reprovado.
-        // Cai no builder local determinístico e sinaliza fallback ao cliente.
-        raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+        // Quality Gate reprovou após maxAttempts.
+        // NÃO destruímos a geração: tentamos AUTO-REPAIR estrutural da melhor
+        // tentativa (mantendo conteúdo real do briefing) e só reconstruímos por
+        // completo quando não há HTML aproveitável.
+        const salvage = extractHtml(String(error.lastOutput ?? "")).html;
+        if (salvage && analyzeSiteHtml(salvage).sectionCount >= 3) {
+          const actual = analyzeSiteHtml(salvage);
+          raw = repairSiteStructure(salvage, siteCtx, siteContract, actual.kinds).html;
+        } else {
+          raw = buildSemanticSiteHtml(siteCtx, siteContract);
+        }
         qualityStatus = "fallback";
         qualityMeta = {
           score: error.report.score,
@@ -1266,7 +1290,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           await refund("Estorno · limite temporário da IA Nexora");
           throw new Error("Limite de IA atingido, tente em instantes.");
         }
-        raw = buildLocalBuilderHtml(data.message, project.name, currentVersion?.html, availableImages);
+        raw = buildSemanticSiteHtml(siteCtx, siteContract);
         qualityStatus = "fallback";
         qualityMeta = { reason: "provider_error", durationMs: 0 };
         console.warn(
@@ -1294,6 +1318,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         : "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.");
 
     let newVersionId: string | null = null;
+    let structuralReport: {
+      ok: boolean;
+      planned: number;
+      minSections: number;
+      rendered: number;
+      repaired: string[];
+      missing: string[];
+      losses: string[];
+      stages: StageMetrics[];
+    } | null = null;
+    let publishBlocked = false;
     if (html) {
       // Determine plan to inject badge
       const { data: prof } = await supabaseAdmin
@@ -1302,10 +1337,65 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .eq("id", userId)
         .maybeSingle();
       const repairedHtml = applyProductLinkToCtas(enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message), data.message), data.message), data.message);
+
+      // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
+      // A estrutura real é medida no HTML, não declarada pela IA.
+      const metrics = (stage: string, h: string): StageMetrics => {
+        const a = analyzeSiteHtml(h);
+        return {
+          stage,
+          pages: 1,
+          sections: a.sectionCount,
+          components: a.sections.reduce((s, x) => s + x.cards, 0),
+          contentBlocks: a.sections.filter((s) => s.textLength > 40).length,
+          images: a.images,
+          testimonials: a.testimonials,
+          ctas: a.ctas,
+        };
+      };
+      const composed = metrics("COMPOSED", html);
+      const normalized = metrics("NORMALIZED", repairedHtml);
+
+      // AUTO-REPAIR: reinsere apenas os papéis narrativos ausentes do contrato.
+      let structuredHtml = repairedHtml;
+      let repairedRoles: string[] = [];
+      let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      if (!compliance.ok) {
+        const fix = repairSiteStructure(structuredHtml, siteCtx, siteContract, analyzeSiteHtml(structuredHtml).kinds);
+        structuredHtml = fix.html;
+        repairedRoles = fix.repaired;
+        compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      }
+      const persisted = metrics("PERSISTED", structuredHtml);
+      const reconciliation = reconcileStages([composed, normalized, persisted]);
+
+      if (!compliance.ok || !reconciliation.ok) {
+        console.warn("[ai-builder][structural] desvio estrutural detectado", {
+          projectId: data.projectId,
+          missing: compliance.missingKinds,
+          sections: compliance.actual,
+          min: compliance.minSections,
+          losses: reconciliation.losses.map((l) => l.reason),
+        });
+      }
+      structuralReport = {
+        ok: compliance.ok && reconciliation.ok,
+        planned: siteContract.plannedKinds.length,
+        minSections: compliance.minSections,
+        rendered: compliance.actual,
+        repaired: repairedRoles,
+        missing: compliance.missingKinds,
+        losses: reconciliation.losses.map((l) => l.reason),
+        stages: reconciliation.stages,
+      };
+      // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
+      publishBlocked = !structuralReport.ok;
+      if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
+
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
-          ? repairedHtml
-          : injectBadge(repairedHtml);
+          ? structuredHtml
+          : injectBadge(structuredHtml);
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(
         "ai_builder_create_version" as never,
@@ -1350,6 +1440,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       intent,
       qualityStatus,
       quality: qualityMeta,
+      structural: structuralReport,
+      publishBlocked,
     };
   });
 

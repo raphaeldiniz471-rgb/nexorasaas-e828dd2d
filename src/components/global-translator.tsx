@@ -173,6 +173,28 @@ export function GlobalTranslator() {
     walk(document.body);
     if (pending.current.size) schedule();
 
+    // Processa mutações fora da thread crítica de interação (abrir menus, etc.)
+    const queue: Node[] = [];
+    let idleHandle: number | null = null;
+    const idle: (cb: () => void) => number =
+      (window as any).requestIdleCallback
+        ? (cb) => (window as any).requestIdleCallback(cb, { timeout: 200 })
+        : (cb) => window.setTimeout(cb, 16);
+
+    const drain = () => {
+      idleHandle = null;
+      const nodes = queue.splice(0, queue.length);
+      for (const n of nodes) {
+        if (n.isConnected) walk(n);
+      }
+      if (pending.current.size) schedule();
+    };
+
+    const enqueue = (n: Node) => {
+      queue.push(n);
+      if (idleHandle === null) idleHandle = idle(drain);
+    };
+
     const observer = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === "characterData" && m.target.nodeType === Node.TEXT_NODE) {
@@ -183,7 +205,7 @@ export function GlobalTranslator() {
             continue;
           }
           originals.current.set(m.target, value);
-          walk(m.target);
+          enqueue(m.target);
         }
         if (m.type === "attributes" && m.target.nodeType === Node.ELEMENT_NODE) {
           const el = m.target as Element;
@@ -198,13 +220,13 @@ export function GlobalTranslator() {
             const stored = attrOriginals.current.get(el) ?? {};
             if (value) stored[name] = value;
             attrOriginals.current.set(el, stored);
-            applyToAttrs(el);
+            enqueue(el);
           }
         }
-        m.addedNodes.forEach((n) => walk(n));
+        m.addedNodes.forEach((n) => enqueue(n));
       }
-      if (pending.current.size) schedule();
     });
+
 
     observer.observe(document.body, {
       childList: true,

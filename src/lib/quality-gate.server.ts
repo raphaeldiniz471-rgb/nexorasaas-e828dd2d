@@ -75,6 +75,8 @@ export class QualityGateFailure extends Error {
   flow: string;
   semantic?: SemanticReport;
   finalScore?: number;
+  /** Melhor tentativa gerada (usada só para AUTO-REPAIR, nunca entregue crua). */
+  lastOutput?: unknown;
   constructor(flow: string, report: QualityReport, attempts: number, durationMs: number, semantic?: SemanticReport, finalScore?: number) {
     super(
       `NEXORA_QUALITY_GATE_FAILED: fluxo "${flow}" reprovado após ${attempts} tentativa(s) (score ${report.score}).`,

@@ -18,6 +18,16 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("black");
 
   useEffect(() => {
+    // Preferência local (aplica instantaneamente, mesmo deslogado)
+    try {
+      const storedLang = localStorage.getItem("nexora.language") as Language | null;
+      const storedTheme = localStorage.getItem("nexora.theme") as Theme | null;
+      if (storedLang) setLanguageState(storedLang);
+      if (storedTheme) setThemeState(storedTheme);
+    } catch {
+      /* storage indisponível */
+    }
+
     const loadSettings = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {

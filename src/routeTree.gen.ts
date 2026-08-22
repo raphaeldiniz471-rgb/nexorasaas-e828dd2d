@@ -69,6 +69,7 @@ import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
@@ -423,6 +424,11 @@ const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedCrmRouteRoute,
 } as any)
+const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
+  id: '/api/public/translate',
+  path: '/api/public/translate',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicSiteLeadsRoute = ApiPublicSiteLeadsRouteImport.update({
   id: '/api/public/site-leads',
   path: '/api/public/site-leads',
@@ -761,6 +767,7 @@ export interface FileRoutesByFullPath {
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
@@ -867,6 +874,7 @@ export interface FileRoutesByTo {
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
@@ -976,6 +984,7 @@ export interface FileRoutesById {
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
+  '/api/public/translate': typeof ApiPublicTranslateRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
@@ -1085,6 +1094,7 @@ export interface FileRouteTypes {
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
+    | '/api/public/translate'
     | '/crm/'
     | '/tasks/'
     | '/whatsapp/'
@@ -1191,6 +1201,7 @@ export interface FileRouteTypes {
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
+    | '/api/public/translate'
     | '/crm'
     | '/tasks'
     | '/whatsapp'
@@ -1299,6 +1310,7 @@ export interface FileRouteTypes {
     | '/api/public/fitcore-recovery'
     | '/api/public/site-image'
     | '/api/public/site-leads'
+    | '/api/public/translate'
     | '/_authenticated/crm/'
     | '/_authenticated/tasks/'
     | '/_authenticated/whatsapp/'
@@ -1363,6 +1375,7 @@ export interface RootRouteChildren {
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
+  ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
   ApiPublicHooksBrainEvolutionCycleRoute: typeof ApiPublicHooksBrainEvolutionCycleRoute
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1816,6 +1829,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/crm/'
       preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/api/public/translate': {
+      id: '/api/public/translate'
+      path: '/api/public/translate'
+      fullPath: '/api/public/translate'
+      preLoaderRoute: typeof ApiPublicTranslateRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/site-leads': {
       id: '/api/public/site-leads'
@@ -2331,6 +2351,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
+  ApiPublicTranslateRoute: ApiPublicTranslateRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:
     ApiPublicHooksBrainArchitectureManagerRoute,
   ApiPublicHooksBrainEvolutionCycleRoute:

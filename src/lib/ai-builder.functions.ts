@@ -408,7 +408,7 @@ function lockedPalette(message: string) {
 function extractLockedTestimonials(message: string) {
   const raw = extractBriefLine(message, /Depoimentos?/);
   if (!raw) return [];
-  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 4).map((line, i) => {
+  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8).map((line, i) => {
     const [name, quote, role] = line.split("|").map((p) => p.trim());
     return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" };
   });
@@ -557,7 +557,7 @@ function buildLocalBuilderHtml(
       ? `<div class="visual"><img src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'"></div>`
       : `<img class="hero-banner" src="${heroImg}" alt="${brand}" loading="eager" decoding="async" onerror="this.style.display='none'">`;
   const galleryHtml = ""; // REMOÇÃO DEFINITIVA DA SEÇÃO GALERIA - Imagens devem ser distribuídas naturalmente
-  const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 3);
+  const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8);
   const testimonialsHtml = testimonials.length ? `<section class="block" id="depoimentos"><div class="wrap"><span class="stag">Depoimentos</span><h2 class="section-title">O que clientes dizem</h2><div class="cards">${testimonials.map((line) => { const [name, quote] = line.split("|").map((p) => p.trim()); return `<article class="card"><p>“${escapeHtml(quote || line)}”</p><h3>${escapeHtml(name || "Cliente")}</h3></article>`; }).join("")}</div></div></section>` : "";
 
   return `<!--SITE_START--><!DOCTYPE html>

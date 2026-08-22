@@ -107,14 +107,15 @@ function Landing() {
       <section id="plataforma" className="bg-radial-glow overflow-hidden">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-16 text-center lg:py-24">
           <div className="w-full max-w-3xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-balance text-4xl font-bold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
               Construa um SaaS completo a partir de{" "}
               <span className="text-primary">uma única ideia.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
+            <p className="mx-auto mt-6 max-w-md text-pretty text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
               autenticação e publica uma aplicação pronta para uso.
             </p>
+
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button asChild size="lg">
                 <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
@@ -143,15 +144,15 @@ function Landing() {
       {/* Como funciona */}
       <Section className="">
         <div id="como-funciona" className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
           <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
             {HOW.map((h) => (
               <li key={h.t} className="text-center">
                 <span className="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-border/60 bg-card/50">
                   <h.icon className="h-4 w-4 text-primary" />
                 </span>
-                <div className="mt-4 text-sm font-medium">{h.t}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{h.d}</div>
+                <div className="mt-4 text-balance text-sm font-medium">{h.t}</div>
+                <div className="mt-1 text-pretty text-xs text-muted-foreground">{h.d}</div>
               </li>
             ))}
           </ol>
@@ -161,15 +162,15 @@ function Landing() {
       {/* Módulos */}
       <Section className="">
         <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">
             Tudo que sua empresa precisa. Sem trocar de plataforma.
           </h2>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {MODULES.map((m) => (
               <article key={m.t} className="card-premium flex flex-col rounded-xl p-5 border border-border/50 bg-card/50">
                 <m.icon className="h-5 w-5 text-primary" />
-                <h3 className="mt-4 text-sm font-semibold">{m.t}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{m.d}</p>
+                <h3 className="mt-4 text-balance text-sm font-semibold">{m.t}</h3>
+                <p className="mt-2 text-pretty text-xs leading-relaxed text-muted-foreground">{m.d}</p>
               </article>
             ))}
           </div>
@@ -179,15 +180,15 @@ function Landing() {
       {/* FAQ */}
       <Section className="">
         <div className="mx-auto max-w-3xl px-5 py-16 lg:py-20">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Perguntas frequentes</h2>
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">Perguntas frequentes</h2>
           <div className="mt-10 divide-y divide-border/50 rounded-xl border border-border/60">
             {FAQ.map((f) => (
               <details key={f.q} className="group cursor-pointer p-5">
-                <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 text-sm font-medium">
+                <summary className="grid list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-4 text-pretty text-sm font-medium">
                   {f.q}
                   <Plus className="h-4 w-4 shrink-0 text-primary transition-transform duration-300 group-open:rotate-45" />
                 </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+                <p className="mt-3 text-pretty text-sm leading-relaxed text-muted-foreground">{f.a}</p>
               </details>
             ))}
           </div>
@@ -197,8 +198,8 @@ function Landing() {
       {/* Lead */}
       <Section className="">
         <div className="mx-auto max-w-3xl px-5 py-16">
-          <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">Fale com um especialista</h2>
-          <p className="mt-3 text-center text-sm text-muted-foreground">
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">Fale com um especialista</h2>
+          <p className="mt-3 text-pretty text-center text-sm text-muted-foreground">
             Conte o que sua empresa precisa operar. Respondemos em minutos.
           </p>
           <div className="mt-8"><LandingLeadForm /></div>
@@ -208,7 +209,7 @@ function Landing() {
       {/* CTA final */}
       <Section className="">
         <div className="mx-auto max-w-4xl px-5 py-20 text-center">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
             A infraestrutura para criar softwares inteligentes.
           </h2>
           <div className="mt-10 flex flex-wrap justify-center gap-4">

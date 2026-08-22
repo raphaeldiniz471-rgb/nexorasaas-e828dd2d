@@ -1,0 +1,211 @@
+/**
+ * Dicionário nativo de UI da Nexora (pt-BR → en-US / es-ES).
+ * Determinístico e instantâneo: não depende de IA nem de rede.
+ * Chaves são o texto exato em português exibido na interface.
+ */
+
+type Dict = Record<string, string>;
+
+const EN: Dict = {
+  // Navegação / ações globais
+  "Plataforma": "Platform",
+  "Recursos": "Features",
+  "Soluções": "Solutions",
+  "Preços": "Pricing",
+  "Empresa": "Company",
+  "Docs": "Docs",
+  "Entrar": "Sign in",
+  "Sair": "Sign out",
+  "Começar grátis": "Start free",
+  "Começar agora": "Get started",
+  "Ver como funciona": "See how it works",
+  "Idioma": "Language",
+  "Tema": "Theme",
+  "Configurações": "Settings",
+  "Salvar": "Save",
+  "Cancelar": "Cancel",
+  "Voltar": "Back",
+  "Continuar": "Continue",
+  "Enviar": "Send",
+  "Carregando...": "Loading...",
+  "Painel": "Dashboard",
+  "Projetos": "Projects",
+  "Novo projeto": "New project",
+  "Finanças": "Finance",
+  "Conta": "Account",
+  "Perfil": "Profile",
+
+  // Hero
+  "Construa um SaaS completo a partir de": "Build a complete SaaS from",
+  "uma única ideia.": "a single idea.",
+  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
+    "Nexora interprets your business, models rules, creates the database, APIs, authentication and publishes a ready-to-use application.",
+  "Sem programação": "No coding",
+  "Arquitetura inteligente": "Intelligent architecture",
+  "Publicação automática": "Automatic publishing",
+  "Escalável e seguro": "Scalable and secure",
+
+  // Como funciona
+  "Como funciona": "How it works",
+  "Você descreve": "You describe",
+  "sua ideia e objetivos": "your idea and goals",
+  "A Nexora entende": "Nexora understands",
+  "regras e processos": "rules and processes",
+  "Arquitetura criada": "Architecture created",
+  "automaticamente": "automatically",
+  "Sistema construído": "System built",
+  "com runtime real": "with a real runtime",
+  "Deploy e publicação": "Deploy and publishing",
+  "aplicação online": "application online",
+
+  // Módulos
+  "Tudo que sua empresa precisa. Sem trocar de plataforma.":
+    "Everything your company needs. Without switching platforms.",
+  "Financeiro": "Finance",
+  "Fluxo de caixa, contas, conciliação, cobranças e relatórios.":
+    "Cash flow, accounts, reconciliation, billing and reports.",
+  "Gestão de Projetos": "Project Management",
+  "Status, entregas, prazos, arquivos e solicitações em um só lugar.":
+    "Status, deliveries, deadlines, files and requests in one place.",
+  "Relatórios": "Reports",
+  "Indicadores estratégicos com dados em tempo real.": "Strategic indicators with real-time data.",
+  "CRM": "CRM",
+  "Leads, clientes, oportunidades e funil de vendas.":
+    "Leads, customers, opportunities and sales pipeline.",
+  "Agenda & Reservas": "Scheduling & Bookings",
+  "Agendamentos, lembretes e integração com calendários.":
+    "Appointments, reminders and calendar integration.",
+
+  // FAQ
+  "Perguntas frequentes": "Frequently asked questions",
+  "A Nexora é um gerador de sites?": "Is Nexora a website generator?",
+  "Não. É uma plataforma de infraestrutura que modela regras, banco de dados, APIs, autenticação e publica uma aplicação empresarial em produção.":
+    "No. It is an infrastructure platform that models rules, database, APIs and authentication, and publishes an enterprise application in production.",
+  "Preciso saber programar?": "Do I need to know how to code?",
+  "Não. Você descreve o negócio e a plataforma constrói a arquitetura, o banco e o runtime — com código real por trás.":
+    "No. You describe the business and the platform builds the architecture, the database and the runtime — with real code behind it.",
+  "Os dados ficam isolados?": "Is the data isolated?",
+  "Sim. Cada aplicação roda com isolamento multi-tenant, políticas de acesso por perfil e separação entre ambientes.":
+    "Yes. Each application runs with multi-tenant isolation, role-based access policies and environment separation.",
+  "Posso publicar em domínio próprio?": "Can I publish on my own domain?",
+  "Sim. Cada release ativa é roteada por domínio, com SSL e rollback controlado.":
+    "Yes. Each active release is routed by domain, with SSL and controlled rollback.",
+  "Consigo evoluir depois da publicação?": "Can I evolve it after publishing?",
+  "Sim. Novas regras geram uma nova release versionada, com migração segura e possibilidade de retorno.":
+    "Yes. New rules generate a new versioned release, with safe migration and the option to roll back.",
+
+  // Contato / rodapé
+  "Fale com um especialista": "Talk to a specialist",
+  "Conte o que sua empresa precisa operar. Respondemos em minutos.":
+    "Tell us what your company needs to run. We reply within minutes.",
+  "Quero conhecer a Nexora": "I want to know Nexora",
+  "Agendar Avaliação": "Book an assessment",
+  "A infraestrutura para criar softwares inteligentes.":
+    "The infrastructure to build intelligent software.",
+  "Nexora. Todos os direitos reservados.": "Nexora. All rights reserved.",
+  "Política de Privacidade": "Privacy Policy",
+  "Termos de Uso": "Terms of Service",
+};
+
+const ES: Dict = {
+  "Plataforma": "Plataforma",
+  "Recursos": "Funciones",
+  "Soluções": "Soluciones",
+  "Preços": "Precios",
+  "Empresa": "Empresa",
+  "Docs": "Docs",
+  "Entrar": "Iniciar sesión",
+  "Sair": "Cerrar sesión",
+  "Começar grátis": "Empezar gratis",
+  "Começar agora": "Empezar ahora",
+  "Ver como funciona": "Ver cómo funciona",
+  "Idioma": "Idioma",
+  "Tema": "Tema",
+  "Configurações": "Configuración",
+  "Salvar": "Guardar",
+  "Cancelar": "Cancelar",
+  "Voltar": "Volver",
+  "Continuar": "Continuar",
+  "Enviar": "Enviar",
+  "Carregando...": "Cargando...",
+  "Painel": "Panel",
+  "Projetos": "Proyectos",
+  "Novo projeto": "Nuevo proyecto",
+  "Finanças": "Finanzas",
+  "Conta": "Cuenta",
+  "Perfil": "Perfil",
+
+  "Construa um SaaS completo a partir de": "Crea un SaaS completo a partir de",
+  "uma única ideia.": "una sola idea.",
+  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
+    "Nexora interpreta tu negocio, modela reglas, crea la base de datos, APIs, autenticación y publica una aplicación lista para usar.",
+  "Sem programação": "Sin programación",
+  "Arquitetura inteligente": "Arquitectura inteligente",
+  "Publicação automática": "Publicación automática",
+  "Escalável e seguro": "Escalable y seguro",
+
+  "Como funciona": "Cómo funciona",
+  "Você descreve": "Tú describes",
+  "sua ideia e objetivos": "tu idea y objetivos",
+  "A Nexora entende": "Nexora entiende",
+  "regras e processos": "reglas y procesos",
+  "Arquitetura criada": "Arquitectura creada",
+  "automaticamente": "automáticamente",
+  "Sistema construído": "Sistema construido",
+  "com runtime real": "con runtime real",
+  "Deploy e publicação": "Despliegue y publicación",
+  "aplicação online": "aplicación en línea",
+
+  "Tudo que sua empresa precisa. Sem trocar de plataforma.":
+    "Todo lo que tu empresa necesita. Sin cambiar de plataforma.",
+  "Financeiro": "Finanzas",
+  "Fluxo de caixa, contas, conciliação, cobranças e relatórios.":
+    "Flujo de caja, cuentas, conciliación, cobros e informes.",
+  "Gestão de Projetos": "Gestión de Proyectos",
+  "Status, entregas, prazos, arquivos e solicitações em um só lugar.":
+    "Estado, entregas, plazos, archivos y solicitudes en un solo lugar.",
+  "Relatórios": "Informes",
+  "Indicadores estratégicos com dados em tempo real.":
+    "Indicadores estratégicos con datos en tiempo real.",
+  "CRM": "CRM",
+  "Leads, clientes, oportunidades e funil de vendas.":
+    "Leads, clientes, oportunidades y embudo de ventas.",
+  "Agenda & Reservas": "Agenda y Reservas",
+  "Agendamentos, lembretes e integração com calendários.":
+    "Citas, recordatorios e integración con calendarios.",
+
+  "Perguntas frequentes": "Preguntas frecuentes",
+  "A Nexora é um gerador de sites?": "¿Nexora es un generador de sitios web?",
+  "Não. É uma plataforma de infraestrutura que modela regras, banco de dados, APIs, autenticação e publica uma aplicação empresarial em produção.":
+    "No. Es una plataforma de infraestructura que modela reglas, base de datos, APIs y autenticación, y publica una aplicación empresarial en producción.",
+  "Preciso saber programar?": "¿Necesito saber programar?",
+  "Não. Você descreve o negócio e a plataforma constrói a arquitetura, o banco e o runtime — com código real por trás.":
+    "No. Describes tu negocio y la plataforma construye la arquitectura, la base de datos y el runtime — con código real detrás.",
+  "Os dados ficam isolados?": "¿Los datos quedan aislados?",
+  "Sim. Cada aplicação roda com isolamento multi-tenant, políticas de acesso por perfil e separação entre ambientes.":
+    "Sí. Cada aplicación funciona con aislamiento multi-tenant, políticas de acceso por perfil y separación entre entornos.",
+  "Posso publicar em domínio próprio?": "¿Puedo publicar en mi propio dominio?",
+  "Sim. Cada release ativa é roteada por domínio, com SSL e rollback controlado.":
+    "Sí. Cada release activa se enruta por dominio, con SSL y rollback controlado.",
+  "Consigo evoluir depois da publicação?": "¿Puedo evolucionarlo después de publicar?",
+  "Sim. Novas regras geram uma nova release versionada, com migração segura e possibilidade de retorno.":
+    "Sí. Las nuevas reglas generan una nueva release versionada, con migración segura y posibilidad de retorno.",
+
+  "Fale com um especialista": "Habla con un especialista",
+  "Conte o que sua empresa precisa operar. Respondemos em minutos.":
+    "Cuéntanos qué necesita operar tu empresa. Respondemos en minutos.",
+  "Quero conhecer a Nexora": "Quiero conocer Nexora",
+  "Agendar Avaliação": "Agendar evaluación",
+  "A infraestrutura para criar softwares inteligentes.":
+    "La infraestructura para crear software inteligente.",
+  "Nexora. Todos os direitos reservados.": "Nexora. Todos los derechos reservados.",
+  "Política de Privacidade": "Política de Privacidad",
+  "Termos de Uso": "Términos de Uso",
+};
+
+const DICTS: Record<string, Dict> = { "en-US": EN, "es-ES": ES };
+
+/** Dicionário estático para o idioma alvo (vazio para pt-BR). */
+export function staticDictionary(lang: string): Dict {
+  return DICTS[lang] ?? {};
+}

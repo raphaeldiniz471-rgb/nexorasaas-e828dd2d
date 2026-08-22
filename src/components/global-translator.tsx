@@ -40,6 +40,8 @@ export function GlobalTranslator() {
   const { language } = useSettings();
   const originals = useRef(new WeakMap<Node, string>());
   const attrOriginals = useRef(new WeakMap<Element, Record<string, string>>());
+  const appliedTexts = useRef(new WeakMap<Node, string>());
+  const appliedAttrs = useRef(new WeakMap<Element, Record<string, string>>());
   const pending = useRef(new Set<string>());
   const dict = useRef<Dict>({});
   const failed = useRef(new Set<string>());
@@ -48,8 +50,10 @@ export function GlobalTranslator() {
   useEffect(() => {
     const lang = language;
     let cancelled = false;
+    pending.current = new Set();
     dict.current = lang === "pt-BR" ? {} : { ...staticDictionary(lang), ...loadCache(lang) };
     failed.current = new Set();
+    document.documentElement.lang = lang;
 
     const applyToTextNode = (node: Text) => {
       const original = originals.current.get(node) ?? node.nodeValue ?? "";
@@ -57,14 +61,20 @@ export function GlobalTranslator() {
       if (!isTranslatable(original)) return;
 
       if (lang === "pt-BR") {
-        if (node.nodeValue !== original) node.nodeValue = original;
+        if (node.nodeValue !== original) {
+          appliedTexts.current.set(node, original);
+          node.nodeValue = original;
+        }
         return;
       }
       const key = original.trim();
       const hit = dict.current[key];
       if (hit) {
         const next = original.replace(key, hit);
-        if (node.nodeValue !== next) node.nodeValue = next;
+        if (node.nodeValue !== next) {
+          appliedTexts.current.set(node, next);
+          node.nodeValue = next;
+        }
       } else {
         if (!failed.current.has(key)) pending.current.add(key);
       }
@@ -84,11 +94,21 @@ export function GlobalTranslator() {
       for (const [a, original] of Object.entries(store)) {
         if (!isTranslatable(original)) continue;
         if (lang === "pt-BR") {
-          el.setAttribute(a, original);
+          if (el.getAttribute(a) !== original) {
+            const applied = appliedAttrs.current.get(el) ?? {};
+            applied[a] = original;
+            appliedAttrs.current.set(el, applied);
+            el.setAttribute(a, original);
+          }
           continue;
         }
         const hit = dict.current[original.trim()];
-        if (hit) el.setAttribute(a, hit);
+        if (hit && el.getAttribute(a) !== hit) {
+          const applied = appliedAttrs.current.get(el) ?? {};
+          applied[a] = hit;
+          appliedAttrs.current.set(el, applied);
+          el.setAttribute(a, hit);
+        }
         else if (!failed.current.has(original.trim())) pending.current.add(original.trim());
       }
     };
@@ -156,8 +176,30 @@ export function GlobalTranslator() {
     const observer = new MutationObserver((mutations) => {
       for (const m of mutations) {
         if (m.type === "characterData" && m.target.nodeType === Node.TEXT_NODE) {
-          originals.current.delete(m.target);
+          const value = m.target.nodeValue ?? "";
+          const ownTranslation = appliedTexts.current.get(m.target);
+          if (ownTranslation === value) {
+            appliedTexts.current.delete(m.target);
+            continue;
+          }
+          originals.current.set(m.target, value);
           walk(m.target);
+        }
+        if (m.type === "attributes" && m.target.nodeType === Node.ELEMENT_NODE) {
+          const el = m.target as Element;
+          const name = m.attributeName;
+          if (name) {
+            const value = el.getAttribute(name) ?? "";
+            const applied = appliedAttrs.current.get(el);
+            if (applied?.[name] === value) {
+              delete applied[name];
+              continue;
+            }
+            const stored = attrOriginals.current.get(el) ?? {};
+            if (value) stored[name] = value;
+            attrOriginals.current.set(el, stored);
+            applyToAttrs(el);
+          }
         }
         m.addedNodes.forEach((n) => walk(n));
       }

@@ -56,6 +56,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme]);
 
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
   const setLanguage = async (lang: Language) => {
     setLanguageState(lang);
     try { localStorage.setItem("nexora.language", lang); } catch { /* noop */ }

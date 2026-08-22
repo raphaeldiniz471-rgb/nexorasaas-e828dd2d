@@ -105,7 +105,47 @@ const EN: Dict = {
   "Nexora. Todos os direitos reservados.": "Nexora. All rights reserved.",
   "Política de Privacidade": "Privacy Policy",
   "Termos de Uso": "Terms of Service",
+
+  // Autenticação
+  "Entrar na sua conta": "Sign in to your account",
+  "Criar conta": "Create account",
+  "Recuperar senha": "Recover password",
+  "Bem-vindo de volta à Nexora.": "Welcome back to Nexora.",
+  "Comece sua jornada de gestão e crescimento com a Nexora.":
+    "Start your management and growth journey with Nexora.",
+  "Informe seu e-mail e enviaremos um link para redefinir sua senha.":
+    "Enter your email and we'll send you a link to reset your password.",
+  "Continuar com Google": "Continue with Google",
+  "ou com email": "or with email",
+  "Nome completo": "Full name",
+  "Seu nome": "Your name",
+  "Email": "Email",
+  "Senha": "Password",
+  "Nova senha": "New password",
+  "Confirmar senha": "Confirm password",
+  "Esqueci minha senha": "Forgot my password",
+  "Mínimo 6 caracteres": "At least 6 characters",
+  "Ocultar senha": "Hide password",
+  "Mostrar senha": "Show password",
+  "Enviar link": "Send link",
+  "Reenviar e-mail de confirmação": "Resend confirmation email",
+  "Não recebeu?": "Didn't receive it?",
+  "seu e-mail": "your email",
+  "Voltar para entrar": "Back to sign in",
+  "Não tem conta?": "Don't have an account?",
+  "Já tem conta?": "Already have an account?",
+  "Redefinir senha": "Reset password",
+  "Escolha uma nova senha para acessar sua conta.":
+    "Choose a new password to access your account.",
+  "Sua senha foi atualizada. Redirecionando para o painel…":
+    "Your password has been updated. Redirecting to the dashboard…",
+  "Validando link de redefinição…": "Validating reset link…",
+  "Solicitar novo link": "Request a new link",
+  "Este link de redefinição expirou ou já foi usado. Solicite um novo.":
+    "This reset link has expired or was already used. Request a new one.",
+  "Salvar nova senha": "Save new password",
 };
+
 
 const ES: Dict = {
   "Plataforma": "Plataforma",

@@ -1153,25 +1153,49 @@ function websiteContentSections(
     },
   }) as unknown as Section;
 
+  const siteName = intent.name || intent.business || intent.niche || "";
+
   const sections: Section[] = [
     ...blocks.map((b) => toSection(b)),
     ...added.map((kind) =>
-      toSection({ kind, title: page.title, why: `mínimo estrutural do contrato de página (${contract.pageType})` }),
+      toSection({
+        kind,
+        title: kind === "testimonials" ? testimonialsTitleFor(siteName) : page.title,
+        why:
+          kind === "testimonials"
+            ? "área de depoimentos obrigatória no contrato de site"
+            : `mínimo estrutural do contrato de página (${contract.pageType})`,
+      }),
     ),
   ];
 
-  // Ritmo visual: imagem no bloco de abertura e num bloco intermediário.
-  if (images.hero && sections[0]) {
-    (sections[0] as unknown as { props: Record<string, unknown> }).props.image = images.hero;
+  // Contrato de site: a área de depoimentos sempre nomeia o negócio e traz cards reais.
+  for (const s of sections) {
+    if ((s as { kind: string }).kind !== "testimonials") continue;
+    (s as unknown as { title: string }).title = testimonialsTitleFor(siteName);
+    (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}`, 8);
   }
-  const mid = sections[Math.min(2, sections.length - 1)];
-  if (images.features && mid && mid !== sections[0]) {
-    (mid as unknown as { props: Record<string, unknown> }).props.image = images.features;
-    (mid as unknown as { props: Record<string, unknown> }).props.imageAlignment = "left";
+
+  // Ritmo visual: imagens distribuídas ao longo da página (nunca adjacentes).
+  const pool = [images.hero, images.features, images.benefits].filter(Boolean) as string[];
+  if (pool.length) {
+    let imgIdx = 0;
+    sections.forEach((s, i) => {
+      const kind = (s as { kind: string }).kind;
+      if (kind === "testimonials" || kind === "footer") return;
+      if (i % 2 !== 0) return; // alterna: nunca duas seções seguidas com imagem
+      const props = (s as unknown as { props: Record<string, unknown> }).props;
+      if (props.image) return;
+      props.image = pool[imgIdx % pool.length];
+      props.imageAlignment = imgIdx % 2 === 0 ? "right" : "left";
+      imgIdx++;
+    });
   }
 
   sections.push({ kind: "footer", title: "", props: { variant: "site", arch: tokens } } as unknown as Section);
   return dedupeSingletonSections(sections as Array<Section & { kind?: string }>) as Section[];
+
 }
 
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { useSettings } from "@/components/settings-provider";
-import { translateStrings } from "@/lib/translate.functions";
+import { staticDictionary } from "@/lib/i18n-dictionary";
 
 const CACHE_PREFIX = "nexora.i18n.";
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "SVG", "PATH", "TEXTAREA"]);
@@ -42,12 +42,14 @@ export function GlobalTranslator() {
   const attrOriginals = useRef(new WeakMap<Element, Record<string, string>>());
   const pending = useRef(new Set<string>());
   const dict = useRef<Dict>({});
+  const failed = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const lang = language;
     let cancelled = false;
-    dict.current = lang === "pt-BR" ? {} : loadCache(lang);
+    dict.current = lang === "pt-BR" ? {} : { ...staticDictionary(lang), ...loadCache(lang) };
+    failed.current = new Set();
 
     const applyToTextNode = (node: Text) => {
       const original = originals.current.get(node) ?? node.nodeValue ?? "";
@@ -64,7 +66,7 @@ export function GlobalTranslator() {
         const next = original.replace(key, hit);
         if (node.nodeValue !== next) node.nodeValue = next;
       } else {
-        pending.current.add(key);
+        if (!failed.current.has(key)) pending.current.add(key);
       }
     };
 
@@ -87,7 +89,7 @@ export function GlobalTranslator() {
         }
         const hit = dict.current[original.trim()];
         if (hit) el.setAttribute(a, hit);
-        else pending.current.add(original.trim());
+        else if (!failed.current.has(original.trim())) pending.current.add(original.trim());
       }
     };
 
@@ -121,16 +123,24 @@ export function GlobalTranslator() {
       if (!batch.length) return;
       batch.forEach((b) => pending.current.delete(b));
       try {
-        const res = await translateStrings({ data: { texts: batch, target: lang } });
+        const r = await fetch("/api/public/translate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ texts: batch, target: lang }),
+        });
+        const res = r.ok ? ((await r.json()) as { translations?: Dict }) : { translations: {} };
         if (cancelled) return;
         const got = res?.translations ?? {};
+        batch.forEach((b) => {
+          if (!got[b]) failed.current.add(b);
+        });
         if (Object.keys(got).length) {
           dict.current = { ...dict.current, ...got };
           saveCache(lang, dict.current);
           walk(document.body);
         }
       } catch {
-        /* mantém texto original */
+        batch.forEach((b) => failed.current.add(b));
       }
       if (pending.current.size) schedule();
     };

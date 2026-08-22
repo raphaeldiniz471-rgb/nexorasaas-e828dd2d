@@ -1171,6 +1171,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     let raw = "";
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
+
+    // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
+    const siteCtx: SiteContext = {
+      brand: inferFallbackBrand(data.message, project.name),
+      niche: detectNicheLocal(`${data.message}\n${project.name}`),
+      businessType: detectNicheLocal(data.message),
+      pageType: "home",
+      images: availableImages ?? [],
+      palette: (lockedPalette(data.message) as SiteContext["palette"]) ?? NEUTRAL_PALETTE,
+      font: "Inter",
+      userTestimonials: extractLockedTestimonials(data.message),
+    };
+    const siteContract = contractForPage({ slug: "home" });
     try {
       const gate = await runWithQualityGate<string>({
         flow: "projects",

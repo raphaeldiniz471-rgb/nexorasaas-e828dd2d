@@ -107,14 +107,15 @@ function Landing() {
       <section id="plataforma" className="bg-radial-glow overflow-hidden">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-16 text-center lg:py-24">
           <div className="w-full max-w-3xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            <h1 className="mt-5 text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-balance text-4xl font-bold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
               Construa um SaaS completo a partir de{" "}
               <span className="text-primary">uma única ideia.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-muted-foreground">
+            <p className="mx-auto mt-6 max-w-md text-pretty text-base leading-relaxed text-muted-foreground">
               A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
               autenticação e publica uma aplicação pronta para uso.
             </p>
+
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Button asChild size="lg">
                 <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>

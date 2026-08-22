@@ -84,6 +84,7 @@ function Landing() {
       <nav className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 lg:grid-cols-[auto_1fr_auto]">
           <div className="flex min-w-0 items-center gap-2">
+            <GlobalSettingsButton />
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
               <Boxes className="h-4 w-4 text-primary-foreground" />
             </span>

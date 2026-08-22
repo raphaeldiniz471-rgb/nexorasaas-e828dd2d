@@ -19,15 +19,28 @@ import { Settings, Globe, Palette, Check } from "lucide-react";
 export function GlobalSettingsButton() {
   const { language, theme, setLanguage, setTheme } = useSettings();
   const { t } = useTranslation();
+  const [open, setOpen] = React.useState(false);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen} modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-accent/50 transition-colors">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("settings.title")}
+          title={t("settings.title")}
+          onPointerDownCapture={() => setOpen(true)}
+          className="h-9 w-9 rounded-full hover:bg-accent/50 transition-none"
+        >
           <Settings className="h-5 w-5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 glass-effect">
+      <DropdownMenuContent
+        forceMount
+        align="end"
+        data-no-translate
+        className="w-56 glass-effect data-[state=closed]:hidden data-[state=open]:animate-none"
+      >
         <DropdownMenuLabel className="font-bold text-primary">{t("settings.title")}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         

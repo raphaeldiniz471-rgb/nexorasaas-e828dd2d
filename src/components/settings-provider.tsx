@@ -18,6 +18,16 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>("black");
 
   useEffect(() => {
+    // Preferência local (aplica instantaneamente, mesmo deslogado)
+    try {
+      const storedLang = localStorage.getItem("nexora.language") as Language | null;
+      const storedTheme = localStorage.getItem("nexora.theme") as Theme | null;
+      if (storedLang) setLanguageState(storedLang);
+      if (storedTheme) setThemeState(storedTheme);
+    } catch {
+      /* storage indisponível */
+    }
+
     const loadSettings = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
@@ -48,6 +58,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   const setLanguage = async (lang: Language) => {
     setLanguageState(lang);
+    try { localStorage.setItem("nexora.language", lang); } catch { /* noop */ }
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
       await supabase.from("profiles").update({ language: lang } as any).eq("id", session.user.id);
@@ -56,6 +67,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = async (newTheme: Theme) => {
     setThemeState(newTheme);
+    try { localStorage.setItem("nexora.theme", newTheme); } catch { /* noop */ }
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
       await supabase.from("profiles").update({ theme: newTheme } as any).eq("id", session.user.id);

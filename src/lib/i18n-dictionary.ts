@@ -241,6 +241,45 @@ const ES: Dict = {
   "Nexora. Todos os direitos reservados.": "Nexora. Todos los derechos reservados.",
   "Política de Privacidade": "Política de Privacidad",
   "Termos de Uso": "Términos de Uso",
+
+  // Autenticación
+  "Entrar na sua conta": "Entra en tu cuenta",
+  "Criar conta": "Crear cuenta",
+  "Recuperar senha": "Recuperar contraseña",
+  "Bem-vindo de volta à Nexora.": "Bienvenido de nuevo a Nexora.",
+  "Comece sua jornada de gestão e crescimento com a Nexora.":
+    "Comienza tu camino de gestión y crecimiento con Nexora.",
+  "Informe seu e-mail e enviaremos um link para redefinir sua senha.":
+    "Introduce tu correo y te enviaremos un enlace para restablecer tu contraseña.",
+  "Continuar com Google": "Continuar con Google",
+  "ou com email": "o con correo",
+  "Nome completo": "Nombre completo",
+  "Seu nome": "Tu nombre",
+  "Email": "Correo",
+  "Senha": "Contraseña",
+  "Nova senha": "Nueva contraseña",
+  "Confirmar senha": "Confirmar contraseña",
+  "Esqueci minha senha": "Olvidé mi contraseña",
+  "Mínimo 6 caracteres": "Mínimo 6 caracteres",
+  "Ocultar senha": "Ocultar contraseña",
+  "Mostrar senha": "Mostrar contraseña",
+  "Enviar link": "Enviar enlace",
+  "Reenviar e-mail de confirmação": "Reenviar correo de confirmación",
+  "Não recebeu?": "¿No lo recibiste?",
+  "seu e-mail": "tu correo",
+  "Voltar para entrar": "Volver a iniciar sesión",
+  "Não tem conta?": "¿No tienes cuenta?",
+  "Já tem conta?": "¿Ya tienes cuenta?",
+  "Redefinir senha": "Restablecer contraseña",
+  "Escolha uma nova senha para acessar sua conta.":
+    "Elige una nueva contraseña para acceder a tu cuenta.",
+  "Sua senha foi atualizada. Redirecionando para o painel…":
+    "Tu contraseña fue actualizada. Redirigiendo al panel…",
+  "Validando link de redefinição…": "Validando enlace de restablecimiento…",
+  "Solicitar novo link": "Solicitar un nuevo enlace",
+  "Este link de redefinição expirou ou já foi usado. Solicite um novo.":
+    "Este enlace expiró o ya fue usado. Solicita uno nuevo.",
+  "Salvar nova senha": "Guardar nueva contraseña",
 };
 
 const DICTS: Record<string, Dict> = { "en-US": EN, "es-ES": ES };

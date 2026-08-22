@@ -1326,10 +1326,65 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .eq("id", userId)
         .maybeSingle();
       const repairedHtml = applyProductLinkToCtas(enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message), data.message), data.message), data.message);
+
+      // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
+      // A estrutura real é medida no HTML, não declarada pela IA.
+      const metrics = (stage: string, h: string): StageMetrics => {
+        const a = analyzeSiteHtml(h);
+        return {
+          stage,
+          pages: 1,
+          sections: a.sectionCount,
+          components: a.sections.reduce((s, x) => s + x.cards, 0),
+          contentBlocks: a.sections.filter((s) => s.textLength > 40).length,
+          images: a.images,
+          testimonials: a.testimonials,
+          ctas: a.ctas,
+        };
+      };
+      const composed = metrics("COMPOSED", html);
+      const normalized = metrics("NORMALIZED", repairedHtml);
+
+      // AUTO-REPAIR: reinsere apenas os papéis narrativos ausentes do contrato.
+      let structuredHtml = repairedHtml;
+      let repairedRoles: string[] = [];
+      let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      if (!compliance.ok) {
+        const fix = repairSiteStructure(structuredHtml, siteCtx, siteContract, analyzeSiteHtml(structuredHtml).kinds);
+        structuredHtml = fix.html;
+        repairedRoles = fix.repaired;
+        compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      }
+      const persisted = metrics("PERSISTED", structuredHtml);
+      const reconciliation = reconcileStages([composed, normalized, persisted]);
+
+      if (!compliance.ok || !reconciliation.ok) {
+        console.warn("[ai-builder][structural] desvio estrutural detectado", {
+          projectId: data.projectId,
+          missing: compliance.missingKinds,
+          sections: compliance.actual,
+          min: compliance.minSections,
+          losses: reconciliation.losses.map((l) => l.reason),
+        });
+      }
+      structuralReport = {
+        ok: compliance.ok && reconciliation.ok,
+        planned: siteContract.plannedKinds.length,
+        minSections: compliance.minSections,
+        rendered: compliance.actual,
+        repaired: repairedRoles,
+        missing: compliance.missingKinds,
+        losses: reconciliation.losses.map((l) => l.reason),
+        stages: reconciliation.stages,
+      };
+      // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
+      publishBlocked = !structuralReport.ok;
+      if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
+
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
-          ? repairedHtml
-          : injectBadge(repairedHtml);
+          ? structuredHtml
+          : injectBadge(structuredHtml);
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(
         "ai_builder_create_version" as never,

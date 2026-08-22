@@ -106,6 +106,11 @@ const EN: Dict = {
   "Política de Privacidade": "Privacy Policy",
   "Termos de Uso": "Terms of Service",
 
+  "Seu e-mail": "Your email",
+  "WhatsApp (opcional)": "WhatsApp (optional)",
+  "Seu nome": "Your name",
+  "Sua mensagem": "Your message",
+  "Buscar": "Search",
   // Autenticação
   "Entrar na sua conta": "Sign in to your account",
   "Criar conta": "Create account",
@@ -242,6 +247,11 @@ const ES: Dict = {
   "Política de Privacidade": "Política de Privacidad",
   "Termos de Uso": "Términos de Uso",
 
+  "Seu e-mail": "Tu correo",
+  "WhatsApp (opcional)": "WhatsApp (opcional)",
+  "Seu nome": "Tu nombre",
+  "Sua mensagem": "Tu mensaje",
+  "Buscar": "Buscar",
   // Autenticación
   "Entrar na sua conta": "Entra en tu cuenta",
   "Criar conta": "Crear cuenta",

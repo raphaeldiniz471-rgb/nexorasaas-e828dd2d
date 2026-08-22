@@ -105,7 +105,47 @@ const EN: Dict = {
   "Nexora. Todos os direitos reservados.": "Nexora. All rights reserved.",
   "Política de Privacidade": "Privacy Policy",
   "Termos de Uso": "Terms of Service",
+
+  // Autenticação
+  "Entrar na sua conta": "Sign in to your account",
+  "Criar conta": "Create account",
+  "Recuperar senha": "Recover password",
+  "Bem-vindo de volta à Nexora.": "Welcome back to Nexora.",
+  "Comece sua jornada de gestão e crescimento com a Nexora.":
+    "Start your management and growth journey with Nexora.",
+  "Informe seu e-mail e enviaremos um link para redefinir sua senha.":
+    "Enter your email and we'll send you a link to reset your password.",
+  "Continuar com Google": "Continue with Google",
+  "ou com email": "or with email",
+  "Nome completo": "Full name",
+  "Seu nome": "Your name",
+  "Email": "Email",
+  "Senha": "Password",
+  "Nova senha": "New password",
+  "Confirmar senha": "Confirm password",
+  "Esqueci minha senha": "Forgot my password",
+  "Mínimo 6 caracteres": "At least 6 characters",
+  "Ocultar senha": "Hide password",
+  "Mostrar senha": "Show password",
+  "Enviar link": "Send link",
+  "Reenviar e-mail de confirmação": "Resend confirmation email",
+  "Não recebeu?": "Didn't receive it?",
+  "seu e-mail": "your email",
+  "Voltar para entrar": "Back to sign in",
+  "Não tem conta?": "Don't have an account?",
+  "Já tem conta?": "Already have an account?",
+  "Redefinir senha": "Reset password",
+  "Escolha uma nova senha para acessar sua conta.":
+    "Choose a new password to access your account.",
+  "Sua senha foi atualizada. Redirecionando para o painel…":
+    "Your password has been updated. Redirecting to the dashboard…",
+  "Validando link de redefinição…": "Validating reset link…",
+  "Solicitar novo link": "Request a new link",
+  "Este link de redefinição expirou ou já foi usado. Solicite um novo.":
+    "This reset link has expired or was already used. Request a new one.",
+  "Salvar nova senha": "Save new password",
 };
+
 
 const ES: Dict = {
   "Plataforma": "Plataforma",
@@ -201,6 +241,45 @@ const ES: Dict = {
   "Nexora. Todos os direitos reservados.": "Nexora. Todos los derechos reservados.",
   "Política de Privacidade": "Política de Privacidad",
   "Termos de Uso": "Términos de Uso",
+
+  // Autenticación
+  "Entrar na sua conta": "Entra en tu cuenta",
+  "Criar conta": "Crear cuenta",
+  "Recuperar senha": "Recuperar contraseña",
+  "Bem-vindo de volta à Nexora.": "Bienvenido de nuevo a Nexora.",
+  "Comece sua jornada de gestão e crescimento com a Nexora.":
+    "Comienza tu camino de gestión y crecimiento con Nexora.",
+  "Informe seu e-mail e enviaremos um link para redefinir sua senha.":
+    "Introduce tu correo y te enviaremos un enlace para restablecer tu contraseña.",
+  "Continuar com Google": "Continuar con Google",
+  "ou com email": "o con correo",
+  "Nome completo": "Nombre completo",
+  "Seu nome": "Tu nombre",
+  "Email": "Correo",
+  "Senha": "Contraseña",
+  "Nova senha": "Nueva contraseña",
+  "Confirmar senha": "Confirmar contraseña",
+  "Esqueci minha senha": "Olvidé mi contraseña",
+  "Mínimo 6 caracteres": "Mínimo 6 caracteres",
+  "Ocultar senha": "Ocultar contraseña",
+  "Mostrar senha": "Mostrar contraseña",
+  "Enviar link": "Enviar enlace",
+  "Reenviar e-mail de confirmação": "Reenviar correo de confirmación",
+  "Não recebeu?": "¿No lo recibiste?",
+  "seu e-mail": "tu correo",
+  "Voltar para entrar": "Volver a iniciar sesión",
+  "Não tem conta?": "¿No tienes cuenta?",
+  "Já tem conta?": "¿Ya tienes cuenta?",
+  "Redefinir senha": "Restablecer contraseña",
+  "Escolha uma nova senha para acessar sua conta.":
+    "Elige una nueva contraseña para acceder a tu cuenta.",
+  "Sua senha foi atualizada. Redirecionando para o painel…":
+    "Tu contraseña fue actualizada. Redirigiendo al panel…",
+  "Validando link de redefinição…": "Validando enlace de restablecimiento…",
+  "Solicitar novo link": "Solicitar un nuevo enlace",
+  "Este link de redefinição expirou ou já foi usado. Solicite um novo.":
+    "Este enlace expiró o ya fue usado. Solicita uno nuevo.",
+  "Salvar nova senha": "Guardar nueva contraseña",
 };
 
 const DICTS: Record<string, Dict> = { "en-US": EN, "es-ES": ES };

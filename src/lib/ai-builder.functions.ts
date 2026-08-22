@@ -1440,6 +1440,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       intent,
       qualityStatus,
       quality: qualityMeta,
+      structural: structuralReport,
+      publishBlocked,
     };
   });
 

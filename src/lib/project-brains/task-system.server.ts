@@ -91,7 +91,10 @@ export async function buildDependencyGraph(db: Db, projectId: string): Promise<D
     .eq("project_id", projectId);
 
   const nodes: TaskRow[] = (tasks ?? []) as TaskRow[];
-  const edges = (deps ?? []).map((d: any) => ({ from: d.depends_on_task_id as string, to: d.task_id as string }));
+  const edges: { from: string; to: string }[] = (deps ?? []).map((d: any) => ({
+    from: String(d.depends_on_task_id),
+    to: String(d.task_id),
+  }));
   const stateById = new Map(nodes.map((n) => [n.id, n.state]));
 
   const blocked: { taskId: string; blockedBy: string[] }[] = [];

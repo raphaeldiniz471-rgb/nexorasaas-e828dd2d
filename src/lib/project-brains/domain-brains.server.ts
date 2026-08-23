@@ -14,7 +14,7 @@ const docOf = (md: Record<string, any> | null | undefined): Doc =>
   (md?.["document"] as Record<string, any> | undefined) ?? undefined;
 
 /** 6 — DESIGN BRAIN: consistência visual do projeto real. */
-export async function analyzeDesign(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeDesign(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["project", "pages", "components"]);
   const findings: Finding[] = [];
   const unavailable: string[] = [];
@@ -36,7 +36,7 @@ export async function analyzeDesign(db: Db, projectId: string): Promise<BrainRep
 }
 
 /** 7 — UX BRAIN: navegação, fluxos, formulários e estados. */
-export async function analyzeUx(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeUx(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["pages", "components"]);
   const findings: Finding[] = [];
   const pages = snap.pages ?? [];
@@ -55,7 +55,7 @@ export async function analyzeUx(db: Db, projectId: string): Promise<BrainReport<
 }
 
 /** 8 + 23 — COMPONENT BRAIN e COMPONENT INTELLIGENCE: reuso antes de criar. */
-export async function analyzeComponents(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeComponents(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["pages", "components"]);
   const comps = snap.components ?? [];
   const byType = new Map<string, number>();
@@ -99,7 +99,7 @@ export async function resolveComponentReuse(db: Db, projectId: string, wantedTyp
 }
 
 /** 9 — FRONTEND BRAIN. */
-export async function analyzeFrontend(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeFrontend(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["project", "pages", "components"]);
   const findings: Finding[] = [];
   const pages = snap.pages ?? [];
@@ -121,7 +121,7 @@ export async function analyzeFrontend(db: Db, projectId: string): Promise<BrainR
 }
 
 /** 10 — BACKEND BRAIN. */
-export async function analyzeBackend(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeBackend(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["master_document", "requirements"]);
   const doc = docOf(snap.masterDocument);
   const unavailable: string[] = [];
@@ -136,7 +136,7 @@ export async function analyzeBackend(db: Db, projectId: string): Promise<BrainRe
 }
 
 /** 11 + 24 — DATABASE BRAIN e DATABASE INTELLIGENCE. Nunca destrutivo. */
-export async function analyzeDatabase(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeDatabase(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["master_document", "components"]);
   const doc = docOf(snap.masterDocument);
   const entities: any[] = Array.isArray(doc?.["entities"]) ? doc!["entities"] : [];
@@ -159,7 +159,7 @@ export async function analyzeDatabase(db: Db, projectId: string): Promise<BrainR
 }
 
 /** 12 — AUTH BRAIN: preserva o sistema atual. */
-export async function analyzeAuth(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeAuth(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["master_document", "pages"]);
   const doc = docOf(snap.masterDocument);
   const roles: any[] = Array.isArray(doc?.["roles"]) ? doc!["roles"] : [];
@@ -175,7 +175,7 @@ export async function analyzeAuth(db: Db, projectId: string): Promise<BrainRepor
 }
 
 /** 13 + 25 — API BRAIN e API INTELLIGENCE: contratos preservados. */
-export async function analyzeApi(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeApi(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["master_document", "components"]);
   const doc = docOf(snap.masterDocument);
   const entities: any[] = Array.isArray(doc?.["entities"]) ? doc!["entities"] : [];
@@ -208,7 +208,7 @@ export async function analyzeApi(db: Db, projectId: string): Promise<BrainReport
 /** 14 — INTEGRATION BRAIN: CONNECT → CONFIGURE → TEST → MONITOR → RECONNECT. */
 export const INTEGRATION_LIFECYCLE = ["CONNECT", "CONFIGURE", "TEST", "MONITOR", "RECONNECT"] as const;
 
-export async function analyzeIntegrations(db: Db, projectId: string): Promise<BrainReport<Record<string, unknown>>> {
+export async function analyzeIntegrations(db: Db, projectId: string): Promise<BrainReport<Record<string, any>>> {
   const snap = await loadProjectContext(db, projectId, ["master_document"]);
   const doc = docOf(snap.masterDocument);
   const integrations: any[] = Array.isArray(doc?.["integrations"]) ? doc!["integrations"] : [];

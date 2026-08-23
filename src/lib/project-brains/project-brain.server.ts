@@ -17,7 +17,7 @@ export type ProjectOverview = {
   tasks: { planning: number; building: number; testing: number; completed: number; blocked: number } | null;
   errors: number;
   warnings: number;
-  quality: Record<string, unknown> | null;
+  quality: Record<string, any> | null;
   deploy: { runtimeStatus: string | null; lastSynchronizedAt: string | null } | null;
   activity: { versions: number; lastVersionAt: string | null };
   pages: number;
@@ -60,7 +60,7 @@ export async function buildProjectOverview(db: Db, projectId: string): Promise<B
     findings.push({ level: "error", code: "TASK_FAILED", message: `Tarefa falhou: ${t.title}` });
   }
 
-  const audit = (snap.masterDocument?.["audit"] as Record<string, unknown> | undefined) ?? null;
+  const audit = (snap.masterDocument?.["audit"] as Record<string, any> | undefined) ?? null;
   if (!audit) unavailable.push("quality");
 
   const progress = tasks.length
@@ -104,7 +104,7 @@ export async function buildProjectOverview(db: Db, projectId: string): Promise<B
 export type ProjectKnowledge = {
   objective: string | null;
   requirements: number;
-  architecture: Record<string, unknown> | null;
+  architecture: Record<string, any> | null;
   pages: { slug: string; title: string; status: string }[];
   components: { type: string; count: number }[];
   decisions: { category: string; content: string; created_at: string }[];
@@ -132,7 +132,7 @@ export async function buildProjectBrain(db: Db, projectId: string): Promise<Brai
     byType.set(t, (byType.get(t) ?? 0) + 1);
   }
 
-  const architecture = (snap.project?.["architecture_plan"] as Record<string, unknown> | null) ?? null;
+  const architecture = (snap.project?.["architecture_plan"] as Record<string, any> | null) ?? null;
   if (!architecture) unavailable.push("architecture");
   if (!(snap.memory ?? []).length) unavailable.push("decisions");
 
@@ -188,7 +188,7 @@ export async function recallProjectMemory(db: Db, projectId: string, category?: 
   if (category) q = q.eq("category", category);
   const { data, error } = await q;
   if (error) throw error;
-  return (data ?? []) as Record<string, unknown>[];
+  return (data ?? []) as Record<string, any>[];
 }
 
 export const ProjectBrain = { buildProjectOverview, buildProjectBrain, rememberProjectFact, recallProjectMemory };

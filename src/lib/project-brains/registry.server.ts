@@ -40,6 +40,32 @@ export const PROJECT_BRAIN_REGISTRY: BrainRegistryEntry[] = [
   { block: 23, id: "component_intelligence", title: "Component Intelligence", module: "project-brains/domain-brains.server", entry: "analyzeComponents", reused: false },
   { block: 24, id: "database_intelligence", title: "Database Intelligence", module: "project-brains/domain-brains.server", entry: "analyzeDatabase", reused: true },
   { block: 25, id: "api_intelligence", title: "API Intelligence", module: "project-brains/domain-brains.server", entry: "analyzeApi", reused: false },
+  // ── Fase 2 (blocos 26-50) ──────────────────────────────────────────────
+  { block: 26, id: "testing", title: "Testing Brain", module: "project-brains/testing-brain.server", entry: "runProjectTests", reused: false },
+  { block: 27, id: "regression", title: "Regression Brain", module: "project-brains/testing-brain.server", entry: "detectRegression", reused: false },
+  { block: 28, id: "debug", title: "Debug Brain", module: "project-brains/debug-brain.server", entry: "debugProjectError", reused: false },
+  { block: 29, id: "auto_fix", title: "Auto-Fix Engine", module: "project-brains/debug-brain.server", entry: "autoFix", reused: false },
+  { block: 30, id: "security", title: "Security Brain", module: "project-brains/security-brain.server", entry: "auditSecurity", reused: true },
+  { block: 31, id: "security_gate", title: "Security Gate", module: "project-brains/security-brain.server", entry: "runSecurityGate", reused: true },
+  { block: 32, id: "quality", title: "Quality Brain", module: "project-brains/quality-brain.server", entry: "evaluateProjectQuality", reused: false },
+  { block: 33, id: "quality_gate", title: "Quality Gate", module: "project-brains/quality-brain.server", entry: "runQualityGate", reused: true },
+  { block: 34, id: "responsive", title: "Responsive Brain", module: "project-brains/audit-brains.server", entry: "auditResponsive", reused: false },
+  { block: 35, id: "performance", title: "Performance Brain", module: "project-brains/audit-brains.server", entry: "auditPerformance", reused: false },
+  { block: 36, id: "seo", title: "SEO Brain", module: "project-brains/audit-brains.server", entry: "auditSeo", reused: false },
+  { block: 37, id: "accessibility", title: "Accessibility Brain", module: "project-brains/audit-brains.server", entry: "auditAccessibility", reused: false },
+  { block: 38, id: "version", title: "Version Brain", module: "project-brains/version-brain.server", entry: "listProjectVersions", reused: true },
+  { block: 39, id: "diff", title: "Diff Engine", module: "project-brains/version-brain.server", entry: "diffVersions", reused: true },
+  { block: 40, id: "rollback", title: "Rollback System", module: "project-brains/version-brain.server", entry: "rollbackToVersion", reused: true },
+  { block: 41, id: "environment", title: "Development Environment", module: "project-brains/deployment-brain.server", entry: "describeEnvironments", reused: true },
+  { block: 42, id: "environment", title: "Preview Environment", module: "project-brains/deployment-brain.server", entry: "describeEnvironments", reused: true },
+  { block: 43, id: "environment", title: "Production Environment", module: "project-brains/deployment-brain.server", entry: "describeEnvironments", reused: true },
+  { block: 44, id: "deployment", title: "Deployment Brain", module: "project-brains/deployment-brain.server", entry: "planDeployment", reused: false },
+  { block: 45, id: "post_deploy", title: "Post-Deploy Verification", module: "project-brains/deployment-brain.server", entry: "verifyDeployment", reused: false },
+  { block: 46, id: "domain", title: "Domain Brain", module: "project-brains/domain-brain.server", entry: "diagnoseDomain", reused: true },
+  { block: 47, id: "domain_manager", title: "Meus Domínios", module: "project-brains/domain-brain.server", entry: "listManagedDomains", reused: true },
+  { block: 48, id: "domain_health", title: "Domain Health", module: "project-brains/domain-brain.server", entry: "diagnoseDomain", reused: false },
+  { block: 49, id: "domain", title: "Nexora Subdomain", module: "project-brains/domain-brain.server", entry: "ensureNexoraSubdomain", reused: false },
+  { block: 50, id: "domain", title: "Custom Domain", module: "project-brains/domain-brain.server", entry: "addManagedDomain", reused: true },
 ];
 
-export const PROJECT_BRAIN_PHASE = "NEXORA_PROJECT_CREATOR_PHASE_1";
+export const PROJECT_BRAIN_PHASE = "NEXORA_PROJECT_CREATOR_PHASE_2";

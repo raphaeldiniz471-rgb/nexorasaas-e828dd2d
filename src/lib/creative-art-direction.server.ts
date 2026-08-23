@@ -208,5 +208,71 @@ export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection>
     lightingGlow: glow,
     grain: true,
     source: pool.length ? "quality_standard" : "deterministic",
+    realism,
+  };
+}
+
+/** Traduz os tokens treinados das referências em parâmetros físicos de render. */
+function deriveRealism(
+  realismTokens: string[],
+  lightingTokens: string[],
+  motionTokens: string[],
+  forbidden: string[],
+  tierBoost: number,
+): ArtDirection["realism"] {
+  const rt = norm(realismTokens.join(" "));
+  const lt = norm(lightingTokens.join(" "));
+  const mt = norm(motionTokens.join(" "));
+  const has = (re: RegExp, ...src: string[]) => src.some((s) => re.test(s));
+
+  let depth = 1;
+  if (has(/bokeh|shallow|profundidade|depth of field|dof|desfoque/, rt, lt)) depth *= 1.45;
+  if (has(/macro|closeup|close-up/, rt)) depth *= 1.25;
+  if (has(/deep focus|nitid|sharp|hiper-?realista|hyper-?real/, rt)) depth *= 0.72;
+
+  let grain = 0.12;
+  if (has(/grain|grao|film|analog|35mm|cinematic/, rt, lt)) grain = 0.17;
+  if (has(/clean|digital|noiseless|limpo/, rt)) grain = 0.06;
+
+  let bloom = 0.9;
+  if (has(/halation|bloom|glow|volumetric|god ?rays|raios|luz suave/, rt, lt)) bloom = 1.4;
+  if (has(/hard light|contraluz forte|harsh/, lt)) bloom = 1.15;
+
+  let contrast = 1;
+  if (has(/high contrast|contraste|dramatic|dramatico|chiaroscuro|moody/, rt, lt)) contrast = 1.3;
+  if (has(/flat|soft|low contrast|suave|pastel/, rt, lt)) contrast = 0.78;
+
+  let chroma = 1;
+  if (has(/anamorphic|lens|aberration|aberracao|cinelente/, rt)) chroma = 1.6;
+  if (has(/clinical|clean|digital/, rt)) chroma = 0.5;
+
+  let rimLight = 1;
+  if (has(/rim ?light|contraluz|backlit|silhueta|golden hour|hora dourada/, rt, lt)) rimLight = 1.4;
+  if (has(/frontal|flat light|even light/, lt)) rimLight = 0.65;
+
+  let vignette = 1;
+  if (has(/vignette|vinheta|moody|dark|noturno/, rt, lt)) vignette = 1.25;
+
+  let hour: ArtDirection["realism"]["hour"] = null;
+  if (has(/golden hour|hora dourada|sunrise|nascer do sol|sunset|por do sol|amber|warm sun/, lt, rt)) hour = "golden";
+  else if (has(/blue hour|dusk|entardecer|noturno|night|twilight/, lt, rt)) hour = "dusk";
+  else if (has(/daylight|dia|overcast|natural light|luz natural/, lt)) hour = "daylight";
+
+  let motionPace = 1;
+  if (has(/slow|lento|drift|hold|contemplativo|parallax/, mt)) motionPace = 0.7;
+  if (has(/fast|rapido|dynamic|dinamico|whip|snap|energetic/, mt)) motionPace = 1.4;
+
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+  return {
+    depth: clamp(depth * tierBoost, 0.5, 2),
+    grain: clamp(grain * (2 - tierBoost), 0.03, 0.3),
+    bloom: clamp(bloom * tierBoost, 0.4, 2),
+    contrast: clamp(contrast, 0.6, 1.6),
+    chroma: clamp(chroma, 0.2, 2),
+    rimLight: clamp(rimLight, 0.4, 1.8),
+    vignette: clamp(vignette, 0.5, 1.6),
+    hour,
+    forbidden,
+    motionPace: clamp(motionPace, 0.5, 1.8),
   };
 }

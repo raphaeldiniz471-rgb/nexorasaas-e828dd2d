@@ -405,7 +405,14 @@ function humanProfile(
   <g filter="url(#px_near${id})">
     <path d="${torso}" fill="url(#px_shirt${id})"/>
     <path d="${arm}" fill="url(#px_shirt${id})"/>
+    <g opacity="0.35" filter="url(#px_soft${id})">${Array.from({ length: 6 }, (_, i) => {
+      const t = i / 5;
+      const y0 = shoulderY + R * (0.6 + t * 1.9);
+      return `<path d="M ${(hx - R * (0.9 - t * 0.2)).toFixed(1)} ${y0.toFixed(1)} C ${(hx - R * 0.1).toFixed(1)} ${(y0 + R * 0.28).toFixed(1)}, ${(hx + R * 0.7).toFixed(1)} ${(y0 + R * 0.1).toFixed(1)}, ${(hx + R * (1.2 + t * 0.3)).toFixed(1)} ${(y0 + R * 0.5).toFixed(1)}" stroke="#000000" stroke-width="${(R * 0.07).toFixed(2)}" fill="none" opacity="${(0.25 + t * 0.2).toFixed(2)}"/>`;
+    }).join("")}</g>
+    <path d="M ${hx + R * 1.05} ${shoulderY + R * 0.6} C ${hx + R * 1.9} ${shoulderY + R * 1.0}, ${hx + R * 2.5} ${handY - R * 0.5}, ${handX - R * 0.2} ${handY - R * 0.1}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.28" filter="url(#px_soft${id})"/>
     <path d="M ${handX - R * 0.1} ${handY - R * 0.2} q ${R * 0.62} ${-R * 0.06} ${R * 0.72} ${R * 0.26} q ${-R * 0.04} ${R * 0.3} ${-R * 0.5} ${R * 0.3} q ${-R * 0.34} ${-R * 0.02} ${-R * 0.32} ${-R * 0.24} z" fill="url(#px_skin${id})" opacity="0.95"/>
+    <g opacity="0.5">${Array.from({ length: 4 }, (_, i) => `<path d="M ${(handX + R * (0.08 + i * 0.14)).toFixed(1)} ${(handY - R * 0.16).toFixed(1)} q ${(R * 0.05).toFixed(1)} ${(R * 0.3).toFixed(1)} ${(-R * 0.02).toFixed(1)} ${(R * 0.4).toFixed(1)}" stroke="#050708" stroke-width="${(R * 0.03).toFixed(2)}" fill="none"/>`).join("")}</g>
     <g transform="rotate(${tilt} ${hx} ${hy + R * 1.1})">
       <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.6"/>
       <path d="${face}" fill="url(#px_skin${id})"/>

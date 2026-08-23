@@ -263,6 +263,7 @@ function VideoPanel() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [clips, setClips] = useState<string[]>([]);
   const [clipIndex, setClipIndex] = useState(0);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
 
   const cost = 4;
 
@@ -282,6 +283,7 @@ function VideoPanel() {
             setClips(list);
             setClipIndex(0);
             setVideoUrl(list[0] ?? j.video_url ?? null);
+            setAudioUrl((j as { audio_url?: string | null }).audio_url ?? null);
           }
           setLoading(false);
           toast.success("Vídeo profissional Nexora pronto!");
@@ -308,6 +310,7 @@ function VideoPanel() {
     if (prompt.trim().length < 5) return toast.error("Descreva com pelo menos 5 caracteres.");
     setLoading(true);
     setVideoUrl(null);
+    setAudioUrl(null);
     setJobId(null);
     setJobState(null);
     setProgress(0);
@@ -421,6 +424,18 @@ function VideoPanel() {
                   className={`h-6 min-w-6 rounded-md border px-2 ${i === clipIndex ? "border-violet-400 text-violet-300" : "border-white/10"}`}
                 >{i + 1}</button>
               ))}
+            </div>
+          )}
+          {audioUrl && (
+            <div className="space-y-2 rounded-xl border border-white/10 bg-black/30 p-3">
+              <div className="text-xs text-muted-foreground">
+                Narração nativa Nexora · voz <span className="text-violet-300">{voice}</span>
+              </div>
+              <audio src={audioUrl} controls className="w-full" />
+              <Button variant="ghost" size="sm" className="w-full"
+                onClick={() => downloadUrl(audioUrl, `nexora-voz-${Date.now()}.mp3`)}>
+                <Download className="h-4 w-4 mr-2" /> Baixar narração (MP3)
+              </Button>
             </div>
           )}
           <Button variant="outline" className="w-full"

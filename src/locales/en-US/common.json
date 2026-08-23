@@ -9,8 +9,11 @@
       "blue": "Blue"
     }
   },
-  "dashboard": { "title": "Dashboard" },
+  "dashboard": {
+    "title": "Dashboard"
+  },
   "sidebar": {
+    "dashboard": "Dashboard",
     "platform": "Platform",
     "finance": "Finance",
     "payments": "Payments",

@@ -42,26 +42,10 @@ type JobRow = {
 const SELECT =
   "id,user_id,state,progress,spec,video_url,error,media_type,segment_urls,audio_url";
 
-function bytesToDataUri(bytes: Uint8Array, mime = "image/png"): string {
-  let bin = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return `data:${mime};base64,${btoa(bin)}`;
-}
-
-/** Caminho 2 — tenta a cena fotográfica real; devolve null se indisponível.
- *  Não exige provedor primário: o motor já cai no provedor secundário sozinho. */
-async function trySynthesizeScene(spec: RenderSpec): Promise<string | null> {
-  try {
-    const { renderImage } = await import("./nexora-render-engine.server");
-    const bytes = await renderImage(spec);
-    return bytesToDataUri(bytes);
-  } catch (e) {
-    console.warn("[creative-driver] síntese indisponível, usando compositor nativo:", (e as Error).message);
-    return null;
-  }
+/** SOBERANIA NATIVA: nenhum provedor externo de síntese é chamado.
+ *  O fundo é sempre gerado pelo compositor nativo da Nexora. */
+async function trySynthesizeScene(_spec: RenderSpec): Promise<string | null> {
+  return null;
 }
 
 export async function driveJob(jobId: string, userId: string): Promise<DriverResult> {

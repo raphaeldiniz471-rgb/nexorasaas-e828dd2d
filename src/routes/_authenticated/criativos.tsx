@@ -261,6 +261,8 @@ function VideoPanel() {
   const [jobState, setJobState] = useState<JobState | null>(null);
   const [progress, setProgress] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [clips, setClips] = useState<string[]>([]);
+  const [clipIndex, setClipIndex] = useState(0);
 
   const cost = 4;
 
@@ -275,7 +277,12 @@ function VideoPanel() {
         setJobState(j.state as JobState);
         setProgress(j.progress ?? 0);
         if (j.state === "FINISHED") {
-          setVideoUrl(j.video_url ?? null);
+          {
+            const list = Array.isArray(j.segment_urls) ? (j.segment_urls as string[]) : [];
+            setClips(list);
+            setClipIndex(0);
+            setVideoUrl(list[0] ?? j.video_url ?? null);
+          }
           setLoading(false);
           toast.success("Vídeo profissional Nexora pronto!");
           return;
@@ -396,9 +403,29 @@ function VideoPanel() {
 
       {videoUrl && (
         <div className="space-y-2">
-          <video src={videoUrl} controls className="w-full rounded-xl border border-white/10" />
+          <video
+            key={clips[clipIndex] ?? videoUrl}
+            src={clips[clipIndex] ?? videoUrl}
+            controls
+            autoPlay={clipIndex > 0}
+            onEnded={() => setClipIndex((i) => (i + 1 < clips.length ? i + 1 : i))}
+            className="w-full rounded-xl border border-white/10"
+          />
+          {clips.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>Sequência contínua · clipe {clipIndex + 1}/{clips.length}</span>
+              {clips.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setClipIndex(i)}
+                  className={`h-6 min-w-6 rounded-md border px-2 ${i === clipIndex ? "border-violet-400 text-violet-300" : "border-white/10"}`}
+                >{i + 1}</button>
+              ))}
+            </div>
+          )}
           <Button variant="outline" className="w-full"
-            onClick={() => downloadUrl(videoUrl, `nexora-video-${Date.now()}.mp4`)}>
+            onClick={() => (clips.length ? clips : [videoUrl]).forEach((u, i) =>
+              u && downloadUrl(u, `nexora-video-${Date.now()}-${i + 1}.mp4`))}>
             <Download className="h-4 w-4 mr-2" /> Baixar vídeo (MP4)
           </Button>
         </div>

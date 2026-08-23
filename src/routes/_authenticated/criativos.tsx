@@ -35,11 +35,11 @@ type JobState =
   | "FAILED";
 
 const STATE_LABEL: Record<JobState, string> = {
-  QUEUED: "Na fila do motor Nexora…",
-  GENERATING_SCENES: "Gerando cenas…",
-  GENERATING_AUDIO: "Sintetizando narração…",
-  RENDERING: "Renderizando…",
-  UPLOADING: "Enviando resultado final…",
+  QUEUED: "Compondo no motor nativo…",
+  GENERATING_SCENES: "Compondo cenas nativas…",
+  GENERATING_AUDIO: "Sintetizando narração nativa…",
+  RENDERING: "Compondo arte final…",
+  UPLOADING: "Finalizando…",
   FINISHED: "Pronto",
   FAILED: "Falhou",
 };

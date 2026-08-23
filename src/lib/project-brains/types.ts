@@ -36,7 +36,29 @@ export type BrainId =
   | "change_impact"
   | "component_intelligence"
   | "database_intelligence"
-  | "api_intelligence";
+  | "api_intelligence"
+  // ── Fase 2 (blocos 26-50) ────────────────────────────────────────────────
+  | "testing"
+  | "regression"
+  | "debug"
+  | "auto_fix"
+  | "security"
+  | "security_gate"
+  | "quality"
+  | "quality_gate"
+  | "responsive"
+  | "performance"
+  | "seo"
+  | "accessibility"
+  | "version"
+  | "diff"
+  | "rollback"
+  | "environment"
+  | "deployment"
+  | "post_deploy"
+  | "domain"
+  | "domain_manager"
+  | "domain_health";
 
 export type Finding = {
   level: "info" | "warning" | "error";

@@ -56,11 +56,12 @@ type JobRow = {
   segment_index: number | null;
   segment_total: number | null;
   segment_urls: unknown;
+  audio_url: string | null;
 };
 
 const SELECT =
   "id,user_id,state,progress,spec,video_url,error,provider_job_id,media_type," +
-  "claimed_at,attempts,retry_after,segment_index,segment_total,segment_urls";
+  "claimed_at,attempts,retry_after,segment_index,segment_total,segment_urls,audio_url";
 
 export async function driveJob(jobId: string, userId: string): Promise<DriverResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -84,7 +85,7 @@ export async function driveJob(jobId: string, userId: string): Promise<DriverRes
 
   const out = (state: string, progress: number, extra?: Partial<DriverResult>): DriverResult => ({
     id: job.id, state, progress, video_url: job.video_url, error: job.error,
-    segment_urls: urls, ...extra,
+    segment_urls: urls, audio_url: job.audio_url ?? null, ...extra,
   });
 
   if (job.state === "FINISHED" || job.state === "FAILED") {

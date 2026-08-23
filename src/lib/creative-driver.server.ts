@@ -33,7 +33,9 @@ export type DriverResult = {
   video_url: string | null;
   error: string | null;
   segment_urls?: string[];
+  audio_url?: string | null;
 };
+
 
 const STALE_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 4;

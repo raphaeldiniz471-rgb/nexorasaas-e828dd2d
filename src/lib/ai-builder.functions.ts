@@ -911,7 +911,13 @@ export const setActiveVersion = createServerFn({ method: "POST" })
 export const chatBuilder = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
-    z.object({ projectId: z.string().uuid(), message: z.string().trim().min(2) }).parse(d),
+    z
+      .object({
+        projectId: z.string().uuid(),
+        message: z.string().trim().min(2),
+        uiLanguage: z.enum(["pt-BR", "en-US", "es-ES"]).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

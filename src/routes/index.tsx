@@ -10,12 +10,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
 import {
-  ArrowRight, FileText, Workflow, Code2, Cpu, Rocket,
+  ArrowRight, FileText, Workflow, Code2, Rocket,
   Wallet, FolderKanban, BarChart3, Users, Calendar,
   ShieldCheck, Zap, Boxes, GitBranch, Plus,
 } from "lucide-react";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
+import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 
 export const Route = createFileRoute("/")({
   component: Landing,

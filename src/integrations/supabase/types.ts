@@ -5614,12 +5614,18 @@ export type Database = {
           finished_at: string | null
           id: string
           input: Json
+          lock_token: string | null
+          locked_until: string | null
           media_type: string | null
           poll_count: number
           progress: number
           provider: string | null
           provider_job_id: string | null
           result: Json | null
+          retry_after: string | null
+          segment_index: number
+          segment_total: number
+          segment_urls: Json
           spec: Json | null
           started_at: string | null
           state: string
@@ -5640,12 +5646,18 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input: Json
+          lock_token?: string | null
+          locked_until?: string | null
           media_type?: string | null
           poll_count?: number
           progress?: number
           provider?: string | null
           provider_job_id?: string | null
           result?: Json | null
+          retry_after?: string | null
+          segment_index?: number
+          segment_total?: number
+          segment_urls?: Json
           spec?: Json | null
           started_at?: string | null
           state?: string
@@ -5666,12 +5678,18 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input?: Json
+          lock_token?: string | null
+          locked_until?: string | null
           media_type?: string | null
           poll_count?: number
           progress?: number
           provider?: string | null
           provider_job_id?: string | null
           result?: Json | null
+          retry_after?: string | null
+          segment_index?: number
+          segment_total?: number
+          segment_urls?: Json
           spec?: Json | null
           started_at?: string | null
           state?: string
@@ -6144,6 +6162,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nexora_engine_breaker: {
+        Row: {
+          failures: number
+          id: string
+          last_error: string | null
+          opened_at: string | null
+          reopen_at: string | null
+          state: string
+          updated_at: string
+        }
+        Insert: {
+          failures?: number
+          id: string
+          last_error?: string | null
+          opened_at?: string | null
+          reopen_at?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Update: {
+          failures?: number
+          id?: string
+          last_error?: string | null
+          opened_at?: string | null
+          reopen_at?: string | null
+          state?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       nexora_health_backups: {
         Row: {
@@ -10997,12 +11045,18 @@ export type Database = {
           finished_at: string | null
           id: string
           input: Json
+          lock_token: string | null
+          locked_until: string | null
           media_type: string | null
           poll_count: number
           progress: number
           provider: string | null
           provider_job_id: string | null
           result: Json | null
+          retry_after: string | null
+          segment_index: number
+          segment_total: number
+          segment_urls: Json
           spec: Json | null
           started_at: string | null
           state: string

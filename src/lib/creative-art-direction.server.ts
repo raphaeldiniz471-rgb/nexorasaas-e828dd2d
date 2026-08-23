@@ -164,6 +164,13 @@ export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection>
   const pool = scoped.length ? scoped : rows;
   const colorTokens = pool.flatMap((r) => r.color_tokens ?? []);
   const lightTokens = pool.flatMap((r) => r.lighting_tokens ?? []);
+  const realismTokens = pool.flatMap((r) => r.realism_tokens ?? []);
+  const motionTokens = pool.flatMap((r) => r.motion_tokens ?? []);
+  const forbiddenTokens = Array.from(
+    new Set(pool.flatMap((r) => r.forbidden_tokens ?? []).map((t) => norm(t))),
+  );
+  const tierBoost = pool.some((r) => /4k|uhd|8k/.test(norm(r.resolution_tier ?? ""))) ? 1.18 : 1;
+
 
   const seed = `${spec.branding.title}|${p?.style ?? ""}|${p?.platform ?? ""}`;
   const palette = paletteFromTokens([...colorTokens, styleText], seed);

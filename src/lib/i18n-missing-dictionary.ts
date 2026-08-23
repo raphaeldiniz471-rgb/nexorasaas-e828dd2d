@@ -121,9 +121,6 @@ export const MISS_EN: Dict = {
   "tudo bem": "there",
   "Construtor Inteligente da Nexora — descreva seu projeto abaixo.":
     "Nexora Intelligent Builder — describe your project below.",
-  "Descreva seu projeto, negócio ou ideia...": "Describe your project, business, or idea...",
-  "O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.":
-    "The Nexora architect keeps context and evolves the project without erasing what already works.",
   "Nexora Construtor": "Nexora Builder",
   "Projeto": "Project",
   "Funcionalidades implementadas": "Implemented features",
@@ -240,9 +237,6 @@ export const MISS_ES: Dict = {
   "tudo bem": "qué tal",
   "Construtor Inteligente da Nexora — descreva seu projeto abaixo.":
     "Constructor Inteligente de Nexora — describe tu proyecto abajo.",
-  "Descreva seu projeto, negócio ou ideia...": "Describe tu proyecto, negocio o idea...",
-  "O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.":
-    "El arquitecto Nexora mantiene el contexto y evoluciona el proyecto sin borrar lo que ya funciona.",
   "Nexora Construtor": "Nexora Constructor",
   "Projeto": "Proyecto",
   "Funcionalidades implementadas": "Funcionalidades implementadas",

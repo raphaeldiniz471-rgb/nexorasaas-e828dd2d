@@ -110,28 +110,33 @@ function motifArt(motif: Motif, w: number, h: number, ad: ArtDirection, cx: numb
  */
 function cinematicScene(w: number, h: number, ad: ArtDirection, id: string): string {
   const p = ad.palette;
-  const horizon = h * 0.62;
-  const winX = w * 0.42;
+  const horizon = h * 0.66;
+  const winX = w * 0.38;
   const bokeh = [
-    [0.52, 0.2, 0.055], [0.66, 0.12, 0.038], [0.8, 0.26, 0.045],
-    [0.9, 0.14, 0.03], [0.6, 0.34, 0.026], [0.74, 0.42, 0.034],
+    [0.52, 0.18, 0.05], [0.67, 0.1, 0.034], [0.81, 0.24, 0.042],
+    [0.92, 0.13, 0.028], [0.61, 0.31, 0.024], [0.76, 0.39, 0.03],
   ];
   return `
   <g filter="url(#depth${id})">
     <rect width="${w}" height="${h}" fill="url(#room${id})"/>
-    <rect x="${winX}" y="${-h * 0.05}" width="${w * 0.66}" height="${h * 0.78}" fill="url(#day${id})"/>
-    ${[0, 1, 2].map((i) => `<rect x="${winX + w * 0.02 + i * w * 0.21}" y="${-h * 0.05}" width="${w * 0.012}" height="${h * 0.78}" fill="${p.bg1}" opacity="0.55"/>`).join("")}
-    <rect x="${winX}" y="${h * 0.3}" width="${w * 0.66}" height="${w * 0.014}" fill="${p.bg1}" opacity="0.45"/>
-    ${bokeh.map(([bx, by, br]) => `<circle cx="${w * bx}" cy="${h * by}" r="${w * br}" fill="#ffffff" opacity="0.10"/>`).join("")}
-    <path d="M ${w * 0.02} ${horizon} L ${w * 0.3} ${horizon} L ${w * 0.24} ${h} L ${-w * 0.05} ${h} Z" fill="${p.bg1}" opacity="0.85"/>
-    <path d="M ${w * 0.3} ${h * 0.5} q ${w * 0.05} ${-h * 0.12} ${w * 0.11} ${-h * 0.02} q ${w * 0.04} ${h * 0.1} ${-w * 0.02} ${h * 0.14} z" fill="${p.bg1}" opacity="0.7"/>
+    <rect x="${winX}" y="${-h * 0.06}" width="${w * 0.7}" height="${h * 0.8}" fill="url(#day${id})"/>
+    ${[0, 1, 2].map((i) => `<rect x="${winX + w * 0.03 + i * w * 0.22}" y="${-h * 0.06}" width="${w * 0.016}" height="${h * 0.8}" fill="${p.bg1}" opacity="0.6"/>`).join("")}
+    <rect x="${winX}" y="${h * 0.3}" width="${w * 0.7}" height="${w * 0.016}" fill="${p.bg1}" opacity="0.5"/>
+    ${bokeh.map(([bx, by, br]) => `<circle cx="${w * bx}" cy="${h * by}" r="${w * br}" fill="#fff6e8" opacity="0.14"/>`).join("")}
+    <path d="M ${w * 0.02} ${horizon * 0.9} L ${w * 0.3} ${horizon * 0.9} L ${w * 0.25} ${h} L ${-w * 0.05} ${h} Z" fill="${p.bg1}" opacity="0.9"/>
+    <path d="M ${w * 0.3} ${h * 0.52} q ${w * 0.05} ${-h * 0.12} ${w * 0.11} ${-h * 0.02} q ${w * 0.04} ${h * 0.1} ${-w * 0.02} ${h * 0.14} z" fill="${p.bg1}" opacity="0.75"/>
   </g>
   <path d="M ${winX} 0 L ${w} 0 L ${w * 0.55} ${h} L ${w * 0.1} ${h} Z" fill="url(#shaft${id})" filter="url(#soft${id})"/>
-  <path d="M 0 ${horizon} L ${w} ${horizon * 0.94} L ${w} ${h} L 0 ${h} Z" fill="${p.bg1}" opacity="0.55"/>
+  <g>
+    <path d="M 0 ${horizon} L ${w} ${horizon * 0.965} L ${w} ${h} L 0 ${h} Z" fill="url(#desk${id})"/>
+    <rect x="0" y="${horizon - w * 0.004}" width="${w}" height="${w * 0.004}" fill="#fff2dd" opacity="0.28"/>
+    <ellipse cx="${w * 0.5}" cy="${horizon + h * 0.05}" rx="${w * 0.36}" ry="${h * 0.035}" fill="#000000" opacity="0.28" filter="url(#soft${id})"/>
+  </g>
   <rect width="${w}" height="${h}" fill="url(#glow${id})"/>
   <rect width="${w}" height="${h}" fill="url(#vig${id})"/>
-  <rect width="${w}" height="${h}" filter="url(#grain${id})" opacity="0.16"/>`;
+  <rect width="${w}" height="${h}" filter="url(#grain${id})" opacity="0.12"/>`;
 }
+
 
 function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataUri?: string | null): string {
   const p = ad.palette;

@@ -36,3 +36,4 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Financial Adaptive Intelligence](mem://features/financial-adaptive-intelligence) — Terminologia adaptativa, essencial vs discricionário, economia determinística, gráfico consistente.
 - [Website Structural Contract](mem://features/website-structural-contract.md) — Mínimo estrutural por página, fim do colapso landing/CRUD em sites.
 - [Website Structural Integrity Pipeline](mem://features/website-structural-integrity-pipeline.md) — Shadow .js removidos, reconciliação planejado × renderizado, auto-repair e fim do fallback destrutivo.
+- [Creative Quality Standard](mem://features/creative-quality-standard.md) — Referências 4K reais treinando o Criador de Criativos (teto de qualidade, nunca cópia).

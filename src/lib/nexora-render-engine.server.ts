@@ -14,6 +14,7 @@
  */
 
 import type { RenderSpec } from "./render-pipeline.server";
+import { qualityDirective } from "./creative-quality-standard.server";
 
 const OPENAI = "https://api.openai.com/v1";
 const BUCKET = "nexora-creatives";
@@ -44,7 +45,7 @@ const REALISM = [
   "no watermark, no on-screen glitch text, no uncanny faces",
 ].join("; ");
 
-export function compileImagePrompt(spec: RenderSpec): string {
+export function compileImagePrompt(spec: RenderSpec, standard = ""): string {
   const s = spec.scenes[0];
   const p = spec.photo;
   return [
@@ -55,10 +56,11 @@ export function compileImagePrompt(spec: RenderSpec): string {
     p?.offer ? `Offer context: ${p.offer}.` : "",
     `Aspect ratio ${spec.aspect}. Master quality ${p?.quality ?? "4K"}.`,
     REALISM,
+    standard,
   ].filter(Boolean).join(" ");
 }
 
-export function compileVideoPrompt(spec: RenderSpec): string {
+export function compileVideoPrompt(spec: RenderSpec, standard = ""): string {
   const voice = VOICE_DIRECTION[spec.audio.voice] ?? VOICE_DIRECTION["nova"];
   const beats = spec.scenes.map((s, i) =>
     `Beat ${i + 1} (${s.duration.toFixed(1)}s): ${s.visual} Camera: ${s.animation}. ` +
@@ -73,8 +75,10 @@ export function compileVideoPrompt(spec: RenderSpec): string {
     `Ending call to action spoken and shown: ${spec.branding.cta}.`,
     `Motion: smooth fluid camera movement, 24fps cinematic cadence, stabilized, no jitter, no morphing artifacts.`,
     REALISM,
-  ].join("\n");
+    standard,
+  ].filter(Boolean).join("\n");
 }
+
 
 /* ========================= LOW LEVEL PROVIDER ========================= */
 
@@ -116,9 +120,10 @@ export function imageSize(aspect: RenderSpec["aspect"]): string {
 
 /** Gera a imagem master e devolve os bytes PNG. */
 export async function renderImage(spec: RenderSpec): Promise<Uint8Array> {
+  const standard = await qualityDirective("image");
   const body = {
     model: "gpt-image-1",
-    prompt: compileImagePrompt(spec),
+    prompt: compileImagePrompt(spec, standard),
     size: imageSize(spec.aspect),
     quality: "high",
     n: 1,
@@ -156,9 +161,10 @@ export type ProviderVideoJob = {
 };
 
 export async function createVideoJob(spec: RenderSpec): Promise<ProviderVideoJob> {
+  const standard = await qualityDirective("video");
   const form = new FormData();
   form.append("model", "sora-2-pro");
-  form.append("prompt", compileVideoPrompt(spec));
+  form.append("prompt", compileVideoPrompt(spec, standard));
   form.append("size", videoSize(spec.aspect));
   form.append("seconds", videoSeconds(spec.duration));
 

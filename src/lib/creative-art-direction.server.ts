@@ -121,7 +121,15 @@ function buildCopy(spec: RenderSpec): { headline: string; subline: string; kicke
 export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection> {
   const p = spec.photo;
   const styleText = norm(p?.style ?? "");
-  const sceneText = `${spec.scenes.map((s) => `${s.visual} ${s.onScreenText}`).join(" ")} ${p?.offer ?? ""}`;
+  const sceneText = [
+    spec.scenes.map((s) => `${s.visual} ${s.onScreenText}`).join(" "),
+    p?.offer ?? "",
+    p?.audience ?? "",
+    spec.branding?.title ?? "",
+    spec.branding?.subtitle ?? "",
+    (spec as unknown as { prompt?: string }).prompt ?? "",
+  ].join(" ");
+
 
   let rows: Awaited<ReturnType<typeof loadQualityStandard>> = [];
   try {

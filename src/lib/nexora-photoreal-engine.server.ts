@@ -114,9 +114,10 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="${mix(deskTop, "#000000", 0.55)}"/>
     </linearGradient>
     <linearGradient id="px_skin${id}" x1="1" y1="0.05" x2="0.1" y2="0.9">
-      <stop offset="0%" stop-color="${mix(skin, warm, 0.35)}"/>
-      <stop offset="18%" stop-color="${mix(skin, "#0d0705", 0.6)}"/>
-      <stop offset="100%" stop-color="${mix(skin, "#000000", 0.9)}"/>
+      <stop offset="0%" stop-color="${mix(skin, warm, 0.2)}"/>
+      <stop offset="12%" stop-color="${mix(skin, "#0a0605", 0.72)}"/>
+      <stop offset="55%" stop-color="${mix(skin, "#000000", 0.88)}"/>
+      <stop offset="100%" stop-color="#05060a"/>
     </linearGradient>
     <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.15" y2="1">
       <stop offset="0%" stop-color="${mix(hair, warm, 0.42)}"/>
@@ -129,7 +130,7 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="#05070a"/>
     </linearGradient>
     <linearGradient id="px_screen${id}" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0%" stop-color="#f7fbff"/>
+      <stop offset="0%" stop-color="#eef4fa"/>
       <stop offset="100%" stop-color="${mix("#dfe9f4", p.accent, 0.12)}"/>
     </linearGradient>
     <linearGradient id="px_metal${id}" x1="0" y1="0" x2="1" y2="1">
@@ -151,13 +152,13 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="#e9f4ff" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="px_vig${id}" cx="62%" cy="40%" r="82%">
-      <stop offset="45%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.72"/>
+      <stop offset="38%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.8"/>
     </radialGradient>
     <linearGradient id="px_grade${id}" x1="0.9" y1="0" x2="0.1" y2="1">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.12"/>
-      <stop offset="55%" stop-color="#0a0f16" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="#05080d" stop-opacity="0.5"/>
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.14"/>
+      <stop offset="45%" stop-color="#0a0f16" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#04070c" stop-opacity="0.62"/>
     </linearGradient>
     <filter id="px_far${id}" x="-15%" y="-15%" width="130%" height="130%">
       <feGaussianBlur stdDeviation="${(w * 0.02).toFixed(2)}"/>
@@ -236,7 +237,7 @@ export function buildPhotorealBackdrop(
   <path d="M ${winX} ${-h * 0.05} L ${w * 1.04} ${-h * 0.05} L ${w * 0.72} ${h * 1.02} L ${w * 0.06} ${h * 1.02} Z" fill="url(#px_shaft${id})" filter="url(#px_bloom${id})"/>`;
 
   /* ---------------------- PLANO 4: sujeito + laptop ---------------------- */
-  const laptop = laptopThreeQuarter(w, h, w * 0.72, deskR + h * 0.055, w * 0.30, id, p, warm);
+  const laptop = laptopThreeQuarter(w, h, w * 0.735, deskR + h * 0.06, w * 0.275, id, p, warm);
   const subject = withSubject
     ? humanProfile(w, h, headX, headY, headR, deskL, id, warm, ad)
     : ambientHero(w, h, deskL, 0.42, id, ad, warm);
@@ -322,18 +323,18 @@ function humanProfile(
     C ${hx - R * 0.34} ${hy + R * 0.86}, ${hx - R * 0.88} ${hy + R * 0.72}, ${hx - R * 0.94} ${hy + R * 0.18} Z`;
 
   // cabelo curto cobrindo topo e nuca, com franja curta
-  const hairShape = `M ${hx - R * 1.0} ${hy + R * 0.26}
-    C ${hx - R * 1.14} ${hy - R * 0.62}, ${hx - R * 0.62} ${hy - R * 1.34}, ${hx + R * 0.16} ${hy - R * 1.2}
-    C ${hx + R * 0.74} ${hy - R * 1.1}, ${hx + R * 0.96} ${hy - R * 0.72}, ${hx + R * 0.8} ${hy - R * 0.46}
-    C ${hx + R * 0.78} ${hy - R * 0.78}, ${hx + R * 0.3} ${hy - R * 0.92}, ${hx - R * 0.1} ${hy - R * 0.76}
-    C ${hx - R * 0.56} ${hy - R * 0.58}, ${hx - R * 0.72} ${hy - R * 0.06}, ${hx - R * 0.7} ${hy + R * 0.42} Z`;
+  const hairShape = `M ${hx - R * 1.06} ${hy + R * 0.34}
+    C ${hx - R * 1.2} ${hy - R * 0.72}, ${hx - R * 0.6} ${hy - R * 1.46}, ${hx + R * 0.26} ${hy - R * 1.3}
+    C ${hx + R * 0.88} ${hy - R * 1.18}, ${hx + R * 1.02} ${hy - R * 0.6}, ${hx + R * 0.84} ${hy - R * 0.24}
+    C ${hx + R * 0.82} ${hy - R * 0.62}, ${hx + R * 0.5} ${hy - R * 0.78}, ${hx + R * 0.16} ${hy - R * 0.72}
+    C ${hx - R * 0.34} ${hy - R * 0.64}, ${hx - R * 0.74} ${hy - R * 0.2}, ${hx - R * 0.76} ${hy + R * 0.46} Z`;
 
-  const shoulderY = hy + R * 1.7;
+  const shoulderY = hy + R * 2.05;
   const handX = hx + R * 3.15;
   const handY = deskL - R * 0.28;
 
-  const torso = `M ${-w * 0.1} ${h * 1.05}
-    C ${-w * 0.02} ${shoulderY + R * 2.0}, ${hx - R * 2.0} ${shoulderY + R * 0.4}, ${hx - R * 0.85} ${shoulderY - R * 0.35}
+  const torso = `M ${-w * 0.04} ${h * 1.05}
+    C ${hx - R * 2.6} ${shoulderY + R * 2.4}, ${hx - R * 1.75} ${shoulderY + R * 0.6}, ${hx - R * 0.85} ${shoulderY - R * 0.35}
     C ${hx - R * 0.15} ${shoulderY - R * 0.8}, ${hx + R * 0.75} ${shoulderY - R * 0.3}, ${hx + R * 1.35} ${shoulderY + R * 0.85}
     C ${hx + R * 1.85} ${shoulderY + R * 2.0}, ${hx + R * 1.95} ${h * 1.05}, ${hx + R * 1.95} ${h * 1.05} Z`;
 

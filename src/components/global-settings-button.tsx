@@ -27,7 +27,7 @@ export function GlobalSettingsButton({ align = "right" }: { align?: "left" | "ri
         </summary>
       </Button>
 
-      <div role="menu" className="glass-effect absolute left-0 top-full z-50 mt-1 w-56 rounded-md border bg-popover p-1 text-popover-foreground shadow-md lg:left-auto lg:right-0">
+      <div role="menu" className={`glass-effect absolute top-full z-50 mt-1 w-56 rounded-md border bg-popover p-1 text-popover-foreground shadow-md ${align === "left" ? "left-0" : "right-0"}`}>
         <div className="px-2 py-1.5 text-sm font-bold text-primary">{t("settings.title")}</div>
         <div className="-mx-1 my-1 h-px bg-muted" />
 

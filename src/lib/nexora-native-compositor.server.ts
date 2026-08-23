@@ -168,15 +168,22 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
       <stop offset="55%" stop-color="${p.bg2}"/>
       <stop offset="100%" stop-color="${p.bg1}"/>
     </linearGradient>
-    <linearGradient id="day${id}" x1="0" y1="0" x2="0.2" y2="1">
-      <stop offset="0%" stop-color="#f6efe6" stop-opacity="0.92"/>
-      <stop offset="60%" stop-color="#e7dcd0" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="${p.bg2}" stop-opacity="0.35"/>
+    <linearGradient id="day${id}" x1="0.1" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="#fbf6ee" stop-opacity="0.96"/>
+      <stop offset="35%" stop-color="#efe4d6" stop-opacity="0.86"/>
+      <stop offset="70%" stop-color="#cbbfae" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="${p.bg2}" stop-opacity="0.3"/>
     </linearGradient>
     <linearGradient id="shaft${id}" x1="0.9" y1="0" x2="0.1" y2="1">
-      <stop offset="0%" stop-color="#fff4e2" stop-opacity="0.30"/>
+      <stop offset="0%" stop-color="#fff4e2" stop-opacity="0.26"/>
       <stop offset="100%" stop-color="#fff4e2" stop-opacity="0"/>
     </linearGradient>
+    <linearGradient id="rim${id}" x1="1" y1="0" x2="0" y2="0.4">
+      <stop offset="0%" stop-color="#ffd9a8" stop-opacity="0.18"/>
+      <stop offset="45%" stop-color="#ffd9a8" stop-opacity="0"/>
+      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.35"/>
+    </linearGradient>
+
     <linearGradient id="scrim${id}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${p.bg1}" stop-opacity="0"/>
       <stop offset="42%" stop-color="${p.bg1}" stop-opacity="0.18"/>

@@ -14,6 +14,7 @@
  */
 
 import type { RenderSpec } from "./render-pipeline.server";
+import { qualityDirective } from "./creative-quality-standard.server";
 
 const OPENAI = "https://api.openai.com/v1";
 const BUCKET = "nexora-creatives";
@@ -119,9 +120,10 @@ export function imageSize(aspect: RenderSpec["aspect"]): string {
 
 /** Gera a imagem master e devolve os bytes PNG. */
 export async function renderImage(spec: RenderSpec): Promise<Uint8Array> {
+  const standard = await qualityDirective("image");
   const body = {
     model: "gpt-image-1",
-    prompt: compileImagePrompt(spec),
+    prompt: compileImagePrompt(spec, standard),
     size: imageSize(spec.aspect),
     quality: "high",
     n: 1,
@@ -159,9 +161,10 @@ export type ProviderVideoJob = {
 };
 
 export async function createVideoJob(spec: RenderSpec): Promise<ProviderVideoJob> {
+  const standard = await qualityDirective("video");
   const form = new FormData();
   form.append("model", "sora-2-pro");
-  form.append("prompt", compileVideoPrompt(spec));
+  form.append("prompt", compileVideoPrompt(spec, standard));
   form.append("size", videoSize(spec.aspect));
   form.append("seconds", videoSeconds(spec.duration));
 

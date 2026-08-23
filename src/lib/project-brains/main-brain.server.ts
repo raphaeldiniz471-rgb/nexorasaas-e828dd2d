@@ -67,8 +67,15 @@ export async function runMainBrainCycle(db: Db, projectId: string, userId: strin
     push({ stage: "ARCHITECTURE", status: plan.ok ? "ok" : "warning", detail: `${plan.findings.length} achado(s)`, data: plan.data });
 
     // 4 — TASKS
-    const created = await tasks.createTasksFromRequirement(db, userId, { projectId, requirementId: (requirement as any).id, prompt } as any);
-    push({ stage: "TASKS", status: "ok", detail: `${Array.isArray(created) ? created.length : 0} tarefa(s) planejada(s)`, data: created });
+    const created = await tasks.createTasksFromRequirement(db, userId, {
+      projectId,
+      requirementId: (requirement as any).id,
+      title: analysis.data.title,
+      layers: analysis.data.layers,
+      risk: analysis.data.risks?.[0],
+      acceptanceCriteria: analysis.data.acceptanceCriteria,
+    });
+    push({ stage: "TASKS", status: "ok", detail: `${created.length} tarefa(s) planejada(s)`, data: created });
   } else {
     push({ stage: "REQUIREMENTS", status: "skipped", detail: "ciclo de operação (sem novo pedido)" });
     const map = await arch.buildArchitectureMap(db, projectId);

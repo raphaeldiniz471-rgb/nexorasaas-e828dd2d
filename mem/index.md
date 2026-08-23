@@ -11,6 +11,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
 - [Project Creator Phase 1](mem://features/project-creator-phase-1.md) — 25 blocos de inteligência do Criador de Projetos (cérebros, contexto, tarefas, impacto).
+- [Project Creator Phase 2](mem://features/project-creator-phase-2.md) — Blocos 26-50: testes, debug/auto-fix, segurança, qualidade, versões, ambientes, deploy e domínios.
 - [Website Content Contract](mem://features/website-content-contract-testimonials.md) — SITES: título+texto+primeira imagem, depoimentos obrigatórios "O que nossos clientes falam sobre <nome>", mais texto/imagens.
 - [Architecture Robustness Guard](mem://features/architecture-robustness-guard.md) — Suíte adversarial (44 cenários), metamórficos, snapshots e guard permanente de regressão arquitetural.
 - [Architecture Resolver](mem://features/architecture-resolver.md) — Resolver semântico de identidade, LANDING vs MULTIPAGE, páginas e navegação.

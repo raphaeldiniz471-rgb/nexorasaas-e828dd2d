@@ -126,15 +126,39 @@ export async function driveJob(jobId: string, userId: string): Promise<DriverRes
     return out(job.state, job.progress ?? 10, { error: message });
   };
 
+  /** Narração nativa Nexora (TTS) — nunca derruba o job se falhar. */
+  const narrate = async (): Promise<string | null> => {
+    if (mode !== "video") return null;
+    const script = [
+      ...spec.scenes.map((s) => s.narration ?? "").filter(Boolean),
+      spec.branding?.cta ?? "",
+    ].filter(Boolean).join(" ").trim();
+    if (!script) return null;
+    try {
+      const { synthesizeAndStore } = await import("./nexora-voice-engine.server");
+      const asset = await synthesizeAndStore({
+        userId, jobId: job.id, text: script, voice: spec.audio?.voice,
+      });
+      return asset.url;
+    } catch {
+      return null;
+    }
+  };
+
   const finish = async (url: string, kind: "image" | "video", clips: string[]) => {
+    const audioUrl = await narrate();
     await patch({
       state: "FINISHED", status: "done", progress: 100,
-      video_url: url, result: { url, kind, clips },
-      segment_urls: clips, error: null, retry_after: null,
+      video_url: url, result: { url, kind, clips, audio_url: audioUrl },
+      segment_urls: clips, audio_url: audioUrl, error: null, retry_after: null,
       finished_at: new Date().toISOString(),
     });
-    return out("FINISHED", 100, { video_url: url, segment_urls: clips, error: null });
+    return out("FINISHED", 100, {
+      video_url: url, segment_urls: clips, audio_url: audioUrl, error: null,
+    });
   };
+
+
 
   try {
     /* ---------------- QUEUED: claim atômico ---------------- */

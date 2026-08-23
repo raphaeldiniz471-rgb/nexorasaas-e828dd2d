@@ -42,11 +42,24 @@ type JobRow = {
 const SELECT =
   "id,user_id,state,progress,spec,video_url,error,media_type,segment_urls,audio_url";
 
-/** SOBERANIA NATIVA: nenhum provedor externo de síntese é chamado.
- *  O fundo é sempre gerado pelo compositor nativo da Nexora. */
-async function trySynthesizeScene(_spec: RenderSpec): Promise<string | null> {
-  return null;
+/** FOTORREALISMO DE PESSOAS/ROSTOS:
+ *  síntese fotográfica da cena descrita (pessoa real, pele, olhar, ambiente).
+ *  Falhou? Volta ao compositor nativo — nunca bloqueia a produção. */
+async function trySynthesizeScene(spec: RenderSpec): Promise<string | null> {
+  try {
+    const { renderImage } = await import("./nexora-render-engine.server");
+    const bytes = await renderImage(spec);
+    if (!bytes?.length) return null;
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 8192) {
+      bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    }
+    return `data:image/png;base64,${btoa(bin)}`;
+  } catch {
+    return null;
+  }
 }
+
 
 export async function driveJob(jobId: string, userId: string): Promise<DriverResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

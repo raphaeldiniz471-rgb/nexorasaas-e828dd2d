@@ -48,7 +48,9 @@ const REALISM = [
   "natural skin texture and micro-detail, real human anatomy, no plastic look",
   "cinematic color grading, filmic contrast, soft volumetric light",
   "shallow depth of field, natural motion blur, physically accurate reflections",
+  "when a person appears: real human face, symmetric natural features, detailed eyes with catchlights, visible pores and skin subsurface scattering, natural hair strands, correct hands with five fingers",
   "commercial advertising quality, ultra sharp, no artifacts, no distorted hands",
+
   "no watermark, no on-screen glitch text, no uncanny faces",
 ].join("; ");
 

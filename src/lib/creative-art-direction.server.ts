@@ -37,6 +37,29 @@ export type ArtDirection = {
   lightingGlow: number;
   grain: boolean;
   source: "quality_standard" | "deterministic";
+  /** Parâmetros físicos derivados das referências de qualidade treinadas. */
+  realism: {
+    /** multiplicador global do desfoque de profundidade (bokeh/DOF) */
+    depth: number;
+    /** intensidade do grão de filme (0–0.3) */
+    grain: number;
+    /** halação / bloom das fontes de luz */
+    bloom: number;
+    /** contraste do grading cinematográfico */
+    contrast: number;
+    /** aberração cromática de lente */
+    chroma: number;
+    /** força da rim light quente no sujeito */
+    rimLight: number;
+    /** vinheta */
+    vignette: number;
+    /** hora do dia forçada pelas referências de iluminação */
+    hour: "golden" | "daylight" | "dusk" | null;
+    /** tokens proibidos pelas referências (não renderizar) */
+    forbidden: string[];
+    /** ritmo de movimento derivado de motion_tokens (vídeo) */
+    motionPace: number;
+  };
 };
 
 const STYLE_KEYWORDS: Record<string, Partial<ArtDirection["typography"]> & { template?: Template }> = {

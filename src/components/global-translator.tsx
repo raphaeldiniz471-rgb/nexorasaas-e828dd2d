@@ -32,6 +32,21 @@ function isTranslatable(value: string) {
   return true;
 }
 
+const norm = (s: string) => s.trim().toLowerCase().replace(/[\s]+/g, " ").replace(/[.:!?…]+$/, "");
+
+/** Busca tolerante: exata → sem pontuação final → case-insensitive. */
+function lookup(dict: Dict, index: Dict, raw: string): string | undefined {
+  const key = raw.trim();
+  const direct = dict[key];
+  if (direct) return direct;
+  const hit = index[norm(key)];
+  if (!hit) return undefined;
+  const tail = key.match(/[.:!?…]+$/)?.[0] ?? "";
+  const cased = /^[A-ZÀ-Ý]/.test(key) ? hit.charAt(0).toUpperCase() + hit.slice(1) : hit;
+  return tail && !/[.:!?…]$/.test(cased) ? cased + tail : cased;
+}
+
+
 /**
  * Traduz toda a interface da Nexora para o idioma selecionado.
  * Apenas camada de apresentação: nenhum dado é alterado.
@@ -44,6 +59,7 @@ export function GlobalTranslator() {
   const appliedAttrs = useRef(new WeakMap<Element, Record<string, string>>());
   const pending = useRef(new Set<string>());
   const dict = useRef<Dict>({});
+  const index = useRef<Dict>({});
   const failed = useRef(new Set<string>());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -52,6 +68,11 @@ export function GlobalTranslator() {
     let cancelled = false;
     pending.current = new Set();
     dict.current = lang === "pt-BR" ? {} : { ...staticDictionary(lang), ...loadCache(lang) };
+    index.current = {};
+    for (const [k, v] of Object.entries(dict.current)) index.current[norm(k)] = v;
+    const remember = (extra: Dict) => {
+      for (const [k, v] of Object.entries(extra)) index.current[norm(k)] = v;
+    };
     failed.current = new Set();
     document.documentElement.lang = lang;
 
@@ -68,7 +89,7 @@ export function GlobalTranslator() {
         return;
       }
       const key = original.trim();
-      const hit = dict.current[key];
+      const hit = lookup(dict.current, index.current, key);
       if (hit) {
         const next = original.replace(key, hit);
         if (node.nodeValue !== next) {
@@ -102,7 +123,7 @@ export function GlobalTranslator() {
           }
           continue;
         }
-        const hit = dict.current[original.trim()];
+        const hit = lookup(dict.current, index.current, original.trim());
         if (hit && el.getAttribute(a) !== hit) {
           const applied = appliedAttrs.current.get(el) ?? {};
           applied[a] = hit;
@@ -156,6 +177,7 @@ export function GlobalTranslator() {
         });
         if (Object.keys(got).length) {
           dict.current = { ...dict.current, ...got };
+          remember(got);
           saveCache(lang, dict.current);
           walk(document.body);
         }

@@ -29,7 +29,7 @@ import { NeuralGraph } from "@/components/owner/neural-graph";
 import { RadialBrainMap, NeuralFlowStrip, SubBrainSidePanel } from "@/components/owner/radial-brain-map";
 import { SUB_BRAINS, type SubBrain } from "@/lib/sub-brains-catalog";
 import { Mensagens } from "@/routes/_authenticated/mensagens";
-import { CriativosPage } from "@/routes/_authenticated/criativos";
+import { CriativosPage } from "@/components/creative-studio-page";
 import { BuilderPage } from "@/routes/_authenticated/ai-builder";
 import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 import { ChatbotConfigPage } from "@/components/owner/chatbot-config";

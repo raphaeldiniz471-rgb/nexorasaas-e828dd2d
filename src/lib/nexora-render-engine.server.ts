@@ -44,7 +44,7 @@ const REALISM = [
   "no watermark, no on-screen glitch text, no uncanny faces",
 ].join("; ");
 
-export function compileImagePrompt(spec: RenderSpec): string {
+export function compileImagePrompt(spec: RenderSpec, standard = ""): string {
   const s = spec.scenes[0];
   const p = spec.photo;
   return [
@@ -55,10 +55,11 @@ export function compileImagePrompt(spec: RenderSpec): string {
     p?.offer ? `Offer context: ${p.offer}.` : "",
     `Aspect ratio ${spec.aspect}. Master quality ${p?.quality ?? "4K"}.`,
     REALISM,
+    standard,
   ].filter(Boolean).join(" ");
 }
 
-export function compileVideoPrompt(spec: RenderSpec): string {
+export function compileVideoPrompt(spec: RenderSpec, standard = ""): string {
   const voice = VOICE_DIRECTION[spec.audio.voice] ?? VOICE_DIRECTION["nova"];
   const beats = spec.scenes.map((s, i) =>
     `Beat ${i + 1} (${s.duration.toFixed(1)}s): ${s.visual} Camera: ${s.animation}. ` +
@@ -73,8 +74,10 @@ export function compileVideoPrompt(spec: RenderSpec): string {
     `Ending call to action spoken and shown: ${spec.branding.cta}.`,
     `Motion: smooth fluid camera movement, 24fps cinematic cadence, stabilized, no jitter, no morphing artifacts.`,
     REALISM,
-  ].join("\n");
+    standard,
+  ].filter(Boolean).join("\n");
 }
+
 
 /* ========================= LOW LEVEL PROVIDER ========================= */
 

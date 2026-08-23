@@ -39,7 +39,7 @@ function AuthedLayout() {
             <SidebarTrigger />
             <div className="text-sm text-muted-foreground">Nexora</div>
             <div className="ml-auto flex items-center gap-2">
-              <GlobalSettingsButton />
+              <GlobalSettingsButton align="right" />
             </div>
           </header>
           <main className="flex-1 p-3 sm:p-4 md:p-6 overflow-x-hidden">

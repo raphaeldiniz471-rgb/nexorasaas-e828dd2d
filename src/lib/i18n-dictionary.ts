@@ -5,6 +5,7 @@
  */
 
 import { APP_EN, APP_ES } from "./i18n-app-dictionary";
+import { HEAD_EN, HEAD_ES } from "./i18n-headings-dictionary";
 
 type Dict = Record<string, string>;
 
@@ -293,8 +294,8 @@ const ES: Dict = {
 };
 
 const DICTS: Record<string, Dict> = {
-  "en-US": { ...APP_EN, ...EN },
-  "es-ES": { ...APP_ES, ...ES },
+  "en-US": { ...HEAD_EN, ...APP_EN, ...EN },
+  "es-ES": { ...HEAD_ES, ...APP_ES, ...ES },
 };
 
 /** Dicionário estático para o idioma alvo (vazio para pt-BR). */

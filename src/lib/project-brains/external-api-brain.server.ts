@@ -99,7 +99,7 @@ export async function authorizeExternalCall(db: Db, args: {
   }
 
   if (args.projectId) {
-    const { data: allowed } = await db.rpc("nexora_can_access_project", { _project_id: args.projectId, _user_id: key.user_id });
+    const { data: allowed } = await db.rpc!("nexora_can_access_project", { _project_id: args.projectId, _user_id: key.user_id });
     if (allowed !== true) return { ok: false, code: "PROJECT_FORBIDDEN", detail: "chave não tem acesso a este projeto" };
   }
 

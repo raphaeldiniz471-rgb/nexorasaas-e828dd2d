@@ -50,7 +50,7 @@ export async function creditStatus(db: Db, userId: string) {
   const [{ data: credits }, { data: ledger }, { data: unlimited }] = await Promise.all([
     db.from("nexora_credits").select("daily_balance,bonus_balance,daily_reset_at,updated_at").eq("user_id", userId).maybeSingle(),
     db.from("nexora_credit_ledger").select("delta,kind,description,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
-    db.rpc("nexora_is_unlimited", { _user_id: userId }),
+    db.rpc!("nexora_is_unlimited", { _user_id: userId }),
   ]);
 
   const balance = (credits?.daily_balance ?? 0) + (credits?.bonus_balance ?? 0);

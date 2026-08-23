@@ -224,7 +224,8 @@ export const runProjectMainBrainCycle = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), prompt: z.string().trim().max(4000).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { runMainBrainCycle } = await import("./project-brains/main-brain.server");
-    return runMainBrainCycle(context.supabase as any, data.projectId, context.userId, data.prompt);
+    const run = await runMainBrainCycle(context.supabase as any, data.projectId, context.userId, data.prompt);
+    return JSON.parse(JSON.stringify(run)) as Record<string, any>;
   });
 
 export const projectControlCenterData = createServerFn({ method: "POST" })

@@ -9,6 +9,7 @@
 /** Cliente Supabase já autenticado (RLS como o usuário). */
 export type Db = {
   from: (table: string) => any;
+  rpc?: (fn: string, args?: Record<string, unknown>) => any;
 };
 
 export type BrainId =

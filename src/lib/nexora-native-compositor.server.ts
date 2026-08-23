@@ -215,7 +215,9 @@ export function composePoster(spec: RenderSpec, ad: ArtDirection, photoDataUri?:
     "bold-stack": { titleY: h * 0.34, motifY: h * 0.68, motifScale: 0.8, ctaY: h * 0.86, align: "middle" },
   }[ad.template];
 
-  const motif = photoDataUri ? "" : motifArt(ad.motif, w, h, ad, w / 2, layout.motifY, layout.motifScale);
+  // O fundo fotorreal nativo já contém o sujeito/cena — sem motivo plano sobreposto.
+  const motif = "";
+  void motifArt;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${t.display}">
 ${backdrop(w, h, ad, "p", photoDataUri)}
@@ -251,7 +253,7 @@ export function composeMotion(spec: RenderSpec, ad: ArtDirection, photoDataUri?:
     .map(({ s, begin, dur }, i) => {
       const lines = wrap(s.onScreenText || s.visual, 26, 3);
       const y = h * 0.46;
-      const motif = photoDataUri ? "" : motifArt(ad.motif, w, h, ad, w / 2, h * 0.26, 0.62);
+      const motif = "";
       return `
   <g opacity="0">
     <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.86;1" begin="${begin}s" dur="${dur}s" fill="remove" repeatCount="1"/>

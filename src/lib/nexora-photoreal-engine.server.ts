@@ -86,7 +86,7 @@ export function buildPhotorealBackdrop(
   const horizon = h * (0.66 + r() * 0.05); // linha da mesa
   const winX = w * (0.28 + r() * 0.1);
   const winW = w * (0.66 + r() * 0.1);
-  const subjScale = 1 + (r() - 0.5) * 0.16;
+  const subjScale = 1.5 + (r() - 0.5) * 0.16;
   const withSubject = subjectMotifs.has(ad.motif);
 
   /* ------------------------------ DEFS ------------------------------ */

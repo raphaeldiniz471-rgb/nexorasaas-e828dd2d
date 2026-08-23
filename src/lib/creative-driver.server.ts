@@ -123,6 +123,7 @@ export async function driveJob(jobId: string, userId: string): Promise<DriverRes
         kind: mode === "photo" ? "image" : "video",
         clips: [asset.url],
         art_direction: {
+          engine: "nexora-creative-v38-photoreal",
           template: ad.template,
           motif: ad.motif,
           palette: ad.palette,

@@ -35,10 +35,10 @@ type JobState =
   | "FAILED";
 
 const STATE_LABEL: Record<JobState, string> = {
-  QUEUED: "Compondo no motor nativo…",
+  QUEUED: "Lendo sua descrição e definindo a direção de arte…",
   GENERATING_SCENES: "Compondo cenas nativas…",
   GENERATING_AUDIO: "Sintetizando narração nativa…",
-  RENDERING: "Compondo arte final…",
+  RENDERING: "Compondo a cena e a arte final…",
   UPLOADING: "Finalizando…",
   FINISHED: "Pronto",
   FAILED: "Falhou",
@@ -56,7 +56,7 @@ export function CriativosPage() {
         </div>
         <h1 className="mt-2 text-3xl font-semibold">Estúdio Criativo Nexora</h1>
         <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          Compositor 100% nativo da Nexora: imagens, vídeos, reels, stories, anúncios e copy gerados em segundos, sem depender de nenhuma IA externa.
+          Motor híbrido art-directed: a Nexora lê nicho, plataforma, público, oferta, CTA e estilo, aplica as referências de qualidade treinadas e compõe a peça em segundos — com cena fotográfica real quando disponível e fallback nativo garantido.
         </p>
       </header>
 
@@ -201,7 +201,7 @@ function PhotoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar imagem agora (compositor nativo · 2 créditos)"}
+          : "Gerar imagem agora (motor art-directed · 2 créditos)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (
@@ -380,7 +380,7 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · composição executada 100% pelo Nexora Native Compositor — sem nenhuma IA externa, entrega em segundos com narração nativa e legendas.
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · composição dirigida pela descrição do criativo + referências de qualidade treinadas, com cena real quando disponível e fallback nativo — entrega em segundos.
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
@@ -388,7 +388,7 @@ function VideoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar vídeo agora (compositor nativo Nexora)"}
+          : "Gerar vídeo agora (motor art-directed Nexora)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (

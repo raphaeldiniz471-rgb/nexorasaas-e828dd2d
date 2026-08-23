@@ -12,7 +12,7 @@ import { Loader2, Sparkles, Film, Instagram, Copy, Download, Image as ImageIcon,
 import { toast } from "sonner";
 
 import { generateCreatives } from "@/lib/creatives-ai.functions";
-import { enqueueRenderJob, getRenderJob } from "@/lib/render-queue.functions";
+import { enqueueRenderJob, tickRenderJob } from "@/lib/render-queue.functions";
 
 export const Route = createFileRoute("/_authenticated/criativos")({
   component: CriativosPage,
@@ -35,7 +35,7 @@ type JobState =
   | "FAILED";
 
 const STATE_LABEL: Record<JobState, string> = {
-  QUEUED: "Na fila do Render Service…",
+  QUEUED: "Na fila do motor Nexora…",
   GENERATING_SCENES: "Gerando cenas…",
   GENERATING_AUDIO: "Sintetizando narração…",
   RENDERING: "Renderizando…",
@@ -78,7 +78,7 @@ export function CriativosPage() {
 /* ============================= IMAGEM ============================= */
 function PhotoPanel() {
   const enqueue = useServerFn(enqueueRenderJob);
-  const fetchJob = useServerFn(getRenderJob);
+  const fetchJob = useServerFn(tickRenderJob);
 
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("1:1");
@@ -112,7 +112,7 @@ function PhotoPanel() {
         }
         if (j.state === "FAILED") {
           setLoading(false);
-          toast.error(j.error || "Render Service falhou.");
+          toast.error(j.error || "O motor Nexora falhou.");
           return;
         }
       } catch (e) {
@@ -146,7 +146,7 @@ function PhotoPanel() {
       setJobId(job.id);
       setJobState(job.state as JobState);
       setProgress(job.progress ?? 0);
-      toast.success("Job de imagem enfileirado no Render Service");
+      toast.success("Imagem em produção no motor nativo Nexora");
     } catch (e) {
       setLoading(false);
       toast.error((e as Error).message);
@@ -201,7 +201,7 @@ function PhotoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar imagem (Render Service · 2 créditos)"}
+          : "Gerar imagem 4K (motor Nexora · 2 créditos)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (
@@ -246,7 +246,7 @@ const NEXORA_VOICES: { id: NexoraVoice; label: string }[] = [
 
 function VideoPanel() {
   const enqueue = useServerFn(enqueueRenderJob);
-  const fetchJob = useServerFn(getRenderJob);
+  const fetchJob = useServerFn(tickRenderJob);
 
   const [prompt, setPrompt] = useState("");
   const [aspect, setAspect] = useState<Aspect>("9:16");
@@ -282,7 +282,7 @@ function VideoPanel() {
         }
         if (j.state === "FAILED") {
           setLoading(false);
-          toast.error(j.error || "Render Service falhou.");
+          toast.error(j.error || "O motor Nexora falhou.");
           return;
         }
       } catch (e) {
@@ -318,7 +318,7 @@ function VideoPanel() {
       setJobId(job.id);
       setJobState(job.state as JobState);
       setProgress(job.progress ?? 0);
-      toast.success("Job enfileirado no Render Service");
+      toast.success("Vídeo em produção no motor nativo Nexora");
     } catch (e) {
       setLoading(false);
       toast.error((e as Error).message);
@@ -370,7 +370,7 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · renderização executada pelo Render Service externo (FFmpeg + narração + legendas em MP4 final).
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · renderização executada pelo Nexora Native Render Engine (vídeo cinematográfico com voz nativa, música e legendas em MP4 final).
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
@@ -378,7 +378,7 @@ function VideoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar vídeo (Render Service)"}
+          : "Gerar vídeo cinematográfico (motor Nexora)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (

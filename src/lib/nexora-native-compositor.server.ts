@@ -161,20 +161,25 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
       <stop offset="100%" stop-color="#fff4e2" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="scrim${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${p.bg1}" stop-opacity="0.25"/>
-      <stop offset="55%" stop-color="${p.bg1}" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.94"/>
+      <stop offset="0%" stop-color="${p.bg1}" stop-opacity="0"/>
+      <stop offset="42%" stop-color="${p.bg1}" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="${p.bg1}" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="desk${id}" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="${p.bg2}" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.98"/>
     </linearGradient>
     <radialGradient id="glow${id}" cx="72%" cy="24%" r="70%">
-      <stop offset="0%" stop-color="${p.accent}" stop-opacity="${ad.lightingGlow}"/>
+      <stop offset="0%" stop-color="${p.accent}" stop-opacity="${ad.lightingGlow * 0.7}"/>
       <stop offset="100%" stop-color="${p.accent}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="vig${id}" cx="50%" cy="45%" r="78%">
-      <stop offset="55%" stop-color="${p.bg1}" stop-opacity="0"/>
-      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.85"/>
+    <radialGradient id="vig${id}" cx="50%" cy="42%" r="80%">
+      <stop offset="62%" stop-color="${p.bg1}" stop-opacity="0"/>
+      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.7"/>
     </radialGradient>
     <filter id="depth${id}" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur stdDeviation="${Math.max(2, w * 0.012)}"/>
+      <feGaussianBlur stdDeviation="${Math.max(2, w * 0.008)}"/>
     </filter>
     <filter id="soft${id}" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="${Math.max(4, w * 0.03)}"/>
@@ -184,6 +189,7 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
       <feColorMatrix type="saturate" values="0"/>
     </filter>
   </defs>`;
+
 
   if (photoDataUri) {
     return `${defs}

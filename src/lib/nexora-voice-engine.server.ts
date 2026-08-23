@@ -1,7 +1,7 @@
 /**
  * NEXORA NATIVE VOICE ENGINE (TTS)
  * ---------------------------------------------------------------------------
- * Síntese de voz nativa da Nexora usando o Lovable AI Gateway (/v1/audio/speech).
+ * Síntese de voz nativa da Nexora usando a chave própria (OPENAI_API_KEY, /v1/audio/speech).
  * Mesma funcionalidade do sistema de áudio de referência:
  *  - 8 vozes Nexora mapeadas
  *  - direção de tom/ritmo por voz (instructions)
@@ -13,8 +13,8 @@
 import { withRetry } from "./creative-resilience.server";
 import { EngineError, storeAsset } from "./nexora-render-engine.server";
 
-const SPEECH_URL = "https://ai.gateway.lovable.dev/v1/audio/speech";
-const TTS_MODEL = "openai/gpt-4o-mini-tts";
+const SPEECH_URL = "https://api.openai.com/v1/audio/speech";
+const TTS_MODEL = "gpt-4o-mini-tts";
 
 export type NexoraVoiceId =
   | "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer" | "sage" | "verse";
@@ -41,7 +41,7 @@ export function normalizeVoice(voice?: string | null): NexoraVoiceId {
 }
 
 function gatewayKey(): string {
-  const k = process.env["LOVABLE_API_KEY"];
+  const k = process.env["OPENAI_API_KEY"];
   if (!k) throw new EngineError("NEXORA_VOICE_NO_KEY: motor de voz não configurado.", 500, "voice_no_key");
   return k;
 }

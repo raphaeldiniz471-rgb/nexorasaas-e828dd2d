@@ -290,7 +290,10 @@ const ES: Dict = {
   "Salvar nova senha": "Guardar nueva contraseña",
 };
 
-const DICTS: Record<string, Dict> = { "en-US": EN, "es-ES": ES };
+const DICTS: Record<string, Dict> = {
+  "en-US": { ...APP_EN, ...EN },
+  "es-ES": { ...APP_ES, ...ES },
+};
 
 /** Dicionário estático para o idioma alvo (vazio para pt-BR). */
 export function staticDictionary(lang: string): Dict {

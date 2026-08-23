@@ -118,8 +118,8 @@ export function buildPhotorealBackdrop(
     </linearGradient>
     <linearGradient id="px_skin${id}" x1="0.85" y1="0.1" x2="0.1" y2="0.9">
       <stop offset="0%" stop-color="${mix(skin, warm, 0.5)}"/>
-      <stop offset="42%" stop-color="${skin}"/>
-      <stop offset="100%" stop-color="${skinShade}"/>
+      <stop offset="42%" stop-color="${mix(skin, "#1a1008", 0.42)}"/>
+      <stop offset="100%" stop-color="${mix(skinShade, "#000000", 0.55)}"/>
     </linearGradient>
     <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.2" y2="1">
       <stop offset="0%" stop-color="${mix(hair, warm, 0.45)}"/>
@@ -292,12 +292,8 @@ function humanAtDesk(
              q ${-headR * 0.72} ${headR * 0.04} ${-headR * 0.95} ${headR * 0.71} z"
           fill="url(#px_hair${id})"/>
     <path d="M ${cx + headR * 0.68} ${headY - headR * 0.62} q ${headR * 0.24} ${headR * 0.8} ${-headR * 0.06} ${headR * 1.4}" stroke="${mix(warm, "#ffffff", 0.35)}" stroke-width="${u * 7}" fill="none" opacity="0.55" filter="url(#px_bloom${id})"/>
-    <ellipse cx="${cx - headR * 0.26}" cy="${headY + headR * 0.06}" rx="${headR * 0.14}" ry="${headR * 0.07}" fill="#3b2a22" opacity="0.85"/>
-    <ellipse cx="${cx + headR * 0.32}" cy="${headY + headR * 0.02}" rx="${headR * 0.13}" ry="${headR * 0.065}" fill="#3b2a22" opacity="0.85"/>
-    <path d="M ${cx - headR * 0.42} ${headY - headR * 0.16} q ${headR * 0.18} ${-headR * 0.12} ${headR * 0.34} ${-headR * 0.01}" stroke="${mix("#3b2a22", "#000", 0.2)}" stroke-width="${u * 5}" fill="none" opacity="0.6"/>
-    <path d="M ${cx + headR * 0.18} ${headY - headR * 0.2} q ${headR * 0.18} ${-headR * 0.1} ${headR * 0.32} ${headR * 0.02}" stroke="${mix("#3b2a22", "#000", 0.2)}" stroke-width="${u * 5}" fill="none" opacity="0.6"/>
-    <path d="M ${cx + headR * 0.02} ${headY + headR * 0.12} q ${headR * 0.1} ${headR * 0.2} -${headR * 0.04} ${headR * 0.26}" stroke="${mix("#8a5c42", "#000", 0.25)}" stroke-width="${u * 4}" fill="none" opacity="0.45"/>
-    <path d="M ${cx - headR * 0.14} ${headY + headR * 0.52} q ${headR * 0.2} ${headR * 0.16} ${headR * 0.4} -${headR * 0.02}" stroke="${mix("#7a4436", "#000", 0.2)}" stroke-width="${u * 5}" fill="none" opacity="0.5"/>
+    <path d="M ${cx + headR * 0.55} ${headY - headR * 0.5} q ${headR * 0.3} ${headR * 0.55} ${headR * 0.02} ${headR * 1.05} q -${headR * 0.16} ${headR * 0.14} -${headR * 0.3} ${headR * 0.12}" fill="${mix(warm, "#ffffff", 0.5)}" opacity="0.28" filter="url(#px_bloom${id})"/>
+    <path d="M ${cx - headR * 0.86} ${headY - headR * 0.25} q ${headR * 0.5} ${headR * 1.2} ${headR * 0.6} ${headR * 1.15}" stroke="#000000" stroke-width="${u * 26}" fill="none" opacity="0.2" filter="url(#px_bloom${id})"/>
     <ellipse cx="${cx}" cy="${headY + headR * 0.42}" rx="${headR * 0.7}" ry="${headR * 0.5}" fill="#dcefff" opacity="0.1" filter="url(#px_bloom${id})"/>
   </g>`;
 

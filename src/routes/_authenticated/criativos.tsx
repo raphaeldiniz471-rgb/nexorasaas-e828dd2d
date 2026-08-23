@@ -56,7 +56,7 @@ export function CriativosPage() {
         </div>
         <h1 className="mt-2 text-3xl font-semibold">Estúdio Criativo Nexora</h1>
         <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.
+          Compositor 100% nativo da Nexora: imagens, vídeos, reels, stories, anúncios e copy gerados em segundos, sem depender de nenhuma IA externa.
         </p>
       </header>
 
@@ -121,7 +121,7 @@ function PhotoPanel() {
         setLoading(false);
         return;
       }
-      if (!stopped) setTimeout(tick, 2000);
+      if (!stopped) setTimeout(tick, 400);
     };
     tick();
     return () => { stopped = true; };
@@ -146,7 +146,7 @@ function PhotoPanel() {
       setJobId(job.id);
       setJobState(job.state as JobState);
       setProgress(job.progress ?? 0);
-      toast.success("Imagem em produção no motor nativo Nexora");
+      toast.success("Compondo imagem no motor nativo Nexora…");
     } catch (e) {
       setLoading(false);
       toast.error((e as Error).message);
@@ -201,7 +201,7 @@ function PhotoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar imagem 4K (motor Nexora · 2 créditos)"}
+          : "Gerar imagem agora (compositor nativo · 2 créditos)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (
@@ -220,7 +220,7 @@ function PhotoPanel() {
       {imageUrl && (
         <div className="space-y-2">
           <img src={imageUrl} alt="" className="w-full rounded-xl border border-white/10" />
-          <Button size="sm" variant="outline" onClick={() => downloadUrl(imageUrl, `nexora-${Date.now()}.png`)}>
+          <Button size="sm" variant="outline" onClick={() => downloadUrl(imageUrl, `nexora-${Date.now()}.${imageUrl.split("?")[0]?.endsWith(".svg") ? "svg" : "png"}`)}>
             <Download className="h-3 w-3 mr-1" /> Baixar imagem
           </Button>
         </div>
@@ -300,7 +300,7 @@ function VideoPanel() {
         setLoading(false);
         return;
       }
-      if (!stopped) setTimeout(tick, 2500);
+      if (!stopped) setTimeout(tick, 500);
     };
     tick();
     return () => { stopped = true; };
@@ -328,7 +328,7 @@ function VideoPanel() {
       setJobId(job.id);
       setJobState(job.state as JobState);
       setProgress(job.progress ?? 0);
-      toast.success("Vídeo em produção no motor nativo Nexora");
+      toast.success("Compondo vídeo no motor nativo Nexora…");
     } catch (e) {
       setLoading(false);
       toast.error((e as Error).message);
@@ -380,7 +380,7 @@ function VideoPanel() {
       </div>
 
       <div className="text-xs text-muted-foreground">
-        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · renderização executada pelo Nexora Native Render Engine (vídeo cinematográfico com voz nativa, música e legendas em MP4 final).
+        Custo: <span className="text-violet-300 font-semibold">{cost} créditos</span> · composição executada 100% pelo Nexora Native Compositor — sem nenhuma IA externa, entrega em segundos com narração nativa e legendas.
       </div>
 
       <Button onClick={generate} disabled={loading || !prompt.trim()}
@@ -388,7 +388,7 @@ function VideoPanel() {
         {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Video className="h-4 w-4 mr-2" />}
         {loading
           ? `${jobState ? STATE_LABEL[jobState] : "Enfileirando…"} ${progress ? `· ${progress}%` : ""}`
-          : "Gerar vídeo cinematográfico (motor Nexora)"}
+          : "Gerar vídeo agora (compositor nativo Nexora)"}
       </Button>
 
       {jobId && jobState && jobState !== "FINISHED" && jobState !== "FAILED" && (

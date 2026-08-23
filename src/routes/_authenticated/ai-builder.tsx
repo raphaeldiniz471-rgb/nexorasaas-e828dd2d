@@ -618,7 +618,7 @@ export function BuilderPage() {
         runSystem: ({ projectId: pid, prompt, category }) =>
           genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
         runWeb: async ({ projectId: pid, prompt }) => {
-          const res = await chatFn({ data: { projectId: pid, message: prompt } });
+          const res = await chatFn({ data: { projectId: pid, message: prompt, uiLanguage: language } });
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
             throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
           }

@@ -5683,6 +5683,75 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_creative_quality_standard: {
+        Row: {
+          analysis: Json
+          color_tokens: string[]
+          created_at: string
+          duration_seconds: number | null
+          forbidden_tokens: string[]
+          fps: number | null
+          height: number
+          id: string
+          is_active: boolean
+          label: string
+          lighting_tokens: string[]
+          media_type: string
+          motion_tokens: string[]
+          quality_score: number
+          realism_tokens: string[]
+          resolution_tier: string
+          scope: string
+          storage_path: string
+          weight: number
+          width: number
+        }
+        Insert: {
+          analysis?: Json
+          color_tokens?: string[]
+          created_at?: string
+          duration_seconds?: number | null
+          forbidden_tokens?: string[]
+          fps?: number | null
+          height: number
+          id?: string
+          is_active?: boolean
+          label: string
+          lighting_tokens?: string[]
+          media_type: string
+          motion_tokens?: string[]
+          quality_score?: number
+          realism_tokens?: string[]
+          resolution_tier?: string
+          scope?: string
+          storage_path: string
+          weight?: number
+          width: number
+        }
+        Update: {
+          analysis?: Json
+          color_tokens?: string[]
+          created_at?: string
+          duration_seconds?: number | null
+          forbidden_tokens?: string[]
+          fps?: number | null
+          height?: number
+          id?: string
+          is_active?: boolean
+          label?: string
+          lighting_tokens?: string[]
+          media_type?: string
+          motion_tokens?: string[]
+          quality_score?: number
+          realism_tokens?: string[]
+          resolution_tier?: string
+          scope?: string
+          storage_path?: string
+          weight?: number
+          width?: number
+        }
+        Relationships: []
+      }
       nexora_creative_references: {
         Row: {
           aspect: string

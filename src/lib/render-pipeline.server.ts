@@ -90,7 +90,7 @@ export function planRenderJob(input: PlannerInput): RenderSpec {
       }],
       captions: [],
       transitions: [],
-      branding: { title: input.prompt.slice(0, 60), cta: input.cta ?? "" },
+      branding: { title: (input.offer ?? input.prompt).slice(0, 60), cta: input.cta ?? "" },
       photo: {
         quality: input.quality ?? "4K",
         platform: input.platform,
@@ -143,7 +143,14 @@ export function planRenderJob(input: PlannerInput): RenderSpec {
     scenes,
     captions,
     transitions: ["fade", "slide-left", "cut"],
-    branding: { title: input.prompt.slice(0, 60), cta: input.cta ?? "Comece agora" },
+    branding: { title: (input.offer ?? input.prompt).slice(0, 60), cta: input.cta ?? "Comece agora" },
+    photo: {
+      quality: input.quality ?? "4K",
+      platform: input.platform,
+      audience: input.audience,
+      offer: input.offer,
+      style: input.style,
+    },
   };
 }
 

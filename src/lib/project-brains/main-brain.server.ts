@@ -59,7 +59,8 @@ export async function runMainBrainCycle(db: Db, projectId: string, userId: strin
 
   // 2 — REQUIREMENTS
   if (prompt) {
-    const { requirement, analysis } = await (await import("./requirements-brain.server")).persistRequirement(db, userId, { projectId, prompt });
+    const reqBrain = await import("./requirements-brain.server");
+    const { requirement, analysis } = await reqBrain.persistRequirement(db, userId, { projectId, prompt });
     push({ stage: "REQUIREMENTS", status: analysis.ok ? "ok" : "warning", detail: analysis.data.title, data: requirement });
 
     // 3 — ARCHITECTURE
@@ -71,7 +72,7 @@ export async function runMainBrainCycle(db: Db, projectId: string, userId: strin
       projectId,
       requirementId: (requirement as any).id,
       title: analysis.data.title,
-      layers: analysis.data.layers,
+      layers: reqBrain.inferLayers(prompt),
       risk: analysis.data.risks?.[0],
       acceptanceCriteria: analysis.data.acceptanceCriteria,
     });

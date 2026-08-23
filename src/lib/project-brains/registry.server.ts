@@ -66,6 +66,36 @@ export const PROJECT_BRAIN_REGISTRY: BrainRegistryEntry[] = [
   { block: 48, id: "domain_health", title: "Domain Health", module: "project-brains/domain-brain.server", entry: "diagnoseDomain", reused: false },
   { block: 49, id: "domain", title: "Nexora Subdomain", module: "project-brains/domain-brain.server", entry: "ensureNexoraSubdomain", reused: false },
   { block: 50, id: "domain", title: "Custom Domain", module: "project-brains/domain-brain.server", entry: "addManagedDomain", reused: true },
+  // ── Fase 3 (blocos 51-75) ──────────────────────────────────────────────
+  { block: 51, id: "monitoring", title: "Monitoring Brain", module: "project-brains/monitoring-brain.server", entry: "monitorProject", reused: false },
+  { block: 52, id: "health", title: "Health Brain", module: "project-brains/monitoring-brain.server", entry: "computeHealthScore", reused: false },
+  { block: 53, id: "alerts", title: "Alert System", module: "project-brains/monitoring-brain.server", entry: "raiseAlert", reused: false },
+  { block: 54, id: "auto_healing", title: "Auto-Healing", module: "project-brains/monitoring-brain.server", entry: "autoHeal", reused: false },
+  { block: 55, id: "documentation", title: "Documentation Brain", module: "project-brains/knowledge-brain.server", entry: "generateDocumentation", reused: false },
+  { block: 56, id: "decision_log", title: "Decision Log", module: "project-brains/knowledge-brain.server", entry: "logDecision", reused: false },
+  { block: 57, id: "code_intelligence", title: "Code Intelligence", module: "project-brains/knowledge-brain.server", entry: "analyzeGeneratedCode", reused: false },
+  { block: 58, id: "project_search", title: "Project Search", module: "project-brains/knowledge-brain.server", entry: "searchProject", reused: false },
+  { block: 59, id: "schema_intelligence", title: "Schema Intelligence", module: "project-brains/knowledge-brain.server", entry: "mapSchemaFlow", reused: false },
+  { block: 60, id: "dependency", title: "Dependency Brain", module: "project-brains/knowledge-brain.server", entry: "analyzeDependencies", reused: false },
+  { block: 61, id: "export", title: "GitHub / Export Brain", module: "project-brains/ecosystem-brain.server", entry: "describeExportTargets", reused: false },
+  { block: 62, id: "webhooks", title: "Webhook Manager", module: "project-brains/ecosystem-brain.server", entry: "dispatchWebhookEvent", reused: false },
+  { block: 63, id: "automation", title: "Automation Brain", module: "project-brains/ecosystem-brain.server", entry: "runAutomations", reused: false },
+  { block: 64, id: "collaboration", title: "Collaboration Brain", module: "project-brains/collaboration-brain.server", entry: "addComment", reused: false },
+  { block: 65, id: "team", title: "Team Brain", module: "project-brains/collaboration-brain.server", entry: "listTeams", reused: true },
+  { block: 66, id: "permission", title: "Permission Brain", module: "project-brains/collaboration-brain.server", entry: "can", reused: false },
+  { block: 67, id: "audit_logs", title: "Audit Logs", module: "project-brains/collaboration-brain.server", entry: "recordAudit", reused: true },
+  { block: 68, id: "activity", title: "Activity Timeline", module: "project-brains/collaboration-brain.server", entry: "buildActivityTimeline", reused: false },
+  { block: 69, id: "integration", title: "Integration Brain", module: "project-brains/ecosystem-brain.server", entry: "integrationOverview", reused: true },
+  { block: 70, id: "cost", title: "Cost Brain", module: "project-brains/economics-brain.server", entry: "measureCosts", reused: true },
+  { block: 71, id: "credit", title: "Credit Brain", module: "project-brains/economics-brain.server", entry: "creditStatus", reused: true },
+  { block: 72, id: "billing", title: "Billing Brain", module: "project-brains/economics-brain.server", entry: "billingOverview", reused: true },
+  { block: 73, id: "abuse", title: "Abuse Protection", module: "project-brains/economics-brain.server", entry: "detectAbuse", reused: false },
+  { block: 74, id: "analytics", title: "Analytics Brain", module: "project-brains/economics-brain.server", entry: "projectAnalytics", reused: false },
+  { block: 75, id: "external_api", title: "External AI / MCP / Public API", module: "project-brains/external-api-brain.server", entry: "authorizeExternalCall", reused: true },
 ];
 
-export const PROJECT_BRAIN_PHASE = "NEXORA_PROJECT_CREATOR_PHASE_2";
+export const PROJECT_BRAIN_PHASE = "NEXORA_PROJECT_CREATOR_PHASE_3_COMPLETE";
+export const PROJECT_BRAIN_MAIN_FLOW = [
+  "PROJECT", "REQUIREMENTS", "ARCHITECTURE", "TASKS", "AGENTS", "SPECIALIZED", "EXECUTION",
+  "TESTING", "REGRESSION", "SECURITY", "QUALITY", "DEPLOY", "MONITORING", "HEALTH", "FEEDBACK",
+] as const;

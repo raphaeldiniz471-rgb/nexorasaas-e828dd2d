@@ -90,7 +90,7 @@ export function GlobalTranslator() {
         return;
       }
       const key = original.trim();
-      const hit = lookup(dict.current, index.current, key);
+      const hit = lookup(dict.current, index.current, key) ?? patternTranslate(lang, key);
       if (hit) {
         const next = original.replace(key, hit);
         if (node.nodeValue !== next) {

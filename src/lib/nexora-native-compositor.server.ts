@@ -225,9 +225,15 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
   <rect width="${w}" height="${h}" fill="url(#glow${id})" opacity="0.5"/>`;
   }
 
-  return `${defs}
+  // FUNDO 100% NEXORA: motor fotorreal nativo (zero IA externa)
+  const photoreal = buildPhotorealBackdrop(
+    w, h, ad, id,
+    `${ad.kicker}|${ad.headline}|${ad.subline}|${ad.cta}`,
+  );
+
+  return `${defs}${photoreal.defs}
   <rect width="${w}" height="${h}" fill="url(#bg${id})"/>
-${cinematicScene(w, h, ad, id)}`;
+${photoreal.body}`;
 }
 
 function ctaBlock(w: number, h: number, ad: ArtDirection, y: number): string {

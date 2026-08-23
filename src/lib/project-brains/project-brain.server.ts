@@ -166,7 +166,7 @@ export async function buildProjectBrain(db: Db, projectId: string): Promise<Brai
 export async function rememberProjectFact(
   db: Db,
   userId: string,
-  input: { projectId: string; category: string; content: string; metadata?: Record<string, unknown> },
+  input: { projectId: string; category: string; content: string; metadata?: Record<string, any> },
 ) {
   const { data, error } = await db
     .from("project_memory")

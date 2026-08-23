@@ -127,6 +127,8 @@ export const MISS_EN: Dict = {
   "Integrações preparadas": "Prepared integrations",
   "Saúde do Site": "Site Health",
   "Mídia Inteligente": "Smart Media",
+  "Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.":
+    "A proprietary Nexora engine to create images, videos, reels, stories, ads and marketing copy in seconds — with identity, quality and world-class SaaS performance.",
 };
 
 export const MISS_ES: Dict = {
@@ -243,4 +245,6 @@ export const MISS_ES: Dict = {
   "Integrações preparadas": "Integraciones preparadas",
   "Saúde do Site": "Salud del Sitio",
   "Mídia Inteligente": "Medios Inteligentes",
+  "Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.":
+    "Un motor propio de Nexora para crear imágenes, videos, reels, stories, anuncios y copy de marketing en segundos — con identidad, calidad y rendimiento de SaaS mundial.",
 };

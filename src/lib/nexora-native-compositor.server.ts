@@ -227,6 +227,8 @@ export function composePoster(spec: RenderSpec, ad: ArtDirection, photoDataUri?:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${t.display}">
 ${backdrop(w, h, ad, "p", photoDataUri)}
 ${motif}
+  <rect width="${w}" height="${h}" fill="url(#scrimp)"/>
+  <rect width="${w}" height="${h}" filter="url(#grainp)" opacity="0.10"/>
   <text x="${w / 2}" y="${layout.titleY - titleSize * 1.5}" font-size="${kickSize}" fill="${ad.palette.accent}" text-anchor="middle" letter-spacing="${kickSize * 0.28}" font-weight="700">${esc(ad.kicker)}</text>
   <g fill="${ad.palette.ink}" text-anchor="middle">
     ${title.map((l, i) => `<text x="${w / 2}" y="${layout.titleY + i * titleSize * 1.12}" font-size="${titleSize}" font-weight="${t.weight}" letter-spacing="${t.tracking}">${esc(l)}</text>`).join("\n    ")}

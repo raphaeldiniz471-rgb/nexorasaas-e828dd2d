@@ -86,7 +86,7 @@ export function buildPhotorealBackdrop(
   const deskL = deskR + h * 0.09;             // borda da mesa (esquerda, mais baixa)
   const winX = w * (0.34 + r() * 0.05);
   const sill = h * (0.80);
-  const headR = w * (0.088 + r() * 0.01);
+  const headR = w * (0.098 + r() * 0.01);
   const headX = w * camX;
   const headY = h * (0.30 + r() * 0.03);
   const withSubject = subjectMotifs.has(ad.motif);
@@ -218,6 +218,7 @@ export function buildPhotorealBackdrop(
   <g filter="url(#px_mid${id})">
     <rect x="${-w * 0.02}" y="${-h * 0.05}" width="${winX + w * 0.02}" height="${h * 1.1}" fill="url(#px_wall${id})"/>
     <rect x="${winX - w * 0.03}" y="${-h * 0.05}" width="${w * 0.035}" height="${h * 1.1}" fill="${mix(wall, "#000000", 0.3)}"/>
+    <rect x="${winX - w * 0.075}" y="${-h * 0.05}" width="${w * 0.05}" height="${h * 1.1}" fill="${mix(wall, warm, 0.12)}" opacity="0.35" filter="url(#px_soft${id})"/>
     ${mullions}
     <rect x="${winX}" y="${h * 0.30}" width="${w}" height="${w * 0.012}" fill="${mix(wall, "#000000", 0.1)}" opacity="0.9"/>
     <rect x="${winX}" y="${sill - w * 0.02}" width="${w}" height="${w * 0.03}" fill="${mix(p.bg2, warm, 0.25)}" opacity="0.9"/>
@@ -329,7 +330,7 @@ function humanProfile(
     C ${hx + R * 0.82} ${hy - R * 0.62}, ${hx + R * 0.5} ${hy - R * 0.78}, ${hx + R * 0.16} ${hy - R * 0.72}
     C ${hx - R * 0.34} ${hy - R * 0.64}, ${hx - R * 0.74} ${hy - R * 0.2}, ${hx - R * 0.76} ${hy + R * 0.46} Z`;
 
-  const shoulderY = hy + R * 2.05;
+  const shoulderY = hy + R * 1.85;
   const handX = hx + R * 3.15;
   const handY = deskL - R * 0.28;
 
@@ -350,7 +351,7 @@ function humanProfile(
     <path d="${arm}" fill="url(#px_shirt${id})"/>
     <path d="M ${handX - R * 0.1} ${handY - R * 0.2} q ${R * 0.62} ${-R * 0.06} ${R * 0.72} ${R * 0.26} q ${-R * 0.04} ${R * 0.3} ${-R * 0.5} ${R * 0.3} q ${-R * 0.34} ${-R * 0.02} ${-R * 0.32} ${-R * 0.24} z" fill="url(#px_skin${id})" opacity="0.95"/>
     <g transform="rotate(${tilt} ${hx} ${hy + R * 1.1})">
-      <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.85"/>
+      <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.6"/>
       <path d="${face}" fill="url(#px_skin${id})"/>
       <path d="${face}" fill="#05070a" opacity="0.42"/>
       <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.16}" ry="${R * 0.22}" fill="#0b0705" opacity="0.5"/>

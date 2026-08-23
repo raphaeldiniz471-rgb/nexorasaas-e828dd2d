@@ -76,7 +76,6 @@ export function buildPhotorealBackdrop(
   const GRAIN = rz?.grain ?? 0.12;
   const forbidden = (rz?.forbidden ?? []).join(" ");
   const noPeople = /pessoa|people|person|human|rosto|face/.test(forbidden);
-  const noText = /texto|text|typography/.test(forbidden);
   const p = ad.palette;
 
   const sky = hour === "golden"
@@ -376,9 +375,9 @@ function laptopThreeQuarter(
 
 function humanProfile(
   w: number, h: number, hx: number, hy: number, R: number, deskL: number,
-  id: string, warm: string, ad: ArtDirection,
+  id: string, warm: string, ad: ArtDirection, rimStrength = 1,
 ): string {
-  const rim = mix(warm, "#ffffff", 0.45);
+  const rim = mix(warm, "#ffffff", Math.min(0.9, 0.45 * rimStrength));
   const tilt = 13; // cabeça inclinada olhando para a tela
 
   // silhueta do rosto em perfil, voltada para a direita

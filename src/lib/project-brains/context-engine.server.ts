@@ -71,11 +71,12 @@ export async function loadProjectContext(
       .select("*")
       .eq("project_id", projectId)
       .order("order_index", { ascending: true });
-    snap.pages = pages ?? [];
+    const loadedPages: Record<string, any>[] = pages ?? [];
+    snap.pages = loadedPages;
     snap.loadedScopes.push("pages");
 
-    if (want.has("components") && snap.pages.length) {
-      const ids = snap.pages.map((p: any) => p.id);
+    if (want.has("components") && loadedPages.length) {
+      const ids = loadedPages.map((p: any) => p.id);
       const { data: comps } = await db
         .from("page_components")
         .select("*")

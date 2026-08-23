@@ -406,14 +406,23 @@ function VideoPanel() {
 
       {videoUrl && (
         <div className="space-y-2">
-          <video
-            key={clips[clipIndex] ?? videoUrl}
-            src={clips[clipIndex] ?? videoUrl}
-            controls
-            autoPlay={clipIndex > 0}
-            onEnded={() => setClipIndex((i) => (i + 1 < clips.length ? i + 1 : i))}
-            className="w-full rounded-xl border border-white/10"
-          />
+          {(clips[clipIndex] ?? videoUrl).split("?")[0]?.endsWith(".svg") ? (
+            <img
+              key={clips[clipIndex] ?? videoUrl}
+              src={clips[clipIndex] ?? videoUrl}
+              alt=""
+              className="w-full rounded-xl border border-white/10"
+            />
+          ) : (
+            <video
+              key={clips[clipIndex] ?? videoUrl}
+              src={clips[clipIndex] ?? videoUrl}
+              controls
+              autoPlay={clipIndex > 0}
+              onEnded={() => setClipIndex((i) => (i + 1 < clips.length ? i + 1 : i))}
+              className="w-full rounded-xl border border-white/10"
+            />
+          )}
           {clips.length > 1 && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span>Sequência contínua · clipe {clipIndex + 1}/{clips.length}</span>

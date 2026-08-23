@@ -434,7 +434,8 @@ function humanProfile(
       <!-- barba curta / textura de pele -->
       <g opacity="0.22">${Array.from({ length: 26 }, (_, i) => {
         const a = (i / 26) * Math.PI;
-        const px = hx + R * (0.18 + 0.5 * Math.cos(a) * Math.random());
+        const jitter = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1;
+        const px = hx + R * (0.18 + 0.5 * Math.cos(a) * jitter);
         const py = hy + R * (0.42 + 0.22 * Math.sin(a * 1.7));
         return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * 0.014).toFixed(2)}" fill="#050403"/>`;
       }).join("")}</g>

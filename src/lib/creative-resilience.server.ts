@@ -57,7 +57,8 @@ export async function withRetry<T>(
   opts: { attempts?: number; baseMs?: number } = {},
 ): Promise<T> {
   const attempts = opts.attempts ?? 3;
-  const baseMs = opts.baseMs ?? 900;
+  const explicitBase = opts.baseMs;
+  const baseMs = explicitBase ?? 900;
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
@@ -66,7 +67,8 @@ export async function withRetry<T>(
       last = e;
       const c = classifyError(e);
       if (c.kind !== "transient" || i === attempts - 1) throw e;
-      const wait = Math.round((c.retryAfterMs || baseMs) * Math.pow(2, i) * (0.7 + Math.random() * 0.6));
+      const step = explicitBase ?? (c.retryAfterMs || baseMs);
+      const wait = Math.round(step * Math.pow(2, i) * (0.7 + Math.random() * 0.6));
       await sleep(Math.min(wait, 15000));
     }
   }

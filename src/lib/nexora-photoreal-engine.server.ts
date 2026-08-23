@@ -410,11 +410,45 @@ function humanProfile(
       <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.6"/>
       <path d="${face}" fill="url(#px_skin${id})"/>
       <path d="${face}" fill="#05070a" opacity="0.42"/>
-      <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.16}" ry="${R * 0.22}" fill="#0b0705" opacity="0.5"/>
-      <path d="M ${hx + R * 0.46} ${hy - R * 0.22} q ${R * 0.18} ${R * 0.05} ${R * 0.28} ${R * 0.03}" stroke="#000000" stroke-width="${R * 0.075}" fill="none" opacity="0.5"/>
-      <ellipse cx="${hx + R * 0.58}" cy="${hy - R * 0.02}" rx="${R * 0.11}" ry="${R * 0.065}" fill="#0d0705" opacity="0.6"/>
-      <path d="M ${hx + R * 0.5} ${hy + R * 0.3} q ${R * 0.18} ${R * 0.04} ${R * 0.3} ${-R * 0.02}" stroke="#160b07" stroke-width="${R * 0.05}" fill="none" opacity="0.5"/>
+      <!-- modelagem facial: têmpora, maçã do rosto, mandíbula -->
+      <path d="M ${hx + R * 0.1} ${hy - R * 0.62} C ${hx + R * 0.62} ${hy - R * 0.5}, ${hx + R * 0.7} ${hy - R * 0.05}, ${hx + R * 0.5} ${hy + R * 0.3} C ${hx + R * 0.2} ${hy + R * 0.5}, ${hx - R * 0.2} ${hy + R * 0.3}, ${hx - R * 0.1} ${hy - R * 0.2} Z" fill="#000000" opacity="0.16" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.18} ${hy + R * 0.5} C ${hx + R * 0.5} ${hy + R * 0.62}, ${hx + R * 0.7} ${hy + R * 0.5}, ${hx + R * 0.8} ${hy + R * 0.34}" stroke="#050709" stroke-width="${R * 0.09}" fill="none" opacity="0.4" filter="url(#px_soft${id})"/>
+      <!-- luz fria da tela no rosto (fill light) -->
+      <path d="M ${hx + R * 0.28} ${hy + R * 0.05} C ${hx + R * 0.72} ${hy + R * 0.05}, ${hx + R * 0.86} ${hy + R * 0.3}, ${hx + R * 0.72} ${hy + R * 0.55} C ${hx + R * 0.5} ${hy + R * 0.7}, ${hx + R * 0.28} ${hy + R * 0.6}, ${hx + R * 0.28} ${hy + R * 0.05} Z" fill="#cfe4ff" opacity="0.1" filter="url(#px_soft${id})"/>
+      <!-- orelha -->
+      <path d="M ${hx - R * 0.36} ${hy - R * 0.06} C ${hx - R * 0.14} ${hy - R * 0.24}, ${hx - R * 0.06} ${hy + R * 0.06}, ${hx - R * 0.14} ${hy + R * 0.28} C ${hx - R * 0.2} ${hy + R * 0.42}, ${hx - R * 0.4} ${hy + R * 0.38}, ${hx - R * 0.36} ${hy - R * 0.06} Z" fill="url(#px_skin${id})" opacity="0.85"/>
+      <path d="M ${hx - R * 0.3} ${hy + R * 0.02} C ${hx - R * 0.16} ${hy + R * 0.02}, ${hx - R * 0.16} ${hy + R * 0.22}, ${hx - R * 0.22} ${hy + R * 0.3}" stroke="#0a0605" stroke-width="${R * 0.045}" fill="none" opacity="0.55"/>
+      <!-- sobrancelha, órbita e olho -->
+      <path d="M ${hx + R * 0.4} ${hy - R * 0.3} q ${R * 0.2} ${-R * 0.02} ${R * 0.32} ${R * 0.06}" stroke="#0a0503" stroke-width="${R * 0.085}" stroke-linecap="round" fill="none" opacity="0.75"/>
+      <path d="M ${hx + R * 0.44} ${hy - R * 0.16} q ${R * 0.2} ${R * 0.02} ${R * 0.3} ${R * 0.08}" stroke="#120a06" stroke-width="${R * 0.1}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.5} ${hy - R * 0.03} q ${R * 0.14} ${-R * 0.06} ${R * 0.22} ${R * 0.02} q ${-R * 0.08} ${R * 0.1} ${-R * 0.22} ${-R * 0.02} z" fill="#0b0603" opacity="0.75"/>
+      <path d="M ${hx + R * 0.49} ${hy - R * 0.035} q ${R * 0.15} ${-R * 0.07} ${R * 0.24} ${R * 0.02}" stroke="#040202" stroke-width="${R * 0.045}" stroke-linecap="round" fill="none" opacity="0.85"/>
+      <!-- nariz: dorso, ponta, narina e sombra -->
+      <path d="M ${hx + R * 0.62} ${hy - R * 0.1} C ${hx + R * 0.82} ${hy + R * 0.02}, ${hx + R * 0.86} ${hy + R * 0.1}, ${hx + R * 0.78} ${hy + R * 0.16} C ${hx + R * 0.7} ${hy + R * 0.2}, ${hx + R * 0.64} ${hy + R * 0.14}, ${hx + R * 0.62} ${hy + R * 0.05} Z" fill="#0d0806" opacity="0.35"/>
+      <path d="M ${hx + R * 0.68} ${hy + R * 0.16} q ${R * 0.07} ${R * 0.03} ${R * 0.11} ${-R * 0.01}" stroke="#050302" stroke-width="${R * 0.04}" fill="none" opacity="0.7"/>
+      <path d="M ${hx + R * 0.52} ${hy + R * 0.2} q ${R * 0.16} ${R * 0.06} ${R * 0.26} ${R * 0.01}" stroke="#000000" stroke-width="${R * 0.05}" fill="none" opacity="0.28" filter="url(#px_soft${id})"/>
+      <!-- lábios e queixo -->
+      <path d="M ${hx + R * 0.52} ${hy + R * 0.33} q ${R * 0.16} ${-R * 0.05} ${R * 0.26} ${R * 0.0}" stroke="#1c0d08" stroke-width="${R * 0.055}" stroke-linecap="round" fill="none" opacity="0.6"/>
+      <path d="M ${hx + R * 0.54} ${hy + R * 0.42} q ${R * 0.14} ${R * 0.04} ${R * 0.22} ${-R * 0.03}" stroke="#0a0503" stroke-width="${R * 0.05}" fill="none" opacity="0.4" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.4} ${hy + R * 0.56} q ${R * 0.2} ${R * 0.08} ${R * 0.34} ${-R * 0.06}" stroke="#000000" stroke-width="${R * 0.07}" fill="none" opacity="0.3" filter="url(#px_soft${id})"/>
+      <!-- barba curta / textura de pele -->
+      <g opacity="0.22">${Array.from({ length: 26 }, (_, i) => {
+        const a = (i / 26) * Math.PI;
+        const px = hx + R * (0.18 + 0.5 * Math.cos(a) * Math.random());
+        const py = hy + R * (0.42 + 0.22 * Math.sin(a * 1.7));
+        return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${(R * 0.014).toFixed(2)}" fill="#050403"/>`;
+      }).join("")}</g>
+      <!-- sombra do pescoço -->
+      <path d="M ${hx - R * 0.5} ${hy + R * 0.72} C ${hx - R * 0.1} ${hy + R * 0.98}, ${hx + R * 0.2} ${hy + R * 0.95}, ${hx + R * 0.34} ${hy + R * 0.78} L ${hx + R * 0.3} ${hy + R * 1.2} L ${hx - R * 0.56} ${hy + R * 1.15} Z" fill="#000000" opacity="0.45" filter="url(#px_soft${id})"/>
       <path d="${hairShape}" fill="url(#px_hair${id})"/>
+      <!-- mechas de cabelo -->
+      <g opacity="0.5">${Array.from({ length: 16 }, (_, i) => {
+        const t = i / 15;
+        const sx = hx - R * (0.95 - t * 1.5);
+        const sy = hy - R * (0.5 + Math.sin(t * Math.PI) * 0.62);
+        return `<path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} q ${(R * 0.22).toFixed(1)} ${(-R * (0.3 + t * 0.22)).toFixed(1)} ${(R * (0.42 + t * 0.16)).toFixed(1)} ${(-R * 0.36).toFixed(1)}" stroke="${mix(warm, "#2a1a10", 0.55)}" stroke-width="${(R * 0.018).toFixed(2)}" fill="none" opacity="${(0.25 + (i % 3) * 0.2).toFixed(2)}"/>`;
+      }).join("")}</g>
+
       <path d="M ${hx + R * 0.3} ${hy - R * 1.12} C ${hx + R * 0.82} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.62}, ${hx + R * 0.86} ${hy - R * 0.34}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.75" filter="url(#px_soft${id})"/>
       <path d="M ${hx + R * 0.86} ${hy - R * 0.18} C ${hx + R * 1.03} ${hy + R * 0.0}, ${hx + R * 1.0} ${hy + R * 0.14}, ${hx + R * 0.8} ${hy + R * 0.2}" stroke="${rim}" stroke-width="${R * 0.055}" fill="none" opacity="0.7" filter="url(#px_soft${id})"/>
       <path d="M ${hx + R * 0.8} ${hy + R * 0.42} C ${hx + R * 0.74} ${hy + R * 0.62}, ${hx + R * 0.48} ${hy + R * 0.78}, ${hx + R * 0.2} ${hy + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>

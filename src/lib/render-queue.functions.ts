@@ -83,7 +83,7 @@ export const getRenderJob = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const { data: job, error } = await supabase
       .from("nexora_creative_jobs")
-      .select("id,state,progress,video_url,error,segment_urls,created_at,finished_at")
+      .select("id,state,progress,video_url,error,segment_urls,audio_url,created_at,finished_at")
       .eq("id", data.id)
       .eq("user_id", userId)
       .maybeSingle();

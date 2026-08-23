@@ -5606,6 +5606,7 @@ export type Database = {
         Row: {
           asset_path: string | null
           attempts: number
+          audio_url: string | null
           claimed_at: string | null
           claimed_by: string | null
           cost: number
@@ -5638,6 +5639,7 @@ export type Database = {
         Insert: {
           asset_path?: string | null
           attempts?: number
+          audio_url?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           cost?: number
@@ -5670,6 +5672,7 @@ export type Database = {
         Update: {
           asset_path?: string | null
           attempts?: number
+          audio_url?: string | null
           claimed_at?: string | null
           claimed_by?: string | null
           cost?: number
@@ -11037,6 +11040,7 @@ export type Database = {
         Returns: {
           asset_path: string | null
           attempts: number
+          audio_url: string | null
           claimed_at: string | null
           claimed_by: string | null
           cost: number

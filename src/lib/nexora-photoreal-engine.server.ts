@@ -73,8 +73,8 @@ export function buildPhotorealBackdrop(
     : hour === "dusk"
       ? ["#e2e9f4", "#b9c6dc", "#7d8CA8"]
       : ["#ffffff", "#e8eef4", "#c3d0dc"];
-  const warm = hour === "dusk" ? "#cfdcff" : "#ffd7a3";
-  const wall = mix(p.bg1, "#05070a", 0.55);
+  const warm = hour === "dusk" ? "#c3d2f2" : "#ffc27a";
+  const wall = mix(p.bg1, "#04060a", 0.7);
   const wallLit = mix(p.bg1, warm, 0.1);
   const deskTop = mix(p.bg2, "#05070a", 0.42);
   const skin = hour === "dusk" ? "#b9906f" : "#c69672";
@@ -120,9 +120,9 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="#05060a"/>
     </linearGradient>
     <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.15" y2="1">
-      <stop offset="0%" stop-color="${mix(hair, warm, 0.42)}"/>
-      <stop offset="22%" stop-color="${mix(hair, "#000000", 0.45)}"/>
-      <stop offset="100%" stop-color="${mix(hair, "#000000", 0.88)}"/>
+      <stop offset="0%" stop-color="${mix(hair, warm, 0.3)}"/>
+      <stop offset="14%" stop-color="${mix(hair, "#000000", 0.7)}"/>
+      <stop offset="100%" stop-color="#05070a"/>
     </linearGradient>
     <linearGradient id="px_shirt${id}" x1="0.95" y1="0" x2="0.15" y2="1">
       <stop offset="0%" stop-color="${mix(p.bg2, warm, 0.22)}"/>
@@ -139,12 +139,12 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="#161a20"/>
     </linearGradient>
     <linearGradient id="px_shaft${id}" x1="0.9" y1="0" x2="0.1" y2="1">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.28"/>
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.16"/>
       <stop offset="60%" stop-color="${warm}" stop-opacity="0.07"/>
       <stop offset="100%" stop-color="${warm}" stop-opacity="0"/>
     </linearGradient>
     <radialGradient id="px_key${id}" cx="78%" cy="22%" r="70%">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.28"/>
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="${warm}" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="px_glow${id}" cx="50%" cy="50%" r="50%">
@@ -164,7 +164,7 @@ export function buildPhotorealBackdrop(
       <feGaussianBlur stdDeviation="${(w * 0.02).toFixed(2)}"/>
     </filter>
     <filter id="px_mid${id}" x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="${(w * 0.007).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.0035).toFixed(2)}"/>
     </filter>
     <filter id="px_near${id}" x="-15%" y="-15%" width="130%" height="130%">
       <feGaussianBlur stdDeviation="${(w * 0.0016).toFixed(2)}"/>
@@ -211,7 +211,7 @@ export function buildPhotorealBackdrop(
   /* ---------------- PLANO 2: arquitetura (parede, caixilhos) ------------- */
   const mulX = [0.0, 0.34, 0.68, 1.0].map((t) => winX + (w * 1.02 - winX) * t);
   const mullions = mulX.map((x) =>
-    `<rect x="${(x - w * 0.008).toFixed(1)}" y="${(-h * 0.05).toFixed(1)}" width="${(w * 0.016).toFixed(1)}" height="${(sill + h * 0.05).toFixed(1)}" fill="${mix(wall, "#000000", 0.15)}"/>`
+    `<rect x="${(x - w * 0.008).toFixed(1)}" y="${(-h * 0.05).toFixed(1)}" width="${(w * 0.016).toFixed(1)}" height="${(sill + h * 0.05).toFixed(1)}" fill="#0a0d12" opacity="0.92"/>`
   ).join("");
 
   const mid = `
@@ -255,6 +255,7 @@ export function buildPhotorealBackdrop(
   <g filter="url(#px_fore${id})">${leaves}</g>
   <rect width="${w}" height="${h}" fill="url(#px_key${id})"/>
   <rect width="${w}" height="${h}" fill="url(#px_grade${id})"/>
+  <rect width="${w}" height="${h}" fill="${mix(warm, "#7a3b12", 0.55)}" opacity="0.12" style="mix-blend-mode:overlay"/>
   <rect width="${w}" height="${h}" fill="url(#px_vig${id})"/>
   <g opacity="0.05" filter="url(#px_near${id})">
     <rect x="-${w * 0.0022}" width="${w}" height="${h}" fill="#ff3b30" style="mix-blend-mode:screen"/>

@@ -8210,6 +8210,301 @@ export type Database = {
         }
         Relationships: []
       }
+      project_activity: {
+        Row: {
+          actor: string
+          area: string
+          created_at: string
+          detail: Json
+          event: string
+          id: string
+          project_id: string
+          result: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          area: string
+          created_at?: string
+          detail?: Json
+          event: string
+          id?: string
+          project_id: string
+          result?: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          area?: string
+          created_at?: string
+          detail?: Json
+          event?: string
+          id?: string
+          project_id?: string
+          result?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          created_at: string
+          detail: Json
+          fingerprint: string
+          id: string
+          kind: string
+          message: string
+          project_id: string | null
+          resolved_at: string | null
+          severity: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          created_at?: string
+          detail?: Json
+          fingerprint: string
+          id?: string
+          kind: string
+          message: string
+          project_id?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          created_at?: string
+          detail?: Json
+          fingerprint?: string
+          id?: string
+          kind?: string
+          message?: string
+          project_id?: string | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_automation_runs: {
+        Row: {
+          automation_id: string
+          created_at: string
+          id: string
+          matched: boolean
+          result: Json
+          status: string
+          trigger: string
+          user_id: string
+        }
+        Insert: {
+          automation_id: string
+          created_at?: string
+          id?: string
+          matched?: boolean
+          result?: Json
+          status: string
+          trigger: string
+          user_id: string
+        }
+        Update: {
+          automation_id?: string
+          created_at?: string
+          id?: string
+          matched?: boolean
+          result?: Json
+          status?: string
+          trigger?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_automation_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "project_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_automations: {
+        Row: {
+          action: Json
+          condition: Json
+          created_at: string
+          enabled: boolean
+          id: string
+          last_run_at: string | null
+          name: string
+          project_id: string | null
+          trigger: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action?: Json
+          condition?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name: string
+          project_id?: string | null
+          trigger: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: Json
+          condition?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name?: string
+          project_id?: string | null
+          trigger?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          mentions: Json
+          parent_id: string | null
+          project_id: string
+          resolved_at: string | null
+          status: string
+          target: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          mentions?: Json
+          parent_id?: string | null
+          project_id: string
+          resolved_at?: string | null
+          status?: string
+          target?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          mentions?: Json
+          parent_id?: string | null
+          project_id?: string
+          resolved_at?: string | null
+          status?: string
+          target?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "project_comments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_decisions: {
+        Row: {
+          alternatives: Json
+          created_at: string
+          decided_by: string
+          decision: string
+          id: string
+          impact: Json
+          project_id: string
+          rationale: string
+          scope: string
+          user_id: string
+        }
+        Insert: {
+          alternatives?: Json
+          created_at?: string
+          decided_by?: string
+          decision: string
+          id?: string
+          impact?: Json
+          project_id: string
+          rationale: string
+          scope: string
+          user_id: string
+        }
+        Update: {
+          alternatives?: Json
+          created_at?: string
+          decided_by?: string
+          decision?: string
+          id?: string
+          impact?: Json
+          project_id?: string
+          rationale?: string
+          scope?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_documentation: {
+        Row: {
+          content: string
+          created_at: string
+          evidence: Json
+          generated_from: string | null
+          id: string
+          project_id: string
+          section: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          evidence?: Json
+          generated_from?: string | null
+          id?: string
+          project_id: string
+          section: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          evidence?: Json
+          generated_from?: string | null
+          id?: string
+          project_id?: string
+          section?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       project_domain_events: {
         Row: {
           created_at: string
@@ -8491,6 +8786,78 @@ export type Database = {
         }
         Relationships: []
       }
+      project_monitoring_checks: {
+        Row: {
+          created_at: string
+          detail: Json
+          health_score: number | null
+          http_status: number | null
+          id: string
+          latency_ms: number | null
+          project_id: string
+          status: string
+          target: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          health_score?: number | null
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          project_id: string
+          status: string
+          target: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          health_score?: number | null
+          http_status?: number | null
+          id?: string
+          latency_ms?: number | null
+          project_id?: string
+          status?: string
+          target?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_permissions: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          owner_id: string
+          project_id: string
+          role: string
+          scopes: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          owner_id: string
+          project_id: string
+          role?: string
+          scopes?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          owner_id?: string
+          project_id?: string
+          role?: string
+          scopes?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       project_quality_reports: {
         Row: {
           created_at: string
@@ -8765,6 +9132,104 @@ export type Database = {
           status?: string
           user_id?: string
           version_tested?: string | null
+        }
+        Relationships: []
+      }
+      project_webhook_deliveries: {
+        Row: {
+          attempt: number
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          event: string
+          http_status: number | null
+          id: string
+          payload: Json
+          status: string
+          user_id: string
+          webhook_id: string
+        }
+        Insert: {
+          attempt?: number
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          event: string
+          http_status?: number | null
+          id?: string
+          payload?: Json
+          status: string
+          user_id: string
+          webhook_id: string
+        }
+        Update: {
+          attempt?: number
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          event?: string
+          http_status?: number | null
+          id?: string
+          payload?: Json
+          status?: string
+          user_id?: string
+          webhook_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_webhook_deliveries_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "project_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_webhooks: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          events: Json
+          id: string
+          last_delivered_at: string | null
+          last_status: string | null
+          max_retries: number
+          name: string
+          project_id: string | null
+          secret: string
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          events?: Json
+          id?: string
+          last_delivered_at?: string | null
+          last_status?: string | null
+          max_retries?: number
+          name: string
+          project_id?: string | null
+          secret?: string
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          events?: Json
+          id?: string
+          last_delivered_at?: string | null
+          last_status?: string | null
+          max_retries?: number
+          name?: string
+          project_id?: string | null
+          secret?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -11340,6 +11805,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      nexora_can_access_project: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
       }
       nexora_consume_credits: {
         Args: {

@@ -4,6 +4,8 @@
  * Chaves são o texto exato em português exibido na interface.
  */
 
+import { APP_EN, APP_ES } from "./i18n-app-dictionary";
+
 type Dict = Record<string, string>;
 
 const EN: Dict = {

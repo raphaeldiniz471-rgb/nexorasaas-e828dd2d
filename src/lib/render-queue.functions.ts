@@ -2,13 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { planRenderJob } from "./render-pipeline.server";
+import { driveJob } from "./creative-driver.server";
 
 /**
- * Fila do Criador de Criativos.
- * O cérebro monta o RenderSpec e enfileira. O Render Service externo consome
- * via /api/public/v1/render/next e completa via /api/public/v1/render/complete.
- * NENHUMA renderização acontece dentro deste Worker.
+ * Fila do Criador de Criativos — 100% nativa Nexora.
+ * O cérebro monta o RenderSpec, enfileira e o Nexora Native Render Engine
+ * executa a geração (imagem/vídeo + vozes) dentro da própria infraestrutura,
+ * avançando estado a cada tick de `tickRenderJob`.
  */
+
 
 const EnqueueSchema = z.object({
   prompt: z.string().min(3).max(2000),

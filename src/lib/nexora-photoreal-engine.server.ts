@@ -1,19 +1,17 @@
 /**
  * NEXORA PHOTOREAL ENGINE — 100% NATIVO (ZERO IA EXTERNA)
  * ---------------------------------------------------------------------------
- * Gera EXCLUSIVAMENTE o fundo dos criativos, reproduzindo a linguagem de uma
- * fotografia de ambiente real:
+ * Gera EXCLUSIVAMENTE o fundo dos criativos reproduzindo a linguagem de uma
+ * fotografia real de ambiente corporativo:
  *
- *  - profundidade em 5 planos (janela → cidade bokeh → ambiente → sujeito → foreground)
- *  - luz volumétrica (shafts), key light de janela, rim light quente, fill frio
- *  - sujeito humano modelado com gradientes de pele, sombreado, cabelo e
- *    contraluz — silhueta cinematográfica, não desenho plano
- *  - laptop com brilho de tela iluminando rosto e mesa
- *  - desfoque seletivo por plano (depth of field), bokeh, halação
- *  - grão de filme, aberração cromática sutil, vinheta e grading
+ *  - câmera lateral (perfil 3/4) com sujeito no terço esquerdo em contraluz
+ *  - janela panorâmica à direita com caixilhos, cidade desfocada e bokeh
+ *  - mesa em perspectiva, laptop em 3/4 com brilho de tela
+ *  - planta de ambiente e folhagem de foreground fora de foco
+ *  - profundidade real (4 níveis de desfoque), rim light quente, grading
+ *    escuro/quente, halação, aberração cromática e grão de filme
  *
- * Determinístico: a mesma descrição gera a mesma cena; descrições diferentes
- * geram enquadramento, hora do dia e composição diferentes.
+ * Determinístico: mesma descrição => mesma cena.
  */
 
 import type { ArtDirection, Motif } from "./creative-art-direction.server";
@@ -55,6 +53,8 @@ type Hour = "golden" | "daylight" | "dusk";
 
 export type PhotorealScene = { defs: string; body: string };
 
+const subjectMotifs = new Set<Motif>(["person-laptop", "coach-speech", "growth-chart"]);
+
 /* --------------------------------- cena ---------------------------------- */
 
 export function buildPhotorealBackdrop(
@@ -69,250 +69,321 @@ export function buildPhotorealBackdrop(
   const p = ad.palette;
 
   const sky = hour === "golden"
-    ? ["#ffe6c2", "#f4c58c", "#c88f5f"]
+    ? ["#f3ddc0", "#f7e2c2", "#d9b48a"]
     : hour === "dusk"
-      ? ["#cdd8ea", "#9fb0cc", "#5b6b8c"]
-      : ["#f7f9fb", "#dfe8f0", "#b9c8d8"];
-  const warm = hour === "dusk" ? "#c8d6ff" : "#ffd9a1";
-  const wall = mix(p.bg1, "#000000", 0.28);
-  const wallLit = mix(p.bg1, warm, 0.16);
-  const deskTop = mix(p.bg2, "#000000", 0.34);
-  const skin = hour === "dusk" ? "#c79c81" : "#d8a882";
-  const skinShade = mix(skin, "#2b1a12", 0.55);
-  const hair = mix("#2a1d18", p.bg1, 0.25);
+      ? ["#e2e9f4", "#b9c6dc", "#7d8CA8"]
+      : ["#dfe7ef", "#f0f4f8", "#c8d4de"];
+  const warm = hour === "dusk" ? "#c3d2f2" : "#ffc27a";
+  const wall = mix(p.bg1, "#04060a", 0.7);
+  const wallLit = mix(p.bg1, warm, 0.1);
+  const deskTop = mix(p.bg2, "#05070a", 0.42);
+  const skin = hour === "dusk" ? "#b9906f" : "#c69672";
+  const hair = mix("#241812", warm, 0.1);
 
-  // enquadramento variável
-  const camX = 0.42 + r() * 0.16;          // centro do sujeito
-  const horizon = h * (0.66 + r() * 0.05); // linha da mesa
-  const winX = w * (0.28 + r() * 0.1);
-  const winW = w * (0.66 + r() * 0.1);
-  const subjScale = 1.5 + (r() - 0.5) * 0.16;
+  /* enquadramento: sujeito no terço esquerdo, janela à direita */
+  const camX = 0.30 + r() * 0.05;             // centro da cabeça
+  const deskR = h * (0.70 + r() * 0.03);      // borda da mesa (direita)
+  const deskL = deskR + h * 0.09;             // borda da mesa (esquerda, mais baixa)
+  const winX = w * (0.34 + r() * 0.05);
+  const sill = h * (0.80);
+  const headR = w * (0.098 + r() * 0.01);
+  const headX = w * camX;
+  const headY = h * (0.30 + r() * 0.03);
   const withSubject = subjectMotifs.has(ad.motif);
 
-  /* ------------------------------ DEFS ------------------------------ */
+  /* ------------------------------- DEFS -------------------------------- */
   const defs = `
   <defs>
-    <linearGradient id="px_room${id}" x1="0" y1="0" x2="0.9" y2="1">
-      <stop offset="0%" stop-color="${wallLit}"/>
-      <stop offset="46%" stop-color="${wall}"/>
-      <stop offset="100%" stop-color="${mix(p.bg1, "#000000", 0.6)}"/>
-    </linearGradient>
-    <linearGradient id="px_sky${id}" x1="0.15" y1="0" x2="0.6" y2="1">
+    <linearGradient id="px_sky${id}" x1="0.5" y1="0" x2="0.35" y2="1">
       <stop offset="0%" stop-color="${sky[0]}"/>
-      <stop offset="52%" stop-color="${sky[1]}"/>
+      <stop offset="50%" stop-color="${sky[1]}"/>
       <stop offset="100%" stop-color="${sky[2]}"/>
     </linearGradient>
     <linearGradient id="px_city${id}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${mix(sky[2]!, "#ffffff", 0.35)}" stop-opacity="0.75"/>
-      <stop offset="100%" stop-color="${mix(sky[2]!, "#101318", 0.55)}" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="${mix(sky[2]!, "#0d1218", 0.62)}" stop-opacity="0.95"/>
     </linearGradient>
-    <linearGradient id="px_desk${id}" x1="0.1" y1="0" x2="0.7" y2="1">
-      <stop offset="0%" stop-color="${mix(deskTop, warm, 0.22)}"/>
-      <stop offset="38%" stop-color="${deskTop}"/>
-      <stop offset="100%" stop-color="${mix(deskTop, "#000000", 0.45)}"/>
+    <linearGradient id="px_wall${id}" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0%" stop-color="${mix(wall, "#000000", 0.35)}"/>
+      <stop offset="70%" stop-color="${wall}"/>
+      <stop offset="100%" stop-color="${wallLit}"/>
     </linearGradient>
-    <linearGradient id="px_shaft${id}" x1="0.85" y1="0" x2="0.15" y2="1">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="${warm}" stop-opacity="0.12"/>
+    <linearGradient id="px_desk${id}" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${mix(deskTop, warm, 0.34)}"/>
+      <stop offset="40%" stop-color="${mix(deskTop, warm, 0.1)}"/>
+      <stop offset="100%" stop-color="${mix(deskTop, "#000000", 0.55)}"/>
+    </linearGradient>
+    <linearGradient id="px_skin${id}" x1="1" y1="0.05" x2="0.1" y2="0.9">
+      <stop offset="0%" stop-color="${mix(skin, warm, 0.2)}"/>
+      <stop offset="12%" stop-color="${mix(skin, "#0a0605", 0.72)}"/>
+      <stop offset="55%" stop-color="${mix(skin, "#000000", 0.88)}"/>
+      <stop offset="100%" stop-color="#05060a"/>
+    </linearGradient>
+    <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="${mix(hair, warm, 0.3)}"/>
+      <stop offset="14%" stop-color="${mix(hair, "#000000", 0.7)}"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </linearGradient>
+    <linearGradient id="px_shirt${id}" x1="0.95" y1="0" x2="0.15" y2="1">
+      <stop offset="0%" stop-color="${mix(p.bg2, warm, 0.22)}"/>
+      <stop offset="35%" stop-color="${mix(p.bg2, "#000000", 0.55)}"/>
+      <stop offset="100%" stop-color="#05070a"/>
+    </linearGradient>
+    <linearGradient id="px_screen${id}" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#eef4fa"/>
+      <stop offset="100%" stop-color="${mix("#dfe9f4", p.accent, 0.12)}"/>
+    </linearGradient>
+    <linearGradient id="px_metal${id}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${mix("#8e9aa6", warm, 0.25)}"/>
+      <stop offset="60%" stop-color="#39414b"/>
+      <stop offset="100%" stop-color="#161a20"/>
+    </linearGradient>
+    <linearGradient id="px_shaft${id}" x1="0.9" y1="0" x2="0.1" y2="1">
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.16"/>
+      <stop offset="60%" stop-color="${warm}" stop-opacity="0.07"/>
       <stop offset="100%" stop-color="${warm}" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="px_skin${id}" x1="0.85" y1="0.1" x2="0.1" y2="0.9">
-      <stop offset="0%" stop-color="${mix(skin, warm, 0.5)}"/>
-      <stop offset="42%" stop-color="${mix(skin, "#1a1008", 0.42)}"/>
-      <stop offset="100%" stop-color="${mix(skinShade, "#000000", 0.55)}"/>
-    </linearGradient>
-    <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.2" y2="1">
-      <stop offset="0%" stop-color="${mix(hair, warm, 0.45)}"/>
-      <stop offset="35%" stop-color="${hair}"/>
-      <stop offset="100%" stop-color="${mix(hair, "#000000", 0.5)}"/>
-    </linearGradient>
-    <linearGradient id="px_shirt${id}" x1="0.9" y1="0" x2="0.1" y2="1">
-      <stop offset="0%" stop-color="${mix(p.bg2, warm, 0.32)}"/>
-      <stop offset="45%" stop-color="${mix(p.bg2, "#000000", 0.35)}"/>
-      <stop offset="100%" stop-color="${mix(p.bg1, "#000000", 0.72)}"/>
-    </linearGradient>
-    <linearGradient id="px_screen${id}" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0%" stop-color="#eaf3ff" stop-opacity="0.95"/>
-      <stop offset="100%" stop-color="${p.accent}" stop-opacity="0.55"/>
-    </linearGradient>
-    <radialGradient id="px_key${id}" cx="${Math.round((winX / w) * 100 + 22)}%" cy="18%" r="72%">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.4"/>
+    <radialGradient id="px_key${id}" cx="78%" cy="22%" r="70%">
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.16"/>
       <stop offset="100%" stop-color="${warm}" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="px_screenglow${id}" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#dcefff" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#dcefff" stop-opacity="0"/>
+    <radialGradient id="px_glow${id}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#e9f4ff" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#e9f4ff" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="px_vig${id}" cx="${Math.round(camX * 100)}%" cy="44%" r="78%">
-      <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.62"/>
+    <radialGradient id="px_vig${id}" cx="62%" cy="40%" r="82%">
+      <stop offset="38%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.8"/>
     </radialGradient>
-    <linearGradient id="px_grade${id}" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.1"/>
-      <stop offset="60%" stop-color="#0b1220" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#050a12" stop-opacity="0.34"/>
+    <linearGradient id="px_grade${id}" x1="0.9" y1="0" x2="0.1" y2="1">
+      <stop offset="0%" stop-color="${warm}" stop-opacity="0.14"/>
+      <stop offset="45%" stop-color="#0a0f16" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#04070c" stop-opacity="0.62"/>
     </linearGradient>
-    <filter id="px_far${id}" x="-12%" y="-12%" width="124%" height="124%">
-      <feGaussianBlur stdDeviation="${Math.max(6, w * 0.026)}"/>
+    <filter id="px_far${id}" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="${(w * 0.011).toFixed(2)}"/>
     </filter>
-    <filter id="px_mid${id}" x="-12%" y="-12%" width="124%" height="124%">
-      <feGaussianBlur stdDeviation="${Math.max(2.5, w * 0.009)}"/>
+    <filter id="px_mid${id}" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="${(w * 0.0035).toFixed(2)}"/>
     </filter>
-    <filter id="px_near${id}" x="-12%" y="-12%" width="124%" height="124%">
-      <feGaussianBlur stdDeviation="${Math.max(0.6, w * 0.0022)}"/>
+    <filter id="px_near${id}" x="-15%" y="-15%" width="130%" height="130%">
+      <feGaussianBlur stdDeviation="${(w * 0.0016).toFixed(2)}"/>
     </filter>
-    <filter id="px_fore${id}" x="-25%" y="-25%" width="150%" height="150%">
-      <feGaussianBlur stdDeviation="${Math.max(10, w * 0.045)}"/>
+    <filter id="px_fore${id}" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="${(w * 0.035).toFixed(2)}"/>
     </filter>
-    <filter id="px_bloom${id}" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="${Math.max(8, w * 0.035)}"/>
+    <filter id="px_bloom${id}" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="${(w * 0.028).toFixed(2)}"/>
+    </filter>
+    <filter id="px_soft${id}" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="${(w * 0.004).toFixed(2)}"/>
     </filter>
     <filter id="px_grain${id}" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
       <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.55"/></feComponentTransfer>
+      <feComponentTransfer><feFuncA type="linear" slope="0.5"/></feComponentTransfer>
     </filter>
   </defs>`;
 
-  /* --------------------------- PLANO 1: janela --------------------------- */
-  const buildings = Array.from({ length: 9 }, (_, i) => {
-    const bx = winX + winW * (i / 9) + winW * 0.01 * r();
-    const bw = winW * (0.06 + r() * 0.06);
-    const bh = h * (0.16 + r() * 0.3);
-    return `<rect x="${bx.toFixed(1)}" y="${(horizon * 0.72 - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="url(#px_city${id})"/>`;
+  /* ------------------ PLANO 1: exterior (janela, cidade) ----------------- */
+  const buildings = Array.from({ length: 10 }, (_, i) => {
+    const bx = winX + (w - winX) * (i / 10) + (w - winX) * 0.02 * r();
+    const bw = (w - winX) * (0.07 + r() * 0.08);
+    const bh = h * (0.12 + r() * 0.32);
+    return `<rect x="${bx.toFixed(1)}" y="${(sill - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="url(#px_city${id})"/>`;
   }).join("");
 
-  const bokeh = Array.from({ length: 22 }, () => {
-    const bx = winX + winW * r();
-    const by = h * (0.05 + r() * 0.45);
-    const br = w * (0.008 + r() * 0.03);
-    return `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="${mix(warm, "#ffffff", 0.5)}" opacity="${(0.08 + r() * 0.18).toFixed(2)}"/>`;
+  const bokeh = Array.from({ length: 26 }, () => {
+    const bx = winX + (w - winX) * r();
+    const by = h * (0.04 + r() * 0.6);
+    const br = w * (0.006 + r() * 0.024);
+    return `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br.toFixed(1)}" fill="${mix(warm, "#ffffff", 0.6)}" opacity="${(0.05 + r() * 0.14).toFixed(2)}"/>`;
   }).join("");
 
   const far = `
   <g filter="url(#px_far${id})">
-    <rect x="${winX}" y="${-h * 0.05}" width="${winW}" height="${horizon * 0.98}" fill="url(#px_sky${id})"/>
+    <rect x="${winX - w * 0.02}" y="${-h * 0.05}" width="${w * 1.08 - winX}" height="${sill + h * 0.05}" fill="url(#px_sky${id})"/>
     ${buildings}
     ${bokeh}
+    <rect x="${winX}" y="${sill - h * 0.02}" width="${w}" height="${h * 0.06}" fill="${mix(sky[2]!, "#ffffff", 0.2)}" opacity="0.3"/>
   </g>`;
 
-  /* ------------------- PLANO 2: caixilhos + arquitetura ------------------ */
-  const mullions = Array.from({ length: 3 }, (_, i) => {
-    const x = winX + winW * (0.3 + i * 0.26);
-    return `<rect x="${x.toFixed(1)}" y="${-h * 0.05}" width="${(w * 0.012).toFixed(1)}" height="${(horizon * 0.98).toFixed(1)}" fill="${mix(wall, "#000000", 0.3)}" opacity="0.9"/>`;
-  }).join("");
+  /* ---------------- PLANO 2: arquitetura (parede, caixilhos) ------------- */
+  const mulX = [0.0, 0.34, 0.68, 1.0].map((t) => winX + (w * 1.02 - winX) * t);
+  const mullions = mulX.map((x) =>
+    `<rect x="${(x - w * 0.008).toFixed(1)}" y="${(-h * 0.05).toFixed(1)}" width="${(w * 0.016).toFixed(1)}" height="${(sill + h * 0.05).toFixed(1)}" fill="#0a0d12" opacity="0.92"/>`
+  ).join("");
 
   const mid = `
   <g filter="url(#px_mid${id})">
-    <rect width="${w}" height="${h}" fill="url(#px_room${id})" opacity="0.001"/>
+    <rect x="${-w * 0.02}" y="${-h * 0.05}" width="${winX + w * 0.02}" height="${h * 1.1}" fill="url(#px_wall${id})"/>
+    <rect x="${winX - w * 0.03}" y="${-h * 0.05}" width="${w * 0.035}" height="${h * 1.1}" fill="${mix(wall, "#000000", 0.3)}"/>
+    <rect x="${winX - w * 0.075}" y="${-h * 0.05}" width="${w * 0.05}" height="${h * 1.1}" fill="${mix(wall, warm, 0.12)}" opacity="0.35" filter="url(#px_soft${id})"/>
     ${mullions}
-    <rect x="${winX}" y="${h * 0.3}" width="${winW}" height="${w * 0.014}" fill="${mix(wall, "#000000", 0.25)}" opacity="0.85"/>
-    <rect x="${winX - w * 0.02}" y="${-h * 0.05}" width="${w * 0.02}" height="${horizon}" fill="${wall}"/>
-    <rect x="${winX + winW}" y="${-h * 0.05}" width="${w * 0.03}" height="${horizon}" fill="${wall}"/>
-    <path d="M 0 ${-h * 0.05} L ${winX - w * 0.02} ${-h * 0.05} L ${winX - w * 0.02} ${horizon} L 0 ${horizon + h * 0.03} Z" fill="${mix(wall, "#000000", 0.18)}"/>
-    <ellipse cx="${w * 0.12}" cy="${horizon * 0.55}" rx="${w * 0.1}" ry="${h * 0.22}" fill="${warm}" opacity="0.05"/>
+    <rect x="${winX}" y="${h * 0.30}" width="${w}" height="${w * 0.012}" fill="${mix(wall, "#000000", 0.1)}" opacity="0.9"/>
+    <rect x="${winX}" y="${sill - w * 0.02}" width="${w}" height="${w * 0.03}" fill="${mix(p.bg2, warm, 0.25)}" opacity="0.9"/>
   </g>`;
 
-  /* ------------------------ PLANO 3: mesa + luz -------------------------- */
-  const desk = `
-  <g>
-    <path d="M 0 ${horizon} L ${w} ${horizon - h * 0.02} L ${w} ${h} L 0 ${h} Z" fill="url(#px_desk${id})"/>
-    <rect x="0" y="${horizon - w * 0.0035}" width="${w}" height="${w * 0.0035}" fill="${mix(warm, "#ffffff", 0.4)}" opacity="0.35"/>
-    <path d="M ${w * 0.3} ${horizon} L ${w} ${horizon - h * 0.02} L ${w} ${horizon + h * 0.12} L ${w * 0.25} ${horizon + h * 0.14} Z" fill="${warm}" opacity="0.07" filter="url(#px_bloom${id})"/>
-  </g>
-  <path d="M ${winX} ${-h * 0.05} L ${w * 1.02} ${-h * 0.05} L ${w * 0.62} ${h} L ${w * 0.02} ${h} Z" fill="url(#px_shaft${id})" filter="url(#px_bloom${id})"/>`;
+  /* ------------------- PLANO 3: planta + mesa + luz ---------------------- */
+  const plant = plantCluster(w, h, winX + (w - winX) * 0.34, deskR + h * 0.01, w * 0.115, id, r);
 
-  /* --------------------------- PLANO 4: sujeito -------------------------- */
-  const subject = withSubject ? humanAtDesk(w, h, horizon, camX, subjScale, id, ad, warm) : ambientHero(w, h, horizon, camX, id, ad, warm);
+  const desk = `
+  <g filter="url(#px_mid${id})">${plant}</g>
+  <g>
+    <path d="M ${-w * 0.02} ${deskL} L ${w * 1.02} ${deskR} L ${w * 1.02} ${h * 1.02} L ${-w * 0.02} ${h * 1.02} Z" fill="url(#px_desk${id})"/>
+    <path d="M ${-w * 0.02} ${deskL} L ${w * 1.02} ${deskR} L ${w * 1.02} ${deskR + h * 0.006} L ${-w * 0.02} ${deskL + h * 0.006} Z" fill="${mix(warm, "#ffffff", 0.55)}" opacity="0.4"/>
+    <path d="M ${w * 0.3} ${deskL} L ${w * 1.02} ${deskR} L ${w * 1.02} ${deskR + h * 0.16} L ${w * 0.28} ${deskL + h * 0.18} Z" fill="${warm}" opacity="0.06" filter="url(#px_bloom${id})"/>
+  </g>
+  <path d="M ${winX} ${-h * 0.05} L ${w * 1.04} ${-h * 0.05} L ${w * 0.72} ${h * 1.02} L ${w * 0.06} ${h * 1.02} Z" fill="url(#px_shaft${id})" filter="url(#px_bloom${id})"/>`;
+
+  /* ---------------------- PLANO 4: sujeito + laptop ---------------------- */
+  const laptop = laptopThreeQuarter(w, h, w * 0.735, deskR + h * 0.06, w * 0.275, id, p, warm);
+  const subject = withSubject
+    ? humanProfile(w, h, headX, headY, headR, deskL, id, warm, ad)
+    : ambientHero(w, h, deskL, 0.42, id, ad, warm);
 
   /* ------------------------- PLANO 5: foreground ------------------------- */
-  const leaves = Array.from({ length: 4 }, (_, i) => {
-    const lx = i < 2 ? -w * 0.04 + i * w * 0.07 : w * (1.02 - (i - 2) * 0.07);
-    const ly = h * (0.12 + r() * 0.5);
-    const ls = w * (0.12 + r() * 0.1);
-    return `<path d="M ${lx} ${ly} q ${ls * 0.9} ${-ls * 0.5} ${ls * 1.6} ${ls * 0.1} q ${-ls * 0.8} ${ls * 0.7} ${-ls * 1.6} ${-ls * 0.1} z" fill="${mix(p.bg1, "#0d1a12", 0.55)}" opacity="0.5"/>`;
+  const leaves = Array.from({ length: 3 }, (_, i) => {
+    const lx = i === 0 ? -w * 0.06 : w * (1.04 - (i - 1) * 0.06);
+    const ly = h * (0.1 + r() * 0.45);
+    const ls = w * (0.14 + r() * 0.12);
+    const dir = i === 0 ? 1 : -1;
+    return `<path d="M ${lx} ${ly} q ${dir * ls * 0.9} ${-ls * 0.5} ${dir * ls * 1.7} ${ls * 0.1} q ${-dir * ls * 0.85} ${ls * 0.75} ${-dir * ls * 1.7} ${-ls * 0.1} z" fill="#060b09" opacity="0.6"/>`;
   }).join("");
 
   const foreground = `
   <g filter="url(#px_fore${id})">${leaves}</g>
   <rect width="${w}" height="${h}" fill="url(#px_key${id})"/>
   <rect width="${w}" height="${h}" fill="url(#px_grade${id})"/>
+  <rect width="${w}" height="${h}" fill="${mix(warm, "#7a3b12", 0.55)}" opacity="0.12" style="mix-blend-mode:overlay"/>
   <rect width="${w}" height="${h}" fill="url(#px_vig${id})"/>
-  <g opacity="0.06" filter="url(#px_near${id})">
-    <rect x="-${w * 0.002}" width="${w}" height="${h}" fill="#ff3b30" style="mix-blend-mode:screen"/>
-    <rect x="${w * 0.002}" width="${w}" height="${h}" fill="#0a84ff" style="mix-blend-mode:screen"/>
+  <g opacity="0.05" filter="url(#px_near${id})">
+    <rect x="-${w * 0.0022}" width="${w}" height="${h}" fill="#ff3b30" style="mix-blend-mode:screen"/>
+    <rect x="${w * 0.0022}" width="${w}" height="${h}" fill="#0a84ff" style="mix-blend-mode:screen"/>
   </g>
-  <rect width="${w}" height="${h}" filter="url(#px_grain${id})" opacity="0.13"/>`;
+  <rect width="${w}" height="${h}" filter="url(#px_grain${id})" opacity="0.12"/>`;
 
-  return { defs, body: `${far}${mid}${desk}${subject}${foreground}` };
+  return { defs, body: `${far}${mid}${desk}${laptop}${subject}${foreground}` };
 }
 
-const subjectMotifs = new Set<Motif>(["person-laptop", "coach-speech", "growth-chart"]);
+/* ---------------------------- planta ambiente ---------------------------- */
 
-/* --------------------- sujeito humano com laptop ------------------------- */
+function plantCluster(w: number, h: number, cx: number, base: number, s: number, id: string, r: () => number): string {
+  const blades = Array.from({ length: 13 }, (_, i) => {
+    const a = -1.35 + (i / 12) * 2.5 + (r() - 0.5) * 0.2;
+    const len = s * (1.15 + r() * 0.85);
+    const tipX = cx + Math.sin(a) * len;
+    const tipY = base - Math.cos(a) * len * 0.95;
+    const cw = s * (0.07 + r() * 0.05);
+    return `<path d="M ${cx.toFixed(1)} ${base.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.4 - cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.45 + cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${cx.toFixed(1)} ${base.toFixed(1)} Z" fill="#152a1b" opacity="${(0.55 + r() * 0.35).toFixed(2)}"/>`;
+  }).join("");
+  return `<g filter="url(#px_mid${id})">${blades}<ellipse cx="${cx}" cy="${base}" rx="${s * 0.4}" ry="${s * 0.12}" fill="#0b110d" opacity="0.8"/></g>`;
+}
 
-function humanAtDesk(
-  w: number, h: number, horizon: number, camX: number, scale: number,
-  id: string, ad: ArtDirection, warm: string,
+/* --------------------------- laptop em 3/4 ------------------------------- */
+
+function laptopThreeQuarter(
+  w: number, h: number, cx: number, base: number, size: number,
+  id: string, p: ArtDirection["palette"], warm: string,
 ): string {
-  const cx = w * camX;
-  const base = horizon + h * 0.02;
-  const u = w * 0.001 * scale; // unidade
-  const headR = u * 78;
-  const headY = base - u * 300;
+  const bw = size;          // largura da base
+  const bh = size * 0.62;   // altura da tela
+  const lx = cx - bw * 0.5;
+  const rx = cx + bw * 0.5;
 
-  const laptop = `
+  return `
   <g filter="url(#px_near${id})">
-    <path d="M ${cx - u * 250} ${base + u * 34} L ${cx + u * 250} ${base + u * 34} L ${cx + u * 220} ${base + u * 6} L ${cx - u * 220} ${base + u * 6} Z" fill="${mix(ad.palette.bg2, "#000000", 0.25)}"/>
-    <path d="M ${cx - u * 205} ${base + u * 4} L ${cx + u * 205} ${base + u * 4} L ${cx + u * 160} ${base - u * 168} L ${cx - u * 160} ${base - u * 168} Z" fill="${mix(ad.palette.bg1, "#000000", 0.45)}"/>
-    <path d="M ${cx - u * 148} ${base - u * 10} L ${cx + u * 148} ${base - u * 10} L ${cx + u * 118} ${base - u * 156} L ${cx - u * 118} ${base - u * 156} Z" fill="url(#px_screen${id})" opacity="0.85"/>
-    <ellipse cx="${cx}" cy="${base - u * 80}" rx="${u * 320}" ry="${u * 210}" fill="url(#px_screenglow${id})" filter="url(#px_bloom${id})"/>
+    <ellipse cx="${cx}" cy="${base + bh * 0.06}" rx="${bw * 0.72}" ry="${bh * 0.12}" fill="#000000" opacity="0.5" filter="url(#px_bloom${id})"/>
+    <path d="M ${lx - bw * 0.06} ${base} L ${rx} ${base - bh * 0.09} L ${rx - bw * 0.1} ${base + bh * 0.07} L ${lx - bw * 0.14} ${base + bh * 0.16} Z" fill="url(#px_metal${id})"/>
+    <path d="M ${lx + bw * 0.02} ${base - bh * 0.01} L ${rx - bw * 0.05} ${base - bh * 0.09} L ${rx - bw * 0.12} ${base + bh * 0.03} L ${lx - bw * 0.04} ${base + bh * 0.11} Z" fill="#1b2029" opacity="0.85"/>
+    <path d="M ${lx - bw * 0.04} ${base - bh * 0.02} L ${lx + bw * 0.16} ${base - bh * 0.98} L ${rx + bw * 0.06} ${base - bh * 1.06} L ${rx} ${base - bh * 0.1} Z" fill="#10141a"/>
+    <path d="M ${lx + bw * 0.01} ${base - bh * 0.08} L ${lx + bw * 0.19} ${base - bh * 0.92} L ${rx + bw * 0.02} ${base - bh * 0.99} L ${rx - bw * 0.04} ${base - bh * 0.15} Z" fill="url(#px_screen${id})"/>
+    <path d="M ${lx + bw * 0.09} ${base - bh * 0.52} L ${rx - bw * 0.06} ${base - bh * 0.6} L ${rx - bw * 0.06} ${base - bh * 0.46} L ${lx + bw * 0.09} ${base - bh * 0.38} Z" fill="${mix("#2c3440", p.accent, 0.18)}" opacity="0.35"/>
+    <path d="M ${lx + bw * 0.13} ${base - bh * 0.34} L ${rx - bw * 0.16} ${base - bh * 0.41} L ${rx - bw * 0.16} ${base - bh * 0.35} L ${lx + bw * 0.13} ${base - bh * 0.28} Z" fill="#39414d" opacity="0.3"/>
+    <ellipse cx="${cx}" cy="${base - bh * 0.55}" rx="${bw * 0.85}" ry="${bh * 0.8}" fill="url(#px_glow${id})" filter="url(#px_bloom${id})"/>
+    <path d="M ${lx - bw * 0.04} ${base - bh * 0.02} L ${lx + bw * 0.16} ${base - bh * 0.98}" stroke="${mix(warm, "#ffffff", 0.5)}" stroke-width="${bw * 0.008}" opacity="0.5"/>
   </g>`;
-
-  const body = `
-  <g filter="url(#px_near${id})">
-    <ellipse cx="${cx}" cy="${base + u * 40}" rx="${u * 330}" ry="${u * 40}" fill="#000000" opacity="0.4" filter="url(#px_bloom${id})"/>
-    <path d="M ${cx - u * 250} ${base + u * 60}
-             q ${u * 20} ${-u * 210} ${u * 130} ${-u * 250}
-             q ${u * 120} ${-u * 40} ${u * 240} ${u * 250}
-             z" fill="url(#px_shirt${id})"/>
-    <path d="M ${cx - u * 205} ${base - u * 40} q ${u * 90} ${-u * 60} ${u * 150} ${u * 30} q ${-u * 40} ${u * 60} ${-u * 150} ${u * 30} z" fill="${mix(ad.palette.bg1, "#000000", 0.6)}" opacity="0.55"/>
-    <path d="M ${cx + u * 60} ${base - u * 60} q ${u * 90} ${u * 20} ${u * 96} ${u * 78} q ${-u * 70} ${u * 12} ${-u * 130} ${-u * 30} z" fill="url(#px_skin${id})" opacity="0.95"/>
-    <path d="M ${cx - u * 40} ${base - u * 165} q ${u * 40} ${-u * 20} ${u * 78} ${u * 6}" stroke="${warm}" stroke-width="${u * 6}" fill="none" opacity="0.25"/>
-  </g>`;
-
-  const head = `
-  <g filter="url(#px_near${id})">
-    <path d="M ${cx - u * 52} ${headY + headR * 0.9} q ${u * 60} ${u * 60} ${u * 116} 0 l ${u * 10} ${u * 70} l -${u * 136} 0 z" fill="url(#px_skin${id})"/>
-    <ellipse cx="${cx + u * 6}" cy="${headY}" rx="${headR * 0.86}" ry="${headR}" fill="url(#px_skin${id})"/>
-    <path d="M ${cx - headR * 0.9} ${headY - headR * 0.1}
-             q ${headR * 0.1} ${-headR * 1.35} ${headR * 1.05} ${-headR * 1.2}
-             q ${headR * 1.0} ${headR * 0.1} ${headR * 0.82} ${headR * 1.15}
-             q ${-headR * 0.2} ${-headR * 0.72} ${-headR * 0.92} ${-headR * 0.66}
-             q ${-headR * 0.72} ${headR * 0.04} ${-headR * 0.95} ${headR * 0.71} z"
-          fill="url(#px_hair${id})"/>
-    <path d="M ${cx + headR * 0.68} ${headY - headR * 0.62} q ${headR * 0.24} ${headR * 0.8} ${-headR * 0.06} ${headR * 1.4}" stroke="${mix(warm, "#ffffff", 0.35)}" stroke-width="${u * 7}" fill="none" opacity="0.55" filter="url(#px_bloom${id})"/>
-    <path d="M ${cx + headR * 0.55} ${headY - headR * 0.5} q ${headR * 0.3} ${headR * 0.55} ${headR * 0.02} ${headR * 1.05} q -${headR * 0.16} ${headR * 0.14} -${headR * 0.3} ${headR * 0.12}" fill="${mix(warm, "#ffffff", 0.5)}" opacity="0.28" filter="url(#px_bloom${id})"/>
-    <path d="M ${cx - headR * 0.86} ${headY - headR * 0.25} q ${headR * 0.5} ${headR * 1.2} ${headR * 0.6} ${headR * 1.15}" stroke="#000000" stroke-width="${u * 26}" fill="none" opacity="0.2" filter="url(#px_bloom${id})"/>
-    <ellipse cx="${cx}" cy="${headY + headR * 0.42}" rx="${headR * 0.7}" ry="${headR * 0.5}" fill="#dcefff" opacity="0.1" filter="url(#px_bloom${id})"/>
-  </g>`;
-
-  return `${body}${head}${laptop}`;
 }
+
+/* --------------- sujeito humano em perfil (contraluz real) --------------- */
+
+function humanProfile(
+  w: number, h: number, hx: number, hy: number, R: number, deskL: number,
+  id: string, warm: string, ad: ArtDirection,
+): string {
+  const rim = mix(warm, "#ffffff", 0.45);
+  const tilt = 13; // cabeça inclinada olhando para a tela
+
+  // silhueta do rosto em perfil, voltada para a direita
+  const face = `M ${hx - R * 0.94} ${hy + R * 0.18}
+    C ${hx - R * 1.02} ${hy - R * 0.86}, ${hx - R * 0.2} ${hy - R * 1.24}, ${hx + R * 0.52} ${hy - R * 0.92}
+    C ${hx + R * 0.86} ${hy - R * 0.74}, ${hx + R * 0.9} ${hy - R * 0.3}, ${hx + R * 0.87} ${hy - R * 0.12}
+    C ${hx + R * 1.03} ${hy + R * 0.02}, ${hx + R * 1.06} ${hy + R * 0.1}, ${hx + R * 0.82} ${hy + R * 0.16}
+    C ${hx + R * 0.88} ${hy + R * 0.26}, ${hx + R * 0.78} ${hy + R * 0.28}, ${hx + R * 0.84} ${hy + R * 0.36}
+    C ${hx + R * 0.8} ${hy + R * 0.58}, ${hx + R * 0.5} ${hy + R * 0.78}, ${hx + R * 0.16} ${hy + R * 0.82}
+    C ${hx - R * 0.34} ${hy + R * 0.86}, ${hx - R * 0.88} ${hy + R * 0.72}, ${hx - R * 0.94} ${hy + R * 0.18} Z`;
+
+  // cabelo curto cobrindo topo e nuca, com franja curta
+  const hairShape = `M ${hx - R * 1.06} ${hy + R * 0.34}
+    C ${hx - R * 1.2} ${hy - R * 0.72}, ${hx - R * 0.6} ${hy - R * 1.46}, ${hx + R * 0.26} ${hy - R * 1.3}
+    C ${hx + R * 0.88} ${hy - R * 1.18}, ${hx + R * 1.02} ${hy - R * 0.6}, ${hx + R * 0.84} ${hy - R * 0.24}
+    C ${hx + R * 0.82} ${hy - R * 0.62}, ${hx + R * 0.5} ${hy - R * 0.78}, ${hx + R * 0.16} ${hy - R * 0.72}
+    C ${hx - R * 0.34} ${hy - R * 0.64}, ${hx - R * 0.74} ${hy - R * 0.2}, ${hx - R * 0.76} ${hy + R * 0.46} Z`;
+
+  const shoulderY = hy + R * 1.85;
+  const handX = hx + R * 3.15;
+  const handY = deskL - R * 0.28;
+
+  const torso = `M ${-w * 0.04} ${h * 1.05}
+    C ${hx - R * 2.6} ${shoulderY + R * 2.4}, ${hx - R * 1.75} ${shoulderY + R * 0.6}, ${hx - R * 0.85} ${shoulderY - R * 0.35}
+    C ${hx - R * 0.15} ${shoulderY - R * 0.8}, ${hx + R * 0.75} ${shoulderY - R * 0.3}, ${hx + R * 1.35} ${shoulderY + R * 0.85}
+    C ${hx + R * 1.85} ${shoulderY + R * 2.0}, ${hx + R * 1.95} ${h * 1.05}, ${hx + R * 1.95} ${h * 1.05} Z`;
+
+  // braço: ombro -> cotovelo -> mão no teclado
+  const arm = `M ${hx + R * 0.95} ${shoulderY + R * 0.5}
+    C ${hx + R * 1.75} ${shoulderY + R * 0.85}, ${hx + R * 2.5} ${handY - R * 0.75}, ${handX} ${handY - R * 0.18}
+    L ${handX} ${handY + R * 0.34}
+    C ${hx + R * 2.35} ${handY + R * 0.05}, ${hx + R * 1.6} ${shoulderY + R * 1.75}, ${hx + R * 0.72} ${shoulderY + R * 1.6} Z`;
+
+  return `
+  <g filter="url(#px_near${id})">
+    <path d="${torso}" fill="url(#px_shirt${id})"/>
+    <path d="${arm}" fill="url(#px_shirt${id})"/>
+    <path d="M ${handX - R * 0.1} ${handY - R * 0.2} q ${R * 0.62} ${-R * 0.06} ${R * 0.72} ${R * 0.26} q ${-R * 0.04} ${R * 0.3} ${-R * 0.5} ${R * 0.3} q ${-R * 0.34} ${-R * 0.02} ${-R * 0.32} ${-R * 0.24} z" fill="url(#px_skin${id})" opacity="0.95"/>
+    <g transform="rotate(${tilt} ${hx} ${hy + R * 1.1})">
+      <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.6"/>
+      <path d="${face}" fill="url(#px_skin${id})"/>
+      <path d="${face}" fill="#05070a" opacity="0.42"/>
+      <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.16}" ry="${R * 0.22}" fill="#0b0705" opacity="0.5"/>
+      <path d="M ${hx + R * 0.46} ${hy - R * 0.22} q ${R * 0.18} ${R * 0.05} ${R * 0.28} ${R * 0.03}" stroke="#000000" stroke-width="${R * 0.075}" fill="none" opacity="0.5"/>
+      <ellipse cx="${hx + R * 0.58}" cy="${hy - R * 0.02}" rx="${R * 0.11}" ry="${R * 0.065}" fill="#0d0705" opacity="0.6"/>
+      <path d="M ${hx + R * 0.5} ${hy + R * 0.3} q ${R * 0.18} ${R * 0.04} ${R * 0.3} ${-R * 0.02}" stroke="#160b07" stroke-width="${R * 0.05}" fill="none" opacity="0.5"/>
+      <path d="${hairShape}" fill="url(#px_hair${id})"/>
+      <path d="M ${hx + R * 0.3} ${hy - R * 1.12} C ${hx + R * 0.82} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.62}, ${hx + R * 0.86} ${hy - R * 0.34}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.75" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.86} ${hy - R * 0.18} C ${hx + R * 1.03} ${hy + R * 0.0}, ${hx + R * 1.0} ${hy + R * 0.14}, ${hx + R * 0.8} ${hy + R * 0.2}" stroke="${rim}" stroke-width="${R * 0.055}" fill="none" opacity="0.7" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.8} ${hy + R * 0.42} C ${hx + R * 0.74} ${hy + R * 0.62}, ${hx + R * 0.48} ${hy + R * 0.78}, ${hx + R * 0.2} ${hy + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>
+      <path d="M ${hx - R * 0.5} ${hy - R * 1.16} C ${hx + R * 0.1} ${hy - R * 1.3}, ${hx + R * 0.6} ${hy - R * 1.12}, ${hx + R * 0.8} ${hy - R * 0.8}" stroke="${rim}" stroke-width="${R * 0.035}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
+      <g opacity="0.3" filter="url(#px_soft${id})">${Array.from({ length: 7 }, (_, i) => `<path d="M ${hx - R * (0.9 - i * 0.24)} ${hy - R * (0.4 + i * 0.08)} q ${R * 0.3} ${-R * (0.55 + i * 0.05)} ${R * (0.7 + i * 0.05)} ${-R * 0.62}" stroke="${mix(warm, "#ffffff", 0.2)}" stroke-width="${R * 0.02}" fill="none"/>`).join("")}</g>
+    </g>
+    <path d="M ${hx + R * 1.0} ${shoulderY + R * 0.05} C ${hx + R * 1.55} ${shoulderY + R * 0.55}, ${hx + R * 1.85} ${shoulderY + R * 1.5}, ${hx + R * 1.95} ${shoulderY + R * 2.4}" stroke="${rim}" stroke-width="${R * 0.075}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
+    <path d="M ${hx - R * 0.9} ${shoulderY - R * 0.25} C ${hx - R * 0.2} ${shoulderY - R * 0.7}, ${hx + R * 0.7} ${shoulderY - R * 0.25}, ${hx + R * 1.3} ${shoulderY + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.22" filter="url(#px_soft${id})"/>
+  </g>`;
+}
+
 
 /* ------------------ cena sem pessoa (produto / abstrato) ----------------- */
 
 function ambientHero(
-  w: number, h: number, horizon: number, camX: number,
+  w: number, h: number, deskL: number, camX: number,
   id: string, ad: ArtDirection, warm: string,
 ): string {
   const cx = w * camX;
   const u = w * 0.001;
   return `
   <g filter="url(#px_near${id})">
-    <ellipse cx="${cx}" cy="${horizon + h * 0.04}" rx="${u * 300}" ry="${u * 44}" fill="#000000" opacity="0.38" filter="url(#px_bloom${id})"/>
-    <rect x="${cx - u * 150}" y="${horizon - u * 300}" width="${u * 300}" height="${u * 320}" rx="${u * 26}" fill="url(#px_shirt${id})"/>
-    <rect x="${cx - u * 150}" y="${horizon - u * 300}" width="${u * 44}" height="${u * 320}" rx="${u * 22}" fill="${warm}" opacity="0.16"/>
-    <ellipse cx="${cx}" cy="${horizon - u * 150}" rx="${u * 330}" ry="${u * 250}" fill="url(#px_screenglow${id})" filter="url(#px_bloom${id})"/>
+    <ellipse cx="${cx}" cy="${deskL + h * 0.03}" rx="${u * 280}" ry="${u * 40}" fill="#000000" opacity="0.42" filter="url(#px_bloom${id})"/>
+    <rect x="${cx - u * 140}" y="${deskL - u * 300}" width="${u * 280}" height="${u * 310}" rx="${u * 26}" fill="url(#px_shirt${id})"/>
+    <rect x="${cx - u * 140}" y="${deskL - u * 300}" width="${u * 40}" height="${u * 310}" rx="${u * 20}" fill="${warm}" opacity="0.18"/>
+    <ellipse cx="${cx}" cy="${deskL - u * 150}" rx="${u * 320}" ry="${u * 240}" fill="url(#px_glow${id})" filter="url(#px_bloom${id})"/>
   </g>`;
 }

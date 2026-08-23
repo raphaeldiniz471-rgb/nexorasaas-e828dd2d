@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useSettings } from "@/components/settings-provider";
 import { staticDictionary } from "@/lib/i18n-dictionary";
+import { patternTranslate } from "@/lib/i18n-patterns";
 
 const CACHE_PREFIX = "nexora.i18n.";
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "SVG", "PATH", "TEXTAREA"]);

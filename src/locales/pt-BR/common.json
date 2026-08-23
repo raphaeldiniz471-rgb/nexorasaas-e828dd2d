@@ -9,8 +9,11 @@
       "blue": "Azul"
     }
   },
-  "dashboard": { "title": "Painel de Controle" },
+  "dashboard": {
+    "title": "Painel de Controle"
+  },
   "sidebar": {
+    "dashboard": "Painel",
     "platform": "Plataforma",
     "finance": "Finanças",
     "payments": "Pagamentos",

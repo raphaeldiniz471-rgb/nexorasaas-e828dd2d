@@ -9,8 +9,11 @@
       "blue": "Azul"
     }
   },
-  "dashboard": { "title": "Tablero" },
+  "dashboard": {
+    "title": "Tablero"
+  },
   "sidebar": {
+    "dashboard": "Panel",
     "platform": "Plataforma",
     "finance": "Finanzas",
     "payments": "Pagos",

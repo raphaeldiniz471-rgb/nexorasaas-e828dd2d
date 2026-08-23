@@ -1,7 +1,7 @@
 /**
  * NEXORA NATIVE VOICE ENGINE (TTS)
  * ---------------------------------------------------------------------------
- * Síntese de voz nativa da Nexora usando o Lovable AI Gateway (/v1/audio/speech).
+ * Síntese de voz nativa da Nexora usando a chave própria (OPENAI_API_KEY, /v1/audio/speech).
  * Mesma funcionalidade do sistema de áudio de referência:
  *  - 8 vozes Nexora mapeadas
  *  - direção de tom/ritmo por voz (instructions)

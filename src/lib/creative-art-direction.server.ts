@@ -1,0 +1,172 @@
+/**
+ * NEXORA — CREATIVE ART DIRECTION (Caminho 1 + Caminho 3)
+ * ---------------------------------------------------------------------------
+ * Transforma a descrição do cliente (prompt, nicho, plataforma, público,
+ * oferta, CTA e estilo visual) em uma DIREÇÃO DE ARTE concreta:
+ * template, layout, paleta, tipografia, motivo vetorial e copy.
+ *
+ * Reconecta as referências de qualidade (`nexora_creative_quality_standard`)
+ * ao caminho ativo do Criador de Criativos: os color/lighting tokens treinados
+ * passam a influenciar a paleta e o tratamento de luz da peça nativa.
+ *
+ * Server-only. Zero IA externa.
+ */
+
+import type { RenderSpec } from "./render-pipeline.server";
+import { loadQualityStandard } from "./creative-quality-standard.server";
+
+export type Motif =
+  | "person-laptop"
+  | "growth-chart"
+  | "mobile-app"
+  | "product-box"
+  | "coach-speech"
+  | "abstract";
+
+export type Template = "editorial" | "spotlight" | "split" | "bold-stack";
+
+export type ArtDirection = {
+  template: Template;
+  motif: Motif;
+  palette: { bg1: string; bg2: string; accent: string; ink: string; muted: string };
+  typography: { display: string; body: string; weight: number; tracking: number };
+  headline: string;
+  subline: string;
+  kicker: string;
+  cta: string;
+  lightingGlow: number;
+  grain: boolean;
+  source: "quality_standard" | "deterministic";
+};
+
+const STYLE_KEYWORDS: Record<string, Partial<ArtDirection["typography"]> & { template?: Template }> = {
+  minimal: { display: "Inter, Helvetica, Arial, sans-serif", weight: 600, tracking: -1, template: "editorial" },
+  cinematográfico: { display: "Georgia, 'Times New Roman', serif", weight: 700, tracking: -2, template: "spotlight" },
+  cinematografico: { display: "Georgia, 'Times New Roman', serif", weight: 700, tracking: -2, template: "spotlight" },
+  luxo: { display: "Georgia, 'Times New Roman', serif", weight: 600, tracking: 2, template: "editorial" },
+  vibrante: { display: "Inter, Helvetica, Arial, sans-serif", weight: 900, tracking: -3, template: "bold-stack" },
+  moderno: { display: "Inter, Helvetica, Arial, sans-serif", weight: 800, tracking: -2, template: "split" },
+  tech: { display: "'JetBrains Mono', Menlo, monospace", weight: 700, tracking: -1, template: "split" },
+};
+
+const MOTIF_KEYWORDS: Array<{ motif: Motif; words: string[] }> = [
+  { motif: "person-laptop", words: ["notebook", "laptop", "computador", "escritório", "escritorio", "trabalhando", "home office", "empreendedor", "empreendedora"] },
+  { motif: "growth-chart", words: ["vendas", "faturamento", "lucro", "crescimento", "resultado", "gráfico", "grafico", "investimento", "renda"] },
+  { motif: "mobile-app", words: ["app", "aplicativo", "celular", "mobile", "instagram", "whatsapp", "tela"] },
+  { motif: "product-box", words: ["produto", "caixa", "kit", "curso", "ebook", "combo", "loja"] },
+  { motif: "coach-speech", words: ["mentoria", "aula", "palestra", "consultoria", "professor", "coach", "treinamento"] },
+];
+
+function hash(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function norm(s: string): string {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+export function detectMotif(text: string): Motif {
+  const t = norm(text);
+  for (const { motif, words } of MOTIF_KEYWORDS) {
+    if (words.some((w) => t.includes(norm(w)))) return motif;
+  }
+  return "abstract";
+}
+
+function paletteFromTokens(tokens: string[], seed: string) {
+  const t = norm(tokens.join(" "));
+  const h = hash(seed) % 360;
+  const warm = /warm|golden|amber|sunset|quente|dourad/.test(t);
+  const cool = /cool|blue|teal|azul|frio|noturn/.test(t);
+  const mono = /monochrome|preto e branco|mono/.test(t);
+  const base = mono ? 220 : warm ? 24 : cool ? 212 : h;
+  const sat = mono ? 8 : /vibrant|saturad|vibrante/.test(t) ? 88 : 62;
+  return {
+    bg1: `hsl(${base} ${Math.round(sat * 0.5)}% 9%)`,
+    bg2: `hsl(${(base + 28) % 360} ${Math.round(sat * 0.7)}% 22%)`,
+    accent: `hsl(${(base + 168) % 360} ${sat}% 58%)`,
+    ink: "#ffffff",
+    muted: "rgba(255,255,255,0.78)",
+  };
+}
+
+function firstSentence(text: string, max: number): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const cut = clean.split(/[.!?;]/)[0] ?? clean;
+  return (cut.length > max ? `${cut.slice(0, max - 1).trim()}…` : cut) || clean.slice(0, max);
+}
+
+/** Copy publicitária derivada da oferta/CTA — nunca o prompt cru como headline. */
+function buildCopy(spec: RenderSpec): { headline: string; subline: string; kicker: string } {
+  const p = spec.photo;
+  const scene = spec.scenes[0]?.visual ?? spec.branding.title;
+  const offer = (p?.offer ?? "").trim();
+  const audience = (p?.audience ?? "").trim();
+  const platform = (p?.platform ?? "").trim();
+
+  const headline = offer
+    ? firstSentence(offer, 46)
+    : firstSentence(spec.branding.title || scene, 46);
+  const subline = audience
+    ? firstSentence(audience, 70)
+    : offer
+      ? firstSentence(scene, 70)
+      : "";
+  const kicker = (platform || p?.style || "NEXORA").toUpperCase().slice(0, 24);
+  return { headline, subline, kicker };
+}
+
+export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection> {
+  const p = spec.photo;
+  const styleText = norm(p?.style ?? "");
+  const sceneText = `${spec.scenes.map((s) => `${s.visual} ${s.onScreenText}`).join(" ")} ${p?.offer ?? ""}`;
+
+  let rows: Awaited<ReturnType<typeof loadQualityStandard>> = [];
+  try {
+    rows = await loadQualityStandard();
+  } catch {
+    rows = [];
+  }
+  const scoped = rows.filter((r) => r.media_type === (spec.mode === "photo" ? "image" : "video"));
+  const pool = scoped.length ? scoped : rows;
+  const colorTokens = pool.flatMap((r) => r.color_tokens ?? []);
+  const lightTokens = pool.flatMap((r) => r.lighting_tokens ?? []);
+
+  const seed = `${spec.branding.title}|${p?.style ?? ""}|${p?.platform ?? ""}`;
+  const palette = paletteFromTokens([...colorTokens, styleText], seed);
+
+  let typography: ArtDirection["typography"] = {
+    display: "Inter, Helvetica, Arial, sans-serif",
+    body: "Inter, Helvetica, Arial, sans-serif",
+    weight: 800,
+    tracking: -2,
+  };
+  let template: Template = (["editorial", "spotlight", "split", "bold-stack"] as Template[])[
+    hash(seed) % 4
+  ]!;
+  for (const [word, cfg] of Object.entries(STYLE_KEYWORDS)) {
+    if (styleText.includes(norm(word))) {
+      typography = { ...typography, ...cfg };
+      if (cfg.template) template = cfg.template;
+    }
+  }
+
+  const glow = /soft|volumetric|golden|suave|difus/.test(norm(lightTokens.join(" "))) ? 0.55 : 0.34;
+  const copy = buildCopy(spec);
+
+  return {
+    template,
+    motif: detectMotif(sceneText),
+    palette,
+    typography,
+    headline: copy.headline,
+    subline: copy.subline,
+    kicker: copy.kicker,
+    cta: spec.branding.cta || "Saiba mais",
+    lightingGlow: glow,
+    grain: true,
+    source: pool.length ? "quality_standard" : "deterministic",
+  };
+}

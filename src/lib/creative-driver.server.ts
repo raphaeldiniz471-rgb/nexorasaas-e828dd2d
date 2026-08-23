@@ -1,8 +1,12 @@
 /**
- * NEXORA CREATIVE JOB DRIVER — 100% NATIVO
+ * NEXORA CREATIVE JOB DRIVER — HÍBRIDO ART-DIRECTED
  *
- * Nenhuma IA externa, nenhum provedor, nenhuma chave: o criativo é composto
- * deterministicamente pelo compositor nativo da Nexora e entregue em segundos.
+ * Caminho 1: compositor nativo enriquecido (templates, motivos, paleta).
+ * Caminho 2: síntese fotográfica real da cena descrita, com fallback nativo
+ *            automático — nunca bloqueia a produção.
+ * Caminho 3: referências de qualidade treinadas reconectadas ao caminho ativo
+ *            (paleta/luz vindas de nexora_creative_quality_standard e a
+ *            diretiva de qualidade injetada no prompt de síntese).
  *
  * QUEUED → RENDERING → UPLOADING → FINISHED (em um único tick).
  */
@@ -10,6 +14,7 @@
 import type { RenderSpec } from "./render-pipeline.server";
 import { storeAsset } from "./nexora-render-engine.server";
 import { composeMotion, composePoster, svgToBytes } from "./nexora-native-compositor.server";
+import { buildArtDirection } from "./creative-art-direction.server";
 
 export type DriverResult = {
   id: string;
@@ -36,6 +41,28 @@ type JobRow = {
 
 const SELECT =
   "id,user_id,state,progress,spec,video_url,error,media_type,segment_urls,audio_url";
+
+function bytesToDataUri(bytes: Uint8Array, mime = "image/png"): string {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:${mime};base64,${btoa(bin)}`;
+}
+
+/** Caminho 2 — tenta a cena fotográfica real; devolve null se indisponível. */
+async function trySynthesizeScene(spec: RenderSpec): Promise<string | null> {
+  if (!process.env["OPENAI_API_KEY"]) return null;
+  try {
+    const { renderImage } = await import("./nexora-render-engine.server");
+    const bytes = await renderImage(spec);
+    return bytesToDataUri(bytes);
+  } catch (e) {
+    console.warn("[creative-driver] síntese indisponível, usando compositor nativo:", (e as Error).message);
+    return null;
+  }
+}
 
 export async function driveJob(jobId: string, userId: string): Promise<DriverResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -69,13 +96,19 @@ export async function driveJob(jobId: string, userId: string): Promise<DriverRes
 
   try {
     await patch({
-      state: "RENDERING", status: "processing", progress: 40,
+      state: "RENDERING", status: "processing", progress: 35,
       media_type: mode === "photo" ? "image" : "video",
-      provider: "nexora-native",
+      provider: "nexora-hybrid",
       started_at: new Date().toISOString(),
     });
 
-    const svg = mode === "photo" ? composePoster(spec) : composeMotion(spec);
+    const ad = await buildArtDirection(spec);
+    const photo = await trySynthesizeScene(spec);
+
+    const svg = mode === "photo"
+      ? composePoster(spec, ad, photo)
+      : composeMotion(spec, ad, photo);
+
     const asset = await storeAsset({
       userId,
       jobId: job.id,
@@ -87,7 +120,19 @@ export async function driveJob(jobId: string, userId: string): Promise<DriverRes
     await patch({
       state: "FINISHED", status: "done", progress: 100,
       video_url: asset.url,
-      result: { url: asset.url, kind: mode === "photo" ? "image" : "video", clips: [asset.url] },
+      provider: photo ? "nexora-hybrid-photoreal" : "nexora-native",
+      result: {
+        url: asset.url,
+        kind: mode === "photo" ? "image" : "video",
+        clips: [asset.url],
+        art_direction: {
+          template: ad.template,
+          motif: ad.motif,
+          palette: ad.palette,
+          quality_source: ad.source,
+          photoreal: Boolean(photo),
+        },
+      },
       segment_urls: [asset.url],
       error: null,
       retry_after: null,

@@ -32,6 +32,21 @@ function isTranslatable(value: string) {
   return true;
 }
 
+const norm = (s: string) => s.trim().toLowerCase().replace(/[\s]+/g, " ").replace(/[.:!?…]+$/, "");
+
+/** Busca tolerante: exata → sem pontuação final → case-insensitive. */
+function lookup(dict: Dict, index: Dict, raw: string): string | undefined {
+  const key = raw.trim();
+  const direct = dict[key];
+  if (direct) return direct;
+  const hit = index[norm(key)];
+  if (!hit) return undefined;
+  const tail = key.match(/[.:!?…]+$/)?.[0] ?? "";
+  const cased = /^[A-ZÀ-Ý]/.test(key) ? hit.charAt(0).toUpperCase() + hit.slice(1) : hit;
+  return tail && !/[.:!?…]$/.test(cased) ? cased + tail : cased;
+}
+
+
 /**
  * Traduz toda a interface da Nexora para o idioma selecionado.
  * Apenas camada de apresentação: nenhum dado é alterado.

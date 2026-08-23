@@ -309,7 +309,8 @@ function humanProfile(
   w: number, h: number, hx: number, hy: number, R: number, deskL: number,
   id: string, warm: string, ad: ArtDirection,
 ): string {
-  const rim = mix(warm, "#ffffff", 0.4);
+  const rim = mix(warm, "#ffffff", 0.45);
+  const tilt = 13; // cabeça inclinada olhando para a tela
 
   // silhueta do rosto em perfil, voltada para a direita
   const face = `M ${hx - R * 0.94} ${hy + R * 0.18}
@@ -320,41 +321,51 @@ function humanProfile(
     C ${hx + R * 0.8} ${hy + R * 0.58}, ${hx + R * 0.5} ${hy + R * 0.78}, ${hx + R * 0.16} ${hy + R * 0.82}
     C ${hx - R * 0.34} ${hy + R * 0.86}, ${hx - R * 0.88} ${hy + R * 0.72}, ${hx - R * 0.94} ${hy + R * 0.18} Z`;
 
-  const hairShape = `M ${hx - R * 1.02} ${hy + R * 0.3}
-    C ${hx - R * 1.16} ${hy - R * 0.72}, ${hx - R * 0.5} ${hy - R * 1.42}, ${hx + R * 0.3} ${hy - R * 1.18}
-    C ${hx + R * 0.86} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.6}, ${hx + R * 0.82} ${hy - R * 0.5}
-    C ${hx + R * 0.7} ${hy - R * 0.82}, ${hx + R * 0.2} ${hy - R * 0.98}, ${hx - R * 0.24} ${hy - R * 0.78}
-    C ${hx - R * 0.66} ${hy - R * 0.58}, ${hx - R * 0.78} ${hy - R * 0.1}, ${hx - R * 0.74} ${hy + R * 0.4} Z`;
+  // cabelo curto cobrindo topo e nuca, com franja curta
+  const hairShape = `M ${hx - R * 1.0} ${hy + R * 0.26}
+    C ${hx - R * 1.14} ${hy - R * 0.62}, ${hx - R * 0.62} ${hy - R * 1.34}, ${hx + R * 0.16} ${hy - R * 1.2}
+    C ${hx + R * 0.74} ${hy - R * 1.1}, ${hx + R * 0.96} ${hy - R * 0.72}, ${hx + R * 0.8} ${hy - R * 0.46}
+    C ${hx + R * 0.78} ${hy - R * 0.78}, ${hx + R * 0.3} ${hy - R * 0.92}, ${hx - R * 0.1} ${hy - R * 0.76}
+    C ${hx - R * 0.56} ${hy - R * 0.58}, ${hx - R * 0.72} ${hy - R * 0.06}, ${hx - R * 0.7} ${hy + R * 0.42} Z`;
 
-  const shoulderY = hy + R * 1.55;
-  const torso = `M ${-w * 0.08} ${h * 1.05}
-    C ${-w * 0.02} ${shoulderY + R * 1.5}, ${hx - R * 1.9} ${shoulderY + R * 0.15}, ${hx - R * 0.75} ${shoulderY - R * 0.35}
-    C ${hx - R * 0.1} ${shoulderY - R * 0.7}, ${hx + R * 0.85} ${shoulderY - R * 0.2}, ${hx + R * 1.5} ${shoulderY + R * 0.9}
-    C ${hx + R * 2.1} ${shoulderY + R * 1.9}, ${hx + R * 2.3} ${h * 1.05}, ${hx + R * 2.3} ${h * 1.05} Z`;
+  const shoulderY = hy + R * 1.7;
+  const handX = hx + R * 3.15;
+  const handY = deskL - R * 0.28;
 
-  // braço indo em direção ao teclado
-  const arm = `M ${hx + R * 0.9} ${shoulderY + R * 0.6}
-    C ${hx + R * 2.0} ${shoulderY + R * 0.9}, ${hx + R * 3.1} ${deskL - R * 0.1}, ${hx + R * 3.9} ${deskL + R * 0.12}
-    C ${hx + R * 3.2} ${deskL + R * 0.62}, ${hx + R * 1.9} ${shoulderY + R * 1.7}, ${hx + R * 0.7} ${shoulderY + R * 1.5} Z`;
+  const torso = `M ${-w * 0.1} ${h * 1.05}
+    C ${-w * 0.02} ${shoulderY + R * 2.0}, ${hx - R * 2.0} ${shoulderY + R * 0.4}, ${hx - R * 0.85} ${shoulderY - R * 0.35}
+    C ${hx - R * 0.15} ${shoulderY - R * 0.8}, ${hx + R * 0.75} ${shoulderY - R * 0.3}, ${hx + R * 1.35} ${shoulderY + R * 0.85}
+    C ${hx + R * 1.85} ${shoulderY + R * 2.0}, ${hx + R * 1.95} ${h * 1.05}, ${hx + R * 1.95} ${h * 1.05} Z`;
+
+  // braço: ombro -> cotovelo -> mão no teclado
+  const arm = `M ${hx + R * 0.95} ${shoulderY + R * 0.5}
+    C ${hx + R * 1.75} ${shoulderY + R * 0.85}, ${hx + R * 2.5} ${handY - R * 0.75}, ${handX} ${handY - R * 0.18}
+    L ${handX} ${handY + R * 0.34}
+    C ${hx + R * 2.35} ${handY + R * 0.05}, ${hx + R * 1.6} ${shoulderY + R * 1.75}, ${hx + R * 0.72} ${shoulderY + R * 1.6} Z`;
 
   return `
   <g filter="url(#px_near${id})">
     <path d="${torso}" fill="url(#px_shirt${id})"/>
     <path d="${arm}" fill="url(#px_shirt${id})"/>
-    <path d="M ${hx - R * 0.62} ${hy + R * 0.72} L ${hx + R * 0.34} ${hy + R * 0.78} L ${hx + R * 0.28} ${shoulderY - R * 0.2} L ${hx - R * 0.66} ${shoulderY - R * 0.25} Z" fill="url(#px_skin${id})" opacity="0.9"/>
-    <path d="${face}" fill="url(#px_skin${id})"/>
-    <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.17}" ry="${R * 0.23}" fill="${mix("#000000", warm, 0.18)}" opacity="0.45"/>
-    <path d="M ${hx + R * 0.5} ${hy - R * 0.2} q ${R * 0.16} ${R * 0.04} ${R * 0.26} ${R * 0.02}" stroke="#000000" stroke-width="${R * 0.07}" fill="none" opacity="0.4"/>
-    <ellipse cx="${hx + R * 0.6}" cy="${hy - R * 0.02}" rx="${R * 0.1}" ry="${R * 0.06}" fill="#120b08" opacity="0.55"/>
-    <path d="M ${hx + R * 0.5} ${hy + R * 0.3} q ${R * 0.18} ${R * 0.04} ${R * 0.3} ${-R * 0.02}" stroke="#2a1610" stroke-width="${R * 0.05}" fill="none" opacity="0.45"/>
-    <path d="${hairShape}" fill="url(#px_hair${id})"/>
-    <path d="M ${hx + R * 0.42} ${hy - R * 1.06} C ${hx + R * 0.86} ${hy - R * 0.88}, ${hx + R * 0.96} ${hy - R * 0.52}, ${hx + R * 0.86} ${hy - R * 0.36}" stroke="${rim}" stroke-width="${R * 0.075}" fill="none" opacity="0.85" filter="url(#px_soft${id})"/>
-    <path d="M ${hx + R * 0.86} ${hy - R * 0.16} C ${hx + R * 1.02} ${hy + R * 0.02}, ${hx + R * 0.98} ${hy + R * 0.16}, ${hx + R * 0.8} ${hy + R * 0.22}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.6" filter="url(#px_soft${id})"/>
-    <path d="M ${hx + R * 0.78} ${hy + R * 0.44} C ${hx + R * 0.72} ${hy + R * 0.64}, ${hx + R * 0.46} ${hy + R * 0.78}, ${hx + R * 0.2} ${hy + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.045}" fill="none" opacity="0.45" filter="url(#px_soft${id})"/>
-    <path d="M ${hx + R * 1.0} ${shoulderY + R * 0.1} C ${hx + R * 1.7} ${shoulderY + R * 0.5}, ${hx + R * 2.2} ${shoulderY + R * 1.4}, ${hx + R * 2.5} ${shoulderY + R * 2.2}" stroke="${rim}" stroke-width="${R * 0.07}" fill="none" opacity="0.4" filter="url(#px_soft${id})"/>
-    <ellipse cx="${hx + R * 0.1}" cy="${hy - R * 0.1}" rx="${R * 1.1}" ry="${R * 1.2}" fill="#000000" opacity="0.18"/>
+    <path d="M ${handX - R * 0.1} ${handY - R * 0.2} q ${R * 0.62} ${-R * 0.06} ${R * 0.72} ${R * 0.26} q ${-R * 0.04} ${R * 0.3} ${-R * 0.5} ${R * 0.3} q ${-R * 0.34} ${-R * 0.02} ${-R * 0.32} ${-R * 0.24} z" fill="url(#px_skin${id})" opacity="0.95"/>
+    <g transform="rotate(${tilt} ${hx} ${hy + R * 1.1})">
+      <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.85"/>
+      <path d="${face}" fill="url(#px_skin${id})"/>
+      <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.16}" ry="${R * 0.22}" fill="#0b0705" opacity="0.5"/>
+      <path d="M ${hx + R * 0.46} ${hy - R * 0.22} q ${R * 0.18} ${R * 0.05} ${R * 0.28} ${R * 0.03}" stroke="#000000" stroke-width="${R * 0.075}" fill="none" opacity="0.5"/>
+      <ellipse cx="${hx + R * 0.58}" cy="${hy - R * 0.02}" rx="${R * 0.11}" ry="${R * 0.065}" fill="#0d0705" opacity="0.6"/>
+      <path d="M ${hx + R * 0.5} ${hy + R * 0.3} q ${R * 0.18} ${R * 0.04} ${R * 0.3} ${-R * 0.02}" stroke="#160b07" stroke-width="${R * 0.05}" fill="none" opacity="0.5"/>
+      <path d="${hairShape}" fill="url(#px_hair${id})"/>
+      <path d="M ${hx + R * 0.3} ${hy - R * 1.12} C ${hx + R * 0.82} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.62}, ${hx + R * 0.86} ${hy - R * 0.34}" stroke="${rim}" stroke-width="${R * 0.085}" fill="none" opacity="0.9" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.86} ${hy - R * 0.18} C ${hx + R * 1.03} ${hy + R * 0.0}, ${hx + R * 1.0} ${hy + R * 0.14}, ${hx + R * 0.8} ${hy + R * 0.2}" stroke="${rim}" stroke-width="${R * 0.055}" fill="none" opacity="0.7" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.8} ${hy + R * 0.42} C ${hx + R * 0.74} ${hy + R * 0.62}, ${hx + R * 0.48} ${hy + R * 0.78}, ${hx + R * 0.2} ${hy + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>
+      <path d="M ${hx - R * 0.5} ${hy - R * 1.16} C ${hx + R * 0.1} ${hy - R * 1.3}, ${hx + R * 0.6} ${hy - R * 1.12}, ${hx + R * 0.8} ${hy - R * 0.8}" stroke="${rim}" stroke-width="${R * 0.06}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>
+    </g>
+    <path d="M ${hx + R * 1.0} ${shoulderY + R * 0.05} C ${hx + R * 1.55} ${shoulderY + R * 0.55}, ${hx + R * 1.85} ${shoulderY + R * 1.5}, ${hx + R * 1.95} ${shoulderY + R * 2.4}" stroke="${rim}" stroke-width="${R * 0.075}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
+    <path d="M ${hx - R * 0.9} ${shoulderY - R * 0.25} C ${hx - R * 0.2} ${shoulderY - R * 0.7}, ${hx + R * 0.7} ${shoulderY - R * 0.25}, ${hx + R * 1.3} ${shoulderY + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.22" filter="url(#px_soft${id})"/>
   </g>`;
 }
+
 
 /* ------------------ cena sem pessoa (produto / abstrato) ----------------- */
 

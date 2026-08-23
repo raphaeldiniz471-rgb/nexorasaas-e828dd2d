@@ -4,7 +4,7 @@ import { useTranslation } from "@/hooks/use-translation";
 import { Button } from "@/components/ui/button";
 import { Settings, Globe, Palette, Check } from "lucide-react";
 
-export function GlobalSettingsButton() {
+export function GlobalSettingsButton({ align = "right" }: { align?: "left" | "right" }) {
   const { language, theme, setLanguage, setTheme } = useSettings();
   const { t } = useTranslation();
   const detailsRef = React.useRef<HTMLDetailsElement>(null);

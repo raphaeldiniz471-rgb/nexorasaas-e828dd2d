@@ -69,10 +69,10 @@ export function buildPhotorealBackdrop(
   const p = ad.palette;
 
   const sky = hour === "golden"
-    ? ["#fff0d8", "#f6d4a6", "#cf9a68"]
+    ? ["#f3ddc0", "#f7e2c2", "#d9b48a"]
     : hour === "dusk"
       ? ["#e2e9f4", "#b9c6dc", "#7d8CA8"]
-      : ["#ffffff", "#e8eef4", "#c3d0dc"];
+      : ["#dfe7ef", "#f0f4f8", "#c8d4de"];
   const warm = hour === "dusk" ? "#c3d2f2" : "#ffc27a";
   const wall = mix(p.bg1, "#04060a", 0.7);
   const wallLit = mix(p.bg1, warm, 0.1);
@@ -94,14 +94,14 @@ export function buildPhotorealBackdrop(
   /* ------------------------------- DEFS -------------------------------- */
   const defs = `
   <defs>
-    <linearGradient id="px_sky${id}" x1="0.1" y1="0" x2="0.7" y2="1">
+    <linearGradient id="px_sky${id}" x1="0.5" y1="0" x2="0.35" y2="1">
       <stop offset="0%" stop-color="${sky[0]}"/>
       <stop offset="50%" stop-color="${sky[1]}"/>
       <stop offset="100%" stop-color="${sky[2]}"/>
     </linearGradient>
     <linearGradient id="px_city${id}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="${mix(sky[2]!, "#ffffff", 0.5)}" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="${mix(sky[2]!, "#0d1218", 0.45)}" stop-opacity="0.8"/>
+      <stop offset="0%" stop-color="${mix(sky[2]!, "#ffffff", 0.35)}" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="${mix(sky[2]!, "#0d1218", 0.62)}" stop-opacity="0.95"/>
     </linearGradient>
     <linearGradient id="px_wall${id}" x1="0" y1="0" x2="1" y2="0.8">
       <stop offset="0%" stop-color="${mix(wall, "#000000", 0.35)}"/>
@@ -268,12 +268,12 @@ export function buildPhotorealBackdrop(
 /* ---------------------------- planta ambiente ---------------------------- */
 
 function plantCluster(w: number, h: number, cx: number, base: number, s: number, id: string, r: () => number): string {
-  const blades = Array.from({ length: 9 }, (_, i) => {
-    const a = -1.35 + (i / 8) * 2.7 + (r() - 0.5) * 0.2;
-    const len = s * (0.75 + r() * 0.6);
+  const blades = Array.from({ length: 13 }, (_, i) => {
+    const a = -1.35 + (i / 12) * 2.5 + (r() - 0.5) * 0.2;
+    const len = s * (1.15 + r() * 0.85);
     const tipX = cx + Math.sin(a) * len;
     const tipY = base - Math.cos(a) * len * 0.95;
-    const cw = s * (0.13 + r() * 0.07);
+    const cw = s * (0.07 + r() * 0.05);
     return `<path d="M ${cx.toFixed(1)} ${base.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.4 - cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.45 + cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${cx.toFixed(1)} ${base.toFixed(1)} Z" fill="#152a1b" opacity="${(0.55 + r() * 0.35).toFixed(2)}"/>`;
   }).join("");
   return `<g filter="url(#px_mid${id})">${blades}<ellipse cx="${cx}" cy="${base}" rx="${s * 0.4}" ry="${s * 0.12}" fill="#0b110d" opacity="0.8"/></g>`;
@@ -358,10 +358,11 @@ function humanProfile(
       <ellipse cx="${hx + R * 0.58}" cy="${hy - R * 0.02}" rx="${R * 0.11}" ry="${R * 0.065}" fill="#0d0705" opacity="0.6"/>
       <path d="M ${hx + R * 0.5} ${hy + R * 0.3} q ${R * 0.18} ${R * 0.04} ${R * 0.3} ${-R * 0.02}" stroke="#160b07" stroke-width="${R * 0.05}" fill="none" opacity="0.5"/>
       <path d="${hairShape}" fill="url(#px_hair${id})"/>
-      <path d="M ${hx + R * 0.3} ${hy - R * 1.12} C ${hx + R * 0.82} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.62}, ${hx + R * 0.86} ${hy - R * 0.34}" stroke="${rim}" stroke-width="${R * 0.085}" fill="none" opacity="0.9" filter="url(#px_soft${id})"/>
+      <path d="M ${hx + R * 0.3} ${hy - R * 1.12} C ${hx + R * 0.82} ${hy - R * 1.0}, ${hx + R * 0.98} ${hy - R * 0.62}, ${hx + R * 0.86} ${hy - R * 0.34}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.75" filter="url(#px_soft${id})"/>
       <path d="M ${hx + R * 0.86} ${hy - R * 0.18} C ${hx + R * 1.03} ${hy + R * 0.0}, ${hx + R * 1.0} ${hy + R * 0.14}, ${hx + R * 0.8} ${hy + R * 0.2}" stroke="${rim}" stroke-width="${R * 0.055}" fill="none" opacity="0.7" filter="url(#px_soft${id})"/>
       <path d="M ${hx + R * 0.8} ${hy + R * 0.42} C ${hx + R * 0.74} ${hy + R * 0.62}, ${hx + R * 0.48} ${hy + R * 0.78}, ${hx + R * 0.2} ${hy + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>
-      <path d="M ${hx - R * 0.5} ${hy - R * 1.16} C ${hx + R * 0.1} ${hy - R * 1.3}, ${hx + R * 0.6} ${hy - R * 1.12}, ${hx + R * 0.8} ${hy - R * 0.8}" stroke="${rim}" stroke-width="${R * 0.06}" fill="none" opacity="0.5" filter="url(#px_soft${id})"/>
+      <path d="M ${hx - R * 0.5} ${hy - R * 1.16} C ${hx + R * 0.1} ${hy - R * 1.3}, ${hx + R * 0.6} ${hy - R * 1.12}, ${hx + R * 0.8} ${hy - R * 0.8}" stroke="${rim}" stroke-width="${R * 0.035}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
+      <g opacity="0.3" filter="url(#px_soft${id})">${Array.from({ length: 7 }, (_, i) => `<path d="M ${hx - R * (0.9 - i * 0.24)} ${hy - R * (0.4 + i * 0.08)} q ${R * 0.3} ${-R * (0.55 + i * 0.05)} ${R * (0.7 + i * 0.05)} ${-R * 0.62}" stroke="${mix(warm, "#ffffff", 0.2)}" stroke-width="${R * 0.02}" fill="none"/>`).join("")}</g>
     </g>
     <path d="M ${hx + R * 1.0} ${shoulderY + R * 0.05} C ${hx + R * 1.55} ${shoulderY + R * 0.55}, ${hx + R * 1.85} ${shoulderY + R * 1.5}, ${hx + R * 1.95} ${shoulderY + R * 2.4}" stroke="${rim}" stroke-width="${R * 0.075}" fill="none" opacity="0.35" filter="url(#px_soft${id})"/>
     <path d="M ${hx - R * 0.9} ${shoulderY - R * 0.25} C ${hx - R * 0.2} ${shoulderY - R * 0.7}, ${hx + R * 0.7} ${shoulderY - R * 0.25}, ${hx + R * 1.3} ${shoulderY + R * 0.8}" stroke="${rim}" stroke-width="${R * 0.05}" fill="none" opacity="0.22" filter="url(#px_soft${id})"/>

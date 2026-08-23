@@ -191,7 +191,9 @@ export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection>
     }
   }
 
-  const glow = /soft|volumetric|golden|suave|difus/.test(norm(lightTokens.join(" "))) ? 0.55 : 0.34;
+  const lightText = norm(lightTokens.join(" "));
+  const glow = /soft|volumetric|golden|suave|difus/.test(lightText) ? 0.55 : 0.34;
+  const realism = deriveRealism(realismTokens, lightTokens, motionTokens, forbiddenTokens, tierBoost);
   const copy = buildCopy(spec);
 
   return {

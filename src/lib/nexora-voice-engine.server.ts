@@ -13,8 +13,8 @@
 import { withRetry } from "./creative-resilience.server";
 import { EngineError, storeAsset } from "./nexora-render-engine.server";
 
-const SPEECH_URL = "https://ai.gateway.lovable.dev/v1/audio/speech";
-const TTS_MODEL = "openai/gpt-4o-mini-tts";
+const SPEECH_URL = "https://api.openai.com/v1/audio/speech";
+const TTS_MODEL = "gpt-4o-mini-tts";
 
 export type NexoraVoiceId =
   | "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer" | "sage" | "verse";

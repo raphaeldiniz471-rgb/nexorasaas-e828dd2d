@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -90,6 +90,11 @@ export function Projetos() {
                   </div>
                   <Slider value={[p.progress]} max={100} step={5}
                     onValueChange={(v) => updateProgress.mutate({ id: p.id, progress: v[0] })} />
+                </div>
+                <div className="mt-4">
+                  <Link to="/projeto/$projectId/console" params={{ projectId: p.id }}>
+                    <Button size="sm" variant="outline" className="w-full">Abrir Console</Button>
+                  </Link>
                 </div>
               </div>
             );

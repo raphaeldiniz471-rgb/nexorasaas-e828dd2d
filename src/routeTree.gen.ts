@@ -104,6 +104,7 @@ import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/a
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
 import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
 import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
+import { Route as AuthenticatedProjetoProjectIdConsoleRouteImport } from './routes/_authenticated/projeto.$projectId.console'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
@@ -623,6 +624,12 @@ const ApiPublicHooksBrainArchitectureManagerRoute =
     path: '/api/public/hooks/brain-architecture-manager',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedProjetoProjectIdConsoleRoute =
+  AuthenticatedProjetoProjectIdConsoleRouteImport.update({
+    id: '/projeto/$projectId/console',
+    path: '/projeto/$projectId/console',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrmIdEditarRoute =
   AuthenticatedCrmIdEditarRouteImport.update({
     id: '/editar',
@@ -772,6 +779,7 @@ export interface FileRoutesByFullPath {
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -879,6 +887,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -989,6 +998,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/_authenticated/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1099,6 +1109,7 @@ export interface FileRouteTypes {
     | '/tasks/'
     | '/whatsapp/'
     | '/crm/$id/editar'
+    | '/projeto/$projectId/console'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1206,6 +1217,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/whatsapp'
     | '/crm/$id/editar'
+    | '/projeto/$projectId/console'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1315,6 +1327,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
+    | '/_authenticated/projeto/$projectId/console'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -2075,6 +2088,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/projeto/$projectId/console': {
+      id: '/_authenticated/projeto/$projectId/console'
+      path: '/projeto/$projectId/console'
+      fullPath: '/projeto/$projectId/console'
+      preLoaderRoute: typeof AuthenticatedProjetoProjectIdConsoleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crm/$id/editar': {
       id: '/_authenticated/crm/$id/editar'
       path: '/editar'
@@ -2277,6 +2297,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
+  AuthenticatedProjetoProjectIdConsoleRoute: typeof AuthenticatedProjetoProjectIdConsoleRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -2318,6 +2339,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
+  AuthenticatedProjetoProjectIdConsoleRoute:
+    AuthenticatedProjetoProjectIdConsoleRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -8396,6 +8396,87 @@ export type Database = {
         }
         Relationships: []
       }
+      project_memory: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          id: string
+          metadata: Json
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          content: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_requirements: {
+        Row: {
+          acceptance_criteria: Json
+          created_at: string
+          dependencies: Json
+          features: Json
+          id: string
+          objective: string
+          project_id: string
+          risks: Json
+          rules: Json
+          source_prompt: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          acceptance_criteria?: Json
+          created_at?: string
+          dependencies?: Json
+          features?: Json
+          id?: string
+          objective?: string
+          project_id: string
+          risks?: Json
+          rules?: Json
+          source_prompt?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          acceptance_criteria?: Json
+          created_at?: string
+          dependencies?: Json
+          features?: Json
+          id?: string
+          objective?: string
+          project_id?: string
+          risks?: Json
+          rules?: Json
+          source_prompt?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       project_runtime_states: {
         Row: {
           last_synchronized_at: string | null
@@ -8436,6 +8517,113 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: true
             referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_task_dependencies: {
+        Row: {
+          created_at: string
+          depends_on_task_id: string
+          id: string
+          project_id: string
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          depends_on_task_id: string
+          id?: string
+          project_id: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          depends_on_task_id?: string
+          id?: string
+          project_id?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_task_dependencies_depends_on_task_id_fkey"
+            columns: ["depends_on_task_id"]
+            isOneToOne: false
+            referencedRelation: "project_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_task_dependencies_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "project_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_tasks: {
+        Row: {
+          acceptance_criteria: Json
+          agent: string | null
+          created_at: string
+          error: string | null
+          id: string
+          impact: Json
+          layer: string
+          objective: string
+          project_id: string
+          requirement_id: string | null
+          result: Json | null
+          risk: string
+          state: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          acceptance_criteria?: Json
+          agent?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          impact?: Json
+          layer?: string
+          objective?: string
+          project_id: string
+          requirement_id?: string | null
+          result?: Json | null
+          risk?: string
+          state?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          acceptance_criteria?: Json
+          agent?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          impact?: Json
+          layer?: string
+          objective?: string
+          project_id?: string
+          requirement_id?: string | null
+          result?: Json | null
+          risk?: string
+          state?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_tasks_requirement_id_fkey"
+            columns: ["requirement_id"]
+            isOneToOne: false
+            referencedRelation: "project_requirements"
             referencedColumns: ["id"]
           },
         ]

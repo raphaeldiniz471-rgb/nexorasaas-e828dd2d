@@ -7,6 +7,7 @@
 import { APP_EN, APP_ES } from "./i18n-app-dictionary";
 import { HEAD_EN, HEAD_ES } from "./i18n-headings-dictionary";
 import { GEN_EN, GEN_ES } from "./i18n-generated-dictionary";
+import { MISS_EN, MISS_ES } from "./i18n-missing-dictionary";
 
 type Dict = Record<string, string>;
 
@@ -295,8 +296,8 @@ const ES: Dict = {
 };
 
 const DICTS: Record<string, Dict> = {
-  "en-US": { ...GEN_EN, ...HEAD_EN, ...APP_EN, ...EN },
-  "es-ES": { ...GEN_ES, ...HEAD_ES, ...APP_ES, ...ES },
+  "en-US": { ...GEN_EN, ...HEAD_EN, ...APP_EN, ...MISS_EN, ...EN },
+  "es-ES": { ...GEN_ES, ...HEAD_ES, ...APP_ES, ...MISS_ES, ...ES },
 };
 
 /** Dicionário estático para o idioma alvo (vazio para pt-BR). */

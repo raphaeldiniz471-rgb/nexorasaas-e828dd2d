@@ -81,14 +81,14 @@ export function buildPhotorealBackdrop(
   const hair = mix("#241812", warm, 0.1);
 
   /* enquadramento: sujeito no terço esquerdo, janela à direita */
-  const camX = 0.34 + r() * 0.06;             // centro da cabeça
+  const camX = 0.30 + r() * 0.05;             // centro da cabeça
   const deskR = h * (0.70 + r() * 0.03);      // borda da mesa (direita)
   const deskL = deskR + h * 0.09;             // borda da mesa (esquerda, mais baixa)
   const winX = w * (0.34 + r() * 0.05);
   const sill = h * (0.80);
-  const headR = w * (0.108 + r() * 0.012);
+  const headR = w * (0.088 + r() * 0.01);
   const headX = w * camX;
-  const headY = h * (0.28 + r() * 0.04);
+  const headY = h * (0.30 + r() * 0.03);
   const withSubject = subjectMotifs.has(ad.motif);
 
   /* ------------------------------- DEFS -------------------------------- */
@@ -114,14 +114,14 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="${mix(deskTop, "#000000", 0.55)}"/>
     </linearGradient>
     <linearGradient id="px_skin${id}" x1="1" y1="0.05" x2="0.1" y2="0.9">
-      <stop offset="0%" stop-color="${mix(skin, warm, 0.55)}"/>
-      <stop offset="30%" stop-color="${mix(skin, "#20130b", 0.35)}"/>
-      <stop offset="100%" stop-color="${mix(skin, "#000000", 0.78)}"/>
+      <stop offset="0%" stop-color="${mix(skin, warm, 0.35)}"/>
+      <stop offset="18%" stop-color="${mix(skin, "#0d0705", 0.6)}"/>
+      <stop offset="100%" stop-color="${mix(skin, "#000000", 0.9)}"/>
     </linearGradient>
     <linearGradient id="px_hair${id}" x1="0.9" y1="0" x2="0.15" y2="1">
-      <stop offset="0%" stop-color="${mix(hair, warm, 0.6)}"/>
-      <stop offset="28%" stop-color="${mix(hair, warm, 0.18)}"/>
-      <stop offset="100%" stop-color="${mix(hair, "#000000", 0.7)}"/>
+      <stop offset="0%" stop-color="${mix(hair, warm, 0.42)}"/>
+      <stop offset="22%" stop-color="${mix(hair, "#000000", 0.45)}"/>
+      <stop offset="100%" stop-color="${mix(hair, "#000000", 0.88)}"/>
     </linearGradient>
     <linearGradient id="px_shirt${id}" x1="0.95" y1="0" x2="0.15" y2="1">
       <stop offset="0%" stop-color="${mix(p.bg2, warm, 0.22)}"/>
@@ -224,7 +224,7 @@ export function buildPhotorealBackdrop(
   </g>`;
 
   /* ------------------- PLANO 3: planta + mesa + luz ---------------------- */
-  const plant = plantCluster(w, h, winX + (w - winX) * 0.28, sill + h * 0.005, w * 0.16, id, r);
+  const plant = plantCluster(w, h, winX + (w - winX) * 0.34, deskR + h * 0.01, w * 0.115, id, r);
 
   const desk = `
   <g filter="url(#px_mid${id})">${plant}</g>

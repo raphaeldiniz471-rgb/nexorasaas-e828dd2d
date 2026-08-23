@@ -83,12 +83,9 @@ export const MISS_EN: Dict = {
   "Ex: Quero começar hoje": "Ex: I want to start today",
 
   // Assistente
-  "Modo Copiloto Proativo": "Proactive Copilot Mode",
   "A IA envia recomendações automaticamente enquanto você trabalha.":
     "AI automatically sends recommendations while you work.",
-  "Analisando seu negócio...": "Analyzing your business...",
   "Converse com a Nexora": "Chat with Nexora",
-  "Pergunte qualquer coisa para a Nexora": "Ask Nexora anything",
   "Analiso seus projetos, agenda, finanças e páginas em tempo real.":
     "I analyze your projects, schedule, finances and pages in real time.",
   "Quais tarefas tenho hoje?": "What tasks do I have today?",
@@ -228,12 +225,9 @@ export const MISS_ES: Dict = {
   "Ex: Comece hoje": "Ej: Empieza hoy",
   "Ex: Quero começar hoje": "Ej: Quiero empezar hoy",
 
-  "Modo Copiloto Proativo": "Modo Copiloto Proactivo",
   "A IA envia recomendações automaticamente enquanto você trabalha.":
     "La IA envía recomendaciones automáticamente mientras trabajas.",
-  "Analisando seu negócio...": "Analizando tu negocio...",
   "Converse com a Nexora": "Habla con Nexora",
-  "Pergunte qualquer coisa para a Nexora": "Pregunta lo que quieras a Nexora",
   "Analiso seus projetos, agenda, finanças e páginas em tempo real.":
     "Analizo tus proyectos, agenda, finanzas y páginas en tiempo real.",
   "Quais tarefas tenho hoje?": "¿Qué tareas tengo hoy?",

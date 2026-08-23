@@ -257,7 +257,7 @@ export function composeMotion(spec: RenderSpec, ad: ArtDirection, photoDataUri?:
       return `
   <g opacity="0">
     <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.12;0.86;1" begin="${begin}s" dur="${dur}s" fill="remove" repeatCount="1"/>
-    <animateTransform attributeName="transform" type="translate" additive="sum" values="0,${h * 0.03};0,0" begin="${begin}s" dur="${Math.min(0.8, dur / 2)}s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" additive="sum" values="0,${h * 0.03};0,0" begin="${begin}s" dur="${(Math.min(0.8, dur / 2) / (ad.realism?.motionPace ?? 1)).toFixed(2)}s" fill="freeze"/>
     ${i === 0 ? motif : ""}
     ${lines.map((l, k) => `<text x="${w / 2}" y="${y + k * titleSize * 1.15}" font-size="${titleSize}" font-weight="${t.weight}" letter-spacing="${t.tracking}" fill="${ad.palette.ink}" text-anchor="middle">${esc(l)}</text>`).join("\n    ")}
     <text x="${w / 2}" y="${h * 0.62}" font-size="${capSize}" fill="${ad.palette.muted}" font-family="${t.body}" text-anchor="middle">${esc(wrap(s.narration || "", 52, 1)[0] ?? "")}</text>
@@ -269,7 +269,7 @@ export function composeMotion(spec: RenderSpec, ad: ArtDirection, photoDataUri?:
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${t.display}">
 ${backdrop(w, h, ad, "m", photoDataUri)}
   <circle cx="${w * 0.5}" cy="${h * 0.28}" r="${w * 0.22}" fill="${ad.palette.accent}" opacity="0.12">
-    <animate attributeName="r" values="${w * 0.2};${w * 0.26};${w * 0.2}" dur="${Math.max(4, total / 2)}s" repeatCount="indefinite"/>
+    <animate attributeName="r" values="${w * 0.2};${w * 0.26};${w * 0.2}" dur="${(Math.max(4, total / 2) / (ad.realism?.motionPace ?? 1)).toFixed(2)}s" repeatCount="indefinite"/>
   </circle>
 ${layers}
   <g opacity="0">

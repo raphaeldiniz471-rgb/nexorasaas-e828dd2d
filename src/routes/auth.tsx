@@ -173,9 +173,7 @@ function AuthPage() {
 
       <div className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 sm:px-6 py-12">
         <Link to="/" className="mb-8 inline-flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
-            <Boxes className="h-4 w-4 text-primary-foreground" />
-          </span>
+          <img src={nexoraLogo.url} alt="Nexora" className="h-7 w-auto shrink-0 rounded-sm" />
           Nexora
         </Link>
 

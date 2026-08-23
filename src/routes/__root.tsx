@@ -81,20 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "Nexora é o sistema operacional do seu negócio: gestão de projetos, finanças com IA, agendamentos, cursos e automação em uma plataforma premium.",
+          "Nexora é o sistema operacional do seu negócio: gestão de projetos, finanças com IA, agendamentos e automação em uma plataforma premium.",
       },
       { name: "author", content: "Nexora" },
       { property: "og:title", content: "Nexora — Plataforma SaaS para Negócios Digitais" },
       {
         property: "og:description",
-        content: "Gestão completa de finanças, projetos, cursos e IA em um só lugar.",
+        content: "Gestão completa de finanças, projetos e IA em um só lugar.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Nexora — Plataforma SaaS para Negócios Digitais" },
       {
         name: "twitter:description",
-        content: "Gestão completa de finanças, projetos, cursos e IA em um só lugar.",
+        content: "Gestão completa de finanças, projetos e IA em um só lugar.",
       },
       { name: "theme-color", content: "#0B0B14" },
       { name: "apple-mobile-web-app-capable", content: "yes" },

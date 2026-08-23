@@ -1,4 +1,3 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -13,11 +12,6 @@ import { toast } from "sonner";
 
 import { generateCreatives } from "@/lib/creatives-ai.functions";
 import { enqueueRenderJob, tickRenderJob } from "@/lib/render-queue.functions";
-
-export const Route = createFileRoute("/_authenticated/criativos")({
-  component: CriativosPage,
-  head: () => ({ meta: [{ title: "Nexora Creative Engine" }] }),
-});
 
 type CopyResult = Awaited<ReturnType<typeof generateCreatives>>;
 type Aspect = "1:1" | "9:16" | "16:9" | "4:5";

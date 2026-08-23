@@ -5604,6 +5604,7 @@ export type Database = {
       }
       nexora_creative_jobs: {
         Row: {
+          asset_path: string | null
           attempts: number
           claimed_at: string | null
           claimed_by: string | null
@@ -5613,7 +5614,11 @@ export type Database = {
           finished_at: string | null
           id: string
           input: Json
+          media_type: string | null
+          poll_count: number
           progress: number
+          provider: string | null
+          provider_job_id: string | null
           result: Json | null
           spec: Json | null
           started_at: string | null
@@ -5625,6 +5630,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          asset_path?: string | null
           attempts?: number
           claimed_at?: string | null
           claimed_by?: string | null
@@ -5634,7 +5640,11 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input: Json
+          media_type?: string | null
+          poll_count?: number
           progress?: number
+          provider?: string | null
+          provider_job_id?: string | null
           result?: Json | null
           spec?: Json | null
           started_at?: string | null
@@ -5646,6 +5656,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          asset_path?: string | null
           attempts?: number
           claimed_at?: string | null
           claimed_by?: string | null
@@ -5655,7 +5666,11 @@ export type Database = {
           finished_at?: string | null
           id?: string
           input?: Json
+          media_type?: string | null
+          poll_count?: number
           progress?: number
+          provider?: string | null
+          provider_job_id?: string | null
           result?: Json | null
           spec?: Json | null
           started_at?: string | null
@@ -10903,6 +10918,7 @@ export type Database = {
       nexora_creative_claim_jobs: {
         Args: { _limit: number }
         Returns: {
+          asset_path: string | null
           attempts: number
           claimed_at: string | null
           claimed_by: string | null
@@ -10912,7 +10928,11 @@ export type Database = {
           finished_at: string | null
           id: string
           input: Json
+          media_type: string | null
+          poll_count: number
           progress: number
+          provider: string | null
+          provider_job_id: string | null
           result: Json | null
           spec: Json | null
           started_at: string | null

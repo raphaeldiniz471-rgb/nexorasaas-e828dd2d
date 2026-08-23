@@ -84,13 +84,13 @@ function Landing() {
     <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
       <nav className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur">
-        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 lg:grid-cols-[auto_1fr_auto]">
+        <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-5 py-4 lg:grid-cols-[auto_auto_1fr_auto]">
           <div className="flex min-w-0 items-center gap-2">
-            <GlobalSettingsButton align="left" />
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary">
-              <Boxes className="h-4 w-4 text-primary-foreground" />
-            </span>
+            <img src={nexoraLogo.url} alt="Nexora" className="h-8 w-auto shrink-0 rounded-sm" />
             <span className="truncate text-lg font-semibold tracking-tight">Nexora</span>
+          </div>
+          <div className="flex shrink-0 items-center justify-center lg:justify-start">
+            <GlobalSettingsButton align="left" />
           </div>
           <ul className="hidden items-center justify-center gap-8 lg:flex">
             {NAV.map((n) => (

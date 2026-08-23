@@ -110,6 +110,7 @@ import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
+import { useSettings } from "@/components/settings-provider";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -161,6 +162,7 @@ export function BuilderPage() {
   const archiveFn = useServerFn(setProjectArchived);
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
+  const { language } = useSettings();
   const setVerFn = useServerFn(setActiveVersion);
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);

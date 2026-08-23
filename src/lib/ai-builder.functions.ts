@@ -560,6 +560,19 @@ function buildLocalBuilderHtml(
   const testimonials = extractBriefLine(message, /Depoimentos?/).split(/\n|;/).map((l) => l.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8);
   const testimonialsHtml = testimonials.length ? `<section class="block" id="depoimentos"><div class="wrap"><span class="stag">Depoimentos</span><h2 class="section-title">O que clientes dizem</h2><div class="cards">${testimonials.map((line) => { const [name, quote] = line.split("|").map((p) => p.trim()); return `<article class="card"><p>“${escapeHtml(quote || line)}”</p><h3>${escapeHtml(name || "Cliente")}</h3></article>`; }).join("")}</div></div></section>` : "";
 
+  const featuresHtml = `<section class="block" id="diferenciais"><div class="wrap"><span class="stag">${escapeHtml(copy.benefitsTag)}</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="cards">${copy.cards.map((c) => `<article class="card"><h3>${escapeHtml(c.h)}</h3><p>${escapeHtml(c.p)}</p></article>`).join("")}</div></div></section>`;
+  // Ordem de seções vinda do Design Engine (varia por projeto/seed).
+  const BLOCKS: Record<string, string> = {
+    features: featuresHtml,
+    testimonials: testimonialsHtml,
+    gallery: galleryHtml,
+  };
+  const orderedBlocks = (plan.sectionOrder ?? ["hero", "features", "testimonials", "cta", "footer"])
+    .filter((k) => k !== "hero" && k !== "cta" && k !== "footer")
+    .map((k) => BLOCKS[k] ?? "")
+    .filter(Boolean)
+    .join("\n    ");
+
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -610,9 +623,7 @@ function buildLocalBuilderHtml(
   <nav class="nav"><div class="wrap navin"><div class="logo"><span class="mark"></span><span>${brand}</span></div><div class="links"><a href="#diferenciais">Diferenciais</a><a href="#contato">Contato</a></div><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a></div></nav>
   <main>
     <section class="hero"><div class="wrap${heroLayout === "split" ? " grid" : ""}"><div><span class="eyebrow">${escapeHtml(copy.eyebrow)}</span><h1 class="h1">${heroTitle}</h1><p class="lead">${escapeHtml(copy.lead)}</p><div class="actions"><a class="btn" href="#contato">${escapeHtml(copy.cta1)}</a><a class="btn ghost" href="#diferenciais">${escapeHtml(copy.cta2)}</a></div></div>${heroVisual}</div></section>
-    <section class="block" id="diferenciais"><div class="wrap"><span class="stag">${escapeHtml(copy.benefitsTag)}</span><h2 class="section-title">${escapeHtml(copy.benefitsTitle)}</h2><div class="cards">${copy.cards.map((c) => `<article class="card"><h3>${escapeHtml(c.h)}</h3><p>${escapeHtml(c.p)}</p></article>`).join("")}</div></div></section>
-    ${galleryHtml}
-    ${testimonialsHtml}
+    ${orderedBlocks}
     <section class="cta" id="contato"><div class="wrap"><h2 class="section-title" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactTitle)}</h2><p class="lead" style="margin-left:auto;margin-right:auto">${escapeHtml(copy.contactLead)}</p><div class="actions" style="justify-content:center"><a class="btn" href="mailto:contato@exemplo.com">${escapeHtml(copy.contactCta)}</a></div></div></section>
   </main>
   <footer class="footer"><div class="wrap">© ${brand} · Todos os direitos reservados.</div></footer>

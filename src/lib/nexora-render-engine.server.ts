@@ -15,6 +15,13 @@
 
 import type { RenderSpec } from "./render-pipeline.server";
 import { qualityDirective } from "./creative-quality-standard.server";
+import {
+  breakerStatus,
+  classifyError,
+  recordFailure,
+  recordSuccess,
+  withRetry,
+} from "./creative-resilience.server";
 
 const OPENAI = "https://api.openai.com/v1";
 const BUCKET = "nexora-creatives";
@@ -110,6 +117,26 @@ async function readError(res: Response): Promise<never> {
   throw new EngineError(msg || `Falha do provedor (${res.status})`, res.status, code);
 }
 
+/** Executa uma chamada ao provedor com disjuntor + retry/backoff nativos. */
+export async function guarded<T>(fn: () => Promise<T>): Promise<T> {
+  const b = await breakerStatus();
+  if (b.open) {
+    throw new EngineError(
+      `Motor em proteção automática (circuit breaker). Motivo: ${b.reason ?? "falhas repetidas"}.`,
+      503,
+      "engine_circuit_open",
+    );
+  }
+  try {
+    const r = await withRetry(fn);
+    await recordSuccess();
+    return r;
+  } catch (e) {
+    await recordFailure(classifyError(e));
+    throw e;
+  }
+}
+
 /* ========================= IMAGE ========================= */
 
 export function imageSize(aspect: RenderSpec["aspect"]): string {
@@ -128,13 +155,15 @@ export async function renderImage(spec: RenderSpec): Promise<Uint8Array> {
     quality: "high",
     n: 1,
   };
-  const res = await fetch(`${OPENAI}/images/generations`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+  const json = await guarded(async () => {
+    const res = await fetch(`${OPENAI}/images/generations`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key()}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) await readError(res);
+    return (await res.json()) as { data?: { b64_json?: string }[] };
   });
-  if (!res.ok) await readError(res);
-  const json = (await res.json()) as { data?: { b64_json?: string }[] };
   const b64 = json.data?.[0]?.b64_json;
   if (!b64) throw new EngineError("O motor não retornou imagem.", 502, "empty_image");
   return b64ToBytes(b64);
@@ -168,29 +197,35 @@ export async function createVideoJob(spec: RenderSpec): Promise<ProviderVideoJob
   form.append("size", videoSize(spec.aspect));
   form.append("seconds", videoSeconds(spec.duration));
 
-  const res = await fetch(`${OPENAI}/videos`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key()}` },
-    body: form,
+  return await guarded(async () => {
+    const res = await fetch(`${OPENAI}/videos`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key()}` },
+      body: form,
+    });
+    if (!res.ok) await readError(res);
+    return (await res.json()) as ProviderVideoJob;
   });
-  if (!res.ok) await readError(res);
-  return (await res.json()) as ProviderVideoJob;
 }
 
 export async function pollVideoJob(id: string): Promise<ProviderVideoJob> {
-  const res = await fetch(`${OPENAI}/videos/${id}`, {
-    headers: { Authorization: `Bearer ${key()}` },
+  return await withRetry(async () => {
+    const res = await fetch(`${OPENAI}/videos/${id}`, {
+      headers: { Authorization: `Bearer ${key()}` },
+    });
+    if (!res.ok) await readError(res);
+    return (await res.json()) as ProviderVideoJob;
   });
-  if (!res.ok) await readError(res);
-  return (await res.json()) as ProviderVideoJob;
 }
 
 export async function downloadVideo(id: string): Promise<Uint8Array> {
-  const res = await fetch(`${OPENAI}/videos/${id}/content`, {
-    headers: { Authorization: `Bearer ${key()}` },
+  return await withRetry(async () => {
+    const res = await fetch(`${OPENAI}/videos/${id}/content`, {
+      headers: { Authorization: `Bearer ${key()}` },
+    });
+    if (!res.ok) await readError(res);
+    return new Uint8Array(await res.arrayBuffer());
   });
-  if (!res.ok) await readError(res);
-  return new Uint8Array(await res.arrayBuffer());
 }
 
 /* ========================= UTIL ========================= */
@@ -205,12 +240,13 @@ export function b64ToBytes(b64: string): Uint8Array {
 export async function storeAsset(args: {
   userId: string;
   jobId: string;
+  suffix?: string;
   bytes: Uint8Array;
   contentType: string;
   ext: string;
 }): Promise<{ path: string; url: string }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const path = `${args.userId}/${args.jobId}.${args.ext}`;
+  const path = `${args.userId}/${args.jobId}${args.suffix ?? ""}.${args.ext}`;
   const up = await supabaseAdmin.storage
     .from(BUCKET)
     .upload(path, args.bytes, { contentType: args.contentType, upsert: true });

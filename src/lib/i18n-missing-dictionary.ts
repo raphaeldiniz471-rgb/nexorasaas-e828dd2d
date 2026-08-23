@@ -97,6 +97,39 @@ export const MISS_EN: Dict = {
   "Arraste seu extrato aqui": "Drag your statement here",
   "PDF com texto, OFX, CSV, TSV ou TXT. PDFs digitalizados (imagem) ainda não são suportados — OCR indisponível.":
     "Text-based PDF, OFX, CSV, TSV or TXT. Scanned (image) PDFs are not supported yet — OCR unavailable.",
+
+  // Criador de projeto / Studio
+  "Nexora Studio": "Nexora Studio",
+  "Projetos, histórico e atalhos do workspace.": "Projects, history and workspace shortcuts.",
+  "Criar Novo Site": "Create New Site",
+  "Criação": "Creation",
+  "Construtor": "Builder",
+  "Gerenciamento": "Management",
+  "Configurações": "Settings",
+  "Estilos": "Styles",
+  "Mídia": "Media",
+  "Páginas": "Pages",
+  "Editor do Site": "Site Editor",
+  "Conectores": "Connectors",
+  "Hub de Conectores": "Connectors Hub",
+  "Selecione ou crie um site para gerenciar conectores deste projeto.":
+    "Select or create a site to manage this project's connectors.",
+  "Voltar ao chat do projeto": "Back to project chat",
+  "‹ Voltar ao chat do projeto": "‹ Back to project chat",
+  "Voltar ao chat": "Back to chat",
+  "Olá,": "Hello,",
+  "tudo bem": "there",
+  "Construtor Inteligente da Nexora — descreva seu projeto abaixo.":
+    "Nexora Intelligent Builder — describe your project below.",
+  "Descreva seu projeto, negócio ou ideia...": "Describe your project, business, or idea...",
+  "O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.":
+    "The Nexora architect keeps context and evolves the project without erasing what already works.",
+  "Nexora Construtor": "Nexora Builder",
+  "Projeto": "Project",
+  "Funcionalidades implementadas": "Implemented features",
+  "Integrações preparadas": "Prepared integrations",
+  "Saúde do Site": "Site Health",
+  "Mídia Inteligente": "Smart Media",
 };
 
 export const MISS_ES: Dict = {
@@ -183,4 +216,37 @@ export const MISS_ES: Dict = {
   "Arraste seu extrato aqui": "Arrastra tu extracto aquí",
   "PDF com texto, OFX, CSV, TSV ou TXT. PDFs digitalizados (imagem) ainda não são suportados — OCR indisponível.":
     "PDF con texto, OFX, CSV, TSV o TXT. Los PDF escaneados (imagen) aún no son compatibles — OCR no disponible.",
+
+  // Criador de projeto / Studio
+  "Nexora Studio": "Nexora Studio",
+  "Projetos, histórico e atalhos do workspace.": "Proyectos, historial y atajos del workspace.",
+  "Criar Novo Site": "Crear Nuevo Sitio",
+  "Criação": "Creación",
+  "Construtor": "Constructor",
+  "Gerenciamento": "Gestión",
+  "Configurações": "Configuración",
+  "Estilos": "Estilos",
+  "Mídia": "Medios",
+  "Páginas": "Páginas",
+  "Editor do Site": "Editor del Sitio",
+  "Conectores": "Conectores",
+  "Hub de Conectores": "Hub de Conectores",
+  "Selecione ou crie um site para gerenciar conectores deste projeto.":
+    "Selecciona o crea un sitio para gestionar los conectores de este proyecto.",
+  "Voltar ao chat do projeto": "Volver al chat del proyecto",
+  "‹ Voltar ao chat do projeto": "‹ Volver al chat del proyecto",
+  "Voltar ao chat": "Volver al chat",
+  "Olá,": "Hola,",
+  "tudo bem": "qué tal",
+  "Construtor Inteligente da Nexora — descreva seu projeto abaixo.":
+    "Constructor Inteligente de Nexora — describe tu proyecto abajo.",
+  "Descreva seu projeto, negócio ou ideia...": "Describe tu proyecto, negocio o idea...",
+  "O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.":
+    "El arquitecto Nexora mantiene el contexto y evoluciona el proyecto sin borrar lo que ya funciona.",
+  "Nexora Construtor": "Nexora Constructor",
+  "Projeto": "Proyecto",
+  "Funcionalidades implementadas": "Funcionalidades implementadas",
+  "Integrações preparadas": "Integraciones preparadas",
+  "Saúde do Site": "Salud del Sitio",
+  "Mídia Inteligente": "Medios Inteligentes",
 };

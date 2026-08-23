@@ -65,7 +65,17 @@ export function buildPhotorealBackdrop(
   signature: string,
 ): PhotorealScene {
   const r = rng(seedFrom(`${signature}|${ad.motif}|${ad.template}`));
-  const hour: Hour = (["golden", "daylight", "dusk"] as Hour[])[Math.floor(r() * 3)]!;
+  const rz = ad.realism;
+  const hour: Hour = rz?.hour ?? (["golden", "daylight", "dusk"] as Hour[])[Math.floor(r() * 3)]!;
+  const D = rz?.depth ?? 1;          // profundidade / bokeh
+  const BLOOM = rz?.bloom ?? 1;      // halação
+  const CHROMA = rz?.chroma ?? 1;    // aberração de lente
+  const VIG = rz?.vignette ?? 1;     // vinheta
+  const CONTRAST = rz?.contrast ?? 1;
+  const RIM = rz?.rimLight ?? 1;
+  const GRAIN = rz?.grain ?? 0.12;
+  const forbidden = (rz?.forbidden ?? []).join(" ");
+  const noPeople = /pessoa|people|person|human|rosto|face/.test(forbidden);
   const p = ad.palette;
 
   const sky = hour === "golden"
@@ -89,7 +99,7 @@ export function buildPhotorealBackdrop(
   const headR = w * (0.098 + r() * 0.01);
   const headX = w * camX;
   const headY = h * (0.30 + r() * 0.03);
-  const withSubject = subjectMotifs.has(ad.motif);
+  const withSubject = subjectMotifs.has(ad.motif) && !noPeople;
 
   /* ------------------------------- DEFS -------------------------------- */
   const defs = `
@@ -153,27 +163,27 @@ export function buildPhotorealBackdrop(
     </radialGradient>
     <radialGradient id="px_vig${id}" cx="62%" cy="40%" r="82%">
       <stop offset="38%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="${(0.8 * VIG).toFixed(2)}"/>
     </radialGradient>
     <linearGradient id="px_grade${id}" x1="0.9" y1="0" x2="0.1" y2="1">
-      <stop offset="0%" stop-color="${warm}" stop-opacity="0.14"/>
+      <stop offset="0%" stop-color="${warm}" stop-opacity="${(0.14 * BLOOM).toFixed(2)}"/>
       <stop offset="45%" stop-color="#0a0f16" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#04070c" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#04070c" stop-opacity="${(0.62 * CONTRAST).toFixed(2)}"/>
     </linearGradient>
     <filter id="px_far${id}" x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="${(w * 0.011).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.011 * D).toFixed(2)}"/>
     </filter>
     <filter id="px_mid${id}" x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="${(w * 0.0035).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.0035 * D).toFixed(2)}"/>
     </filter>
     <filter id="px_near${id}" x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="${(w * 0.0016).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.0016 * D).toFixed(2)}"/>
     </filter>
     <filter id="px_fore${id}" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="${(w * 0.035).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.035 * D).toFixed(2)}"/>
     </filter>
     <filter id="px_bloom${id}" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="${(w * 0.028).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.028 * BLOOM).toFixed(2)}"/>
     </filter>
     <filter id="px_soft${id}" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="${(w * 0.004).toFixed(2)}"/>
@@ -181,7 +191,7 @@ export function buildPhotorealBackdrop(
     <filter id="px_grain${id}" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/>
       <feColorMatrix type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.5"/></feComponentTransfer>
+      <feComponentTransfer><feFuncA type="linear" slope="${(0.5 * (GRAIN / 0.12)).toFixed(2)}"/></feComponentTransfer>
     </filter>
   </defs>`;
 
@@ -239,7 +249,7 @@ export function buildPhotorealBackdrop(
   /* ---------------------- PLANO 4: sujeito + laptop ---------------------- */
   const laptop = laptopThreeQuarter(w, h, w * 0.735, deskR + h * 0.06, w * 0.275, id, p, warm);
   const subject = withSubject
-    ? humanProfile(w, h, headX, headY, headR, deskL, id, warm, ad)
+    ? humanProfile(w, h, headX, headY, headR, deskL, id, warm, ad, RIM)
     : ambientHero(w, h, deskL, 0.42, id, ad, warm);
 
   /* ------------------------- PLANO 5: foreground ------------------------- */
@@ -253,15 +263,15 @@ export function buildPhotorealBackdrop(
 
   const foreground = `
   <g filter="url(#px_fore${id})">${leaves}</g>
-  <rect width="${w}" height="${h}" fill="url(#px_key${id})"/>
+  <rect width="${w}" height="${h}" fill="url(#px_key${id})" opacity="${Math.min(1, (0.85 * RIM)).toFixed(2)}"/>
   <rect width="${w}" height="${h}" fill="url(#px_grade${id})"/>
   <rect width="${w}" height="${h}" fill="${mix(warm, "#7a3b12", 0.55)}" opacity="0.12" style="mix-blend-mode:overlay"/>
   <rect width="${w}" height="${h}" fill="url(#px_vig${id})"/>
-  <g opacity="0.05" filter="url(#px_near${id})">
-    <rect x="-${w * 0.0022}" width="${w}" height="${h}" fill="#ff3b30" style="mix-blend-mode:screen"/>
-    <rect x="${w * 0.0022}" width="${w}" height="${h}" fill="#0a84ff" style="mix-blend-mode:screen"/>
+  <g opacity="${(0.05 * CHROMA).toFixed(3)}" filter="url(#px_near${id})">
+    <rect x="-${(w * 0.0022 * CHROMA).toFixed(2)}" width="${w}" height="${h}" fill="#ff3b30" style="mix-blend-mode:screen"/>
+    <rect x="${(w * 0.0022 * CHROMA).toFixed(2)}" width="${w}" height="${h}" fill="#0a84ff" style="mix-blend-mode:screen"/>
   </g>
-  <rect width="${w}" height="${h}" filter="url(#px_grain${id})" opacity="0.12"/>`;
+  <rect width="${w}" height="${h}" filter="url(#px_grain${id})" opacity="${GRAIN.toFixed(3)}"/>`;
 
   return { defs, body: `${far}${mid}${desk}${laptop}${subject}${foreground}` };
 }
@@ -365,9 +375,9 @@ function laptopThreeQuarter(
 
 function humanProfile(
   w: number, h: number, hx: number, hy: number, R: number, deskL: number,
-  id: string, warm: string, ad: ArtDirection,
+  id: string, warm: string, ad: ArtDirection, rimStrength = 1,
 ): string {
-  const rim = mix(warm, "#ffffff", 0.45);
+  const rim = mix(warm, "#ffffff", Math.min(0.9, 0.45 * rimStrength));
   const tilt = 13; // cabeça inclinada olhando para a tela
 
   // silhueta do rosto em perfil, voltada para a direita

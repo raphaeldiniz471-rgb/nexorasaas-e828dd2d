@@ -129,6 +129,18 @@ export const MISS_EN: Dict = {
   "Mídia Inteligente": "Smart Media",
   "Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.":
     "A proprietary Nexora engine to create images, videos, reels, stories, ads and marketing copy in seconds — with identity, quality and world-class SaaS performance.",
+  "Olá": "Hello",
+  "Sua central de gestão Nexora.": "Your Nexora management hub.",
+  "Projetos ativos": "Active projects",
+  "Ver todos": "View all",
+  "Dica da IA Nexora": "Nexora AI tip",
+  "Conecte sua conta bancária em Finanças → Conexões para sincronizar saldos automaticamente.":
+    "Connect your bank account in Finance → Connections to sync balances automatically.",
+  "Conectar": "Connect",
+  "Conectado": "Connected",
+  "Configurar": "Configure",
+  "Conectar Domínio": "Connect Domain",
+  "Conectar domínio próprio": "Connect your own domain",
 };
 
 export const MISS_ES: Dict = {
@@ -247,4 +259,16 @@ export const MISS_ES: Dict = {
   "Mídia Inteligente": "Medios Inteligentes",
   "Uma engine proprietária da Nexora para criar imagens, vídeos, reels, stories, anúncios e copy de marketing em segundos — com identidade, qualidade e performance nível SaaS mundial.":
     "Un motor propio de Nexora para crear imágenes, videos, reels, stories, anuncios y copy de marketing en segundos — con identidad, calidad y rendimiento de SaaS mundial.",
+  "Olá": "Hola",
+  "Sua central de gestão Nexora.": "Tu central de gestión Nexora.",
+  "Projetos ativos": "Proyectos activos",
+  "Ver todos": "Ver todos",
+  "Dica da IA Nexora": "Consejo de la IA Nexora",
+  "Conecte sua conta bancária em Finanças → Conexões para sincronizar saldos automaticamente.":
+    "Conecta tu cuenta bancaria en Finanzas → Conexiones para sincronizar saldos automáticamente.",
+  "Conectar": "Conectar",
+  "Conectado": "Conectado",
+  "Configurar": "Configurar",
+  "Conectar Domínio": "Conectar Dominio",
+  "Conectar domínio próprio": "Conectar dominio propio",
 };

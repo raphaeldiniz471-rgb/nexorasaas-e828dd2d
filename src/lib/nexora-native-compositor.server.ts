@@ -103,6 +103,36 @@ function motifArt(motif: Motif, w: number, h: number, ad: ArtDirection, cx: numb
 
 /* ============================== BACKDROP ============================== */
 
+/**
+ * Cena cinematográfica nativa (sem IA): reproduz a linguagem de foto de
+ * ambiente — janela ampla com luz lateral, profundidade desfocada, plano de
+ * mesa, bokeh, rim light quente, vinheta e grão de filme.
+ */
+function cinematicScene(w: number, h: number, ad: ArtDirection, id: string): string {
+  const p = ad.palette;
+  const horizon = h * 0.62;
+  const winX = w * 0.42;
+  const bokeh = [
+    [0.52, 0.2, 0.055], [0.66, 0.12, 0.038], [0.8, 0.26, 0.045],
+    [0.9, 0.14, 0.03], [0.6, 0.34, 0.026], [0.74, 0.42, 0.034],
+  ];
+  return `
+  <g filter="url(#depth${id})">
+    <rect width="${w}" height="${h}" fill="url(#room${id})"/>
+    <rect x="${winX}" y="${-h * 0.05}" width="${w * 0.66}" height="${h * 0.78}" fill="url(#day${id})"/>
+    ${[0, 1, 2].map((i) => `<rect x="${winX + w * 0.02 + i * w * 0.21}" y="${-h * 0.05}" width="${w * 0.012}" height="${h * 0.78}" fill="${p.bg1}" opacity="0.55"/>`).join("")}
+    <rect x="${winX}" y="${h * 0.3}" width="${w * 0.66}" height="${w * 0.014}" fill="${p.bg1}" opacity="0.45"/>
+    ${bokeh.map(([bx, by, br]) => `<circle cx="${w * bx}" cy="${h * by}" r="${w * br}" fill="#ffffff" opacity="0.10"/>`).join("")}
+    <path d="M ${w * 0.02} ${horizon} L ${w * 0.3} ${horizon} L ${w * 0.24} ${h} L ${-w * 0.05} ${h} Z" fill="${p.bg1}" opacity="0.85"/>
+    <path d="M ${w * 0.3} ${h * 0.5} q ${w * 0.05} ${-h * 0.12} ${w * 0.11} ${-h * 0.02} q ${w * 0.04} ${h * 0.1} ${-w * 0.02} ${h * 0.14} z" fill="${p.bg1}" opacity="0.7"/>
+  </g>
+  <path d="M ${winX} 0 L ${w} 0 L ${w * 0.55} ${h} L ${w * 0.1} ${h} Z" fill="url(#shaft${id})" filter="url(#soft${id})"/>
+  <path d="M 0 ${horizon} L ${w} ${horizon * 0.94} L ${w} ${h} L 0 ${h} Z" fill="${p.bg1}" opacity="0.55"/>
+  <rect width="${w}" height="${h}" fill="url(#glow${id})"/>
+  <rect width="${w}" height="${h}" fill="url(#vig${id})"/>
+  <rect width="${w}" height="${h}" filter="url(#grain${id})" opacity="0.16"/>`;
+}
+
 function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataUri?: string | null): string {
   const p = ad.palette;
   const defs = `
@@ -111,15 +141,43 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
       <stop offset="0%" stop-color="${p.bg1}"/>
       <stop offset="100%" stop-color="${p.bg2}"/>
     </linearGradient>
+    <linearGradient id="room${id}" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0%" stop-color="${p.bg1}"/>
+      <stop offset="55%" stop-color="${p.bg2}"/>
+      <stop offset="100%" stop-color="${p.bg1}"/>
+    </linearGradient>
+    <linearGradient id="day${id}" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#f6efe6" stop-opacity="0.92"/>
+      <stop offset="60%" stop-color="#e7dcd0" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="${p.bg2}" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="shaft${id}" x1="0.9" y1="0" x2="0.1" y2="1">
+      <stop offset="0%" stop-color="#fff4e2" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#fff4e2" stop-opacity="0"/>
+    </linearGradient>
     <linearGradient id="scrim${id}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0%" stop-color="${p.bg1}" stop-opacity="0.25"/>
       <stop offset="55%" stop-color="${p.bg1}" stop-opacity="0.55"/>
       <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.94"/>
     </linearGradient>
-    <radialGradient id="glow${id}" cx="50%" cy="28%" r="70%">
+    <radialGradient id="glow${id}" cx="72%" cy="24%" r="70%">
       <stop offset="0%" stop-color="${p.accent}" stop-opacity="${ad.lightingGlow}"/>
       <stop offset="100%" stop-color="${p.accent}" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="vig${id}" cx="50%" cy="45%" r="78%">
+      <stop offset="55%" stop-color="${p.bg1}" stop-opacity="0"/>
+      <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.85"/>
+    </radialGradient>
+    <filter id="depth${id}" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="${Math.max(2, w * 0.012)}"/>
+    </filter>
+    <filter id="soft${id}" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="${Math.max(4, w * 0.03)}"/>
+    </filter>
+    <filter id="grain${id}" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
   </defs>`;
 
   if (photoDataUri) {
@@ -131,11 +189,7 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
 
   return `${defs}
   <rect width="${w}" height="${h}" fill="url(#bg${id})"/>
-  <rect width="${w}" height="${h}" fill="url(#glow${id})"/>
-  <g opacity="0.16" stroke="${p.accent}" stroke-width="${Math.max(1, w / 900)}" fill="none">
-    <circle cx="${w * 0.84}" cy="${h * 0.16}" r="${w * 0.3}"/>
-    <circle cx="${w * 0.16}" cy="${h * 0.88}" r="${w * 0.38}"/>
-  </g>`;
+${cinematicScene(w, h, ad, id)}`;
 }
 
 function ctaBlock(w: number, h: number, ad: ArtDirection, y: number): string {

@@ -124,7 +124,7 @@ export function GlobalTranslator() {
           }
           continue;
         }
-        const hit = lookup(dict.current, index.current, original.trim());
+        const hit = lookup(dict.current, index.current, original.trim()) ?? patternTranslate(lang, original.trim());
         if (hit && el.getAttribute(a) !== hit) {
           const applied = appliedAttrs.current.get(el) ?? {};
           applied[a] = hit;

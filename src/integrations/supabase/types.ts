@@ -1186,31 +1186,52 @@ export type Database = {
         Row: {
           created_at: string
           domain: string
+          health: Json
           id: string
+          is_primary: boolean
+          kind: string
+          last_checked_at: string | null
           project_id: string | null
+          redirect_to: string | null
+          ssl_status: string
           status: string
           updated_at: string
           user_id: string
+          verification_token: string
           verified_at: string | null
         }
         Insert: {
           created_at?: string
           domain: string
+          health?: Json
           id?: string
+          is_primary?: boolean
+          kind?: string
+          last_checked_at?: string | null
           project_id?: string | null
+          redirect_to?: string | null
+          ssl_status?: string
           status?: string
           updated_at?: string
           user_id: string
+          verification_token?: string
           verified_at?: string | null
         }
         Update: {
           created_at?: string
           domain?: string
+          health?: Json
           id?: string
+          is_primary?: boolean
+          kind?: string
+          last_checked_at?: string | null
           project_id?: string | null
+          redirect_to?: string | null
+          ssl_status?: string
           status?: string
           updated_at?: string
           user_id?: string
+          verification_token?: string
           verified_at?: string | null
         }
         Relationships: [
@@ -8189,6 +8210,50 @@ export type Database = {
         }
         Relationships: []
       }
+      project_domain_events: {
+        Row: {
+          created_at: string
+          detail: Json
+          domain: string
+          domain_id: string | null
+          event: string
+          id: string
+          project_id: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          domain: string
+          domain_id?: string | null
+          event: string
+          id?: string
+          project_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          domain?: string
+          domain_id?: string | null
+          event?: string
+          id?: string
+          project_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_domain_events_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "custom_domains"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_living_changelog: {
         Row: {
           affected_apis: string[]
@@ -8426,6 +8491,42 @@ export type Database = {
         }
         Relationships: []
       }
+      project_quality_reports: {
+        Row: {
+          created_at: string
+          decision: string
+          dimensions: Json
+          evidence: Json
+          id: string
+          project_id: string
+          score: number
+          user_id: string
+          version_tested: string | null
+        }
+        Insert: {
+          created_at?: string
+          decision?: string
+          dimensions?: Json
+          evidence?: Json
+          id?: string
+          project_id: string
+          score?: number
+          user_id: string
+          version_tested?: string | null
+        }
+        Update: {
+          created_at?: string
+          decision?: string
+          dimensions?: Json
+          evidence?: Json
+          id?: string
+          project_id?: string
+          score?: number
+          user_id?: string
+          version_tested?: string | null
+        }
+        Relationships: []
+      }
       project_requirements: {
         Row: {
           acceptance_criteria: Json
@@ -8627,6 +8728,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      project_test_runs: {
+        Row: {
+          created_at: string
+          duration_ms: number | null
+          feature: string
+          id: string
+          kind: string
+          project_id: string
+          result: Json
+          status: string
+          user_id: string
+          version_tested: string | null
+        }
+        Insert: {
+          created_at?: string
+          duration_ms?: number | null
+          feature: string
+          id?: string
+          kind: string
+          project_id: string
+          result?: Json
+          status: string
+          user_id: string
+          version_tested?: string | null
+        }
+        Update: {
+          created_at?: string
+          duration_ms?: number | null
+          feature?: string
+          id?: string
+          kind?: string
+          project_id?: string
+          result?: Json
+          status?: string
+          user_id?: string
+          version_tested?: string | null
+        }
+        Relationships: []
       }
       projects: {
         Row: {

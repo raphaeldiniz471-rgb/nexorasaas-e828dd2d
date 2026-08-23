@@ -202,8 +202,11 @@ function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataU
       <stop offset="62%" stop-color="${p.bg1}" stop-opacity="0"/>
       <stop offset="100%" stop-color="${p.bg1}" stop-opacity="0.7"/>
     </radialGradient>
+    <filter id="far${id}" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="${Math.max(4, w * 0.022)}"/>
+    </filter>
     <filter id="depth${id}" x="-10%" y="-10%" width="120%" height="120%">
-      <feGaussianBlur stdDeviation="${Math.max(2, w * 0.008)}"/>
+      <feGaussianBlur stdDeviation="${Math.max(2, w * 0.007)}"/>
     </filter>
     <filter id="soft${id}" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur stdDeviation="${Math.max(4, w * 0.03)}"/>

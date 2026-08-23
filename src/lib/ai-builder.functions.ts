@@ -911,7 +911,13 @@ export const setActiveVersion = createServerFn({ method: "POST" })
 export const chatBuilder = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
-    z.object({ projectId: z.string().uuid(), message: z.string().trim().min(2) }).parse(d),
+    z
+      .object({
+        projectId: z.string().uuid(),
+        message: z.string().trim().min(2),
+        uiLanguage: z.enum(["pt-BR", "en-US", "es-ES"]).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -1144,7 +1150,14 @@ Pedido atual do usuário: ${data.message}
 Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica. Cada linha deve virar conteúdo, seção, estilo, interação ou dado real no HTML. Nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, depoimentos, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
 
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".`;
+    const LANG_LABEL: Record<string, string> = {
+      "pt-BR": "português do Brasil",
+      "en-US": "inglês (en-US)",
+      "es-ES": "espanhol (es-ES)",
+    };
+    const outputLang = LANG_LABEL[data.uiLanguage ?? "pt-BR"] ?? LANG_LABEL["pt-BR"];
+    const langDirective = `\n\nIDIOMA OBRIGATÓRIO DO SITE: escreva 100% do conteúdo visível (títulos, textos, botões, menus, formulários, depoimentos, FAQ, rodapé, meta tags e atributos alt) em ${outputLang}. Nenhuma palavra em outro idioma, exceto nomes próprios de marca.`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;

@@ -110,6 +110,7 @@ import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
+import { useSettings } from "@/components/settings-provider";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -161,6 +162,7 @@ export function BuilderPage() {
   const archiveFn = useServerFn(setProjectArchived);
   const getFn = useServerFn(getProject);
   const chatFn = useServerFn(chatBuilder);
+  const { language } = useSettings();
   const setVerFn = useServerFn(setActiveVersion);
   const publishFn = useServerFn(publishProject);
   const getPubFn = useServerFn(getProjectPublication);
@@ -618,7 +620,7 @@ export function BuilderPage() {
         runSystem: ({ projectId: pid, prompt, category }) =>
           genSystemFn({ data: { projectId: pid, prompt, category: category as any } }),
         runWeb: async ({ projectId: pid, prompt }) => {
-          const res = await chatFn({ data: { projectId: pid, message: prompt } });
+          const res = await chatFn({ data: { projectId: pid, message: prompt, uiLanguage: language } });
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
             throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
           }

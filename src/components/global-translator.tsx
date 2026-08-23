@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useSettings } from "@/components/settings-provider";
 import { staticDictionary } from "@/lib/i18n-dictionary";
+import { patternTranslate } from "@/lib/i18n-patterns";
 
 const CACHE_PREFIX = "nexora.i18n.";
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "CODE", "PRE", "SVG", "PATH", "TEXTAREA"]);
@@ -89,7 +90,7 @@ export function GlobalTranslator() {
         return;
       }
       const key = original.trim();
-      const hit = lookup(dict.current, index.current, key);
+      const hit = lookup(dict.current, index.current, key) ?? patternTranslate(lang, key);
       if (hit) {
         const next = original.replace(key, hit);
         if (node.nodeValue !== next) {
@@ -123,7 +124,7 @@ export function GlobalTranslator() {
           }
           continue;
         }
-        const hit = lookup(dict.current, index.current, original.trim());
+        const hit = lookup(dict.current, index.current, original.trim()) ?? patternTranslate(lang, original.trim());
         if (hit && el.getAttribute(a) !== hit) {
           const applied = appliedAttrs.current.get(el) ?? {};
           applied[a] = hit;

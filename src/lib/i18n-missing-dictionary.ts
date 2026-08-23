@@ -8,6 +8,20 @@
 type Dict = Record<string, string>;
 
 export const MISS_EN: Dict = {
+  "Bom dia!": "Good morning!",
+  "Boa tarde!": "Good afternoon!",
+  "Boa noite!": "Good evening!",
+  "Pergunte qualquer coisa para a Nexora": "Ask Nexora anything",
+  "Pergunte qualquer coisa…": "Ask anything…",
+  "Modo Copiloto Proativo": "Proactive Copilot Mode",
+  "Analisando seu negócio...": "Analyzing your business...",
+  "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.": "Project planned and built with architecture, experience and features tailored to your goal.",
+  "Projeto evoluído como uma nova versão, preservando a base anterior.": "Project evolved as a new version, preserving the previous base.",
+  "atualizar": "refresh",
+  "Expandir": "Expand",
+  "Recolher": "Collapse",
+  "Smart Copilot · live": "Smart Copilot · live",
+
   // Ações e navegação
   "Novo": "New",
   "Sincronizar": "Sync",
@@ -69,12 +83,9 @@ export const MISS_EN: Dict = {
   "Ex: Quero começar hoje": "Ex: I want to start today",
 
   // Assistente
-  "Modo Copiloto Proativo": "Proactive Copilot Mode",
   "A IA envia recomendações automaticamente enquanto você trabalha.":
     "AI automatically sends recommendations while you work.",
-  "Analisando seu negócio...": "Analyzing your business...",
   "Converse com a Nexora": "Chat with Nexora",
-  "Pergunte qualquer coisa para a Nexora": "Ask Nexora anything",
   "Analiso seus projetos, agenda, finanças e páginas em tempo real.":
     "I analyze your projects, schedule, finances and pages in real time.",
   "Quais tarefas tenho hoje?": "What tasks do I have today?",
@@ -144,6 +155,19 @@ export const MISS_EN: Dict = {
 };
 
 export const MISS_ES: Dict = {
+  "Bom dia!": "¡Buenos días!",
+  "Boa tarde!": "¡Buenas tardes!",
+  "Boa noite!": "¡Buenas noches!",
+  "Pergunte qualquer coisa para a Nexora": "Pregunta lo que quieras a Nexora",
+  "Pergunte qualquer coisa…": "Pregunta lo que quieras…",
+  "Modo Copiloto Proativo": "Modo Copiloto Proactivo",
+  "Analisando seu negócio...": "Analizando tu negocio...",
+  "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.": "Proyecto planificado y construido con arquitectura, experiencia y funcionalidades adaptadas a tu objetivo.",
+  "Projeto evoluído como uma nova versão, preservando a base anterior.": "Proyecto evolucionado como una nueva versión, preservando la base anterior.",
+  "atualizar": "actualizar",
+  "Expandir": "Expandir",
+  "Recolher": "Contraer",
+
   "Novo": "Nuevo",
   "Sincronizar": "Sincronizar",
   "Visualizar": "Vista previa",
@@ -201,12 +225,9 @@ export const MISS_ES: Dict = {
   "Ex: Comece hoje": "Ej: Empieza hoy",
   "Ex: Quero começar hoje": "Ej: Quiero empezar hoy",
 
-  "Modo Copiloto Proativo": "Modo Copiloto Proactivo",
   "A IA envia recomendações automaticamente enquanto você trabalha.":
     "La IA envía recomendaciones automáticamente mientras trabajas.",
-  "Analisando seu negócio...": "Analizando tu negocio...",
   "Converse com a Nexora": "Habla con Nexora",
-  "Pergunte qualquer coisa para a Nexora": "Pregunta lo que quieras a Nexora",
   "Analiso seus projetos, agenda, finanças e páginas em tempo real.":
     "Analizo tus proyectos, agenda, finanzas y páginas en tiempo real.",
   "Quais tarefas tenho hoje?": "¿Qué tareas tengo hoy?",

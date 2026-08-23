@@ -126,7 +126,7 @@ export async function buildArtDirection(spec: RenderSpec): Promise<ArtDirection>
     p?.offer ?? "",
     p?.audience ?? "",
     spec.branding?.title ?? "",
-    spec.branding?.subtitle ?? "",
+    (spec.branding as unknown as { subtitle?: string }).subtitle ?? "",
     (spec as unknown as { prompt?: string }).prompt ?? "",
   ].join(" ");
 

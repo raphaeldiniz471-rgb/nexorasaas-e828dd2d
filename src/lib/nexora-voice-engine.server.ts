@@ -41,7 +41,7 @@ export function normalizeVoice(voice?: string | null): NexoraVoiceId {
 }
 
 function gatewayKey(): string {
-  const k = process.env["LOVABLE_API_KEY"];
+  const k = process.env["OPENAI_API_KEY"];
   if (!k) throw new EngineError("NEXORA_VOICE_NO_KEY: motor de voz não configurado.", 500, "voice_no_key");
   return k;
 }

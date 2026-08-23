@@ -14,6 +14,7 @@
 
 import type { RenderSpec } from "./render-pipeline.server";
 import type { ArtDirection, Motif } from "./creative-art-direction.server";
+import { buildPhotorealBackdrop } from "./nexora-photoreal-engine.server";
 
 const enc = new TextEncoder();
 
@@ -102,58 +103,6 @@ function motifArt(motif: Motif, w: number, h: number, ad: ArtDirection, cx: numb
 }
 
 /* ============================== BACKDROP ============================== */
-
-/**
- * Cena cinematográfica nativa (sem IA): reproduz a linguagem de foto de
- * ambiente — janela ampla com luz lateral, profundidade desfocada, plano de
- * mesa, bokeh, rim light quente, vinheta e grão de filme.
- */
-function cinematicScene(w: number, h: number, ad: ArtDirection, id: string): string {
-  const p = ad.palette;
-  const horizon = h * 0.68;
-  const winX = w * 0.34;
-  const winW = w * 0.74;
-  const bokeh = [
-    [0.55, 0.16, 0.052], [0.7, 0.09, 0.032], [0.84, 0.22, 0.044],
-    [0.94, 0.12, 0.026], [0.63, 0.3, 0.022], [0.78, 0.37, 0.03],
-    [0.47, 0.26, 0.018], [0.88, 0.34, 0.02],
-  ];
-  // FUNDO LONGE (fora da janela) — muito desfocado
-  const far = `
-    <rect x="${winX}" y="${-h * 0.06}" width="${winW}" height="${h * 0.82}" fill="url(#day${id})"/>
-    ${[0.06, 0.2, 0.33, 0.48, 0.62].map((t, i) => `<rect x="${winX + winW * t}" y="${h * (0.06 + (i % 3) * 0.05)}" width="${winW * 0.1}" height="${h * 0.62}" fill="${p.bg1}" opacity="${0.1 + (i % 3) * 0.05}"/>`).join("")}
-    ${bokeh.map(([bx, by, br]) => `<circle cx="${w * bx}" cy="${h * by}" r="${w * br}" fill="#fff7ea" opacity="0.16"/>`).join("")}`;
-  // CAIXILHOS DA JANELA — desfoque médio
-  const frame = `
-    ${[0, 1, 2].map((i) => `<rect x="${winX + w * 0.04 + i * w * 0.24}" y="${-h * 0.06}" width="${w * 0.02}" height="${h * 0.82}" fill="${p.bg1}" opacity="0.75"/>`).join("")}
-    <rect x="${winX}" y="${h * 0.28}" width="${winW}" height="${w * 0.02}" fill="${p.bg1}" opacity="0.62"/>
-    <rect x="${winX - w * 0.022}" y="${-h * 0.06}" width="${w * 0.022}" height="${h * 0.86}" fill="${p.bg1}" opacity="0.92"/>`;
-  // PLANTA + PAREDE ESQUERDA — meio-termo
-  const mid = `
-    <path d="M ${-w * 0.05} 0 L ${w * 0.3} ${h * 0.04} L ${w * 0.27} ${h} L ${-w * 0.05} ${h} Z" fill="${p.bg1}" opacity="0.96"/>
-    <g opacity="0.9">
-      ${[-0.16, -0.06, 0.04, 0.13, 0.2].map((a, i) => `<path d="M ${w * 0.33} ${h * 0.62} q ${w * (0.08 + a)} ${-h * (0.14 + i * 0.02)} ${w * (0.13 + a)} ${-h * 0.03} q ${-w * 0.05} ${h * 0.11} ${-w * (0.13 + a)} ${h * 0.03} z" fill="${p.bg1}" opacity="0.8"/>`).join("")}
-    </g>`;
-  return `
-  <g filter="url(#far${id})">
-    <rect width="${w}" height="${h}" fill="url(#room${id})"/>
-    ${far}
-  </g>
-  <g filter="url(#depth${id})">${frame}${mid}</g>
-  <path d="M ${winX} 0 L ${w} 0 L ${w * 0.5} ${h} L ${w * 0.04} ${h} Z" fill="url(#shaft${id})" filter="url(#soft${id})"/>
-  <g>
-    <path d="M 0 ${horizon} L ${w} ${horizon * 0.95} L ${w} ${h} L 0 ${h} Z" fill="url(#desk${id})"/>
-    <rect x="0" y="${horizon - w * 0.0045}" width="${w}" height="${w * 0.0045}" fill="#fff3e0" opacity="0.32"/>
-    <path d="M ${w * 0.35} ${horizon} L ${w} ${horizon * 0.95} L ${w} ${horizon + h * 0.1} L ${w * 0.3} ${horizon + h * 0.12} Z" fill="#fff3e0" opacity="0.06" filter="url(#soft${id})"/>
-    <ellipse cx="${w * 0.5}" cy="${horizon + h * 0.055}" rx="${w * 0.38}" ry="${h * 0.04}" fill="#000000" opacity="0.3" filter="url(#soft${id})"/>
-  </g>
-  <rect width="${w}" height="${h}" fill="url(#rim${id})"/>
-  <rect width="${w}" height="${h}" fill="url(#glow${id})"/>
-  <rect width="${w}" height="${h}" fill="url(#vig${id})"/>
-  <rect width="${w}" height="${h}" filter="url(#grain${id})" opacity="0.11"/>`;
-}
-
-
 
 function backdrop(w: number, h: number, ad: ArtDirection, id: string, photoDataUri?: string | null): string {
   const p = ad.palette;

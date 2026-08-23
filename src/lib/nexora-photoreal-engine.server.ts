@@ -161,7 +161,7 @@ export function buildPhotorealBackdrop(
       <stop offset="100%" stop-color="#04070c" stop-opacity="0.62"/>
     </linearGradient>
     <filter id="px_far${id}" x="-15%" y="-15%" width="130%" height="130%">
-      <feGaussianBlur stdDeviation="${(w * 0.02).toFixed(2)}"/>
+      <feGaussianBlur stdDeviation="${(w * 0.011).toFixed(2)}"/>
     </filter>
     <filter id="px_mid${id}" x="-15%" y="-15%" width="130%" height="130%">
       <feGaussianBlur stdDeviation="${(w * 0.0035).toFixed(2)}"/>
@@ -205,7 +205,7 @@ export function buildPhotorealBackdrop(
     <rect x="${winX - w * 0.02}" y="${-h * 0.05}" width="${w * 1.08 - winX}" height="${sill + h * 0.05}" fill="url(#px_sky${id})"/>
     ${buildings}
     ${bokeh}
-    <rect x="${winX}" y="${sill - h * 0.02}" width="${w}" height="${h * 0.06}" fill="${mix(sky[2]!, "#ffffff", 0.3)}" opacity="0.5"/>
+    <rect x="${winX}" y="${sill - h * 0.02}" width="${w}" height="${h * 0.06}" fill="${mix(sky[2]!, "#ffffff", 0.2)}" opacity="0.3"/>
   </g>`;
 
   /* ---------------- PLANO 2: arquitetura (parede, caixilhos) ------------- */
@@ -221,7 +221,6 @@ export function buildPhotorealBackdrop(
     ${mullions}
     <rect x="${winX}" y="${h * 0.30}" width="${w}" height="${w * 0.012}" fill="${mix(wall, "#000000", 0.1)}" opacity="0.9"/>
     <rect x="${winX}" y="${sill - w * 0.02}" width="${w}" height="${w * 0.03}" fill="${mix(p.bg2, warm, 0.25)}" opacity="0.9"/>
-    <ellipse cx="${w * 0.1}" cy="${h * 0.45}" rx="${w * 0.14}" ry="${h * 0.3}" fill="${warm}" opacity="0.04"/>
   </g>`;
 
   /* ------------------- PLANO 3: planta + mesa + luz ---------------------- */
@@ -275,9 +274,9 @@ function plantCluster(w: number, h: number, cx: number, base: number, s: number,
     const tipX = cx + Math.sin(a) * len;
     const tipY = base - Math.cos(a) * len * 0.95;
     const cw = s * (0.13 + r() * 0.07);
-    return `<path d="M ${cx.toFixed(1)} ${base.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.4 - cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.45 + cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${cx.toFixed(1)} ${base.toFixed(1)} Z" fill="#16281c" opacity="${(0.55 + r() * 0.35).toFixed(2)}"/>`;
+    return `<path d="M ${cx.toFixed(1)} ${base.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.4 - cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)} Q ${(cx + Math.sin(a) * len * 0.45 + cw).toFixed(1)} ${((base + tipY) / 2).toFixed(1)} ${cx.toFixed(1)} ${base.toFixed(1)} Z" fill="#152a1b" opacity="${(0.55 + r() * 0.35).toFixed(2)}"/>`;
   }).join("");
-  return `<g filter="url(#px_soft${id})">${blades}<ellipse cx="${cx}" cy="${base}" rx="${s * 0.4}" ry="${s * 0.12}" fill="#0b110d" opacity="0.8"/></g>`;
+  return `<g filter="url(#px_mid${id})">${blades}<ellipse cx="${cx}" cy="${base}" rx="${s * 0.4}" ry="${s * 0.12}" fill="#0b110d" opacity="0.8"/></g>`;
 }
 
 /* --------------------------- laptop em 3/4 ------------------------------- */
@@ -353,6 +352,7 @@ function humanProfile(
     <g transform="rotate(${tilt} ${hx} ${hy + R * 1.1})">
       <path d="M ${hx - R * 0.6} ${hy + R * 0.66} L ${hx + R * 0.32} ${hy + R * 0.74} L ${hx + R * 0.26} ${shoulderY - R * 0.35} L ${hx - R * 0.64} ${shoulderY - R * 0.4} Z" fill="url(#px_skin${id})" opacity="0.85"/>
       <path d="${face}" fill="url(#px_skin${id})"/>
+      <path d="${face}" fill="#05070a" opacity="0.42"/>
       <ellipse cx="${hx - R * 0.3}" cy="${hy + R * 0.14}" rx="${R * 0.16}" ry="${R * 0.22}" fill="#0b0705" opacity="0.5"/>
       <path d="M ${hx + R * 0.46} ${hy - R * 0.22} q ${R * 0.18} ${R * 0.05} ${R * 0.28} ${R * 0.03}" stroke="#000000" stroke-width="${R * 0.075}" fill="none" opacity="0.5"/>
       <ellipse cx="${hx + R * 0.58}" cy="${hy - R * 0.02}" rx="${R * 0.11}" ry="${R * 0.065}" fill="#0d0705" opacity="0.6"/>

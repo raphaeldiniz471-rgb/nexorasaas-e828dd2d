@@ -77,7 +77,7 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
       } else {
         toast.success(`Código gerado: ${r.fileCount} arquivos (build v${r.buildVersion})`);
       }
-      await qc.invalidateQueries({ queryKey: ["project-files", projectId] });
+      await refreshAll();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Falha ao gerar código");
     } finally {

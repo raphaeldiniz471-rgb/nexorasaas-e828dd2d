@@ -7,7 +7,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ActionResult, AsyncArea, Block, DataView, Panel, StatusPill, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Panel, StatusPill, useRpcAction, useRpcQuery } from "../shared";
 import { diffProjectVersions, listProjectVersionHistory, rollbackProjectVersion } from "@/lib/project-intelligence-phase2.functions";
 
 export default function VersionsPanel({ projectId }: { projectId: string }) {

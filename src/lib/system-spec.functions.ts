@@ -212,6 +212,21 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         }
       }
 
+      // CODEGEN REAL — emite arquivos-fonte (.tsx/.ts/.css) do manifest e
+      // versiona em project_code_builds + project_files. Aditivo: não altera
+      // o renderer nem a materialização.
+      {
+        try {
+          const { buildAndPersistProjectCode } = await import("./project-codegen.server");
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const code = await buildAndPersistProjectCode(supabaseAdmin as never, data.projectId, context.userId);
+          if (!code.ok) console.error(`[CODEGEN] falhou projeto=${data.projectId} | reason=${code.reason}`);
+          else console.log(`[CODEGEN] projeto=${data.projectId} build=v${code.buildVersion} files=${code.fileCount}`);
+        } catch (e) {
+          console.error(`[CODEGEN] exceção projeto=${data.projectId}`, e);
+        }
+      }
+
       // Ordem oficial: invalidar (contrato) → rebuild/sync → audit.
       // O contrato incrementa a spec e re-sincroniza o runtime atomicamente,
       // portanto NÃO se define runtime version antes (isso deixava spec > runtime).

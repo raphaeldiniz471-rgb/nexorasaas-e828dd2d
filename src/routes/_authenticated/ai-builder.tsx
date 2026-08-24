@@ -324,7 +324,7 @@ export function BuilderPage() {
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
-  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console">(null);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo">(null);
   const [consoleTab, setConsoleTab] = useState<string>("overview");
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();

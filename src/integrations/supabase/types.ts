@@ -8384,12 +8384,15 @@ export type Database = {
         Row: {
           build_version: number
           created_at: string
+          failure_code: string | null
+          failure_detail: string | null
           file_count: number
           generator_version: string
           id: string
           project_id: string
           spec_id: string | null
           spec_version: number | null
+          status: string
           summary: Json
           total_bytes: number
           user_id: string
@@ -8397,12 +8400,15 @@ export type Database = {
         Insert: {
           build_version: number
           created_at?: string
+          failure_code?: string | null
+          failure_detail?: string | null
           file_count?: number
           generator_version?: string
           id?: string
           project_id: string
           spec_id?: string | null
           spec_version?: number | null
+          status?: string
           summary?: Json
           total_bytes?: number
           user_id: string
@@ -8410,12 +8416,15 @@ export type Database = {
         Update: {
           build_version?: number
           created_at?: string
+          failure_code?: string | null
+          failure_detail?: string | null
           file_count?: number
           generator_version?: string
           id?: string
           project_id?: string
           spec_id?: string | null
           spec_version?: number | null
+          status?: string
           summary?: Json
           total_bytes?: number
           user_id?: string
@@ -12030,6 +12039,10 @@ export type Database = {
         }
       }
       nexora_is_unlimited: { Args: { _user_id: string }; Returns: boolean }
+      nexora_next_code_build_version: {
+        Args: { _project_id: string }
+        Returns: number
+      }
       nexora_next_reset: { Args: never; Returns: string }
       nexora_resource_reset: {
         Args: { _new_limit: number; _resource_key: string; _user_id: string }

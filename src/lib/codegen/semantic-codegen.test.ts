@@ -169,7 +169,8 @@ describe("codegen semântico — emissão", () => {
     expect(table).toContain("deleteRecord");
     expect(table).toContain("transitionRecord");
     expect(table).toContain("useState");
-    expect(table).toContain('data-state="loading"');
+    expect(table).toContain("StateBanner");
+    expect(get("src/components/blocks/shared.tsx").content).toContain('data-state="loading"');
     const client = get("src/lib/data-client.ts").content;
     expect(client).toContain("fetch(");
     expect(client).toContain("useRecords");

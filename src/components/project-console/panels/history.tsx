@@ -1,6 +1,5 @@
 /**
  * NEXORA — HISTÓRIA: comandos → execuções → versões → build → publicação.
- * Todos os dados vêm do estado persistido (nenhuma métrica fabricada).
  */
 import { useState } from "react";
 import { GitCompare, Rocket } from "lucide-react";
@@ -36,7 +35,7 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
   return (
     <Panel
       title="História"
-      description="Cada versão nasce de um comando real que alterou o projeto. Perguntas sem alteração não criam versão."
+      description="Cada versão nasce de um comando real que alterou o projeto."
     >
       <AsyncArea query={q} isEmpty={(d) => !d.timeline.length} emptyLabel="Nenhuma versão registrada para este projeto.">
         {(d) => {
@@ -45,12 +44,8 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-3">
                 <Metric label="Versão atual" value={current ? `v${current.versionNumber}` : "—"} />
-                <Metric
-                  label="Versão publicada"
-                  value={d.publishedVersionNumber ? `v${d.publishedVersionNumber}` : d.published ? "não registrada" : "—"}
-                  hint={d.published?.slug ? `/${d.published.slug}` : "sem publicação"}
-                />
-                <Metric label="Builds" value={d.builds.length} hint={d.builds[0] ? `última: ${d.builds[0].status}` : undefined} />
+                <Metric label="Versão publicada" value={d.publishedVersionNumber ? `v${d.publishedVersionNumber}` : "não"} />
+                <Metric label="Builds" value={d.builds.length} />
               </div>
 
               <Block
@@ -67,18 +62,14 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
                   </Button>
                 }
               >
-                <p className="text-xs text-muted-foreground">
-                  Selecione duas versões na linha do tempo (antes × depois).
-                </p>
-                {diff.isPending && <LoadingState label="Calculando diff real…" />}
+                <p className="text-xs text-muted-foreground">Selecione duas versões na linha do tempo.</p>
+                {diff.isPending && <LoadingState label="Calculando diff…" />}
                 {diff.data && (
                   <div className="space-y-2">
                     <div className="flex flex-wrap gap-2 text-xs">
                       <Badge variant="outline" className="border-emerald-500/30 text-emerald-400">+{diff.data.added}</Badge>
                       <Badge variant="outline" className="border-rose-500/30 text-rose-400">-{diff.data.removed}</Badge>
-                      <span className="text-muted-foreground">
-                        v{diff.data.from?.versionNumber} → v{diff.data.to?.versionNumber}
-                      </span>
+                      <span className="text-muted-foreground">v{diff.data.from?.versionNumber} → v{diff.data.to?.versionNumber}</span>
                     </div>
                     <pre className="max-h-80 overflow-auto rounded-md border border-border/50 bg-muted/10 p-2 text-[11px] leading-relaxed">
                       {(diff.data.lines ?? []).map((l: any, i: number) => (
@@ -91,7 +82,7 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
                           {l.type === "add" ? "+" : l.type === "del" ? "-" : " "} {l.text}
                         </div>
                       ))}
-                      {diff.data.truncated && <div className="text-amber-400">… diff truncado para exibição</div>}
+                      {diff.data.truncated && <div className="text-amber-400">… diff truncado</div>}
                     </pre>
                   </div>
                 )}
@@ -112,7 +103,7 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
                           <span className="font-semibold">v{t.versionNumber}</span>
                           {t.isCurrent && <StatusPill status="pass" label="atual" />}
                           {t.isPublished && <StatusPill status="pass" label="publicada" />}
-                          <span className="text-muted-foreground">{new Date(t.createdAt).toLocaleString()}</span>
+                          <span className="text-muted-foreground">{new Date(t.createdAt).toLocaleString("pt-BR")}</span>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -126,16 +117,14 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
                         </div>
                         {(t.command?.content || t.prompt) && (
                           <p className="mt-1 line-clamp-2 text-muted-foreground">
-                            comando: {t.command?.content ?? t.prompt}
+                            {t.command?.content ?? t.prompt}
                           </p>
                         )}
                         <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                           {t.changeSet?.agent && <span>agente: {t.changeSet.agent}</span>}
-                          {t.changeSet?.skillId && <span>habilidade: {t.changeSet.skillId.slice(0, 8)}</span>}
                           {Array.isArray(t.changeSet?.files) && (
                             <span>{(t.changeSet!.files as unknown[]).length} arquivo(s)</span>
                           )}
-                          {typeof t.command?.creditsUsed === "number" && <span>{t.command.creditsUsed} crédito(s)</span>}
                         </div>
                       </li>
                     );
@@ -146,7 +135,7 @@ export default function HistoryPanel({ projectId }: { projectId: string }) {
               <Block title="Publicação" right={<Rocket className="h-4 w-4 text-muted-foreground" />}>
                 <div className="text-xs text-muted-foreground">
                   {d.published
-                    ? `Site público em /${d.published.slug} · atualizado ${new Date(d.published.updated_at).toLocaleString()}`
+                    ? `Site público em /${d.published.slug} · atualizado ${new Date(d.published.updated_at).toLocaleString("pt-BR")}`
                     : "Este projeto ainda não foi publicado."}
                 </div>
               </Block>

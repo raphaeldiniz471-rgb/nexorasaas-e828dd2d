@@ -30,6 +30,13 @@ type TreeData = {
   removedFiles?: { path: string }[];
 };
 
+const STATUS_LABEL: Record<string, string> = {
+  new: "novo",
+  changed: "alterado",
+  removed: "removido",
+  unchanged: "sem mudança",
+};
+
 const STATUS_UI: Record<string, string> = {
   new: "border-emerald-500/30 text-emerald-400",
   changed: "border-amber-500/30 text-amber-400",
@@ -50,15 +57,14 @@ export default function FilesPanel({ projectId }: { projectId: string }) {
   );
 
   return (
-    <Panel title="Arquivos" description="Estrutura real do projeto persistida no backend, com estado e origem de cada alteração.">
+    <Panel title="Arquivos" description="Estrutura real do projeto persistida no backend.">
       <AsyncArea query={q} isEmpty={(d) => !d.files.length} emptyLabel="Nenhum arquivo gerado ainda. Gere o código na aba Código.">
         {(d) => (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-3">
               <Metric label="Arquivos" value={d.files.length} />
               <Metric label="Build" value={d.build ? `v${d.build.build_version}` : "—"} hint={d.build?.status} />
               <Metric label="Tamanho" value={`${Math.round((d.build?.total_bytes ?? 0) / 1024)} KB`} />
-              <Metric label="Gerador" value={d.build?.generator_version ?? "—"} />
             </div>
 
             <Block
@@ -90,8 +96,7 @@ export default function FilesPanel({ projectId }: { projectId: string }) {
                     >
                       <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1 truncate">{f.path}</span>
-                      <Badge variant="outline" className={`shrink-0 text-[10px] ${STATUS_UI[f.status]}`}>{f.status}</Badge>
-                      <span className="shrink-0 tabular-nums text-muted-foreground">{f.lines}L</span>
+                      <Badge variant="outline" className={`shrink-0 text-[10px] ${STATUS_UI[f.status]}`}>{STATUS_LABEL[f.status]}</Badge>
                     </button>
                   </li>
                 ))}
@@ -123,14 +128,9 @@ export default function FilesPanel({ projectId }: { projectId: string }) {
               >
                 <div className="grid gap-1 text-[11px] text-muted-foreground sm:grid-cols-2">
                   <div>tipo: {selected.language}</div>
-                  <div>tamanho: {selected.bytes} bytes · {selected.lines} linhas</div>
-                  <div>estado: {selected.status} (+{selected.added}/-{selected.removed})</div>
-                  <div>atualizado: {new Date(selected.updatedAt).toLocaleString()}</div>
-                  <div>versão: {selected.origin?.versionNumber ? `v${selected.origin.versionNumber}` : "—"}</div>
-                  <div>agente: {selected.origin?.agent ?? "codegen"}</div>
-                  <div className="sm:col-span-2">
-                    comando de origem: {selected.origin?.commandId ? selected.origin.commandId.slice(0, 8) : "geração completa"}
-                  </div>
+                  <div>estado: {STATUS_LABEL[selected.status]}</div>
+                  <div>atualizado: {new Date(selected.updatedAt).toLocaleString("pt-BR")}</div>
+                  <div>origem: {selected.origin?.agent ?? "codegen"}</div>
                 </div>
                 {open.isPending && <LoadingState label="Carregando arquivo real…" />}
                 {open.data && (

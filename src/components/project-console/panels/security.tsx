@@ -21,12 +21,11 @@ export default function SecurityPanel({ projectId }: { projectId: string }) {
   const transfers = useRpcQuery<{ transfers: any[] }>(["console", projectId, "transfers"], listProjectTransfers, { projectId });
 
   return (
-    <Panel title="Segurança" description="Audit log real: quem fez, o que mudou, quando e com que resultado.">
+    <Panel title="Segurança" description="Auditoria de ações e transferências do projeto.">
       <div className="space-y-3">
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Metric label="Eventos" value={audit.data?.events.length ?? "—"} />
           <Metric label="Transferências" value={transfers.data?.transfers.length ?? "—"} />
-          <Metric label="Isolamento" value="RLS por conta" hint="políticas aplicadas no backend" />
         </div>
 
         <Block title="Transferências de propriedade" right={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}>
@@ -39,10 +38,10 @@ export default function SecurityPanel({ projectId }: { projectId: string }) {
                       variant="outline"
                       className={t.status === "COMPLETED" ? "border-emerald-500/30 text-emerald-400" : "border-rose-500/30 text-rose-400"}
                     >
-                      {t.status}
+                      {t.status === "COMPLETED" ? "concluída" : "falhou"}
                     </Badge>
                     <span>{t.to_email}</span>
-                    <span className="text-muted-foreground">{new Date(t.created_at).toLocaleString()}</span>
+                    <span className="text-muted-foreground">{new Date(t.created_at).toLocaleString("pt-BR")}</span>
                     {t.failure_reason && <span className="text-rose-400">{t.failure_reason}</span>}
                   </li>
                 ))}
@@ -59,18 +58,14 @@ export default function SecurityPanel({ projectId }: { projectId: string }) {
                   <li key={e.id} className="rounded border border-border/50 p-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{e.action}</span>
-                      <Badge variant="outline" className="text-[10px]">{e.entity}</Badge>
                       <Badge
                         variant="outline"
                         className={`text-[10px] ${e.result === "ok" ? "border-emerald-500/30 text-emerald-400" : "border-amber-500/30 text-amber-400"}`}
                       >
-                        {e.result}
+                        {e.result === "ok" ? "ok" : "atenção"}
                       </Badge>
-                      <span className="ml-auto text-muted-foreground">{new Date(e.created_at).toLocaleString()}</span>
+                      <span className="ml-auto text-muted-foreground">{new Date(e.created_at).toLocaleString("pt-BR")}</span>
                     </div>
-                    {Object.keys(e.metadata ?? {}).length > 0 && (
-                      <pre className="mt-1 overflow-x-auto text-[11px] text-muted-foreground">{JSON.stringify(e.metadata)}</pre>
-                    )}
                   </li>
                 ))}
               </ul>

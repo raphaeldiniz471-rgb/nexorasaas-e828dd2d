@@ -111,43 +111,47 @@ export async function buildAndPersistProjectCode(
     return { ok: false, code, reason: err.message, ...EMPTY };
   }
 
-  // Versionamento atômico (elimina corrida em builds concorrentes).
-  const { data: nextVersion, error: versionErr } = await supabase.rpc("nexora_next_code_build_version", {
-    _project_id: projectId,
-  });
-  if (versionErr || typeof nextVersion !== "number") {
-    return {
-      ok: false,
-      code: "CODEGEN_PERSISTENCE_FAILED",
-      reason: `VERSION_RPC_FAILED: ${versionErr?.message ?? "retorno inválido"}`,
-      ...EMPTY,
-    };
+  // Versionamento com retry: o número é reservado pelo RPC e o INSERT confirma.
+  // Em corrida, a violação de unicidade dispara nova tentativa (nunca build perdida).
+  let buildVersion = 0;
+  let buildRow: { id: string } | null = null;
+  let lastReason = "";
+  for (let attempt = 0; attempt < 8 && !buildRow; attempt++) {
+    const { data: nextVersion, error: versionErr } = await supabase.rpc("nexora_next_code_build_version", {
+      _project_id: projectId,
+    });
+    if (versionErr || typeof nextVersion !== "number") {
+      lastReason = `VERSION_RPC_FAILED: ${versionErr?.message ?? "retorno inválido"}`;
+      continue;
+    }
+    buildVersion = nextVersion + attempt;
+
+    const { data: row, error: buildErr } = await supabase
+      .from("project_code_builds")
+      .insert({
+        project_id: projectId,
+        user_id: owner,
+        spec_id: spec.id as string,
+        spec_version: (spec.version as number) ?? null,
+        build_version: buildVersion,
+        file_count: result.stats.fileCount,
+        total_bytes: result.stats.totalBytes,
+        generator_version: CODEGEN_VERSION,
+        summary: result.stats,
+      })
+      .select("id")
+      .single();
+
+    if (!buildErr && row) {
+      buildRow = row as { id: string };
+      break;
+    }
+    lastReason = `BUILD_INSERT_FAILED: ${buildErr?.message ?? "unknown"}`;
+    if (!/duplicate key|unique constraint/i.test(buildErr?.message ?? "")) break;
   }
-  const buildVersion = nextVersion;
 
-  const { data: buildRow, error: buildErr } = await supabase
-    .from("project_code_builds")
-    .insert({
-      project_id: projectId,
-      user_id: owner,
-      spec_id: spec.id as string,
-      spec_version: (spec.version as number) ?? null,
-      build_version: buildVersion,
-      file_count: result.stats.fileCount,
-      total_bytes: result.stats.totalBytes,
-      generator_version: CODEGEN_VERSION,
-      summary: result.stats,
-    })
-    .select("id")
-    .single();
-
-  if (buildErr || !buildRow) {
-    return {
-      ok: false,
-      code: "CODEGEN_PERSISTENCE_FAILED",
-      reason: `BUILD_INSERT_FAILED: ${buildErr?.message ?? "unknown"}`,
-      ...EMPTY,
-    };
+  if (!buildRow) {
+    return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason: lastReason || "BUILD_INSERT_FAILED", ...EMPTY };
   }
   const buildId = buildRow.id as string;
 

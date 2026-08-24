@@ -28,6 +28,8 @@ import { getProject, saveVisualEdit } from "@/lib/ai-builder.functions";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
 import { IntelligentMediaLibrary } from "@/components/ai-builder/intelligent-media-library";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { SystemCodeTab } from "@/components/ai-builder/system-code-tab";
+
 
 type Tab = "editor" | "paginas" | "estilos" | "midia" | "seo";
 

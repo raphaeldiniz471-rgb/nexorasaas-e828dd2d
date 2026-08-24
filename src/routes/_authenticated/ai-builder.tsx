@@ -1415,8 +1415,9 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-[#050514]">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-white/8 bg-[#050514]/95 px-4 backdrop-blur-xl lg:px-5">
-                  <div className="flex min-w-0 items-center gap-4">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-white/8 bg-[#050514]/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+
                     <Button
                       size="icon"
                       variant="ghost"
@@ -1433,7 +1434,7 @@ export function BuilderPage() {
                     >
                       <span className="text-lg leading-none">‹</span> Voltar ao painel
                     </button>
-                    <div className="min-w-0 border-l border-white/10 pl-4">
+                    <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
                       <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
                       <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
                     </div>
@@ -1441,14 +1442,14 @@ export function BuilderPage() {
                       <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
                     </Badge>
                   </div>
-                  <div className="flex items-center gap-2 text-white/70 sm:gap-3">
+                  <div className="flex shrink-0 items-center gap-1.5 text-white/70 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => {
                         setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
                         setPublishOpen(true);
                       }}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-3 text-xs font-semibold text-white transition hover:from-emerald-500/40"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-2.5 text-xs font-semibold text-white transition hover:from-emerald-500/40 sm:px-3"
                       aria-label="Publicar site"
                     >
                       <Globe className="h-3.5 w-3.5" />
@@ -1458,32 +1459,31 @@ export function BuilderPage() {
                       <Link
                         to="/projeto/$projectId/console"
                         params={{ projectId: activeId }}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-sky-400/30 bg-gradient-to-r from-sky-500/25 to-cyan-500/20 px-3 text-xs font-semibold text-white transition hover:from-sky-500/40"
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-sky-400/30 bg-gradient-to-r from-sky-500/25 to-cyan-500/20 px-2.5 text-xs font-semibold text-white transition hover:from-sky-500/40 sm:px-3"
                         aria-label="Abrir console do projeto"
                         title="Console do Projeto — 75 blocos de inteligência"
                       >
                         <Blocks className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Console · 75 blocos</span>
+                        <span className="hidden lg:inline">Console · 75 blocos</span>
                       </Link>
                     ) : null}
                     <button
-
                       type="button"
                       onClick={resetToNewSite}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40"
+                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40 sm:inline-flex"
                       aria-label="Criar Novo Site"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Criar Novo Site</span>
-                      <span className="sm:hidden">Novo</span>
+                      Criar Novo Site
                     </button>
-                    <button type="button" onClick={() => setInternalView("conectores")} className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07]" aria-label="Extensões do projeto">
+                    <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] sm:grid" aria-label="Extensões do projeto">
                       <Blocks className="h-4 w-4" />
                     </button>
-                    <Link to="/perfil" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)]">
+                    <Link to="/perfil" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)] sm:h-10 sm:w-10">
                       {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
                     </Link>
                   </div>
+
                 </div>
                 <div className="min-h-0 flex-1">
               {internalView ? (

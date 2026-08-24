@@ -64,11 +64,9 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
     group: "Operação",
     items: [
       { id: "intelligence", label: "Inteligência", hint: "75 blocos de cérebros", Panel: IntelligencePanel },
-      { id: "skills", label: "Habilidades", hint: "Importação validada", Panel: SkillsPanel },
       { id: "search", label: "Busca", hint: "Código, comandos e versões", Panel: SearchPanel },
       { id: "security", label: "Segurança", hint: "Audit log e transferências", Panel: SecurityPanel },
       { id: "economics", label: "Economia", hint: "Custos e consumo", Panel: EconomicsPanel },
-      { id: "team", label: "Equipe", hint: "Acessos e papéis", Panel: TeamPanel },
       { id: "developer", label: "Developer", hint: "APIs e diagnóstico", Panel: DeveloperPanel },
     ],
   },

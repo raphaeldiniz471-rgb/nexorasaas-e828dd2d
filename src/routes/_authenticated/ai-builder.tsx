@@ -611,7 +611,6 @@ export function BuilderPage() {
     if (!projectId) return;
     setActiveId(projectId);
     setInternalView(null);
-    setShowHome(false);
     setMobilePane(1);
     window.history.replaceState(null, "", window.location.pathname);
   }, []);
@@ -619,14 +618,12 @@ export function BuilderPage() {
   const resetToNewSite = () => {
     setActiveId(null);
     setInternalView(null);
-    setShowHome(false);
     setInput("");
     setAttachments([]);
     setTimeout(() => inputRef.current?.focus(), 80);
   };
 
   const startNewProject = async (focusInput = true) => {
-    setShowHome(false);
     if (!activeId) {
       try {
         const row = await createFn({ data: { name: "Novo site" } });
@@ -638,6 +635,7 @@ export function BuilderPage() {
     }
     if (focusInput) setTimeout(() => inputRef.current?.focus(), 100);
   };
+
 
   const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
     const t = text.trim();

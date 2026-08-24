@@ -487,7 +487,10 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
     /ecommerce|loja/.test(key) ? "ecommerce" :
     NICHE_PACKS[key] ? key : "saas";
   const pack = NICHE_PACKS[slug];
-  const fb = (pack?.fallbacks ?? []).slice();
+  // Banco nativo (1.2k fotos verificadas por nicho) entra junto da curadoria:
+  // dois sites do mesmo nicho recebem imagens diferentes.
+  const bank = pickBankImages({ niche: nicheHint, seed: String(variant ?? nicheHint), limit: 24 });
+  const fb = [...(pack?.fallbacks ?? []), ...(bank.niche ? bank.images.map((i) => i.url) : [])];
   if (fb.length === 0) return {};
   let off = 0;
   if (variant != null) {
@@ -499,6 +502,7 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
   const at = (i: number) => fb[(off + i) % fb.length];
   return { hero: at(0), benefits: at(1) ?? at(0), features: at(2) ?? at(0) };
 }
+
 
 /**
  * Verifica via HEAD/GET leve se a URL responde com imagem válida.

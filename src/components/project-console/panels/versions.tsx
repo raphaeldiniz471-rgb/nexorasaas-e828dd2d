@@ -28,10 +28,16 @@ export default function VersionsPanel({ projectId }: { projectId: string }) {
           <div className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Block title="CURRENT VERSION" right={<StatusPill status="pass" label="ativa" />}>
-                <div className="text-xs"><DataView value={current} /></div>
+                <div className="text-xs">
+                  <div className="text-muted-foreground">{current?.created_at ? new Date(current.created_at).toLocaleString("pt-BR") : "—"}</div>
+                  <div className="mt-1 line-clamp-3">{current?.prompt ?? "Versão inicial"}</div>
+                </div>
               </Block>
               <Block title="PREVIOUS VERSION" right={<StatusPill status={previous ? "warning" : "not_measured"} label={previous ? "anterior" : "inexistente"} />}>
-                <div className="text-xs"><DataView value={previous ?? null} /></div>
+                <div className="text-xs">
+                  <div className="text-muted-foreground">{previous?.created_at ? new Date(previous.created_at).toLocaleString("pt-BR") : "—"}</div>
+                  <div className="mt-1 line-clamp-3">{previous?.prompt ?? "—"}</div>
+                </div>
               </Block>
             </div>
 

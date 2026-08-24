@@ -1434,7 +1434,7 @@ export function BuilderPage() {
                     >
                       <span className="text-lg leading-none">‹</span> Voltar ao painel
                     </button>
-                    <div className="min-w-0 border-l border-white/10 pl-4">
+                    <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
                       <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
                       <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
                     </div>

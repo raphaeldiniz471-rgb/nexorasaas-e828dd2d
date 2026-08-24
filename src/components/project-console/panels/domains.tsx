@@ -111,7 +111,7 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
             >
               <Wand2 className="h-3.5 w-3.5" /> Provisionar subdomínio deste projeto
             </Button>
-            {subdomain.data ? <div className="text-xs text-muted-foreground">{subdomain.data.domain ?? "ok"}</div> : null}
+            {subdomain.data ? <div className="text-xs text-muted-foreground">{(subdomain.data as any).domain ?? "ok"}</div> : null}
           </div>
         </Block>
       )}

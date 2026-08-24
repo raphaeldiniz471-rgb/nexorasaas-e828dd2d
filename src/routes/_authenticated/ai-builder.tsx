@@ -846,6 +846,7 @@ export function BuilderPage() {
         if (data?.status === "clarification_needed" && data.clarification) {
           console.log("[ai-builder] Clarification needed:", data.clarification);
           setClarification(data.clarification);
+          endLiveTurn();
           setSending(false);
           return;
         }
@@ -873,8 +874,10 @@ export function BuilderPage() {
       } catch (e) {
         toast.error((e as Error).message);
       } finally {
+        endLiveTurn();
         setSending(false);
       }
+
 
       return;
     }

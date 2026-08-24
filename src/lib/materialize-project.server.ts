@@ -66,61 +66,68 @@ export async function materializeProjectPages(
   }
 
 
-  let pageCount = 0;
-  let compCount = 0;
+  // Inserção em LOTE: 1 insert para todas as páginas + 1 insert para todos os
+  // componentes. Reduz o tempo de materialização (antes: 2 roundtrips/página).
+  const pageRows = pages.map((p, i) => {
+    const extraMeta = p.meta && typeof p.meta === "object" ? p.meta : {};
+    return {
+      project_id: projectId,
+      user_id: owner,
+      slug: String(p.slug).slice(0, 120),
+      title: String(p.title ?? p.slug).slice(0, 200),
+      status: "published",
+      order_index: i,
+      meta: { type: p.type ?? null, module: p.module ?? null, ...extraMeta } as never,
+    };
+  });
 
-  for (let i = 0; i < pages.length; i++) {
-    const p = pages[i] ?? {};
-    const slug = String(p.slug).slice(0, 120);
-    const title = String(p.title ?? p.slug).slice(0, 200);
+  const { data: inserted, error: pagesErr } = await supabase
+    .from("builder_pages")
+    .insert(pageRows)
+    .select("id,order_index");
 
-    const extraMeta = (p.meta && typeof p.meta === "object") ? p.meta : {};
-    const meta = { type: p.type ?? null, module: p.module ?? null, ...extraMeta };
+  if (pagesErr || !inserted?.length) {
+    console.warn("[materialize] insert em lote de páginas falhou", pagesErr);
+    return { ok: false, pages: 0, components: 0, reason: "PAGES_INSERT_FAILED" };
+  }
 
+  const idByOrder = new Map<number, string>();
+  for (const row of inserted as Array<{ id: string; order_index: number }>) {
+    idByOrder.set(Number(row.order_index), String(row.id));
+  }
 
-    const { data: pageRow, error: pageErr } = await supabase
-      .from("builder_pages")
-      .insert({
-        project_id: projectId,
-        user_id: owner,
-        slug,
-        title,
-        status: "published",
-        order_index: i,
-        meta: meta as never,
-      })
-      .select("id")
-      .single();
-    if (pageErr || !pageRow) {
-      console.warn(`[materialize] page insert falhou slug=${slug}`, pageErr);
-      continue;
-    }
-    pageCount++;
-    const pageId = (pageRow as { id: string }).id;
-
+  const compRows: Array<Record<string, unknown>> = [];
+  pages.forEach((p, i) => {
+    const pageId = idByOrder.get(i);
+    if (!pageId) return;
     const sections = Array.isArray(p.sections) ? p.sections : [];
-    if (!sections.length) continue;
-
-    const rows = sections.map((s, idx) => {
+    sections.forEach((s, idx) => {
       const kind = String((s as { kind?: string }).kind ?? "section");
       const { kind: _drop, ...content } = s as Record<string, unknown>;
-      return {
+      compRows.push({
         page_id: pageId,
         user_id: owner,
         type: kind,
         content: content as never,
         styles: {} as never,
         order_index: idx,
-      };
+      });
     });
-    const { error: compErr } = await supabase.from("page_components").insert(rows);
-    if (compErr) {
-      console.warn(`[materialize] components insert falhou page=${slug}`, compErr);
-      continue;
+  });
+
+  let compCount = 0;
+  for (let i = 0; i < compRows.length; i += 200) {
+    const chunk = compRows.slice(i, i + 200);
+    const { error } = await supabase.from("page_components").insert(chunk);
+    if (error) {
+      console.warn("[materialize] insert em lote de componentes falhou", error);
+      return { ok: false, pages: inserted.length, components: compCount, reason: "COMPONENTS_INSERT_FAILED" };
     }
-    compCount += rows.length;
+    compCount += chunk.length;
   }
 
+  const pageCount = inserted.length;
   console.log(`[materialize] project=${projectId} pages=${pageCount} components=${compCount}`);
   return { ok: true, pages: pageCount, components: compCount };
 }
+

@@ -625,15 +625,24 @@ export async function searchAndStoreSiteImages(
   // Embaralha queries e fallbacks por geração → dois sites do mesmo nicho recebem imagens distintas.
   const shuffle = <T,>(arr: T[]) => arr.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
   const effectiveQueries = shuffle(pack ? pack.queries : queries);
-  const fallbackPool = shuffle(pack ? pack.fallbacks : FALLBACK_IMAGES);
+  // Banco nativo por nicho: amplia radicalmente a variedade sem sair do segmento.
+  const bank = pickBankImages({
+    niche: niche ?? undefined,
+    prompt: queries.join(" "),
+    seed: `${niche ?? "generic"}:${Math.random()}`,
+    limit: 24,
+  });
+  const bankUrls = bank.niche ? bank.images.map((i) => i.url) : [];
+  const fallbackPool = shuffle([...(pack ? pack.fallbacks : FALLBACK_IMAGES), ...bankUrls]);
 
   const uniqueQueries = [...new Set(effectiveQueries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
 
   // Quando um nicho curado é detectado, ignoramos Firecrawl e usamos SOMENTE
-  // o pool curado do pack — impede vazamento cross-niche (ex: moda em curso de vendas).
-  const strictNiche = Boolean(pack);
+  // o pool curado do pack + banco nativo do nicho — impede vazamento cross-niche.
+  const strictNiche = Boolean(pack) || bankUrls.length > 0;
   if (strictNiche) {
     return Array.from({ length: wanted }, (_, index) => fallbackPool[index % fallbackPool.length]);
+
   }
   if (firecrawlKey && uniqueQueries.length > 0 && !strictNiche) {
     const searches = await Promise.all(

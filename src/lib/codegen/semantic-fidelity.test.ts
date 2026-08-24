@@ -32,7 +32,7 @@ const base = (over: Partial<NormalizerInput> = {}): NormalizerInput => ({
       title: "Início",
       order_index: 0,
       meta: { type: "landing" },
-      components: [{ type: "hero-split", content: { title: "Bem-vindo" }, order_index: 0 }],
+      components: [{ type: "hero", content: { title: "Bem-vindo" }, order_index: 0 }],
     },
     {
       id: "p2",

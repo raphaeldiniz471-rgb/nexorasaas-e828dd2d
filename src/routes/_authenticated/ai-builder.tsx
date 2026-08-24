@@ -1,5 +1,5 @@
 import { ProjectConsoleView } from "@/components/project-console/console-view";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -56,6 +56,11 @@ import {
   Users,
   Plug,
   PencilLine,
+  MoreHorizontal,
+  Cloud,
+  BarChart3,
+  FileText,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

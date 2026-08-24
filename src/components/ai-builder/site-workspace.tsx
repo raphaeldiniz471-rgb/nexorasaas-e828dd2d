@@ -113,16 +113,33 @@ export function SiteWorkspace({
   }
 
   // SYSTEM-FIRST: se houver SystemSpec, ele tem prioridade sobre HTML.
+  // Preview (renderer preservado) + aba Código (arquivos reais persistidos).
   if (hasSystemSpec && projectId) {
     return (
       <div className="flex h-full flex-col bg-background text-foreground">
         <div className="flex items-center gap-2 border-b bg-card/40 px-3 py-2 text-xs text-muted-foreground">
           <span className="rounded bg-primary/10 px-2 py-0.5 text-primary">SYSTEM</span>
           <span>{project.data?.systemSpec?.system_type ?? "sistema"}</span>
-          <span className="ml-auto">{project.data?.project?.name}</span>
+          <div className="ml-auto flex items-center gap-1">
+            {(["preview", "codigo"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setSystemTab(k)}
+                className={`rounded px-2 py-1 text-xs transition ${
+                  systemTab === k ? "bg-primary/10 text-primary" : "hover:bg-foreground/5"
+                }`}
+              >
+                {k === "preview" ? "Visualização" : "Código"}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
-          <SystemRenderEngine projectId={projectId} />
+          <div className={systemTab === "preview" ? "h-full" : "hidden h-full"}>
+            <SystemRenderEngine projectId={projectId} />
+          </div>
+          {systemTab === "codigo" ? <SystemCodeTab projectId={projectId} /> : null}
         </div>
       </div>
     );

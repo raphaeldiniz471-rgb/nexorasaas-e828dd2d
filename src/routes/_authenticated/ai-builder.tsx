@@ -1622,6 +1622,7 @@ export function BuilderPage() {
                     <SiteWorkspace
                       projectId={activeId}
                       initialTab={internalView}
+                      initialSystemTab={internalView === "editor" ? "codigo" : "preview"}
                       onMissingProject={() => setInternalView("projetos")}
                     />
                   )}

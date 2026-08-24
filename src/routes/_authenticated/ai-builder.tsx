@@ -27,6 +27,7 @@ import {
   Eye,
   Globe,
   Check,
+  ChevronDown,
   Copy,
   MoreVertical,
   Pencil,
@@ -1056,6 +1057,21 @@ export function BuilderPage() {
           userName={greeting.data?.name || ""}
           onBuild={() => startNewProject(true)}
           onChat={() => startNewProject(true)}
+          onRename={() => {
+            const proj = projects.data?.find((p: any) => p.id === activeId) ?? projects.data?.[0];
+            if (!proj) return toast.error("Nenhum projeto para renomear");
+            void handleRename(proj.id, proj.name ?? "");
+          }}
+          onSettings={() => {
+            const proj = projects.data?.find((p: any) => p.id === activeId) ?? projects.data?.[0];
+            if (proj) setActiveId(proj.id);
+            setShowHome(false);
+            setInternalView("console");
+          }}
+          onDomains={() => {
+            setShowHome(false);
+            setInternalView("dominios");
+          }}
         />
       ) : (
         <>
@@ -2348,12 +2364,19 @@ function WelcomeHome({
   userName,
   onBuild,
   onChat,
+  onRename,
+  onSettings,
+  onDomains,
 }: {
   userName: string;
   onBuild: () => void;
   onChat: () => void;
+  onRename: () => void;
+  onSettings: () => void;
+  onDomains: () => void;
 }) {
   const first = userName || "criador";
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="absolute inset-0 z-30 overflow-y-auto bg-background">
       {/* Glow background */}
@@ -2374,9 +2397,56 @@ function WelcomeHome({
         <div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.32em] text-fuchsia-400">
           Nexora Construtor
         </div>
-        <h1 className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-4xl font-bold leading-tight text-transparent sm:text-5xl md:text-6xl">
-          Bem-vindo, {first}! <span className="inline-block">👋</span>
-        </h1>
+        <div className="relative flex items-center justify-center gap-2">
+          <h1 className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-4xl font-bold leading-tight text-transparent sm:text-5xl md:text-6xl">
+            Bem-vindo, {first}! <span className="inline-block">👋</span>
+          </h1>
+          <button
+            type="button"
+            aria-label="Opções do projeto"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted/40 text-muted-foreground transition hover:bg-accent hover:text-foreground"
+          >
+            <ChevronDown className={`h-5 w-5 transition-transform ${menuOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {menuOpen && (
+            <>
+              <button
+                type="button"
+                aria-hidden
+                tabIndex={-1}
+                className="fixed inset-0 z-40 cursor-default"
+                onClick={() => setMenuOpen(false)}
+              />
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-border bg-popover p-1 text-left shadow-xl"
+              >
+                {[
+                  { label: "Renomear projeto", icon: Pencil, run: onRename },
+                  { label: "Configurações do projeto", icon: Settings, run: onSettings },
+                  { label: "Domínios", icon: Globe, run: onDomains },
+                ].map(({ label, icon: Icon, run }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      run();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+                  >
+                    <Icon className="h-4 w-4 text-muted-foreground" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
         <p className="mt-3 text-xl font-medium text-muted-foreground sm:text-2xl">
           Vamos construir algo incrível hoje?
         </p>

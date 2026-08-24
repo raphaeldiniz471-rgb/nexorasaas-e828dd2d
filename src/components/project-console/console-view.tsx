@@ -27,13 +27,20 @@ type Item = { id: string; label: string; hint: string; Panel: React.ComponentTyp
 
 export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
   {
-    group: "Projeto",
+    group: "Gerenciamento do projeto",
     items: [
       { id: "overview", label: "Visão geral", hint: "Estado geral do projeto", Panel: OverviewPanel },
       { id: "project", label: "Projeto", hint: "Escopo, intenção e memória", Panel: ProjectPanel },
       { id: "build", label: "Build", hint: "Pipeline de geração", Panel: BuildPanel },
       { id: "files", label: "Arquivos", hint: "Árvore real e rastreabilidade", Panel: FilesPanel },
-      { id: "settings", label: "Configurações", hint: "Propriedade, publicação e uso", Panel: SettingsPanel },
+    ],
+  },
+  {
+    group: "Espaço de trabalho",
+    items: [
+      { id: "settings", label: "Configurações do projeto", hint: "Propriedade, transferência, marca d'água", Panel: SettingsPanel },
+      { id: "skills", label: "Treinar o IA Builder", hint: "Instale habilidades do GitHub", Panel: SkillsPanel },
+      { id: "team", label: "Equipe", hint: "Acessos e papéis", Panel: TeamPanel },
     ],
   },
   {

@@ -256,3 +256,97 @@ export async function buildAndPersistProjectCode(
     stats: result.stats as unknown as Record<string, unknown>,
   };
 }
+
+/**
+ * Estado da build corrente: aponta se o código persistido está DEFASADO em
+ * relação à versão atual do SystemSpec (edições feitas após a última geração).
+ */
+export async function getProjectCodeStatus(
+  supabase: Supa,
+  projectId: string,
+): Promise<{
+  specVersion: number | null;
+  buildVersion: number | null;
+  buildSpecVersion: number | null;
+  stale: boolean;
+  lastFailure: { code: string; detail: string | null } | null;
+}> {
+  const { data: spec } = await supabase
+    .from("system_specs")
+    .select("version")
+    .eq("project_id", projectId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: latest } = await supabase
+    .from("project_code_builds")
+    .select("build_version,spec_version,status,failure_code,failure_detail")
+    .eq("project_id", projectId)
+    .order("build_version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: success } = await supabase
+    .from("project_code_builds")
+    .select("build_version,spec_version")
+    .eq("project_id", projectId)
+    .in("status", ["success", "superseded"])
+    .order("build_version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const specVersion = (spec?.version as number | undefined) ?? null;
+  const buildVersion = (success?.build_version as number | undefined) ?? null;
+  const buildSpecVersion = (success?.spec_version as number | undefined) ?? null;
+  const stale =
+    buildVersion === null ||
+    (specVersion !== null && buildSpecVersion !== null && buildSpecVersion < specVersion);
+
+  const failureCode = latest?.failure_code as string | undefined;
+  return {
+    specVersion,
+    buildVersion,
+    buildSpecVersion,
+    stale,
+    lastFailure: failureCode ? { code: failureCode, detail: (latest?.failure_detail as string | null) ?? null } : null,
+  };
+}
+
+/** Rollback: promove uma build anterior a corrente sem perder o histórico. */
+export async function rollbackProjectCode(
+  supabase: Supa,
+  projectId: string,
+  buildVersion: number,
+): Promise<{ ok: boolean; reason?: string; buildVersion?: number; fileCount: number }> {
+  const { data: target } = await supabase
+    .from("project_code_builds")
+    .select("id,build_version,file_count,status")
+    .eq("project_id", projectId)
+    .eq("build_version", buildVersion)
+    .maybeSingle();
+
+  if (!target) return { ok: false, reason: "BUILD_NOT_FOUND", fileCount: 0 };
+  if ((target.status as string) === "failed") return { ok: false, reason: "BUILD_FAILED_CANNOT_ROLLBACK", fileCount: 0 };
+
+  const { count } = await supabase
+    .from("project_files")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId)
+    .eq("build_version", buildVersion);
+  if (count === 0) return { ok: false, reason: "BUILD_HAS_NO_FILES", fileCount: 0 };
+
+  await supabase
+    .from("project_code_builds")
+    .update({ status: "superseded" })
+    .eq("project_id", projectId)
+    .eq("status", "success");
+
+  const { error } = await supabase
+    .from("project_code_builds")
+    .update({ status: "success" })
+    .eq("id", target.id as string);
+  if (error) return { ok: false, reason: `ROLLBACK_FAILED: ${error.message}`, fileCount: 0 };
+
+  return { ok: true, buildVersion, fileCount: Number(target.file_count ?? 0) };
+}

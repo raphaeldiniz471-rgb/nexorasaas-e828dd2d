@@ -27,7 +27,7 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
     queryFn: () => listFn({ data: { projectId } }),
   });
 
-  const files = (q.data?.files ?? []) as unknown as FileRow[];
+  const files = (q.data?.files ?? []) as FileRow[];
   const current = useMemo(
     () => files.find((f) => f.path === selected) ?? files[0] ?? null,
     [files, selected],

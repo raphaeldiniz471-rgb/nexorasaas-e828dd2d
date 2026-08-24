@@ -1055,7 +1055,7 @@ export function BuilderPage() {
   };
 
   return (
-    <div className="h-dvh w-screen overflow-hidden bg-[#050514] text-white">
+    <div className="h-dvh w-screen overflow-hidden bg-background text-foreground">
       {showHome ? (
         <WelcomeHome
           userName={greeting.data?.name || ""}
@@ -1068,21 +1068,21 @@ export function BuilderPage() {
       {/* ===== Panels ===== */}
       {(() => {
         const BuilderSidebar = (
-          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-white/8 bg-[#070817] px-3 py-5">
+          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
             <div className="mb-8 flex items-center gap-3 px-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold leading-none tracking-wide text-white">NEXORA</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">Construtor</div>
+                <div className="text-sm font-extrabold leading-none tracking-wide text-foreground">NEXORA</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Construtor</div>
               </div>
             </div>
 
-            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Criação</div>
+            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Criação</div>
             <nav className="mt-2 space-y-1">
               <button
                 type="button"
                 onClick={resetToNewSite}
-                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
+                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Site</span>
@@ -1101,7 +1101,7 @@ export function BuilderPage() {
                     key={label}
                     type="button"
                     onClick={() => setInternalView(key)}
-                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-white/65 hover:bg-white/[0.04] hover:text-white"}`}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="truncate">{label}</span>
@@ -1110,7 +1110,7 @@ export function BuilderPage() {
               })}
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Gerenciamento</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gerenciamento</div>
             <nav className="mt-2 space-y-1">
               {([
                 { label: "Meus Sites", Icon: Files, key: "projetos" as const },
@@ -1124,7 +1124,7 @@ export function BuilderPage() {
                     key={label}
                     type="button"
                     onClick={() => setInternalView(key)}
-                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-white" : "text-white/60 hover:bg-white/[0.04] hover:text-white"}`}
+                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="truncate">{label}</span>
@@ -1133,11 +1133,11 @@ export function BuilderPage() {
               })}
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-white/35">Configurações</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Configurações</div>
             <nav className="mt-2 space-y-1">
               <Link
                 to="/configuracoes"
-                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-white/60 transition hover:bg-white/[0.04] hover:text-white"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
               >
                 <Settings className="h-4 w-4 shrink-0" />
                 <span className="truncate">Configurações</span>
@@ -1148,16 +1148,16 @@ export function BuilderPage() {
             <div className="mt-auto space-y-3">
               <Link
                 to="/creditos"
-                className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/[0.03] px-3 py-3 text-sm text-white/80 transition hover:bg-white/[0.06]"
+                className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-sm text-muted-foreground transition hover:bg-accent"
               >
                 <CreditCard className="h-4 w-4 text-violet-300" />
                 <span>Créditos & plano</span>
               </Link>
-              <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-3 hover:bg-white/[0.06]">
+              <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 hover:bg-accent">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold text-white">{greeting.data?.name || "Minha conta"}</div>
-                  <div className="truncate text-xs text-white/45">conta Nexora</div>
+                  <div className="truncate text-sm font-semibold text-foreground">{greeting.data?.name || "Minha conta"}</div>
+                  <div className="truncate text-xs text-muted-foreground">conta Nexora</div>
                 </div>
               </Link>
             </div>
@@ -1165,28 +1165,28 @@ export function BuilderPage() {
         );
 
         const ChatPanel = (
-          <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#050514]">
+          <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
             <div className="pointer-events-none absolute inset-0 opacity-70">
               <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.75)]" />
               <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            <div className="relative mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-2xl items-center gap-3 rounded-xl border border-violet-500/20 bg-[linear-gradient(180deg,rgba(7,8,23,0.92),rgba(5,5,20,0.96))] px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
+            <div className="relative mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-2xl items-center gap-3 rounded-xl border border-violet-500/20 bg-card/90 px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
-                <Sparkles className="h-4 w-4 text-white" />
+                <Sparkles className="h-4 w-4 text-foreground" />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-white">
+                <div className="truncate text-sm font-bold text-foreground">
                   Olá, {greeting.data?.name || "tudo bem"}! 👋
                 </div>
-                <div className="truncate text-xs text-white/60">
+                <div className="truncate text-xs text-muted-foreground">
                   Construtor Inteligente da Nexora — descreva seu projeto abaixo.
                 </div>
               </div>
             </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
               {messages.length > 0 && (
-                <div className="mx-auto w-fit rounded-full border border-white/8 bg-white/[0.04] px-4 py-1 text-xs text-white/60">Hoje</div>
+                <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
@@ -1197,21 +1197,21 @@ export function BuilderPage() {
                   >
                     {!isUser && (
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
-                        <Bot className="h-4 w-4 text-white" />
+                        <Bot className="h-4 w-4 text-foreground" />
                       </div>
                     )}
                     <div
                       className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                         isUser
                           ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
-                          : "border border-white/5 bg-white/[0.07] text-white/82"
+                          : "border border-border bg-muted/40 text-muted-foreground"
                       }`}
                     >
                       {m.content}
                     </div>
                     {isUser && (
-                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
-                        <User className="h-4 w-4 text-white/70" />
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
+                        <User className="h-4 w-4 text-muted-foreground" />
                       </div>
                     )}
                   </div>
@@ -1222,17 +1222,17 @@ export function BuilderPage() {
                   <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
                     {liveTurn.prompt}
                   </div>
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
-                    <User className="h-4 w-4 text-white/70" />
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
+                    <User className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               )}
               {sending && (
                 <div className="flex gap-3 animate-fade-in">
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
-                    <Bot className="h-4 w-4 text-white" />
+                    <Bot className="h-4 w-4 text-foreground" />
                   </div>
-                  <div className="inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm text-white/82">
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     {liveTurn?.status ?? "Planejando e construindo…"}
                   </div>
@@ -1292,55 +1292,55 @@ export function BuilderPage() {
                 return (
                   <div className="flex gap-3 animate-fade-in">
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-[0_0_24px_rgba(16,185,129,0.45)]">
-                      <CheckCircle2 className="h-4 w-4 text-white" />
+                      <CheckCircle2 className="h-4 w-4 text-foreground" />
                     </div>
                     <div className="w-full max-w-[92%] overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.04] to-indigo-500/10 shadow-[0_30px_90px_-40px_rgba(16,185,129,0.45)]">
-                      <div className="relative border-b border-white/8 bg-gradient-to-r from-emerald-500/15 via-transparent to-indigo-500/15 px-5 py-4">
+                      <div className="relative border-b border-border bg-gradient-to-r from-emerald-500/15 via-transparent to-indigo-500/15 px-5 py-4">
                         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/90">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Concluído com sucesso
                         </div>
-                        <div className="mt-1.5 text-lg font-semibold leading-tight text-white">
+                        <div className="mt-1.5 text-lg font-semibold leading-tight text-foreground">
                           🎉 {heading}
                         </div>
-                        <div className="mt-1 text-[13px] leading-relaxed text-white/70">
+                        <div className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
                           {subtitle}
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-3">
                         <div className="col-span-2 sm:col-span-3">
-                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Projeto</div>
-                          <div className="mt-0.5 truncate text-sm font-semibold text-white">{projectLabel}</div>
-                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-white/50">
+                          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Projeto</div>
+                          <div className="mt-0.5 truncate text-sm font-semibold text-foreground">{projectLabel}</div>
+                          <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                             <Clock className="h-3 w-3" /> {when}
                           </div>
                         </div>
                         {stats.map(({ label, value, Icon }) => (
-                          <div key={label} className="rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2">
-                            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
+                          <div key={label} className="rounded-lg border border-border bg-muted/40 px-3 py-2">
+                            <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                               <Icon className="h-3 w-3" /> {label}
                             </div>
-                            <div className="mt-0.5 text-sm font-semibold text-white">{value}</div>
+                            <div className="mt-0.5 text-sm font-semibold text-foreground">{value}</div>
                           </div>
                         ))}
                       </div>
                       {(modules.length > 0 || integrations.length > 0) && (
-                        <div className="border-t border-white/8 px-5 py-3">
+                        <div className="border-t border-border px-5 py-3">
                           {modules.length > 0 && (
                             <div className="mb-2">
-                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Funcionalidades implementadas</div>
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Funcionalidades implementadas</div>
                               <div className="mt-1.5 flex flex-wrap gap-1">
                                 {modules.slice(0, 10).map((m) => (
                                   <span key={m} className="rounded-md border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 text-[10.5px] font-medium text-emerald-100">{m}</span>
                                 ))}
                                 {modules.length > 10 && (
-                                  <span className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[10.5px] text-white/60">+{modules.length - 10}</span>
+                                  <span className="rounded-md border border-border bg-muted/40 px-2 py-0.5 text-[10.5px] text-muted-foreground">+{modules.length - 10}</span>
                                 )}
                               </div>
                             </div>
                           )}
                           {integrations.length > 0 && (
                             <div>
-                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">Integrações preparadas</div>
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Integrações preparadas</div>
                               <div className="mt-1.5 flex flex-wrap gap-1">
                                 {integrations.slice(0, 8).map((i) => (
                                   <span key={i} className="rounded-md border border-indigo-400/20 bg-indigo-500/10 px-2 py-0.5 text-[10.5px] font-medium text-indigo-100">{i}</span>
@@ -1350,7 +1350,7 @@ export function BuilderPage() {
                           )}
                         </div>
                       )}
-                      <div className="grid grid-cols-2 gap-2 border-t border-white/8 bg-white/[0.02] p-4 sm:grid-cols-3">
+                      <div className="grid grid-cols-2 gap-2 border-t border-border bg-muted/40 p-4 sm:grid-cols-3">
                         <button
                           type="button"
                           onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
@@ -1370,7 +1370,7 @@ export function BuilderPage() {
                         <button
                           type="button"
                           onClick={focusInput}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 text-[12px] font-semibold text-muted-foreground transition hover:bg-accent"
                         >
                           <PencilLine className="h-3.5 w-3.5" /> Continuar Editando
                         </button>
@@ -1383,13 +1383,13 @@ export function BuilderPage() {
                         </button>
                         <Link
                           to="/api-keys"
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 text-[12px] font-semibold text-muted-foreground transition hover:bg-accent"
                         >
                           <Plug className="h-3.5 w-3.5" /> Configurar Integrações
                         </Link>
                         <Link
                           to="/dominios"
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-white/10 bg-white/[0.05] px-3 text-[12px] font-semibold text-white/80 transition hover:bg-white/[0.09]"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 px-3 text-[12px] font-semibold text-muted-foreground transition hover:bg-accent"
                         >
                           <Globe className="h-3.5 w-3.5" /> Conectar Domínio
                         </Link>
@@ -1400,7 +1400,7 @@ export function BuilderPage() {
               })()}
             </div>
             {attachments.length > 0 && (
-              <div className="relative border-t border-white/8 px-4 pt-2 flex flex-wrap gap-1.5">
+              <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-1.5">
                 {attachments.map((file) => (
                   <Badge
                     key={`${file.name}-${file.type}`}
@@ -1453,7 +1453,7 @@ export function BuilderPage() {
                   <button
                     type="button"
                     onClick={() => setPendingPublish(null)}
-                    className="rounded-lg border border-white/10 px-3 text-[11px] text-white/60 hover:bg-white/10"
+                    className="rounded-lg border border-border px-3 text-[11px] text-muted-foreground hover:bg-accent"
                   >
                     Depois
                   </button>
@@ -1468,7 +1468,7 @@ export function BuilderPage() {
                 console.log("[ai-builder] Form submitted:", t);
                 await send(t);
               }}
-              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-white/10 bg-white/[0.04] p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
+              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border bg-muted/40 p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
             >
               {clarification ? (
                 <div className="mb-3 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
@@ -1503,7 +1503,7 @@ export function BuilderPage() {
                             setSending(false);
                           }
                         }}
-                        className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-white transition hover:bg-violet-500/40"
+                        className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-foreground transition hover:bg-violet-500/40"
                       >
                         {opt.label}
                       </button>
@@ -1511,7 +1511,7 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={() => setClarification(null)}
-                      className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-white/60 hover:bg-white/10"
+                      className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[11px] text-muted-foreground hover:bg-accent"
                     >
                       Cancelar
                     </button>
@@ -1534,15 +1534,15 @@ export function BuilderPage() {
                   }}
                   placeholder="Descreva seu projeto, negócio ou ideia..."
                   rows={2}
-                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-white outline-none placeholder:text-white/40"
+                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               )}
 
 
               <div className="flex items-center justify-between">
-                <div className="relative flex items-center gap-3 text-white/45">
+                <div className="relative flex items-center gap-3 text-muted-foreground">
                   <label
-                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-md border border-border bg-muted/40 text-muted-foreground transition hover:bg-accent hover:text-foreground"
                     title="Anexar imagens, logos, PDFs, vídeos ou referências"
                   >
                     <Plus className="h-4 w-4" />
@@ -1576,7 +1576,7 @@ export function BuilderPage() {
                     title="Mais ações do projeto"
                     aria-label="Mais ações do projeto"
                     aria-expanded={moreOpen}
-                    className="grid h-7 w-7 place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                    className="grid h-7 w-7 place-items-center rounded-md border border-border bg-muted/40 text-muted-foreground transition hover:bg-accent hover:text-foreground"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
@@ -1584,12 +1584,12 @@ export function BuilderPage() {
                   {moreOpen && (
                     <>
                       <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
-                      <div className="absolute bottom-9 left-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0c0d1c] p-1.5 shadow-2xl">
+                      <div className="absolute bottom-9 left-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
                         {BUILDER_MENU.map((entry) =>
                           entry.kind === "group" ? (
                             <div
                               key={entry.label}
-                              className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-white/35"
+                              className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
                             >
                               {entry.label}
                             </div>
@@ -1598,9 +1598,9 @@ export function BuilderPage() {
                               key={entry.label}
                               type="button"
                               onClick={() => { setMoreOpen(false); runMenuAction(entry.action); }}
-                              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-white/80 transition hover:bg-white/[0.07] hover:text-white"
+                              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-muted-foreground transition hover:bg-accent hover:text-foreground"
                             >
-                              <entry.Icon className="h-4 w-4 shrink-0 text-white/55" />
+                              <entry.Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                               {entry.label}
                             </button>
                           ),
@@ -1620,20 +1620,20 @@ export function BuilderPage() {
                 </Button>
               </div>
             </form>
-            <div className="relative px-4 pb-3 text-center text-[10px] text-white/42">
+            <div className="relative px-4 pb-3 text-center text-[10px] text-muted-foreground">
               O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.
             </div>
           </div>
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-3 pt-3 text-white lg:border-l lg:border-white/8 lg:bg-[#070817] lg:p-3">
-            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-white/8 bg-white/[0.03] p-3 lg:p-4">
+          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-3 pt-3 text-foreground lg:border-l lg:border-border lg:bg-card lg:p-3">
+            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-muted/40 p-3 lg:p-4">
 
-              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-white">
+              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-white/10 ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
                     <SystemRenderEngine key={previewKey} projectId={activeId} />
@@ -1654,7 +1654,7 @@ export function BuilderPage() {
                       <LayoutTemplate className="h-5 w-5 text-violet-300" />
                     </div>
                     <div className="text-sm font-semibold text-violet-300">Seu site será exibido aqui</div>
-                    <p className="mt-2 text-xs leading-relaxed text-white/55">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
+                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
                   </div>
                 )}
               </div>
@@ -1674,16 +1674,16 @@ export function BuilderPage() {
 
         return (
           <>
-            <div className="flex h-full min-h-0 bg-[#050514]">
+            <div className="flex h-full min-h-0 bg-background">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-white/8 bg-[#050514]/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
                   <div className="flex min-w-0 items-center gap-2 sm:gap-4">
 
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-9 w-9 shrink-0 text-white/70 hover:bg-white/5 hover:text-white lg:hidden"
+                      className="h-9 w-9 shrink-0 text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
                       onClick={() => setMenuOpen(true)}
                       aria-label="Abrir menu do criador"
                     >
@@ -1692,26 +1692,26 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={() => setShowHome(true)}
-                      className="hidden items-center gap-2 text-xs font-medium text-white/60 transition hover:text-white sm:inline-flex"
+                      className="hidden items-center gap-2 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:inline-flex"
                     >
                       <span className="text-lg leading-none">‹</span> Voltar ao painel
                     </button>
-                    <div className="min-w-0 sm:border-l sm:border-white/10 sm:pl-4">
-                      <div className="text-[10px] font-medium text-white/45">Projeto atual</div>
-                      <div className="truncate text-sm font-semibold text-white">{projectLabel}</div>
+                    <div className="min-w-0 sm:border-l sm:border-border sm:pl-4">
+                      <div className="text-[10px] font-medium text-muted-foreground">Projeto atual</div>
+                      <div className="truncate text-sm font-semibold text-foreground">{projectLabel}</div>
                     </div>
                     <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">
                       <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
                     </Badge>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 text-white/70 sm:gap-3">
+                  <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground sm:gap-3">
                     <button
                       type="button"
                       onClick={() => {
                         setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
                         setPublishOpen(true);
                       }}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-2.5 text-xs font-semibold text-white transition hover:from-emerald-500/40 sm:px-3"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-2.5 text-xs font-semibold text-foreground transition hover:from-emerald-500/40 sm:px-3"
                       aria-label="Publicar site"
                     >
                       <Globe className="h-3.5 w-3.5" />
@@ -1720,13 +1720,13 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={resetToNewSite}
-                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40 sm:inline-flex"
+                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40 sm:inline-flex"
                       aria-label="Criar Novo Site"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Criar Novo Site
                     </button>
-                    <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] sm:grid" aria-label="Extensões do projeto">
+                    <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted/40 hover:bg-accent sm:grid" aria-label="Extensões do projeto">
                       <Blocks className="h-4 w-4" />
                     </button>
                     <Link to="/perfil" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)] sm:h-10 sm:w-10">
@@ -1738,11 +1738,11 @@ export function BuilderPage() {
                 <div className="min-h-0 flex-1">
               {internalView ? (
                 <div className="h-full overflow-y-auto bg-background text-foreground">
-                  <div className="flex items-center gap-3 border-b border-white/8 bg-[#070817] px-4 py-2 text-xs text-white/70">
-                    <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-white/10 px-2 py-1 hover:bg-white/[0.06]">
+                  <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2 text-xs text-muted-foreground">
+                    <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-border px-2 py-1 hover:bg-accent">
                       ‹ Voltar ao chat do projeto
                     </button>
-                    <span className="font-semibold capitalize text-white/85">{internalView}</span>
+                    <span className="font-semibold capitalize text-muted-foreground">{internalView}</span>
                   </div>
                   {internalView === "console" && activeId && (
                     <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6" />
@@ -1854,7 +1854,7 @@ export function BuilderPage() {
           <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
-                <Globe className="h-4 w-4 text-white" />
+                <Globe className="h-4 w-4 text-foreground" />
               </div>
               <div>
                 <div className="font-semibold text-sm">Publicar site</div>
@@ -1887,7 +1887,7 @@ export function BuilderPage() {
                 )}
                 {coverBusy && (
                   <div className="absolute inset-0 grid place-items-center bg-black/50">
-                    <Loader2 className="h-4 w-4 animate-spin text-white" />
+                    <Loader2 className="h-4 w-4 animate-spin text-foreground" />
                   </div>
                 )}
                 <input
@@ -2031,7 +2031,7 @@ export function BuilderPage() {
           onClick={() => setHealthOpen(false)}
         >
           <Card
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-white/10 bg-gradient-to-br from-[#0f1023] via-[#0b0c1c] to-[#070817] text-white"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-border bg-card text-foreground"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-4">
@@ -2039,10 +2039,10 @@ export function BuilderPage() {
                 className={`relative h-20 w-20 shrink-0 rounded-2xl grid place-items-center transition-all ${audit.score === 100 ? "bg-emerald-500/20 ring-2 ring-emerald-400/60 animate-pulse" : audit.score >= 80 ? "bg-emerald-500/15" : audit.score >= 50 ? "bg-amber-500/15" : "bg-rose-500/15"}`}
                 style={{ background: `conic-gradient(${audit.score >= 80 ? "#10b981" : audit.score >= 50 ? "#f59e0b" : "#f43f5e"} ${audit.score * 3.6}deg, rgba(255,255,255,0.08) 0)` }}
               >
-                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-[#0b0c1c]">
+                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-card">
                   <div className="text-center">
                     <div className="text-2xl font-extrabold leading-none">{audit.score}</div>
-                    <div className="text-[9px] uppercase tracking-wider text-white/50">/100</div>
+                    <div className="text-[9px] uppercase tracking-wider text-muted-foreground">/100</div>
                   </div>
                 </div>
               </div>
@@ -2051,9 +2051,9 @@ export function BuilderPage() {
                 <div className="text-lg font-bold mt-0.5">
                   {audit.score === 100 ? "🎉 Perfeito!" : audit.score >= 80 ? "Muito bom" : audit.score >= 50 ? "Precisa de ajustes" : "Atenção necessária"}
                 </div>
-                <div className="text-xs text-white/55">{audit.passed} de {audit.total} verificações OK</div>
+                <div className="text-xs text-muted-foreground">{audit.passed} de {audit.total} verificações OK</div>
               </div>
-              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-white/60" onClick={() => setHealthOpen(false)}>
+              <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-muted-foreground" onClick={() => setHealthOpen(false)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
@@ -2063,7 +2063,7 @@ export function BuilderPage() {
                 <div className="flex items-center gap-2 text-xs font-semibold text-violet-200">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Corrigindo automaticamente... {fixProgress}%
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
                   <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-300" style={{ width: `${fixProgress}%` }} />
                 </div>
               </div>
@@ -2080,15 +2080,15 @@ export function BuilderPage() {
                 const meta = labels[cat.category];
                 const tone = cat.score === 100 ? "from-emerald-500 to-teal-400" : cat.score >= 70 ? "from-amber-500 to-orange-400" : "from-rose-500 to-pink-400";
                 return (
-                  <div key={cat.category} className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
+                  <div key={cat.category} className="rounded-xl border border-border bg-muted/40 p-3">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-white/90">{meta.icon} {meta.name}</span>
-                      <span className="font-bold text-white">{cat.score}</span>
+                      <span className="font-semibold text-muted-foreground">{meta.icon} {meta.name}</span>
+                      <span className="font-bold text-foreground">{cat.score}</span>
                     </div>
-                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                    <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-muted/40">
                       <div className={`h-full rounded-full bg-gradient-to-r ${tone} transition-all duration-500`} style={{ width: `${cat.score}%` }} />
                     </div>
-                    <div className="mt-1 text-[10px] text-white/45">{cat.passed}/{cat.total} OK</div>
+                    <div className="mt-1 text-[10px] text-muted-foreground">{cat.passed}/{cat.total} OK</div>
                   </div>
                 );
               })}
@@ -2100,7 +2100,7 @@ export function BuilderPage() {
                   <div className={`h-4 w-4 rounded-full grid place-items-center shrink-0 ${c.ok ? "bg-emerald-500/25 text-emerald-300" : "bg-rose-500/25 text-rose-300"}`}>
                     {c.ok ? <Check className="h-2.5 w-2.5" /> : <X className="h-2.5 w-2.5" />}
                   </div>
-                  <span className={c.ok ? "text-white/85" : "text-white/55"}>{c.label}</span>
+                  <span className={c.ok ? "text-muted-foreground" : "text-muted-foreground"}>{c.label}</span>
                 </div>
               ))}
             </div>
@@ -2108,13 +2108,13 @@ export function BuilderPage() {
             {fixReport && (
               <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 space-y-2 text-xs">
                 <div className="font-semibold text-emerald-200">Relatório de melhorias</div>
-                <div className="text-white/70">Pontuação: <b className="text-white">{fixReport.before}</b> → <b className="text-emerald-300">{fixReport.after}</b>/100</div>
+                <div className="text-muted-foreground">Pontuação: <b className="text-foreground">{fixReport.before}</b> → <b className="text-emerald-300">{fixReport.after}</b>/100</div>
                 {fixReport.applied.length > 0 ? (
-                  <ul className="space-y-0.5 text-white/65 list-disc list-inside max-h-32 overflow-y-auto">
+                  <ul className="space-y-0.5 text-muted-foreground list-disc list-inside max-h-32 overflow-y-auto">
                     {fixReport.applied.map((a, i) => <li key={i}>{a}</li>)}
                   </ul>
                 ) : (
-                  <div className="text-white/55">Nenhuma alteração necessária — site já está otimizado.</div>
+                  <div className="text-muted-foreground">Nenhuma alteração necessária — site já está otimizado.</div>
                 )}
               </div>
             )}
@@ -2135,12 +2135,12 @@ export function BuilderPage() {
       )}
 
       {previewOpen && html && (
-        <div className="fixed inset-0 z-[60] bg-[#05060f]/95 backdrop-blur-md flex flex-col">
-          <div className="flex items-center gap-2 border-b border-white/10 bg-[#0a0b1c]/95 px-4 py-2.5">
+        <div className="fixed inset-0 z-[60] bg-background backdrop-blur-md flex flex-col">
+          <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
             <Eye className="h-4 w-4 text-sky-300" />
-            <div className="text-sm font-semibold text-white">Pré-visualização do site</div>
+            <div className="text-sm font-semibold text-foreground">Pré-visualização do site</div>
             <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[10px]">Sem publicar</Badge>
-            <div className="ml-4 flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 p-0.5">
+            <div className="ml-4 flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
               {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                 const V = VIEWPORTS[k];
                 const Icon = V.icon;
@@ -2148,7 +2148,7 @@ export function BuilderPage() {
                   <button
                     key={k}
                     onClick={() => setPreviewDevice(k)}
-                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-white/15 text-white" : "text-white/55 hover:text-white"}`}
+                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-muted/40 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     <Icon className="h-3.5 w-3.5" /> {V.label}
                   </button>
@@ -2156,7 +2156,7 @@ export function BuilderPage() {
               })}
             </div>
             <div className="ml-auto flex items-center gap-2">
-              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewKey((v) => v + 1)}>
+              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setPreviewKey((v) => v + 1)}>
                 <RefreshCw className="h-3.5 w-3.5 mr-1" /> Atualizar
               </Button>
               {publishedSlug && (
@@ -2166,12 +2166,12 @@ export function BuilderPage() {
                   </a>
                 </Button>
               )}
-              <Button size="sm" variant="ghost" className="text-white/70 hover:text-white" onClick={() => setPreviewOpen(false)}>
+              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setPreviewOpen(false)}>
                 <X className="h-4 w-4" />
               </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-hidden bg-[#070818]">
+          <div className="flex-1 overflow-hidden bg-card">
             <iframe
               key={previewKey}
               title="Pré-visualização completa"
@@ -2185,7 +2185,7 @@ export function BuilderPage() {
             type="button"
             onClick={() => setPreviewOpen(false)}
             aria-label="Fechar pré-visualização"
-            className="fixed top-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur-md ring-1 ring-white/20 shadow-lg hover:bg-white/20 transition"
+            className="fixed top-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-muted/40 px-4 py-2 text-sm font-semibold text-foreground backdrop-blur-md ring-1 ring-white/20 shadow-lg hover:bg-accent transition"
           >
             <X className="h-4 w-4" /> Fechar
           </button>
@@ -2241,10 +2241,10 @@ export function BuilderPage() {
       )}
       {categoryGate.open && (
         <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0a0b1c] p-6 space-y-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 space-y-4">
             <div>
-              <div className="text-lg font-semibold text-white">Qual tipo de projeto você quer criar?</div>
-              <div className="text-xs text-white/55 mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
+              <div className="text-lg font-semibold text-foreground">Qual tipo de projeto você quer criar?</div>
+              <div className="text-xs text-muted-foreground mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {([
@@ -2272,10 +2272,10 @@ export function BuilderPage() {
                       toast.error((e as Error).message);
                     }
                   }}
-                  className="text-left rounded-xl border border-white/10 bg-white/[0.03] p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
+                  className="text-left rounded-xl border border-border bg-muted/40 p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
                 >
-                  <div className="text-sm font-semibold text-white">{c.label}</div>
-                  <div className="text-[11px] text-white/50 mt-0.5">{c.desc}</div>
+                  <div className="text-sm font-semibold text-foreground">{c.label}</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">{c.desc}</div>
                   {isSystemCategory(c.id) && (
                     <div className="mt-2 inline-flex items-center rounded-full bg-violet-500/15 text-violet-200 px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
                   )}
@@ -2292,10 +2292,10 @@ export function BuilderPage() {
       )}
       {pendingEdit && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b0b1e] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
             <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Confirmar alteração de dados</div>
-            <div className="text-sm text-white/90">{pendingEdit.plan.summary}</div>
-            <div className="mt-2 text-xs text-white/50">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
+            <div className="text-sm text-muted-foreground">{pendingEdit.plan.summary}</div>
+            <div className="mt-2 text-xs text-muted-foreground">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
             <div className="mt-4 flex justify-end gap-2">
               <Button
                 variant="ghost"
@@ -2345,7 +2345,7 @@ function WelcomeHome({
 }) {
   const first = userName || "criador";
   return (
-    <div className="absolute inset-0 z-30 overflow-y-auto bg-[#0a0a14]">
+    <div className="absolute inset-0 z-30 overflow-y-auto bg-background">
       {/* Glow background */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />
@@ -2367,7 +2367,7 @@ function WelcomeHome({
         <h1 className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-4xl font-bold leading-tight text-transparent sm:text-5xl md:text-6xl">
           Bem-vindo, {first}! <span className="inline-block">👋</span>
         </h1>
-        <p className="mt-3 text-xl font-medium text-white/85 sm:text-2xl">
+        <p className="mt-3 text-xl font-medium text-muted-foreground sm:text-2xl">
           Vamos construir algo incrível hoje?
         </p>
         <div className="mt-10 grid w-full max-w-3xl gap-5 sm:grid-cols-2">
@@ -2376,10 +2376,10 @@ function WelcomeHome({
             className="group relative overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-indigo-950/60 via-[#11122a] to-[#0c0d1f] p-7 text-left transition hover:border-indigo-400/60 hover:shadow-[0_0_60px_-15px_rgba(139,92,246,0.55)]"
           >
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 shadow-[0_10px_30px_-10px_rgba(139,92,246,0.7)]">
-              <Rocket className="h-8 w-8 text-white" />
+              <Rocket className="h-8 w-8 text-foreground" />
             </div>
-            <div className="mt-5 text-center text-xl font-semibold text-white">Construir Site</div>
-            <p className="mt-2 text-center text-sm text-white/60">
+            <div className="mt-5 text-center text-xl font-semibold text-foreground">Construir Site</div>
+            <p className="mt-2 text-center text-sm text-muted-foreground">
               Crie seu site em poucos minutos usando IA.
             </p>
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-900/40 transition group-hover:from-violet-400 group-hover:to-indigo-500">
@@ -2392,12 +2392,12 @@ function WelcomeHome({
             className="group relative overflow-hidden rounded-2xl border border-sky-500/30 bg-gradient-to-br from-sky-950/60 via-[#0e1428] to-[#0a0f22] p-7 text-left transition hover:border-sky-400/60 hover:shadow-[0_0_60px_-15px_rgba(56,189,248,0.5)]"
           >
             <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 shadow-[0_10px_30px_-10px_rgba(59,130,246,0.7)]">
-              <MessageSquare className="h-8 w-8 text-white" />
+              <MessageSquare className="h-8 w-8 text-foreground" />
             </div>
-            <div className="mt-5 text-center text-xl font-semibold text-white">
+            <div className="mt-5 text-center text-xl font-semibold text-foreground">
               Conversar com IA
             </div>
-            <p className="mt-2 text-center text-sm text-white/60">
+            <p className="mt-2 text-center text-sm text-muted-foreground">
               Converse com a IA para definir seu projeto antes da geração do site.
             </p>
             <div className="mt-6 flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/40 transition group-hover:from-sky-400 group-hover:to-blue-500">

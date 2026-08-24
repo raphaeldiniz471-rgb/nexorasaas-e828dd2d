@@ -196,7 +196,7 @@ export function BuildCinematic({
       role="status"
       aria-live="polite"
       aria-label="Construindo seu projeto"
-      className={`fixed inset-0 z-[95] overflow-y-auto bg-[#05060f] transition-opacity duration-500 ${exiting ? "opacity-0" : "opacity-100 animate-fade-in"}`}
+      className={`fixed inset-0 z-[95] overflow-y-auto bg-background transition-opacity duration-500 ${exiting ? "opacity-0" : "opacity-100 animate-fade-in"}`}
     >
       {/* fundo cinematográfico */}
       <div className="pointer-events-none absolute inset-0">
@@ -207,14 +207,14 @@ export function BuildCinematic({
 
       <div className="relative mx-auto flex min-h-full w-full max-w-6xl flex-col gap-8 px-5 py-10 sm:px-8 lg:py-14">
         <header className="flex flex-col items-center text-center">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-[11px] tracking-[0.22em] text-white/70">
+          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-muted/40 px-4 py-1.5 text-[11px] tracking-[0.22em] text-muted-foreground">
             <span className={`h-1.5 w-1.5 rounded-full bg-sky-400 ${done ? "" : "animate-pulse"}`} />
             NEXORA
           </div>
-          <h1 className="text-balance text-2xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
             {done ? "Projeto criado com sucesso." : "Estamos construindo seu projeto"}
           </h1>
-          <p className="mt-3 max-w-xl text-sm text-white/55">
+          <p className="mt-3 max-w-xl text-sm text-muted-foreground">
             Nossa IA está transformando suas respostas em um projeto profissional.
           </p>
         </header>
@@ -224,22 +224,22 @@ export function BuildCinematic({
             <div className="relative aspect-square w-full max-w-[420px]">
               <BrainCanvas intensity={intensity} complete={done} />
               <div className="pointer-events-none absolute inset-0 grid place-items-center">
-                <div className={`grid h-16 w-16 place-items-center rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm transition-transform duration-700 ${done ? "scale-110" : ""}`}>
+                <div className={`grid h-16 w-16 place-items-center rounded-2xl border border-border bg-muted/40 backdrop-blur-sm transition-transform duration-700 ${done ? "scale-110" : ""}`}>
                   <span className="text-xl">{error ? "⚠️" : done ? "✓" : "◆"}</span>
                 </div>
               </div>
             </div>
 
-            <p key={done ? "done" : msg} className="animate-fade-in mt-2 min-h-6 text-sm text-white/70">
+            <p key={done ? "done" : msg} className="animate-fade-in mt-2 min-h-6 text-sm text-muted-foreground">
               {error ? error : done ? "Abrindo o editor do seu projeto…" : MESSAGES[msg]}
             </p>
 
             <div className="mt-5 w-full max-w-md">
-              <div className="mb-2 flex items-center justify-between text-[11px] text-white/45">
+              <div className="mb-2 flex items-center justify-between text-[11px] text-muted-foreground">
                 <span>{done ? "Concluído" : `Etapa ${current + 1} de ${total}`}</span>
                 <span>{BUILD_STEPS[current]}</span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/8">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-600 transition-[width] duration-700 ease-out"
                   style={{ width: `${((done ? total : current) / total) * 100}%` }}
@@ -260,7 +260,7 @@ export function BuildCinematic({
                           ? "border-sky-400/30 bg-sky-400/[0.07]"
                           : state === "error"
                             ? "border-red-400/30 bg-red-400/[0.07]"
-                            : "border-white/8 bg-white/[0.03]"
+                            : "border-border bg-muted/40"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -272,18 +272,18 @@ export function BuildCinematic({
                       ) : state === "error" ? (
                         <X className="h-3.5 w-3.5 text-red-400" />
                       ) : (
-                        <span className="h-1.5 w-1.5 rounded-full bg-white/20" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-muted/40" />
                       )}
                     </div>
-                    <div className="mt-2 text-[11px] leading-tight text-white/70">{m.label}</div>
+                    <div className="mt-2 text-[11px] leading-tight text-muted-foreground">{m.label}</div>
                   </div>
                 );
               })}
             </div>
           </section>
 
-          <aside className="rounded-2xl border border-white/8 bg-white/[0.03] p-5">
-            <div className="text-[11px] uppercase tracking-[0.18em] text-white/40">Progresso</div>
+          <aside className="rounded-2xl border border-border bg-muted/40 p-5">
+            <div className="text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Progresso</div>
             <ol className="mt-4 space-y-3.5">
               {BUILD_STEPS.map((label, i) => {
                 const st = done || i < step ? "done" : i === step ? "run" : "wait";
@@ -295,18 +295,18 @@ export function BuildCinematic({
                           ? "border-emerald-400/40 bg-emerald-400/15 text-emerald-300"
                           : st === "run"
                             ? "border-sky-400/50 bg-sky-400/20 text-sky-200"
-                            : "border-white/15 text-transparent"
+                            : "border-border text-transparent"
                       }`}
                     >
                       {st === "done" ? "✓" : st === "run" ? "●" : "○"}
                     </span>
-                    <span className={`text-xs leading-tight ${st === "wait" ? "text-white/35" : "text-white/80"}`}>{label}</span>
+                    <span className={`text-xs leading-tight ${st === "wait" ? "text-muted-foreground" : "text-muted-foreground"}`}>{label}</span>
                   </li>
                 );
               })}
             </ol>
 
-            <div className="mt-6 overflow-hidden rounded-lg border border-white/8 bg-black/40 p-3">
+            <div className="mt-6 overflow-hidden rounded-lg border border-border bg-black/40 p-3">
               <div className="space-y-1.5">
                 {[68, 92, 44, 80, 56].map((wd, i) => (
                   <div

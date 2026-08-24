@@ -131,7 +131,7 @@ export function PublishedDomainsModule() {
       <header className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
-            <Globe className="h-5 w-5 text-white" />
+            <Globe className="h-5 w-5 text-foreground" />
           </div>
           <div>
             <h1 className="text-lg font-semibold">Domínios</h1>

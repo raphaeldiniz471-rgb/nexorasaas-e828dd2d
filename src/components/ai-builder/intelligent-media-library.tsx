@@ -297,7 +297,7 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
             <Button 
               variant="ghost" 
               size="icon" 
-              className="absolute top-2 right-2 rounded-full bg-black/20 hover:bg-black/40 text-white"
+              className="absolute top-2 right-2 rounded-full bg-black/20 hover:bg-black/40 text-foreground"
               onClick={() => setPreviewOpen(false)}
             >
               <X className="h-4 w-4" />

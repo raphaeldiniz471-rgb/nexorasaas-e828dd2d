@@ -68,7 +68,7 @@ type SavedKey = { id: string; provider: string; label: string | null; status: st
 export function ConnectorsHub({ projectId, onBack }: { projectId: string | null; onBack?: () => void }) {
   if (!projectId) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-white/50 p-8">
+      <div className="flex h-full w-full items-center justify-center bg-card text-center text-sm text-muted-foreground p-8">
         Selecione ou crie um site para gerenciar conectores deste projeto.
       </div>
     );
@@ -113,14 +113,14 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
   const connectedCount = savedByProvider.size;
 
   return (
-    <div className="flex h-full w-full flex-col bg-gradient-to-b from-[#06081a] via-[#070920] to-[#05071a] text-white">
+    <div className="flex h-full w-full flex-col bg-background text-foreground">
       {/* ===== Header ===== */}
-      <div className="border-b border-white/8 px-4 py-4 md:px-6 md:py-5">
+      <div className="border-b border-border px-4 py-4 md:px-6 md:py-5">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/80 hover:border-violet-400/40 hover:bg-white/[0.06] hover:text-white"
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:border-violet-400/40 hover:bg-accent hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat do projeto
           </button>
@@ -132,7 +132,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
             </div>
             <div>
               <h1 className="text-lg font-semibold md:text-xl">Hub de Conectores</h1>
-              <p className="text-xs text-white/55">
+              <p className="text-xs text-muted-foreground">
                 {connectedCount} de {total} integrações ativas · Plano <span className={isPro ? "text-violet-300" : "text-emerald-300"}>{isPro ? "PRO" : "FREE"}</span>
               </p>
             </div>
@@ -146,17 +146,17 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <div className="relative min-w-0 sm:min-w-[180px] flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={q} onChange={e => setQ(e.target.value)}
               placeholder="Buscar conector..."
-              className="border-white/10 bg-white/[0.03] pl-9 text-white placeholder:text-white/40"
+              className="border-border bg-muted/40 pl-9 text-foreground placeholder:text-muted-foreground"
             />
           </div>
-          <div className="flex gap-1 rounded-xl bg-white/[0.04] p-1">
+          <div className="flex gap-1 rounded-xl bg-muted/40 p-1">
             {(["all", "free", "pro"] as const).map(p => (
               <button key={p} onClick={() => setPlanFilter(p)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${planFilter === p ? "bg-violet-500/30 text-white" : "text-white/55 hover:text-white"}`}>
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${planFilter === p ? "bg-violet-500/30 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {p === "all" ? "Todos" : p.toUpperCase()}
               </button>
             ))}
@@ -170,8 +170,8 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
               <button key={c} onClick={() => setCat(c)}
                 className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                   cat === c
-                    ? "border-violet-400/50 bg-violet-500/20 text-white"
-                    : "border-white/10 bg-white/[0.02] text-white/60 hover:border-white/20 hover:text-white"
+                    ? "border-violet-400/50 bg-violet-500/20 text-foreground"
+                    : "border-border bg-muted/40 text-muted-foreground hover:border-border hover:text-foreground"
                 }`}>
                 {c}
               </button>
@@ -197,13 +197,13 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
               <article key={c.id}
                 className={`group relative flex flex-col rounded-2xl border p-4 transition ${
                   saved ? "border-emerald-400/30 bg-emerald-400/[0.05]" :
-                  locked ? "border-white/5 bg-white/[0.02] opacity-75" :
-                  "border-white/10 bg-white/[0.025] hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-white/[0.04]"
+                  locked ? "border-border bg-muted/40 opacity-75" :
+                  "border-border bg-muted/40 hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-accent"
                 }`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className={`grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-sm font-bold ${
-                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-white/[0.06] text-white/70"
+                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-muted/40 text-muted-foreground"
                     }`}>
                       {logoFor(c.id) ? (
                         <img
@@ -228,7 +228,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                     </div>
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold">{c.name}</div>
-                      <div className="text-[11px] text-white/45">{c.category}</div>
+                      <div className="text-[11px] text-muted-foreground">{c.category}</div>
                     </div>
                   </div>
                   {c.plan === "pro" && (
@@ -237,12 +237,12 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                 </div>
 
                 {c.description && (
-                  <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-white/55">{c.description}</p>
+                  <p className="mt-3 line-clamp-2 text-[12px] leading-relaxed text-muted-foreground">{c.description}</p>
                 )}
 
                 <div className="mt-3 flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-white/20"}`} />
-                  <span className="text-[11px] text-white/60">{saved ? "Conectado" : "Não conectado"}</span>
+                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-muted/40"}`} />
+                  <span className="text-[11px] text-muted-foreground">{saved ? "Conectado" : "Não conectado"}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -253,7 +253,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                   ) : saved ? (
                     <>
                       <Button size="sm" variant="outline" onClick={() => setEditing(c)}
-                        className="h-8 flex-1 border-white/10 bg-white/[0.02] text-white hover:bg-white/[0.06]">
+                        className="h-8 flex-1 border-border bg-muted/40 text-foreground hover:bg-accent">
                         <Settings className="mr-1 h-3.5 w-3.5" /> Configurar
                       </Button>
                     </>
@@ -268,7 +268,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
             );
           })}
           {filtered.length === 0 && (
-            <div className="col-span-full py-16 text-center text-sm text-white/40">
+            <div className="col-span-full py-16 text-center text-sm text-muted-foreground">
               Nenhum conector encontrado.
             </div>
           )}
@@ -349,16 +349,16 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
 
   return (
     <Sheet open={!!connector} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="w-full overflow-y-auto border-white/10 bg-[#0a0d1f] text-white sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto border-border bg-card text-foreground sm:max-w-md">
         <SheetHeader>
-          <SheetTitle className="flex items-center gap-2 text-white">
+          <SheetTitle className="flex items-center gap-2 text-foreground">
             <Plug className="h-4 w-4 text-violet-300" /> {connector.name}
             {connector.plan === "pro" && <Badge className="border-violet-400/40 bg-violet-500/15 text-[10px] text-violet-200">PRO</Badge>}
           </SheetTitle>
         </SheetHeader>
 
         {connector.description && (
-          <p className="mt-2 text-xs leading-relaxed text-white/60">{connector.description}</p>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{connector.description}</p>
         )}
         {connector.docs && (
           <a href={connector.docs} target="_blank" rel="noreferrer"
@@ -370,10 +370,10 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
         <div className="mt-5 space-y-3">
           {connector.fields.map(f => (
             <div key={f.key} className="space-y-1">
-              <label className="text-[11px] uppercase tracking-wider text-white/50">{f.label}</label>
+              <label className="text-[11px] uppercase tracking-wider text-muted-foreground">{f.label}</label>
               <Input type={f.secret ? "password" : "text"} placeholder={f.placeholder ?? f.label}
                 value={fields[f.key] ?? ""} onChange={e => set(f.key, e.target.value)}
-                className="border-white/10 bg-white/[0.03] text-white" />
+                className="border-border bg-muted/40 text-foreground" />
             </div>
           ))}
         </div>
@@ -386,7 +386,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
 
         <div className="mt-5 flex flex-wrap gap-2">
           <Button onClick={doTest} disabled={!!busy} variant="outline"
-            className="border-white/10 bg-white/[0.02] text-white hover:bg-white/[0.06]">
+            className="border-border bg-muted/40 text-foreground hover:bg-accent">
             {busy === "test" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Zap className="mr-1 h-4 w-4" />}
             Testar
           </Button>
@@ -404,16 +404,16 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
         </div>
 
         <div className="mt-6">
-          <div className="mb-2 text-[11px] uppercase tracking-wider text-white/40">Últimos testes</div>
+          <div className="mb-2 text-[11px] uppercase tracking-wider text-muted-foreground">Últimos testes</div>
           <div className="space-y-1">
             {(logs.data ?? []).map((l: any) => (
-              <div key={l.id} className="flex items-center justify-between rounded-md bg-white/[0.02] px-2 py-1.5 text-xs">
+              <div key={l.id} className="flex items-center justify-between rounded-md bg-muted/40 px-2 py-1.5 text-xs">
                 <span className={l.status === "ok" ? "text-emerald-300" : "text-rose-300"}>{l.status}</span>
-                <span className="mx-2 flex-1 truncate text-white/60">{l.message}</span>
-                <span className="text-white/40">{l.latency_ms}ms</span>
+                <span className="mx-2 flex-1 truncate text-muted-foreground">{l.message}</span>
+                <span className="text-muted-foreground">{l.latency_ms}ms</span>
               </div>
             ))}
-            {(logs.data ?? []).length === 0 && <div className="text-xs text-white/30">Sem registros ainda.</div>}
+            {(logs.data ?? []).length === 0 && <div className="text-xs text-muted-foreground">Sem registros ainda.</div>}
           </div>
         </div>
       </SheetContent>

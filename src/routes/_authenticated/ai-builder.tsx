@@ -51,6 +51,8 @@ import {
   Database,
   Workflow,
   ShieldCheck,
+  Puzzle,
+
   ArrowLeft,
   CheckCircle2,
   Users,
@@ -139,19 +141,21 @@ type MenuEntry =
 const BUILDER_MENU: MenuEntry[] = [
   { kind: "item", label: "Compartilhar", Icon: Share2, action: { type: "share" } },
   { kind: "item", label: "Publicar", Icon: Upload, action: { type: "publish" } },
-  { kind: "item", label: "Configurações", Icon: Settings, action: { type: "view", view: "conectores" } },
+  { kind: "item", label: "Configurações", Icon: Settings, action: { type: "console", tab: "settings" } },
   { kind: "item", label: "Código", Icon: Code2, action: { type: "view", view: "editor" } },
-  { kind: "item", label: "Arquivos", Icon: FileText, action: { type: "view", view: "midia" } },
+  { kind: "item", label: "Arquivos", Icon: FileText, action: { type: "console", tab: "files" } },
   { kind: "group", label: "Mais" },
   { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
   { kind: "item", label: "Nuvem", Icon: Cloud, action: { type: "console", tab: "monitoring" } },
   { kind: "item", label: "IA", Icon: Sparkles, action: { type: "console", tab: "intelligence" } },
   { kind: "item", label: "Integrações de agentes", Icon: Workflow, action: { type: "console", tab: "automations" } },
+  { kind: "item", label: "Habilidades", Icon: Puzzle, action: { type: "console", tab: "skills" } },
   { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
   { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
-  { kind: "item", label: "Segurança", Icon: ShieldCheck, action: { type: "console", tab: "quality" } },
-  { kind: "item", label: "SEO e busca com IA", Icon: Search, action: { type: "view", view: "seo" } },
-  { kind: "item", label: "História", Icon: History, action: { type: "console", tab: "versions" } },
+  { kind: "item", label: "Segurança", Icon: ShieldCheck, action: { type: "console", tab: "security" } },
+  { kind: "item", label: "SEO e busca com IA", Icon: Search, action: { type: "console", tab: "search" } },
+  { kind: "item", label: "História", Icon: History, action: { type: "console", tab: "history" } },
+
 ];
 
 

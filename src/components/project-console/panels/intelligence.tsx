@@ -5,11 +5,22 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ActionResult, AsyncArea, Block, DataView, Panel, RawDetails, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Panel, useRpcAction, useRpcQuery } from "../shared";
 import { listProjectMemory, saveProjectMemory } from "@/lib/project-intelligence.functions";
 import { logProjectDecision, projectKnowledge, searchInProject } from "@/lib/project-intelligence-phase3.functions";
 
 const CATEGORIES = ["decision", "design", "business", "feature", "integration", "user_preference", "problem", "solution"] as const;
+
+const CATEGORY_LABEL: Record<string, string> = {
+  decision: "Decisão",
+  design: "Design",
+  business: "Negócio",
+  feature: "Funcionalidade",
+  integration: "Integração",
+  user_preference: "Preferência",
+  problem: "Problema",
+  solution: "Solução",
+};
 
 export default function IntelligencePanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
@@ -30,10 +41,10 @@ export default function IntelligencePanel({ projectId }: { projectId: string }) 
   const refresh = () => qc.invalidateQueries({ queryKey: ["console", projectId] });
 
   return (
-    <Panel title="Inteligência" description="Memória, decisões, documentação viva, busca contextual, schema, código e dependências.">
-      <Block title="Busca contextual no projeto" right={<Search className="h-4 w-4 text-muted-foreground" />}>
+    <Panel title="Inteligência" description="Memória, decisões, documentação e busca contextual do projeto.">
+      <Block title="Busca contextual" right={<Search className="h-4 w-4 text-muted-foreground" />}>
         <div className="flex gap-2">
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar em requisitos, tarefas, docs, decisões…" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar em requisitos, tarefas, docs…" />
           <Button size="sm" disabled={query.trim().length < 2 || search.isPending} onClick={() => search.mutate({ projectId, query: query.trim() })}>
             Buscar
           </Button>
@@ -41,14 +52,14 @@ export default function IntelligencePanel({ projectId }: { projectId: string }) 
         {(search.data || search.isPending || search.error) && <ActionResult mutation={search} />}
       </Block>
 
-      <Block title="Registrar memória do projeto">
+      <Block title="Registrar memória">
         <div className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] items-start">
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as any)}
             className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm outline-none"
           >
-            {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            {CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}
           </select>
           <Textarea rows={2} value={fact} onChange={(e) => setFact(e.target.value)} placeholder="Fato, preferência ou restrição a lembrar" />
           <Button
@@ -69,9 +80,9 @@ export default function IntelligencePanel({ projectId }: { projectId: string }) 
             const items: any[] = Array.isArray(d) ? d : (d.items ?? []);
             return (
               <ul className="space-y-1 text-xs pt-2">
-                {items.slice(0, 20).map((m: any) => (
+                {items.slice(0, 10).map((m: any) => (
                   <li key={m.id} className="rounded-md border border-border/50 p-2">
-                    <div className="text-[11px] uppercase text-muted-foreground">{m.category}</div>
+                    <div className="text-[11px] uppercase text-muted-foreground">{CATEGORY_LABEL[m.category] ?? m.category}</div>
                     <div className="break-words">{m.content}</div>
                   </li>
                 ))}
@@ -83,7 +94,7 @@ export default function IntelligencePanel({ projectId }: { projectId: string }) 
 
       <Block title="Registrar decisão">
         <div className="grid gap-2 sm:grid-cols-3">
-          <Input value={scope} onChange={(e) => setScope(e.target.value)} placeholder="escopo (ex: arquitetura)" />
+          <Input value={scope} onChange={(e) => setScope(e.target.value)} placeholder="escopo" />
           <Input value={decision} onChange={(e) => setDecision(e.target.value)} placeholder="decisão" />
           <Input value={rationale} onChange={(e) => setRationale(e.target.value)} placeholder="justificativa" />
         </div>
@@ -118,17 +129,20 @@ export default function IntelligencePanel({ projectId }: { projectId: string }) 
                 </Button>
               }
             >
-              <div className="text-xs"><DataView value={d.docs} /></div>
+              <div className="text-xs text-muted-foreground line-clamp-3">
+                {d.docs?.summary ?? "Documentação viva do projeto disponível no backend."}
+              </div>
             </Block>
             <div className="grid gap-3 lg:grid-cols-2">
               <Block title="Decisões" right={<BookOpen className="h-4 w-4 text-muted-foreground" />}>
-                <div className="text-xs"><DataView value={d.decisions} /></div>
+                <div className="text-xs text-muted-foreground">
+                  {Array.isArray(d.decisions) ? `${d.decisions.length} decisões registradas` : "Sem decisões"}
+                </div>
               </Block>
-              <Block title="Schema intelligence"><div className="text-xs"><DataView value={d.schema} /></div></Block>
-              <Block title="Code intelligence"><div className="text-xs"><DataView value={d.code} /></div></Block>
-              <Block title="Dependências"><div className="text-xs"><DataView value={d.dependencies} /></div></Block>
+              <Block title="Schema"><div className="text-xs text-muted-foreground">{Array.isArray(d.schema) ? `${d.schema.length} tabelas` : "Schema disponível"}</div></Block>
+              <Block title="Código"><div className="text-xs text-muted-foreground">{d.code?.summary ?? "Análise de código disponível"}</div></Block>
+              <Block title="Dependências"><div className="text-xs text-muted-foreground">{Array.isArray(d.dependencies) ? `${d.dependencies.length} dependências` : "Sem dependências"}</div></Block>
             </div>
-            <RawDetails value={d} />
           </div>
         )}
       </AsyncArea>

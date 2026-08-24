@@ -1,6 +1,5 @@
 /**
- * NEXORA — CONFIGURAÇÕES DO PROJETO: perfil, proprietário, workspace,
- * publicação, uso/créditos, integridade e transferência de propriedade.
+ * NEXORA — CONFIGURAÇÕES DO PROJETO: propriedade, publicação, marca d'água e transferência.
  */
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,23 +41,21 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
   const refresh = () => void qc.invalidateQueries({ queryKey: ["console", projectId] });
 
   return (
-    <Panel title="Configurações" description="Estado real do projeto, propriedade, workspace, publicação e uso.">
+    <Panel title="Configurações" description="Propriedade, publicação e preferências do projeto.">
       <AsyncArea query={q}>
         {(d) => (
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <Metric label="Comandos" value={d.commands.total} hint={`${d.commands.changed} alteraram o projeto`} />
-              <Metric label="Concluídos" value={d.commands.completed} hint={`${d.commands.failed} falharam`} />
-              <Metric label="Créditos no projeto" value={d.credits.spentOnProject} />
+            <div className="grid gap-3 sm:grid-cols-3">
               <Metric label="Plano" value={d.owner.plan} />
+              <Metric label="Comandos" value={d.commands.total} hint={`${d.commands.changed} alteraram o projeto`} />
+              <Metric label="Publicado" value={d.project.published_version_number ? `v${d.project.published_version_number}` : "não"} />
             </div>
 
-            <Block title="Perfil e proprietário" right={<UserCheck className="h-4 w-4 text-muted-foreground" />}>
+            <Block title="Proprietário" right={<UserCheck className="h-4 w-4 text-muted-foreground" />}>
               <dl className="grid gap-1.5 text-xs sm:grid-cols-2">
                 <div><dt className="text-muted-foreground">Nome</dt><dd>{d.owner.name ?? "—"}</dd></div>
                 <div><dt className="text-muted-foreground">E-mail</dt><dd>{d.owner.email ?? "—"}</dd></div>
-                <div><dt className="text-muted-foreground">Conta</dt><dd className="font-mono">{d.owner.userId.slice(0, 8)}…</dd></div>
-                <div><dt className="text-muted-foreground">Workspace</dt><dd>{d.workspace?.name ?? "workspace pessoal"}</dd></div>
+                <div><dt className="text-muted-foreground">Workspace</dt><dd>{d.workspace?.name ?? "pessoal"}</dd></div>
               </dl>
             </Block>
 
@@ -66,10 +63,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
               <div className="flex items-start justify-between gap-3">
                 <div className="text-xs">
                   <div className="font-medium">Publicar automaticamente depois de cada alteração</div>
-                  <p className="text-muted-foreground">
-                    Desligado: a alteração fica em rascunho até você publicar. Versão publicada:{" "}
-                    {d.project.published_version_number ? `v${d.project.published_version_number}` : "nenhuma"}.
-                  </p>
+                  <p className="text-muted-foreground">Desligado: a alteração fica em rascunho até você publicar.</p>
                 </div>
                 <Switch
                   checked={Boolean(d.settings.auto_publish)}
@@ -105,7 +99,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
                       <p className="text-muted-foreground">
                         {isPro
                           ? "Ao ativar, o selo “Feito com Nexora” deixa de aparecer nas páginas publicadas."
-                          : "Disponível nos planos Pro. No plano atual a marca d'água continua visível."}
+                          : "Disponível nos planos Pro."}
                       </p>
                     </div>
                     <Switch
@@ -130,7 +124,6 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
             })()}
 
             <Block
-
               title="Integridade"
               right={<StatusPill status={d.integrity.ok ? "pass" : "fail"} label={d.integrity.ok ? "coerente" : "divergente"} />}
             >
@@ -140,7 +133,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
                 <ul className="space-y-1 text-xs">
                   {d.integrity.issues.map((i) => (
                     <li key={i.code} className="rounded border border-amber-500/30 bg-amber-500/5 p-2">
-                      <span className="font-medium">{i.code}</span> — {i.detail}
+                      {i.detail}
                     </li>
                   ))}
                 </ul>
@@ -149,7 +142,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
 
             <Block title="Transferência de propriedade" right={<ShieldCheck className="h-4 w-4 text-muted-foreground" />}>
               <p className="text-xs text-muted-foreground">
-                O projeto só muda de dono numa única transação validada. Se qualquer etapa falhar, nada é alterado.
+                O projeto só muda de dono numa única transação validada.
               </p>
               <div className="flex flex-wrap gap-2">
                 <Input
@@ -178,7 +171,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
                         <span className="text-muted-foreground">{lookup.data.email}</span>
                       </div>
                       <div className="text-muted-foreground">
-                        workspace de destino: {lookup.data.organization_name ?? "workspace pessoal do destinatário"}
+                        workspace de destino: {lookup.data.organization_name ?? "pessoal do destinatário"}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <Input
@@ -206,7 +199,7 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
                       </div>
                     </div>
                   ) : (
-                    <span className="text-rose-400">Conta Nexora não encontrada. Nada foi alterado.</span>
+                    <span className="text-rose-400">Conta Nexora não encontrada.</span>
                   )}
                 </div>
               )}

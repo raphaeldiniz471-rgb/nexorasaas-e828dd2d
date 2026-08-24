@@ -1,12 +1,11 @@
 /**
  * Domain Brain — seção única reutilizada pela página "Meus Domínios" e pelo Console.
- * Não cria uma segunda central: consome custom_domains via as RPCs existentes.
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { Activity, Globe, Star, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { AsyncArea, Block, DataView, Panel, RawDetails, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
+import { AsyncArea, Block, Panel, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
 import { checkDomainHealth, listMyDomains, provisionNexoraSubdomain, updateDomainBinding } from "@/lib/project-intelligence-phase2.functions";
 
 export function DomainBrainSection({ projectId }: { projectId?: string }) {
@@ -25,15 +24,16 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
             <div className="space-y-2">
               {d.domains.map((dom: any) => (
                 <Block key={dom.id} title={dom.domain} right={<StatusPill status={normalizeStatus(dom.status)} label={dom.status} />}>
-                  <div className="text-xs">
-                    <DataView value={{
-                      projeto: dom.project_id ?? dom.projectId ?? null,
-                      principal: dom.is_primary ?? dom.isPrimary ?? false,
-                      tipo: dom.kind ?? dom.type ?? "custom",
-                      dns: dom.dns ?? dom.dns_status ?? null,
-                      ssl: dom.ssl ?? dom.ssl_status ?? null,
-                      redirect: dom.redirect_to ?? null,
-                    }} />
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {dom.is_primary ?? dom.isPrimary ? (
+                      <span className="text-amber-300">principal</span>
+                    ) : (
+                      <span className="text-muted-foreground">secundário</span>
+                    )}
+                    <span className="text-muted-foreground">·</span>
+                    <span className="text-muted-foreground">{dom.kind ?? dom.type ?? "custom"}</span>
+                    {(dom.dns ?? dom.dns_status) && <span className="text-muted-foreground">· DNS {dom.dns ?? dom.dns_status}</span>}
+                    {(dom.ssl ?? dom.ssl_status) && <span className="text-muted-foreground">· SSL {dom.ssl ?? dom.ssl_status}</span>}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="outline" className="gap-1" disabled={diagnose.isPending} onClick={() => diagnose.mutate({ id: dom.id })}>
@@ -67,13 +67,16 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
             </div>
 
             {(diagnose.data || diagnose.isPending || diagnose.error) && (
-              <Block title="Diagnóstico (DNS · SSL · health)">
+              <Block title="Diagnóstico">
                 {diagnose.error ? (
                   <div className="text-xs text-rose-300">{(diagnose.error as Error).message}</div>
                 ) : diagnose.isPending ? (
                   <div className="text-xs text-muted-foreground">Consultando DNS e SSL…</div>
                 ) : (
-                  <div className="text-xs"><DataView value={diagnose.data} /></div>
+                  <div className="text-xs text-muted-foreground">
+                    {diagnose.data?.status ?? "Diagnóstico concluído"}
+                    {diagnose.data?.message && <span className="ml-2">· {diagnose.data.message}</span>}
+                  </div>
                 )}
               </Block>
             )}
@@ -81,10 +84,10 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
             <Block title="Eventos de domínio">
               {d.events?.length ? (
                 <ul className="space-y-1 text-xs">
-                  {d.events.slice(0, 15).map((e: any, i: number) => (
+                  {d.events.slice(0, 10).map((e: any, i: number) => (
                     <li key={i} className="flex justify-between gap-2 border-b border-border/40 pb-1">
-                      <span className="truncate">{e.event ?? e.type} · {e.domain ?? ""}</span>
-                      <span className="text-muted-foreground shrink-0">{e.created_at ? new Date(e.created_at).toLocaleString() : ""}</span>
+                      <span className="truncate">{e.event ?? e.type}</span>
+                      <span className="text-muted-foreground shrink-0">{e.created_at ? new Date(e.created_at).toLocaleString("pt-BR") : ""}</span>
                     </li>
                   ))}
                 </ul>
@@ -92,8 +95,6 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
                 <p className="text-xs text-muted-foreground">Nenhum evento registrado.</p>
               )}
             </Block>
-
-            <RawDetails value={d} />
           </div>
         )}
       </AsyncArea>
@@ -110,7 +111,7 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
             >
               <Wand2 className="h-3.5 w-3.5" /> Provisionar subdomínio deste projeto
             </Button>
-            {subdomain.data ? <div className="text-xs"><DataView value={subdomain.data} /></div> : null}
+            {subdomain.data ? <div className="text-xs text-muted-foreground">{subdomain.data.domain ?? "ok"}</div> : null}
           </div>
         </Block>
       )}
@@ -120,7 +121,7 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
 
 export default function DomainsPanel({ projectId }: { projectId: string }) {
   return (
-    <Panel title="Domínios" description="Mesma central de domínios da Nexora, agora com DNS, SSL, health, diagnóstico e eventos do Domain Brain.">
+    <Panel title="Domínios" description="Domínios, DNS, SSL e status vinculados ao projeto.">
       <DomainBrainSection projectId={projectId} />
     </Panel>
   );

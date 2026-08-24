@@ -774,11 +774,30 @@ export function BuilderPage() {
       return;
     }
 
-    // Projetos legados têm HTML versionado, mas não possuem SystemSpec/páginas
-    // estruturais. Neles, preserve e edite o HTML atual pelo fluxo compatível.
+    // SITE CHAT EDIT ENGINE — sites em HTML são editados CIRURGICAMENTE pelo
+    // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
+    // grava nova versão e pede republicação para o link público atualizar.
     if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
-      const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? "website";
-      await runSend(t, category);
+      setSending(true);
+      setInput("");
+      try {
+        const res = await editSiteChatFn({ data: { projectId: activeId, prompt: t } });
+        setPreviewKey((v) => v + 1);
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+        ]);
+        toast.success(res.summary || "Alteração aplicada.");
+        if (res.publishRequired && res.publishedSlug) {
+          setPendingPublish({ summary: res.summary || "Alteração aplicada.", slug: res.publishedSlug });
+        }
+      } catch (e) {
+        setInput(t);
+        toast.error((e as Error).message);
+      } finally {
+        setSending(false);
+      }
       return;
     }
 

@@ -2031,7 +2031,7 @@ export function BuilderPage() {
           onClick={() => setHealthOpen(false)}
         >
           <Card
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-border bg-gradient-to-br from-[#0f1023] via-[#0b0c1c] to-[#070817] text-white"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-5 border-border bg-card text-foreground"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-4">
@@ -2039,7 +2039,7 @@ export function BuilderPage() {
                 className={`relative h-20 w-20 shrink-0 rounded-2xl grid place-items-center transition-all ${audit.score === 100 ? "bg-emerald-500/20 ring-2 ring-emerald-400/60 animate-pulse" : audit.score >= 80 ? "bg-emerald-500/15" : audit.score >= 50 ? "bg-amber-500/15" : "bg-rose-500/15"}`}
                 style={{ background: `conic-gradient(${audit.score >= 80 ? "#10b981" : audit.score >= 50 ? "#f59e0b" : "#f43f5e"} ${audit.score * 3.6}deg, rgba(255,255,255,0.08) 0)` }}
               >
-                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-[#0b0c1c]">
+                <div className="grid h-[68px] w-[68px] place-items-center rounded-2xl bg-card">
                   <div className="text-center">
                     <div className="text-2xl font-extrabold leading-none">{audit.score}</div>
                     <div className="text-[9px] uppercase tracking-wider text-muted-foreground">/100</div>
@@ -2135,8 +2135,8 @@ export function BuilderPage() {
       )}
 
       {previewOpen && html && (
-        <div className="fixed inset-0 z-[60] bg-[#05060f]/95 backdrop-blur-md flex flex-col">
-          <div className="flex items-center gap-2 border-b border-border bg-[#0a0b1c]/95 px-4 py-2.5">
+        <div className="fixed inset-0 z-[60] bg-background backdrop-blur-md flex flex-col">
+          <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
             <Eye className="h-4 w-4 text-sky-300" />
             <div className="text-sm font-semibold text-foreground">Pré-visualização do site</div>
             <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[10px]">Sem publicar</Badge>
@@ -2241,7 +2241,7 @@ export function BuilderPage() {
       )}
       {categoryGate.open && (
         <div className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4">
-          <div className="w-full max-w-2xl rounded-2xl border border-border bg-[#0a0b1c] p-6 space-y-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 space-y-4">
             <div>
               <div className="text-lg font-semibold text-foreground">Qual tipo de projeto você quer criar?</div>
               <div className="text-xs text-muted-foreground mt-1">Categoria é obrigatória. A Nexora roteia para o motor correto (Sistema ou Web).</div>
@@ -2292,7 +2292,7 @@ export function BuilderPage() {
       )}
       {pendingEdit && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-[#0b0b1e] p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl">
             <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-400">Confirmar alteração de dados</div>
             <div className="text-sm text-muted-foreground">{pendingEdit.plan.summary}</div>
             <div className="mt-2 text-xs text-muted-foreground">Escopo: {pendingEdit.plan.scope} · {pendingEdit.plan.ops.length} operação(ões)</div>
@@ -2345,7 +2345,7 @@ function WelcomeHome({
 }) {
   const first = userName || "criador";
   return (
-    <div className="absolute inset-0 z-30 overflow-y-auto bg-[#0a0a14]">
+    <div className="absolute inset-0 z-30 overflow-y-auto bg-background">
       {/* Glow background */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute -top-32 left-1/4 h-96 w-96 rounded-full bg-indigo-600/20 blur-[120px]" />

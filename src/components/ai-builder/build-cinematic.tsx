@@ -196,7 +196,7 @@ export function BuildCinematic({
       role="status"
       aria-live="polite"
       aria-label="Construindo seu projeto"
-      className={`fixed inset-0 z-[95] overflow-y-auto bg-[#05060f] transition-opacity duration-500 ${exiting ? "opacity-0" : "opacity-100 animate-fade-in"}`}
+      className={`fixed inset-0 z-[95] overflow-y-auto bg-background transition-opacity duration-500 ${exiting ? "opacity-0" : "opacity-100 animate-fade-in"}`}
     >
       {/* fundo cinematográfico */}
       <div className="pointer-events-none absolute inset-0">

@@ -68,7 +68,7 @@ type SavedKey = { id: string; provider: string; label: string | null; status: st
 export function ConnectorsHub({ projectId, onBack }: { projectId: string | null; onBack?: () => void }) {
   if (!projectId) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#06081a] text-center text-sm text-muted-foreground p-8">
+      <div className="flex h-full w-full items-center justify-center bg-card text-center text-sm text-muted-foreground p-8">
         Selecione ou crie um site para gerenciar conectores deste projeto.
       </div>
     );
@@ -113,7 +113,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
   const connectedCount = savedByProvider.size;
 
   return (
-    <div className="flex h-full w-full flex-col bg-gradient-to-b from-[#06081a] via-[#070920] to-[#05071a] text-white">
+    <div className="flex h-full w-full flex-col bg-background text-foreground">
       {/* ===== Header ===== */}
       <div className="border-b border-border px-4 py-4 md:px-6 md:py-5">
         {onBack && (
@@ -349,7 +349,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
 
   return (
     <Sheet open={!!connector} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="w-full overflow-y-auto border-border bg-[#0a0d1f] text-foreground sm:max-w-md">
+      <SheetContent className="w-full overflow-y-auto border-border bg-card text-foreground sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2 text-foreground">
             <Plug className="h-4 w-4 text-violet-300" /> {connector.name}

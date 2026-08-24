@@ -83,6 +83,7 @@ import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
 import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
@@ -504,6 +505,12 @@ const AuthenticatedConfiguracoesWhatsappRoute =
     path: '/whatsapp',
     getParentRoute: () => AuthenticatedConfiguracoesRoute,
   } as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
   id: '/lovable/email/auth/webhook',
   path: '/lovable/email/auth/webhook',
@@ -799,6 +806,7 @@ export interface FileRoutesByFullPath {
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/v1/render/complete': typeof ApiPublicV1RenderCompleteRoute
@@ -907,6 +915,7 @@ export interface FileRoutesByTo {
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/v1/render/complete': typeof ApiPublicV1RenderCompleteRoute
@@ -1018,6 +1027,7 @@ export interface FileRoutesById {
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
+  '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/api/public/calendar/$token/ics': typeof ApiPublicCalendarTokenIcsRoute
   '/api/public/oauth/ads/callback': typeof ApiPublicOauthAdsCallbackRoute
   '/api/public/v1/render/complete': typeof ApiPublicV1RenderCompleteRoute
@@ -1129,6 +1139,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/mp'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
     | '/api/public/v1/render/complete'
@@ -1237,6 +1248,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/mp'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
     | '/api/public/v1/render/complete'
@@ -1347,6 +1359,7 @@ export interface FileRouteTypes {
     | '/api/public/webhooks/mp'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
+    | '/lovable/email/transactional/preview'
     | '/api/public/calendar/$token/ics'
     | '/api/public/oauth/ads/callback'
     | '/api/public/v1/render/complete'
@@ -1410,6 +1423,7 @@ export interface RootRouteChildren {
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
+  LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
   ApiPublicCalendarTokenIcsRoute: typeof ApiPublicCalendarTokenIcsRoute
   ApiPublicOauthAdsCallbackRoute: typeof ApiPublicOauthAdsCallbackRoute
   ApiPublicV1RenderCompleteRoute: typeof ApiPublicV1RenderCompleteRoute
@@ -1943,6 +1957,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
       parentRoute: typeof AuthenticatedConfiguracoesRoute
     }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/webhook': {
       id: '/lovable/email/auth/webhook'
       path: '/lovable/email/auth/webhook'
@@ -2399,6 +2420,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
+  LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
   ApiPublicCalendarTokenIcsRoute: ApiPublicCalendarTokenIcsRoute,
   ApiPublicOauthAdsCallbackRoute: ApiPublicOauthAdsCallbackRoute,
   ApiPublicV1RenderCompleteRoute: ApiPublicV1RenderCompleteRoute,

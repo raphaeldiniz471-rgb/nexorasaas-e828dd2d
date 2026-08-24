@@ -75,7 +75,7 @@ describe("fidelidade semântica — permissões", () => {
   it("permissões emitidas no código refletem a fonte de verdade", () => {
     const out = compileSemanticSystem(normalizeSemanticSystem(base()));
     const perms = out.files.find((f) => f.path.endsWith("permissions.ts"))!;
-    expect(perms.content).toContain("create: true");
+    expect(perms.content).toContain("\"create\": true");
   });
 });
 

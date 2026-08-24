@@ -122,12 +122,37 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
     );
   }
 
+  const status = statusQ.data;
+  const builds = buildsQ.data?.builds ?? [];
+  const previous = builds.filter((b) => b.buildVersion !== q.data?.buildVersion && b.fileCount > 0);
+
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {status?.stale && (
+        <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+          <span>
+            Código defasado: gerado da versão {status.buildSpecVersion ?? "?"} do projeto, que já está na {status.specVersion ?? "?"}. Regenere para sincronizar.
+          </span>
+        </div>
+      )}
+      {status?.lastFailure && (
+        <div className="border-b border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          Última geração falhou: {status.lastFailure.code}
+          {status.lastFailure.detail ? ` — ${status.lastFailure.detail}` : ""}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2 border-b bg-card/40 px-3 py-2">
         <span className="text-xs text-muted-foreground">
           build v{q.data?.buildVersion} · {files.length} arquivos
         </span>
+        {previous.length > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => void rollback(previous[0]!.buildVersion)}>
+            <History className="mr-2 h-3.5 w-3.5" />
+            Voltar para v{previous[0]!.buildVersion}
+          </Button>
+        )}
+
         <div className="ml-auto flex gap-2">
           <Button size="sm" variant="outline" onClick={generate} disabled={generating}>
             {generating ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="mr-2 h-3.5 w-3.5" />}

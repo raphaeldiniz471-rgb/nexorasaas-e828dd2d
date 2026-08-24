@@ -1192,16 +1192,28 @@ export function BuilderPage() {
                   </div>
                 );
               })}
+              {liveTurn && (
+                <div className="flex justify-end gap-3 animate-fade-in">
+                  <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
+                    {liveTurn.prompt}
+                  </div>
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
+                    <User className="h-4 w-4 text-white/70" />
+                  </div>
+                </div>
+              )}
               {sending && (
                 <div className="flex gap-3 animate-fade-in">
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
                     <Bot className="h-4 w-4 text-white" />
                   </div>
                   <div className="inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm text-white/82">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Planejando e construindo…
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    {liveTurn?.status ?? "Planejando e construindo…"}
                   </div>
                 </div>
               )}
+
               {!sending && messages.length === 0 && hasSystemSpec && (() => {
                 const spec = (detail.data?.project as { systemSpec?: Record<string, unknown> } | undefined)?.systemSpec ?? {};
                 const bp = (spec as { blueprint?: Record<string, unknown> }).blueprint ?? {};

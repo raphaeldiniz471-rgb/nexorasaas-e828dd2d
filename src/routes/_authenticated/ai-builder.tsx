@@ -1612,7 +1612,7 @@ export function BuilderPage() {
                     <span className="font-semibold capitalize text-white/85">{internalView}</span>
                   </div>
                   {internalView === "console" && activeId && (
-                    <ProjectConsoleView projectId={activeId} className="pb-6" />
+                    <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6" />
                   )}
                   {internalView === "projetos" && <ProjetosModule />}
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}

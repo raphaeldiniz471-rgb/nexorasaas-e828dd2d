@@ -20,7 +20,7 @@ import {
 
 type Eco = {
   project: { id: string; name: string; created_at: string; updated_at: string; status: string | null; category: string | null; published_version_number: number | null };
-  settings: { auto_publish: boolean; seo: Record<string, unknown> };
+  settings: { auto_publish: boolean; seo: Record<string, unknown>; preferences?: Record<string, unknown> | null };
   integrity: { ok: boolean; issues: { code: string; detail: string }[] };
   owner: { userId: string; email: string | null; name: string | null; plan: string };
   workspace: { id: string; name: string; slug: string } | null;

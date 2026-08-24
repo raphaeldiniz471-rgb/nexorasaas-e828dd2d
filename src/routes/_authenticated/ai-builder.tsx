@@ -2363,12 +2363,19 @@ function WelcomeHome({
   userName,
   onBuild,
   onChat,
+  onRename,
+  onSettings,
+  onDomains,
 }: {
   userName: string;
   onBuild: () => void;
   onChat: () => void;
+  onRename: () => void;
+  onSettings: () => void;
+  onDomains: () => void;
 }) {
   const first = userName || "criador";
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="absolute inset-0 z-30 overflow-y-auto bg-background">
       {/* Glow background */}

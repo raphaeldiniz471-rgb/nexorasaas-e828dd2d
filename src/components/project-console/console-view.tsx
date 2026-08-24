@@ -84,38 +84,53 @@ export function ProjectConsoleView({
   const active = ALL_ITEMS.find((i) => i.id === tab) ?? ALL_ITEMS[0]!;
   const Panel = active.Panel;
 
+  const activeGroup = CONSOLE_GROUPS.find((g) => g.items.some((i) => i.id === tab))?.group ?? CONSOLE_GROUPS[0]!.group;
+  const [openGroup, setOpenGroup] = useState<string>(activeGroup);
+
   return (
-    <div className={cn("flex min-h-0 flex-col gap-4", className)}>
-      {/* Navegação vertical: categorias de cima para baixo */}
-      <nav className="space-y-4">
-        {CONSOLE_GROUPS.map((g) => (
-          <div key={g.group}>
-            <div className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-              {g.group}
+    <div className={cn("flex min-h-0 w-full flex-col gap-4", className)}>
+      {/* Navegação 100% vertical: categorias empilhadas de cima para baixo */}
+      <nav className="flex w-full flex-col gap-2">
+        {CONSOLE_GROUPS.map((g) => {
+          const open = openGroup === g.group;
+          return (
+            <div key={g.group} className="w-full overflow-hidden rounded-xl border border-border/50 bg-muted/10">
+              <button
+                type="button"
+                onClick={() => setOpenGroup(open ? "" : g.group)}
+                className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+              >
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {g.group}
+                </span>
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition", open && "rotate-180")} />
+              </button>
+              {open && (
+                <div className="flex w-full flex-col gap-1 border-t border-border/40 p-2">
+                  {g.items.map((i) => (
+                    <button
+                      key={i.id}
+                      type="button"
+                      onClick={() => setTab(i.id)}
+                      className={cn(
+                        "block w-full rounded-lg border px-3 py-2 text-left transition",
+                        tab === i.id
+                          ? "border-primary/40 bg-primary/12 text-foreground"
+                          : "border-border/50 bg-background/40 text-muted-foreground hover:bg-muted/40",
+                      )}
+                    >
+                      <div className="text-xs font-medium">{i.label}</div>
+                      <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <div className="flex flex-col gap-1">
-              {g.items.map((i) => (
-                <button
-                  key={i.id}
-                  type="button"
-                  onClick={() => setTab(i.id)}
-                  className={cn(
-                    "w-full rounded-lg border px-3 py-2 text-left transition",
-                    tab === i.id
-                      ? "border-primary/40 bg-primary/12 text-foreground"
-                      : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40",
-                  )}
-                >
-                  <div className="text-xs font-medium">{i.label}</div>
-                  <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
-      <section className="min-w-0 flex-1">
+      <section className="min-w-0 w-full flex-1">
         <header className="mb-3 border-b border-border/50 pb-2">
           <h2 className="text-base font-semibold">{active.label}</h2>
           <p className="text-xs text-muted-foreground">{active.hint}</p>
@@ -127,5 +142,6 @@ export function ProjectConsoleView({
     </div>
   );
 }
+
 
 export default ProjectConsoleView;

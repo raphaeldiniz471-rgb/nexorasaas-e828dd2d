@@ -807,6 +807,7 @@ export function BuilderPage() {
     if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
       setSending(true);
       setInput("");
+      startLiveTurn(t);
       try {
         const res = await editSiteChatFn({ data: { projectId: activeId, prompt: t } });
         setPreviewKey((v) => v + 1);
@@ -823,6 +824,7 @@ export function BuilderPage() {
         setInput(t);
         toast.error((e as Error).message);
       } finally {
+        endLiveTurn();
         setSending(false);
       }
       return;
@@ -831,6 +833,9 @@ export function BuilderPage() {
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);
+      setInput("");
+      startLiveTurn(t);
+
       try {
         const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);

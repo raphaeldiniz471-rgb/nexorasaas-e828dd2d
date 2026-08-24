@@ -117,6 +117,8 @@ import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
+import { describeEditIntent } from "@/lib/site-edit-intent";
+
 import { useSettings } from "@/components/settings-provider";
 
 const PUBLIC_SITE_ORIGIN =
@@ -215,9 +217,34 @@ export function BuilderPage() {
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
+  // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
+  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
+  const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearLiveTimers = () => {
+    liveTimers.current.forEach(clearTimeout);
+    liveTimers.current = [];
+  };
+  const startLiveTurn = (prompt: string) => {
+    clearLiveTimers();
+    const intent = describeEditIntent(prompt);
+    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress });
+    intent.steps.slice(1).forEach((step, i) => {
+      liveTimers.current.push(
+        setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: step } : cur)), 900 * (i + 1)),
+      );
+    });
+    liveTimers.current.push(
+      setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: intent.progress } : cur)), 900 * intent.steps.length),
+    );
+  };
+  const endLiveTurn = () => {
+    clearLiveTimers();
+    setLiveTurn(null);
+  };
   // Edição pelo chat gera nova versão; o link público só muda ao republicar.
   const [pendingPublish, setPendingPublish] = useState<{ summary: string; slug: string } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
+
 
 
 
@@ -508,7 +535,28 @@ export function BuilderPage() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [detail.data?.messages?.length, sending]);
+  }, [detail.data?.messages?.length, sending, liveTurn?.status]);
+
+  // REALTIME — novas mensagens do chat aparecem sem refresh manual.
+  useEffect(() => {
+    if (!activeId) return;
+    const channel = supabase
+      .channel(`aib-messages-${activeId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "ai_builder_messages", filter: `project_id=eq.${activeId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [activeId, qc]);
+
+  useEffect(() => () => clearLiveTimers(), []);
+
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -780,6 +828,7 @@ export function BuilderPage() {
     if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
       setSending(true);
       setInput("");
+      startLiveTurn(t);
       try {
         const res = await editSiteChatFn({ data: { projectId: activeId, prompt: t } });
         setPreviewKey((v) => v + 1);
@@ -796,6 +845,7 @@ export function BuilderPage() {
         setInput(t);
         toast.error((e as Error).message);
       } finally {
+        endLiveTurn();
         setSending(false);
       }
       return;
@@ -804,6 +854,9 @@ export function BuilderPage() {
     // Projeto já existe com spec → Edit Orchestrator Brain (muta page_components/builder_pages).
     if (activeId) {
       setSending(true);
+      setInput("");
+      startLiveTurn(t);
+
       try {
         const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
@@ -814,6 +867,7 @@ export function BuilderPage() {
         if (data?.status === "clarification_needed" && data.clarification) {
           console.log("[ai-builder] Clarification needed:", data.clarification);
           setClarification(data.clarification);
+          endLiveTurn();
           setSending(false);
           return;
         }
@@ -841,8 +895,10 @@ export function BuilderPage() {
       } catch (e) {
         toast.error((e as Error).message);
       } finally {
+        endLiveTurn();
         setSending(false);
       }
+
 
       return;
     }
@@ -1157,16 +1213,28 @@ export function BuilderPage() {
                   </div>
                 );
               })}
+              {liveTurn && (
+                <div className="flex justify-end gap-3 animate-fade-in">
+                  <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
+                    {liveTurn.prompt}
+                  </div>
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/8">
+                    <User className="h-4 w-4 text-white/70" />
+                  </div>
+                </div>
+              )}
               {sending && (
                 <div className="flex gap-3 animate-fade-in">
                   <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
                     <Bot className="h-4 w-4 text-white" />
                   </div>
                   <div className="inline-flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.07] px-4 py-3 text-sm text-white/82">
-                    <Loader2 className="h-3 w-3 animate-spin" /> Planejando e construindo…
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    {liveTurn?.status ?? "Planejando e construindo…"}
                   </div>
                 </div>
               )}
+
               {!sending && messages.length === 0 && hasSystemSpec && (() => {
                 const spec = (detail.data?.project as { systemSpec?: Record<string, unknown> } | undefined)?.systemSpec ?? {};
                 const bp = (spec as { blueprint?: Record<string, unknown> }).blueprint ?? {};

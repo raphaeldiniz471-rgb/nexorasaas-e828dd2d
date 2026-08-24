@@ -117,6 +117,8 @@ import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
+import { describeEditIntent } from "@/lib/site-edit-intent";
+
 import { useSettings } from "@/components/settings-provider";
 
 const PUBLIC_SITE_ORIGIN =

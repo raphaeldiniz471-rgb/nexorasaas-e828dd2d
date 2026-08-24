@@ -49,6 +49,9 @@ function AuthPage() {
       } catch {
         /* reconciliação ocorre no próximo acesso */
       }
+      // 1.1) e-mail de boas-vindas (idempotente por usuário — envia só uma vez)
+      void sendWelcomeEmail().catch(() => {});
+
       // 2) role resolvido ANTES de navegar — evita redirecionamento duplo
       const { data: ownerRole } = await supabase
         .from("user_roles")

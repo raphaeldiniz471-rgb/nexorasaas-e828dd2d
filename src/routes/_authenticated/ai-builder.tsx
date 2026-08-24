@@ -1677,7 +1677,7 @@ export function BuilderPage() {
                     </Button>
                     <button
                       type="button"
-                      onClick={() => setShowHome(true)}
+                      onClick={() => setInternalView("projetos")}
                       className="hidden items-center gap-2 text-xs font-medium text-muted-foreground transition hover:text-foreground sm:inline-flex"
                     >
                       <span className="text-lg leading-none">‹</span> Voltar ao painel

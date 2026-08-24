@@ -51,14 +51,16 @@ function serialize(doc: Document): string {
 export function SiteWorkspace({
   projectId,
   initialTab = "editor",
+  initialSystemTab = "preview",
   onMissingProject,
 }: {
   projectId: string | null;
   initialTab?: Tab;
+  initialSystemTab?: "preview" | "codigo";
   onMissingProject?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
-  const [systemTab, setSystemTab] = useState<"preview" | "codigo">("preview");
+  const [systemTab, setSystemTab] = useState<"preview" | "codigo">(initialSystemTab);
   const qc = useQueryClient();
   const getProjectFn = useServerFn(getProject);
   const saveFn = useServerFn(saveVisualEdit);

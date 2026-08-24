@@ -6518,6 +6518,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_media_bank: {
+        Row: {
+          created_at: string
+          description: string
+          height: number | null
+          id: string
+          niche: string
+          photographer: string | null
+          source: string
+          tags: string[]
+          url: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          height?: number | null
+          id?: string
+          niche: string
+          photographer?: string | null
+          source?: string
+          tags?: string[]
+          url: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          height?: number | null
+          id?: string
+          niche?: string
+          photographer?: string | null
+          source?: string
+          tags?: string[]
+          url?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
       nexora_pipeline_executions: {
         Row: {
           category: string | null

@@ -1,4 +1,4 @@
-import { AsyncArea, Block, DataView, Panel, RawDetails, StatusPill, normalizeStatus, useRpcQuery } from "../shared";
+import { AsyncArea, Block, Panel, StatusPill, normalizeStatus, useRpcQuery } from "../shared";
 import { externalApiArchitecture } from "@/lib/project-intelligence-phase3.functions";
 import { getProjectBrainRegistry } from "@/lib/project-intelligence-phase2.functions";
 
@@ -7,7 +7,7 @@ export default function DeveloperPanel({ projectId }: { projectId: string }) {
   const registry = useRpcQuery<any>(["console", "registry"], getProjectBrainRegistry, undefined);
 
   return (
-    <Panel title="Developer" description="API pública, MCP, chaves e o registro real dos blocos do Criador de Projetos.">
+    <Panel title="Developer" description="API pública, MCP e registro dos blocos do projeto.">
       <Block title="Arquitetura externa (API / MCP)">
         <AsyncArea query={api}>
           {(d: any) => (
@@ -15,9 +15,9 @@ export default function DeveloperPanel({ projectId }: { projectId: string }) {
               <div className="flex flex-wrap gap-2">
                 <StatusPill status={normalizeStatus(d.publicApi?.status ?? (d.publicApi?.enabled ? "pass" : "not_measured"))} label="API pública" />
                 <StatusPill status={normalizeStatus(d.mcp?.status ?? (d.mcp?.enabled ? "pass" : "not_measured"))} label="MCP" />
-                <StatusPill status={normalizeStatus(d.keys?.length ? "pass" : "not_measured")} label={`${d.keys?.length ?? 0} chaves`} />
+                <StatusPill status={normalizeStatus(d.keys?.length ? "pass" : "not_measured")} label={d.keys?.length ? "chaves ativas" : "sem chaves"} />
               </div>
-              <DataView value={d} />
+              {d.publicApi?.url && <div className="text-muted-foreground">{d.publicApi.url}</div>}
             </div>
           )}
         </AsyncArea>
@@ -29,16 +29,15 @@ export default function DeveloperPanel({ projectId }: { projectId: string }) {
             const blocks: any[] = Array.isArray(d) ? d : (d.blocks ?? d.entries ?? []);
             return (
               <div className="space-y-2">
-                <div className="text-xs text-muted-foreground">{blocks.length} blocos registrados{d?.version ? ` · ${d.version}` : ""}</div>
+                <div className="text-xs text-muted-foreground">{blocks.length} blocos registrados</div>
                 <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
                   {blocks.map((b: any, i: number) => (
                     <div key={b.id ?? i} className="flex items-center justify-between gap-2 rounded-md border border-border/50 p-2 text-[11px]">
-                      <span className="truncate">{b.id ?? i + 1}. {b.name ?? b.title ?? b.module}</span>
+                      <span className="truncate">{b.name ?? b.title ?? b.module ?? `Bloco ${i + 1}`}</span>
                       <StatusPill status={normalizeStatus(b.status ?? "pass")} />
                     </div>
                   ))}
                 </div>
-                <RawDetails value={d} />
               </div>
             );
           }}

@@ -659,6 +659,18 @@ export function emitIndexHtml(system: SemanticSystem): GeneratedFile {
   };
 }
 
+export function emitCssTypes(): GeneratedFile {
+  return {
+    path: "src/css.d.ts",
+    language: "ts",
+    content: `declare module "*.css" {
+  const content: string;
+  export default content;
+}
+`,
+  };
+}
+
 export function emitMain(): GeneratedFile {
   return {
     path: "src/main.tsx",

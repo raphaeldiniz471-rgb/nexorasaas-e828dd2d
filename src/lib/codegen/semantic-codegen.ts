@@ -24,6 +24,7 @@ import {
 import { blockComponentName, emitBlock, emitSharedBlockUtils, hasCompiler } from "./block-emitters";
 import {
   emitAuth,
+  emitCssTypes,
   emitDataClient,
   emitEntities,
   emitFlows,
@@ -52,6 +53,7 @@ const REQUIRED_PATHS = [
   "src/routes.ts",
   "src/App.tsx",
   "src/main.tsx",
+  "src/css.d.ts",
   "src/theme.css",
   "package.json",
   "tsconfig.json",
@@ -379,6 +381,7 @@ export function compileSemanticSystem(system: SemanticSystem): CodegenResult {
     emitRoutes(system.pages),
     emitApp(system),
     emitMain(),
+    emitCssTypes(),
     emitTheme(system.tokens),
     emitPackageJson(system),
     emitTsConfig(),

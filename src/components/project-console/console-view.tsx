@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { LoadingState } from "@/components/project-console/shared";
 import { cn } from "@/lib/utils";
+
 
 const OverviewPanel = lazy(() => import("@/components/project-console/panels/overview"));
 const BuildPanel = lazy(() => import("@/components/project-console/panels/build"));

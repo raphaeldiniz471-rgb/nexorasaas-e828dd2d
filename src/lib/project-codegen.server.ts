@@ -226,20 +226,30 @@ export async function buildAndPersistProjectCode(
     const chunk = rows.slice(i, i + 40);
     const { error } = await supabase.from("project_files").insert(chunk);
     if (error) {
-      return {
-        ok: false,
-        code: "CODEGEN_PERSISTENCE_FAILED",
-        reason: `FILES_INSERT_FAILED: ${error.message}`,
-        ...EMPTY,
-      };
+      const reason = `FILES_INSERT_FAILED: ${error.message}`;
+      await supabase
+        .from("project_code_builds")
+        .update({ status: "failed", failure_code: "CODEGEN_PERSISTENCE_FAILED", failure_detail: reason.slice(0, 2000) })
+        .eq("id", buildId);
+      return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason, ...EMPTY };
     }
   }
+
+  // Builds anteriores de sucesso passam a "superseded" — o histórico continua
+  // recuperável (rollback), mas só existe uma build corrente.
+  await supabase
+    .from("project_code_builds")
+    .update({ status: "superseded" })
+    .eq("project_id", projectId)
+    .eq("status", "success")
+    .neq("id", buildId);
 
   return {
     ok: true,
     buildId,
     buildVersion,
-    specVersion: (spec.version as number) ?? null,
+    specVersion,
+
     fileCount: result.stats.fileCount,
     totalBytes: result.stats.totalBytes,
     paths: result.files.map((f) => f.path),

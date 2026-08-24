@@ -1049,29 +1049,7 @@ export function BuilderPage() {
 
   return (
     <div className="h-dvh w-screen overflow-hidden bg-background text-foreground">
-      {showHome ? (
-        <WelcomeHome
-          userName={greeting.data?.name || ""}
-          onBuild={() => startNewProject(true)}
-          onChat={() => startNewProject(true)}
-          onRename={() => {
-            const proj = projects.data?.find((p: any) => p.id === activeId) ?? projects.data?.[0];
-            if (!proj) return toast.error("Nenhum projeto para renomear");
-            void handleRename(proj.id, proj.name ?? "");
-          }}
-          onSettings={() => {
-            const proj = projects.data?.find((p: any) => p.id === activeId) ?? projects.data?.[0];
-            if (proj) setActiveId(proj.id);
-            setShowHome(false);
-            setInternalView("console");
-          }}
-          onDomains={() => {
-            setShowHome(false);
-            setInternalView("dominios");
-          }}
-        />
-      ) : (
-        <>
+      <>
 
       {/* ===== Panels ===== */}
       {(() => {

@@ -258,58 +258,247 @@ export function applyOps(html: string, ops: EditOp[]): ApplyOutcome {
   };
 }
 
-/* ------------------------- PLANEJAMENTO (IA) ------------------------- */
+/* ------------------- PLANEJAMENTO DETERMINÍSTICO (SEM IA) ------------------- */
 
 const NAMED_COLORS: Record<string, string> = {
   vermelho: "#ef4444",
+  vermelha: "#ef4444",
   azul: "#3b82f6",
+  "azul escuro": "#1e3a8a",
+  "azul claro": "#60a5fa",
   verde: "#22c55e",
+  "verde escuro": "#166534",
   amarelo: "#eab308",
+  amarela: "#eab308",
   laranja: "#f97316",
   roxo: "#8b5cf6",
+  roxa: "#8b5cf6",
+  lilas: "#c4b5fd",
+  violeta: "#7c3aed",
   rosa: "#ec4899",
   preto: "#000000",
+  preta: "#000000",
   branco: "#ffffff",
+  branca: "#ffffff",
   cinza: "#6b7280",
+  "cinza claro": "#d1d5db",
+  "cinza escuro": "#374151",
   dourado: "#d4af37",
+  dourada: "#d4af37",
+  prata: "#c0c0c0",
   bege: "#e8dcc8",
+  creme: "#f5f0e1",
   turquesa: "#14b8a6",
+  ciano: "#06b6d4",
   marrom: "#7c4a2d",
+  vinho: "#7f1d1d",
+  bordo: "#800020",
+  salmao: "#fa8072",
+  coral: "#ff7f50",
+  navy: "#0b1f3a",
 };
 
-const TITLE_SELECTORS: Record<string, string> = {
-  título: "h1, h2",
-  titulo: "h1, h2",
-  títulos: "h1, h2, h3",
-  titulos: "h1, h2, h3",
-  botão: "button, .btn, a[class*=btn]",
-  botao: "button, .btn, a[class*=btn]",
-  botões: "button, .btn, a[class*=btn]",
-  botoes: "button, .btn, a[class*=btn]",
-  texto: "p",
-  textos: "p",
-  parágrafo: "p",
-  paragrafo: "p",
-  links: "a",
-  fundo: "body",
+/** Alvos reconhecidos → seletor CSS + tags equivalentes (para achar texto no HTML). */
+const TARGETS: Record<string, { selector: string; tags?: string[] }> = {
+  "titulo principal": { selector: "h1", tags: ["h1"] },
+  "titulo": { selector: "h1, h2", tags: ["h1", "h2"] },
+  "titulos": { selector: "h1, h2, h3", tags: ["h1", "h2", "h3"] },
+  "subtitulo": { selector: "h2, h3, .subtitle", tags: ["h2", "h3"] },
+  "subtitulos": { selector: "h2, h3, .subtitle", tags: ["h2", "h3"] },
+  "botao": { selector: "button, .btn, a[class*=btn]" },
+  "botoes": { selector: "button, .btn, a[class*=btn]" },
+  "menu": { selector: "nav, nav a, header nav" },
+  "cabecalho": { selector: "header" },
+  "topo": { selector: "header" },
+  "rodape": { selector: "footer, footer *" },
+  "texto": { selector: "p", tags: ["p"] },
+  "textos": { selector: "p", tags: ["p"] },
+  "paragrafo": { selector: "p", tags: ["p"] },
+  "paragrafos": { selector: "p", tags: ["p"] },
+  "link": { selector: "a" },
+  "links": { selector: "a" },
+  "preco": { selector: ".price, .preco, [class*=price], [class*=preco]" },
+  "precos": { selector: ".price, .preco, [class*=price], [class*=preco]" },
+  "card": { selector: ".card, [class*=card]" },
+  "cards": { selector: ".card, [class*=card]" },
+  "icone": { selector: "svg, .icon, [class*=icon]" },
+  "icones": { selector: "svg, .icon, [class*=icon]" },
+  "depoimento": { selector: "[class*=testimonial], [class*=depoimento]" },
+  "depoimentos": { selector: "[class*=testimonial], [class*=depoimento]" },
+  "formulario": { selector: "form, form input, form textarea" },
+  "whatsapp": { selector: "[class*=whats], a[href*=wa.me]" },
+  "secao": { selector: "section" },
+  "secoes": { selector: "section" },
+  "fundo": { selector: "body" },
+  "site": { selector: "body" },
+  "pagina": { selector: "body" },
 };
 
-/** Heurística determinística (sem IA) para pedidos simples e frequentes. */
-export function planDeterministic(prompt: string): EditOp[] | null {
-  const p = prompt.toLowerCase();
-  const wantsColor = /\b(cor|colore?|pinta|pintar)\b/.test(p);
-  if (!wantsColor) return null;
-
-  const targetKey = Object.keys(TITLE_SELECTORS).find((k) => p.includes(k));
-  const colorKey = Object.keys(NAMED_COLORS).find((k) => p.includes(k));
-  const hex = /#([0-9a-f]{3}|[0-9a-f]{6})\b/i.exec(prompt)?.[0];
-  const color = hex ? normalizeColor(hex) : colorKey ? NAMED_COLORS[colorKey]! : null;
-  if (!targetKey || !color) return null;
-
-  const selector = TITLE_SELECTORS[targetKey]!;
-  const prop = selector === "body" || /fundo|background/.test(p) ? "background-color" : "color";
-  return [{ op: "add_css", css: `${selector}{${prop}:${color} !important;}` }];
+/** Remove acentos e normaliza espaços — a heurística nunca depende de acentuação. */
+function deburr(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
 }
+
+function findColor(prompt: string, flat: string): string | null {
+  const hex = /#([0-9a-f]{3}|[0-9a-f]{6})\b/i.exec(prompt)?.[0];
+  if (hex) return normalizeColor(hex);
+  const rgb = /rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*[\d.]+\s*)?\)/i.exec(prompt)?.[0];
+  if (rgb) return rgb.toLowerCase();
+  // nomes compostos primeiro ("azul escuro" antes de "azul")
+  const keys = Object.keys(NAMED_COLORS).sort((a, b) => b.length - a.length);
+  const key = keys.find((k) => flat.includes(k));
+  return key ? NAMED_COLORS[key]! : null;
+}
+
+function findTarget(flat: string): { key: string; selector: string; tags?: string[] } | null {
+  const keys = Object.keys(TARGETS).sort((a, b) => b.length - a.length);
+  const key = keys.find((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(flat));
+  return key ? { key, ...TARGETS[key]! } : null;
+}
+
+/** Extrai pares de textos entre aspas (retas, curvas ou simples). */
+function quoted(prompt: string): string[] {
+  const out: string[] = [];
+  const re = /["“”']([^"“”']{2,200})["“”']/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(prompt)) !== null) out.push(m[1]!.trim());
+  return out.filter(Boolean);
+}
+
+/** Primeiro texto visível de uma tag no HTML (usado para "mude o título para X"). */
+function firstTagText(html: string, tags: string[]): string | null {
+  for (const tag of tags) {
+    const m = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]{2,300}?)<\\/${tag}>`, "i").exec(html);
+    const text = m?.[1]?.replace(/<[^>]+>/g, "").trim();
+    if (text && text.length >= 2 && !/[<>]/.test(text)) return text;
+  }
+  return null;
+}
+
+const SIZE_STEPS: Record<string, number> = {
+  "bem maior": 1.4,
+  "muito maior": 1.4,
+  "maior": 1.18,
+  "bem menor": 0.7,
+  "muito menor": 0.7,
+  "menor": 0.86,
+};
+
+/**
+ * Heurística determinística (ZERO IA) para a grande maioria dos pedidos reais:
+ * cor, cor de fundo, tamanho, peso, alinhamento, caixa alta, bordas, sombra,
+ * ocultar/remover blocos e troca de textos. A IA só entra quando NADA aqui casa.
+ */
+export function planDeterministic(prompt: string, html?: string): EditOp[] | null {
+  const flat = deburr(prompt);
+  const ops: EditOp[] = [];
+  const target = findTarget(flat);
+  const sel = target?.selector ?? null;
+  const quotes = quoted(prompt);
+
+  /* 1) Troca de texto: "troque X por Y" / 'mude "X" para "Y"' */
+  if (quotes.length >= 2 && /\b(troc|mud|substitu|renome|alter|corrig|escrev)/.test(flat)) {
+    ops.push({ op: "replace_text", find: quotes[0]!, replace: quotes[1]!, all: /\btodos?\b|\btodas?\b/.test(flat) });
+  }
+
+  /* 2) "mude o título para "Novo"" — descobre o texto atual no próprio HTML */
+  if (ops.length === 0 && quotes.length === 1 && html && target?.tags && /\b(troc|mud|alter|coloc|escrev|renome)/.test(flat) && !/\bcor\b/.test(flat)) {
+    const current = firstTagText(html, target.tags);
+    if (current && current !== quotes[0]) {
+      ops.push({ op: "replace_text", find: current, replace: quotes[0]! });
+    }
+  }
+
+  /* 3) Remover / esconder */
+  if (/\b(remov|remova|tira|tire|apag|delet|exclu|escond|oculta|ocultar)\w*/.test(flat)) {
+    if (quotes.length === 1) ops.push({ op: "remove_block", find: quotes[0]! });
+    else if (sel) ops.push({ op: "add_css", css: `${sel}{display:none !important;}` });
+  }
+
+  /* 4) Cor / cor de fundo */
+  const wantsColor = /\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat);
+  if (wantsColor) {
+    const color = findColor(prompt, flat);
+    if (color) {
+      const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
+      const selector = sel ?? (isBg ? "body" : "body, h1, h2, h3, p, a, li, span");
+      const prop = isBg || selector === "body" ? "background-color" : "color";
+      ops.push({ op: "add_css", css: `${selector}{${prop}:${color} !important;}` });
+    }
+  }
+
+  /* 5) Tamanho de fonte */
+  const sizeKey = Object.keys(SIZE_STEPS).find((k) => flat.includes(k));
+  if (sizeKey && /\b(fonte|letra|texto|titulo|titulos|subtitulo|tamanho|aument|diminu|maior|menor|botao|botoes|preco)\w*/.test(flat)) {
+    const factor = SIZE_STEPS[sizeKey]!;
+    ops.push({ op: "add_css", css: `${sel ?? "body"}{font-size:${factor}em !important;}` });
+  }
+  const px = /(\d{1,3})\s*px/.exec(flat);
+  if (!sizeKey && px && /\b(fonte|letra|tamanho|texto|titulo)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "body"}{font-size:${px[1]}px !important;}` });
+  }
+
+  /* 6) Peso, estilo e caixa */
+  if (/\b(negrito|bold|mais forte|em destaque)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2, h3"}{font-weight:800 !important;}` });
+  }
+  if (/\b(mais fino|light|menos forte)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2, h3"}{font-weight:400 !important;}` });
+  }
+  if (/\b(italico|itálico|cursiva)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "p"}{font-style:italic !important;}` });
+  }
+  if (/\b(maiuscul\w+|caixa alta|tudo em maiusculo)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2"}{text-transform:uppercase !important;}` });
+  }
+  if (/\b(minuscul\w+|caixa baixa)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2"}{text-transform:none !important;}` });
+  }
+
+  /* 7) Alinhamento */
+  if (/\b(centraliz\w+|no centro|ao centro)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2, p"}{text-align:center !important;}` });
+  } else if (/\b(a esquerda|alinhar a esquerda|esquerda)\b/.test(flat) && /\b(alinh|text)\w*/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2, p"}{text-align:left !important;}` });
+  } else if (/\b(a direita|alinhar a direita)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "h1, h2, p"}{text-align:right !important;}` });
+  }
+
+  /* 8) Bordas, sombra e espaçamento */
+  if (/\b(arredond\w+|borda redonda|cantos redondos)\b/.test(flat)) {
+    const r = /(\d{1,3})\s*px/.exec(flat)?.[1] ?? "16";
+    ops.push({ op: "add_css", css: `${sel ?? "button, .btn, .card, img"}{border-radius:${r}px !important;}` });
+  }
+  if (/\b(quadrad\w+|sem arredond\w+)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "button, .btn, .card, img"}{border-radius:0 !important;}` });
+  }
+  if (/\b(sombra)\b/.test(flat)) {
+    const remove = /\b(sem|remov|tira|tire)\w*\s+sombra\b/.test(flat);
+    ops.push({
+      op: "add_css",
+      css: `${sel ?? ".card, button, .btn"}{box-shadow:${remove ? "none" : "0 10px 30px rgba(0,0,0,.18)"} !important;}`,
+    });
+  }
+  if (/\b(mais espac\w+|mais respiro|aument\w+ o espac\w+)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "section"}{padding-top:64px !important;padding-bottom:64px !important;}` });
+  }
+  if (/\b(menos espac\w+|mais compact\w+|diminu\w+ o espac\w+)\b/.test(flat)) {
+    ops.push({ op: "add_css", css: `${sel ?? "section"}{padding-top:24px !important;padding-bottom:24px !important;}` });
+  }
+
+  /* 9) Visibilidade explícita */
+  if (/\b(mostr\w+|exib\w+|reapare\w+|voltar a aparecer)\b/.test(flat) && sel) {
+    ops.push({ op: "add_css", css: `${sel}{display:revert !important;}` });
+  }
+
+  return ops.length > 0 ? ops.slice(0, 6) : null;
+}
+
 
 export function extractPlanJson(raw: string): EditOp[] {
   const text = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();

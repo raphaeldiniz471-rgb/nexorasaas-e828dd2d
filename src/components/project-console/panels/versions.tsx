@@ -62,9 +62,9 @@ export default function VersionsPanel({ projectId }: { projectId: string }) {
               <div className="space-y-2">
                 {versions.map((v: any) => (
                   <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 p-2 text-xs">
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">v{v.version ?? v.number ?? "?"} · {v.id?.slice(0, 8)}</div>
-                      <div className="text-muted-foreground">{v.created_at ? new Date(v.created_at).toLocaleString() : ""}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{v.created_at ? new Date(v.created_at).toLocaleString("pt-BR") : "—"}</div>
+                      <div className="text-muted-foreground line-clamp-2">{v.prompt ?? "Versão inicial"}</div>
                     </div>
                     {v.id !== current?.id && (
                       <AlertDialog onOpenChange={() => setConfirmText("")}>

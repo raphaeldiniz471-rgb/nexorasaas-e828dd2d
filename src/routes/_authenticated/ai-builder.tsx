@@ -1736,12 +1736,16 @@ export function BuilderPage() {
                     <button type="button" onClick={() => setInternalView(null)} className="rounded-md border border-border px-2 py-1 hover:bg-accent">
                       ‹ Voltar ao chat do projeto
                     </button>
-                    <span className="font-semibold capitalize text-muted-foreground">{internalView}</span>
+                    <span className="font-semibold text-muted-foreground">
+                      {internalView === "console" ? "Configurações do projeto" : internalView === "codigo" ? "Código" : internalView}
+                    </span>
                   </div>
                   {internalView === "console" && activeId && (
-                    <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6" />
+                    <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6 px-4 pt-4" />
                   )}
+                  {internalView === "codigo" && <ProjectCodeView projectId={activeId} />}
                   {internalView === "projetos" && <ProjetosModule />}
+
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
                   {internalView === "dominios" && <DominiosModule />}
                   {internalView === "analytics" && <RelatoriosModule />}

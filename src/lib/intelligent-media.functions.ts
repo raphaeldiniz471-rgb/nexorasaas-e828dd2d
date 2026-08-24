@@ -83,94 +83,52 @@ const curations: Record<string, NexoraImage[]> = {
 
 export const getIntelligentSuggestions = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }) => {
+  .inputValidator((d: unknown) =>
+    z.object({ projectId: z.string().uuid(), limit: z.number().int().min(1).max(200).optional() }).parse(d),
+  )
+  .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
+    const { pickBankImages, MEDIA_BANK_SIZE, MEDIA_BANK_NICHE_COUNT } = await import("./media-bank.server");
 
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
     const niche = md?.document?.identity?.niche || "business";
     const prompt = md?.document?.meta?.sourcePrompt || "";
+    const limit = data.limit ?? 60;
 
-    const nicheTerms: Record<string, string[]> = {
-      barbearia: ["barbershop interior", "barber cutting hair", "classic shave razor", "barber chair", "hair products shelf", "men hairstyle", "modern barbershop", "barber tools", "vintage barbershop", "grooming"],
-      restaurante: ["restaurant dish gourmet", "chef cooking kitchen", "modern restaurant interior", "dessert plate", "cocktail drink bar", "fine dining table", "restaurant staff serving", "outdoor cafe", "italian pasta", "fresh salad"],
-      saas: ["dashboard analytics", "software development code", "modern office tech", "digital interface app", "startup team working", "cloud computing", "server room", "mobile app design", "data visualization", "tech hardware"],
-      clinica: ["modern clinic interior", "doctor consulting patient", "medical equipment", "dentist office", "aesthetic clinic", "hospital reception", "skincare treatment", "laboratory research", "healthcare professional", "pharmacy"],
-      default: ["modern business", "professional team", "office workspace", "innovation tech", "corporate building", "creative design", "successful meeting", "partnership", "startup culture", "premium service"]
-    };
+    const { niche: bankNiche, images } = pickBankImages({
+      niche,
+      prompt,
+      seed: data.projectId,
+      limit,
+    });
 
-    const selectedTerms = nicheTerms[niche.toLowerCase()] || nicheTerms.default;
-    const suggestions: NexoraImage[] = [];
-    const usedIds = new Set<string>();
-    
-    const photoPool = [
-      "1503951914875-452162b0f3f1", "1599351431202-1e0f0137899a", "1585747860715-2ba37e788b70",
-      "1621605815971-fbc98d665033", "1576091160550-2173dba999ef", "1606811971618-4486d14f3f99",
-      "1519494026892-80bbd2d6fd0d", "1551288049-bebda4e38f71", "1460925895917-afdab827c52f",
-      "1551434678-e076c223a692", "1522202176988-66273c2fd55f", "1557804506-669a67965ba0",
-      "1542744173-8e7e53415bb0", "1497366216548-37526070297c", "1504384308090-c894fdcc538d",
-      "1517245386807-bb43f82c33c4", "1531482615713-2afd69097998", "1521737604893-d14cc237f11d",
-      "1556761175-4b46a572b786", "1552664730-d307ca884978"
-    ];
+    const suggestions: NexoraImage[] = images.map((img) => ({
+      url: img.url,
+      description: img.description,
+      category: img.category,
+      tags: img.tags,
+    }));
 
-    if (curations[niche.toLowerCase()]) {
-      curations[niche.toLowerCase()].forEach(img => {
-        suggestions.push(img);
-        usedIds.add(img.url);
-      });
-    }
+    // Curadoria histórica entra primeiro quando existir para o nicho.
+    const curated = curations[(bankNiche || niche).toLowerCase()] ?? [];
+    const seen = new Set(suggestions.map((s) => s.url));
+    const merged = [...curated.filter((c) => !seen.has(c.url)), ...suggestions].slice(0, limit);
 
-    if (prompt && suggestions.length < 20) {
-      const localQueries = selectedTerms.sort(() => 0.5 - Math.random()).slice(0, 15);
-      
-      for (let i = 0; i < localQueries.length; i++) {
-        const q = localQueries[i];
-        const photoId = photoPool[i % photoPool.length];
-        const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=local-${i}-${data.projectId.substring(0, 8)}&q_search=${encodeURIComponent(q)}`;
-        
-        if (!usedIds.has(url)) {
-          suggestions.push({
-            url,
-            description: q.charAt(0).toUpperCase() + q.slice(1),
-            category: "Recomendado",
-            tags: [niche, ...q.split(" ")],
-          });
-          usedIds.add(url);
-        }
-      }
-    }
-
-    let idx = 0;
-    while (suggestions.length < 25) {
-      const term = selectedTerms[idx % selectedTerms.length];
-      const photoId = photoPool[(idx + suggestions.length) % photoPool.length];
-      const url = `https://images.unsplash.com/photo-${photoId}?w=1200&q=80&auto=format&fit=crop&sig=fix-${idx}-${data.projectId.substring(0, 8)}&q_niche=${encodeURIComponent(term)}`;
-      
-      if (!usedIds.has(url)) {
-        suggestions.push({
-          url,
-          description: term.charAt(0).toUpperCase() + term.slice(1),
-          category: "Essencial",
-          tags: [niche, term],
-        });
-        usedIds.add(url);
-      }
-      idx++;
-      if (idx > 50) break;
-    }
-
-    return { 
-      niche, 
-      suggestions: suggestions.slice(0, 40),
+    return {
+      niche: bankNiche || niche,
+      suggestions: merged,
       audit: {
         timestamp: new Date().toISOString(),
-        nicheDetected: niche,
-        uniqueCount: suggestions.length,
-        status: "SUCCESS_VERIFIED"
-      }
+        nicheDetected: bankNiche || niche,
+        uniqueCount: merged.length,
+        bankSize: MEDIA_BANK_SIZE,
+        bankNiches: MEDIA_BANK_NICHE_COUNT,
+        status: bankNiche ? "SUCCESS_NICHE_MATCH" : "SUCCESS_FALLBACK_MIXED",
+      },
     };
   });
+
 
 export const addImageAsSection = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

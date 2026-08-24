@@ -122,3 +122,42 @@ export const listProjectFiles = createServerFn({ method: "GET" })
       })),
     };
   });
+
+/** Estado da build corrente (defasada? última falha?). */
+export const getCodeBuildStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: project } = await supabaseAdmin
+      .from("ai_builder_projects")
+      .select("id")
+      .eq("id", data.projectId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!project) throw new Error("Projeto não encontrado");
+
+    const { getProjectCodeStatus } = await import("./project-codegen.server");
+    return await getProjectCodeStatus(supabaseAdmin as never, data.projectId);
+  });
+
+/** Rollback para uma build anterior (histórico preservado). */
+export const rollbackCodeBuild = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) =>
+    z.object({ projectId: z.string().uuid(), buildVersion: z.number().int().positive() }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: project } = await supabaseAdmin
+      .from("ai_builder_projects")
+      .select("id")
+      .eq("id", data.projectId)
+      .eq("user_id", context.userId)
+      .maybeSingle();
+    if (!project) throw new Error("Projeto não encontrado");
+
+    const { rollbackProjectCode } = await import("./project-codegen.server");
+    const r = await rollbackProjectCode(supabaseAdmin as never, data.projectId, data.buildVersion);
+    return { ok: r.ok, reason: r.reason ?? null, buildVersion: r.buildVersion ?? null, fileCount: r.fileCount };
+  });

@@ -36,9 +36,12 @@ export default function SkillsPanel({ projectId }: { projectId: string }) {
   const refresh = () => void qc.invalidateQueries({ queryKey: ["console", projectId, "skills"] });
 
   return (
-    <Panel title="Habilidades" description="Importadas de origens GitHub, analisadas estaticamente e nunca executadas sem validação.">
+    <Panel
+      title="Treinar o IA Builder"
+      description="Instale habilidades do GitHub: cada habilidade ativa passa a orientar como o IA Builder gera e edita este projeto."
+    >
       <div className="space-y-3">
-        <Block title="Importar habilidade" right={<Puzzle className="h-4 w-4 text-muted-foreground" />}>
+        <Block title="Instalar habilidade do GitHub" right={<Puzzle className="h-4 w-4 text-muted-foreground" />}>
           <div className="flex flex-wrap gap-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="nome da habilidade" className="h-9 max-w-[180px] text-xs" />
             <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="URL do manifesto no GitHub" className="h-9 max-w-sm text-xs" />

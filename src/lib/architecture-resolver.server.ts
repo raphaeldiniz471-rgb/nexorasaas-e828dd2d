@@ -83,8 +83,8 @@ const titleCase = (t: string) =>
 
 const INDUSTRY_MAP: Array<[string, string[]]> = [
   ["clinica", ["clinica", "odonto", "dentist", "medic", "paciente", "consultorio", "estetica", "psicolog", "fisioterap"]],
-  ["restaurante", ["restaurante", "cardapio", "pizzaria", "hamburgueria", "bistro", "cafeteria", "bar "]],
   ["barbearia", ["barbearia", "barber", "salao", "cabelereir", "cabeleireir"]],
+  ["restaurante", ["restaurante", "cardapio", "pizzaria", "hamburgueria", "bistro", "cafeteria", "bar "]],
   ["academia", ["academia", "fitness", "crossfit", "personal trainer", "pilates"]],
   ["agencia", ["agencia", "marketing", "publicidade", "branding", "social media"]],
   ["advocacia", ["advocacia", "advogad", "juridic", "escritorio de advocacia"]],

@@ -9,9 +9,15 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, FileCode2, Download, Copy } from "lucide-react";
+import { Loader2, RefreshCw, FileCode2, Download, Copy, AlertTriangle, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { generateProjectCode, listProjectFiles } from "@/lib/project-codegen.functions";
+import {
+  generateProjectCode,
+  listProjectFiles,
+  listProjectCodeBuilds,
+  getCodeBuildStatus,
+  rollbackCodeBuild,
+} from "@/lib/project-codegen.functions";
 
 type FileRow = { id: string; path: string; language: string; content: string; bytes: number };
 
@@ -19,6 +25,9 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const listFn = useServerFn(listProjectFiles);
   const genFn = useServerFn(generateProjectCode);
+  const buildsFn = useServerFn(listProjectCodeBuilds);
+  const statusFn = useServerFn(getCodeBuildStatus);
+  const rollbackFn = useServerFn(rollbackCodeBuild);
   const [selected, setSelected] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
 
@@ -27,11 +36,37 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
     queryFn: () => listFn({ data: { projectId } }),
   });
 
+  const statusQ = useQuery({
+    queryKey: ["project-code-status", projectId],
+    queryFn: () => statusFn({ data: { projectId } }),
+  });
+
+  const buildsQ = useQuery({
+    queryKey: ["project-code-builds", projectId],
+    queryFn: () => buildsFn({ data: { projectId } }),
+  });
+
   const files = (q.data?.files ?? []) as FileRow[];
   const current = useMemo(
     () => files.find((f) => f.path === selected) ?? files[0] ?? null,
     [files, selected],
   );
+
+  const refreshAll = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["project-files", projectId] }),
+      qc.invalidateQueries({ queryKey: ["project-code-status", projectId] }),
+      qc.invalidateQueries({ queryKey: ["project-code-builds", projectId] }),
+    ]);
+  };
+
+  const rollback = async (buildVersion: number) => {
+    const r = await rollbackFn({ data: { projectId, buildVersion } });
+    if (!r.ok) toast.error(`Rollback falhou: ${r.reason ?? "desconhecido"}`);
+    else toast.success(`Código restaurado para a build v${r.buildVersion}`);
+    await refreshAll();
+  };
+
 
   const generate = async () => {
     setGenerating(true);

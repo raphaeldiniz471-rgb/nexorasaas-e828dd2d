@@ -11,3 +11,5 @@ Sites HTML (sem SystemSpec) são editados EXCLUSIVAMENTE por linguagem natural n
 - Blindagem: proibido script/iframe/on*, `<html>/<head>/<body>` imutáveis, delta ≤30% (50% em remoção), nenhuma seção removida sem pedido explícito, zero regeneração do site.
 - Nunca usar `chatBuilder` (regeneração total) para editar site existente.
 - O link público só muda após republicar: o chat mostra "Publicar atualização" quando o projeto já tem slug.
+
+- Planner V2 (sem IA): cor/cor de fundo, tamanho, peso, italico, caixa, alinhamento, bordas, sombra, espacamento, ocultar/remover, troca de texto por aspas e por texto atual do HTML. A IA (OpenAI->Anthropic) permanece apenas como fallback quando nada casa.

@@ -4,7 +4,7 @@ import { Download, Plus, Webhook, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ActionResult, AsyncArea, Block, DataView, Panel, RawDetails, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Panel, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
 import { exportProject, projectEcosystem, saveProjectAutomation, saveProjectWebhook } from "@/lib/project-intelligence-phase3.functions";
 
 export default function AutomationsPanel({ projectId }: { projectId: string }) {
@@ -22,7 +22,7 @@ export default function AutomationsPanel({ projectId }: { projectId: string }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["console", projectId, "ecosystem"] });
 
   return (
-    <Panel title="Automações" description="Webhooks assinados, automações trigger→condição→ação, integrações e exportação.">
+    <Panel title="Automações" description="Webhooks, automações e exportação do projeto.">
       <Block title="Novo webhook" right={<Webhook className="h-4 w-4 text-muted-foreground" />}>
         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
           <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://seu-endpoint.com/hook" />
@@ -73,7 +73,7 @@ export default function AutomationsPanel({ projectId }: { projectId: string }) {
                     <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 p-2 text-xs">
                       <div className="min-w-0">
                         <div className="font-medium truncate">{w.url}</div>
-                        <div className="text-muted-foreground truncate">{(w.events ?? []).join(", ")} · segredo armazenado com segurança</div>
+                        <div className="text-muted-foreground truncate">{(w.events ?? []).join(", ")}</div>
                       </div>
                       <StatusPill status={normalizeStatus(w.active === false ? "fail" : "pass")} label={w.active === false ? "inativo" : "ativo"} />
                     </div>
@@ -84,16 +84,16 @@ export default function AutomationsPanel({ projectId }: { projectId: string }) {
               )}
             </Block>
 
-            <Block title="Automações e execuções">
+            <Block title="Automações">
               {d.automations?.length ? (
                 <div className="space-y-2 text-xs">
                   {d.automations.map((a: any) => (
                     <div key={a.id} className="rounded-md border border-border/50 p-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium truncate">{a.name}</span>
-                        <StatusPill status={normalizeStatus(a.active === false ? "fail" : "pass")} label={a.trigger} />
+                        <StatusPill status={normalizeStatus(a.active === false ? "fail" : "pass")} label={a.active === false ? "inativa" : "ativa"} />
                       </div>
-                      <DataView value={{ condicoes: a.conditions, acoes: a.actions, execucoes: a.runs ?? a.run_count ?? null }} />
+                      <div className="text-muted-foreground">gatilho: {a.trigger}</div>
                     </div>
                   ))}
                 </div>
@@ -101,8 +101,6 @@ export default function AutomationsPanel({ projectId }: { projectId: string }) {
                 <p className="text-xs text-muted-foreground">Nenhuma automação cadastrada.</p>
               )}
             </Block>
-
-            <Block title="Integrações"><div className="text-xs"><DataView value={d.integrations} /></div></Block>
 
             <Block
               title="Exportação"
@@ -112,11 +110,8 @@ export default function AutomationsPanel({ projectId }: { projectId: string }) {
                 </Button>
               }
             >
-              <div className="text-xs"><DataView value={d.exports} /></div>
               {(exp.data || exp.isPending || exp.error) && <ActionResult mutation={exp} />}
             </Block>
-
-            <RawDetails value={d} />
           </div>
         )}
       </AsyncArea>

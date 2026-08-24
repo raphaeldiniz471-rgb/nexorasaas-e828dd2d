@@ -5,10 +5,18 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { AsyncArea, Block, DataView, Panel, RawDetails, StatusPill, useRpcAction, useRpcQuery } from "../shared";
+import { AsyncArea, Block, Panel, StatusPill, useRpcAction, useRpcQuery } from "../shared";
 import { commentOnProject, projectCollaboration, setProjectAccess } from "@/lib/project-intelligence-phase3.functions";
 
 const ROLES = ["admin", "developer", "designer", "editor", "viewer"] as const;
+
+const LABELS: Record<string, string> = {
+  admin: "Admin",
+  developer: "Desenvolvedor",
+  designer: "Designer",
+  editor: "Editor",
+  viewer: "Visualizador",
+};
 
 export default function TeamPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
@@ -22,7 +30,7 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["console", projectId, "collab"] });
 
   return (
-    <Panel title="Equipe" description="Membros, papéis, permissões, comentários, auditoria e timeline — o backend continua sendo a autoridade.">
+    <Panel title="Equipe" description="Membros, papéis e comentários do projeto.">
       <Block title="Conceder acesso" right={<UserPlus className="h-4 w-4 text-muted-foreground" />}>
         <div className="grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
           <Input value={memberId} onChange={(e) => setMemberId(e.target.value)} placeholder="ID do usuário (uuid)" />
@@ -31,7 +39,7 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
             onChange={(e) => setRole(e.target.value as any)}
             className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm outline-none"
           >
-            {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+            {ROLES.map((r) => <option key={r} value={r}>{LABELS[r] ?? r}</option>)}
           </select>
           <Button
             size="sm"
@@ -46,7 +54,6 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
             Aplicar
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">A permissão é validada pelo backend; a UI apenas reflete o resultado real.</p>
       </Block>
 
       <AsyncArea query={collab}>
@@ -58,11 +65,11 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
                   {d.access.map((a: any) => (
                     <div key={a.id ?? a.member_id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 p-2 text-xs">
                       <div className="min-w-0">
-                        <div className="font-medium truncate">{a.member_id ?? a.user_id}</div>
-                        <div className="text-muted-foreground">{a.role}</div>
+                        <div className="font-medium truncate">{a.name ?? a.email ?? a.member_id ?? a.user_id}</div>
+                        <div className="text-muted-foreground">{LABELS[a.role] ?? a.role}</div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <StatusPill status="pass" label={a.role} />
+                        <StatusPill status="pass" label={LABELS[a.role] ?? a.role} />
                         <Button
                           size="sm"
                           variant="outline"
@@ -102,10 +109,10 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
               </Button>
               {d.comments?.length ? (
                 <div className="space-y-2 pt-2">
-                  {d.comments.slice(0, 20).map((c: any) => (
+                  {d.comments.slice(0, 10).map((c: any) => (
                     <div key={c.id} className="rounded-md border border-border/50 p-2 text-xs">
                       <div className="break-words">{c.body}</div>
-                      <div className="text-[11px] text-muted-foreground">{c.created_at ? new Date(c.created_at).toLocaleString() : ""}</div>
+                      <div className="text-[11px] text-muted-foreground">{c.created_at ? new Date(c.created_at).toLocaleString("pt-BR") : ""}</div>
                     </div>
                   ))}
                 </div>
@@ -114,23 +121,16 @@ export default function TeamPanel({ projectId }: { projectId: string }) {
               )}
             </Block>
 
-            <div className="grid gap-3 lg:grid-cols-2">
-              <Block title="Times"><div className="text-xs"><DataView value={d.teams} /></div></Block>
-              <Block title="Auditoria"><div className="text-xs"><DataView value={d.audits} /></div></Block>
-            </div>
-
             <Block title="Timeline">
               <ul className="space-y-1 text-xs">
-                {(d.timeline ?? []).slice(0, 25).map((t: any, i: number) => (
+                {(d.timeline ?? []).slice(0, 15).map((t: any, i: number) => (
                   <li key={i} className="flex justify-between gap-2 border-b border-border/40 pb-1">
                     <span className="truncate">{t.title ?? t.action ?? t.kind}</span>
-                    <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString() : ""}</span>
+                    <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString("pt-BR") : ""}</span>
                   </li>
                 ))}
               </ul>
             </Block>
-
-            <RawDetails value={d} />
           </div>
         )}
       </AsyncArea>

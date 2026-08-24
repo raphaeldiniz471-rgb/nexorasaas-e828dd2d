@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AsyncArea, Block, DataView, Metric, Panel, RawDetails, StatusPill, normalizeStatus, useRpcQuery } from "../shared";
+import { AsyncArea, Block, Metric, Panel, StatusPill, normalizeStatus, useRpcQuery } from "../shared";
 import { getProjectOverview } from "@/lib/project-intelligence.functions";
 import { projectControlCenterData } from "@/lib/project-intelligence-phase3.functions";
 
@@ -13,7 +13,7 @@ export default function OverviewPanel({ projectId }: { projectId: string }) {
   return (
     <Panel
       title="Visão geral"
-      description="Dados reais do Project Brain, Control Center, alertas, atividade e ambientes."
+      description="Estado atual do projeto e atividade recente."
       actions={
         <Button
           size="sm"
@@ -27,27 +27,21 @@ export default function OverviewPanel({ projectId }: { projectId: string }) {
     >
       <AsyncArea query={overview}>
         {(data) => (
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Metric label="Project Brain" value={<StatusPill status={data?.ok ? "pass" : "warning"} />} />
-              <Metric label="Achados" value={data?.findings?.length ?? 0} hint={data?.findings?.[0]?.message ?? data?.findings?.[0] ?? ""} />
-              <Metric label="Confiança" value={data?.confidence ?? "—"} />
-              <Metric label="Fonte" value={data?.source ?? "project_brain"} />
-            </div>
-            <Block title="Resumo do projeto">
-              <DataView value={data?.data ?? data} />
-            </Block>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Metric label="Status geral" value={<StatusPill status={data?.ok ? "pass" : "warning"} label={data?.ok ? "ok" : "atenção"} />} />
+            <Metric label="Confiança" value={data?.confidence ?? "—"} />
+            <Metric label="Alertas" value={data?.findings?.length ?? 0} />
           </div>
         )}
       </AsyncArea>
 
       <AsyncArea query={center}>
         {(c) => (
-          <div className="grid gap-3 lg:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             <Block title="Alertas abertos">
               {c.alerts?.length ? (
                 <div className="space-y-2">
-                  {c.alerts.slice(0, 8).map((a: any) => (
+                  {c.alerts.slice(0, 5).map((a: any) => (
                     <div key={a.id} className="flex items-start justify-between gap-2 rounded-md border border-border/50 p-2 text-xs">
                       <div className="min-w-0">
                         <div className="font-medium truncate">{a.title ?? a.kind}</div>
@@ -67,7 +61,7 @@ export default function OverviewPanel({ projectId }: { projectId: string }) {
                   {c.timeline.slice(0, 8).map((t: any, i: number) => (
                     <li key={i} className="flex justify-between gap-2 border-b border-border/40 pb-1">
                       <span className="truncate">{t.title ?? t.action ?? t.kind}</span>
-                      <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString() : ""}</span>
+                      <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString("pt-BR") : ""}</span>
                     </li>
                   ))}
                 </ul>
@@ -75,11 +69,6 @@ export default function OverviewPanel({ projectId }: { projectId: string }) {
                 <p className="text-xs text-muted-foreground">Sem atividade registrada.</p>
               )}
             </Block>
-            <Block title="Ambientes"><DataView value={c.environments} /></Block>
-            <Block title="Créditos e analytics">
-              <DataView value={{ credits: c.credits, analytics: c.analytics }} />
-            </Block>
-            <div className="lg:col-span-2"><RawDetails value={c} /></div>
           </div>
         )}
       </AsyncArea>

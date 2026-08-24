@@ -1,9 +1,10 @@
 import { Rocket, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ActionResult, AsyncArea, Block, DataView, Panel, RawDetails, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Panel, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
 import { getProjectEnvironments, planProjectDeployment, verifyProjectDeployment } from "@/lib/project-intelligence-phase2.functions";
 
 const TARGETS = ["development", "preview", "production"] as const;
+const TARGET_LABEL: Record<string, string> = { development: "Desenvolvimento", preview: "Preview", production: "Produção" };
 
 export default function DeployPanel({ projectId }: { projectId: string }) {
   const envs = useRpcQuery<any>(["console", projectId, "environments"], getProjectEnvironments, { projectId });
@@ -11,7 +12,7 @@ export default function DeployPanel({ projectId }: { projectId: string }) {
   const verify = useRpcAction<{ projectId: string }>(verifyProjectDeployment);
 
   return (
-    <Panel title="Publicação" description="Ambientes reais, plano de deploy, verificação pós-deploy e rollback via aba Versões.">
+    <Panel title="Publicação" description="Ambientes, deploy e verificação pós-publicação.">
       <AsyncArea query={envs}>
         {(d: any) => {
           const list: any[] = Array.isArray(d) ? d : (d?.environments ?? Object.values(d ?? {}));
@@ -20,10 +21,12 @@ export default function DeployPanel({ projectId }: { projectId: string }) {
               {list.map((e: any, i: number) => (
                 <Block
                   key={e?.name ?? i}
-                  title={String(e?.name ?? TARGETS[i] ?? "ambiente").toUpperCase()}
+                  title={TARGET_LABEL[String(e?.name ?? TARGETS[i] ?? "ambiente")] ?? String(e?.name ?? TARGETS[i] ?? "ambiente").toUpperCase()}
                   right={<StatusPill status={normalizeStatus(e?.status, e?.measured !== false)} label={e?.status ?? undefined} />}
                 >
-                  <div className="text-xs"><DataView value={e} /></div>
+                  <div className="text-xs text-muted-foreground">
+                    {e?.url ? <a href={e.url} target="_blank" rel="noreferrer" className="underline">{e.url}</a> : "Sem URL disponível"}
+                  </div>
                 </Block>
               ))}
             </div>
@@ -37,7 +40,7 @@ export default function DeployPanel({ projectId }: { projectId: string }) {
           <div className="flex flex-wrap gap-2">
             {TARGETS.map((t) => (
               <Button key={t} size="sm" variant="outline" className="gap-1" disabled={plan.isPending} onClick={() => plan.mutate({ projectId, target: t })}>
-                <Rocket className="h-3.5 w-3.5" /> {t}
+                <Rocket className="h-3.5 w-3.5" /> {TARGET_LABEL[t]}
               </Button>
             ))}
           </div>
@@ -47,8 +50,7 @@ export default function DeployPanel({ projectId }: { projectId: string }) {
           {(d: any) => (
             <div className="space-y-2 text-xs">
               <StatusPill status={normalizeStatus(d?.status ?? (d?.ok ? "pass" : "warning"))} label={d?.status ?? undefined} />
-              <DataView value={d?.data ?? d} />
-              <RawDetails value={d} />
+              {d?.message && <p className="text-muted-foreground">{d.message}</p>}
             </div>
           )}
         </ActionResult>
@@ -66,7 +68,7 @@ export default function DeployPanel({ projectId }: { projectId: string }) {
           {(d: any) => (
             <div className="space-y-2 text-xs">
               <StatusPill status={normalizeStatus(d?.status ?? d?.availability, d?.measured !== false)} label={d?.status ?? d?.availability} />
-              <DataView value={d} />
+              {d?.message && <p className="text-muted-foreground">{d.message}</p>}
             </div>
           )}
         </ActionResult>

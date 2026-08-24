@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Activity, HeartPulse, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { ActionResult, AsyncArea, Block, DataView, Metric, Panel, RawDetails, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Metric, Panel, StatusPill, normalizeStatus, useRpcAction, useRpcQuery } from "../shared";
 import { autoHealProject, listProjectAlerts, monitorProjectHealth, updateProjectAlert } from "@/lib/project-intelligence-phase3.functions";
 import { projectCollaboration } from "@/lib/project-intelligence-phase3.functions";
 
@@ -19,7 +19,7 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
   return (
     <Panel
       title="Monitoramento"
-      description="Monitoring, health score, alertas, auto-healing e atividade — sempre com dados medidos."
+      description="Health score, alertas, auto-healing e atividade do projeto."
       actions={
         <div className="flex gap-2">
           <Button size="sm" variant="outline" className="gap-1" disabled={monitor.isPending} onClick={() => monitor.mutate({ projectId })}>
@@ -41,10 +41,9 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
         <ActionResult mutation={monitor}>
           {(d: any) => (
             <div className="space-y-3">
-              <div className="grid gap-3 sm:grid-cols-3">
-                <Metric label="Score" value={d.health?.score ?? "NOT MEASURED"} hint={d.health?.grade ? `nota ${d.health.grade}` : ""} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Metric label="Score" value={d.health?.score ?? "—"} hint={d.health?.grade ? `nota ${d.health.grade}` : ""} />
                 <Metric label="Disponibilidade" value={<StatusPill status={normalizeStatus(d.report?.availability, d.report?.availability !== "unpublished")} label={d.report?.availability} />} />
-                <Metric label="Checks" value={d.report?.checks?.length ?? 0} />
               </div>
               <div className="grid gap-2 md:grid-cols-2">
                 {Object.entries(d.health?.breakdown ?? {}).map(([k, v]: [string, any]) => (
@@ -57,7 +56,6 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
                   </div>
                 ))}
               </div>
-              <RawDetails value={d} />
             </div>
           )}
         </ActionResult>
@@ -71,7 +69,7 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
                 <StatusPill status={d.applied ? "pass" : d.attempted ? "warning" : "not_measured"} label={d.applied ? "CORRIGIDO" : d.attempted ? "TENTADO" : "SEM ANOMALIA"} />
                 {d.destructiveBlocked && <StatusPill status="fail" label="AÇÃO DESTRUTIVA BLOQUEADA" />}
               </div>
-              <DataView value={d} />
+              {d.message && <p className="text-muted-foreground">{d.message}</p>}
             </div>
           )}
         </ActionResult>
@@ -89,7 +87,7 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
                       <div className="font-medium truncate">{a.title ?? a.kind}</div>
                       <div className="text-muted-foreground truncate">{a.message}</div>
                       <div className="text-[11px] text-muted-foreground">
-                        {a.created_at ? new Date(a.created_at).toLocaleString() : ""} · projeto {String(a.project_id ?? "—").slice(0, 8)} · {a.severity}
+                        {a.created_at ? new Date(a.created_at).toLocaleString("pt-BR") : ""} · {a.severity}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -122,10 +120,10 @@ export default function MonitoringPanel({ projectId }: { projectId: string }) {
         <AsyncArea query={collab} isEmpty={(d: any) => !d?.timeline?.length} emptyLabel="Sem atividade registrada.">
           {(d: any) => (
             <ul className="space-y-1 text-xs">
-              {d.timeline.slice(0, 25).map((t: any, i: number) => (
+              {d.timeline.slice(0, 15).map((t: any, i: number) => (
                 <li key={i} className="flex justify-between gap-2 border-b border-border/40 pb-1">
                   <span className="truncate">{t.title ?? t.action ?? t.kind}</span>
-                  <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString() : ""}</span>
+                  <span className="text-muted-foreground shrink-0">{t.at ? new Date(t.at).toLocaleString("pt-BR") : ""}</span>
                 </li>
               ))}
             </ul>

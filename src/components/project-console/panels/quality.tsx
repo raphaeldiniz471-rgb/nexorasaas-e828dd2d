@@ -1,6 +1,6 @@
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ActionResult, Block, DataView, Panel, RawDetails, StatusPill, normalizeStatus, useRpcAction } from "../shared";
+import { ActionResult, Block, Panel, StatusPill, normalizeStatus, useRpcAction } from "../shared";
 import {
   auditProjectExperience,
   runProjectQualityGate,
@@ -13,7 +13,9 @@ function AuditCard({ label, audit }: { label: string; audit: any }) {
   const status = !measured ? "not_measured" : audit?.ok ? "pass" : (audit?.score ?? 0) >= 60 ? "warning" : "fail";
   return (
     <Block title={label} right={<StatusPill status={status as any} />}>
-      <div className="text-xs"><DataView value={audit?.data ?? audit} /></div>
+      <div className="text-xs text-muted-foreground">
+        {audit?.summary ?? (measured ? "Auditoria concluída" : "Ainda não medido")}
+      </div>
     </Block>
   );
 }
@@ -27,7 +29,7 @@ export default function QualityPanel({ projectId }: { projectId: string }) {
   return (
     <Panel
       title="Qualidade"
-      description="Cada auditoria executa o motor real. NOT MEASURED nunca é convertido em PASS."
+      description="Auditorias reais de testes, segurança, quality gate e experiência."
       actions={
         <Button
           size="sm"
@@ -40,7 +42,7 @@ export default function QualityPanel({ projectId }: { projectId: string }) {
             experience.mutate({ projectId });
           }}
         >
-          <Play className="h-3.5 w-3.5" /> Rodar todas as auditorias
+          <Play className="h-3.5 w-3.5" /> Rodar todas
         </Button>
       }
     >
@@ -53,10 +55,8 @@ export default function QualityPanel({ projectId }: { projectId: string }) {
             <div className="space-y-2 text-xs">
               <div className="flex flex-wrap gap-2">
                 <StatusPill status={d.run?.failed === 0 ? "pass" : "fail"} label={`${d.run?.passed ?? 0}/${d.run?.total ?? 0} testes`} />
-                <StatusPill status={d.regression?.detected ? "fail" : "pass"} label={d.regression?.detected ? "REGRESSÃO DETECTADA" : "SEM REGRESSÃO"} />
+                <StatusPill status={d.regression?.detected ? "fail" : "pass"} label={d.regression?.detected ? "REGRESSÃO" : "SEM REGRESSÃO"} />
               </div>
-              <DataView value={d.run} />
-              <RawDetails value={d} />
             </div>
           )}
         </ActionResult>
@@ -70,23 +70,22 @@ export default function QualityPanel({ projectId }: { projectId: string }) {
           {(d: any) => (
             <div className="space-y-2 text-xs">
               <StatusPill status={normalizeStatus(d.gate?.status ?? (d.gate?.ok ? "pass" : "fail"))} label={String(d.gate?.status ?? "")} />
-              <DataView value={d.audit?.data ?? d.audit} />
-              <RawDetails value={d} />
+              {d.gate?.message && <p className="text-muted-foreground">{d.gate.message}</p>}
             </div>
           )}
         </ActionResult>
       </Block>
 
       <Block
-        title="Quality Gate (12 dimensões)"
+        title="Quality Gate"
         right={<Button size="sm" variant="outline" disabled={gate.isPending} onClick={() => gate.mutate({ projectId })}>Executar</Button>}
       >
         <ActionResult mutation={gate}>
           {(d: any) => (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <StatusPill status={d.status === "APPROVED" ? "pass" : "fail"} label={d.status} />
-                <span className="text-muted-foreground">score: {d.score}</span>
+                <StatusPill status={d.status === "APPROVED" ? "pass" : "fail"} label={d.status === "APPROVED" ? "APROVADO" : "REPROVADO"} />
+                <span className="text-muted-foreground">score: {d.score ?? "—"}</span>
               </div>
               <div className="space-y-1.5">
                 {d.stages?.map((s: any) => (
@@ -99,7 +98,6 @@ export default function QualityPanel({ projectId }: { projectId: string }) {
                   </div>
                 ))}
               </div>
-              <RawDetails value={d.report} label="Relatório completo de qualidade" />
             </div>
           )}
         </ActionResult>

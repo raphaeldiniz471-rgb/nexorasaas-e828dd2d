@@ -213,6 +213,9 @@ export function BuilderPage() {
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
+  const editSiteChatFn = useServerFn(editSiteByChat);
+  // Edição pelo chat gera nova versão; o link público só muda ao republicar.
+  const [pendingPublish, setPendingPublish] = useState<{ summary: string; slug: string } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
 

@@ -1,15 +1,19 @@
 /**
- * NEXORA — MEDIA BANK RESOLVER.
+ * NEXORA — MEDIA BANK (PEXELS).
  *
- * Resolve o nicho real do projeto para os nichos do banco nativo de imagens
- * (`media-bank.generated.server.ts`) e seleciona fotos coerentes, sem repetir
- * e sem imagens genéricas fora do segmento.
+ * O acervo nativo (Openverse) foi removido. As fotos dos projetos agora vêm
+ * da API do Pexels, com queries curadas por nicho e cache em memória.
  */
-import { MEDIA_BANK, type BankImage } from "./media-bank.generated.server";
 
-export type { BankImage };
+export type BankImage = {
+  url: string;
+  description: string;
+  category: string;
+  tags: string[];
+  niche: string;
+};
 
-/** Palavras-chave → nicho do banco. Ordem importa (primeiro match vence). */
+/** Palavras-chave → nicho. Ordem importa (primeiro match vence). */
 const NICHE_MATCHERS: Array<[string, RegExp]> = [
   ["barbearia", /\b(barbearia|barbeiro|barber)/i],
   ["salao_beleza", /\b(sal[ãa]o de beleza|cabeleireir|hair|manicure|penteado|beleza)/i],
@@ -63,14 +67,67 @@ const NICHE_MATCHERS: Array<[string, RegExp]> = [
   ["saas", /\b(saas|software|plataforma|sistema|app|dashboard|startup|tech)\b/i],
 ];
 
+/** Queries em inglês por nicho (Pexels responde muito melhor em inglês). */
+const NICHE_QUERIES: Record<string, string[]> = {
+  barbearia: ["barber shop", "barber cutting hair", "mens haircut"],
+  salao_beleza: ["hair salon", "hairdresser styling", "manicure salon"],
+  odontologia: ["dentist office", "dental clinic", "dental care"],
+  estetica: ["aesthetic clinic", "skincare treatment", "facial treatment"],
+  clinica: ["medical clinic", "doctor patient", "modern hospital"],
+  academia: ["gym workout", "fitness training", "weight training"],
+  yoga: ["yoga class", "pilates studio", "meditation"],
+  pizzaria: ["pizza restaurant", "wood fired pizza", "pizza chef"],
+  hamburgueria: ["burger restaurant", "gourmet burger", "burger kitchen"],
+  cafeteria: ["coffee shop", "barista latte art", "cafe interior"],
+  padaria: ["bakery bread", "pastry shop", "artisan bakery"],
+  restaurante: ["restaurant interior", "fine dining", "chef plating"],
+  veterinaria: ["veterinary clinic", "vet examining dog", "animal hospital"],
+  petshop: ["pet shop", "dog grooming", "pet care"],
+  imobiliaria: ["real estate agent", "modern house exterior", "apartment interior"],
+  arquitetura: ["architecture studio", "interior design", "architect blueprint"],
+  construcao: ["construction site", "civil engineering", "building renovation"],
+  advocacia: ["law office", "lawyer desk", "justice scales"],
+  contabilidade: ["accounting office", "financial documents", "accountant working"],
+  rh: ["job interview", "human resources team", "office meeting"],
+  financas: ["finance charts", "banking business", "investment analysis"],
+  marketing: ["marketing team", "creative agency", "social media work"],
+  consultoria: ["business consulting", "business meeting", "mentoring session"],
+  ecommerce: ["online shopping", "ecommerce packaging", "product photography"],
+  moda: ["fashion boutique", "clothing store", "fashion model studio"],
+  joalheria: ["jewelry store", "luxury jewelry", "diamond ring"],
+  fotografia: ["photography studio", "photographer camera", "photo shoot"],
+  casamento: ["wedding ceremony", "bride and groom", "wedding decoration"],
+  eventos: ["event party", "conference event", "catering buffet"],
+  hotel: ["hotel room", "hotel lobby", "resort pool"],
+  turismo: ["travel destination", "tourist traveling", "vacation landscape"],
+  idiomas: ["language class", "students learning english", "language school"],
+  curso: ["online course", "workshop training", "student studying laptop"],
+  escola: ["school classroom", "children learning", "teacher students"],
+  psicologia: ["therapy session", "psychologist office", "counseling"],
+  nutricao: ["nutritionist", "healthy food plate", "diet planning"],
+  fisioterapia: ["physical therapy", "rehabilitation exercise", "physiotherapist"],
+  oficina: ["car repair shop", "mechanic working", "auto service"],
+  autoescola: ["driving school", "driving lesson", "car steering wheel"],
+  logistica: ["logistics warehouse", "delivery truck", "shipping containers"],
+  limpeza: ["cleaning service", "house cleaning", "professional cleaner"],
+  jardinagem: ["gardening service", "landscaping garden", "gardener working"],
+  seguranca: ["security camera", "security system", "security guard"],
+  igreja: ["church interior", "worship service", "church community"],
+  musica: ["music studio", "live band", "guitar player"],
+  tatuagem: ["tattoo studio", "tattoo artist", "tattoo design"],
+  spa: ["spa massage", "spa treatment", "wellness spa"],
+  floricultura: ["flower shop", "florist bouquet", "fresh flowers"],
+  tecnologia: ["technology hardware", "robotics lab", "tech workspace"],
+  saas: ["software team", "startup office", "dashboard laptop"],
+};
 
-/** Nichos correlatos usados só para completar quando o nicho exato tem poucas fotos. */
+/** Nichos correlatos usados só para completar quando faltam fotos. */
 const RELATED_NICHES: Record<string, string[]> = {
-  psicologia: ["clinica", "consultoria", "fisioterapia"],
-  fisioterapia: ["clinica", "academia", "spa"],
-  contabilidade: ["financas", "consultoria", "advocacia"],
+  psicologia: ["clinica", "consultoria"],
+  fisioterapia: ["clinica", "academia"],
+  contabilidade: ["financas", "advocacia"],
   odontologia: ["clinica", "estetica"],
-  estetica: ["spa", "salao_beleza", "clinica"],
+  estetica: ["spa", "salao_beleza"],
   salao_beleza: ["barbearia", "estetica"],
   barbearia: ["salao_beleza"],
   spa: ["estetica", "yoga"],
@@ -91,7 +148,7 @@ const RELATED_NICHES: Record<string, string[]> = {
   ecommerce: ["logistica", "moda"],
   moda: ["ecommerce", "joalheria"],
   joalheria: ["moda"],
-  casamento: ["eventos", "fotografia", "floricultura"],
+  casamento: ["eventos", "fotografia"],
   eventos: ["casamento", "musica"],
   turismo: ["hotel"],
   hotel: ["turismo", "restaurante"],
@@ -104,7 +161,7 @@ const RELATED_NICHES: Record<string, string[]> = {
   oficina: ["autoescola", "logistica"],
   autoescola: ["oficina"],
   logistica: ["ecommerce"],
-  limpeza: ["jardinagem", "consultoria"],
+  limpeza: ["jardinagem"],
   jardinagem: ["floricultura", "construcao"],
   floricultura: ["jardinagem", "casamento"],
   seguranca: ["tecnologia"],
@@ -118,23 +175,19 @@ const RELATED_NICHES: Record<string, string[]> = {
   restaurante: ["cafeteria", "pizzaria"],
 };
 
-const BY_NICHE = new Map<string, BankImage[]>();
-for (const img of MEDIA_BANK) {
-  const list = BY_NICHE.get(img.niche);
-  if (list) list.push(img);
-  else BY_NICHE.set(img.niche, [img]);
-}
+export const MEDIA_BANK_NICHE_COUNT = Object.keys(NICHE_QUERIES).length;
 
-export const MEDIA_BANK_SIZE = MEDIA_BANK.length;
-export const MEDIA_BANK_NICHE_COUNT = BY_NICHE.size;
+/** Cache em memória por nicho (TTL 6h) — evita estourar a cota do Pexels. */
+const CACHE = new Map<string, { at: number; images: BankImage[] }>();
+const TTL_MS = 6 * 60 * 60 * 1000;
 
-/** Descobre o nicho do banco a partir do nicho declarado + prompt do usuário. */
+/** Descobre o nicho a partir do nicho declarado + prompt do usuário. */
 export function resolveBankNiche(...hints: Array<string | undefined | null>): string | null {
   const text = hints.filter(Boolean).join(" ").toLowerCase();
   if (!text.trim()) return null;
   for (const [niche, rx] of NICHE_MATCHERS) if (rx.test(text)) return niche;
   const direct = text.replace(/\s+/g, "_");
-  return BY_NICHE.has(direct) ? direct : null;
+  return NICHE_QUERIES[direct] ? direct : null;
 }
 
 /** Embaralhamento determinístico por projeto (mesmo projeto = mesma galeria). */
@@ -150,33 +203,81 @@ function seededShuffle<T>(items: T[], seed: string): T[] {
   return arr;
 }
 
+async function pexelsSearch(query: string, niche: string, perPage = 40): Promise<BankImage[]> {
+  const key = process.env["PEXELS_API_KEY"];
+  if (!key) return [];
+  try {
+    const res = await fetch(
+      `https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=${perPage}&orientation=landscape&size=large`,
+      { headers: { Authorization: key } },
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      photos?: Array<{ alt?: string; src?: { landscape?: string; large2x?: string; large?: string } }>;
+    };
+    return (json.photos ?? [])
+      .map((p) => {
+        const url = p.src?.large2x || p.src?.landscape || p.src?.large;
+        if (!url) return null;
+        const description = (p.alt || query).trim();
+        return {
+          url,
+          description,
+          category: niche,
+          tags: query.split(/\s+/).filter(Boolean),
+          niche,
+        } satisfies BankImage;
+      })
+      .filter((v): v is BankImage => Boolean(v));
+  } catch {
+    return [];
+  }
+}
+
+/** Fotos de um nicho (com cache). */
+export async function loadNicheImages(niche: string): Promise<BankImage[]> {
+  const cached = CACHE.get(niche);
+  if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
+
+  const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
+  const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));
+  const seen = new Set<string>();
+  const images: BankImage[] = [];
+  for (const list of results) {
+    for (const img of list) {
+      if (seen.has(img.url)) continue;
+      seen.add(img.url);
+      images.push(img);
+    }
+  }
+  if (images.length > 0) CACHE.set(niche, { at: Date.now(), images });
+  return images;
+}
+
 /**
- * Seleciona imagens do banco para um projeto.
+ * Seleciona imagens do Pexels para um projeto.
  * Prioriza o nicho exato; completa com nichos correlatos apenas se faltar.
  */
-export function pickBankImages(opts: {
+export async function pickBankImages(opts: {
   niche?: string | null;
   prompt?: string | null;
   seed?: string;
   limit?: number;
-}): { niche: string | null; images: BankImage[] } {
+}): Promise<{ niche: string | null; images: BankImage[] }> {
   const limit = opts.limit ?? 40;
   const seed = opts.seed || opts.niche || "nexora";
   const resolved = resolveBankNiche(opts.niche, opts.prompt);
+  if (!resolved) return { niche: null, images: [] };
 
-  const primary = resolved ? (BY_NICHE.get(resolved) ?? []) : [];
+  const primary = await loadNicheImages(resolved);
   const picked = seededShuffle(primary, seed).slice(0, limit);
 
   if (picked.length < limit) {
-    // Completa primeiro com nichos correlatos (evita contaminação visual),
-    // e só depois com o acervo geral.
-    const related = resolved ? (RELATED_NICHES[resolved] ?? []) : [];
-    const relatedPool = related.flatMap((n) => BY_NICHE.get(n) ?? []);
-    const pools = [relatedPool, MEDIA_BANK.filter((i) => i.niche !== resolved)];
-    for (const pool of pools) {
+    for (const rel of RELATED_NICHES[resolved] ?? []) {
+      const pool = await loadNicheImages(rel);
       for (const img of seededShuffle(pool, `${seed}:fill`)) {
         if (picked.length >= limit) break;
-        if (!picked.includes(img)) picked.push(img);
+        if (!picked.some((p) => p.url === img.url)) picked.push(img);
       }
       if (picked.length >= limit) break;
     }
@@ -184,4 +285,3 @@ export function pickBankImages(opts: {
 
   return { niche: resolved, images: picked };
 }
-

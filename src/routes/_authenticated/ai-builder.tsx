@@ -603,17 +603,6 @@ export function BuilderPage() {
 
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardPrompt, setWizardPrompt] = useState("");
-  const [showHome, setShowHome] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("nx-welcome-shown") !== "1";
-  });
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (!showHome) {
-      window.localStorage.setItem("nx-welcome-shown", "1");
-    }
-  }, [showHome]);
 
   useEffect(() => {
     if (openedProjectFromUrl.current || typeof window === "undefined") return;

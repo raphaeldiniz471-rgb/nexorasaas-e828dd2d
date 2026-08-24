@@ -43,7 +43,7 @@ export default function ProjectPanel({ projectId }: { projectId: string }) {
               <Block
                 key={key}
                 title={LABELS[key] ?? key}
-                right={<StatusPill status={value?.ok ? "pass" : value?.findings?.length ? "warning" : "not_measured" />}
+                right={<StatusPill status={value?.ok ? "pass" : value?.findings?.length ? "warning" : "not_measured"} />}
               >
                 <div className="text-xs text-muted-foreground line-clamp-2">
                   {value?.summary ?? (value?.data ? "Dados técnicos disponíveis" : "Sem resumo")}

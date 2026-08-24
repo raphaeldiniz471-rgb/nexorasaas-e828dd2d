@@ -535,7 +535,28 @@ export function BuilderPage() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [detail.data?.messages?.length, sending]);
+  }, [detail.data?.messages?.length, sending, liveTurn?.status]);
+
+  // REALTIME — novas mensagens do chat aparecem sem refresh manual.
+  useEffect(() => {
+    if (!activeId) return;
+    const channel = supabase
+      .channel(`aib-messages-${activeId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "ai_builder_messages", filter: `project_id=eq.${activeId}` },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [activeId, qc]);
+
+  useEffect(() => () => clearLiveTimers(), []);
+
 
   useEffect(() => {
     inputRef.current?.focus();

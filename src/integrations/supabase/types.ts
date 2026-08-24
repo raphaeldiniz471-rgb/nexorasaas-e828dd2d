@@ -8380,6 +8380,48 @@ export type Database = {
         }
         Relationships: []
       }
+      project_code_builds: {
+        Row: {
+          build_version: number
+          created_at: string
+          file_count: number
+          generator_version: string
+          id: string
+          project_id: string
+          spec_id: string | null
+          spec_version: number | null
+          summary: Json
+          total_bytes: number
+          user_id: string
+        }
+        Insert: {
+          build_version: number
+          created_at?: string
+          file_count?: number
+          generator_version?: string
+          id?: string
+          project_id: string
+          spec_id?: string | null
+          spec_version?: number | null
+          summary?: Json
+          total_bytes?: number
+          user_id: string
+        }
+        Update: {
+          build_version?: number
+          created_at?: string
+          file_count?: number
+          generator_version?: string
+          id?: string
+          project_id?: string
+          spec_id?: string | null
+          spec_version?: number | null
+          summary?: Json
+          total_bytes?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       project_comments: {
         Row: {
           body: string
@@ -8545,6 +8587,53 @@ export type Database = {
             columns: ["domain_id"]
             isOneToOne: false
             referencedRelation: "custom_domains"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_files: {
+        Row: {
+          build_id: string
+          build_version: number
+          bytes: number
+          content: string
+          created_at: string
+          id: string
+          language: string
+          path: string
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          build_id: string
+          build_version: number
+          bytes?: number
+          content: string
+          created_at?: string
+          id?: string
+          language?: string
+          path: string
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          build_id?: string
+          build_version?: number
+          bytes?: number
+          content?: string
+          created_at?: string
+          id?: string
+          language?: string
+          path?: string
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_files_build_id_fkey"
+            columns: ["build_id"]
+            isOneToOne: false
+            referencedRelation: "project_code_builds"
             referencedColumns: ["id"]
           },
         ]

@@ -1,0 +1,13 @@
+---
+name: Site Chat Edit Engine
+description: Edição de sites HTML migrada do "Editor do Site" para o chat — patch cirúrgico, nova versão e republicação obrigatória.
+type: feature
+---
+
+Sites HTML (sem SystemSpec) são editados EXCLUSIVAMENTE por linguagem natural no chat do Criador de Projetos.
+
+- `src/lib/site-chat-edit.server.ts`: ops determinísticas em string (`replace_text`, `replace_html`, `replace_color`, `add_css`, `remove_block`), heurística sem IA para cor/alvo, planner IA (JSON) como fallback.
+- `src/lib/site-chat-edit.functions.ts` → `editSiteByChat`: posse → plano → apply → `validateStructure` → nova versão via `ai_builder_create_version` → verify-after-write → `publishRequired`.
+- Blindagem: proibido script/iframe/on*, `<html>/<head>/<body>` imutáveis, delta ≤30% (50% em remoção), nenhuma seção removida sem pedido explícito, zero regeneração do site.
+- Nunca usar `chatBuilder` (regeneração total) para editar site existente.
+- O link público só muda após republicar: o chat mostra "Publicar atualização" quando o projeto já tem slug.

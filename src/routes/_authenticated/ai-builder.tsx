@@ -92,6 +92,7 @@ import { generateAndPersistSystem } from "@/lib/system-spec.functions";
 import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
+import { editSiteByChat } from "@/lib/site-chat-edit.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
 import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";
@@ -213,6 +214,9 @@ export function BuilderPage() {
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
+  const editSiteChatFn = useServerFn(editSiteByChat);
+  // Edição pelo chat gera nova versão; o link público só muda ao republicar.
+  const [pendingPublish, setPendingPublish] = useState<{ summary: string; slug: string } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
 
 
@@ -770,11 +774,30 @@ export function BuilderPage() {
       return;
     }
 
-    // Projetos legados têm HTML versionado, mas não possuem SystemSpec/páginas
-    // estruturais. Neles, preserve e edite o HTML atual pelo fluxo compatível.
+    // SITE CHAT EDIT ENGINE — sites em HTML são editados CIRURGICAMENTE pelo
+    // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
+    // grava nova versão e pede republicação para o link público atualizar.
     if (activeId && !projectAlreadyHasSystem && versionsCount > 0) {
-      const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? "website";
-      await runSend(t, category);
+      setSending(true);
+      setInput("");
+      try {
+        const res = await editSiteChatFn({ data: { projectId: activeId, prompt: t } });
+        setPreviewKey((v) => v + 1);
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+        ]);
+        toast.success(res.summary || "Alteração aplicada.");
+        if (res.publishRequired && res.publishedSlug) {
+          setPendingPublish({ summary: res.summary || "Alteração aplicada.", slug: res.publishedSlug });
+        }
+      } catch (e) {
+        setInput(t);
+        toast.error((e as Error).message);
+      } finally {
+        setSending(false);
+      }
       return;
     }
 
@@ -1325,6 +1348,44 @@ export function BuilderPage() {
                     </button>
                   </Badge>
                 ))}
+              </div>
+            )}
+            {pendingPublish && (
+              <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-left">
+                <div className="text-[11px] font-semibold text-amber-200">Nova versão pronta</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-amber-100/80">
+                  {pendingPublish.summary} — publique para quem acessa o link ver a atualização.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    size="sm"
+                    className="h-7 rounded-lg px-3 text-[11px]"
+                    disabled={publishing}
+                    onClick={async () => {
+                      if (!activeId) return;
+                      setPublishing(true);
+                      try {
+                        await publishFn({ data: { projectId: activeId, slug: pendingPublish.slug } });
+                        await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+                        toast.success("Link público atualizado.");
+                        setPendingPublish(null);
+                      } catch (e) {
+                        toast.error((e as Error).message);
+                      } finally {
+                        setPublishing(false);
+                      }
+                    }}
+                  >
+                    {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Publicar atualização"}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPublish(null)}
+                    className="rounded-lg border border-white/10 px-3 text-[11px] text-white/60 hover:bg-white/10"
+                  >
+                    Depois
+                  </button>
+                </div>
               </div>
             )}
             <form

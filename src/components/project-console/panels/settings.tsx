@@ -31,7 +31,9 @@ type Eco = {
 export default function SettingsPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const q = useRpcQuery<Eco>(["console", projectId, "ecosystem"], getProjectEcosystem, { projectId });
-  const save = useRpcAction<{ projectId: string; autoPublish?: boolean }, any>(updateProjectSettings);
+  const save = useRpcAction<{ projectId: string; autoPublish?: boolean; preferences?: Record<string, unknown> }, any>(
+    updateProjectSettings,
+  );
   const lookup = useRpcAction<{ projectId: string; email: string }, any>(lookupTransferTarget);
   const transfer = useRpcAction<{ projectId: string; email: string; confirmProjectName: string }, any>(transferProjectOwnership);
   const [email, setEmail] = useState("");

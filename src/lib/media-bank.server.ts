@@ -63,6 +63,61 @@ const NICHE_MATCHERS: Array<[string, RegExp]> = [
   ["saas", /\b(saas|software|plataforma|sistema|app|dashboard|startup|tech)\b/i],
 ];
 
+
+/** Nichos correlatos usados só para completar quando o nicho exato tem poucas fotos. */
+const RELATED_NICHES: Record<string, string[]> = {
+  psicologia: ["clinica", "consultoria", "fisioterapia"],
+  fisioterapia: ["clinica", "academia", "spa"],
+  contabilidade: ["financas", "consultoria", "advocacia"],
+  odontologia: ["clinica", "estetica"],
+  estetica: ["spa", "salao_beleza", "clinica"],
+  salao_beleza: ["barbearia", "estetica"],
+  barbearia: ["salao_beleza"],
+  spa: ["estetica", "yoga"],
+  hamburgueria: ["restaurante", "pizzaria"],
+  pizzaria: ["restaurante", "padaria"],
+  cafeteria: ["padaria", "restaurante"],
+  padaria: ["cafeteria", "restaurante"],
+  petshop: ["veterinaria"],
+  veterinaria: ["petshop", "clinica"],
+  imobiliaria: ["arquitetura", "construcao"],
+  arquitetura: ["imobiliaria", "construcao"],
+  construcao: ["arquitetura", "imobiliaria"],
+  advocacia: ["consultoria", "contabilidade"],
+  rh: ["consultoria", "curso"],
+  marketing: ["consultoria", "saas"],
+  saas: ["tecnologia", "marketing"],
+  tecnologia: ["saas"],
+  ecommerce: ["logistica", "moda"],
+  moda: ["ecommerce", "joalheria"],
+  joalheria: ["moda"],
+  casamento: ["eventos", "fotografia", "floricultura"],
+  eventos: ["casamento", "musica"],
+  turismo: ["hotel"],
+  hotel: ["turismo", "restaurante"],
+  escola: ["curso", "idiomas"],
+  curso: ["escola", "consultoria"],
+  idiomas: ["curso", "escola"],
+  nutricao: ["academia", "clinica"],
+  academia: ["yoga", "fisioterapia"],
+  yoga: ["academia", "spa"],
+  oficina: ["autoescola", "logistica"],
+  autoescola: ["oficina"],
+  logistica: ["ecommerce"],
+  limpeza: ["jardinagem", "consultoria"],
+  jardinagem: ["floricultura", "construcao"],
+  floricultura: ["jardinagem", "casamento"],
+  seguranca: ["tecnologia"],
+  financas: ["contabilidade", "consultoria"],
+  clinica: ["odontologia", "fisioterapia"],
+  igreja: ["eventos"],
+  musica: ["eventos"],
+  tatuagem: ["barbearia", "estetica"],
+  fotografia: ["casamento", "eventos"],
+  consultoria: ["marketing", "rh"],
+  restaurante: ["cafeteria", "pizzaria"],
+};
+
 const BY_NICHE = new Map<string, BankImage[]>();
 for (const img of MEDIA_BANK) {
   const list = BY_NICHE.get(img.niche);
@@ -113,15 +168,20 @@ export function pickBankImages(opts: {
   const picked = seededShuffle(primary, seed).slice(0, limit);
 
   if (picked.length < limit) {
-    const rest = seededShuffle(
-      MEDIA_BANK.filter((i) => i.niche !== resolved),
-      seed + ":fill",
-    );
-    for (const img of rest) {
+    // Completa primeiro com nichos correlatos (evita contaminação visual),
+    // e só depois com o acervo geral.
+    const related = resolved ? (RELATED_NICHES[resolved] ?? []) : [];
+    const relatedPool = related.flatMap((n) => BY_NICHE.get(n) ?? []);
+    const pools = [relatedPool, MEDIA_BANK.filter((i) => i.niche !== resolved)];
+    for (const pool of pools) {
+      for (const img of seededShuffle(pool, `${seed}:fill`)) {
+        if (picked.length >= limit) break;
+        if (!picked.includes(img)) picked.push(img);
+      }
       if (picked.length >= limit) break;
-      picked.push(img);
     }
   }
 
   return { niche: resolved, images: picked };
 }
+

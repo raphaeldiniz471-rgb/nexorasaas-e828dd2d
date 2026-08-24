@@ -1,3 +1,4 @@
+import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
@@ -259,7 +260,7 @@ export function BuilderPage() {
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
-  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo">(null);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console">(null);
   const [clarification, setClarification] = useState<any>(null);
 
   const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });
@@ -1456,16 +1457,16 @@ export function BuilderPage() {
                       <span className="hidden sm:inline">Publicar</span>
                     </button>
                     {activeId ? (
-                      <Link
-                        to="/projeto/$projectId/console"
-                        params={{ projectId: activeId }}
+                      <button
+                        type="button"
+                        onClick={() => setInternalView("console")}
                         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-sky-400/30 bg-gradient-to-r from-sky-500/25 to-cyan-500/20 px-2.5 text-xs font-semibold text-white transition hover:from-sky-500/40 sm:px-3"
                         aria-label="Abrir console do projeto"
                         title="Console do Projeto — 75 blocos de inteligência"
                       >
                         <Blocks className="h-3.5 w-3.5" />
                         <span className="hidden lg:inline">Console · 75 blocos</span>
-                      </Link>
+                      </button>
                     ) : null}
                     <button
                       type="button"
@@ -1494,6 +1495,9 @@ export function BuilderPage() {
                     </button>
                     <span className="font-semibold capitalize text-white/85">{internalView}</span>
                   </div>
+                  {internalView === "console" && activeId && (
+                    <ProjectConsoleView projectId={activeId} className="pb-6" />
+                  )}
                   {internalView === "projetos" && <ProjetosModule />}
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
                   {internalView === "dominios" && <DominiosModule />}

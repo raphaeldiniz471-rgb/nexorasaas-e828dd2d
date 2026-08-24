@@ -31,7 +31,7 @@ export function SiteAnalyticsModule() {
     <div className="space-y-6 max-w-5xl">
       <header className="flex items-center gap-2">
         <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
-          <BarChart3 className="h-5 w-5 text-white" />
+          <BarChart3 className="h-5 w-5 text-foreground" />
         </div>
         <div>
           <h1 className="text-xl font-semibold">Analytics dos Sites</h1>

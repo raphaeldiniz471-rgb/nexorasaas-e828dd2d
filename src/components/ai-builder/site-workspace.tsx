@@ -58,6 +58,7 @@ export function SiteWorkspace({
   onMissingProject?: () => void;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
+  const [systemTab, setSystemTab] = useState<"preview" | "codigo">("preview");
   const qc = useQueryClient();
   const getProjectFn = useServerFn(getProject);
   const saveFn = useServerFn(saveVisualEdit);

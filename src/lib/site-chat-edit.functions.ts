@@ -116,14 +116,30 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       .maybeSingle();
 
     const applied = outcome.results.filter((r) => r.ok).map((r) => r.detail);
+    const finalSummary = summary || applied[0] || "Alteração aplicada.";
+
+    // 7) Histórico do chat: o pedido e o resultado ficam visíveis para sempre.
+    await supabaseAdmin.from("ai_builder_messages").insert([
+      { project_id: project.id, user_id: context.userId, role: "user", content: data.prompt },
+      {
+        project_id: project.id,
+        user_id: context.userId,
+        role: "assistant",
+        content: `✅ ${finalSummary}${applied.length > 1 ? `\n\n${applied.map((c) => `• ${c}`).join("\n")}` : ""}${
+          published?.slug ? "\n\nPublique a atualização para o link público refletir a mudança." : ""
+        }`,
+      },
+    ]);
+
     return {
       status: "applied" as const,
       planner,
       versionId: newVersionId as string,
-      summary: summary || applied[0] || "Alteração aplicada.",
+      summary: finalSummary,
       changes: applied,
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
       publishRequired: !!published?.slug,
       publishedSlug: published?.slug ?? null,
     };
   });
+

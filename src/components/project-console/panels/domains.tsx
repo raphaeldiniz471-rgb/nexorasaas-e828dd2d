@@ -74,8 +74,8 @@ export function DomainBrainSection({ projectId }: { projectId?: string }) {
                   <div className="text-xs text-muted-foreground">Consultando DNS e SSL…</div>
                 ) : (
                   <div className="text-xs text-muted-foreground">
-                    {diagnose.data?.status ?? "Diagnóstico concluído"}
-                    {diagnose.data?.message && <span className="ml-2">· {diagnose.data.message}</span>}
+                    {(diagnose.data as any)?.status ?? "Diagnóstico concluído"}
+                    {(diagnose.data as any)?.message && <span className="ml-2">· {(diagnose.data as any).message}</span>}
                   </div>
                 )}
               </Block>

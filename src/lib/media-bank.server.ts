@@ -113,15 +113,20 @@ export function pickBankImages(opts: {
   const picked = seededShuffle(primary, seed).slice(0, limit);
 
   if (picked.length < limit) {
-    const rest = seededShuffle(
-      MEDIA_BANK.filter((i) => i.niche !== resolved),
-      seed + ":fill",
-    );
-    for (const img of rest) {
+    // Completa primeiro com nichos correlatos (evita contaminação visual),
+    // e só depois com o acervo geral.
+    const related = resolved ? (RELATED_NICHES[resolved] ?? []) : [];
+    const relatedPool = related.flatMap((n) => BY_NICHE.get(n) ?? []);
+    const pools = [relatedPool, MEDIA_BANK.filter((i) => i.niche !== resolved)];
+    for (const pool of pools) {
+      for (const img of seededShuffle(pool, `${seed}:fill`)) {
+        if (picked.length >= limit) break;
+        if (!picked.includes(img)) picked.push(img);
+      }
       if (picked.length >= limit) break;
-      picked.push(img);
     }
   }
 
   return { niche: resolved, images: picked };
 }
+

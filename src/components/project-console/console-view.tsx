@@ -85,56 +85,35 @@ export function ProjectConsoleView({
   const Panel = active.Panel;
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-4 lg:flex-row", className)}>
-      {/* Mobile: seletor horizontal por grupos */}
-      <nav className="lg:hidden -mx-1 overflow-x-auto px-1 pb-1">
-        <div className="flex w-max gap-1.5">
-          {ALL_ITEMS.map((i) => (
-            <button
-              key={i.id}
-              type="button"
-              onClick={() => setTab(i.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition",
-                tab === i.id
-                  ? "border-primary/40 bg-primary/15 text-foreground"
-                  : "border-border/60 bg-muted/30 text-muted-foreground",
-              )}
-            >
-              {i.label}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      {/* Desktop: navegação agrupada */}
-      <aside className="hidden w-[220px] shrink-0 lg:block">
-        <div className="space-y-4">
-          {CONSOLE_GROUPS.map((g) => (
-            <div key={g.group}>
-              <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                {g.group}
-              </div>
-              <div className="space-y-0.5">
-                {g.items.map((i) => (
-                  <button
-                    key={i.id}
-                    type="button"
-                    onClick={() => setTab(i.id)}
-                    className={cn(
-                      "w-full rounded-lg px-2.5 py-1.5 text-left transition",
-                      tab === i.id ? "bg-primary/12 text-foreground" : "text-muted-foreground hover:bg-muted/50",
-                    )}
-                  >
-                    <div className="text-xs font-medium">{i.label}</div>
-                    <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
-                  </button>
-                ))}
-              </div>
+    <div className={cn("flex min-h-0 flex-col gap-4", className)}>
+      {/* Navegação vertical: categorias de cima para baixo */}
+      <nav className="space-y-4">
+        {CONSOLE_GROUPS.map((g) => (
+          <div key={g.group}>
+            <div className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              {g.group}
             </div>
-          ))}
-        </div>
-      </aside>
+            <div className="flex flex-col gap-1">
+              {g.items.map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  onClick={() => setTab(i.id)}
+                  className={cn(
+                    "w-full rounded-lg border px-3 py-2 text-left transition",
+                    tab === i.id
+                      ? "border-primary/40 bg-primary/12 text-foreground"
+                      : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40",
+                  )}
+                >
+                  <div className="text-xs font-medium">{i.label}</div>
+                  <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
 
       <section className="min-w-0 flex-1">
         <header className="mb-3 border-b border-border/50 pb-2">

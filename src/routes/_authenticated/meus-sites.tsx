@@ -19,9 +19,10 @@ const STATUS_COLOR: Record<string, string> = {
   failed: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };
 
-export function MySitesPage() {
+export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: string) => void } = {}) {
   const listFn = useServerFn(listMySites);
   const sites = useQuery({ queryKey: ["my-sites"], queryFn: () => listFn() });
+
 
   return (
     <div className="space-y-6 max-w-5xl">

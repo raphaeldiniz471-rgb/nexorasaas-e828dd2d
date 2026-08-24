@@ -1746,7 +1746,17 @@ export function BuilderPage() {
                     <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6 px-4 pt-4" />
                   )}
                   {internalView === "codigo" && <ProjectCodeView projectId={activeId} />}
-                  {internalView === "projetos" && <ProjetosModule />}
+                  {internalView === "projetos" && (
+                    <ProjetosModule
+                      onOpenProject={(id) => {
+                        setActiveId(id);
+                        setInternalView(null);
+                        setShowHome(false);
+                        setMobilePane(1);
+                      }}
+                    />
+                  )}
+
 
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
                   {internalView === "dominios" && <DominiosModule />}

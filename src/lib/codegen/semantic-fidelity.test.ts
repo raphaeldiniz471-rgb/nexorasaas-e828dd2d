@@ -41,7 +41,7 @@ const base = (over: Partial<NormalizerInput> = {}): NormalizerInput => ({
       order_index: 1,
       meta: {},
       components: [
-        { type: "data-table", content: { data: "clientes", props: { actions: ["abrir"] } }, order_index: 0 },
+        { type: "table", content: { data: "clientes", props: { actions: ["abrir"] } }, order_index: 0 },
       ],
     },
   ],

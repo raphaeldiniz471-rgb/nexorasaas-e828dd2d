@@ -130,7 +130,7 @@ const PUBLIC_SITE_ORIGIN =
 type MenuAction =
   | { type: "share" }
   | { type: "publish" }
-  | { type: "view"; view: "conectores" | "analytics" | "editor" | "midia" | "seo" }
+  | { type: "view"; view: "conectores" | "analytics" | "editor" | "midia" | "seo" | "codigo" }
   | { type: "console"; tab: string }
   | { type: "route"; to: string };
 
@@ -141,35 +141,15 @@ type MenuEntry =
 const BUILDER_MENU: MenuEntry[] = [
   { kind: "item", label: "Compartilhar", Icon: Share2, action: { type: "share" } },
   { kind: "item", label: "Publicar", Icon: Upload, action: { type: "publish" } },
+  { kind: "item", label: "Código", Icon: Code2, action: { type: "view", view: "codigo" } },
   { kind: "item", label: "Configurações", Icon: Settings, action: { type: "console", tab: "settings" } },
-  { kind: "item", label: "Código", Icon: Code2, action: { type: "view", view: "editor" } },
-  { kind: "item", label: "Arquivos", Icon: FileText, action: { type: "console", tab: "files" } },
-  { kind: "group", label: "Projeto" },
-  { kind: "item", label: "Visão geral", Icon: LayoutDashboard, action: { type: "console", tab: "overview" } },
-  { kind: "item", label: "Escopo e memória", Icon: Blocks, action: { type: "console", tab: "project" } },
-  { kind: "item", label: "Build", Icon: Wand2, action: { type: "console", tab: "build" } },
-  { kind: "group", label: "Qualidade" },
-  { kind: "item", label: "Qualidade", Icon: CheckCircle2, action: { type: "console", tab: "quality" } },
-  { kind: "item", label: "História", Icon: History, action: { type: "console", tab: "history" } },
-  { kind: "item", label: "Versões", Icon: Archive, action: { type: "console", tab: "versions" } },
-  { kind: "item", label: "Monitoramento", Icon: Activity, action: { type: "console", tab: "monitoring" } },
-  { kind: "group", label: "Publicação" },
-  { kind: "item", label: "Deploys e ambientes", Icon: Cloud, action: { type: "console", tab: "deploy" } },
-  { kind: "item", label: "Domínios", Icon: Globe, action: { type: "console", tab: "domains" } },
-  { kind: "item", label: "Automações", Icon: Workflow, action: { type: "console", tab: "automations" } },
-  { kind: "group", label: "Operação" },
-  { kind: "item", label: "Inteligência (75 blocos)", Icon: Sparkles, action: { type: "console", tab: "intelligence" } },
-  { kind: "item", label: "Habilidades", Icon: Puzzle, action: { type: "console", tab: "skills" } },
-  { kind: "item", label: "Busca", Icon: Search, action: { type: "console", tab: "search" } },
-  { kind: "item", label: "Segurança", Icon: ShieldCheck, action: { type: "console", tab: "security" } },
-  { kind: "item", label: "Economia", Icon: BarChart3, action: { type: "console", tab: "economics" } },
-  { kind: "item", label: "Equipe", Icon: Users, action: { type: "console", tab: "team" } },
-  { kind: "item", label: "Developer", Icon: Database, action: { type: "console", tab: "developer" } },
   { kind: "group", label: "Mais" },
+  { kind: "item", label: "Editor do site", Icon: FileText, action: { type: "view", view: "editor" } },
   { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
   { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
   { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
 ];
+
 
 
 

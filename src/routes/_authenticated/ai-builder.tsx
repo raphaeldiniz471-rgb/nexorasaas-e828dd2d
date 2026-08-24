@@ -1742,7 +1742,6 @@ export function BuilderPage() {
                       onOpenProject={(id) => {
                         setActiveId(id);
                         setInternalView(null);
-                        setShowHome(false);
                         setMobilePane(1);
                       }}
                     />

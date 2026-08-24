@@ -51,7 +51,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     if (html.length < 100) throw new Error("A versão atual do site está vazia.");
 
     // 2) Plano cirúrgico: heurística determinística primeiro, IA como fallback.
-    let ops: EditOp[] | null = planDeterministic(data.prompt);
+    let ops: EditOp[] | null = planDeterministic(data.prompt, html);
     let summary = "";
     let planner: "deterministic" | "ai" = "deterministic";
 

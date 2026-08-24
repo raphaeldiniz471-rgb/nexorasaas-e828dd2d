@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import { LoadingState } from "@/components/project-console/shared";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,6 @@ const SettingsPanel = lazy(() => import("@/components/project-console/panels/set
 const SkillsPanel = lazy(() => import("@/components/project-console/panels/skills"));
 const SearchPanel = lazy(() => import("@/components/project-console/panels/search"));
 const SecurityPanel = lazy(() => import("@/components/project-console/panels/security"));
-
 
 type Item = { id: string; label: string; hint: string; Panel: React.ComponentType<{ projectId: string }> };
 
@@ -82,17 +81,28 @@ export function ProjectConsoleView({
   className,
   initialTab,
 }: { projectId: string; className?: string; initialTab?: string }) {
-  const [tab, setTab] = useState<string>(initialTab ?? "overview");
-  const active = ALL_ITEMS.find((i) => i.id === tab) ?? ALL_ITEMS[0]!;
-  const Panel = active.Panel;
+  const defaultTab = ALL_ITEMS[0]!.id;
+  const [selectedTab, setSelectedTab] = useState<string | null>(initialTab ?? null);
+  const activeTab = selectedTab ?? defaultTab;
+  const activeItem = ALL_ITEMS.find((i) => i.id === activeTab) ?? ALL_ITEMS[0]!;
+  const Panel = activeItem.Panel;
 
-  const activeGroup = CONSOLE_GROUPS.find((g) => g.items.some((i) => i.id === tab))?.group ?? CONSOLE_GROUPS[0]!.group;
+  const activeGroup =
+    CONSOLE_GROUPS.find((g) => g.items.some((i) => i.id === activeTab))?.group ??
+    CONSOLE_GROUPS[0]!.group;
   const [openGroup, setOpenGroup] = useState<string>(activeGroup);
 
+  useEffect(() => setOpenGroup(activeGroup), [activeGroup]);
+
   return (
-    <div className={cn("flex min-h-0 w-full flex-col gap-4", className)}>
-      {/* Navegação 100% vertical: categorias empilhadas de cima para baixo */}
-      <nav className="flex w-full flex-col gap-2">
+    <div className={cn("flex min-h-0 w-full flex-col gap-4 sm:flex-row", className)}>
+      {/* Navegação vertical: categorias empilhadas de cima para baixo */}
+      <nav
+        className={cn(
+          "flex w-full flex-col gap-2 sm:w-64",
+          selectedTab !== null && "hidden sm:flex"
+        )}
+      >
         {CONSOLE_GROUPS.map((g) => {
           const open = openGroup === g.group;
           return (
@@ -113,10 +123,10 @@ export function ProjectConsoleView({
                     <button
                       key={i.id}
                       type="button"
-                      onClick={() => setTab(i.id)}
+                      onClick={() => setSelectedTab(i.id)}
                       className={cn(
                         "block w-full rounded-lg border px-3 py-2 text-left transition",
-                        tab === i.id
+                        activeTab === i.id
                           ? "border-primary/40 bg-primary/12 text-foreground"
                           : "border-border/50 bg-background/40 text-muted-foreground hover:bg-muted/40",
                       )}
@@ -132,10 +142,22 @@ export function ProjectConsoleView({
         })}
       </nav>
 
-      <section className="min-w-0 w-full flex-1">
+      <section
+        className={cn(
+          "min-w-0 w-full flex-1",
+          selectedTab === null && "hidden sm:block"
+        )}
+      >
         <header className="mb-3 border-b border-border/50 pb-2">
-          <h2 className="text-base font-semibold">{active.label}</h2>
-          <p className="text-xs text-muted-foreground">{active.hint}</p>
+          <button
+            type="button"
+            onClick={() => setSelectedTab(null)}
+            className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground sm:hidden"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" /> Voltar para Configurações
+          </button>
+          <h2 className="text-base font-semibold">{activeItem.label}</h2>
+          <p className="text-xs text-muted-foreground">{activeItem.hint}</p>
         </header>
         <Suspense fallback={<LoadingState label="Carregando painel…" />}>
           <Panel projectId={projectId} />

@@ -66,6 +66,52 @@ async function loadRawPages(supabase: Supa, projectId: string): Promise<RawPage[
   }));
 }
 
+/**
+ * Carrega as linhas de runtime que o Preview consome (roles, permissões,
+ * estados, flows). São a fonte de verdade quando existirem — o manifest pode
+ * estar defasado após edições no Chat Edit Engine.
+ */
+async function loadRuntime(supabase: Supa, specId: string): Promise<RawRuntime> {
+  const table = async (name: string) => {
+    const { data } = await supabase.from(name).select("*").eq("spec_id", specId);
+    return (data ?? []) as Array<Record<string, unknown>>;
+  };
+  const [roles, permissions, states, flows] = await Promise.all([
+    table("system_roles"),
+    table("system_permissions"),
+    table("system_states"),
+    table("system_flows"),
+  ]);
+  return { roles, permissions, states, flows };
+}
+
+/** Registra uma build reprovada — falha nunca fica invisível na auditoria. */
+async function recordFailure(
+  supabase: Supa,
+  args: { projectId: string; userId: string; specId?: string | null; specVersion?: number | null; code: string; reason: string },
+): Promise<void> {
+  try {
+    const { data: next } = await supabase.rpc("nexora_next_code_build_version", { _project_id: args.projectId });
+    await supabase.from("project_code_builds").insert({
+      project_id: args.projectId,
+      user_id: args.userId,
+      spec_id: args.specId ?? null,
+      spec_version: args.specVersion ?? null,
+      build_version: typeof next === "number" ? next : 0,
+      status: "failed",
+      failure_code: args.code,
+      failure_detail: args.reason.slice(0, 2000),
+      file_count: 0,
+      total_bytes: 0,
+      generator_version: CODEGEN_VERSION,
+      summary: {},
+    });
+  } catch {
+    /* auditoria de falha nunca deve mascarar o erro original */
+  }
+}
+
+
 /** Gera e persiste uma nova build de código real para o projeto. */
 export async function buildAndPersistProjectCode(
   supabase: Supa,
@@ -86,30 +132,35 @@ export async function buildAndPersistProjectCode(
   const owner = (spec.user_id as string | undefined) ?? userId;
   const manifest = spec.manifest as Record<string, unknown>;
 
+  const specId = (spec.id as string | undefined) ?? null;
+  const specVersion = (spec.version as number | undefined) ?? null;
+
   const rawPages = await loadRawPages(supabase, projectId);
   if (!rawPages.length) {
-    return {
-      ok: false,
-      code: "NO_MATERIALIZED_PAGES",
-      reason: "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.",
-      ...EMPTY,
-    };
+    const reason = "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code: "NO_MATERIALIZED_PAGES", reason });
+    return { ok: false, code: "NO_MATERIALIZED_PAGES", reason, ...EMPTY };
   }
+
+  const runtime = specId ? await loadRuntime(supabase, specId) : {};
 
   let result;
   try {
     const system = normalizeSemanticSystem({
       projectName: opts.projectName ?? "Projeto Nexora",
-      specVersion: (spec.version as number | undefined) ?? null,
+      specVersion,
       manifest,
       pages: rawPages,
+      runtime,
     });
     result = compileSemanticSystem(system);
   } catch (e) {
     const err = e as Error;
     const code = e instanceof CodegenError ? e.code : "CODEGEN_BUILD_FAILED";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code, reason: err.message });
     return { ok: false, code, reason: err.message, ...EMPTY };
   }
+
 
   // Versionamento com retry: o número é reservado pelo RPC e o INSERT confirma.
   // Em corrida, a violação de unicidade dispara nova tentativa (nunca build perdida).

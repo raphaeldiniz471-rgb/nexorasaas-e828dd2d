@@ -46,22 +46,23 @@ export const publishProject = createServerFn({ method: "POST" })
       .limit(1)
       .maybeSingle();
 
-    if (!sysSpec) {
-      throw new Error("Não é possível publicar: System Spec ausente. Gere o projeto primeiro.");
+    // Fallback legado: projetos gerados apenas em HTML (sem System Spec) continuam publicáveis.
+    let useSpec = !!sysSpec;
+    if (sysSpec) {
+      const { data: pages } = await supabase
+        .from("builder_pages")
+        .select("id")
+        .eq("project_id", proj.id)
+        .limit(1);
+      if (!pages || pages.length === 0) useSpec = false;
     }
 
-    const { data: pages } = await supabase
-      .from("builder_pages")
-      .select("id")
-      .eq("project_id", proj.id)
-      .limit(1);
-
-    if (!pages || pages.length === 0) {
-      throw new Error("Não é possível publicar: Páginas não materializadas.");
+    if (!useSpec && !proj.current_version_id) {
+      throw new Error("Não é possível publicar: gere o projeto primeiro.");
     }
 
     let spec: unknown;
-    if (sysSpec) {
+    if (useSpec && sysSpec) {
       const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
         supabase.from("system_entities").select("*").eq("spec_id", sysSpec.id).order("order_index"),
         supabase.from("system_states").select("*").eq("spec_id", sysSpec.id),

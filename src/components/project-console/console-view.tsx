@@ -56,8 +56,12 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
 
 const ALL_ITEMS = CONSOLE_GROUPS.flatMap((g) => g.items);
 
-export function ProjectConsoleView({ projectId, className }: { projectId: string; className?: string }) {
-  const [tab, setTab] = useState<string>("overview");
+export function ProjectConsoleView({
+  projectId,
+  className,
+  initialTab,
+}: { projectId: string; className?: string; initialTab?: string }) {
+  const [tab, setTab] = useState<string>(initialTab ?? "overview");
   const active = ALL_ITEMS.find((i) => i.id === tab) ?? ALL_ITEMS[0]!;
   const Panel = active.Panel;
 

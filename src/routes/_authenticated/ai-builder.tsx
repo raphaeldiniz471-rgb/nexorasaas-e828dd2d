@@ -344,6 +344,51 @@ export function BuilderPage() {
   const publishedSlug = publication.data?.slug ?? null;
   const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
 
+  const runMenuAction = (action: MenuAction) => {
+    if (action.type === "route") {
+      void navigate({ to: action.to });
+      return;
+    }
+    if (action.type === "publish") {
+      setSlugInput(
+        publishedSlug ??
+          (detail.data?.project?.name || "meu-site")
+            .toString()
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 40),
+      );
+      setPublishOpen(true);
+      return;
+    }
+    if (action.type === "share") {
+      if (!publicUrl) {
+        toast.error("Publique o site primeiro para compartilhar o link.");
+        return;
+      }
+      const nav = navigator as Navigator & { share?: (d: { url: string; title?: string }) => Promise<void> };
+      if (nav.share) {
+        void nav.share({ url: publicUrl, title: detail.data?.project?.name ?? "Meu site" }).catch(() => {});
+      } else {
+        void navigator.clipboard.writeText(publicUrl);
+        toast.success("Link copiado.");
+      }
+      return;
+    }
+    if (action.type === "console") {
+      if (!activeId) {
+        toast.error("Crie ou abra um projeto primeiro.");
+        return;
+      }
+      setConsoleTab(action.tab);
+      setInternalView("console");
+      return;
+    }
+    setInternalView(action.view);
+  };
+
+
   const coverQuery = useQuery({
     queryKey: ["aib-cover", activeId],
     queryFn: async () => {

@@ -261,6 +261,9 @@ export function BuilderPage() {
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console">(null);
+  const [consoleTab, setConsoleTab] = useState<string>("overview");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navigate = useNavigate();
   const [clarification, setClarification] = useState<any>(null);
 
   const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });

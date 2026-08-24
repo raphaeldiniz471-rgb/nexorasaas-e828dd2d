@@ -182,13 +182,15 @@ export async function buildAndPersistProjectCode(
       .insert({
         project_id: projectId,
         user_id: owner,
-        spec_id: spec.id as string,
-        spec_version: (spec.version as number) ?? null,
+        spec_id: specId,
+        spec_version: specVersion,
         build_version: buildVersion,
+        status: "success",
         file_count: result.stats.fileCount,
         total_bytes: result.stats.totalBytes,
         generator_version: CODEGEN_VERSION,
         summary: result.stats,
+
       })
       .select("id")
       .single();

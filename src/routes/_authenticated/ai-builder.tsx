@@ -1350,6 +1350,44 @@ export function BuilderPage() {
                 ))}
               </div>
             )}
+            {pendingPublish && (
+              <div className="mx-auto mb-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-left">
+                <div className="text-[11px] font-semibold text-amber-200">Nova versão pronta</div>
+                <p className="mt-0.5 text-[11px] leading-snug text-amber-100/80">
+                  {pendingPublish.summary} — publique para quem acessa o link ver a atualização.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    size="sm"
+                    className="h-7 rounded-lg px-3 text-[11px]"
+                    disabled={publishing}
+                    onClick={async () => {
+                      if (!activeId) return;
+                      setPublishing(true);
+                      try {
+                        await publishFn({ data: { projectId: activeId, slug: pendingPublish.slug } });
+                        await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
+                        toast.success("Link público atualizado.");
+                        setPendingPublish(null);
+                      } catch (e) {
+                        toast.error((e as Error).message);
+                      } finally {
+                        setPublishing(false);
+                      }
+                    }}
+                  >
+                    {publishing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Publicar atualização"}
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingPublish(null)}
+                    className="rounded-lg border border-white/10 px-3 text-[11px] text-white/60 hover:bg-white/10"
+                  >
+                    Depois
+                  </button>
+                </div>
+              </div>
+            )}
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

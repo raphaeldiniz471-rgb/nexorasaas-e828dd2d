@@ -220,7 +220,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
           const { buildAndPersistProjectCode } = await import("./project-codegen.server");
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const code = await buildAndPersistProjectCode(supabaseAdmin as never, data.projectId, context.userId);
-          if (!code.ok) console.error(`[CODEGEN] falhou projeto=${data.projectId} | reason=${code.reason}`);
+          if (!code.ok) console.error(`[CODEGEN] BLOQUEIO projeto=${data.projectId} | code=${code.code ?? "UNKNOWN"} | reason=${code.reason}`);
           else console.log(`[CODEGEN] projeto=${data.projectId} build=v${code.buildVersion} files=${code.fileCount}`);
         } catch (e) {
           console.error(`[CODEGEN] exceção projeto=${data.projectId}`, e);

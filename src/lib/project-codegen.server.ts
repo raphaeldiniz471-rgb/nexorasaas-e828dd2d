@@ -1,38 +1,78 @@
 /**
- * NEXORA — PROJECT CODEGEN PERSISTENCE (server-only).
+ * NEXORA — PERSISTÊNCIA DO CODEGEN SEMÂNTICO (server-only).
  *
- * Materializa `system_specs.manifest` em arquivos de código reais
- * (`generateSystemCode`) e persiste em `project_code_builds` + `project_files`
- * com versionamento incremental por projeto.
+ * Fonte da verdade: `builder_pages` + `page_components` (o MESMO que o Preview
+ * lê e que o Chat Edit Engine muta) + `system_specs.manifest` (contrato de
+ * dados: entidades, permissões, flows, tokens).
  *
- * O SystemRenderEngine permanece intacto: esta camada é aditiva.
+ * Pipeline: normalizar contrato → compilar código → versionar atomicamente →
+ * persistir arquivos imutáveis. Falha = erro explícito e bloqueante, nunca
+ * build "vazia válida".
  */
-import { generateSystemCode, CODEGEN_VERSION, type GeneratedFile } from "./codegen/system-codegen";
+import { compileSemanticSystem, CODEGEN_VERSION } from "./codegen/semantic-codegen";
+import { normalizeSemanticSystem, type RawPage } from "./codegen/semantic-normalizer";
+import { CodegenError } from "./codegen/semantic-contract";
+import type { GeneratedFile } from "./codegen/file-types";
 
 type Supa = {
   from: (t: string) => any;
+  rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
 };
 
 export type CodeBuildSummary = {
   ok: boolean;
   reason?: string;
+  code?: string;
   buildId?: string;
   buildVersion?: number;
   specVersion?: number | null;
   fileCount: number;
   totalBytes: number;
   paths: string[];
+  stats?: Record<string, unknown>;
 };
 
-/** Gera e persiste uma nova build de código para o projeto. */
+const EMPTY = { fileCount: 0, totalBytes: 0, paths: [] as string[] };
+
+/** Carrega o contrato materializado (fonte comum com o Preview). */
+async function loadRawPages(supabase: Supa, projectId: string): Promise<RawPage[]> {
+  const { data: pages } = await supabase
+    .from("builder_pages")
+    .select("id,slug,title,order_index,meta")
+    .eq("project_id", projectId)
+    .order("order_index", { ascending: true });
+
+  const list = (pages ?? []) as Array<{ id: string; slug: string; title: string; order_index: number; meta: Record<string, unknown> | null }>;
+  if (!list.length) return [];
+
+  const { data: comps } = await supabase
+    .from("page_components")
+    .select("page_id,type,content,order_index")
+    .in("page_id", list.map((p) => p.id))
+    .order("order_index", { ascending: true });
+
+  const byPage = new Map<string, Array<{ type: string; content: Record<string, unknown> | null; order_index: number }>>();
+  for (const c of (comps ?? []) as Array<{ page_id: string; type: string; content: Record<string, unknown> | null; order_index: number }>) {
+    byPage.set(c.page_id, [...(byPage.get(c.page_id) ?? []), { type: c.type, content: c.content, order_index: c.order_index }]);
+  }
+
+  return list.map((p, i) => ({
+    id: p.id,
+    slug: String(p.slug ?? ""),
+    title: String(p.title ?? p.slug ?? ""),
+    order_index: typeof p.order_index === "number" ? p.order_index : i,
+    meta: p.meta ?? null,
+    components: byPage.get(p.id) ?? [],
+  }));
+}
+
+/** Gera e persiste uma nova build de código real para o projeto. */
 export async function buildAndPersistProjectCode(
   supabase: Supa,
   projectId: string,
   userId: string,
   opts: { projectName?: string } = {},
 ): Promise<CodeBuildSummary> {
-  const empty = { fileCount: 0, totalBytes: 0, paths: [] as string[] };
-
   const { data: spec } = await supabase
     .from("system_specs")
     .select("id,version,manifest,user_id")
@@ -41,27 +81,49 @@ export async function buildAndPersistProjectCode(
     .limit(1)
     .maybeSingle();
 
-  if (!spec || !spec.manifest) return { ok: false, reason: "NO_SPEC", ...empty };
+  if (!spec || !spec.manifest) return { ok: false, code: "NO_SPEC", reason: "NO_SPEC", ...EMPTY };
 
   const owner = (spec.user_id as string | undefined) ?? userId;
   const manifest = spec.manifest as Record<string, unknown>;
 
+  const rawPages = await loadRawPages(supabase, projectId);
+  if (!rawPages.length) {
+    return {
+      ok: false,
+      code: "NO_MATERIALIZED_PAGES",
+      reason: "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.",
+      ...EMPTY,
+    };
+  }
+
   let result;
   try {
-    result = generateSystemCode(manifest, opts.projectName ?? "Projeto Nexora");
+    const system = normalizeSemanticSystem({
+      projectName: opts.projectName ?? "Projeto Nexora",
+      specVersion: (spec.version as number | undefined) ?? null,
+      manifest,
+      pages: rawPages,
+    });
+    result = compileSemanticSystem(system);
   } catch (e) {
-    return { ok: false, reason: `CODEGEN_FAILED: ${(e as Error).message}`, ...empty };
+    const err = e as Error;
+    const code = e instanceof CodegenError ? e.code : "CODEGEN_BUILD_FAILED";
+    return { ok: false, code, reason: err.message, ...EMPTY };
   }
-  if (!result.files.length) return { ok: false, reason: "NO_FILES_EMITTED", ...empty };
 
-  const { data: prev } = await supabase
-    .from("project_code_builds")
-    .select("build_version")
-    .eq("project_id", projectId)
-    .order("build_version", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const buildVersion = ((prev?.build_version as number | undefined) ?? 0) + 1;
+  // Versionamento atômico (elimina corrida em builds concorrentes).
+  const { data: nextVersion, error: versionErr } = await supabase.rpc("nexora_next_code_build_version", {
+    _project_id: projectId,
+  });
+  if (versionErr || typeof nextVersion !== "number") {
+    return {
+      ok: false,
+      code: "CODEGEN_PERSISTENCE_FAILED",
+      reason: `VERSION_RPC_FAILED: ${versionErr?.message ?? "retorno inválido"}`,
+      ...EMPTY,
+    };
+  }
+  const buildVersion = nextVersion;
 
   const { data: buildRow, error: buildErr } = await supabase
     .from("project_code_builds")
@@ -80,7 +142,12 @@ export async function buildAndPersistProjectCode(
     .single();
 
   if (buildErr || !buildRow) {
-    return { ok: false, reason: `BUILD_INSERT_FAILED: ${buildErr?.message ?? "unknown"}`, ...empty };
+    return {
+      ok: false,
+      code: "CODEGEN_PERSISTENCE_FAILED",
+      reason: `BUILD_INSERT_FAILED: ${buildErr?.message ?? "unknown"}`,
+      ...EMPTY,
+    };
   }
   const buildId = buildRow.id as string;
 
@@ -95,12 +162,16 @@ export async function buildAndPersistProjectCode(
     bytes: f.content.length,
   }));
 
-  // Insere em lotes para não exceder limites de payload.
   for (let i = 0; i < rows.length; i += 40) {
     const chunk = rows.slice(i, i + 40);
     const { error } = await supabase.from("project_files").insert(chunk);
     if (error) {
-      return { ok: false, reason: `FILES_INSERT_FAILED: ${error.message}`, ...empty };
+      return {
+        ok: false,
+        code: "CODEGEN_PERSISTENCE_FAILED",
+        reason: `FILES_INSERT_FAILED: ${error.message}`,
+        ...EMPTY,
+      };
     }
   }
 
@@ -112,5 +183,6 @@ export async function buildAndPersistProjectCode(
     fileCount: result.stats.fileCount,
     totalBytes: result.stats.totalBytes,
     paths: result.files.map((f) => f.path),
+    stats: result.stats as unknown as Record<string, unknown>,
   };
 }

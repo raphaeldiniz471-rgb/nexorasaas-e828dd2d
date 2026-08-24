@@ -1296,52 +1296,24 @@ function SpecDrivenPublicShell({
  * fora dessa lista, renderizamos um card de erro explícito
  * (+ console.error) ao invés de cair silenciosamente em placeholder.
  * ============================================================ */
-export const KNOWN_SECTION_KINDS = [
-  // KPIs / métricas
-  "kpi-grid", "kpis", "kpi", "stats", "metrics",
-  // Gráficos
-  "chart-line", "chart-area", "chart-bar", "chart-column", "chart-hist",
-  "chart-donut", "chart-pie",
-  // Feed / log
-  "activity-feed", "notifications", "logs", "audit",
-  // Boards / fluxos
-  "kanban", "crm-pipeline",
-  // Tempo
-  "calendar", "agenda", "timeline",
-  // Mídia
-  "gallery", "media", "files",
-  // CRUD
-  "form", "detail", "profile", "cards", "tabs", "wizard", "stepper",
-  // Geo
-  "map", "heatmap",
-  // Conversa
-  "chat", "comments",
-  // Marketing / comércio / sistema
-  "hero", "banner", "benefits", "features", "how-it-works", "testimonials", "faq", "cta", "cta-final", "plans", "footer",
-  "product-grid", "category-grid", "store-home", "marketplace-home", "sellers", "customer-area", "reviews", "search", "filters",
-  "settings-form", "settings", "api", "integrations",
-  // Chrome de página CRUD (headers, paginação externa, layouts de auth)
-  "page-header", "pagination", "auth-split",
-  // Tabelas / domínios derivados (todos caem em TableBlock)
-  "table", "advanced-table", "list",
-  "orders", "products", "customers", "employees", "inventory",
-  "contracts", "finance", "billing", "pricing", "subscriptions",
-  "funnels", "automation", "reports", "analytics", "marketplace",
-  "cart", "checkout", "dashboard",
-] as const;
+/**
+ * FONTE ÚNICA: kinds, papéis semânticos e validação vivem em
+ * `@/lib/codegen/semantic-contract` — o mesmo módulo consumido pelo Codegen.
+ * Assim Preview e código nunca divergem de contrato.
+ */
+export {
+  KNOWN_SECTION_KINDS,
+  validateManifestSections,
+  resolveSemanticRole,
+} from "@/lib/codegen/semantic-contract";
+import {
+  KNOWN_KINDS_SET,
+  KNOWN_SECTION_KINDS as CONTRACT_KINDS,
+  TABLE_KIND_RE,
+} from "@/lib/codegen/semantic-contract";
 
-const KNOWN_KINDS_SET: ReadonlySet<string> = new Set(KNOWN_SECTION_KINDS);
-const TABLE_KIND_RE = /^(table|advanced-table|list|orders|products|customers|employees|inventory|contracts|finance|billing|pricing|subscriptions|funnels|automation|reports|analytics|marketplace|cart|checkout|dashboard)$/;
+const KNOWN_SECTION_KINDS_LOCAL = CONTRACT_KINDS;
 
-/** Útil para validações em testes / build: retorna kinds inválidos. */
-export function validateManifestSections(sections: Array<{ kind?: string }>): string[] {
-  const bad: string[] = [];
-  for (const s of sections ?? []) {
-    const k = (s?.kind ?? "").toLowerCase().trim();
-    if (!k || !KNOWN_KINDS_SET.has(k)) bad.push(k || "<empty>");
-  }
-  return bad;
-}
 
 /* ============================================================
  * AuthScreen — tela real de Login / Cadastro / Recuperação.
@@ -1606,7 +1578,7 @@ function SectionRenderer(p: RendererProps) {
   if (typeof console !== "undefined") {
     console.error(
       `[RENDER_SECTION_KIND_UNSUPPORTED] kind "${section.kind ?? ""}" não possui componente registrado. ` +
-      `O Renderer não infere nem substitui componentes. Kinds válidos: ${KNOWN_SECTION_KINDS.join(", ")}.`,
+      `O Renderer não infere nem substitui componentes. Kinds válidos: ${KNOWN_SECTION_KINDS_LOCAL.join(", ")}.`,
     );
   }
   return (

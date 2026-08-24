@@ -562,33 +562,44 @@ export function BuilderPage() {
       }
     }
 
+    // Feedback instantâneo: limpa o input e abre o painel de build ANTES de
+    // qualquer chamada de rede (criação do projeto, documento mestre, etc).
+    const cinematic = !hasContentRef.current;
+    setInput("");
+    setSending(true);
+    if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
+
     let projectId = activeId;
     const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
-    if (!projectId) {
-      console.log("[ai-builder] Creating new project for category:", projectCategory);
-      const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
-      projectId = row.id;
-      // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
-      // Essa corrida era a causa do CategoryGate reaparecer e do SaaS não gerar o SystemSpec.
-      projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
-      setActiveId(projectId);
-      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
-      console.log("[ai-builder] Project created with ID:", projectId);
-    } else if (projectCategory && projectCategory !== savedProjectCategory) {
-      console.log("[ai-builder] Updating project category to:", projectCategory);
-      await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+    try {
+      if (!projectId) {
+        const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
+        projectId = row.id;
+        // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
+        projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
+        setActiveId(projectId);
+        void qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      } else if (projectCategory && projectCategory !== savedProjectCategory) {
+        await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+      }
+    } catch (e) {
+      setSending(false);
+      if (cinematic) setBuildOpen(false);
+      toast.error((e as Error).message);
+      return;
     }
     // CATEGORY GATE — bloqueia qualquer geração sem categoria.
     if (!projectCategory) {
+      setSending(false);
+      if (cinematic) setBuildOpen(false);
       setCategoryGate({ open: true, prompt: t, projectId });
       return;
     }
 
-    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt
-    // (sem entrevista). Sistemas complexos continuam usando o Discovery Wizard.
+    // SITE FLOW — Documento Mestre preenchido automaticamente pelo prompt.
     if (autoMaster && projectId) {
       try {
         await saveMasterFn({
@@ -598,13 +609,6 @@ export function BuilderPage() {
         console.error("[master-document] falha no preenchimento automático do site", e);
       }
     }
-
-
-
-    setInput("");
-    setSending(true);
-    const cinematic = !hasContentRef.current;
-    if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
     try {
       const attachmentContext = attachments.length
         ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`

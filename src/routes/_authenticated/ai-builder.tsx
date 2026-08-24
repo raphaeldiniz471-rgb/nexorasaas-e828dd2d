@@ -1,5 +1,5 @@
 import { ProjectConsoleView } from "@/components/project-console/console-view";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -56,6 +56,11 @@ import {
   Users,
   Plug,
   PencilLine,
+  MoreHorizontal,
+  Cloud,
+  BarChart3,
+  FileText,
+  Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -116,6 +121,36 @@ import { useSettings } from "@/components/settings-provider";
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
   "https://mynexora.org";
+
+type MenuAction =
+  | { type: "share" }
+  | { type: "publish" }
+  | { type: "view"; view: "conectores" | "analytics" | "editor" | "midia" | "seo" }
+  | { type: "console"; tab: string }
+  | { type: "route"; to: string };
+
+type MenuEntry =
+  | { kind: "group"; label: string }
+  | { kind: "item"; label: string; Icon: typeof Share2; action: MenuAction };
+
+const BUILDER_MENU: MenuEntry[] = [
+  { kind: "item", label: "Compartilhar", Icon: Share2, action: { type: "share" } },
+  { kind: "item", label: "Publicar", Icon: Upload, action: { type: "publish" } },
+  { kind: "item", label: "Configurações", Icon: Settings, action: { type: "view", view: "conectores" } },
+  { kind: "item", label: "Código", Icon: Code2, action: { type: "view", view: "editor" } },
+  { kind: "item", label: "Arquivos", Icon: FileText, action: { type: "view", view: "midia" } },
+  { kind: "group", label: "Mais" },
+  { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
+  { kind: "item", label: "Nuvem", Icon: Cloud, action: { type: "console", tab: "monitoring" } },
+  { kind: "item", label: "IA", Icon: Sparkles, action: { type: "console", tab: "intelligence" } },
+  { kind: "item", label: "Integrações de agentes", Icon: Workflow, action: { type: "console", tab: "automations" } },
+  { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
+  { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
+  { kind: "item", label: "Segurança", Icon: ShieldCheck, action: { type: "console", tab: "quality" } },
+  { kind: "item", label: "SEO e busca com IA", Icon: Search, action: { type: "view", view: "seo" } },
+  { kind: "item", label: "História", Icon: History, action: { type: "console", tab: "versions" } },
+];
+
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
@@ -261,6 +296,9 @@ export function BuilderPage() {
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console">(null);
+  const [consoleTab, setConsoleTab] = useState<string>("overview");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navigate = useNavigate();
   const [clarification, setClarification] = useState<any>(null);
 
   const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });
@@ -305,6 +343,51 @@ export function BuilderPage() {
 
   const publishedSlug = publication.data?.slug ?? null;
   const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
+
+  const runMenuAction = (action: MenuAction) => {
+    if (action.type === "route") {
+      void navigate({ to: action.to });
+      return;
+    }
+    if (action.type === "publish") {
+      setSlugInput(
+        publishedSlug ??
+          (detail.data?.project?.name || "meu-site")
+            .toString()
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 40),
+      );
+      setPublishOpen(true);
+      return;
+    }
+    if (action.type === "share") {
+      if (!publicUrl) {
+        toast.error("Publique o site primeiro para compartilhar o link.");
+        return;
+      }
+      const nav = navigator as Navigator & { share?: (d: { url: string; title?: string }) => Promise<void> };
+      if (nav.share) {
+        void nav.share({ url: publicUrl, title: detail.data?.project?.name ?? "Meu site" }).catch(() => {});
+      } else {
+        void navigator.clipboard.writeText(publicUrl);
+        toast.success("Link copiado.");
+      }
+      return;
+    }
+    if (action.type === "console") {
+      if (!activeId) {
+        toast.error("Crie ou abra um projeto primeiro.");
+        return;
+      }
+      setConsoleTab(action.tab);
+      setInternalView("console");
+      return;
+    }
+    setInternalView(action.view);
+  };
+
 
   const coverQuery = useQuery({
     queryKey: ["aib-cover", activeId],
@@ -1324,9 +1407,12 @@ export function BuilderPage() {
 
 
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 text-white/45">
-                  <label className="cursor-pointer transition hover:text-white" title="Anexar imagens, logos, PDFs, vídeos ou referências">
-                    <Paperclip className="h-4 w-4" />
+                <div className="relative flex items-center gap-3 text-white/45">
+                  <label
+                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                    title="Anexar imagens, logos, PDFs, vídeos ou referências"
+                  >
+                    <Plus className="h-4 w-4" />
                     <input
                       type="file"
                       multiple
@@ -1351,8 +1437,46 @@ export function BuilderPage() {
                   >
                     <Eye className="h-3.5 w-3.5" /> Visualizar
                   </button>
-                  <Sparkles className="h-4 w-4 text-violet-300" />
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((v) => !v)}
+                    title="Mais ações do projeto"
+                    aria-label="Mais ações do projeto"
+                    aria-expanded={moreOpen}
+                    className="grid h-7 w-7 place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+
+                  {moreOpen && (
+                    <>
+                      <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
+                      <div className="absolute bottom-9 left-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0c0d1c] p-1.5 shadow-2xl">
+                        {BUILDER_MENU.map((entry) =>
+                          entry.kind === "group" ? (
+                            <div
+                              key={entry.label}
+                              className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-white/35"
+                            >
+                              {entry.label}
+                            </div>
+                          ) : (
+                            <button
+                              key={entry.label}
+                              type="button"
+                              onClick={() => { setMoreOpen(false); runMenuAction(entry.action); }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-white/80 transition hover:bg-white/[0.07] hover:text-white"
+                            >
+                              <entry.Icon className="h-4 w-4 shrink-0 text-white/55" />
+                              {entry.label}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
+
                 <Button 
                   type="submit" 
                   size="icon" 
@@ -1488,7 +1612,7 @@ export function BuilderPage() {
                     <span className="font-semibold capitalize text-white/85">{internalView}</span>
                   </div>
                   {internalView === "console" && activeId && (
-                    <ProjectConsoleView projectId={activeId} className="pb-6" />
+                    <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6" />
                   )}
                   {internalView === "projetos" && <ProjetosModule />}
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}

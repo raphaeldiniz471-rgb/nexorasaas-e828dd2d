@@ -27,13 +27,20 @@ type Item = { id: string; label: string; hint: string; Panel: React.ComponentTyp
 
 export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
   {
-    group: "Projeto",
+    group: "Gerenciamento do projeto",
     items: [
       { id: "overview", label: "Visão geral", hint: "Estado geral do projeto", Panel: OverviewPanel },
       { id: "project", label: "Projeto", hint: "Escopo, intenção e memória", Panel: ProjectPanel },
       { id: "build", label: "Build", hint: "Pipeline de geração", Panel: BuildPanel },
       { id: "files", label: "Arquivos", hint: "Árvore real e rastreabilidade", Panel: FilesPanel },
-      { id: "settings", label: "Configurações", hint: "Propriedade, publicação e uso", Panel: SettingsPanel },
+    ],
+  },
+  {
+    group: "Espaço de trabalho",
+    items: [
+      { id: "settings", label: "Configurações do projeto", hint: "Propriedade, transferência, marca d'água", Panel: SettingsPanel },
+      { id: "skills", label: "Treinar o IA Builder", hint: "Instale habilidades do GitHub", Panel: SkillsPanel },
+      { id: "team", label: "Equipe", hint: "Acessos e papéis", Panel: TeamPanel },
     ],
   },
   {
@@ -57,11 +64,9 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
     group: "Operação",
     items: [
       { id: "intelligence", label: "Inteligência", hint: "75 blocos de cérebros", Panel: IntelligencePanel },
-      { id: "skills", label: "Habilidades", hint: "Importação validada", Panel: SkillsPanel },
       { id: "search", label: "Busca", hint: "Código, comandos e versões", Panel: SearchPanel },
       { id: "security", label: "Segurança", hint: "Audit log e transferências", Panel: SecurityPanel },
       { id: "economics", label: "Economia", hint: "Custos e consumo", Panel: EconomicsPanel },
-      { id: "team", label: "Equipe", hint: "Acessos e papéis", Panel: TeamPanel },
       { id: "developer", label: "Developer", hint: "APIs e diagnóstico", Panel: DeveloperPanel },
     ],
   },
@@ -80,56 +85,35 @@ export function ProjectConsoleView({
   const Panel = active.Panel;
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-4 lg:flex-row", className)}>
-      {/* Mobile: seletor horizontal por grupos */}
-      <nav className="lg:hidden -mx-1 overflow-x-auto px-1 pb-1">
-        <div className="flex w-max gap-1.5">
-          {ALL_ITEMS.map((i) => (
-            <button
-              key={i.id}
-              type="button"
-              onClick={() => setTab(i.id)}
-              className={cn(
-                "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition",
-                tab === i.id
-                  ? "border-primary/40 bg-primary/15 text-foreground"
-                  : "border-border/60 bg-muted/30 text-muted-foreground",
-              )}
-            >
-              {i.label}
-            </button>
-          ))}
-        </div>
-      </nav>
-
-      {/* Desktop: navegação agrupada */}
-      <aside className="hidden w-[220px] shrink-0 lg:block">
-        <div className="space-y-4">
-          {CONSOLE_GROUPS.map((g) => (
-            <div key={g.group}>
-              <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                {g.group}
-              </div>
-              <div className="space-y-0.5">
-                {g.items.map((i) => (
-                  <button
-                    key={i.id}
-                    type="button"
-                    onClick={() => setTab(i.id)}
-                    className={cn(
-                      "w-full rounded-lg px-2.5 py-1.5 text-left transition",
-                      tab === i.id ? "bg-primary/12 text-foreground" : "text-muted-foreground hover:bg-muted/50",
-                    )}
-                  >
-                    <div className="text-xs font-medium">{i.label}</div>
-                    <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
-                  </button>
-                ))}
-              </div>
+    <div className={cn("flex min-h-0 flex-col gap-4", className)}>
+      {/* Navegação vertical: categorias de cima para baixo */}
+      <nav className="space-y-4">
+        {CONSOLE_GROUPS.map((g) => (
+          <div key={g.group}>
+            <div className="px-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              {g.group}
             </div>
-          ))}
-        </div>
-      </aside>
+            <div className="flex flex-col gap-1">
+              {g.items.map((i) => (
+                <button
+                  key={i.id}
+                  type="button"
+                  onClick={() => setTab(i.id)}
+                  className={cn(
+                    "w-full rounded-lg border px-3 py-2 text-left transition",
+                    tab === i.id
+                      ? "border-primary/40 bg-primary/12 text-foreground"
+                      : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/40",
+                  )}
+                >
+                  <div className="text-xs font-medium">{i.label}</div>
+                  <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </nav>
 
       <section className="min-w-0 flex-1">
         <header className="mb-3 border-b border-border/50 pb-2">

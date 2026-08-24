@@ -7,9 +7,11 @@ Time Awareness Layer: Tempo e ciclos determinísticos pelo backend.
 Nível 5: Autonomous AI-Native Product Operating System (Grand Master Audit VERIFIED).
 Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevista.
 Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
+Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Semantic Codegen V2](mem://features/semantic-codegen-v2.md) — Compilador semântico: contrato único Preview↔Código, blocos com comportamento real, versionamento atômico.
 - [Project Creator Phase 1](mem://features/project-creator-phase-1.md) — 25 blocos de inteligência do Criador de Projetos (cérebros, contexto, tarefas, impacto).
 - [Project Creator Phase 2](mem://features/project-creator-phase-2.md) — Blocos 26-50: testes, debug/auto-fix, segurança, qualidade, versões, ambientes, deploy e domínios.
 - [Project Creator Phase 3](mem://features/project-creator-phase-3.md) — Blocos 51-75: monitoramento/health, conhecimento, ecossistema, colaboração, economia, MCP/API externa e Main Brain final.

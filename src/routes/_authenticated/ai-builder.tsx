@@ -1415,8 +1415,9 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-[#050514]">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-white/8 bg-[#050514]/95 px-4 backdrop-blur-xl lg:px-5">
-                  <div className="flex min-w-0 items-center gap-4">
+                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-white/8 bg-[#050514]/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                  <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+
                     <Button
                       size="icon"
                       variant="ghost"

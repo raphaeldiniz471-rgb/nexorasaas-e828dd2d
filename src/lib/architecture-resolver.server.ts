@@ -164,7 +164,13 @@ const PAGE_TERMS: Array<{ slug: string; name: string; purpose: string; terms: Re
 
 function detectIndustry(flat: string): string | null {
   // Termos como "curso" não podem casar dentro de "recursos": exige fronteira de palavra.
-  const hit = (term: string) => new RegExp(`(^|[^a-z0-9])${term.trim()}`, "i").test(flat);
+  // Termos com espaço final (ex.: "bar ") são palavras fechadas: "bar" NUNCA pode
+  // casar dentro de "barbearia" — era a causa de barbearia virar restaurante.
+  const hit = (term: string) => {
+    const t = term.trim();
+    const closed = /\s$/.test(term);
+    return new RegExp(`(^|[^a-z0-9])${t}${closed ? "([^a-z0-9]|$)" : ""}`, "i").test(flat);
+  };
   for (const [industry, terms] of INDUSTRY_MAP) {
     if (terms.some(hit)) return industry;
   }

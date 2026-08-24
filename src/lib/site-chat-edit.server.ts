@@ -384,10 +384,16 @@ const SIZE_STEPS: Record<string, number> = {
   "bem maior": 1.4,
   "muito maior": 1.4,
   "maior": 1.18,
+  "aument": 1.18,
   "bem menor": 0.7,
   "muito menor": 0.7,
   "menor": 0.86,
+  "diminu": 0.86,
+  "reduz": 0.86,
 };
+
+/** Verbos de alteração em português (troque/troca, mude/muda, coloque, deixe…). */
+const CHANGE_VERB = /\b(troc|troq|mud|substitu|renome|alter|corrig|escrev|coloc|coloq|deix|pinta|pintar|poe|poem|bota)/;
 
 /**
  * Heurística determinística (ZERO IA) para a grande maioria dos pedidos reais:
@@ -400,14 +406,15 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
   const target = findTarget(flat);
   const sel = target?.selector ?? null;
   const quotes = quoted(prompt);
+  const color = findColor(prompt, flat);
 
   /* 1) Troca de texto: "troque X por Y" / 'mude "X" para "Y"' */
-  if (quotes.length >= 2 && /\b(troc|mud|substitu|renome|alter|corrig|escrev)/.test(flat)) {
+  if (quotes.length >= 2 && CHANGE_VERB.test(flat)) {
     ops.push({ op: "replace_text", find: quotes[0]!, replace: quotes[1]!, all: /\btodos?\b|\btodas?\b/.test(flat) });
   }
 
   /* 2) "mude o título para "Novo"" — descobre o texto atual no próprio HTML */
-  if (ops.length === 0 && quotes.length === 1 && html && target?.tags && /\b(troc|mud|alter|coloc|escrev|renome)/.test(flat) && !/\bcor\b/.test(flat)) {
+  if (ops.length === 0 && quotes.length === 1 && html && target?.tags && CHANGE_VERB.test(flat) && !color) {
     const current = firstTagText(html, target.tags);
     if (current && current !== quotes[0]) {
       ops.push({ op: "replace_text", find: current, replace: quotes[0]! });
@@ -420,24 +427,23 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
     else if (sel) ops.push({ op: "add_css", css: `${sel}{display:none !important;}` });
   }
 
-  /* 4) Cor / cor de fundo */
-  const wantsColor = /\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat);
-  if (wantsColor) {
-    const color = findColor(prompt, flat);
-    if (color) {
-      const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
-      const selector = sel ?? (isBg ? "body" : "body, h1, h2, h3, p, a, li, span");
-      const prop = isBg || selector === "body" ? "background-color" : "color";
-      ops.push({ op: "add_css", css: `${selector}{${prop}:${color} !important;}` });
-    }
+  /* 4) Cor / cor de fundo — basta uma cor nomeada/hex + um alvo ou verbo de mudança. */
+  const wantsColor =
+    !!color && (/\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat) || !!sel || CHANGE_VERB.test(flat));
+  if (wantsColor && color) {
+    const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
+    const selector = isBg && (!sel || sel === "body") ? "body" : (sel ?? "body, h1, h2, h3, p, a, li, span");
+    const prop = isBg || selector === "body" ? "background-color" : "color";
+    ops.push({ op: "add_css", css: `${selector}{${prop}:${color} !important;}` });
   }
 
   /* 5) Tamanho de fonte */
   const sizeKey = Object.keys(SIZE_STEPS).find((k) => flat.includes(k));
-  if (sizeKey && /\b(fonte|letra|texto|titulo|titulos|subtitulo|tamanho|aument|diminu|maior|menor|botao|botoes|preco)\w*/.test(flat)) {
+  if (sizeKey && /(fonte|letra|texto|titulo|subtitulo|tamanho|aument|diminu|reduz|maior|menor|botao|botoes|preco)/.test(flat)) {
     const factor = SIZE_STEPS[sizeKey]!;
     ops.push({ op: "add_css", css: `${sel ?? "body"}{font-size:${factor}em !important;}` });
   }
+
   const px = /(\d{1,3})\s*px/.exec(flat);
   if (!sizeKey && px && /\b(fonte|letra|tamanho|texto|titulo)\b/.test(flat)) {
     ops.push({ op: "add_css", css: `${sel ?? "body"}{font-size:${px[1]}px !important;}` });

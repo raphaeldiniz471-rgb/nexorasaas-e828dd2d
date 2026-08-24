@@ -182,10 +182,32 @@ async function pexelsSearch(query: string, niche: string, perPage = 40): Promise
   }
 }
 
-/** Fotos de um nicho (com cache). */
+/** Fotos de um nicho: tabela nexora_media_bank primeiro, Pexels ao vivo como reserva. */
 export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const cached = CACHE.get(niche);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
+
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("nexora_media_bank")
+      .select("url, description, tags, niche")
+      .eq("niche", niche)
+      .limit(600);
+    if (data && data.length > 0) {
+      const stored: BankImage[] = data.map((r) => ({
+        url: r.url,
+        description: r.description ?? niche,
+        category: niche,
+        tags: (r.tags ?? []) as string[],
+        niche,
+      }));
+      CACHE.set(niche, { at: Date.now(), images: stored });
+      return stored;
+    }
+  } catch {
+    // segue para a busca ao vivo
+  }
 
   const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
   const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));

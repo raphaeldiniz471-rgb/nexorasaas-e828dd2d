@@ -2,7 +2,7 @@
  * NEXORA — QUERIES DE IMAGEM POR NICHO (usadas na busca do Pexels).
  */
 /** Queries em inglês por nicho (Pexels responde muito melhor em inglês). */
-const NICHE_QUERIES: Record<string, string[]> = {
+export const NICHE_QUERIES: Record<string, string[]> = {
   barbearia: ["barber shop", "barber cutting hair", "mens haircut"],
   salao_beleza: ["hair salon", "hairdresser styling", "manicure salon"],
   odontologia: ["dentist office", "dental clinic", "dental care"],

@@ -83,7 +83,54 @@ export default function SettingsPanel({ projectId }: { projectId: string }) {
               </div>
             </Block>
 
+            {(() => {
+              const plan = String(d.owner.plan ?? "free").toLowerCase();
+              const isPro = plan !== "free" && plan !== "trial";
+              const prefs = (d.settings.preferences ?? {}) as Record<string, unknown>;
+              const hidden = Boolean(prefs.hide_nexora_watermark) && isPro;
+              return (
+                <Block
+                  title="Marca d'água da Nexora"
+                  right={
+                    isPro ? (
+                      <Badge variant="outline" className="border-emerald-500/30 text-emerald-400">Pro</Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-muted-foreground">exclusivo Pro</Badge>
+                    )
+                  }
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="text-xs">
+                      <div className="font-medium">Remover a marca d'água da Nexora do projeto publicado</div>
+                      <p className="text-muted-foreground">
+                        {isPro
+                          ? "Ao ativar, o selo “Feito com Nexora” deixa de aparecer nas páginas publicadas."
+                          : "Disponível nos planos Pro. No plano atual a marca d'água continua visível."}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={hidden}
+                      disabled={!isPro || save.isPending}
+                      onCheckedChange={async (v) => {
+                        if (!isPro) {
+                          toast.error("Recurso exclusivo do plano Pro.");
+                          return;
+                        }
+                        await save.mutateAsync({
+                          projectId,
+                          preferences: { ...prefs, hide_nexora_watermark: v },
+                        });
+                        toast.success(v ? "Marca d'água removida" : "Marca d'água reativada");
+                        refresh();
+                      }}
+                    />
+                  </div>
+                </Block>
+              );
+            })()}
+
             <Block
+
               title="Integridade"
               right={<StatusPill status={d.integrity.ok ? "pass" : "fail"} label={d.integrity.ok ? "coerente" : "divergente"} />}
             >

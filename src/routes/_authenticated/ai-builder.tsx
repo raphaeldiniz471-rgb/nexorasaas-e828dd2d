@@ -1,4 +1,5 @@
 import { ProjectConsoleView } from "@/components/project-console/console-view";
+import { ProjectCodeView } from "@/components/ai-builder/project-code-view";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";

@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
+import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
+
 import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

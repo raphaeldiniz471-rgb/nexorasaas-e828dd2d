@@ -2329,8 +2329,6 @@ export function BuilderPage() {
         </div>
       )}
         </>
-
-      )}
     </div>
   );
 }

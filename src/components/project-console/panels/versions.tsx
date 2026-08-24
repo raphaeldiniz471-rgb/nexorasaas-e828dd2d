@@ -7,7 +7,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ActionResult, AsyncArea, Block, DataView, Panel, StatusPill, useRpcAction, useRpcQuery } from "../shared";
+import { ActionResult, AsyncArea, Block, Panel, StatusPill, useRpcAction, useRpcQuery } from "../shared";
 import { diffProjectVersions, listProjectVersionHistory, rollbackProjectVersion } from "@/lib/project-intelligence-phase2.functions";
 
 export default function VersionsPanel({ projectId }: { projectId: string }) {
@@ -28,10 +28,16 @@ export default function VersionsPanel({ projectId }: { projectId: string }) {
           <div className="space-y-3">
             <div className="grid gap-3 md:grid-cols-2">
               <Block title="CURRENT VERSION" right={<StatusPill status="pass" label="ativa" />}>
-                <div className="text-xs"><DataView value={current} /></div>
+                <div className="text-xs">
+                  <div className="text-muted-foreground">{current?.created_at ? new Date(current.created_at).toLocaleString("pt-BR") : "—"}</div>
+                  <div className="mt-1 line-clamp-3">{current?.prompt ?? "Versão inicial"}</div>
+                </div>
               </Block>
               <Block title="PREVIOUS VERSION" right={<StatusPill status={previous ? "warning" : "not_measured"} label={previous ? "anterior" : "inexistente"} />}>
-                <div className="text-xs"><DataView value={previous ?? null} /></div>
+                <div className="text-xs">
+                  <div className="text-muted-foreground">{previous?.created_at ? new Date(previous.created_at).toLocaleString("pt-BR") : "—"}</div>
+                  <div className="mt-1 line-clamp-3">{previous?.prompt ?? "—"}</div>
+                </div>
               </Block>
             </div>
 
@@ -56,9 +62,9 @@ export default function VersionsPanel({ projectId }: { projectId: string }) {
               <div className="space-y-2">
                 {versions.map((v: any) => (
                   <div key={v.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/50 p-2 text-xs">
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">v{v.version ?? v.number ?? "?"} · {v.id?.slice(0, 8)}</div>
-                      <div className="text-muted-foreground">{v.created_at ? new Date(v.created_at).toLocaleString() : ""}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{v.created_at ? new Date(v.created_at).toLocaleString("pt-BR") : "—"}</div>
+                      <div className="text-muted-foreground line-clamp-2">{v.prompt ?? "Versão inicial"}</div>
                     </div>
                     {v.id !== current?.id && (
                       <AlertDialog onOpenChange={() => setConfirmText("")}>

@@ -285,3 +285,26 @@ export async function pickBankImages(opts: {
 
   return { niche: resolved, images: picked };
 }
+
+/**
+ * Versão síncrona: usa apenas o que já está em cache (sem chamada de rede).
+ * Serve para composição de UI, que roda em contexto síncrono.
+ */
+export function pickCachedBankImages(opts: {
+  niche?: string | null;
+  prompt?: string | null;
+  seed?: string;
+  limit?: number;
+}): { niche: string | null; images: BankImage[] } {
+  const resolved = resolveBankNiche(opts.niche, opts.prompt);
+  if (!resolved) return { niche: null, images: [] };
+  const cached = CACHE.get(resolved);
+  if (!cached) {
+    void loadNicheImages(resolved); // aquece o cache para a próxima geração
+    return { niche: resolved, images: [] };
+  }
+  return {
+    niche: resolved,
+    images: seededShuffle(cached.images, opts.seed || resolved).slice(0, opts.limit ?? 40),
+  };
+}

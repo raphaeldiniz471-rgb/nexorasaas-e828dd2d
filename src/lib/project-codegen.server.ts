@@ -10,7 +10,7 @@
  * build "vazia válida".
  */
 import { compileSemanticSystem, CODEGEN_VERSION } from "./codegen/semantic-codegen";
-import { normalizeSemanticSystem, type RawPage } from "./codegen/semantic-normalizer";
+import { normalizeSemanticSystem, type RawPage, type RawRuntime } from "./codegen/semantic-normalizer";
 import { CodegenError } from "./codegen/semantic-contract";
 import type { GeneratedFile } from "./codegen/file-types";
 

@@ -46,12 +46,26 @@ export type RawPage = {
   components: RawComponent[];
 };
 
+/**
+ * Linhas de runtime (system_roles / system_permissions / system_states /
+ * system_flows) — MESMA fonte que o Preview consome. Quando presentes, têm
+ * precedência sobre o manifest (que pode estar defasado após edições).
+ */
+export type RawRuntime = {
+  roles?: AnyRec[];
+  permissions?: AnyRec[];
+  states?: AnyRec[];
+  flows?: AnyRec[];
+};
+
 export type NormalizerInput = {
   projectName: string;
   specVersion?: number | null;
   manifest: AnyRec;
   pages: RawPage[];
+  runtime?: RawRuntime;
 };
+
 
 const FIELD_TYPES: ReadonlySet<string> = new Set([
   "string", "text", "number", "boolean", "date", "image", "url", "json", "ref",
@@ -124,13 +138,33 @@ function readEntities(manifest: AnyRec): SemanticEntity[] {
 }
 
 function readTokens(manifest: AnyRec): Record<string, string> {
+  const out: Record<string, string> = {};
+
+  // FONTE PRIMÁRIA — a MESMA do Preview: manifest.blueprint.design.
+  const design = ((manifest["blueprint"] as AnyRec | undefined)?.["design"] as AnyRec | undefined) ?? {};
+  const DESIGN_MAP: Record<string, string> = {
+    primary: "primary",
+    accent: "accent",
+    surface: "background",
+    surfaceMuted: "surface-muted",
+    text: "foreground",
+    textMuted: "muted",
+    font: "font",
+  };
+  for (const [k, token] of Object.entries(DESIGN_MAP)) {
+    const v = design[k];
+    if (typeof v === "string" && v.trim()) out[token] = v.trim();
+  }
+
+  // Complemento (nunca sobrescreve o design do Preview).
   const ds = (manifest["designSystem"] as AnyRec | undefined) ?? {};
   const tokens = (ds["tokens"] as AnyRec | undefined) ?? {};
   const colors = (tokens["colors"] as AnyRec | undefined) ?? (ds["colors"] as AnyRec | undefined) ?? {};
-  const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(colors)) {
-    if (typeof v === "string" && v.trim()) out[slugify(k)] = v.trim();
+    const key = slugify(k);
+    if (typeof v === "string" && v.trim() && out[key] === undefined) out[key] = v.trim();
   }
+
   out["primary"] ??= "#4f46e5";
   out["accent"] ??= "#0ea5e9";
   out["background"] ??= "#0b0b0f";
@@ -139,29 +173,67 @@ function readTokens(manifest: AnyRec): Record<string, string> {
   return out;
 }
 
-function readPermissions(manifest: AnyRec): SemanticPermission[] {
-  const raw = asArray(manifest["permissions"] ?? (manifest["security"] as AnyRec | undefined)?.["permissions"]);
-  return raw.map((p) => ({
-    role: String(p["role"] ?? p["role_name"] ?? "user"),
-    entity: String(p["entity"] ?? p["entity_name"] ?? "*"),
-    view: p["view"] !== false && p["can_view"] !== false,
-    create: p["create"] === true || p["can_create"] === true,
-    update: p["update"] === true || p["can_update"] === true,
-    delete: p["delete"] === true || p["can_delete"] === true,
-    transition: p["transition"] === true || p["can_transition"] === true,
-  }));
+const truthy = (...vals: unknown[]): boolean => vals.some((v) => v === true || v === "true");
+const notFalse = (...vals: unknown[]): boolean => !vals.some((v) => v === false || v === "false");
+
+function readPermissions(manifest: AnyRec, runtime: RawRuntime | undefined): SemanticPermission[] {
+  // Precedência: linhas de runtime (system_permissions) — o que o Preview usa.
+  const rows = asArray(runtime?.permissions);
+  const raw = rows.length
+    ? rows
+    : asArray(manifest["permissions"] ?? (manifest["security"] as AnyRec | undefined)?.["permissions"]);
+
+  const map = new Map<string, SemanticPermission>();
+  for (const p of raw) {
+    const perm: SemanticPermission = {
+      role: String(p["role"] ?? p["role_name"] ?? p["roleName"] ?? "user"),
+      entity: String(p["entity"] ?? p["entity_name"] ?? p["entityName"] ?? "*"),
+      view: notFalse(p["view"], p["can_view"], p["canView"]),
+      create: truthy(p["create"], p["can_create"], p["canCreate"]),
+      update: truthy(p["update"], p["can_update"], p["canUpdate"]),
+      delete: truthy(p["delete"], p["can_delete"], p["canDelete"]),
+      transition: truthy(p["transition"], p["can_transition"], p["canTransition"]),
+    };
+    map.set(`${perm.role}::${perm.entity}`, perm);
+  }
+  return Array.from(map.values()).sort((a, b) => a.role.localeCompare(b.role) || a.entity.localeCompare(b.entity));
 }
 
-function readFlows(manifest: AnyRec, entities: SemanticEntity[]): SemanticFlow[] {
-  const raw = asArray(manifest["flows"] ?? (manifest["database"] as AnyRec | undefined)?.["flows"]);
+/** Estados de runtime (system_states) enriquecem os estados declarados nas entidades. */
+function applyRuntimeStates(entities: SemanticEntity[], runtime: RawRuntime | undefined): void {
+  const rows = asArray(runtime?.states);
+  if (!rows.length) return;
+  const byEntity = new Map<string, Array<{ name: string; initial: boolean; terminal: boolean }>>();
+  for (const s of rows) {
+    const entity = String(s["entity_name"] ?? s["entity"] ?? s["entityName"] ?? "").trim();
+    const name = String(s["name"] ?? s["state"] ?? "").trim();
+    if (!entity || !name) continue;
+    const list = byEntity.get(entity) ?? [];
+    list.push({ name, initial: s["is_initial"] === true, terminal: s["is_terminal"] === true });
+    byEntity.set(entity, list);
+  }
+  for (const e of entities) {
+    const list = byEntity.get(e.name);
+    if (!list?.length) continue;
+    const ordered = [...list].sort((a, b) => {
+      const rank = (x: typeof a) => (x.initial ? 0 : x.terminal ? 2 : 1);
+      return rank(a) - rank(b) || a.name.localeCompare(b.name);
+    });
+    e.states = Array.from(new Set(ordered.map((s) => s.name)));
+  }
+}
+
+function readFlows(manifest: AnyRec, entities: SemanticEntity[], runtime: RawRuntime | undefined): SemanticFlow[] {
+  const rows = asArray(runtime?.flows);
+  const raw = rows.length ? rows : asArray(manifest["flows"] ?? (manifest["database"] as AnyRec | undefined)?.["flows"]);
   const flows: SemanticFlow[] = raw.map((f) => ({
-    entity: String(f["entity"] ?? f["entity_name"] ?? ""),
-    from: String(f["from"] ?? f["from_state"] ?? ""),
-    to: String(f["to"] ?? f["to_state"] ?? ""),
+    entity: String(f["entity"] ?? f["entity_name"] ?? f["entityName"] ?? ""),
+    from: String(f["from"] ?? f["from_state"] ?? f["fromState"] ?? ""),
+    to: String(f["to"] ?? f["to_state"] ?? f["toState"] ?? ""),
     trigger: String(f["trigger"] ?? "avancar"),
   })).filter((f) => f.entity && f.from && f.to);
 
-  // Flows implícitos derivados dos estados declarados nas entidades.
+  // Transições implícitas derivadas dos estados (entidades + system_states).
   for (const e of entities) {
     for (let i = 0; i < e.states.length - 1; i++) {
       const from = e.states[i]!;
@@ -171,7 +243,7 @@ function readFlows(manifest: AnyRec, entities: SemanticEntity[]): SemanticFlow[]
       }
     }
   }
-  return flows;
+  return flows.sort((a, b) => a.entity.localeCompare(b.entity) || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 }
 
 function readRelations(entities: SemanticEntity[]): SemanticRelation[] {
@@ -185,7 +257,13 @@ function readRelations(entities: SemanticEntity[]): SemanticRelation[] {
   return rel;
 }
 
-function readAuth(manifest: AnyRec, permissions: SemanticPermission[], pages: RawPage[]): { enabled: boolean; roles: string[] } {
+function readAuth(
+  manifest: AnyRec,
+  permissions: SemanticPermission[],
+  pages: RawPage[],
+  runtime: RawRuntime | undefined,
+): { enabled: boolean; roles: string[] } {
+
   const authRec = (manifest["auth"] as AnyRec | undefined) ?? {};
   const declared = authRec["enabled"] === true || String(manifest["systemType"] ?? "") === "saas";
   const hasAuthPage = pages.some((p) =>
@@ -197,10 +275,11 @@ function readAuth(manifest: AnyRec, permissions: SemanticPermission[], pages: Ra
     if (typeof r === "string" && r.trim()) roles.add(r.trim());
   }
   for (const p of permissions) roles.add(p.role);
-  for (const raw of asArray(manifest["roles"])) {
-    const n = raw["name"] ?? raw["role"];
+  for (const raw of [...asArray(runtime?.roles), ...asArray(manifest["roles"])]) {
+    const n = raw["name"] ?? raw["role"] ?? raw["role_name"];
     if (typeof n === "string" && n.trim()) roles.add(n.trim());
   }
+
   const enabled = declared || hasAuthPage || permissions.length > 0;
   return { enabled, roles: Array.from(roles).sort() };
 }
@@ -285,8 +364,17 @@ function actionLabel(raw: unknown, type: ActionType): string {
   return map[type];
 }
 
+/**
+ * USER_INTENT_SOVEREIGNTY: quando a seção declara `actions` (ou `buttons`),
+ * essa lista é SOBERANA — nenhuma ação implícita é adicionada.
+ */
+function hasExplicitActions(props: AnyRec): boolean {
+  return Array.isArray(props["actions"]) || Array.isArray(props["buttons"]);
+}
+
 function readDeclaredActions(props: AnyRec, sectionKey: string): SemanticAction[] {
   const raw = props["actions"] ?? props["buttons"] ?? props["cta"];
+
   const list: unknown[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
   const out: SemanticAction[] = [];
   list.forEach((item, i) => {
@@ -438,18 +526,21 @@ export function normalizeSemanticSystem(input: NormalizerInput): SemanticSystem 
   const manifest = input.manifest ?? {};
   if (typeof manifest !== "object") throw new CodegenError("INVALID_MANIFEST", "manifest não é um objeto");
 
+  const runtime = input.runtime;
   const entities = readEntities(manifest);
+  applyRuntimeStates(entities, runtime);
   const entityByName = new Map(entities.map((e) => [e.name, e]));
   const tokens = readTokens(manifest);
-  const permissions = readPermissions(manifest);
-  const flows = readFlows(manifest, entities);
+  const permissions = readPermissions(manifest, runtime);
+  const flows = readFlows(manifest, entities, runtime);
   const relations = readRelations(entities);
 
   const rawPages = input.pages ?? [];
   if (!rawPages.length) {
     throw new CodegenError("NO_MATERIALIZED_PAGES", "projeto sem builder_pages materializadas — Preview e código não têm fonte comum.");
   }
-  const auth = readAuth(manifest, permissions, rawPages);
+  const auth = readAuth(manifest, permissions, rawPages, runtime);
+
   const resolved = resolvePageSlugs(rawPages);
 
   const pages: SemanticPage[] = resolved.map((rp) => {
@@ -485,10 +576,14 @@ export function normalizeSemanticSystem(input: NormalizerInput): SemanticSystem 
       }
 
       const declaredActions = readDeclaredActions(merged, sectionKey);
-      const implicit = (IMPLICIT_ACTIONS[role] ?? []).filter((t) => {
-        if (["create", "update", "delete", "refresh", "transition"].includes(t)) return Boolean(entity);
-        return true;
-      });
+      const explicit = hasExplicitActions(merged);
+      const implicit = explicit
+        ? []
+        : (IMPLICIT_ACTIONS[role] ?? []).filter((t) => {
+            if (["create", "update", "delete", "refresh", "transition"].includes(t)) return Boolean(entity);
+            return true;
+          });
+
       const actionMap = new Map<string, SemanticAction>();
       for (const t of implicit) {
         const a: SemanticAction = { id: camelCase(t), type: t, label: actionLabel(undefined, t) };

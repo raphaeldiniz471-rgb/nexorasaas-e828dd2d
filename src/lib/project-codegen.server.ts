@@ -10,7 +10,7 @@
  * build "vazia válida".
  */
 import { compileSemanticSystem, CODEGEN_VERSION } from "./codegen/semantic-codegen";
-import { normalizeSemanticSystem, type RawPage } from "./codegen/semantic-normalizer";
+import { normalizeSemanticSystem, type RawPage, type RawRuntime } from "./codegen/semantic-normalizer";
 import { CodegenError } from "./codegen/semantic-contract";
 import type { GeneratedFile } from "./codegen/file-types";
 
@@ -66,6 +66,52 @@ async function loadRawPages(supabase: Supa, projectId: string): Promise<RawPage[
   }));
 }
 
+/**
+ * Carrega as linhas de runtime que o Preview consome (roles, permissões,
+ * estados, flows). São a fonte de verdade quando existirem — o manifest pode
+ * estar defasado após edições no Chat Edit Engine.
+ */
+async function loadRuntime(supabase: Supa, specId: string): Promise<RawRuntime> {
+  const table = async (name: string) => {
+    const { data } = await supabase.from(name).select("*").eq("spec_id", specId);
+    return (data ?? []) as Array<Record<string, unknown>>;
+  };
+  const [roles, permissions, states, flows] = await Promise.all([
+    table("system_roles"),
+    table("system_permissions"),
+    table("system_states"),
+    table("system_flows"),
+  ]);
+  return { roles, permissions, states, flows };
+}
+
+/** Registra uma build reprovada — falha nunca fica invisível na auditoria. */
+async function recordFailure(
+  supabase: Supa,
+  args: { projectId: string; userId: string; specId?: string | null; specVersion?: number | null; code: string; reason: string },
+): Promise<void> {
+  try {
+    const { data: next } = await supabase.rpc("nexora_next_code_build_version", { _project_id: args.projectId });
+    await supabase.from("project_code_builds").insert({
+      project_id: args.projectId,
+      user_id: args.userId,
+      spec_id: args.specId ?? null,
+      spec_version: args.specVersion ?? null,
+      build_version: typeof next === "number" ? next : 0,
+      status: "failed",
+      failure_code: args.code,
+      failure_detail: args.reason.slice(0, 2000),
+      file_count: 0,
+      total_bytes: 0,
+      generator_version: CODEGEN_VERSION,
+      summary: {},
+    });
+  } catch {
+    /* auditoria de falha nunca deve mascarar o erro original */
+  }
+}
+
+
 /** Gera e persiste uma nova build de código real para o projeto. */
 export async function buildAndPersistProjectCode(
   supabase: Supa,
@@ -86,30 +132,35 @@ export async function buildAndPersistProjectCode(
   const owner = (spec.user_id as string | undefined) ?? userId;
   const manifest = spec.manifest as Record<string, unknown>;
 
+  const specId = (spec.id as string | undefined) ?? null;
+  const specVersion = (spec.version as number | undefined) ?? null;
+
   const rawPages = await loadRawPages(supabase, projectId);
   if (!rawPages.length) {
-    return {
-      ok: false,
-      code: "NO_MATERIALIZED_PAGES",
-      reason: "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.",
-      ...EMPTY,
-    };
+    const reason = "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code: "NO_MATERIALIZED_PAGES", reason });
+    return { ok: false, code: "NO_MATERIALIZED_PAGES", reason, ...EMPTY };
   }
+
+  const runtime = specId ? await loadRuntime(supabase, specId) : {};
 
   let result;
   try {
     const system = normalizeSemanticSystem({
       projectName: opts.projectName ?? "Projeto Nexora",
-      specVersion: (spec.version as number | undefined) ?? null,
+      specVersion,
       manifest,
       pages: rawPages,
+      runtime,
     });
     result = compileSemanticSystem(system);
   } catch (e) {
     const err = e as Error;
     const code = e instanceof CodegenError ? e.code : "CODEGEN_BUILD_FAILED";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code, reason: err.message });
     return { ok: false, code, reason: err.message, ...EMPTY };
   }
+
 
   // Versionamento com retry: o número é reservado pelo RPC e o INSERT confirma.
   // Em corrida, a violação de unicidade dispara nova tentativa (nunca build perdida).
@@ -131,13 +182,15 @@ export async function buildAndPersistProjectCode(
       .insert({
         project_id: projectId,
         user_id: owner,
-        spec_id: spec.id as string,
-        spec_version: (spec.version as number) ?? null,
+        spec_id: specId,
+        spec_version: specVersion,
         build_version: buildVersion,
+        status: "success",
         file_count: result.stats.fileCount,
         total_bytes: result.stats.totalBytes,
         generator_version: CODEGEN_VERSION,
         summary: result.stats,
+
       })
       .select("id")
       .single();
@@ -151,8 +204,11 @@ export async function buildAndPersistProjectCode(
   }
 
   if (!buildRow) {
-    return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason: lastReason || "BUILD_INSERT_FAILED", ...EMPTY };
+    const reason = lastReason || "BUILD_INSERT_FAILED";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code: "CODEGEN_PERSISTENCE_FAILED", reason });
+    return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason, ...EMPTY };
   }
+
   const buildId = buildRow.id as string;
 
   const rows = result.files.map((f: GeneratedFile) => ({
@@ -170,23 +226,127 @@ export async function buildAndPersistProjectCode(
     const chunk = rows.slice(i, i + 40);
     const { error } = await supabase.from("project_files").insert(chunk);
     if (error) {
-      return {
-        ok: false,
-        code: "CODEGEN_PERSISTENCE_FAILED",
-        reason: `FILES_INSERT_FAILED: ${error.message}`,
-        ...EMPTY,
-      };
+      const reason = `FILES_INSERT_FAILED: ${error.message}`;
+      await supabase
+        .from("project_code_builds")
+        .update({ status: "failed", failure_code: "CODEGEN_PERSISTENCE_FAILED", failure_detail: reason.slice(0, 2000) })
+        .eq("id", buildId);
+      return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason, ...EMPTY };
     }
   }
+
+  // Builds anteriores de sucesso passam a "superseded" — o histórico continua
+  // recuperável (rollback), mas só existe uma build corrente.
+  await supabase
+    .from("project_code_builds")
+    .update({ status: "superseded" })
+    .eq("project_id", projectId)
+    .eq("status", "success")
+    .neq("id", buildId);
 
   return {
     ok: true,
     buildId,
     buildVersion,
-    specVersion: (spec.version as number) ?? null,
+    specVersion,
+
     fileCount: result.stats.fileCount,
     totalBytes: result.stats.totalBytes,
     paths: result.files.map((f) => f.path),
     stats: result.stats as unknown as Record<string, unknown>,
   };
+}
+
+/**
+ * Estado da build corrente: aponta se o código persistido está DEFASADO em
+ * relação à versão atual do SystemSpec (edições feitas após a última geração).
+ */
+export async function getProjectCodeStatus(
+  supabase: Supa,
+  projectId: string,
+): Promise<{
+  specVersion: number | null;
+  buildVersion: number | null;
+  buildSpecVersion: number | null;
+  stale: boolean;
+  lastFailure: { code: string; detail: string | null } | null;
+}> {
+  const { data: spec } = await supabase
+    .from("system_specs")
+    .select("version")
+    .eq("project_id", projectId)
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: latest } = await supabase
+    .from("project_code_builds")
+    .select("build_version,spec_version,status,failure_code,failure_detail")
+    .eq("project_id", projectId)
+    .order("build_version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const { data: success } = await supabase
+    .from("project_code_builds")
+    .select("build_version,spec_version")
+    .eq("project_id", projectId)
+    .in("status", ["success", "superseded"])
+    .order("build_version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const specVersion = (spec?.version as number | undefined) ?? null;
+  const buildVersion = (success?.build_version as number | undefined) ?? null;
+  const buildSpecVersion = (success?.spec_version as number | undefined) ?? null;
+  const stale =
+    buildVersion === null ||
+    (specVersion !== null && buildSpecVersion !== null && buildSpecVersion < specVersion);
+
+  const failureCode = latest?.failure_code as string | undefined;
+  return {
+    specVersion,
+    buildVersion,
+    buildSpecVersion,
+    stale,
+    lastFailure: failureCode ? { code: failureCode, detail: (latest?.failure_detail as string | null) ?? null } : null,
+  };
+}
+
+/** Rollback: promove uma build anterior a corrente sem perder o histórico. */
+export async function rollbackProjectCode(
+  supabase: Supa,
+  projectId: string,
+  buildVersion: number,
+): Promise<{ ok: boolean; reason?: string; buildVersion?: number; fileCount: number }> {
+  const { data: target } = await supabase
+    .from("project_code_builds")
+    .select("id,build_version,file_count,status")
+    .eq("project_id", projectId)
+    .eq("build_version", buildVersion)
+    .maybeSingle();
+
+  if (!target) return { ok: false, reason: "BUILD_NOT_FOUND", fileCount: 0 };
+  if ((target.status as string) === "failed") return { ok: false, reason: "BUILD_FAILED_CANNOT_ROLLBACK", fileCount: 0 };
+
+  const { count } = await supabase
+    .from("project_files")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId)
+    .eq("build_version", buildVersion);
+  if (count === 0) return { ok: false, reason: "BUILD_HAS_NO_FILES", fileCount: 0 };
+
+  await supabase
+    .from("project_code_builds")
+    .update({ status: "superseded" })
+    .eq("project_id", projectId)
+    .eq("status", "success");
+
+  const { error } = await supabase
+    .from("project_code_builds")
+    .update({ status: "success" })
+    .eq("id", target.id as string);
+  if (error) return { ok: false, reason: `ROLLBACK_FAILED: ${error.message}`, fileCount: 0 };
+
+  return { ok: true, buildVersion, fileCount: Number(target.file_count ?? 0) };
 }

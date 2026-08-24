@@ -70,6 +70,7 @@ import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticat
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
+import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
@@ -431,6 +432,12 @@ const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
   path: '/api/public/site-image',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMediaBankHarvestRoute =
+  ApiPublicMediaBankHarvestRouteImport.update({
+    id: '/api/public/media-bank-harvest',
+    path: '/api/public/media-bank-harvest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicFitcoreRecoveryRoute =
   ApiPublicFitcoreRecoveryRouteImport.update({
     id: '/api/public/fitcore-recovery',
@@ -777,6 +784,7 @@ export interface FileRoutesByFullPath {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
+  '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
@@ -886,6 +894,7 @@ export interface FileRoutesByTo {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
+  '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
@@ -998,6 +1007,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
+  '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
@@ -1110,6 +1120,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
+    | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
@@ -1219,6 +1230,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/api/public/fitcore-recovery'
+    | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
@@ -1330,6 +1342,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
     | '/api/public/fitcore-recovery'
+    | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
@@ -1399,6 +1412,7 @@ export interface RootRouteChildren {
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
+  ApiPublicMediaBankHarvestRoute: typeof ApiPublicMediaBankHarvestRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
@@ -1864,6 +1878,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/site-image'
       fullPath: '/api/public/site-image'
       preLoaderRoute: typeof ApiPublicSiteImageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/media-bank-harvest': {
+      id: '/api/public/media-bank-harvest'
+      path: '/api/public/media-bank-harvest'
+      fullPath: '/api/public/media-bank-harvest'
+      preLoaderRoute: typeof ApiPublicMediaBankHarvestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/fitcore-recovery': {
@@ -2391,6 +2412,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
+  ApiPublicMediaBankHarvestRoute: ApiPublicMediaBankHarvestRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,

@@ -5,6 +5,8 @@
  * da API do Pexels, com queries curadas por nicho e cache em memória.
  */
 
+import { NICHE_QUERIES } from "./media-bank-queries";
+
 export type BankImage = {
   url: string;
   description: string;
@@ -66,60 +68,6 @@ const NICHE_MATCHERS: Array<[string, RegExp]> = [
   ["tecnologia", /\b(tecnologia|hardware|rob[óo]|iot|assist[êe]ncia t[ée]cnica|drone)/i],
   ["saas", /\b(saas|software|plataforma|sistema|app|dashboard|startup|tech)\b/i],
 ];
-
-/** Queries em inglês por nicho (Pexels responde muito melhor em inglês). */
-const NICHE_QUERIES: Record<string, string[]> = {
-  barbearia: ["barber shop", "barber cutting hair", "mens haircut"],
-  salao_beleza: ["hair salon", "hairdresser styling", "manicure salon"],
-  odontologia: ["dentist office", "dental clinic", "dental care"],
-  estetica: ["aesthetic clinic", "skincare treatment", "facial treatment"],
-  clinica: ["medical clinic", "doctor patient", "modern hospital"],
-  academia: ["gym workout", "fitness training", "weight training"],
-  yoga: ["yoga class", "pilates studio", "meditation"],
-  pizzaria: ["pizza restaurant", "wood fired pizza", "pizza chef"],
-  hamburgueria: ["burger restaurant", "gourmet burger", "burger kitchen"],
-  cafeteria: ["coffee shop", "barista latte art", "cafe interior"],
-  padaria: ["bakery bread", "pastry shop", "artisan bakery"],
-  restaurante: ["restaurant interior", "fine dining", "chef plating"],
-  veterinaria: ["veterinary clinic", "vet examining dog", "animal hospital"],
-  petshop: ["pet shop", "dog grooming", "pet care"],
-  imobiliaria: ["real estate agent", "modern house exterior", "apartment interior"],
-  arquitetura: ["architecture studio", "interior design", "architect blueprint"],
-  construcao: ["construction site", "civil engineering", "building renovation"],
-  advocacia: ["law office", "lawyer desk", "justice scales"],
-  contabilidade: ["accounting office", "financial documents", "accountant working"],
-  rh: ["job interview", "human resources team", "office meeting"],
-  financas: ["finance charts", "banking business", "investment analysis"],
-  marketing: ["marketing team", "creative agency", "social media work"],
-  consultoria: ["business consulting", "business meeting", "mentoring session"],
-  ecommerce: ["online shopping", "ecommerce packaging", "product photography"],
-  moda: ["fashion boutique", "clothing store", "fashion model studio"],
-  joalheria: ["jewelry store", "luxury jewelry", "diamond ring"],
-  fotografia: ["photography studio", "photographer camera", "photo shoot"],
-  casamento: ["wedding ceremony", "bride and groom", "wedding decoration"],
-  eventos: ["event party", "conference event", "catering buffet"],
-  hotel: ["hotel room", "hotel lobby", "resort pool"],
-  turismo: ["travel destination", "tourist traveling", "vacation landscape"],
-  idiomas: ["language class", "students learning english", "language school"],
-  curso: ["online course", "workshop training", "student studying laptop"],
-  escola: ["school classroom", "children learning", "teacher students"],
-  psicologia: ["therapy session", "psychologist office", "counseling"],
-  nutricao: ["nutritionist", "healthy food plate", "diet planning"],
-  fisioterapia: ["physical therapy", "rehabilitation exercise", "physiotherapist"],
-  oficina: ["car repair shop", "mechanic working", "auto service"],
-  autoescola: ["driving school", "driving lesson", "car steering wheel"],
-  logistica: ["logistics warehouse", "delivery truck", "shipping containers"],
-  limpeza: ["cleaning service", "house cleaning", "professional cleaner"],
-  jardinagem: ["gardening service", "landscaping garden", "gardener working"],
-  seguranca: ["security camera", "security system", "security guard"],
-  igreja: ["church interior", "worship service", "church community"],
-  musica: ["music studio", "live band", "guitar player"],
-  tatuagem: ["tattoo studio", "tattoo artist", "tattoo design"],
-  spa: ["spa massage", "spa treatment", "wellness spa"],
-  floricultura: ["flower shop", "florist bouquet", "fresh flowers"],
-  tecnologia: ["technology hardware", "robotics lab", "tech workspace"],
-  saas: ["software team", "startup office", "dashboard laptop"],
-};
 
 /** Nichos correlatos usados só para completar quando faltam fotos. */
 const RELATED_NICHES: Record<string, string[]> = {
@@ -234,10 +182,32 @@ async function pexelsSearch(query: string, niche: string, perPage = 40): Promise
   }
 }
 
-/** Fotos de um nicho (com cache). */
+/** Fotos de um nicho: tabela nexora_media_bank primeiro, Pexels ao vivo como reserva. */
 export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const cached = CACHE.get(niche);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
+
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("nexora_media_bank")
+      .select("url, description, tags, niche")
+      .eq("niche", niche)
+      .limit(600);
+    if (data && data.length > 0) {
+      const stored: BankImage[] = data.map((r) => ({
+        url: r.url,
+        description: r.description ?? niche,
+        category: niche,
+        tags: (r.tags ?? []) as string[],
+        niche,
+      }));
+      CACHE.set(niche, { at: Date.now(), images: stored });
+      return stored;
+    }
+  } catch {
+    // segue para a busca ao vivo
+  }
 
   const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
   const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));

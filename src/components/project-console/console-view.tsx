@@ -15,6 +15,13 @@ const TeamPanel = lazy(() => import("@/components/project-console/panels/team"))
 const IntelligencePanel = lazy(() => import("@/components/project-console/panels/intelligence"));
 const EconomicsPanel = lazy(() => import("@/components/project-console/panels/economics"));
 const DeveloperPanel = lazy(() => import("@/components/project-console/panels/developer"));
+const HistoryPanel = lazy(() => import("@/components/project-console/panels/history"));
+const FilesPanel = lazy(() => import("@/components/project-console/panels/files"));
+const SettingsPanel = lazy(() => import("@/components/project-console/panels/settings"));
+const SkillsPanel = lazy(() => import("@/components/project-console/panels/skills"));
+const SearchPanel = lazy(() => import("@/components/project-console/panels/search"));
+const SecurityPanel = lazy(() => import("@/components/project-console/panels/security"));
+
 
 type Item = { id: string; label: string; hint: string; Panel: React.ComponentType<{ projectId: string }> };
 
@@ -25,12 +32,15 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
       { id: "overview", label: "Visão geral", hint: "Estado geral do projeto", Panel: OverviewPanel },
       { id: "project", label: "Projeto", hint: "Escopo, intenção e memória", Panel: ProjectPanel },
       { id: "build", label: "Build", hint: "Pipeline de geração", Panel: BuildPanel },
+      { id: "files", label: "Arquivos", hint: "Árvore real e rastreabilidade", Panel: FilesPanel },
+      { id: "settings", label: "Configurações", hint: "Propriedade, publicação e uso", Panel: SettingsPanel },
     ],
   },
   {
     group: "Qualidade",
     items: [
       { id: "quality", label: "Qualidade", hint: "Auditorias e quality gates", Panel: QualityPanel },
+      { id: "history", label: "História", hint: "Comandos, versões e diff", Panel: HistoryPanel },
       { id: "versions", label: "Versões", hint: "Histórico e rollback", Panel: VersionsPanel },
       { id: "monitoring", label: "Monitoramento", hint: "Saúde e incidentes", Panel: MonitoringPanel },
     ],
@@ -47,12 +57,16 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
     group: "Operação",
     items: [
       { id: "intelligence", label: "Inteligência", hint: "75 blocos de cérebros", Panel: IntelligencePanel },
+      { id: "skills", label: "Habilidades", hint: "Importação validada", Panel: SkillsPanel },
+      { id: "search", label: "Busca", hint: "Código, comandos e versões", Panel: SearchPanel },
+      { id: "security", label: "Segurança", hint: "Audit log e transferências", Panel: SecurityPanel },
       { id: "economics", label: "Economia", hint: "Custos e consumo", Panel: EconomicsPanel },
       { id: "team", label: "Equipe", hint: "Acessos e papéis", Panel: TeamPanel },
       { id: "developer", label: "Developer", hint: "APIs e diagnóstico", Panel: DeveloperPanel },
     ],
   },
 ];
+
 
 const ALL_ITEMS = CONSOLE_GROUPS.flatMap((g) => g.items);
 

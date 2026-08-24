@@ -313,6 +313,9 @@ export type Database = {
           organization_id: string | null
           preview_token: string
           primary_goal: string | null
+          published_at: string | null
+          published_version_id: string | null
+          published_version_number: number | null
           source_prompt: string | null
           status: string | null
           updated_at: string
@@ -337,6 +340,9 @@ export type Database = {
           organization_id?: string | null
           preview_token?: string
           primary_goal?: string | null
+          published_at?: string | null
+          published_version_id?: string | null
+          published_version_number?: number | null
           source_prompt?: string | null
           status?: string | null
           updated_at?: string
@@ -361,6 +367,9 @@ export type Database = {
           organization_id?: string | null
           preview_token?: string
           primary_goal?: string | null
+          published_at?: string | null
+          published_version_id?: string | null
+          published_version_number?: number | null
           source_prompt?: string | null
           status?: string | null
           updated_at?: string
@@ -7143,6 +7152,63 @@ export type Database = {
           },
         ]
       }
+      nexora_skills: {
+        Row: {
+          created_at: string
+          dependencies: Json
+          description: string | null
+          id: string
+          manifest: Json
+          name: string
+          organization_id: string | null
+          permissions: string[]
+          source: string
+          source_url: string | null
+          status: string
+          tools: Json
+          updated_at: string
+          user_id: string
+          validation: Json
+          version: string
+        }
+        Insert: {
+          created_at?: string
+          dependencies?: Json
+          description?: string | null
+          id?: string
+          manifest?: Json
+          name: string
+          organization_id?: string | null
+          permissions?: string[]
+          source?: string
+          source_url?: string | null
+          status?: string
+          tools?: Json
+          updated_at?: string
+          user_id: string
+          validation?: Json
+          version?: string
+        }
+        Update: {
+          created_at?: string
+          dependencies?: Json
+          description?: string | null
+          id?: string
+          manifest?: Json
+          name?: string
+          organization_id?: string | null
+          permissions?: string[]
+          source?: string
+          source_url?: string | null
+          status?: string
+          tools?: Json
+          updated_at?: string
+          user_id?: string
+          validation?: Json
+          version?: string
+        }
+        Relationships: []
+      }
       nexora_visual_references: {
         Row: {
           analysis: Json
@@ -8297,6 +8363,45 @@ export type Database = {
         }
         Relationships: []
       }
+      project_audit_events: {
+        Row: {
+          action: string
+          created_at: string
+          entity: string
+          entity_id: string | null
+          id: string
+          metadata: Json
+          organization_id: string | null
+          project_id: string | null
+          result: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json
+          organization_id?: string | null
+          project_id?: string | null
+          result?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          metadata?: Json
+          organization_id?: string | null
+          project_id?: string | null
+          result?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       project_automation_runs: {
         Row: {
           automation_id: string
@@ -8380,6 +8485,69 @@ export type Database = {
         }
         Relationships: []
       }
+      project_change_sets: {
+        Row: {
+          agent: string | null
+          build_id: string | null
+          command_id: string | null
+          created_at: string
+          diff: Json
+          files: Json
+          id: string
+          project_id: string
+          skill_id: string | null
+          summary: Json
+          user_id: string
+          version_id: string | null
+          version_number: number | null
+        }
+        Insert: {
+          agent?: string | null
+          build_id?: string | null
+          command_id?: string | null
+          created_at?: string
+          diff?: Json
+          files?: Json
+          id?: string
+          project_id: string
+          skill_id?: string | null
+          summary?: Json
+          user_id: string
+          version_id?: string | null
+          version_number?: number | null
+        }
+        Update: {
+          agent?: string | null
+          build_id?: string | null
+          command_id?: string | null
+          created_at?: string
+          diff?: Json
+          files?: Json
+          id?: string
+          project_id?: string
+          skill_id?: string | null
+          summary?: Json
+          user_id?: string
+          version_id?: string | null
+          version_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_change_sets_command_id_fkey"
+            columns: ["command_id"]
+            isOneToOne: false
+            referencedRelation: "project_commands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_change_sets_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_code_builds: {
         Row: {
           build_version: number
@@ -8430,6 +8598,68 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      project_commands: {
+        Row: {
+          changed_project: boolean
+          completed_at: string | null
+          content: string
+          context: Json
+          created_at: string
+          credits_used: number
+          error: string | null
+          id: string
+          intent: string | null
+          organization_id: string | null
+          project_id: string
+          result_version_id: string | null
+          result_version_number: number | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          changed_project?: boolean
+          completed_at?: string | null
+          content: string
+          context?: Json
+          created_at?: string
+          credits_used?: number
+          error?: string | null
+          id?: string
+          intent?: string | null
+          organization_id?: string | null
+          project_id: string
+          result_version_id?: string | null
+          result_version_number?: number | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          changed_project?: boolean
+          completed_at?: string | null
+          content?: string
+          context?: Json
+          created_at?: string
+          credits_used?: number
+          error?: string | null
+          id?: string
+          intent?: string | null
+          organization_id?: string | null
+          project_id?: string
+          result_version_id?: string | null
+          result_version_number?: number | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_commands_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_comments: {
         Row: {
@@ -9087,6 +9317,44 @@ export type Database = {
           },
         ]
       }
+      project_settings: {
+        Row: {
+          auto_publish: boolean
+          created_at: string
+          preferences: Json
+          project_id: string
+          seo: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_publish?: boolean
+          created_at?: string
+          preferences?: Json
+          project_id: string
+          seo?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_publish?: boolean
+          created_at?: string
+          preferences?: Json
+          project_id?: string
+          seo?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_settings_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_task_dependencies: {
         Row: {
           created_at: string
@@ -9232,6 +9500,59 @@ export type Database = {
           version_tested?: string | null
         }
         Relationships: []
+      }
+      project_transfers: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          failure_reason: string | null
+          from_organization_id: string | null
+          from_user_id: string
+          id: string
+          project_id: string
+          snapshot: Json
+          status: string
+          to_email: string
+          to_organization_id: string | null
+          to_user_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          from_organization_id?: string | null
+          from_user_id: string
+          id?: string
+          project_id: string
+          snapshot?: Json
+          status?: string
+          to_email: string
+          to_organization_id?: string | null
+          to_user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          failure_reason?: string | null
+          from_organization_id?: string | null
+          from_user_id?: string
+          id?: string
+          project_id?: string
+          snapshot?: Json
+          status?: string
+          to_email?: string
+          to_organization_id?: string | null
+          to_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_transfers_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_webhook_deliveries: {
         Row: {
@@ -12039,6 +12360,7 @@ export type Database = {
         }
       }
       nexora_is_unlimited: { Args: { _user_id: string }; Returns: boolean }
+      nexora_lookup_transfer_target: { Args: { _email: string }; Returns: Json }
       nexora_next_code_build_version: {
         Args: { _project_id: string }
         Returns: number
@@ -12046,6 +12368,10 @@ export type Database = {
       nexora_next_reset: { Args: never; Returns: string }
       nexora_resource_reset: {
         Args: { _new_limit: number; _resource_key: string; _user_id: string }
+        Returns: Json
+      }
+      nexora_transfer_project: {
+        Args: { _project_id: string; _to_email: string }
         Returns: Json
       }
       nx_exec_saas_migration: {

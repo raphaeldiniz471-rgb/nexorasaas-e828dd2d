@@ -402,6 +402,9 @@ function lockedPalette(message: string) {
   const t = message.match(/Tokens obrigat[óo]rios:\s*mood=\S+\s+surface=(#?[0-9A-Fa-f]+)\s+surfaceMuted=(#?[0-9A-Fa-f]+)\s+text=(#?[0-9A-Fa-f]+)\s+textMuted=(#?[0-9A-Fa-f]+)\s+primary=(#?[0-9A-Fa-f]+)\s+accent=(#?[0-9A-Fa-f]+)/);
   const hex = (v: string) => v.startsWith("#") ? v : `#${v}`;
   if (t) return { bg: hex(t[1]), surface: hex(t[2]), text: hex(t[3]), muted: hex(t[4]), accent: hex(t[5]), accent2: hex(t[6]) };
+  // SOBERANIA DA COR: cor pedida no prompt vira paleta real (nunca o default do nicho).
+  const intent = detectColorIntent(message);
+  if (intent) return intent.palette;
   if (/\b(branco|branca|claro|clara|clean|light)\b/i.test(message)) return { bg: "#FFFFFF", surface: "#F8FAFC", text: "#0F172A", muted: "#475569", accent: "#0F172A", accent2: "#2563EB" };
   return null;
 }

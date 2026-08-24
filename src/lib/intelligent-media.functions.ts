@@ -89,14 +89,14 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { loadMasterDocument } = await import("./master-document.server");
-    const { pickBankImages, MEDIA_BANK_SIZE, MEDIA_BANK_NICHE_COUNT } = await import("./media-bank.server");
+    const { pickBankImages, MEDIA_BANK_NICHE_COUNT } = await import("./media-bank.server");
 
     const md = await loadMasterDocument(supabaseAdmin as never, data.projectId);
     const niche = md?.document?.identity?.niche || "business";
     const prompt = md?.document?.meta?.sourcePrompt || "";
     const limit = data.limit ?? 60;
 
-    const { niche: bankNiche, images } = pickBankImages({
+    const { niche: bankNiche, images } = await pickBankImages({
       niche,
       prompt,
       seed: data.projectId,
@@ -122,7 +122,7 @@ export const getIntelligentSuggestions = createServerFn({ method: "GET" })
         timestamp: new Date().toISOString(),
         nicheDetected: bankNiche || niche,
         uniqueCount: merged.length,
-        bankSize: MEDIA_BANK_SIZE,
+        bankSize: images.length,
         bankNiches: MEDIA_BANK_NICHE_COUNT,
         status: bankNiche ? "SUCCESS_NICHE_MATCH" : "SUCCESS_FALLBACK_MIXED",
       },

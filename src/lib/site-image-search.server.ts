@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { pickBankImages } from "./media-bank.server";
+import { pickBankImages, pickCachedBankImages } from "./media-bank.server";
 
 
 type SearchImage = {
@@ -491,7 +491,7 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
   const pack = NICHE_PACKS[slug];
   // Banco nativo (1.2k fotos verificadas por nicho) entra junto da curadoria:
   // dois sites do mesmo nicho recebem imagens diferentes.
-  const bank = pickBankImages({ niche: nicheHint, seed: String(variant ?? nicheHint), limit: 24 });
+  const bank = pickCachedBankImages({ niche: nicheHint, seed: String(variant ?? nicheHint), limit: 24 });
   const fb = [...(pack?.fallbacks ?? []), ...(bank.niche ? bank.images.map((i) => i.url) : [])];
   if (fb.length === 0) return {};
   let off = 0;
@@ -626,7 +626,7 @@ export async function searchAndStoreSiteImages(
   const shuffle = <T,>(arr: T[]) => arr.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
   const effectiveQueries = shuffle(pack ? pack.queries : queries);
   // Banco nativo por nicho: amplia radicalmente a variedade sem sair do segmento.
-  const bank = pickBankImages({
+  const bank = await pickBankImages({
     niche: niche ?? undefined,
     prompt: queries.join(" "),
     seed: `${niche ?? "generic"}:${Math.random()}`,

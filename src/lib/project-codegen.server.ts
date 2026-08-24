@@ -204,8 +204,11 @@ export async function buildAndPersistProjectCode(
   }
 
   if (!buildRow) {
-    return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason: lastReason || "BUILD_INSERT_FAILED", ...EMPTY };
+    const reason = lastReason || "BUILD_INSERT_FAILED";
+    await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code: "CODEGEN_PERSISTENCE_FAILED", reason });
+    return { ok: false, code: "CODEGEN_PERSISTENCE_FAILED", reason, ...EMPTY };
   }
+
   const buildId = buildRow.id as string;
 
   const rows = result.files.map((f: GeneratedFile) => ({

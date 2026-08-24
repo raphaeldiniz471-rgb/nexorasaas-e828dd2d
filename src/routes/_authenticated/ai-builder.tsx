@@ -1460,18 +1460,6 @@ export function BuilderPage() {
                       <Globe className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Publicar</span>
                     </button>
-                    {activeId ? (
-                      <button
-                        type="button"
-                        onClick={() => setInternalView("console")}
-                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-sky-400/30 bg-gradient-to-r from-sky-500/25 to-cyan-500/20 px-2.5 text-xs font-semibold text-white transition hover:from-sky-500/40 sm:px-3"
-                        aria-label="Abrir console do projeto"
-                        title="Console do Projeto — 75 blocos de inteligência"
-                      >
-                        <Blocks className="h-3.5 w-3.5" />
-                        <span className="hidden lg:inline">Console · 75 blocos</span>
-                      </button>
-                    ) : null}
                     <button
                       type="button"
                       onClick={resetToNewSite}

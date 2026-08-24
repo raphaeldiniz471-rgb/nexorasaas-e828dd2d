@@ -215,9 +215,34 @@ export function BuilderPage() {
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
+  // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
+  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
+  const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearLiveTimers = () => {
+    liveTimers.current.forEach(clearTimeout);
+    liveTimers.current = [];
+  };
+  const startLiveTurn = (prompt: string) => {
+    clearLiveTimers();
+    const intent = describeEditIntent(prompt);
+    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress });
+    intent.steps.slice(1).forEach((step, i) => {
+      liveTimers.current.push(
+        setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: step } : cur)), 900 * (i + 1)),
+      );
+    });
+    liveTimers.current.push(
+      setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: intent.progress } : cur)), 900 * intent.steps.length),
+    );
+  };
+  const endLiveTurn = () => {
+    clearLiveTimers();
+    setLiveTurn(null);
+  };
   // Edição pelo chat gera nova versão; o link público só muda ao republicar.
   const [pendingPublish, setPendingPublish] = useState<{ summary: string; slug: string } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<{ id: string; plan: { summary: string; ops: unknown[]; scope: string } } | null>(null);
+
 
 
 

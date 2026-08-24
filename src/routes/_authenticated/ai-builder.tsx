@@ -1324,9 +1324,12 @@ export function BuilderPage() {
 
 
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 text-white/45">
-                  <label className="cursor-pointer transition hover:text-white" title="Anexar imagens, logos, PDFs, vídeos ou referências">
-                    <Paperclip className="h-4 w-4" />
+                <div className="relative flex items-center gap-3 text-white/45">
+                  <label
+                    className="grid h-7 w-7 cursor-pointer place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                    title="Anexar imagens, logos, PDFs, vídeos ou referências"
+                  >
+                    <Plus className="h-4 w-4" />
                     <input
                       type="file"
                       multiple
@@ -1351,8 +1354,46 @@ export function BuilderPage() {
                   >
                     <Eye className="h-3.5 w-3.5" /> Visualizar
                   </button>
-                  <Sparkles className="h-4 w-4 text-violet-300" />
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((v) => !v)}
+                    title="Mais ações do projeto"
+                    aria-label="Mais ações do projeto"
+                    aria-expanded={moreOpen}
+                    className="grid h-7 w-7 place-items-center rounded-md border border-white/12 bg-white/[0.04] text-white/70 transition hover:bg-white/[0.09] hover:text-white"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+
+                  {moreOpen && (
+                    <>
+                      <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
+                      <div className="absolute bottom-9 left-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-white/10 bg-[#0c0d1c] p-1.5 shadow-2xl">
+                        {BUILDER_MENU.map((entry) =>
+                          entry.kind === "group" ? (
+                            <div
+                              key={entry.label}
+                              className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-white/35"
+                            >
+                              {entry.label}
+                            </div>
+                          ) : (
+                            <button
+                              key={entry.label}
+                              type="button"
+                              onClick={() => { setMoreOpen(false); runMenuAction(entry.action); }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-white/80 transition hover:bg-white/[0.07] hover:text-white"
+                            >
+                              <entry.Icon className="h-4 w-4 shrink-0 text-white/55" />
+                              {entry.label}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
+
                 <Button 
                   type="submit" 
                   size="icon" 

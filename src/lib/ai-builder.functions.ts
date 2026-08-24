@@ -9,6 +9,7 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
 import { contractForPage } from "./website-structural-contract.server";
+import { colorIntentDirective, detectColorIntent } from "./color-intent";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {

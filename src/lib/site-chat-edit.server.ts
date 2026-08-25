@@ -125,21 +125,23 @@ export function validateStructure(before: string, after: string, ops: EditOp[]):
   }
 
   const removalRequested = ops.some((o) => o.op === "remove_block");
+  const additiveRequested = ops.some((o) => ADDITIVE_OPS.has(o.op));
   const delta = Math.abs(b.length - a.length) / Math.max(1, a.length);
-  const maxDelta = removalRequested ? 0.5 : 0.3;
+  const maxDelta = removalRequested || additiveRequested ? 0.6 : 0.3;
   if (delta > maxDelta) {
     throw new SiteEditError(
       "CHANGE_TOO_BROAD",
       "A alteração afetaria uma parte grande demais do site. Descreva o pedido de forma mais específica.",
     );
   }
-  if (!removalRequested) {
+  if (!removalRequested && !additiveRequested) {
     for (const t of ["section", "header", "footer", "form"]) {
       if (b.tags[t]! < a.tags[t]!) {
         throw new SiteEditError("STRUCTURE_DRIFT", `A edição removeria blocos (<${t}>) sem você ter pedido.`);
       }
     }
   }
+
 }
 
 function injectCss(html: string, css: string): string {

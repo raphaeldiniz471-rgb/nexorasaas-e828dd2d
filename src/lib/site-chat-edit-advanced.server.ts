@@ -16,8 +16,7 @@ export type AdvancedOp =
   | { op: "duplicate_block"; find: string }
   | { op: "move_block"; find: string; direction: "up" | "down" | "start" | "end" }
   | { op: "set_attr"; find: string; attr: string; value: string }
-  | { op: "improve_text"; scope: "titulo" | "subtitulo" | "textos" | "botoes" | "todos" }
-  | { op: "set_font"; family: string; scope?: "titulos" | "corpo" | "todos" };
+  | { op: "improve_text"; scope: "titulo" | "subtitulo" | "textos" | "botoes" | "todos" };
 
 export type SectionKind =
   | "depoimentos"
@@ -461,16 +460,15 @@ export function applyAdvancedOp(
         : { html, ok: false, detail: "Os textos já estavam bons — nada a melhorar" };
     }
 
-    case "set_font": {
-      const family = op.family.replace(/["'<>;{}]/g, "").slice(0, 60);
-      if (!family) return { html, ok: false, detail: "Fonte inválida" };
-      const stack = `'${family}', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
-      const selector = op.scope === "titulos" ? "h1,h2,h3,h4" : op.scope === "corpo" ? "body,p,li,a" : "body,h1,h2,h3,h4,p,li,a,button";
-      return {
-        html,
-        ok: true,
-        detail: `CSS_ONLY:${selector}{font-family:${stack} !important;}`,
-      };
-    }
   }
+}
+
+/** CSS de tipografia nativa (sem fontes remotas, sem @import). */
+export function fontCss(family: string, scope: "titulos" | "corpo" | "todos" = "todos"): string | null {
+  const clean = family.replace(/["'<>;{}]/g, "").trim().slice(0, 60);
+  if (!clean) return null;
+  const stack = `'${clean}', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif`;
+  const selector =
+    scope === "titulos" ? "h1,h2,h3,h4" : scope === "corpo" ? "body,p,li,a" : "body,h1,h2,h3,h4,p,li,a,button";
+  return `${selector}{font-family:${stack} !important;}`;
 }

@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  streamText,
+  type UIMessage,
+} from "ai";
 import { createClient } from "@supabase/supabase-js";
 import { resolveChainModels } from "@/lib/ai/gateway.server";
+import { nativeSynthesize } from "@/lib/ai/native-sovereign.server";
 import type { Database } from "@/integrations/supabase/types";
 
 function createAuthenticatedClient(token: string) {
@@ -113,6 +120,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
         const modelMessages = await convertToModelMessages(messages);
 
         const result = await streamWithFallback(system, modelMessages);
+        if (!result) return nativeStreamResponse(system, modelMessages, messages);
 
         return result.toUIMessageStreamResponse({ originalMessages: messages });
       },

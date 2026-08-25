@@ -318,12 +318,12 @@ export function auditProject(input: AuditInput): AuditReport {
 
       if (foreignModules.length) {
         pushCritical(
-          "CROSS_NICHE_CONTAMINATION",
-          `Módulo de outro nicho (${other.label}): ${Array.from(new Set(foreignModules)).slice(0, 5).join(", ")}.`,
-        );
-        pushCritical(
           "PROJECT_CONTEXT_FAILED",
           `Contexto inválido: módulos pertencem a ${other.label}, mas o pedido é ${blueprint.label}.`,
+        );
+        pushCritical(
+          "CROSS_NICHE_CONTAMINATION",
+          `Módulo de outro nicho (${other.label}): ${Array.from(new Set(foreignModules)).slice(0, 5).join(", ")}.`,
         );
         break;
       }

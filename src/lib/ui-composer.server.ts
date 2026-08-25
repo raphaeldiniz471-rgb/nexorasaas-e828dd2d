@@ -1011,16 +1011,15 @@ function landingFromIntent(
       }
     }
     if (b.kind === "cta") {
-      if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
-        p.href = intent.linkIntent.destination;
-        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: intent.linkIntent.destination };
-      } else if (lc(intent.niche || intent.business) !== "website") {
-        p.href = "/signup";
-        p.primaryCta = { label: cta.primary, href: "/signup" };
-      }
-      if (intent.linkIntent.intentDetected) {
+      const dest = intent.linkIntent.intentDetected && intent.linkIntent.destination
+        ? intent.linkIntent.destination
+        : lc(intent.niche || intent.business) !== "website" ? "/signup" : "";
+      if (dest) {
+        p.href = dest;
+        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: dest };
         p.secondaryCta = { label: cta.secondary, href: "/login" };
       }
+
       if (images.benefits) p.image = images.benefits;
       p.mockup = true; // CTA final também deve ser "real"
     }

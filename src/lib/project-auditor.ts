@@ -279,6 +279,9 @@ export function auditProject(input: AuditInput): AuditReport {
       "agenda", "agendamento", "agendamentos", "notificacoes", "notificacao",
       "ficha", "fichas", "cardapio", "produto", "produtos", "estoque",
       "dashboard", "painel", "metricas", "metrica",
+      "avaliacoes", "avaliacao", "membros", "membro", "programas", "programa",
+      "frequencia", "mensalidades", "mensalidade", "pedidos", "pedido", "servicos", "servico",
+
     ]);
 
     // Tokens que aparecem em >=2 blueprints também são genéricos.

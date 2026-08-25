@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { nativeTranslateBatch, type TargetLang } from "@/lib/native-translate.server";
+import { externalAiAvailable } from "@/lib/ai/native-sovereign.server";
 
 /**
  * Endpoint público de tradução de UI (apresentação apenas).
@@ -84,18 +86,26 @@ export const Route = createFileRoute("/api/public/translate")({
           `Preserve capitalization style. Return ONLY a JSON array: [{"i":number,"t":"translation"}]. No markdown.`;
         const prompt = JSON.stringify(texts.map((t, i) => ({ i, t })));
 
+        // Camada 1 — tradução nativa da Nexora (sem IA externa, sem rede).
+        const native = nativeTranslateBatch(texts, target as TargetLang);
+        const missing = texts.filter((t) => !native[t]);
+        if (missing.length === 0 || !externalAiAvailable()) {
+          return Response.json({ translations: native, engine: "native" });
+        }
+
+        // Camada 2 — refino opcional apenas para o que o dicionário não cobre.
         let raw = "";
         try {
-          raw = await callOpenAI(system, prompt);
+          raw = await callOpenAI(system, JSON.stringify(missing.map((t, i) => ({ i, t }))));
         } catch {
           try {
-            raw = await callAnthropic(system, prompt);
+            raw = await callAnthropic(system, JSON.stringify(missing.map((t, i) => ({ i, t }))));
           } catch {
-            return Response.json({ translations: {}, error: "provider-unavailable" }, { status: 200 });
+            return Response.json({ translations: native, engine: "native" });
           }
         }
 
-        const out: Record<string, string> = {};
+        const out: Record<string, string> = { ...native };
         try {
           const cleaned = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
           const start = cleaned.indexOf("[");
@@ -103,7 +113,7 @@ export const Route = createFileRoute("/api/public/translate")({
           const json = start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned;
           const parsed = JSON.parse(json) as Array<{ i: number; t: string }>;
           for (const item of parsed) {
-            const src = texts[item.i];
+            const src = missing[item.i];
             if (src && typeof item.t === "string" && item.t.trim()) out[src] = item.t;
           }
         } catch {

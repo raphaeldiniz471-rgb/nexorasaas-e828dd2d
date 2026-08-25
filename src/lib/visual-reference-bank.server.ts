@@ -255,7 +255,13 @@ export async function expandLibrary(input: {
   niche?: string | null;
   count?: number;
 }): Promise<{ generated: number; kept: number; rejected: number }> {
-  const key = requireKey();
+  let key: string;
+  try {
+    key = requireKey();
+  } catch {
+    // Sem provedor de imagem: o banco continua servindo referências já curadas.
+    return { generated: 0, kept: 0, rejected: 0 };
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const count = Math.max(1, Math.min(input.count ?? 3, 6));
 

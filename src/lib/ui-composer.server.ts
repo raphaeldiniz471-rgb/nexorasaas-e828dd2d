@@ -1291,12 +1291,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (heroImage) heroProps.image = heroImage;
     if (L?.pain) heroProps.pain = L.pain;
     if (L?.transformation) heroProps.transformation = L.transformation;
-    if (brief?.linkIntent.intentDetected && brief.linkIntent.destination) {
-      heroProps.primaryCta = { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination };
-    }
-    if (brief?.linkIntent.intentDetected) {
-      heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
-    }
+    // CTA sempre presente na landing comercial: intenção declarada tem
+    // prioridade; sem ela, cai no CTA canônico de cadastro.
+    heroProps.primaryCta = brief?.linkIntent.intentDetected && brief.linkIntent.destination
+      ? { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
+      : { label: ctaLabel, href: "/signup" };
+    heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+
 
     // Títulos comerciais rotativos — mesmo nicho, apresentação sempre distinta.
     const benefitsTitle = pick(

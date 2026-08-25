@@ -6,3 +6,6 @@ const spec = { systemType: "saas", intention: { niche: pack?.key ?? null }, enti
 const out: any = composeUI(spec, "saas", pack ?? undefined);
 const home = out.blueprint.pages.find((p: any) => (p.slug || "") === "home" || !p.slug);
 console.log(JSON.stringify(home.sections.map((s: any) => ({ k: s.kind, props: s.kind === "cta" || s.kind === "hero" ? s.props : undefined })), null, 1).slice(0, 2500));
+console.log("PAGES", out.blueprint.pages.map((p:any)=>p.slug||"(empty)"));
+const h2 = out.blueprint.pages.find((p:any)=>(p.slug||"")==="home");
+console.log("homeFound", !!h2, h2 && h2.sections.map((s:any)=>s.kind));

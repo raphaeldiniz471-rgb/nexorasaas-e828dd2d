@@ -390,19 +390,40 @@ export function creationVariationSeed(): string {
 }
 
 
+/** Ajusta gênero do papel (Aluno/Aluna, Cliente, Tutor/Tutora). */
+function adaptRole(role: string, female: boolean): string {
+  const pairs: Array<[string, string]> = [
+    ["Aluno", "Aluna"], ["Tutor", "Tutora"], ["Comprador", "Compradora"],
+    ["Paciente", "Paciente"], ["Proprietário", "Proprietária"], ["Sócio", "Sócia"],
+  ];
+  let out = role;
+  for (const [m, f] of pairs) {
+    const from = female ? m : f;
+    const to = female ? f : m;
+    if (from !== to) out = out.replace(new RegExp(`\\b${from}\\b`), to);
+  }
+  return out;
+}
+
 /**
  * Gera de 6 a 12 depoimentos realistas, contextualizados ao nicho,
  * determinísticos por seed. Nunca repete nomes, quotes ou avatares no
  * mesmo projeto.
+ *
+ * voice="customer" (padrão): depoimentos de clientes finais falando da
+ * experiência real do nicho (comida, equipamentos, atendimento, cuidado).
+ * voice="operator": depoimentos de gestores falando do software/operação.
  */
 export function generateNicheTestimonials(
   nicheSlug: string | null | undefined,
   seed: string,
   count = 8,
+  opts: { voice?: TestimonialVoice } = {},
 ): TestimonialCard[] {
+  const voice: TestimonialVoice = opts.voice ?? "customer";
   const n = Math.max(6, Math.min(12, count));
-  const rnd = mulberry32(hashSeed(`${nicheSlug ?? "saas"}::${seed}`));
-  const { personas, quotes } = nichePool(nicheSlug);
+  const rnd = mulberry32(hashSeed(`${nicheSlug ?? "saas"}::${voice}::${seed}`));
+  const { personas, quotes } = nichePool(nicheSlug, voice);
 
   const male = shuffle(MALE_NAMES, rnd);
   const female = shuffle(FEMALE_NAMES, rnd);
@@ -422,22 +443,25 @@ export function generateNicheTestimonials(
     const name = female_i ? female[fi++ % female.length] : male[mi++ % male.length];
     const persona = shuffledPersonas[pi++ % shuffledPersonas.length];
     const suffix = suffixes[si++ % suffixes.length];
-    const company = persona.companyTemplate?.replace("{c}", suffix);
+    const company = voice === "customer" ? undefined : persona.companyTemplate?.replace("{c}", suffix);
     const quote = shuffledQuotes[qi++ % shuffledQuotes.length];
     const avatarIdx = female_i
       ? usedAvatarF[i % usedAvatarF.length]
       : usedAvatarM[i % usedAvatarM.length];
     const avatar = `https://randomuser.me/api/portraits/${female_i ? "women" : "men"}/${avatarIdx}.jpg`;
-    const tenure = TENURES[Math.floor(rnd() * TENURES.length)];
+    const tenure = voice === "customer"
+      ? CUSTOMER_TENURES[Math.floor(rnd() * CUSTOMER_TENURES.length)]
+      : TENURES[Math.floor(rnd() * TENURES.length)];
 
     cards.push({
       name,
-      role: persona.role,
+      role: voice === "customer" ? adaptRole(persona.role, female_i) : persona.role,
       company,
       quote,
       rating: 5,
       tenure,
       avatar,
+
     });
   }
   return cards;

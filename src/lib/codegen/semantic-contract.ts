@@ -249,6 +249,7 @@ export const CODEGEN_ERROR_CODES = [
   "PREVIEW_CODE_DRIFT",
   "CODEGEN_BUILD_FAILED",
   "CODEGEN_PERSISTENCE_FAILED",
+  "API_CONTRACT_MISMATCH",
 ] as const;
 export type CodegenErrorCode = (typeof CODEGEN_ERROR_CODES)[number];
 

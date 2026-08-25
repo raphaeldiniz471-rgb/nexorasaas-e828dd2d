@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, RefreshCw, FileCode2, Download, Copy, AlertTriangle, History } from "lucide-react";
+import { Loader2, RefreshCw, FileCode2, Download, Copy, AlertTriangle, History, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   generateProjectCode,
@@ -18,6 +18,8 @@ import {
   getCodeBuildStatus,
   rollbackCodeBuild,
 } from "@/lib/project-codegen.functions";
+import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
+import { Input } from "@/components/ui/input";
 
 type FileRow = { id: string; path: string; language: string; content: string; bytes: number };
 
@@ -30,6 +32,9 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
   const rollbackFn = useServerFn(rollbackCodeBuild);
   const [selected, setSelected] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
+  const editFn = useServerFn(editProjectCodeByChat);
+  const [editPrompt, setEditPrompt] = useState("");
+  const [editing, setEditing] = useState(false);
 
   const q = useQuery({
     queryKey: ["project-files", projectId],
@@ -82,6 +87,27 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
       toast.error(e instanceof Error ? e.message : "Falha ao gerar código");
     } finally {
       setGenerating(false);
+    }
+  };
+
+  /** Evolução do projeto por linguagem natural sobre o código real. */
+  const runEdit = async () => {
+    const prompt = editPrompt.trim();
+    if (prompt.length < 2 || editing) return;
+    setEditing(true);
+    try {
+      const r = await editFn({ data: { projectId, prompt } });
+      if (r.status === "applied") {
+        toast.success(r.message);
+        setEditPrompt("");
+        await refreshAll();
+      } else {
+        toast.error(r.message);
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Falha ao editar o código");
+    } finally {
+      setEditing(false);
     }
   };
 
@@ -173,6 +199,23 @@ export function SystemCodeTab({ projectId }: { projectId: string }) {
             Baixar
           </Button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 border-b bg-card/20 px-3 py-2">
+        <Wand2 className="h-3.5 w-3.5 shrink-0 text-primary" />
+        <Input
+          value={editPrompt}
+          onChange={(e) => setEditPrompt(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void runEdit();
+          }}
+          placeholder='Evoluir pelo chat: mude a cor primária para #2563eb'
+          className="h-8 min-w-[180px] flex-1 text-xs"
+        />
+        <Button size="sm" onClick={() => void runEdit()} disabled={editing || editPrompt.trim().length < 2}>
+          {editing ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : null}
+          Aplicar
+        </Button>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">

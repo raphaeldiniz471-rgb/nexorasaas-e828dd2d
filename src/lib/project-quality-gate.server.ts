@@ -641,12 +641,25 @@ export async function evaluateProjectQualityGate(
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 
-  // V29 — Validação de Qualidade Visual Premium (Fase 11)
+  // V29 — Validação de Qualidade Visual Premium (Fase 11) + reparo nativo
   const visualAudit = await import("./project-saas-landing-visual-auditor");
   const landing = asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).find(p => s(p.slug) === "" || s(p.slug) === "home");
   if (landing) {
-    const vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+    let vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
     if (!vResult.ok) {
+      // Reparo determinístico (imagens do nicho + CTA do hero) antes de bloquear.
+      const { repairSaaSLandingVisual } = await import("./project-saas-landing-visual-repair.server");
+      const rep = repairSaaSLandingVisual(asArr(landing.sections) as any, {
+        niche: category || s(specObj.niche) || s(specObj.systemType),
+        projectName: s(specObj.name),
+        seed: s(specObj.name) || s(specObj.niche) || "nexora",
+      });
+      if (rep.repaired) {
+        vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+      }
+    }
+    if (!vResult.ok) {
+
       return {
         approved: false,
         blockedBy: "auditVisualQuality",

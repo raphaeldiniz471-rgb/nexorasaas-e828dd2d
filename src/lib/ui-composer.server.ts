@@ -128,7 +128,9 @@ export const OFFICIAL_PAGE_ORIGINS = new Set([
   "role_experience_manifest",
   "r24_contract_layer",
   "intelligent_media_library",
+  "user_spec",
 ]);
+
 
 export type PageOriginAudit = {
   total: number;

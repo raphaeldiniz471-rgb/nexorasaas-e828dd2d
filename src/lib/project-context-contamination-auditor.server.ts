@@ -73,11 +73,12 @@ export async function auditProjectContamination(
 
   const isApplication = detailed.intent === "application";
   const findings: ContaminationFinding[] = [];
-  let score = 100;
+  // Modelo ADITIVO: 0 = puro, quanto maior, mais contaminado.
+  let score = 0;
 
-  const knowledge = await getArchitecturalKnowledge(detailed.intent);
-  
-  // 1. Validar Intent Immutability & Trace Origins
+  await getArchitecturalKnowledge(detailed.intent);
+
+  // 1. Intent Immutability & proveniência declarada no trace.
   if (Array.isArray(traceLog)) {
     for (const trace of traceLog) {
       if (trace.intent !== detailed.intent) {
@@ -86,50 +87,99 @@ export async function auditProjectContamination(
           value: { original: detailed.intent, mutant: trace.intent },
           reason: "INTENT_MUTATION_DETECTED: O intent foi alterado durante o pipeline.",
           level: "CONTAMINATED",
-          trace
+          trace,
         });
-        score -= 50;
+        score += 70;
       }
-      
       if (isApplication && trace.provenance === "SAAS_SPEC") {
         findings.push({
-          key: "unauthorized_provenance",
+          key: "provenance_violation",
           value: trace.provenance,
           reason: "SAAS_SPEC_IN_APPLICATION: Injeção de especificação SaaS em projeto APPLICATION.",
           level: "CONTAMINATED",
-          trace
+          trace,
         });
-        score -= 30;
+        score += 70;
       }
     }
   }
 
-  // 2. Auditoria de Páginas & Seções (Baseline R24)
-  const pages = spec?.frontend?.screens ?? [];
+  // 2. Proveniência SaaS em qualquer profundidade do spec (evidência direta).
+  if (isApplication && hasSaasProvenance(spec)) {
+    findings.push({
+      key: "provenance_violation",
+      value: "SAAS",
+      reason: "SAAS_PIPELINE_PROVENANCE: artefato originado do pipeline SaaS em contexto APPLICATION.",
+      level: "CONTAMINATED",
+    });
+    score += 70;
+  }
+
+  // 3. Páginas e seções comerciais em APPLICATION.
+  const pages = [
+    ...(Array.isArray(spec?.blueprint?.pages) ? spec.blueprint.pages : []),
+    ...(Array.isArray(spec?.pages) ? spec.pages : []),
+    ...(Array.isArray(spec?.frontend?.screens) ? spec.frontend.screens : []),
+  ];
   for (const page of pages) {
-    const slug = (page.route || page.name || "").toLowerCase();
-    
-    // Bloqueio de injeção automática de landing em APPLICATION
-    if (isApplication && !detailed.landingEnabled && (slug.includes("home") || slug.includes("landing"))) {
+    const type = String(page?.type ?? "").toLowerCase();
+    const slug = String(page?.slug ?? page?.route ?? page?.name ?? "").toLowerCase();
+
+    if (isApplication && (type === "landing" || type === "marketing")) {
       findings.push({
-        key: "automatic_landing_injection",
-        value: slug,
-        reason: "UNAUTHORIZED_LANDING_INJECTION: Landing page detectada em APPLICATION sem solicitação do usuário.",
-        level: "CONTAMINATED"
+        key: "commercial_page",
+        value: slug || type,
+        reason: "UNAUTHORIZED_LANDING_INJECTION: página comercial em APPLICATION.",
+        level: "WARNING",
       });
-      score -= 40;
+      score += 50;
+    }
+    if (isApplication && ["landing", "pricing", "marketing", "home"].includes(slug)) {
+      score += 20;
+    }
+
+    for (const section of Array.isArray(page?.sections) ? page.sections : []) {
+      const kind = String(section?.kind ?? "").toLowerCase();
+      if (isApplication && (kind === "pricing" || kind === "pricing_table" || kind === "plans")) {
+        findings.push({
+          key: "commercial_section",
+          value: kind,
+          reason: "COMMERCIAL_SECTION_IN_APPLICATION",
+          level: "WARNING",
+        });
+        score += 30;
+      }
     }
   }
 
+  // 4. Tokens ambíguos: sinal fraco, jamais bloqueiam sozinhos.
+  if (isApplication) {
+    const allText = JSON.stringify(spec ?? {}).toLowerCase();
+    const tokens = AMBIGUOUS_TOKENS.filter((t) => allText.includes(t)).length;
+    score += tokens * 5;
+  }
+
+  const contaminated = score >= 100 || findings.some((f) => f.level === "CONTAMINATED");
+  const level: ContaminationLevel = contaminated ? "CONTAMINATED" : score >= 40 ? "WARNING" : "SAFE";
+
   return {
-    ok: score >= 70 && !findings.some(f => f.level === "CONTAMINATED"),
-    level: score < 50 ? "CONTAMINATED" : score < 80 ? "WARNING" : "SAFE",
+    ok: !contaminated,
+    level,
     score,
     findings,
     explanation: `Auditoria de contaminação Nexora V3 — Score: ${score}`,
     policyVersion: 3,
-    traceLog
+    traceLog,
   };
+}
+
+/** Detecta `sourcePipeline: "SAAS"` em qualquer profundidade do spec. */
+function hasSaasProvenance(node: any, depth = 0): boolean {
+  if (!node || typeof node !== "object" || depth > 8) return false;
+  if (Array.isArray(node)) return node.some((n) => hasSaasProvenance(n, depth + 1));
+  const own = node.sourcePipeline ?? node.pipeline ?? node.provenance;
+  if (typeof own === "string" && own.toUpperCase() === "SAAS") return true;
+  return Object.values(node).some((v) => hasSaasProvenance(v, depth + 1));
 }
 
 /**
@@ -137,14 +187,36 @@ export async function auditProjectContamination(
  */
 export function sanitizeApplicationSpec(spec: any): any {
   if (!spec) return spec;
-  
+
   const clean = { ...spec };
-  
+
   // Remove camadas comerciais indevidas se existirem
   if (clean.landing) delete clean.landing;
   if (clean.pricing) delete clean.pricing;
   if (clean.plans) delete clean.plans;
-  
+
+  const isCommercialPage = (p: any) => {
+    const type = String(p?.type ?? "").toLowerCase();
+    const slug = String(p?.slug ?? p?.route ?? "").toLowerCase();
+    const provenance = String(p?.sourcePipeline ?? "").toUpperCase();
+    return (
+      provenance === "SAAS" ||
+      type === "landing" ||
+      type === "marketing" ||
+      ["landing", "pricing", "marketing"].includes(slug)
+    );
+  };
+
+  if (Array.isArray(clean.blueprint?.pages)) {
+    clean.blueprint = {
+      ...clean.blueprint,
+      pages: clean.blueprint.pages.filter((p: any) => !isCommercialPage(p)),
+    };
+  }
+  if (Array.isArray(clean.pages)) {
+    clean.pages = clean.pages.filter((p: any) => !isCommercialPage(p));
+  }
+
   // Limpa navigation de links externos/marketing
   if (clean.navigation?.items) {
     clean.navigation.items = clean.navigation.items.filter((item: any) => {
@@ -157,3 +229,4 @@ export function sanitizeApplicationSpec(spec: any): any {
 
   return clean;
 }
+

@@ -448,17 +448,23 @@ export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
     .sort((a, z) => a.rank - z.rank)
     .map((x) => x.b);
 
+  // Interleaving determinístico: o bloco do produto entra onde a narrativa
+  // daquele negócio pede, não sempre no fim.
   for (const pb of ordered) {
     if (seen.has(pb.kind) || !allowed(pb.kind, rt, "home")) continue;
     seen.add(pb.kind);
-    blocks.push({
+    const block: UiBlock = {
       kind: pb.kind,
       title: FLOW_TITLES[pb.kind] || capUp(pb.kind.replace(/-/g, " ")),
       why: `seção exigida pelo próprio produto (${pb.field})`,
       evidence: [{ field: pb.field, value: pb.value }],
       items: pb.items,
-    });
+    };
+    const span = Math.max(1, blocks.length - 1);
+    const at = 1 + ((h + pb.kind.length * 17 + (pb.items?.length ?? 0) * 5) % span);
+    blocks.splice(at, 0, block);
   }
+
 
   // CTA nunca é automático: precisa de intenção e não pode estar restrito a outra página.
 

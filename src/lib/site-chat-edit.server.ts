@@ -193,7 +193,7 @@ function removeBlock(html: string, find: string): { html: string; ok: boolean; d
 }
 
 /** Aplica operações de forma determinística. Nunca lança por operação inválida. */
-export function applyOps(html: string, ops: EditOp[]): ApplyOutcome {
+export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): ApplyOutcome {
   let out = html;
   const results: OpResult[] = [];
 

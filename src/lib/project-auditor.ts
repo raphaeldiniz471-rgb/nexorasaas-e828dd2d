@@ -299,7 +299,13 @@ export function auditProject(input: AuditInput): AuditReport {
     const ownModuleTokens = new Set(
       blueprint.modules.flatMap((m) => wordsOf(m.name)).concat(wordsOf(blueprint.slug), wordsOf(blueprint.label)),
     );
-    const moduleTokens = new Set((input.modules ?? []).flatMap((m) => wordsOf(String(m).toLowerCase())));
+    const moduleTokens = new Set(
+      (input.modules ?? []).flatMap((m) => {
+        const raw = typeof m === "string" ? m : String((m as { name?: string; label?: string })?.name ?? (m as { label?: string })?.label ?? "");
+        return wordsOf(raw.toLowerCase());
+      }),
+    );
+
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;
       const foreignModules = other.modules

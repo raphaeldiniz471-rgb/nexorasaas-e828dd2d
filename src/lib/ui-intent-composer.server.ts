@@ -429,7 +429,45 @@ export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
     });
   }
 
+  // Blocos derivados do PRODUTO (não do tipo de site): cada negócio revela
+  // seções diferentes conforme módulos, automações, IA, papéis e dashboards.
+  const productBlocks: Array<{ kind: string; field: string; value: string; items?: string[] }> = [];
+  if (i.modules.length) productBlocks.push({ kind: "features", field: "features.modules", value: i.modules.join(", "), items: i.modules });
+  if (i.automations.length) productBlocks.push({ kind: "workflow", field: "rules.automations", value: i.automations.join(", "), items: i.automations });
+  if (i.ai.length) productBlocks.push({ kind: "ai-assist", field: "rules.ai", value: i.ai.join(", "), items: i.ai });
+  if (i.integrations.length) productBlocks.push({ kind: "integrations", field: "integrations", value: i.integrations.join(", "), items: i.integrations });
+  if (i.dashboards.length) productBlocks.push({ kind: "insights", field: "dashboards", value: i.dashboards.join(", "), items: i.dashboards });
+  if (i.roles.length > 1) productBlocks.push({ kind: "roles", field: "users.profiles", value: i.roles.join(", "), items: i.roles });
+
+  // Ordem determinística por identidade do negócio: evita template fixo.
+  const seed = `${i.name}|${i.niche}|${i.audience}`;
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) % 100000;
+  const ordered = productBlocks
+    .map((b, idx) => ({ b, rank: (h + idx * 7 + b.kind.length * 13) % 97 }))
+    .sort((a, z) => a.rank - z.rank)
+    .map((x) => x.b);
+
+  // Interleaving determinístico: o bloco do produto entra onde a narrativa
+  // daquele negócio pede, não sempre no fim.
+  for (const pb of ordered) {
+    if (seen.has(pb.kind) || !allowed(pb.kind, rt, "home")) continue;
+    seen.add(pb.kind);
+    const block: UiBlock = {
+      kind: pb.kind,
+      title: FLOW_TITLES[pb.kind] || capUp(pb.kind.replace(/-/g, " ")),
+      why: `seção exigida pelo próprio produto (${pb.field})`,
+      evidence: [{ field: pb.field, value: pb.value }],
+      items: pb.items,
+    };
+    const span = Math.max(1, blocks.length - 1);
+    const at = 1 + ((h + pb.kind.length * 17 + (pb.items?.length ?? 0) * 5) % span);
+    blocks.splice(at, 0, block);
+  }
+
+
   // CTA nunca é automático: precisa de intenção e não pode estar restrito a outra página.
+
   const wantsCta = wt !== "dashboard" && i.linkIntent?.intentDetected !== false;
   if (wantsCta && allowed("cta", rt, "home") && !blocks.some((b) => b.kind === "cta")) {
     blocks.push({

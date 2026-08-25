@@ -103,7 +103,16 @@ export function buildProjectIntent(spec: unknown): ProjectIntent | null {
     description: str(id.description),
     business: str(id.business),
     niche: str(id.niche) || str(id.type),
-    modules: (md.features?.modules ?? []).filter(Boolean),
+    modules: (() => {
+      const raw = (md.features?.modules ?? []).filter(Boolean) as string[];
+      const bpModules = s?.productBlueprint?.essentialModules as Array<{ module?: string; decision?: string }> | undefined;
+      if (!bpModules?.length) return raw;
+      const norm = (v: string) => String(v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const allowed = new Set(bpModules.flatMap((m) => [norm(m.module ?? ""), norm(m.decision ?? "")]).filter(Boolean));
+      const kept = raw.filter((m) => allowed.has(norm(m)));
+      return kept.length ? kept : raw;
+    })(),
+
     automations: (md.rules?.automations ?? []).filter(Boolean),
     ai: (md.rules?.ai ?? []).filter(Boolean),
     integrations: (md.integrations ?? []).map((i: any) => str(i.service)).filter(Boolean),

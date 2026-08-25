@@ -536,7 +536,103 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
     ops.push({ op: "add_css", css: `${sel}{display:revert !important;}` });
   }
 
-  return ops.length > 0 ? ops.slice(0, 6) : null;
+  /* 10) IMAGENS — trocar foto (banco nativo de mídia ou URL informada). */
+  const urlInPrompt = /https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>]*)?/i.exec(prompt)?.[0];
+  const wantsImage = /\b(imagem|imagens|foto|fotos|banner|logo do site|ilustra\w+)\b/.test(flat);
+  if (wantsImage && (CHANGE_VERB.test(flat) || urlInPrompt || /\b(atualiz|renov|outra|outras|nova|novas)\w*/.test(flat))) {
+    const nth = /\b(primeir|1a|1º)\w*/.test(flat) ? 1 : /\b(segund|2a|2º)\w*/.test(flat) ? 2 : /\b(terceir|3a|3º)\w*/.test(flat) ? 3 : undefined;
+    const all = /\btodas?\b|\btodos?\b/.test(flat);
+    const queryHint = quotes[0] ?? (/\b(hero|topo|banner)\b/.test(flat) ? "hero" : undefined);
+    ops.push({
+      op: "replace_image",
+      ...(urlInPrompt ? { url: urlInPrompt } : {}),
+      ...(nth ? { index: nth } : {}),
+      ...(all ? { all: true } : {}),
+      ...(queryHint ? { query: queryHint } : {}),
+    });
+  }
+
+  /* 11) NOVAS SEÇÕES — o site cresce sem regerar nada. */
+  const SECTION_WORDS: Array<[RegExp, SectionKind]> = [
+    [/\bdepoiment|testemunh|avalia(c|ç)\w*/, "depoimentos"],
+    [/\bfaq|perguntas frequentes|duvidas\b/, "faq"],
+    [/\bpre(c|ç)os?|planos?|tabela de valores/, "precos"],
+    [/\bcontato|fale conosco|formulario de contato/, "contato"],
+    [/\bchamada para acao|cta|call to action/, "cta"],
+    [/\bgaleria|portfolio|fotos do trabalho/, "galeria"],
+    [/\bsobre (nos|a empresa)|quem somos/, "sobre"],
+    [/\bequipe|time|profissionais/, "equipe"],
+    [/\bhorario|funcionamento/, "horarios"],
+    [/\bbeneficios|vantagens|diferenciais/, "beneficios"],
+  ];
+  if (/\b(adicion\w+|acrescent\w+|cri\w+|inclu\w+|insir\w+|coloc\w+|poe|bota)\w*/.test(flat) && !/\bremov|tira|apag/.test(flat)) {
+    const found = SECTION_WORDS.find(([re]) => re.test(flat));
+    if (found) {
+      const position = /\bno topo|no inicio|primeir/.test(flat) ? "start" : /\bdepois do (hero|topo)/.test(flat) ? "after_hero" : "end";
+      ops.push({ op: "add_section", kind: found[1], position });
+    }
+  }
+
+  /* 12) Duplicar e reordenar blocos. */
+  if (/\b(duplic\w+|copi\w+ (a|o) (secao|bloco|card))/.test(flat) && quotes[0]) {
+    ops.push({ op: "duplicate_block", find: quotes[0]! });
+  }
+  if (/\b(mov\w+|sub\w+|desc\w+|reorden\w+|passa\w+ para)/.test(flat) && quotes[0]) {
+    const direction = /\bpara o topo|para o inicio|primeiro\b/.test(flat)
+      ? "start"
+      : /\bpara o final|para o fim|ultimo\b/.test(flat)
+        ? "end"
+        : /\bpara baixo|desc\w+/.test(flat)
+          ? "down"
+          : "up";
+    ops.push({ op: "move_block", find: quotes[0]!, direction });
+  }
+
+  /* 13) Links, WhatsApp e alt de imagem. */
+  const link = /https?:\/\/[^\s"'<>]+/.exec(prompt)?.[0];
+  if (link && !urlInPrompt && /\b(link|url|direcion\w+|aponta\w+|bot(a|ã)o)\b/.test(flat) && quotes[0]) {
+    ops.push({ op: "set_attr", find: quotes[0]!, attr: "href", value: link });
+  }
+  const phone = /(\+?\d{2}\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}/.exec(prompt)?.[0];
+  if (phone && /\b(whatsapp|whats|zap|telefone|contato)\b/.test(flat)) {
+    const digits = phone.replace(/\D/g, "");
+    const wa = `https://wa.me/${digits.length <= 11 ? `55${digits}` : digits}`;
+    if (html && /wa\.me|whats/i.test(html)) {
+      const current = /href\s*=\s*["'](https?:\/\/(?:wa\.me|api\.whatsapp\.com)[^"']*)["']/i.exec(html)?.[1];
+      if (current) ops.push({ op: "replace_text", find: current, replace: wa, all: true });
+    }
+  }
+  if (/\b(alt|descri(c|ç)ao da imagem|acessibilidade)\b/.test(flat) && quotes.length >= 2) {
+    ops.push({ op: "set_attr", find: quotes[0]!, attr: "alt", value: quotes[1]! });
+  }
+
+  /* 14) Melhorar textos (copy polish nativo, sem IA). */
+  if (/\b(melhor\w+|aprimor\w+|profissional\w*|mais persuasiv\w+|revis\w+|reescrev\w+)\b/.test(flat) && !color) {
+    const scope = /\btitulo/.test(flat)
+      ? "titulo"
+      : /\bsubtitulo/.test(flat)
+        ? "subtitulo"
+        : /\bbot(a|ã)o|botoes/.test(flat)
+          ? "botoes"
+          : /\btexto|paragrafo|copy|conteudo/.test(flat)
+            ? "textos"
+            : "todos";
+    ops.push({ op: "improve_text", scope });
+  }
+
+  /* 15) Tipografia. */
+  const fontMatch = /\b(?:fonte|tipografia|letra)\s*(?:para|:)?\s*["“']?([A-Za-z][A-Za-z\s]{2,30})["”']?/.exec(prompt);
+  if (fontMatch && /\b(fonte|tipografia)\b/.test(flat) && !/tamanho|maior|menor/.test(flat)) {
+    const css = fontCss(fontMatch[1]!.trim(), /titulo/.test(flat) ? "titulos" : /corpo|texto/.test(flat) ? "corpo" : "todos");
+    if (css) ops.push({ op: "add_css", css });
+  }
+
+  /* 16) Fallback nativo: pedido de imagem sem alvo claro ainda vira troca de foto. */
+  if (ops.length === 0 && html && wantsImage && listImages(html).length > 0) {
+    ops.push({ op: "replace_image" });
+  }
+
+  return ops.length > 0 ? ops.slice(0, 8) : null;
 }
 
 

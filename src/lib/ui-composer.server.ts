@@ -1347,15 +1347,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
-    const ctaSec = { kind: "cta", title: ctaTitle, props: { 
-      zone: "final", 
-      ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
-        href: brief.linkIntent.destination,
-        primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-      } : {}),
-      secondaryCta: (brief?.linkIntent.intentDetected) ? { label: secondaryLabel, href: "/login" } : undefined,
-      ...(finalImage ? { image: finalImage } : {}) 
+    const ctaHref = brief?.linkIntent.intentDetected && brief.linkIntent.destination
+      ? brief.linkIntent.destination
+      : "/signup";
+    const ctaSec = { kind: "cta", title: ctaTitle, props: {
+      zone: "final",
+      href: ctaHref,
+      primaryCta: { label: brief?.linkIntent.label || ctaLabel, href: ctaHref },
+      secondaryCta: { label: secondaryLabel, href: "/login" },
+      ...(finalImage ? { image: finalImage } : {})
     } } as Section;
+
 
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA

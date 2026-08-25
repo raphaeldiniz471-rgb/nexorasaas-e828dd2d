@@ -13,3 +13,13 @@ Sites HTML (sem SystemSpec) são editados EXCLUSIVAMENTE por linguagem natural n
 - O link público só muda após republicar: o chat mostra "Publicar atualização" quando o projeto já tem slug.
 
 - Planner V2 (sem IA): cor/cor de fundo, tamanho, peso, italico, caixa, alinhamento, bordas, sombra, espacamento, ocultar/remover, troca de texto por aspas e por texto atual do HTML. A IA (OpenAI->Anthropic) permanece apenas como fallback quando nada casa.
+
+## Camada avançada nativa (zero IA externa)
+`src/lib/site-chat-edit-advanced.server.ts` habilita o que antes era impossível:
+- `replace_image` (banco nativo `pickBankImages` ou URL do prompt; 1ª/2ª/todas)
+- `add_section` (depoimentos, faq, precos, contato, cta, galeria, sobre, equipe, horarios, beneficios)
+- `duplicate_block`, `move_block` (topo/fim/subir/descer)
+- `set_attr` (href, alt, title, target) + troca de WhatsApp por regex de telefone
+- `improve_text` (copy polish determinístico: remove clichê, ativa verbo, pontuação)
+- `fontCss` (tipografia sem fonte remota/@import)
+Blindagem: ops aditivas liberam delta 0.6 + tolerância absoluta 30KB; script/iframe/on* seguem proibidos.

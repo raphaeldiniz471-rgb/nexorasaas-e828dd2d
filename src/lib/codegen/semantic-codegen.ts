@@ -38,6 +38,7 @@ import {
   emitTypes,
   emitViteConfig,
 } from "./runtime-files";
+import { emitBackendFiles, CLIENT_REQUIRED_ROUTES } from "./backend-emitters";
 
 export const CODEGEN_VERSION = "nexora-semantic-codegen-v2";
 
@@ -59,6 +60,15 @@ const REQUIRED_PATHS = [
   "tsconfig.json",
   "vite.config.ts",
   "index.html",
+  "server/schema.sql",
+  "server/policy.ts",
+  "server/db.ts",
+  "server/validation.ts",
+  "server/audit.ts",
+  "server/api.ts",
+  "server/index.ts",
+  "server/api.test.ts",
+  ".env.example",
 ];
 
 const FORBIDDEN_MARKERS = ["TODO", "FIXME", "placeholder gerado", "not implemented"];
@@ -327,6 +337,50 @@ export function validateGeneratedFiles(files: GeneratedFile[]): void {
   if (!files.some((f) => f.path.startsWith("src/pages/"))) {
     throw new CodegenError("CODEGEN_INCOMPLETE", "nenhuma página emitida");
   }
+  validateApiParity(files);
+}
+
+/**
+ * Gate de build: todo endpoint consumido pelo cliente gerado precisa existir
+ * no backend emitido. Sem paridade, a build é reprovada (nunca front órfão).
+ */
+export function validateApiParity(files: GeneratedFile[]): void {
+  const api = files.find((f) => f.path === "server/api.ts");
+  if (!api) throw new CodegenError("API_CONTRACT_MISMATCH", "backend ausente: server/api.ts não emitido");
+
+  for (const route of CLIENT_REQUIRED_ROUTES) {
+    if (!api.content.includes(JSON.stringify(route))) {
+      throw new CodegenError("API_CONTRACT_MISMATCH", `rota do cliente sem handler no backend: ${route}`);
+    }
+  }
+
+  const handlers = [
+    'path === "/records" && method === "GET"',
+    'path === "/records" && method === "POST"',
+    'method === "PATCH"',
+    'method === "DELETE"',
+    'transition && method === "POST"',
+    'path === "/auth/sign-in" && method === "POST"',
+    'path === "/auth/sign-out" && method === "POST"',
+  ];
+  for (const h of handlers) {
+    if (!api.content.includes(h)) {
+      throw new CodegenError("API_CONTRACT_MISMATCH", `handler ausente no backend: ${h}`);
+    }
+  }
+
+  const schema = files.find((f) => f.path === "server/schema.sql");
+  if (!schema) throw new CodegenError("API_CONTRACT_MISMATCH", "schema SQL ausente");
+  const tables = schema.content.match(/create table if not exists public\.([a-z0-9_]+)/g) ?? [];
+  for (const t of tables) {
+    const name = t.split(".")[1];
+    if (!schema.content.includes(`alter table public.${name} enable row level security`)) {
+      throw new CodegenError("API_CONTRACT_MISMATCH", `tabela sem RLS: ${name}`);
+    }
+    if (!new RegExp(`grant [a-z, ]+ on public\\.${name} to`).test(schema.content)) {
+      throw new CodegenError("API_CONTRACT_MISMATCH", `tabela sem GRANT: ${name}`);
+    }
+  }
 }
 
 /* ============================================================
@@ -387,6 +441,7 @@ export function compileSemanticSystem(system: SemanticSystem): CodegenResult {
     emitTsConfig(),
     emitViteConfig(),
     emitIndexHtml(system),
+    ...emitBackendFiles(system),
   ];
 
   const stats: CodegenStats = {

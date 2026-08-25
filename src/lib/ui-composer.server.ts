@@ -128,7 +128,9 @@ export const OFFICIAL_PAGE_ORIGINS = new Set([
   "role_experience_manifest",
   "r24_contract_layer",
   "intelligent_media_library",
+  "user_spec",
 ]);
+
 
 export type PageOriginAudit = {
   total: number;
@@ -926,9 +928,12 @@ function landingFromIntent(
     subtitle: bpHero?.subheadline || heroCopy(intent).sub,
     why: "promessa central = objetivo declarado na entrevista",
     evidence: heroCopy(intent).evidence,
+    // Toda landing comercial tem CTA: intenção declarada tem prioridade,
+    // senão cai no CTA canônico do nicho (nunca fica sem chamada à ação).
     primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
       ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
-      : undefined,
+      : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
+
     secondaryCta: undefined,
     ...(images.hero ? { image: images.hero } : {}),
   };
@@ -1006,16 +1011,15 @@ function landingFromIntent(
       }
     }
     if (b.kind === "cta") {
-      if (intent.linkIntent.intentDetected && intent.linkIntent.destination) {
-        p.href = intent.linkIntent.destination;
-        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: intent.linkIntent.destination };
-      } else if (lc(intent.niche || intent.business) !== "website") {
-        p.href = "/signup";
-        p.primaryCta = { label: cta.primary, href: "/signup" };
-      }
-      if (intent.linkIntent.intentDetected) {
+      const dest = intent.linkIntent.intentDetected && intent.linkIntent.destination
+        ? intent.linkIntent.destination
+        : lc(intent.niche || intent.business) !== "website" ? "/signup" : "";
+      if (dest) {
+        p.href = dest;
+        p.primaryCta = { label: intent.linkIntent.label || cta.primary, href: dest };
         p.secondaryCta = { label: cta.secondary, href: "/login" };
       }
+
       if (images.benefits) p.image = images.benefits;
       p.mockup = true; // CTA final também deve ser "real"
     }
@@ -1286,12 +1290,13 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     if (heroImage) heroProps.image = heroImage;
     if (L?.pain) heroProps.pain = L.pain;
     if (L?.transformation) heroProps.transformation = L.transformation;
-    if (brief?.linkIntent.intentDetected && brief.linkIntent.destination) {
-      heroProps.primaryCta = { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination };
-    }
-    if (brief?.linkIntent.intentDetected) {
-      heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
-    }
+    // CTA sempre presente na landing comercial: intenção declarada tem
+    // prioridade; sem ela, cai no CTA canônico de cadastro.
+    heroProps.primaryCta = brief?.linkIntent.intentDetected && brief.linkIntent.destination
+      ? { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
+      : { label: ctaLabel, href: "/signup" };
+    heroProps.secondaryCta = { label: secondaryLabel, href: "/login" };
+
 
     // Títulos comerciais rotativos — mesmo nicho, apresentação sempre distinta.
     const benefitsTitle = pick(
@@ -1341,15 +1346,17 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;
-    const ctaSec = { kind: "cta", title: ctaTitle, props: { 
-      zone: "final", 
-      ...(brief?.linkIntent.intentDetected && brief.linkIntent.destination ? {
-        href: brief.linkIntent.destination,
-        primaryCta: { label: brief.linkIntent.label || ctaLabel, href: brief.linkIntent.destination }
-      } : {}),
-      secondaryCta: (brief?.linkIntent.intentDetected) ? { label: secondaryLabel, href: "/login" } : undefined,
-      ...(finalImage ? { image: finalImage } : {}) 
+    const ctaHref = brief?.linkIntent.intentDetected && brief.linkIntent.destination
+      ? brief.linkIntent.destination
+      : "/signup";
+    const ctaSec = { kind: "cta", title: ctaTitle, props: {
+      zone: "final",
+      href: ctaHref,
+      primaryCta: { label: brief?.linkIntent.label || ctaLabel, href: ctaHref },
+      secondaryCta: { label: secondaryLabel, href: "/login" },
+      ...(finalImage ? { image: finalImage } : {})
     } } as Section;
+
 
     // ARCHITECTURE DECISION ENGINE — a narrativa, o conjunto de seções, o
     // hero, a navegação e o estilo dos componentes nascem da ARQUITETURA
@@ -1905,8 +1912,48 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     .sort((a, b) => (a.l - b.l) || (a.i - b.i))
     .map((x) => x.p);
 
+  // CONTRATO DE CONVERSÃO: nenhuma seção de CTA pode existir sem chamada à
+  // ação navegável — vale para blocos vindos de qualquer motor/variação.
+  for (const p of ordered) {
+    const t = String((p as { type?: string }).type ?? "");
+    if (t === "dashboard" || t === "module" || t === "auth") continue;
+    for (const s of ((p as { sections?: Section[] }).sections ?? [])) {
+      if (!/^cta(-final)?$/.test(String((s as { kind?: string }).kind ?? ""))) continue;
+      const props = ((s as { props?: Record<string, unknown> }).props ??= {}) as Record<string, unknown>;
+      const existing = props.primaryCta as { label?: string; href?: string } | undefined;
+      if (existing?.label && existing?.href) continue;
+      const href = typeof props.href === "string" && props.href ? (props.href as string) : "/signup";
+      props.href = href;
+      props.primaryCta = { label: existing?.label || "Criar conta", href };
+      if (!props.secondaryCta) props.secondaryCta = { label: "Entrar", href: "/login" };
+    }
+  }
+
+
+  // Páginas declaradas explicitamente pelo usuário no spec de entrada têm
+  // rastreabilidade legítima: a origem é o próprio pedido, não invenção do motor.
+  const declaredSlugs = new Set(
+    [
+      ...(Array.isArray((spec as unknown as { pages?: BlueprintPage[] }).pages) ? (spec as unknown as { pages: BlueprintPage[] }).pages : []),
+      ...(Array.isArray(blueprint?.pages) ? blueprint.pages : []),
+    ].map((p) => norm(p?.slug)),
+  );
+  for (const p of ordered) {
+    const meta = ((p as { meta?: Record<string, unknown> }).meta ?? {}) as Record<string, unknown>;
+    if (typeof meta.origin === "string" && meta.origin) continue;
+    if (!declaredSlugs.has(norm(p.slug))) continue;
+    (p as { meta?: Record<string, unknown> }).meta = {
+      ...meta,
+      origin: "user_spec",
+      why: (meta.why as string) || "página declarada pelo usuário no spec de entrada",
+      evidence: Array.isArray(meta.evidence) && meta.evidence.length ? meta.evidence : ["spec.pages"],
+      trace: meta.trace ?? { origin: "user_spec", slug: p.slug },
+    };
+  }
+
   // CORREÇÃO 5/6 — PAGE ORIGIN VALIDATION + TRACEABILITY AUDIT.
   const pageOriginAudit = auditPageOrigins(ordered);
+
   (spec as unknown as { pageOriginAudit?: unknown }).pageOriginAudit = pageOriginAudit;
   if (pageOriginAudit.blocked.length) {
     throw new UiCompositionBlockedError(

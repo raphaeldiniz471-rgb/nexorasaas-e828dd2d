@@ -641,65 +641,68 @@ export async function evaluateProjectQualityGate(
   const auditInput = buildAuditInput(prompt, specObj, category);
   auditInput.detectedType = toProjectType(String(specObj.systemType), category, specObj);
 
-  // V29 — Validação de Qualidade Visual Premium (Fase 11) + reparo nativo
-  const visualAudit = await import("./project-saas-landing-visual-auditor");
-  const landing = asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).find(p => s(p.slug) === "" || s(p.slug) === "home");
-  if (landing) {
-    let vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
-    if (!vResult.ok) {
-      // Reparo determinístico (imagens do nicho + CTA do hero) antes de bloquear.
-      const { repairSaaSLandingVisual } = await import("./project-saas-landing-visual-repair.server");
-      const rep = repairSaaSLandingVisual(asArr(landing.sections) as any, {
-        niche: category || s(specObj.niche) || s(specObj.systemType),
-        projectName: s(specObj.name),
-        seed: s(specObj.name) || s(specObj.niche) || "nexora",
-      });
-      if (rep.repaired) {
-        vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+  // V29/V30 — auditorias visuais e de composição rodam DEPOIS das estruturais
+  // (segurança, camadas, contexto): defeito cosmético nunca mascara causa raiz.
+  const runVisualAndCompositionAudits = async (): Promise<QualityGateResult | null> => {
+    const visualAudit = await import("./project-saas-landing-visual-auditor");
+    const landing = asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).find(p => s(p.slug) === "" || s(p.slug) === "home");
+    if (landing) {
+      let vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+      if (!vResult.ok) {
+        // Reparo determinístico (imagens do nicho + CTA do hero) antes de bloquear.
+        const { repairSaaSLandingVisual } = await import("./project-saas-landing-visual-repair.server");
+        const rep = repairSaaSLandingVisual(asArr(landing.sections) as any, {
+          niche: category || s(specObj.niche) || s(specObj.systemType),
+          projectName: s(specObj.name),
+          seed: s(specObj.name) || s(specObj.niche) || "nexora",
+        });
+        if (rep.repaired) {
+          vResult = visualAudit.auditSaaSLandingVisualQuality(asArr(landing.sections) as any, { nicheSlug: category || s(specObj.niche) });
+        }
+      }
+      if (!vResult.ok) {
+        return {
+          approved: false,
+          blockedBy: "auditVisualQuality",
+          errorCode: "LOW_VISUAL_QUALITY",
+          reasons: vResult.errors,
+          auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_VISUAL_QUALITY", nicheLabel: "", complete: false, checks: [] },
+          auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: vResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+          auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: vResult.errors, checks: [] } as any,
+          auditLayers: { ok: false, errors: vResult.errors, checks: [] as any },
+          auditRender: { status: "BLOCK_DELIVERY", score: 0, checks: [] } as any,
+          auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+          auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
+          auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] } as any,
+          auditSecurity: { approved: true, issues: [] },
+          diagnostic: { findings: [], score: 0 } as any,
+        };
       }
     }
-    if (!vResult.ok) {
 
+    const compositionAudit = await import("./project-composition-auditor.server");
+    const cResult = compositionAudit.auditPageComposition(asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).flatMap(p => asArr(p.sections)) as any);
+    if (!cResult.ok) {
       return {
         approved: false,
-        blockedBy: "auditVisualQuality",
-        errorCode: "LOW_VISUAL_QUALITY",
-        reasons: vResult.errors,
-        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_VISUAL_QUALITY", nicheLabel: "", complete: false, checks: [] },
-        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: vResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: [], requiredImprovements: [] } as any,
-        auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: vResult.errors, checks: [] } as any,
-        auditLayers: { ok: false, errors: vResult.errors, checks: [] as any },
-        auditRender: { status: "BLOCK_DELIVERY", score: 0, checks: [] } as any,
+        blockedBy: "auditPageComposition",
+        errorCode: cResult.errors[0] || "LOW_COMPOSITION_QUALITY",
+        reasons: [...cResult.errors, ...cResult.findings],
+        auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_COMPOSITION_QUALITY", nicheLabel: "", complete: false, checks: [] },
+        auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: cResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: cResult.findings, requiredImprovements: [] } as any,
+        auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: cResult.errors, checks: [] } as any,
+        auditLayers: { ok: false, errors: cResult.errors, checks: [] as any },
+        auditRender: { status: "BLOCK_DELIVERY", score: cResult.score, checks: [] } as any,
         auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
         auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
         auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] } as any,
         auditSecurity: { approved: true, issues: [] },
-        diagnostic: { findings: [], score: 0 } as any,
+        diagnostic: { findings: cResult.findings, score: cResult.score } as any,
       };
     }
-  }
+    return null;
+  };
 
-  // V30 — Validação de Composição de Página (Page Composition Engine)
-  const compositionAudit = await import("./project-composition-auditor.server");
-  const cResult = compositionAudit.auditPageComposition(asArr(specObj.pages ?? (specObj.blueprint as any)?.pages).flatMap(p => asArr(p.sections)) as any);
-  if (!cResult.ok) {
-    return {
-      approved: false,
-      blockedBy: "auditPageComposition",
-      errorCode: cResult.errors[0] || "LOW_COMPOSITION_QUALITY",
-      reasons: [...cResult.errors, ...cResult.findings],
-      auditNiche: { status: "BLOCK_DELIVERY", score: 0, missing: [], nicheKey: "", errorCode: "LOW_COMPOSITION_QUALITY", nicheLabel: "", complete: false, checks: [] },
-      auditProject: { status: "BLOCK_DELIVERY", score: 0, criticalErrors: cResult.errors, criticalCodes: [] as any[], name: "", type: "saas", niche: "", band: "not_approved", strengths: [], issues: cResult.findings, requiredImprovements: [] } as any,
-      auditRules: { status: "BLOCK_DELIVERY", scores: { total: 0 } as any, criticalErrors: cResult.errors, checks: [] } as any,
-      auditLayers: { ok: false, errors: cResult.errors, checks: [] as any },
-      auditRender: { status: "BLOCK_DELIVERY", score: cResult.score, checks: [] } as any,
-      auditCompleteness: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
-      auditFunctional: { status: "BLOCK_DELIVERY", score: 0, findings: [] } as any,
-      auditEnterprise: { status: "BLOCK_DELIVERY", findings: [] } as any,
-      auditSecurity: { approved: true, issues: [] },
-      diagnostic: { findings: cResult.findings, score: cResult.score } as any,
-    };
-  }
 
   const specNiche = (specObj as { intention?: { niche?: string } }).intention?.niche ?? null;
 
@@ -817,7 +820,13 @@ export async function evaluateProjectQualityGate(
     }
   }
 
+  if (!blockedBy) {
+    const visualBlock = await runVisualAndCompositionAudits();
+    if (visualBlock) return visualBlock;
+  }
+
   const approved = blockedBy === null;
+
 
   return {
     approved,

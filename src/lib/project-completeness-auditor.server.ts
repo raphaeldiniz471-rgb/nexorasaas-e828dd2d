@@ -256,11 +256,52 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
           page: slug, component: kind, severity, message: `Kind inválido "${kind}" na página "${slug}"`,
         }));
       }
+
+      // Gráfico precisa de fonte de dados real (sem dado inventado).
+      if (/chart|graph/.test(kind)) {
+        const props = (sec.props ?? {}) as Loose;
+        const source = props.dataSource ?? props.datasource ?? props.source ?? sec.dataSource ?? sec.entity;
+        if (!source) {
+          findings.push(findingOf(COMPLETENESS_CODES.CHART_WITHOUT_DATA, {
+            page: slug, component: kind, severity: "high",
+            message: `Gráfico "${kind}" na página "${slug}" sem fonte de dados.`,
+          }));
+        }
+      }
+
+      // KPI/widget sem métrica declarada.
+      if (/kpi|metric|stat/.test(kind)) {
+        const items = asArr((sec.props as Loose | undefined)?.items);
+        const invalid = !items.length || items.some((i) => !lc(typeof i === "string" ? i : i?.label ?? i?.title ?? i?.metric));
+        if (invalid) {
+          findings.push(findingOf(COMPLETENESS_CODES.DASHBOARD_EMPTY_WIDGET, {
+            page: slug, component: kind, severity: "high",
+            message: `Widget "${kind}" na página "${slug}" sem métrica válida.`,
+          }));
+        }
+      }
+    }
+  }
+
+  // 4) Auth: só exige o que foi declarado pelo usuário/spec.
+  const auth = (specObj.authentication ?? specObj.auth ?? {}) as Loose;
+  if (!isWebsite && (auth.required || auth.recovery)) {
+    const authSlugs = pages.filter((p) => lc(p.type) === "auth" || /login|signup|cadastro|senha|recover|reset/.test(lc(p.slug))).map((p) => lc(p.slug));
+    const has = (re: RegExp) => authSlugs.some((sl) => re.test(sl));
+    if (auth.required && !authSlugs.length) {
+      findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, { severity: "high", message: "Autenticação exigida sem página de login." }));
+    }
+    if (auth.recovery && !has(/recover|senha|reset|forgot/)) {
+      findings.push(findingOf(COMPLETENESS_CODES.MISSING_AUTH_PAGE, {
+        severity: "high",
+        message: "Recuperação de senha (recovery) declarada sem rota correspondente.",
+      }));
     }
   }
 
   const critical = findings.filter((f) => BLOCKING.has(f.code) && f.severity === "critical");
   const status = critical.length ? "BLOCK_DELIVERY" : "APPROVED";
+  const rootCauses = Array.from(new Set(critical.map((f) => f.code)));
   const errorCode = critical[0]?.code ?? null;
 
   return {
@@ -268,10 +309,12 @@ export function auditProjectCompleteness(spec: unknown, options: CompletenessOpt
     errorCode,
     criticalErrors: critical.map((f) => f.message),
     findings,
+    rootCauses,
     score: Math.max(0, 100 - findings.length * 5),
     checkedAt: new Date().toISOString(),
   };
 }
+
 
 export function formatCompletenessReport(r: CompletenessReport): string {
   return `[Completeness] ${r.status} score=${r.score} findings=${r.findings.length}`;

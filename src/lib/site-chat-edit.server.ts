@@ -270,7 +270,15 @@ export function applyOps(html: string, ops: EditOp[]): ApplyOutcome {
         continue;
       }
 
+      if (ADVANCED_OPS.has(op.op)) {
+        const r = applyAdvancedOp(out, op as AdvancedOp, ctx);
+        out = r.html;
+        results.push({ op: op.op, ok: r.ok, detail: r.detail });
+        continue;
+      }
+
       results.push({ op: (op as EditOp).op, ok: false, detail: "Operação não suportada" });
+
     } catch (e) {
       results.push({ op: op.op, ok: false, detail: (e as Error).message });
     }

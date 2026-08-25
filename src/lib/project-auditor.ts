@@ -294,6 +294,31 @@ export function auditProject(input: AuditInput): AuditReport {
       for (const t of bpTokens) tokenFreq.set(t, (tokenFreq.get(t) ?? 0) + 1);
     }
 
+    // MÓDULO é estrutura, não texto: um módulo exclusivo de outro nicho é
+    // contaminação imediata, mesmo isolado (ex.: "pets" em academia).
+    const ownModuleTokens = new Set(
+      blueprint.modules.flatMap((m) => wordsOf(m.name)).concat(wordsOf(blueprint.slug), wordsOf(blueprint.label)),
+    );
+    const moduleTokens = new Set((input.modules ?? []).flatMap((m) => wordsOf(String(m).toLowerCase())));
+    for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
+      if (slug === blueprint.slug) continue;
+      const foreignModules = other.modules
+        .flatMap((m) => wordsOf(m.name))
+        .filter((t) => t.length >= 4 && (tokenFreq.get(t) ?? 0) === 1 && !GENERIC_SAAS_VOCAB.has(t) && !ownModuleTokens.has(t) && moduleTokens.has(t));
+      if (foreignModules.length) {
+        pushCritical(
+          "CROSS_NICHE_CONTAMINATION",
+          `Módulo de outro nicho (${other.label}): ${Array.from(new Set(foreignModules)).slice(0, 5).join(", ")}.`,
+        );
+        pushCritical(
+          "PROJECT_CONTEXT_FAILED",
+          `Contexto inválido: módulos pertencem a ${other.label}, mas o pedido é ${blueprint.label}.`,
+        );
+        break;
+      }
+    }
+
+
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;
       const otherTokens = [

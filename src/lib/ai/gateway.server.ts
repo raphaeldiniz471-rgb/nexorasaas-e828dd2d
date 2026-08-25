@@ -505,7 +505,9 @@ async function coreGenerate(
       }
     }
   }
-  throw lastErr ?? new Error("ai-gateway: all models failed");
+  // Nenhum provider respondeu: o sistema continua funcional pelo motor nativo.
+  console.error("[ai-gateway] todos os providers falharam; usando motor nativo", lastErr);
+  return nativeResult("all_failed");
 }
 
 

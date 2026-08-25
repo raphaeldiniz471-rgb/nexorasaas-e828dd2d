@@ -8,12 +8,36 @@
  *  4) grava uma nova versão e sinaliza que precisa publicar para o link atualizar.
  */
 
+import {
+  applyAdvancedOp,
+  fontCss,
+  listImages,
+  type AdvancedOp,
+  type SectionKind,
+} from "./site-chat-edit-advanced.server";
+
+export type EditContext = { name?: string; images?: string[] };
+
 export type EditOp =
   | { op: "replace_text"; find: string; replace: string; all?: boolean }
   | { op: "replace_html"; find: string; replace: string; all?: boolean }
   | { op: "replace_color"; from: string; to: string }
   | { op: "add_css"; css: string }
-  | { op: "remove_block"; find: string };
+  | { op: "remove_block"; find: string }
+  | AdvancedOp;
+
+const ADVANCED_OPS = new Set<string>([
+  "replace_image",
+  "add_section",
+  "duplicate_block",
+  "move_block",
+  "set_attr",
+  "improve_text",
+]);
+
+/** Operações que legitimamente aumentam o site (não são "drift"). */
+const ADDITIVE_OPS = new Set<string>(["add_section", "duplicate_block", "move_block", "replace_image"]);
+
 
 export type OpResult = {
   op: EditOp["op"];

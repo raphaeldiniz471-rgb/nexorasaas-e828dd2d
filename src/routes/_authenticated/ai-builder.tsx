@@ -1156,19 +1156,6 @@ export function BuilderPage() {
               <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
-            <div className="relative mx-auto mt-3 flex w-[calc(100%-2rem)] max-w-2xl items-center gap-3 rounded-xl border border-violet-500/20 bg-card/90 px-4 py-3 shadow-[0_0_40px_-30px_rgba(124,58,237,0.9)]">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 shadow-[0_0_18px_rgba(124,58,237,0.45)]">
-                <Sparkles className="h-4 w-4 text-foreground" />
-              </div>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-foreground">
-                  Olá, {greeting.data?.name || "tudo bem"}! 👋
-                </div>
-                <div className="truncate text-xs text-muted-foreground">
-                  Construtor Inteligente da Nexora — descreva seu projeto abaixo.
-                </div>
-              </div>
-            </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
               {messages.length > 0 && (
                 <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>

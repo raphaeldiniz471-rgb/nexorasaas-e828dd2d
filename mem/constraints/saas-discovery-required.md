@@ -22,7 +22,7 @@ Wizard visual: cards, chips, toggles, radio, checkbox, seletor de paleta, autosa
 
 Componente: `src/components/ai-builder/saas-discovery-wizard.tsx` (`SaasDiscoveryWizard`).
 Serializer: `buildDiscoveryBriefing()` concatena bloco `===== BRIEFING NEXORA` ao prompt.
-Trigger: `src/routes/_authenticated/ai-builder.tsx` — quando `inferPipelineCategory(prompt) === "saas"`, o wizard é OBRIGATÓRIO (sem atalho autônomo).
+Trigger condicional: a entrevista é exigida SOMENTE quando o prompt não responde tudo. `analyzeSaasPromptCompleteness()` (`src/lib/saas-prompt-completeness.ts`) verifica tipo de sistema, módulos (≥3), perfis (≥2), acessos (dashboards/logins), modelo de negócio e decisão de landing (+ prompt ≥180 chars). Prompt completo → Documento Mestre derivado do prompt e geração imediata (UI em `ai-builder.tsx` e fallback em `master-document.server.ts`). Prompt incompleto → `SaasDiscoveryWizard` obrigatório.
 Regra do cérebro: `discovery_first` em `SAAS_BRAIN_RULES` (`src/lib/saas-brain-directive.ts`) — respostas do wizard prevalecem sobre blueprints de nicho e padrões internos.
 
 **Why:** eliminar suposições, impedir SaaS genéricos e transformar a Nexora em arquiteto de negócios antes de arquiteto de código.

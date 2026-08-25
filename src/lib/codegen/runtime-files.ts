@@ -115,10 +115,22 @@ import type { EntityRecord, QuerySpec } from "./types";
 export const API_BASE: string =
   (globalThis as { NEXORA_API_BASE?: string }).NEXORA_API_BASE ?? "/api";
 
+/** Token da sessão local — o backend exige Authorization: Bearer. */
+function authHeaders(): Record<string, string> {
+  if (typeof localStorage === "undefined") return {};
+  try {
+    const raw = localStorage.getItem("nexora.session");
+    const token = raw ? (JSON.parse(raw) as { accessToken?: string }).accessToken : null;
+    return token ? { authorization: "Bearer " + token } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(API_BASE + path, {
     ...init,
-    headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+    headers: { "content-type": "application/json", ...authHeaders(), ...(init?.headers ?? {}) },
   });
   if (!res.ok) throw new Error("REQUEST_FAILED_" + String(res.status));
   return (await res.json()) as T;
@@ -253,7 +265,7 @@ import { API_BASE } from "./data-client";
 export const AUTH_ENABLED = ${system.auth.enabled ? "true" : "false"};
 export const AUTH_ROLES: readonly string[] = ${JSON.stringify(system.auth.roles)};
 
-export type Session = { userId: string; email: string; role: string };
+export type Session = { userId: string; email: string; role: string; accessToken?: string };
 
 const STORAGE_KEY = "nexora.session";
 
@@ -264,7 +276,7 @@ export function readSession(): Session | null {
   try {
     const parsed = JSON.parse(raw) as Partial<Session>;
     if (!parsed.userId || !parsed.email) return null;
-    return { userId: parsed.userId, email: parsed.email, role: parsed.role ?? "user" };
+    return { userId: parsed.userId, email: parsed.email, role: parsed.role ?? "user", accessToken: parsed.accessToken };
   } catch {
     return null;
   }

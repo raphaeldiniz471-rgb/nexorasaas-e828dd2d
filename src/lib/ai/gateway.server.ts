@@ -15,6 +15,7 @@ import { generateText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { dedupedCall } from "@/lib/ai-request-dedup.server";
+import { nativeSynthesize, resolveAiMode } from "@/lib/ai/native-sovereign.server";
 
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;

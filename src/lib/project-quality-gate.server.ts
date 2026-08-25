@@ -820,7 +820,13 @@ export async function evaluateProjectQualityGate(
     }
   }
 
+  if (!blockedBy) {
+    const visualBlock = await runVisualAndCompositionAudits();
+    if (visualBlock) return visualBlock;
+  }
+
   const approved = blockedBy === null;
+
 
   return {
     approved,

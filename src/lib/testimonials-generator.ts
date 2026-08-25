@@ -365,12 +365,21 @@ function shuffle<T>(arr: T[], rnd: () => number): T[] {
   return out;
 }
 
-function nichePool(slug?: string | null): { personas: Persona[]; quotes: string[] } {
+export type TestimonialVoice = "customer" | "operator";
+
+function nichePool(slug?: string | null, voice: TestimonialVoice = "operator"): { personas: Persona[]; quotes: string[] } {
   const key = (slug || "").toLowerCase();
+  if (voice === "customer") {
+    return {
+      personas: CUSTOMER_PERSONAS[key] ?? CUSTOMER_PERSONAS.saas,
+      quotes: CUSTOMER_QUOTES[key] ?? CUSTOMER_QUOTES_GENERIC,
+    };
+  }
   const personas = PERSONAS[key] ?? PERSONAS.saas;
   const quotes = QUOTES[key] ?? QUOTES.saas;
   return { personas, quotes };
 }
+
 
 /**
  * Token de variação por criação: garante que cada geração de site produza

@@ -202,7 +202,140 @@ const QUOTES: Record<string, string[]> = {
   ],
 };
 
+// ── VOZ DO CLIENTE FINAL (websites) ──────────────────────────────
+// Depoimentos de quem CONSOME o serviço do negócio (não do gestor),
+// falando da experiência real: comida, atendimento, equipamentos, resultado.
+const CUSTOMER_PERSONAS: Record<string, Persona[]> = {
+  academia: [
+    { role: "Aluna" }, { role: "Aluno" }, { role: "Aluna (musculação)" },
+    { role: "Aluno (crossfit)" }, { role: "Aluna (aulas coletivas)" },
+  ],
+  restaurante: [
+    { role: "Cliente" }, { role: "Cliente frequente" }, { role: "Cliente (almoço executivo)" },
+    { role: "Cliente (jantar em família)" },
+  ],
+  barbearia: [
+    { role: "Cliente" }, { role: "Cliente mensalista" }, { role: "Cliente (corte + barba)" },
+  ],
+  salao: [
+    { role: "Cliente" }, { role: "Cliente (coloração)" }, { role: "Cliente (noiva)" },
+  ],
+  veterinaria: [
+    { role: "Tutora de pet" }, { role: "Tutor de pet" }, { role: "Tutora (2 gatos)" }, { role: "Tutor (cão idoso)" },
+  ],
+  petshop: [
+    { role: "Tutora de pet" }, { role: "Tutor de pet" }, { role: "Tutora (banho e tosa)" },
+  ],
+  clinica: [
+    { role: "Paciente" }, { role: "Paciente" }, { role: "Acompanhante de paciente" },
+  ],
+  mercado: [
+    { role: "Cliente" }, { role: "Cliente do bairro" }, { role: "Cliente (compra da semana)" },
+  ],
+  marketplace: [
+    { role: "Comprador" }, { role: "Compradora" }, { role: "Cliente recorrente" },
+  ],
+  financial: [
+    { role: "Cliente" }, { role: "Cliente (pessoa física)" }, { role: "Cliente (microempresa)" },
+  ],
+  saas: [
+    { role: "Cliente" }, { role: "Cliente" }, { role: "Cliente recorrente" },
+  ],
+};
+
+const CUSTOMER_QUOTES: Record<string, string[]> = {
+  academia: [
+    "Os equipamentos são novos e bem conservados — nunca preciso esperar para usar o aparelho que quero.",
+    "O ambiente é limpo, climatizado e nunca fica lotado no horário que treino.",
+    "Os professores corrigem a execução de verdade, não ficam só olhando o celular.",
+    "Em quatro meses ganhei condicionamento e força — a ficha é ajustada todo mês pra mim.",
+    "As aulas coletivas são animadas e o som é bom; virou a melhor parte do meu dia.",
+    "Vestiário organizado, chuveiro quente e armário sempre disponível — detalhe que faz diferença.",
+    "Área de peso livre completa, com halteres até bem alto — raro em academia de bairro.",
+    "Fui muito bem acolhido no primeiro dia, mesmo sendo iniciante e sem saber usar nada.",
+    "Treino às 6h e a academia já está aberta, limpa e com professor na sala.",
+    "Preço justo pelo que entregam: estrutura, avaliação física e acompanhamento.",
+  ],
+  restaurante: [
+    "A comida chega quente, no ponto e com um tempero que lembra almoço de domingo em casa.",
+    "Pedi o prato da casa e voltei três vezes na mesma semana — a carne desmancha na boca.",
+    "Ingredientes fresquinhos dá pra sentir; a salada e o molho são feitos ali, não de pote.",
+    "Atendimento atencioso sem ser invasivo — explicaram o menu com paciência.",
+    "Ambiente aconchegante, boa música e mesas confortáveis pra levar a família.",
+    "Porção generosa e preço honesto; saímos satisfeitos sem gastar demais.",
+    "A sobremesa é feita na casa e fecha a refeição perfeitamente.",
+    "Mesmo cheio no sábado, o pedido saiu rápido e sem erro.",
+    "Tenho restrição alimentar e adaptaram o prato com todo cuidado.",
+    "Cozinha limpa, equipe uniformizada — dá confiança pra comer.",
+  ],
+  barbearia: [
+    "Saí com o corte exatamente como pedi — o degradê ficou impecável.",
+    "Ambiente com cheiro bom, cadeira confortável e conversa boa; virou meu programa da semana.",
+    "Nunca esperei mais de cinco minutos porque o horário marcado é respeitado.",
+    "A finalização com toalha quente e navalha faz toda a diferença.",
+    "Levo meu filho e eles têm paciência de sobra com criança.",
+    "Os produtos usados são de qualidade e o cabelo fica bem por semanas.",
+  ],
+  salao: [
+    "Minha coloração ficou uniforme e o cabelo não perdeu o brilho.",
+    "Entenderam o que eu queria só pela referência e entregaram melhor do que eu imaginava.",
+    "Atendimento acolhedor do começo ao fim, com café e conversa boa.",
+    "Fiz o penteado do meu casamento aqui e durou a festa inteira.",
+    "Salão impecavelmente limpo e material esterilizado — segurança em primeiro lugar.",
+  ],
+  veterinaria: [
+    "Cuidaram da minha cachorra com um carinho que me deu paz — explicaram cada exame.",
+    "Atenderam meu gato em emergência de madrugada e salvaram ele.",
+    "O veterinário não empurra exame desnecessário; é honesto no diagnóstico.",
+    "Clínica limpa, sem cheiro forte, e a espera é curta.",
+    "Recebo lembrete de vacina e isso me ajuda a nunca atrasar.",
+  ],
+  petshop: [
+    "Meu cão volta do banho macio, perfumado e feliz — não fica estressado.",
+    "A tosa saiu exatamente no padrão da raça, sem nenhum machucado.",
+    "Encontro a ração da minha gata sempre em estoque e por bom preço.",
+    "Tratam cada pet pelo nome; dá pra ver que gostam de animal.",
+  ],
+  clinica: [
+    "Fui atendida no horário marcado e o médico ouviu tudo sem pressa.",
+    "Explicaram o tratamento em palavras simples e acompanharam minha evolução.",
+    "Recepção educada e ambiente limpo; me senti segura.",
+    "Consegui exame e resultado na mesma semana.",
+  ],
+  mercado: [
+    "As frutas e verduras estão sempre frescas e o hortifruti é bem cuidado.",
+    "Preço bom e fila rápida no caixa, mesmo no fim de semana.",
+    "Os funcionários ajudam a achar o produto em vez de apontar de longe.",
+    "Corredores limpos e prateleiras sempre abastecidas.",
+  ],
+  marketplace: [
+    "Comprei e recebi antes do prazo, bem embalado e do jeito que estava na foto.",
+    "Tive dúvida no pedido e responderam em minutos.",
+    "Preço melhor que nas lojas grandes e ainda apoiei um vendedor local.",
+    "Troca resolvida sem burocracia — voltei a comprar por causa disso.",
+  ],
+  financial: [
+    "Explicaram meu cenário sem termos difíceis e organizei minhas contas em dois meses.",
+    "Me senti respeitada mesmo com pouco dinheiro pra investir.",
+    "Atendimento transparente: mostraram custos antes de qualquer decisão.",
+    "Consegui sair do vermelho seguindo o plano que montaram pra mim.",
+  ],
+};
+
+const CUSTOMER_QUOTES_GENERIC = [
+  "Fui atendido com atenção de verdade e o resultado superou o que eu esperava.",
+  "Cumpriram o combinado no prazo e sem surpresa no preço.",
+  "Qualidade do serviço é constante — já indiquei para amigos e família.",
+  "Ambiente organizado e equipe preparada; dá confiança desde o primeiro contato.",
+  "Resolveram meu problema na primeira visita, com explicação clara.",
+  "Voltei porque o cuidado com o cliente aqui é diferente do resto.",
+  "Preço justo para o padrão de qualidade que entregam.",
+  "Atendimento humano, sem robô e sem enrolação.",
+];
+
 const TENURES = ["6 meses usando", "1 ano usando", "8 meses usando", "2 anos usando", "4 meses usando", "1 ano e meio usando"];
+const CUSTOMER_TENURES = ["cliente há 6 meses", "cliente há 1 ano", "cliente há 2 anos", "cliente há 8 meses", "cliente há 3 anos", "cliente há 4 meses"];
+
 
 // ── PRNG determinístico ───────────────────────────────────────────
 function hashSeed(s: string): number {
@@ -232,12 +365,21 @@ function shuffle<T>(arr: T[], rnd: () => number): T[] {
   return out;
 }
 
-function nichePool(slug?: string | null): { personas: Persona[]; quotes: string[] } {
+export type TestimonialVoice = "customer" | "operator";
+
+function nichePool(slug?: string | null, voice: TestimonialVoice = "operator"): { personas: Persona[]; quotes: string[] } {
   const key = (slug || "").toLowerCase();
+  if (voice === "customer") {
+    return {
+      personas: CUSTOMER_PERSONAS[key] ?? CUSTOMER_PERSONAS.saas,
+      quotes: CUSTOMER_QUOTES[key] ?? CUSTOMER_QUOTES_GENERIC,
+    };
+  }
   const personas = PERSONAS[key] ?? PERSONAS.saas;
   const quotes = QUOTES[key] ?? QUOTES.saas;
   return { personas, quotes };
 }
+
 
 /**
  * Token de variação por criação: garante que cada geração de site produza
@@ -248,19 +390,40 @@ export function creationVariationSeed(): string {
 }
 
 
+/** Ajusta gênero do papel (Aluno/Aluna, Cliente, Tutor/Tutora). */
+function adaptRole(role: string, female: boolean): string {
+  const pairs: Array<[string, string]> = [
+    ["Aluno", "Aluna"], ["Tutor", "Tutora"], ["Comprador", "Compradora"],
+    ["Paciente", "Paciente"], ["Proprietário", "Proprietária"], ["Sócio", "Sócia"],
+  ];
+  let out = role;
+  for (const [m, f] of pairs) {
+    const from = female ? m : f;
+    const to = female ? f : m;
+    if (from !== to) out = out.replace(new RegExp(`\\b${from}\\b`), to);
+  }
+  return out;
+}
+
 /**
  * Gera de 6 a 12 depoimentos realistas, contextualizados ao nicho,
  * determinísticos por seed. Nunca repete nomes, quotes ou avatares no
  * mesmo projeto.
+ *
+ * voice="customer" (padrão): depoimentos de clientes finais falando da
+ * experiência real do nicho (comida, equipamentos, atendimento, cuidado).
+ * voice="operator": depoimentos de gestores falando do software/operação.
  */
 export function generateNicheTestimonials(
   nicheSlug: string | null | undefined,
   seed: string,
   count = 8,
+  opts: { voice?: TestimonialVoice } = {},
 ): TestimonialCard[] {
+  const voice: TestimonialVoice = opts.voice ?? "customer";
   const n = Math.max(6, Math.min(12, count));
-  const rnd = mulberry32(hashSeed(`${nicheSlug ?? "saas"}::${seed}`));
-  const { personas, quotes } = nichePool(nicheSlug);
+  const rnd = mulberry32(hashSeed(`${nicheSlug ?? "saas"}::${voice}::${seed}`));
+  const { personas, quotes } = nichePool(nicheSlug, voice);
 
   const male = shuffle(MALE_NAMES, rnd);
   const female = shuffle(FEMALE_NAMES, rnd);
@@ -280,22 +443,25 @@ export function generateNicheTestimonials(
     const name = female_i ? female[fi++ % female.length] : male[mi++ % male.length];
     const persona = shuffledPersonas[pi++ % shuffledPersonas.length];
     const suffix = suffixes[si++ % suffixes.length];
-    const company = persona.companyTemplate?.replace("{c}", suffix);
+    const company = voice === "customer" ? undefined : persona.companyTemplate?.replace("{c}", suffix);
     const quote = shuffledQuotes[qi++ % shuffledQuotes.length];
     const avatarIdx = female_i
       ? usedAvatarF[i % usedAvatarF.length]
       : usedAvatarM[i % usedAvatarM.length];
     const avatar = `https://randomuser.me/api/portraits/${female_i ? "women" : "men"}/${avatarIdx}.jpg`;
-    const tenure = TENURES[Math.floor(rnd() * TENURES.length)];
+    const tenure = voice === "customer"
+      ? CUSTOMER_TENURES[Math.floor(rnd() * CUSTOMER_TENURES.length)]
+      : TENURES[Math.floor(rnd() * TENURES.length)];
 
     cards.push({
       name,
-      role: persona.role,
+      role: voice === "customer" ? adaptRole(persona.role, female_i) : persona.role,
       company,
       quote,
       rating: 5,
       tenure,
       avatar,
+
     });
   }
   return cards;

@@ -38,7 +38,14 @@ export function runApplicationBuild(input: {
   }
 
   if (!routes.includes("/")) {
-    errors.push("ROUTE_VALIDATION: rota raiz ausente");
+    if (routes.length) {
+      // Reparo determinístico: promove a primeira rota como raiz do app.
+      routes.unshift("/");
+      seen.add("/");
+      repairs.push("rota raiz criada automaticamente (/)");
+    } else {
+      errors.push("ROUTE_VALIDATION: rota raiz ausente");
+    }
   }
 
   const tables = input.db.tables || [];

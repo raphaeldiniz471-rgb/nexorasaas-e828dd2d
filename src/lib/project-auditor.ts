@@ -297,7 +297,11 @@ export function auditProject(input: AuditInput): AuditReport {
     // MÓDULO é estrutura, não texto: um módulo exclusivo de outro nicho é
     // contaminação imediata, mesmo isolado (ex.: "pets" em academia).
     const ownModuleTokens = new Set(
-      blueprint.modules.flatMap((m) => wordsOf(m.name)).concat(wordsOf(blueprint.slug), wordsOf(blueprint.label)),
+      [
+        blueprint.slug, blueprint.label,
+        ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+        ...blueprint.dashboardMetrics,
+      ].flatMap(wordsOf),
     );
     const moduleTokens = new Set(
       (input.modules ?? []).flatMap((m) => {
@@ -310,7 +314,8 @@ export function auditProject(input: AuditInput): AuditReport {
       if (slug === blueprint.slug) continue;
       const foreignModules = other.modules
         .flatMap((m) => wordsOf(m.name))
-        .filter((t) => t.length >= 4 && (tokenFreq.get(t) ?? 0) === 1 && !GENERIC_SAAS_VOCAB.has(t) && !ownModuleTokens.has(t) && moduleTokens.has(t));
+        .filter((t) => t.length >= 4 && !GENERIC_SAAS_VOCAB.has(t) && !ownModuleTokens.has(t) && moduleTokens.has(t));
+
       if (foreignModules.length) {
         pushCritical(
           "CROSS_NICHE_CONTAMINATION",

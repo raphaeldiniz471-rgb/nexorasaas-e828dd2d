@@ -520,11 +520,18 @@ export function resolveChainModels(taskType: TaskType): Array<{
   model: string;
   languageModel: LanguageModel;
 }> {
-  return buildChain(taskType).map((e) => ({
-    provider: e.provider,
-    model: e.model,
-    languageModel: getModel(e.provider, e.model),
-  }));
+  // Soberania: sem chave ou em modo nativo, devolve cadeia vazia (o caller
+  // deve seguir pelo motor nativo em vez de lançar erro).
+  if (resolveAiMode() === "native") return [];
+  try {
+    return buildChain(taskType).map((e) => ({
+      provider: e.provider,
+      model: e.model,
+      languageModel: getModel(e.provider, e.model),
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** Saúde/health-check dos providers (circuit breaker + chaves configuradas). */

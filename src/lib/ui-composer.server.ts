@@ -926,9 +926,12 @@ function landingFromIntent(
     subtitle: bpHero?.subheadline || heroCopy(intent).sub,
     why: "promessa central = objetivo declarado na entrevista",
     evidence: heroCopy(intent).evidence,
+    // Toda landing comercial tem CTA: intenção declarada tem prioridade,
+    // senão cai no CTA canônico do nicho (nunca fica sem chamada à ação).
     primaryCta: intent.linkIntent.intentDetected && intent.linkIntent.destination
       ? { label: intent.linkIntent.label || cbp?.landing.cta.primary || cta.primary, href: intent.linkIntent.destination }
-      : undefined,
+      : { label: cbp?.landing.cta.primary || cta.primary, href: "/signup" },
+
     secondaryCta: undefined,
     ...(images.hero ? { image: images.hero } : {}),
   };

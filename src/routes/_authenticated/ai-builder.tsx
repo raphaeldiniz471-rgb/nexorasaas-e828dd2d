@@ -107,7 +107,8 @@ import {
 } from "@/lib/site-publish.functions";
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
-import { SaasDiscoveryWizard } from "@/components/ai-builder/saas-discovery-wizard";
+import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
+import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";
@@ -812,7 +813,28 @@ export function BuilderPage() {
         await runSend(t, intent || "website", true);
         return;
       }
-      
+
+      // PROMPT AUTOSSUFICIENTE — se o prompt já responde tudo o que a
+      // entrevista perguntaria, o projeto começa a ser feito na hora: o
+      // Documento Mestre é derivado do próprio prompt.
+      const completeness = analyzeSaasPromptCompleteness(t);
+      if (completeness.complete && activeId) {
+        try {
+          const res = await saveMasterFn({
+            data: { projectId: activeId, answers: completeness.answers, sourcePrompt: t },
+          });
+          if (res.valid) {
+            const briefing = buildDiscoveryBriefing(completeness.answers as never);
+            setWizardOpen(false);
+            setWizardPrompt("");
+            await runSend(`${t}${briefing}`, "saas", true);
+            return;
+          }
+        } catch (e) {
+          console.warn("[ai-builder] prompt completo mas MD falhou; abrindo entrevista", e);
+        }
+      }
+
       setWizardPrompt(t);
       setWizardOpen(true);
       return;

@@ -685,7 +685,20 @@ export async function requireReadyMasterDocument(
       const isSaas = proj?.category === "saas" || (proj?.source_prompt && (await import("./project-intent-classifier")).classifyProjectIntent(proj.source_prompt) === "saas");
       
       if (isSaas) {
-         throw new Error("SaaS detectado: O Wizard de descoberta deve ser concluído antes da materialização.");
+        // O prompt pode ser autossuficiente: nesse caso o Documento Mestre é
+        // derivado dele e a entrevista deixa de ser exigida.
+        const prompt = proj?.source_prompt ?? "";
+        const { analyzeSaasPromptCompleteness } = await import("./saas-prompt-completeness");
+        const completeness = analyzeSaasPromptCompleteness(prompt);
+        if (!completeness.complete) {
+          throw new Error("SaaS detectado: O Wizard de descoberta deve ser concluído antes da materialização.");
+        }
+        const document = buildMasterDocumentFromAnswers({
+          ...(completeness.answers as Record<string, never>),
+          sourcePrompt: prompt,
+        } as never);
+        const res = await persistMasterDocument(admin, { projectId, userId: autoProvision.userId, document });
+        return { id: res.id, version: res.version, document };
       }
       return provisionDefaultMasterDocument(admin, projectId, autoProvision.userId);
     }

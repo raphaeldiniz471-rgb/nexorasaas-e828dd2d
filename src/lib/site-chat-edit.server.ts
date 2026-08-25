@@ -126,14 +126,19 @@ export function validateStructure(before: string, after: string, ops: EditOp[]):
 
   const removalRequested = ops.some((o) => o.op === "remove_block");
   const additiveRequested = ops.some((o) => ADDITIVE_OPS.has(o.op));
-  const delta = Math.abs(b.length - a.length) / Math.max(1, a.length);
+  const diff = Math.abs(b.length - a.length);
+  const delta = diff / Math.max(1, a.length);
   const maxDelta = removalRequested || additiveRequested ? 0.6 : 0.3;
-  if (delta > maxDelta) {
+  // Tolerância absoluta: acréscimos nativos (seções, CSS, imagens) em sites pequenos
+  // não podem ser barrados só porque o site ainda é curto.
+  const absoluteAllowance = additiveRequested ? 30000 : 6000;
+  if (delta > maxDelta && diff > absoluteAllowance) {
     throw new SiteEditError(
       "CHANGE_TOO_BROAD",
       "A alteração afetaria uma parte grande demais do site. Descreva o pedido de forma mais específica.",
     );
   }
+
   if (!removalRequested && !additiveRequested) {
     for (const t of ["section", "header", "footer", "form"]) {
       if (b.tags[t]! < a.tags[t]!) {

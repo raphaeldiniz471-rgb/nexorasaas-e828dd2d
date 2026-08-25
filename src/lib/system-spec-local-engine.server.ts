@@ -68,6 +68,11 @@ const NICHE_MODULE_TO_ENTITY: Record<string, string> = {
   "vendedores": "sellers", "compradores": "buyers", "avaliacoes_mp": "reviews",
   // barbearia / salão
   "servicos": "services", "serviços": "services",
+  "agenda": "appointments", "agendamentos": "appointments", "horarios": "appointments", "horários": "appointments",
+  "clientes": "customers", "equipe": "professionals", "barbeiros": "professionals", "profissionais": "professionals",
+  "financeiro": "payments", "pagamentos": "payments", "comandas": "orders", "pedidos": "orders",
+  "estoque": "inventory", "produtos": "products", "comissoes": "commissions", "comissões": "commissions",
+
 };
 
 function normLabel(s: string): string {

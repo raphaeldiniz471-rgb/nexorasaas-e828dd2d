@@ -279,6 +279,9 @@ export function auditProject(input: AuditInput): AuditReport {
       "agenda", "agendamento", "agendamentos", "notificacoes", "notificacao",
       "ficha", "fichas", "cardapio", "produto", "produtos", "estoque",
       "dashboard", "painel", "metricas", "metrica",
+      "avaliacoes", "avaliacao", "membros", "membro", "programas", "programa",
+      "frequencia", "mensalidades", "mensalidade", "pedidos", "pedido", "servicos", "servico",
+
     ]);
 
     // Tokens que aparecem em >=2 blueprints também são genéricos.
@@ -293,6 +296,42 @@ export function auditProject(input: AuditInput): AuditReport {
       );
       for (const t of bpTokens) tokenFreq.set(t, (tokenFreq.get(t) ?? 0) + 1);
     }
+
+    // MÓDULO é estrutura, não texto: um módulo exclusivo de outro nicho é
+    // contaminação imediata, mesmo isolado (ex.: "pets" em academia).
+    const ownModuleTokens = new Set(
+      [
+        blueprint.slug, blueprint.label,
+        ...blueprint.modules.flatMap((m) => [m.name, ...(m.fields ?? [])]),
+        ...blueprint.dashboardMetrics,
+      ].flatMap(wordsOf),
+    );
+    const moduleTokens = new Set(
+      (input.modules ?? []).flatMap((m) => {
+        const raw = typeof m === "string" ? m : String((m as { name?: string; label?: string })?.name ?? (m as { label?: string })?.label ?? "");
+        return wordsOf(raw.toLowerCase());
+      }),
+    );
+
+    for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
+      if (slug === blueprint.slug) continue;
+      const foreignModules = other.modules
+        .flatMap((m) => wordsOf(m.name))
+        .filter((t) => t.length >= 4 && !GENERIC_SAAS_VOCAB.has(t) && !ownModuleTokens.has(t) && moduleTokens.has(t));
+
+      if (foreignModules.length) {
+        pushCritical(
+          "PROJECT_CONTEXT_FAILED",
+          `Contexto inválido: módulos pertencem a ${other.label}, mas o pedido é ${blueprint.label}.`,
+        );
+        pushCritical(
+          "CROSS_NICHE_CONTAMINATION",
+          `Módulo de outro nicho (${other.label}): ${Array.from(new Set(foreignModules)).slice(0, 5).join(", ")}.`,
+        );
+        break;
+      }
+    }
+
 
     for (const [slug, other] of Object.entries(SAAS_NICHE_BLUEPRINTS)) {
       if (slug === blueprint.slug) continue;

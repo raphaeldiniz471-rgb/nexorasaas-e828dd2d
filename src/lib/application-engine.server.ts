@@ -63,18 +63,32 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     // Composição de UI via canal oficial.
     const composed = await composeUI(finalSpecForComposition as any, "application", undefined, "default");
     
+    // Baseline nativo determinístico: garante telas, rota raiz e navegação
+    // mesmo quando a composição oficial devolve um manifesto parcial.
+    const { buildApplicationUi } = await import("./application-ui-engine.server");
+    const baseline = buildApplicationUi(appSpec);
+
     // Normalização rigorosa do contrato de UI para evitar erros de propriedade ausente (ex: route)
     const rawPages = (composed as any)?.blueprint?.pages || (composed as any)?.screens || [];
-    const normalizedScreens = rawPages.map((p: any) => ({
+    let normalizedScreens = rawPages.map((p: any) => ({
       ...p,
       route: p.route || p.slug || (p.path ? (p.path.startsWith('/') ? p.path : '/' + p.path) : undefined)
     })).filter((p: any) => p.route !== undefined);
 
+    if (normalizedScreens.length < 2) normalizedScreens = baseline.screens as any[];
+    if (!normalizedScreens.some((p: any) => p.route === "/")) {
+      normalizedScreens = [baseline.screens[0], ...normalizedScreens];
+    }
+
+    const composedNav = (composed as any)?.blueprint?.navigation || (composed as any)?.navigation || [];
+    const navigation = Array.isArray(composedNav) && composedNav.length ? composedNav : baseline.navigation;
+
     ui = {
+      ...(composed as any),
       screens: normalizedScreens,
-      navigation: (composed as any)?.blueprint?.navigation || (composed as any)?.navigation || [],
-      ...(composed as any)
+      navigation,
     };
+    
     
     coreSpec = { 
       ...finalSpecForComposition, 

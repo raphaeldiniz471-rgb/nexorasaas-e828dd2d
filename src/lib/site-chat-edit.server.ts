@@ -655,7 +655,14 @@ export function extractPlanJson(raw: string): EditOp[] {
     : ((parsed as { operations?: unknown[]; ops?: unknown[] }).operations ??
        (parsed as { ops?: unknown[] }).ops ??
        []);
-  const allowed = new Set(["replace_text", "replace_html", "replace_color", "add_css", "remove_block"]);
+  const allowed = new Set([
+    "replace_text",
+    "replace_html",
+    "replace_color",
+    "add_css",
+    "remove_block",
+    ...ADVANCED_OPS,
+  ]);
   const ops = (list as Record<string, unknown>[])
     .filter((o) => o && typeof o === "object" && allowed.has(String(o["op"])))
     .slice(0, 12) as EditOp[];

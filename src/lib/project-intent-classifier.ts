@@ -1,3 +1,4 @@
+import { analyzeSaasPromptCompleteness } from "./saas-prompt-completeness";
 /**
  * Nexora — Classificador Único de Intenção de Projeto.
  *
@@ -87,6 +88,16 @@ export function classifyProjectIntent(prompt: string, existingSpec?: any): Proje
   return null;
 }
 
+/** O prompt já responde tudo o que a entrevista perguntaria? */
+export function isSaasPromptSelfSufficient(prompt: string): boolean {
+  try {
+    // Import estático evitado de propósito? Não: mantido estático abaixo.
+    return analyzeSaasPromptCompleteness(prompt).complete;
+  } catch {
+    return false;
+  }
+}
+
 export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): boolean {
   const intent = classifyProjectIntent(prompt, existingSpec);
   
@@ -95,8 +106,12 @@ export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): 
   // mas o dispatcher não deve abrir o SaasDiscoveryWizard.
   if (intent === "application") return false;
   
-  // SAAS sempre exige entrevista no pipeline oficial
-  if (intent === "saas" || intent === "marketplace" || intent === "internal") return true;
+  // SAAS: entrevista SÓ quando o prompt não responde tudo. Prompt completo
+  // (tipo, módulos, perfis, acessos, modelo de negócio e landing) inicia a
+  // construção imediatamente.
+  if (intent === "saas" || intent === "marketplace" || intent === "internal") {
+    return !isSaasPromptSelfSufficient(prompt);
+  }
   
   // WEBSITE/Ecommerce só se for complexo
   const COMPLEXITY_RX = /\b(multi[-\s]*tenant|assinaturas?|planos?|permiss[õo]es|dashboard|painel|login|banco\s+de\s+dados)\b/i;

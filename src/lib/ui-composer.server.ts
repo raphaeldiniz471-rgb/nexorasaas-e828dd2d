@@ -1910,8 +1910,30 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     .sort((a, b) => (a.l - b.l) || (a.i - b.i))
     .map((x) => x.p);
 
+  // Páginas declaradas explicitamente pelo usuário no spec de entrada têm
+  // rastreabilidade legítima: a origem é o próprio pedido, não invenção do motor.
+  const declaredSlugs = new Set(
+    [
+      ...(Array.isArray((spec as unknown as { pages?: BlueprintPage[] }).pages) ? (spec as unknown as { pages: BlueprintPage[] }).pages : []),
+      ...(Array.isArray(blueprint?.pages) ? blueprint.pages : []),
+    ].map((p) => norm(p?.slug)),
+  );
+  for (const p of ordered) {
+    const meta = ((p as { meta?: Record<string, unknown> }).meta ?? {}) as Record<string, unknown>;
+    if (typeof meta.origin === "string" && meta.origin) continue;
+    if (!declaredSlugs.has(norm(p.slug))) continue;
+    (p as { meta?: Record<string, unknown> }).meta = {
+      ...meta,
+      origin: "user_spec",
+      why: (meta.why as string) || "página declarada pelo usuário no spec de entrada",
+      evidence: Array.isArray(meta.evidence) && meta.evidence.length ? meta.evidence : ["spec.pages"],
+      trace: meta.trace ?? { origin: "user_spec", slug: p.slug },
+    };
+  }
+
   // CORREÇÃO 5/6 — PAGE ORIGIN VALIDATION + TRACEABILITY AUDIT.
   const pageOriginAudit = auditPageOrigins(ordered);
+
   (spec as unknown as { pageOriginAudit?: unknown }).pageOriginAudit = pageOriginAudit;
   if (pageOriginAudit.blocked.length) {
     throw new UiCompositionBlockedError(

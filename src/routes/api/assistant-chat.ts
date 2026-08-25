@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  streamText,
+  type UIMessage,
+} from "ai";
 import { createClient } from "@supabase/supabase-js";
 import { resolveChainModels } from "@/lib/ai/gateway.server";
+import { nativeSynthesize } from "@/lib/ai/native-sovereign.server";
 import type { Database } from "@/integrations/supabase/types";
 
 function createAuthenticatedClient(token: string) {
@@ -38,18 +45,39 @@ async function buildContext(token: string) {
 /** Streaming com fallback automático entre providers do AI Router. */
 async function streamWithFallback(system: string, messages: Awaited<ReturnType<typeof convertToModelMessages>>) {
   const chain = resolveChainModels("simple");
-  let lastErr: unknown;
   for (const entry of chain) {
     try {
       const result = streamText({ model: entry.languageModel, system, messages });
       await result.warnings; // dispara a requisição: falha aqui => próximo provider
       return result;
     } catch (err) {
-      lastErr = err;
       console.error(`[assistant-chat] ${entry.provider}/${entry.model} falhou:`, (err as Error)?.message);
     }
   }
-  throw lastErr ?? new Error("[NEXORA] Nenhum provider de IA disponível.");
+  return null; // soberania: segue pelo motor nativo
+}
+
+/** Resposta nativa em stream (sem IA externa) no formato UI message. */
+function nativeStreamResponse(
+  system: string,
+  messages: Awaited<ReturnType<typeof convertToModelMessages>>,
+  originalMessages: UIMessage[],
+) {
+  const text = nativeSynthesize({
+    request: { system, messages: messages as never },
+    flow: "assistant",
+    brainName: "Assistente Nexora",
+  });
+  const stream = createUIMessageStream({
+    originalMessages,
+    execute: async ({ writer }) => {
+      const id = "native-1";
+      writer.write({ type: "text-start", id });
+      writer.write({ type: "text-delta", id, delta: text });
+      writer.write({ type: "text-end", id });
+    },
+  });
+  return createUIMessageStreamResponse({ stream });
 }
 
 export const Route = createFileRoute("/api/assistant-chat")({
@@ -92,6 +120,7 @@ ${JSON.stringify(snapshot, null, 2)}`;
         const modelMessages = await convertToModelMessages(messages);
 
         const result = await streamWithFallback(system, modelMessages);
+        if (!result) return nativeStreamResponse(system, modelMessages, messages);
 
         return result.toUIMessageStreamResponse({ originalMessages: messages });
       },

@@ -147,24 +147,16 @@ export function imageSize(aspect: RenderSpec["aspect"]): string {
   return "1024x1024";
 }
 
-/** Provedor secundário de síntese (usado quando o primário não responde). */
-async function renderImageFallback(prompt: string): Promise<Uint8Array> {
-  const k = process.env["LOVABLE_API_KEY"];
-  if (!k) throw new EngineError("Sem provedor secundário disponível.", 503, "no_fallback");
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-3-pro-image",
-      messages: [{ role: "user", content: prompt }],
-      modalities: ["image", "text"],
-    }),
-  });
-  if (!res.ok) await readError(res);
-  const json = (await res.json()) as { data?: { b64_json?: string }[] };
-  const b64 = json.data?.[0]?.b64_json;
-  if (!b64) throw new EngineError("Provedor secundário não retornou imagem.", 502, "empty_image");
-  return b64ToBytes(b64);
+/**
+ * Provedor secundário 100% NATIVO (sem IA externa, sem chave, sem rede):
+ * composição determinística da Nexora — garante que o motor nunca fique sem
+ * resposta quando o provedor primário falha.
+ */
+async function renderImageFallback(_prompt: string, spec: RenderSpec): Promise<Uint8Array> {
+  const { buildArtDirection } = await import("./creative-art-direction.server");
+  const { composePoster, svgToBytes } = await import("./nexora-native-compositor.server");
+  const ad = await buildArtDirection(spec);
+  return svgToBytes(composePoster(spec, ad, null));
 }
 
 /** Gera a imagem master e devolve os bytes PNG. */
@@ -192,7 +184,7 @@ export async function renderImage(spec: RenderSpec): Promise<Uint8Array> {
     if (!b64) throw new EngineError("O motor não retornou imagem.", 502, "empty_image");
     return b64ToBytes(b64);
   } catch {
-    return await renderImageFallback(prompt);
+    return await renderImageFallback(prompt, spec);
   }
 }
 

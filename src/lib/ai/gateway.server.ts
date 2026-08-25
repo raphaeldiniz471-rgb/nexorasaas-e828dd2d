@@ -15,6 +15,7 @@ import { generateText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { dedupedCall } from "@/lib/ai-request-dedup.server";
+import { nativeSynthesize, resolveAiMode } from "@/lib/ai/native-sovereign.server";
 
 
 type GenerateTextReturn = Awaited<ReturnType<typeof generateText>>;
@@ -352,8 +353,48 @@ async function coreGenerate(
   flow: string | undefined
 ): Promise<GenerateResult> {
   const startedAt = Date.now();
-  const chain = opts.chain ?? buildChain(opts.taskType);
-  if (!chain.length) throw new Error("ai-gateway: nenhum provider configurado");
+
+  const nativeResult = (reason: string): GenerateResult => {
+    const text = nativeSynthesize({
+      request: requestBody,
+      flow: flow ?? opts.flow ?? null,
+      brainName: opts.brainName ?? null,
+    });
+    void logCall({
+      userId: opts.userId,
+      taskType: opts.taskType,
+      provider: "openai",
+      model: `native:${reason}`,
+      status: "fallback",
+      latencyMs: Date.now() - startedAt,
+      attempt: 0,
+      costCredits: 0,
+      brain: opts.brainName ?? null,
+      flow: flow ?? null,
+      native: true,
+    });
+    const out: GenerateResult = {
+      text,
+      provider: "openai",
+      model: "nexora-native",
+      attempts: 0,
+      latencyMs: Date.now() - startedAt,
+      raw: { text, native: true } as unknown as GenerateTextReturn,
+    };
+    if (ck) cacheSet(ck, out, Math.min(opts.cacheTtlMs ?? 600_000, 600_000));
+    return out;
+  };
+
+  // Soberania: modo nativo nunca toca em provider externo.
+  if (resolveAiMode() === "native") return nativeResult("mode");
+
+  let chain: ChainEntry[];
+  try {
+    chain = opts.chain ?? buildChain(opts.taskType);
+  } catch {
+    return nativeResult("no_provider");
+  }
+  if (!chain.length) return nativeResult("empty_chain");
 
   let lastErr: unknown;
   for (let i = 0; i < chain.length; i++) {
@@ -464,7 +505,9 @@ async function coreGenerate(
       }
     }
   }
-  throw lastErr ?? new Error("ai-gateway: all models failed");
+  // Nenhum provider respondeu: o sistema continua funcional pelo motor nativo.
+  console.error("[ai-gateway] todos os providers falharam; usando motor nativo", lastErr);
+  return nativeResult("all_failed");
 }
 
 
@@ -477,11 +520,18 @@ export function resolveChainModels(taskType: TaskType): Array<{
   model: string;
   languageModel: LanguageModel;
 }> {
-  return buildChain(taskType).map((e) => ({
-    provider: e.provider,
-    model: e.model,
-    languageModel: getModel(e.provider, e.model),
-  }));
+  // Soberania: sem chave ou em modo nativo, devolve cadeia vazia (o caller
+  // deve seguir pelo motor nativo em vez de lançar erro).
+  if (resolveAiMode() === "native") return [];
+  try {
+    return buildChain(taskType).map((e) => ({
+      provider: e.provider,
+      model: e.model,
+      languageModel: getModel(e.provider, e.model),
+    }));
+  } catch {
+    return [];
+  }
 }
 
 /** Saúde/health-check dos providers (circuit breaker + chaves configuradas). */

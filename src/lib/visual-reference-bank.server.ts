@@ -9,8 +9,8 @@
  * pipeline SaaS via findReferences().
  */
 
-const GATEWAY = "https://ai.gateway.lovable.dev/v1";
-const IMAGE_MODEL = "openai/gpt-image-2";
+const IMAGE_API = "https://api.openai.com/v1/images/generations";
+const IMAGE_MODEL = "gpt-image-1";
 const BUCKET = "nexora-visual-refs";
 const MIN_QUALITY = 0.75;
 const TARGET_PER_PAIR = 6;
@@ -64,8 +64,9 @@ type AnalysisResult = {
 };
 
 function requireKey(): string {
-  const k = process.env.LOVABLE_API_KEY;
-  if (!k) throw new Error("LOVABLE_API_KEY ausente");
+  // Chave própria da Nexora. Lovable AI Gateway permanece PROIBIDO.
+  const k = process.env.OPENAI_API_KEY;
+  if (!k) throw new Error("NEXORA_IMAGE_KEY_MISSING");
   return k;
 }
 
@@ -254,7 +255,13 @@ export async function expandLibrary(input: {
   niche?: string | null;
   count?: number;
 }): Promise<{ generated: number; kept: number; rejected: number }> {
-  const key = requireKey();
+  let key: string;
+  try {
+    key = requireKey();
+  } catch {
+    // Sem provedor de imagem: o banco continua servindo referências já curadas.
+    return { generated: 0, kept: 0, rejected: 0 };
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const count = Math.max(1, Math.min(input.count ?? 3, 6));
 
@@ -278,14 +285,14 @@ export async function expandLibrary(input: {
         : `Screenshot fotorrealista de uma tela ${input.category} de SaaS profissional${input.niche ? ` para ${input.niche}` : ""}. Estilo: ${style}. Alta qualidade, 1440x900, sem watermarks.`;
 
     try {
-      const res = await fetch(`${GATEWAY}/images/generations`, {
+      const res = await fetch(IMAGE_API, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Lovable-API-Key": key },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
           model: IMAGE_MODEL,
           prompt,
           size: "1536x1024",
-          quality: "low",
+          quality: "medium",
           n: 1,
         }),
       });

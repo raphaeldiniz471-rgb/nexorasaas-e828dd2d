@@ -1912,6 +1912,24 @@ export function composeUI(spec: SystemSpec, category: string, pack?: NichePack, 
     .sort((a, b) => (a.l - b.l) || (a.i - b.i))
     .map((x) => x.p);
 
+  // CONTRATO DE CONVERSÃO: nenhuma seção de CTA pode existir sem chamada à
+  // ação navegável — vale para blocos vindos de qualquer motor/variação.
+  for (const p of ordered) {
+    const t = String((p as { type?: string }).type ?? "");
+    if (t === "dashboard" || t === "module" || t === "auth") continue;
+    for (const s of ((p as { sections?: Section[] }).sections ?? [])) {
+      if (!/^cta(-final)?$/.test(String((s as { kind?: string }).kind ?? ""))) continue;
+      const props = ((s as { props?: Record<string, unknown> }).props ??= {}) as Record<string, unknown>;
+      const existing = props.primaryCta as { label?: string; href?: string } | undefined;
+      if (existing?.label && existing?.href) continue;
+      const href = typeof props.href === "string" && props.href ? (props.href as string) : "/signup";
+      props.href = href;
+      props.primaryCta = { label: existing?.label || "Criar conta", href };
+      if (!props.secondaryCta) props.secondaryCta = { label: "Entrar", href: "/login" };
+    }
+  }
+
+
   // Páginas declaradas explicitamente pelo usuário no spec de entrada têm
   // rastreabilidade legítima: a origem é o próprio pedido, não invenção do motor.
   const declaredSlugs = new Set(

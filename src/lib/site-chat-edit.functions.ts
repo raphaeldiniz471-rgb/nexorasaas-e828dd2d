@@ -77,13 +77,30 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       ops = extractPlanJson(raw);
     }
 
-    // 3) Aplicação determinística + blindagem estrutural.
-    const outcome = applyOps(html, ops);
+    // 3) Contexto nativo: fotos do banco de mídia da Nexora (sem IA, sem chave externa do usuário).
+    let images: string[] = [];
+    if (ops.some((o) => o.op === "replace_image" || o.op === "add_section")) {
+      try {
+        const { pickBankImages } = await import("@/lib/media-bank.server");
+        const bank = await pickBankImages({
+          prompt: `${project.name ?? ""} ${data.prompt}`,
+          seed: `${project.id}:${data.prompt}`,
+          limit: 12,
+        });
+        images = bank.images.map((i) => i.url);
+      } catch {
+        images = [];
+      }
+    }
+
+    // 4) Aplicação determinística + blindagem estrutural.
+    const outcome = applyOps(html, ops, { name: project.name ?? undefined, images });
     if (outcome.applied === 0) {
       const reason = outcome.results.find((r) => !r.ok)?.detail ?? "nada correspondeu ao pedido";
       throw new SiteEditError("NOT_APPLIED", `Não consegui aplicar: ${reason}.`);
     }
     validateStructure(html, outcome.html, ops);
+
 
     // 4) Nova versão (histórico preservado, rollback possível).
     const { data: newVersionId, error } = await supabaseAdmin.rpc(

@@ -13,7 +13,14 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/project-codegen.functions", () => ({
   listProjectFiles: (...args: unknown[]) => listMock(...args),
   generateProjectCode: (...args: unknown[]) => genMock(...args),
+  listProjectCodeBuilds: async () => ({ builds: [] }),
+  getCodeBuildStatus: async () => ({ status: "idle" }),
+  rollbackCodeBuild: async () => ({ ok: true }),
 }));
+vi.mock("@/lib/code-chat-edit.functions", () => ({
+  editProjectCodeByChat: async () => ({ status: "applied", changes: [] }),
+}));
+
 
 import { SystemCodeTab } from "./system-code-tab";
 

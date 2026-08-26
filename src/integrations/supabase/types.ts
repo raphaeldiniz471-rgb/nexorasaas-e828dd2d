@@ -7224,6 +7224,39 @@ export type Database = {
           },
         ]
       }
+      nexora_site_visits: {
+        Row: {
+          converted_user_id: string | null
+          created_at: string
+          first_seen_at: string
+          id: string
+          last_seen_at: string
+          updated_at: string
+          visitor_id: string
+          visits: number
+        }
+        Insert: {
+          converted_user_id?: string | null
+          created_at?: string
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          updated_at?: string
+          visitor_id: string
+          visits?: number
+        }
+        Update: {
+          converted_user_id?: string | null
+          created_at?: string
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          updated_at?: string
+          visitor_id?: string
+          visits?: number
+        }
+        Relationships: []
+      }
       nexora_skills: {
         Row: {
           created_at: string

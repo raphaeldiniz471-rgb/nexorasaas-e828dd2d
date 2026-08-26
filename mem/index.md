@@ -9,9 +9,11 @@ Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevist
 Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
+V41: generated ≠ approved — todo site passa pelo Generation Fidelity Gate (fatos sem fonte são removidos, nunca inventados).
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Generation Fidelity V41](mem://features/generation-fidelity-v41.md) — Quality gate pós-geração que audita o site contra o contexto semântico V40.
 - [Prompt Intelligence V40](mem://features/prompt-intelligence-v40.md) — Camada semântica acima do V39: classificação funcional do prompt e elegibilidade de seções.
 - [AI Design Generation Engine](mem://features/ai-design-generation-engine.md) — Geração visual por intenção do prompt, anti-repetição e gate de fidelidade.
 - [Trial Pro 14 dias](mem://features/pro-trial-14-days.md) — Trial automático de 14 dias, expiração server-side, downgrade para Free e entitlements centralizados.

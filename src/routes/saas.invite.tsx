@@ -2,6 +2,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { appUrl } from "@/lib/app-url";
+import { signupWithIpGuard } from "@/lib/signup-guard.functions";
+import { deviceSignal } from "@/lib/signup-ip-client";
 import { acceptSaasInvitation } from "@/lib/saas-access.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,12 +63,20 @@ function SaasInvitePage() {
     setLoading(true);
     try {
       if (!hasSession) {
-        const { error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: { emailRedirectTo: appUrl("/auth/confirm"), data: { full_name: name } },
+        // Convite também passa pela política de 2 contas por IP.
+        const guarded = await signupWithIpGuard({
+          data: {
+            email: email.trim(),
+            password,
+            fullName: name,
+            deviceSignal: deviceSignal(),
+            emailRedirectTo: appUrl("/auth/confirm"),
+          },
         });
-        if (error && !/already registered/i.test(error.message)) throw error;
+        if (!guarded.ok && guarded.code !== "EMAIL_EXISTS") {
+          toast.error(guarded.message, { description: guarded.detail });
+          return;
+        }
         const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,

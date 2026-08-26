@@ -8,6 +8,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
+import { enforceIpPolicyOrSignOut, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
 export const Route = createFileRoute("/auth_/callback")({
@@ -40,6 +42,12 @@ function CallbackPage() {
         return;
       }
       done.current = true;
+      // Política ABSOLUTA: OAuth também respeita o limite de 2 contas por IP.
+      if (!(await enforceIpPolicyOrSignOut("auth:oauth"))) {
+        toast.error(IP_BLOCK_TOAST.message, { description: IP_BLOCK_TOAST.detail });
+        navigate({ to: "/auth", replace: true });
+        return;
+      }
       try {
         await ensureAccountIdentity();
       } catch {

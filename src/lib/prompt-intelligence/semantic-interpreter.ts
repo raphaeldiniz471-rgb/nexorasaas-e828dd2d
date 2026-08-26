@@ -149,9 +149,10 @@ function extractBrand(prompt: string): SemanticValue<string> {
     return val(titleize(clean(quoted[1])), 0.9, "explicit", sentenceWith(p, quoted[1]));
   }
 
-  // "site para a Blackwood Barber Club" / "site da Casa Verde"
+  // "site para a Blackwood Barber Club" / "site da Casa Verde" /
+  // "site para o restaurante Casa Verde" (tipo de negócio antes do nome próprio).
   const prep = p.match(
-    /\b(?:para|pra|d[aeo]s?|sobre)\s+(?:a|o|as|os|minha|meu)?\s*((?:[A-ZÀ-Ý][\wÀ-ÿ'&.\-]*)(?:\s+(?:[A-ZÀ-Ý][\wÀ-ÿ'&.\-]*|de|da|do|dos|das|&))*)/,
+    /\b(?:para|pra|d[aeo]s?|sobre)\s+(?:a|o|as|os|minha|meu)?\s*(?:[a-zà-ÿ]+\s+)?((?:[A-ZÀ-Ý][\wÀ-ÿ'&.\-]*)(?:\s+(?:[A-ZÀ-Ý][\wÀ-ÿ'&.\-]*|de|da|do|dos|das|&))*)/,
   );
   if (prep?.[1]) {
     const v = clean(prep[1]);

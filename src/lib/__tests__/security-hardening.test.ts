@@ -154,13 +154,16 @@ describe("autorização de server functions privilegiadas", () => {
     for (const f of FILES.filter((x) => x.endsWith(".functions.ts"))) {
       const src = readFileSync(f, "utf8");
       if (!src.includes("supabaseAdmin")) continue;
-      const re = /(\/\/ @security public-endpoint[^\n]*\n)?export const (\w+) = createServerFn\([^\n]*\)\n(\s*\.\w+)/g;
+      const re = /(\/\/ @security public-endpoint[^\n]*\n)?export const (\w+) = createServerFn\(/g;
       let m: RegExpExecArray | null;
       while ((m = re.exec(src))) {
         const annotated = Boolean(m[1]);
-        const hasMiddleware = m[3].includes(".middleware");
+        // Cabeça da declaração: tudo até o handler (onde a cadeia de middleware precisa estar).
+        const head = src.slice(m.index, src.indexOf(".handler(", m.index));
+        const hasMiddleware = head.includes(".middleware([");
         if (!annotated && !hasMiddleware) offenders.push(`${f}:${m[2]}`);
       }
+
     }
     expect(offenders).toEqual([]);
   });

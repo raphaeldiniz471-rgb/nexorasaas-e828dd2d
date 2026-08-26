@@ -673,6 +673,39 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_events: {
+        Row: {
+          created_at: string
+          event: string
+          id: string
+          metadata: Json
+          plan_after: string | null
+          plan_before: string | null
+          trial_status: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          id?: string
+          metadata?: Json
+          plan_after?: string | null
+          plan_before?: string | null
+          trial_status?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          id?: string
+          metadata?: Json
+          plan_after?: string | null
+          plan_before?: string | null
+          trial_status?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       builder_pages: {
         Row: {
           created_at: string
@@ -8287,8 +8320,14 @@ export type Database = {
           id: string
           last_seen_at: string | null
           plan: string
+          plan_source: string
           pro_bonus_granted_at: string | null
+          subscription_status: string
           timezone: string | null
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          trial_status: string
+          trial_used: boolean
           updated_at: string
         }
         Insert: {
@@ -8298,8 +8337,14 @@ export type Database = {
           id: string
           last_seen_at?: string | null
           plan?: string
+          plan_source?: string
           pro_bonus_granted_at?: string | null
+          subscription_status?: string
           timezone?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          trial_status?: string
+          trial_used?: boolean
           updated_at?: string
         }
         Update: {
@@ -8309,8 +8354,14 @@ export type Database = {
           id?: string
           last_seen_at?: string | null
           plan?: string
+          plan_source?: string
           pro_bonus_granted_at?: string | null
+          subscription_status?: string
           timezone?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          trial_status?: string
+          trial_used?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -12175,6 +12226,7 @@ export type Database = {
       }
       current_affiliate_id: { Args: never; Returns: string }
       ensure_account_identity: { Args: never; Returns: Json }
+      expire_due_trials: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -12207,6 +12259,17 @@ export type Database = {
       is_tenant_member: {
         Args: { _org_id: string; _user_id: string }
         Returns: boolean
+      }
+      log_billing_event: {
+        Args: {
+          _event: string
+          _metadata: Json
+          _plan_after: string
+          _plan_before: string
+          _trial_status: string
+          _user_id: string
+        }
+        Returns: undefined
       }
       log_security_event: {
         Args: {
@@ -12366,6 +12429,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      nexora_effective_plan: { Args: { _user_id: string }; Returns: string }
       nexora_ensure_daily: {
         Args: { _user_id: string }
         Returns: {
@@ -12457,6 +12521,33 @@ export type Database = {
         Returns: undefined
       }
       saas_seed_default_roles: { Args: { _org_id: string }; Returns: undefined }
+      start_pro_trial: {
+        Args: { _user_id: string }
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          last_seen_at: string | null
+          plan: string
+          plan_source: string
+          pro_bonus_granted_at: string | null
+          subscription_status: string
+          timezone: string | null
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          trial_status: string
+          trial_used: boolean
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      sync_billing_state: { Args: { _user_id: string }; Returns: Json }
       user_api_keys_get_masked: { Args: { _id: string }; Returns: Json }
     }
     Enums: {

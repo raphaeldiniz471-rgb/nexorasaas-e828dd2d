@@ -191,5 +191,6 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     },
     dailySeries: Array.from(dailyMap.values()),
     trialUsers: trialUsers.slice(0, 100),
+    recentSignups,
   };
 }

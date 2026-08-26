@@ -12,6 +12,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { SettingsProvider } from "@/components/settings-provider";
 import { GlobalTranslator } from "@/components/global-translator";
+import { VisitTracker } from "@/components/growth/visit-tracker";
+
 
 import appCss from "../styles.css?url";
 

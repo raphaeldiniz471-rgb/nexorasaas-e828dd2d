@@ -1004,12 +1004,16 @@ function landingFromIntent(
     }
 
     if (b.kind === "testimonials") {
-      p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8, { voice: isSiteProject ? "customer" : "operator" });
+      // ANTI-INVENÇÃO: só entram depoimentos realmente fornecidos pelo usuário.
+      const provided = (intent as unknown as { testimonials?: Array<Record<string, unknown>> }).testimonials ?? [];
+      p.testimonials = provided;
+      p.omit = provided.length === 0;
       if (isSiteProject) {
         (s as unknown as { title: string }).title = testimonialsTitleFor(intent.name || intent.business);
         p.zone = "transformation";
       }
     }
+
     if (b.kind === "cta") {
       const dest = intent.linkIntent.intentDetected && intent.linkIntent.destination
         ? intent.linkIntent.destination

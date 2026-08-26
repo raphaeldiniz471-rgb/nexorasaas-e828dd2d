@@ -14,7 +14,6 @@ import type { FrontendDashboardManifest, FrontendManifest } from "./frontend-eng
 import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
-import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import {
@@ -1173,12 +1172,14 @@ function websiteContentSections(
     ),
   ];
 
-  // Contrato de site: a área de depoimentos sempre nomeia o negócio e traz cards reais.
+  // Contrato de site: depoimentos apenas quando o usuário forneceu prova real.
   for (const s of sections) {
     if ((s as { kind: string }).kind !== "testimonials") continue;
     (s as unknown as { title: string }).title = testimonialsTitleFor(siteName);
-    (s as unknown as { props: Record<string, unknown> }).props.testimonials =
-      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}|${creationVariationSeed()}`, 8);
+    const props = (s as unknown as { props: Record<string, unknown> }).props;
+    const provided = (intent as unknown as { testimonials?: unknown[] }).testimonials ?? [];
+    props.testimonials = provided;
+    props.omit = provided.length === 0;
   }
 
   // Ritmo visual: imagens distribuídas ao longo da página (nunca adjacentes).
@@ -1279,10 +1280,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       : [];
     const benefits = briefBenefits.length ? briefBenefits : benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
     const features = briefFeatures.length ? briefFeatures : featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
-    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, `${seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`}|${creationVariationSeed()}`, 8, { voice: "operator" });
+    // Prova social apenas quando existe no briefing — nunca fabricada.
     const testimonials = L?.socialProof?.length
       ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
-      : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
+      : [];
     const ctaLabel = pick([L?.cta ?? "Criar conta", "Criar conta", "Começar agora grátis", "Quero experimentar", "Criar minha conta"], rnd);
     const secondaryLabel = pick(["Entrar", "Já tenho conta", "Fazer login"], rnd);
     const heroProps: Record<string, unknown> = {};

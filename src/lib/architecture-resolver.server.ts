@@ -367,37 +367,68 @@ export function extractBrandName(prompt: string): string | null {
 
 }
 
-const INDUSTRY_LABEL: Record<string, string> = {
-  clinica: "Clínica", restaurante: "Restaurante", barbearia: "Barbearia", academia: "Academia",
-  agencia: "Agência", advocacia: "Advocacia", imobiliaria: "Imobiliária", pet: "Pet Care",
-  educacao: "Educação", ecommerce: "Loja", saas: "Plataforma", construcao: "Arquitetura",
-  consultoria: "Consultoria",
+
+/** Hash determinístico (FNV-1a) — mesmo prompt gera sempre o mesmo nome. */
+function nameHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+const BRAND_ROOTS = [
+  "Aurora", "Vértice", "Prisma", "Lumina", "Atlas", "Órbita", "Solaris", "Meridiano",
+  "Norte", "Zênite", "Vivara", "Cume", "Nítida", "Alma", "Kaia", "Vertta",
+  "Serena", "Raiz", "Íris", "Astra", "Nubla", "Onda", "Faro", "Élan",
+];
+
+const BRAND_SUFFIX: Record<string, string[]> = {
+  clinica: ["Saúde", "Care", "Clínica", "Vitta"],
+  barbearia: ["Barber", "Studio", "Club", "Barbearia"],
+  restaurante: ["Cozinha", "Casa", "Sabor", "Mesa"],
+  academia: ["Fit", "Movimento", "Performance", "Studio"],
+  agencia: ["Studio", "Lab", "Coletivo", "Company"],
+  advocacia: ["Advocacia", "Legal", "Jurídico", "Partners"],
+  imobiliaria: ["Imóveis", "Living", "Habita", "Properties"],
+  pet: ["Pet", "Animal", "Care", "Bicho"],
+  educacao: ["Academy", "Escola", "Saber", "Lab"],
+  ecommerce: ["Store", "Shop", "Mercado", "Select"],
+  saas: ["Labs", "Systems", "Cloud", "Hub"],
+  construcao: ["Arquitetura", "Obras", "Projetos", "Engenharia"],
+  consultoria: ["Consultoria", "Partners", "Advisory", "Group"],
 };
 
-/** Nome do projeto: nome explícito do usuário > nome profissional gerado. Nunca genérico. */
+const NEUTRAL_SUFFIX = ["Studio", "Lab", "Company", "Coletivo", "Projeto", "Hub"];
+
+/** Nome “legal” gerado quando o usuário não informou nome — determinístico pelo prompt. */
+export function generateBrandName(prompt: string, intent: IntentAnalysis): string {
+  const basis = deaccent(`${prompt}|${intent.industry ?? ""}|${intent.services.join(",")}|${intent.products.join(",")}`);
+  const h = nameHash(basis);
+  const root = BRAND_ROOTS[h % BRAND_ROOTS.length];
+  const pool = BRAND_SUFFIX[intent.industry ?? ""] ?? NEUTRAL_SUFFIX;
+  const suffix = pool[Math.floor(h / BRAND_ROOTS.length) % pool.length];
+  return `${root} ${suffix}`;
+}
+
+/** Nome do projeto: nome explícito do usuário > nome de marca gerado. Nunca genérico. */
 export function resolveProjectIdentity(
   prompt: string,
   intent: IntentAnalysis,
   currentName?: string | null,
 ): { project_name: string; project_name_source: ArchitecturePlan["project_name_source"] } {
+  // 1) SOBERANIA DO USUÁRIO: nome explícito no prompt vence sempre.
   const explicit = intent.brand_context || extractBrandName(prompt);
   if (explicit) return { project_name: explicit.slice(0, 60), project_name_source: "explicit_user" };
 
+  // 2) Nome já definido pelo usuário no projeto.
   if (!isGenericProjectName(currentName)) {
     return { project_name: String(currentName).slice(0, 60), project_name_source: "explicit_user" };
   }
 
-  const label = INDUSTRY_LABEL[intent.industry ?? ""] || null;
-  const specialty = prompt.match(/especializad[ao]\s+em\s+([^.,;]{3,40})/i)?.[1]?.trim()
-    || intent.services[0] || intent.products[0] || null;
-
-  let generated: string;
-  if (label && specialty) generated = `${label} de ${titleCase(specialty)}`;
-  else if (label) generated = `${label} ${intent.conversion_goal === "purchase" ? "Digital" : "Profissional"}`;
-  else if (specialty) generated = titleCase(specialty);
-  else generated = intent.primary_goal === "lead_generation" ? "Campanha Digital" : "Presença Digital";
-
-  return { project_name: generated.slice(0, 60), project_name_source: "generated" };
+  // 3) Sem nome no prompt: cria um nome de marca próprio (nunca rótulo genérico de nicho).
+  return { project_name: generateBrandName(prompt, intent).slice(0, 60), project_name_source: "generated" };
 }
 
 // ---------------------------------------------------------------------------
@@ -545,7 +576,7 @@ export function auditArchitecturePlan(plan: ArchitecturePlan): ArchitecturePlan 
   const remediations: string[] = [];
 
   if (isGenericProjectName(plan.project_name)) {
-    plan.project_name = "Presença Digital";
+    plan.project_name = generateBrandName(`${plan.business_context} ${plan.primary_goal}`, plan.intent);
     plan.project_name_source = "generated";
     remediations.push("PROJECT_IDENTITY_CHECK: nome genérico substituído por nome gerado");
   }
@@ -714,4 +745,5 @@ export const ArchitectureResolver = {
   auditRenderedArchitecture,
   architectureComposerContext,
   isGenericProjectName,
+  generateBrandName,
 };

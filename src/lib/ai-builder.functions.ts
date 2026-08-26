@@ -878,17 +878,25 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // preferências, restrições, inferências e ausências ficam separados.
     // Fica ACIMA do V39 (anti-repetição), sem substituí-lo.
     const { interpretUserPrompt, buildSemanticDirective } = await import("@/lib/prompt-intelligence");
-    const semanticContext = interpretUserPrompt(data.message, sessionContext);
+    const rawSemanticContext = interpretUserPrompt(data.message, sessionContext);
+    // ── V40.1 — SEMANTIC CONTEXT SANITIZER ──────────────────────────────
+    // Separa INPUT DO USUÁRIO ≠ METADADO INTERNO ≠ CONTEÚDO PUBLICÁVEL.
+    const { sanitizeSemanticContext, buildSanitizedDirective } = await import("@/lib/semantic-sanitizer");
+    const { clean: cleanContext, context: semanticContext } = sanitizeSemanticContext(rawSemanticContext);
     console.log("[ai-builder][prompt-intelligence-v40]", {
       projectId: data.projectId,
       brand: semanticContext.brand.value,
-      business: semanticContext.business.value,
+      brandRejected: Boolean(rawSemanticContext.brand.value) && !semanticContext.brand.value,
+      business: cleanContext.businessType,
+      desiredFeeling: cleanContext.desiredFeeling,
+      businessGoal: cleanContext.businessGoal,
+      blocked: cleanContext.blocked.length,
       kinds: semanticContext.promptKinds,
       testimonials: semanticContext.socialProof.testimonials.length,
       missing: Object.keys(semanticContext.missingInformation).length,
       completeness: Number(semanticContext.completeness.toFixed(2)),
     });
-    const compositionDirective = `${buildSemanticDirective(semanticContext)}${visualPlan.directive}`;
+    const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${visualPlan.directive}`;
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",

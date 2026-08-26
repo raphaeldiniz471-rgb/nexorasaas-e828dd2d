@@ -122,8 +122,6 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
                 paid_at: new Date().toISOString(),
               });
             }
-          }
-
           } else {
             // assinatura cancelada/inadimplente → estado consolidado no servidor
             await supabaseAdmin

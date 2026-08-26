@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Prompt Intelligence V40](mem://features/prompt-intelligence-v40.md) — Camada semântica acima do V39: classificação funcional do prompt e elegibilidade de seções.
 - [AI Design Generation Engine](mem://features/ai-design-generation-engine.md) — Geração visual por intenção do prompt, anti-repetição e gate de fidelidade.
 - [Trial Pro 14 dias](mem://features/pro-trial-14-days.md) — Trial automático de 14 dias, expiração server-side, downgrade para Free e entitlements centralizados.
 - [Generated Fullstack Backend](mem://features/generated-fullstack-backend.md) — Backend real emitido (SQL/RLS/API/auditoria), gate de paridade e evolução de código pelo chat.

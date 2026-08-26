@@ -175,20 +175,54 @@ export function heroCopy(i: ProjectIntent): { headline: string; sub: string; evi
   return { headline, sub, evidence: ev };
 }
 
+/**
+ * CTA contextual: nasce da ação real do negócio (agendar, comprar, orçar,
+ * testar, falar) e do vocabulário do próprio briefing — nunca de um par fixo.
+ */
 export function ctaCopy(i: ProjectIntent): { primary: string; secondary: string; title: string } {
-  // V37_FINAL: Intent-based CTAs
-  const isPremium = i.positioning === "luxury" || i.positioning === "premium";
-  return { 
-    primary: isPremium ? "Descobrir experiência" : "Começar agora", 
-    secondary: isPremium ? "Conhecer manifesto" : "Saber mais", 
-    title: isPremium ? "Inicie sua jornada exclusiva" : "Pronto para começar?" 
-  };
+  const src = `${i.goal ?? ""} ${i.business ?? ""} ${i.niche ?? ""} ${(i.modules ?? []).join(" ")}`.toLowerCase();
+  const has = (re: RegExp) => re.test(src);
+  const noun = stripDot(i.goal || i.business || i.niche || "").trim();
+
+  let primary = "Falar com a equipe";
+  if (has(/agend|hor[áa]rio|consulta|reserva|marca[çc]/)) primary = "Agendar horário";
+  else if (has(/compra|loja|produto|pedido|delivery|card[áa]pio/)) primary = "Ver e comprar";
+  else if (has(/or[çc]amento|proposta|obra|projeto|reforma/)) primary = "Pedir orçamento";
+  else if (has(/plano|assinatura|saas|plataforma|sistema|teste/)) primary = "Começar teste";
+  else if (has(/curso|aula|turma|matr[íi]cula/)) primary = "Garantir vaga";
+  else if (has(/visita|im[óo]vel|apartamento|casa/)) primary = "Agendar visita";
+
+  const secondary = i.audience
+    ? `Ver como funciona`
+    : noun
+      ? `Conhecer ${noun.split(" ").slice(0, 3).join(" ").toLowerCase()}`
+      : "Saber mais";
+
+  const title = i.goal
+    ? capUp(stripDot(i.goal))
+    : i.name
+      ? `Fale com ${i.name}`
+      : "Vamos conversar";
+
+  return { primary, secondary, title };
 }
 
-
+/**
+ * FAQ apenas quando o briefing traz dúvida real (preço, prazo, local,
+ * atendimento, garantia). Sem informação, nenhuma pergunta é inventada.
+ */
 export function faqFromIntent(i: ProjectIntent): string[] | undefined {
-  return ["Como funciona?"];
+  const q: string[] = [];
+  const any = i as unknown as Record<string, unknown>;
+  const s = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+  if (s(any["pricing"]) || s(any["price"])) q.push("Como funcionam os valores?");
+  if (s(any["address"]) || s(any["location"])) q.push("Onde vocês atendem?");
+  if (s(any["hours"])) q.push("Quais são os horários de atendimento?");
+  if ((i.modules ?? []).length) q.push("O que está incluído?");
+  if (i.audience) q.push("Para quem é indicado?");
+  return q.length ? q : undefined;
 }
+
 
 /**
  * NEXORA V1 — ARCHITECTURE COMPOSER.

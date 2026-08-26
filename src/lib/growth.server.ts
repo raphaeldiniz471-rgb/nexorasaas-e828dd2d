@@ -44,6 +44,7 @@ export type GrowthStats = {
   dailySeries: Array<{ date: string; signups: number; visitors: number }>;
   trialUsers: TrialUserRow[];
   recentSignups: RecentSignup[];
+  revenue: { total: number; today: number; last30d: number; currency: string; payments: number; lastPaidAt: string | null };
 };
 
 type ProfileRow = {
@@ -60,6 +61,8 @@ type ProfileRow = {
   trial_used: boolean;
 };
 
+type RevenueRow = { amount: number | string; currency: string; paid_at: string };
+
 type VisitRow = { first_seen_at: string; converted_user_id: string | null };
 
 function dayKey(iso: string): string {
@@ -74,7 +77,7 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const now = Date.now();
 
-  const [{ data: profiles }, { data: visits }] = await Promise.all([
+  const [{ data: profiles }, { data: visits }, { data: revenues }] = await Promise.all([
     supabaseAdmin
       .from("profiles")
       .select(
@@ -86,10 +89,18 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
       .from("nexora_site_visits")
       .select("first_seen_at, converted_user_id")
       .limit(200000),
+    supabaseAdmin
+      .from("nexora_revenue_events")
+      .select("amount, currency, paid_at")
+      .eq("status", "approved")
+      .eq("kind", "subscription")
+      .order("paid_at", { ascending: false })
+      .limit(100000),
   ]);
 
   const rows = (profiles ?? []) as ProfileRow[];
   const visitRows = (visits ?? []) as VisitRow[];
+  const revenueRows = (revenues ?? []) as RevenueRow[];
 
   const createdAt = rows.map((r) => new Date(r.created_at).getTime());
   const startOfToday = new Date(new Date(now).toISOString().slice(0, 10) + "T00:00:00.000Z").getTime();
@@ -190,6 +201,17 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
       conversionPct: visitorsTotal > 0 ? (converted / visitorsTotal) * 100 : 0,
     },
     dailySeries: Array.from(dailyMap.values()),
+    revenue: (() => {
+      const parsed = revenueRows.map((r) => ({ v: Number(r.amount) || 0, t: new Date(r.paid_at).getTime(), c: r.currency }));
+      return {
+        total: parsed.reduce((a, b) => a + b.v, 0),
+        today: parsed.filter((r) => r.t >= startOfToday).reduce((a, b) => a + b.v, 0),
+        last30d: parsed.filter((r) => now - r.t <= 30 * DAY_MS).reduce((a, b) => a + b.v, 0),
+        currency: parsed[0]?.c ?? "BRL",
+        payments: parsed.length,
+        lastPaidAt: revenueRows[0]?.paid_at ?? null,
+      };
+    })(),
     trialUsers: trialUsers.slice(0, 100),
     recentSignups,
   };

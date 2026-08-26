@@ -87,7 +87,11 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           const r = await fetch(`https://api.mercadopago.com/preapproval/${dataId}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
-          const pa = (await r.json()) as { status?: string; external_reference?: string };
+          const pa = (await r.json()) as {
+            status?: string;
+            external_reference?: string;
+            auto_recurring?: { transaction_amount?: number; currency_id?: string };
+          };
           const userId = pa.external_reference;
           if (!userId) return new Response("ok");
 
@@ -105,6 +109,19 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           if (pa.status === "authorized") {
             const { markSubscriptionActive } = await import("@/lib/entitlements.server");
             await markSubscriptionActive(userId);
+            const amount = pa.auto_recurring?.transaction_amount;
+            if (typeof amount === "number" && amount > 0) {
+              await supabaseAdmin.from("nexora_revenue_events").insert({
+                user_id: userId,
+                gateway: "mercadopago",
+                kind: "subscription",
+                external_id: eventId,
+                amount,
+                currency: pa.auto_recurring?.currency_id ?? "BRL",
+                status: "approved",
+                paid_at: new Date().toISOString(),
+              });
+            }
           } else {
             // assinatura cancelada/inadimplente → estado consolidado no servidor
             await supabaseAdmin
@@ -176,6 +193,20 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
 
             const { markSubscriptionActive } = await import("@/lib/entitlements.server");
             await markSubscriptionActive(userId);
+
+            if (typeof pay.transaction_amount === "number" && pay.transaction_amount > 0) {
+              await supabaseAdmin.from("nexora_revenue_events").insert({
+                user_id: userId,
+                gateway: "mercadopago",
+                kind: "subscription",
+                external_id: String(pay.id ?? dataId),
+                amount: pay.transaction_amount,
+                currency: "BRL",
+                status: "approved",
+                paid_at: new Date().toISOString(),
+              });
+            }
+
 
             const { data: prof } = await supabaseAdmin
               .from("profiles")

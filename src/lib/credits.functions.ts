@@ -29,7 +29,7 @@ export const getCreditsState = createServerFn({ method: "GET" })
       bonus,
       total: daily + bonus,
       nextResetAt: c?.daily_reset_at ?? new Date().toISOString(),
-      plan: ((p as { plan?: string } | null)?.plan === "pro" ? "pro" : "free") as "free" | "pro",
+      plan: billing.plan,
     } satisfies CreditsState;
   });
 

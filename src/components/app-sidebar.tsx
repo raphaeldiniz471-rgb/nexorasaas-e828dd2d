@@ -63,6 +63,17 @@ export function AppSidebar() {
     window.location.href = "/auth";
   };
 
+  // Contas de administrador afiliado têm painel próprio (abas diferentes)
+  const affiliateOnly = isAffiliate && !isAdmin && !isOwner;
+  const navItems = affiliateOnly
+    ? [{ title: "Admin Dashboard", url: "/admin-dashboard", icon: TrendingUp }]
+    : items;
+  const accountItems = affiliateOnly
+    ? bottomItems.filter((i) => i.url === "/perfil" || i.url === "/configuracoes")
+    : bottomItems;
+
+
+
 
   return (
     <Sidebar collapsible="icon">

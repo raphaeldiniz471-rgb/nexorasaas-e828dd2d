@@ -19,7 +19,9 @@ export const getCreditsState = createServerFn({ method: "GET" })
       .select("daily_balance,bonus_balance,daily_reset_at")
       .eq("user_id", context.userId)
       .maybeSingle();
-    const { data: p } = await supabaseAdmin.from("profiles").select("plan").eq("id", context.userId).maybeSingle();
+    // Plano efetivo (Pro pago, trial Pro ativo ou owner) resolvido no servidor.
+    const { getBillingState } = await import("@/lib/entitlements.server");
+    const billing = await getBillingState(context.userId);
     const daily = c?.daily_balance ?? 0;
     const bonus = c?.bonus_balance ?? 0;
     return {
@@ -27,7 +29,7 @@ export const getCreditsState = createServerFn({ method: "GET" })
       bonus,
       total: daily + bonus,
       nextResetAt: c?.daily_reset_at ?? new Date().toISOString(),
-      plan: ((p as { plan?: string } | null)?.plan === "pro" ? "pro" : "free") as "free" | "pro",
+      plan: billing.plan,
     } satisfies CreditsState;
   });
 

@@ -207,10 +207,10 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
         .select("plan,pro_bonus_granted_at")
         .eq("id", userId)
         .maybeSingle();
-      if ((prof as { plan?: string } | null)?.plan !== "pro") {
-        await supabaseAdmin.from("profiles").update({ plan: "pro" }).eq("id", userId);
-        updated++;
-      }
+      // Conversão para PRO_PAID: encerra o trial sem downgrade e ativa a assinatura.
+      const { markSubscriptionActive } = await import("@/lib/entitlements.server");
+      if ((prof as { plan?: string } | null)?.plan !== "pro") updated++;
+      await markSubscriptionActive(userId);
       const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
       const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
       if (eligible) {

@@ -11,6 +11,7 @@ Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Trial Pro 14 dias](mem://features/pro-trial-14-days.md) — Trial automático de 14 dias, expiração server-side, downgrade para Free e entitlements centralizados.
 - [Generated Fullstack Backend](mem://features/generated-fullstack-backend.md) — Backend real emitido (SQL/RLS/API/auditoria), gate de paridade e evolução de código pelo chat.
 - [Native Media Bank](mem://features/native-media-bank.md) — 1.193 fotos livres verificadas em 50 nichos para galeria e geração de sites.
 - [Color Intent Sovereignty](mem://features/color-intent-sovereignty.md) — Cor pedida no prompt prevalece sobre a paleta do nicho.

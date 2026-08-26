@@ -9,6 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
+import { getMyBillingState } from "@/lib/billing.functions";
+import type { BillingState } from "@/lib/billing-trial";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -56,8 +58,10 @@ const benefits = [
 function PlanosPage() {
   const checkout = useServerFn(createMpCheckout);
   const reconcile = useServerFn(reconcileMpPayments);
+  const loadBilling = useServerFn(getMyBillingState);
   const [loading, setLoading] = useState(false);
   const [isPro, setIsPro] = useState(false);
+  const [billing, setBilling] = useState<BillingState | null>(null);
   const [usage, setUsage] = useState({ pages: 0, projects: 0, tasks: 0, messages: 0 });
 
   useEffect(() => {
@@ -72,8 +76,10 @@ function PlanosPage() {
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id;
       if (!uid) return;
-      const { data: prof } = await supabase.from("profiles").select("plan").eq("id", uid).maybeSingle();
-      setIsPro((prof as { plan?: string } | null)?.plan === "pro");
+      // Estado autoritativo (servidor): free · trial · pago · expirado
+      const state = (await loadBilling()) as BillingState;
+      setBilling(state);
+      setIsPro(state.isPro);
       const [pages, projects, tasks] = await Promise.all([
         supabase.from("published_sites").select("id", { count: "exact", head: true }).eq("user_id", uid),
         supabase.from("crm_projects").select("id", { count: "exact", head: true }).eq("user_id", uid),
@@ -111,6 +117,28 @@ function PlanosPage() {
           Escolha o plano ideal para criar páginas, organizar projetos e utilizar todo o potencial da Nexora.
         </p>
       </header>
+
+      {billing?.isTrial && (
+        <Card className="p-5 border-primary/40 bg-primary/5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> Plano Pro — Trial gratuito</p>
+            <p className="text-sm text-muted-foreground">
+              Seu acesso Pro termina em {billing.daysLeft === 1 ? "1 dia" : `${billing.daysLeft} dias`}.
+            </p>
+          </div>
+          <Button onClick={handleUpgrade} disabled={loading}>Continuar com Pro</Button>
+        </Card>
+      )}
+
+      {billing?.trialExpired && !billing.isPro && (
+        <Card className="p-5 border-destructive/40 bg-destructive/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold">Seu período Pro gratuito terminou.</p>
+            <p className="text-sm text-muted-foreground">Sua conta voltou para o Plano Free.</p>
+          </div>
+          <Button onClick={handleUpgrade} disabled={loading}>Continuar com Pro</Button>
+        </Card>
+      )}
 
       <div className="grid md:grid-cols-2 gap-6">
         {/* Free */}

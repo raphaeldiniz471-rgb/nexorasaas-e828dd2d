@@ -118,6 +118,28 @@ function PlanosPage() {
         </p>
       </header>
 
+      {billing?.isTrial && (
+        <Card className="p-5 border-primary/40 bg-primary/5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /> Plano Pro — Trial gratuito</p>
+            <p className="text-sm text-muted-foreground">
+              Seu acesso Pro termina em {billing.daysLeft === 1 ? "1 dia" : `${billing.daysLeft} dias`}.
+            </p>
+          </div>
+          <Button onClick={handleUpgrade} disabled={loading}>Continuar com Pro</Button>
+        </Card>
+      )}
+
+      {billing?.trialExpired && !billing.isPro && (
+        <Card className="p-5 border-destructive/40 bg-destructive/10 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold">Seu período Pro gratuito terminou.</p>
+            <p className="text-sm text-muted-foreground">Sua conta voltou para o Plano Free.</p>
+          </div>
+          <Button onClick={handleUpgrade} disabled={loading}>Continuar com Pro</Button>
+        </Card>
+      )}
+
       <div className="grid md:grid-cols-2 gap-6">
         {/* Free */}
         <Card className="p-7 flex flex-col gap-5 bg-card/60 backdrop-blur">

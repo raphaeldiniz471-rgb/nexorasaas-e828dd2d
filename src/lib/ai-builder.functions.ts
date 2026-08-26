@@ -1165,23 +1165,30 @@ Pedido atual do usuário: ${data.message}
 Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica. Cada linha deve virar conteúdo, seção, estilo, interação ou dado real no HTML. Nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, depoimentos, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
 
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
-    // COMPOSITION VARIANCE — ordem e variantes de seções vindas do Design Engine (seed por projeto).
-    const compositionPlan = buildDesignPlan(
-      detectNicheLocal(`${data.message}\n${project.name}`),
-      `${data.projectId}:${project.name}:${data.message.slice(0, 120)}`,
-    );
-    const SECTION_PT: Record<string, string> = {
-      hero: "hero",
-      features: "benefícios/serviços",
-      gallery: "galeria/portfólio",
-      stats: "números e resultados",
-      testimonials: "depoimentos",
-      pricing: "planos/preços",
-      faq: "FAQ",
-      cta: "CTA final",
-      footer: "rodapé",
-    };
-    const compositionDirective = `\n\nCOMPOSIÇÃO ESTRUTURAL DESTE PROJETO (obrigatória — NÃO use a ordem padrão de sempre):\nOrdem das seções: ${compositionPlan.sectionOrder.map((k) => SECTION_PT[k] ?? k).join(" → ")}.\nVariantes de layout: hero=${compositionPlan.hero}, features=${compositionPlan.features}, depoimentos=${compositionPlan.testimonials}, faq=${compositionPlan.faq}, nav=${compositionPlan.nav}, footer=${compositionPlan.footer}, cta=${compositionPlan.cta}.\nEstilo: layout ${compositionPlan.layout}, densidade ${compositionPlan.density}, cantos ${compositionPlan.cardRadius}, botões ${compositionPlan.buttonShape}, acento ${compositionPlan.accentStyle}.\nEsta composição substitui qualquer sequência canônica citada antes. Mantenha todas as seções obrigatórias (hero, prova social/depoimentos, CTA, rodapé), mas respeite ESTA ordem e ESTAS variantes para que o site não pareça um template repetido. Seções sem conteúdo real disponível podem ser omitidas — nunca invente dados.`;
+    // ── AI DESIGN GENERATION ENGINE V1 ───────────────────────────────────
+    // O prompt é a fonte de verdade: intenção → direção criativa → arquitetura
+    // da experiência → composição. Nicho NÃO é template.
+    const { buildVisualGenerationPlan, auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
+    const { loadPriorFingerprints, saveVisualPlan } = await import("@/lib/visual-intent/visual-intent-store.server");
+    const visualSeed = `${data.projectId}:${project.name}:${data.message.slice(0, 160)}`;
+    const priorFingerprints = await loadPriorFingerprints(userId);
+    const visualPlan = buildVisualGenerationPlan({
+      prompt: data.message,
+      context: sessionContext,
+      seed: visualSeed,
+      priorFingerprints,
+    });
+    console.log("[ai-builder][visual-intent]", {
+      projectId: data.projectId,
+      opening: visualPlan.architecture.opening,
+      composition: visualPlan.direction.composition,
+      sections: visualPlan.architecture.sectionCount,
+      specificity: Number(visualPlan.interpretation.specificity.toFixed(2)),
+      fingerprint: visualPlan.fingerprint.hash,
+      recomposed: visualPlan.recomposed,
+    });
+    const compositionDirective = visualPlan.directive;
+
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",
       "en-US": "inglês (en-US)",

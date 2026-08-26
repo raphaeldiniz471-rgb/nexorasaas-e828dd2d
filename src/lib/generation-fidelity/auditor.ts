@@ -16,6 +16,7 @@ import {
   auditTestimonials,
   auditVisual,
 } from "./auditors";
+import { auditFirewallLeakage } from "./firewall-leakage-auditor";
 import { auditSemanticLeakage } from "./leakage-auditor";
 import { buildReport } from "./score";
 import type { FidelityAuditInput, FidelityReport, FidelityViolation } from "./types";
@@ -46,6 +47,7 @@ export function auditGenerationFidelity(input: FidelityAuditInput): FidelityRepo
     ...auditStructureAndMetadata(html, ctx),
     ...auditConstraints(html, ctx),
     ...auditSemanticLeakage(html, ctx, input.clean),
+    ...auditFirewallLeakage(html, input.firewall),
   ];
 
   // deduplica por código + evidência

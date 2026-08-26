@@ -23,3 +23,4 @@ export {
   auditBusinessCoherence,
 } from "./auditors";
 export { auditSemanticLeakage } from "./leakage-auditor";
+export { auditFirewallLeakage } from "./firewall-leakage-auditor";

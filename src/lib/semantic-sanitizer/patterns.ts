@@ -65,7 +65,7 @@ export const BUSINESS_GOALS: Array<{ goal: string; re: RegExp }> = [
   { goal: "increase_traffic", re: /\b(aumentar|elevar|ampliar)[^.!?\n]{0,30}\b(movimento|fluxo|visitas?)\b/i },
   { goal: "increase_sales", re: /\b(vender mais|aumentar (?:as )?vendas|aumentar (?:o )?faturamento)\b/i },
   { goal: "generate_leads", re: /\b(gerar|captar|aumentar)\s+(?:mais\s+)?(?:leads|or[çc]amentos|contatos)\b/i },
-  { goal: "increase_bookings", re: /\b(mais|aumentar)\s+(?:agendamentos|reservas|hor[áa]rios marcados)\b/i },
+  { goal: "increase_bookings", re: /\b(mais|aumentar)\s+(?:o\s+)?(?:n[úu]mero\s+de\s+)?(?:agendamentos|reservas|hor[áa]rios marcados)\b/i },
   { goal: "build_authority", re: /\b(autoridade|credibilidade|refer[êe]ncia no mercado)\b/i },
 ];
 

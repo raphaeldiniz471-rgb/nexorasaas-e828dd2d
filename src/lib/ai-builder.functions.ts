@@ -825,7 +825,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
+    let userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
 ${sessionContext}
 
 Pedido atual do usuário: ${data.message}
@@ -896,7 +896,30 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       missing: Object.keys(semanticContext.missingInformation).length,
       completeness: Number(semanticContext.completeness.toFixed(2)),
     });
-    const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${visualPlan.directive}`;
+    // ── V40.2 — GENERATION INPUT FIREWALL ───────────────────────────────
+    // Barreira arquitetural: depois do contexto limpo, o prompt bruto deixa de
+    // ser fonte de copy. O gerador recebe valores tipados + instruções seguras.
+    const { buildGenerationInput, buildFirewallDirective, redactRawPromptForGeneration } = await import(
+      "@/lib/generation-input-firewall"
+    );
+    const firewallInput = buildGenerationInput(cleanContext, semanticContext);
+    console.log("[ai-builder][input-firewall-v40.2]", {
+      projectId: data.projectId,
+      brand: firewallInput.brand?.canonicalName ?? null,
+      allowed: firewallInput.allowed.length,
+      instructions: firewallInput.instructions.length,
+      forbiddenLiterals: firewallInput.forbiddenLiterals.length,
+    });
+    const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${buildFirewallDirective(firewallInput)}${visualPlan.directive}`;
+    // O pedido bruto permanece apenas para log/auditoria; a geração recebe a
+    // versão redigida (sem frases operacionais) + os valores autorizados.
+    const safeRequestBlock = (() => {
+      const residual = redactRawPromptForGeneration(data.message);
+      return residual
+        ? `Contexto factual do pedido (compreender e DERIVAR — nunca copiar literalmente): ${residual}`
+        : "Contexto factual do pedido: use exclusivamente os valores autorizados do bloco V40.2.";
+    })();
+    userPrompt = userPrompt.replace(`Pedido atual do usuário: ${data.message}`, safeRequestBlock);
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",
@@ -1095,6 +1118,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       html,
       ctx: semanticContext,
       clean: cleanContext,
+      firewall: firewallInput,
       plannedSections: visualPlan.architecture.sectionCount,
       visualLanguage: visualPlan.direction.visualLanguage,
     });
@@ -1128,6 +1152,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           html: next,
           ctx: semanticContext,
           clean: cleanContext,
+          firewall: firewallInput,
           plannedSections: visualPlan.architecture.sectionCount,
           visualLanguage: visualPlan.direction.visualLanguage,
         });

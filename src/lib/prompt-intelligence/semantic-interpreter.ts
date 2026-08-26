@@ -90,7 +90,7 @@ const COLOR_LEX = [
 
 const INTENT_LEX: Array<{ action: string; re: RegExp; priority: UserIntentItem["priority"] }> = [
   { action: "create_site", re: /\b(criar?|crie|fazer|faca|monta[r]?|construir|quero um site|preciso de um site|desenvolv)\b/i, priority: "max" },
-  { action: "booking", re: /\b(agendamento|agendar|marcar hor[áa]rio|reserva|reservar|consulta online)\b/i, priority: "max" },
+  { action: "booking", re: /\b(agendamentos?|agendar|marcar hor[áa]rio|reservas?|reservar|consulta online)\b/i, priority: "max" },
   { action: "sell", re: /\b(vender|venda|comprar online|checkout|carrinho|loja)\b/i, priority: "max" },
   { action: "leads", re: /\b(leads?|captar|capta[çc][ãa]o|or[çc]amento|formul[áa]rio de contato)\b/i, priority: "high" },
   { action: "showcase", re: /\b(mostrar|apresentar|exibir|portf[óo]lio|galeria|nosso trabalho)\b/i, priority: "high" },
@@ -199,9 +199,9 @@ function splitList(s: string): string[] {
 }
 
 function extractServices(prompt: string): string[] {
-  const l = labeled(prompt, /servi[çc]os|oferecemos|trabalhamos com|fazemos|card[áa]pio|especialidades?/);
+  const l = labeled(prompt, /servi[çc]os|oferecemos|trabalham?os? com|trabalha com|fazemos|card[áa]pio|especialidades?/);
   if (l) return splitList(l.value);
-  const m = prompt.match(/\b(?:temos|oferecemos|fazemos|trabalhamos com)\s+([^.!?\n]{3,160})/i);
+  const m = prompt.match(/\b(?:temos|oferecemos|fazemos|realizamos|atendemos com|trabalham?os? com|trabalha com|atua com)\s+([^.!?\n]{3,160})/i);
   return m?.[1] ? splitList(m[1]) : [];
 }
 
@@ -356,6 +356,17 @@ function classifyKinds(prompt: string): PromptKind[] {
 function buildInferences(prompt: string, business: string | null): Inference[] {
   const n = norm(prompt);
   const out: Inference[] = [];
+  // Posicionamento declarado como sensação: "passar confiança e proximidade".
+  const feel = /\b(?:passar|transmitir|comunicar)\s+(?:a\s+sensa[çc][ãa]o\s+de\s+)?([a-zà-ÿ]{4,18})(?:\s+e\s+([a-zà-ÿ]{4,18}))?/i.exec(prompt);
+  if (feel?.[1]) {
+    const parts = [feel[1], feel[2]].filter(Boolean).map((x) => x!.toLowerCase());
+    out.push({
+      key: "positioning",
+      value: parts.join(" + "),
+      confidence: 0.9,
+      basis: "sensação declarada pelo usuário",
+    });
+  }
   if (/\b(masculin|homens|barba|barbearia)\b/.test(n))
     out.push({ key: "audience", value: "predominantemente masculino", confidence: 0.86, basis: "termos masculinos no prompt" });
   if (/\b(premium|sofisticado|luxo|exclusivo|alto padrao)\b/.test(n))

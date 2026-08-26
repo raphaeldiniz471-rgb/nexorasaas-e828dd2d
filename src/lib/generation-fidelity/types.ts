@@ -6,6 +6,7 @@
  */
 import type { SemanticContext } from "../prompt-intelligence/types";
 import type { CleanGenerationContext } from "../semantic-sanitizer/types";
+import type { GenerationInput } from "../generation-input-firewall/types";
 
 export type FidelitySeverity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 
@@ -53,6 +54,8 @@ export type FidelityAuditInput = {
   visualLanguage?: string;
   /** contexto limpo V40.1 — habilita o SemanticLeakageAuditor */
   clean?: CleanGenerationContext;
+  /** entrada autorizada V40.2 — habilita o FirewallLeakageAuditor */
+  firewall?: GenerationInput;
 };
 
 export type { SemanticContext };

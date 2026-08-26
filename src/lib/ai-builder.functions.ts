@@ -927,7 +927,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
     const siteCtx: SiteContext = {
-      brand: inferFallbackBrand(data.message, project.name),
+      // V40: nome próprio identificado pela camada semântica tem soberania.
+      brand: semanticContext.brand.value ?? inferFallbackBrand(data.message, project.name),
       niche: detectNicheLocal(`${data.message}\n${project.name}`),
       businessType: detectNicheLocal(data.message),
       pageType: "home",

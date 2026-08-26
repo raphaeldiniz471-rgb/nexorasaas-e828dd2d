@@ -94,8 +94,19 @@ function Crescimento() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card label="Entraram hoje (contas criadas)" value={data.signupsToday} icon={UserPlus} tone="emerald" />
-        <Card label="Ativos agora" value={data.activeNow} hint={`${data.activeToday} ativos hoje`} icon={Radio} tone="blue" />
-        <Card label="Usuários totais" value={data.totalUsers} icon={Users} />
+        <Card
+          label="Ativos agora"
+          value={data.activeNow}
+          hint={`${data.activeToday} hoje · ${data.active7d} em 7d (retenção ${pct(data.retention7dPct)})`}
+          icon={Radio}
+          tone="blue"
+        />
+        <Card
+          label="Usuários totais"
+          value={data.totalUsers}
+          hint={`${data.plans.paid} pagantes · conversão paga ${pct(data.paidConversionPct)}`}
+          icon={Users}
+        />
         <Card
           label="Entraram e não criaram conta"
           value={data.visitors.notRegistered}
@@ -103,6 +114,35 @@ function Crescimento() {
           icon={UserX}
           tone="rose"
         />
+      </div>
+
+      {/* Funil: visitantes → cadastros → pro */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Funil de conversão</h3>
+        {(() => {
+          const v = Math.max(1, data.visitors.total);
+          const steps = [
+            { label: "Visitantes", n: data.visitors.total, w: 100, cls: "bg-blue-500/80" },
+            { label: "Criaram conta", n: data.totalUsers, w: Math.max(4, (data.totalUsers / v) * 100), cls: "bg-violet-500/80" },
+            { label: "Plano Pro", n: data.plans.pro, w: Math.max(4, (data.plans.pro / v) * 100), cls: "bg-amber-500/80" },
+          ];
+          return (
+            <div className="space-y-3">
+              {steps.map((s) => (
+                <div key={s.label} className="flex items-center gap-3">
+                  <span className="w-28 shrink-0 text-xs text-muted-foreground">{s.label}</span>
+                  <div className="h-6 flex-1 rounded-md bg-muted/30 overflow-hidden">
+                    <div
+                      className={`h-full ${s.cls} transition-all`}
+                      style={{ width: `${Math.min(100, s.w)}%` }}
+                    />
+                  </div>
+                  <span className="w-14 shrink-0 text-right text-sm font-semibold">{s.n}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">

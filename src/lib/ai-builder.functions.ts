@@ -1170,7 +1170,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // da experiência → composição. Nicho NÃO é template.
     const { buildVisualGenerationPlan, auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
     const { loadPriorFingerprints, saveVisualPlan } = await import("@/lib/visual-intent/visual-intent-store.server");
-    const visualSeed = `${data.projectId}:${project.name}:${data.message.slice(0, 160)}`;
+    // DIVERSIDADE POR PROMPT: a seed deriva da assinatura semântica do pedido inteiro,
+    // então dois projetos do MESMO nicho com prompts diferentes recebem design diferente.
+    const promptSignature = (() => {
+      const words = `${data.message}\n${sessionContext}`
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+      let h = 2166136261;
+      for (const w of words) { for (let i = 0; i < w.length; i++) { h ^= w.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= 0x9e37; }
+      return (Math.abs(h) >>> 0).toString(36) + ":" + words.length;
+    })();
+    const visualSeed = `${data.projectId}:${project.name}:${promptSignature}:${data.message.slice(0, 160)}`;
     const priorFingerprints = await loadPriorFingerprints(userId);
     const visualPlan = buildVisualGenerationPlan({
       prompt: data.message,

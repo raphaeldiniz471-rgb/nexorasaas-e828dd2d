@@ -576,7 +576,7 @@ export function auditArchitecturePlan(plan: ArchitecturePlan): ArchitecturePlan 
   const remediations: string[] = [];
 
   if (isGenericProjectName(plan.project_name)) {
-    plan.project_name = "Presença Digital";
+    plan.project_name = generateBrandName(`${plan.business_context} ${plan.primary_goal}`, plan.intent);
     plan.project_name_source = "generated";
     remediations.push("PROJECT_IDENTITY_CHECK: nome genérico substituído por nome gerado");
   }

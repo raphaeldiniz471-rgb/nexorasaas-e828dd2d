@@ -750,7 +750,7 @@ export function BuilderPage() {
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
       console.log("[ai-builder] Calling pipelineRouter...");
-      await pipelineRouter({
+      const routed = await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
         category: projectCategory!,
@@ -765,7 +765,20 @@ export function BuilderPage() {
         },
       });
       if (cinematic) setBuildStep(6);
-      toast.success("Modificação feita no seu projeto");
+      // GENERATION INTEGRITY: o usuário sabe quando o site foi limpo por falta
+      // de origem factual — a IA escreve linguagem, nunca inventa fatos.
+      const integrity = (routed as { integrity?: { approved?: boolean; verdict?: string } } | undefined)
+        ?.integrity;
+      if (integrity && integrity.approved === false) {
+        toast.warning(
+          integrity.verdict === "SAFE_FALLBACK"
+            ? "Removemos informações sem origem confirmada. Envie os dados reais para reativá-las."
+            : "Alguns trechos não tinham origem no seu pedido e foram ajustados.",
+        );
+      } else {
+        toast.success("Modificação feita no seu projeto");
+      }
+
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),

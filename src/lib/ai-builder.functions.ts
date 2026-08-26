@@ -873,7 +873,22 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       fingerprint: visualPlan.fingerprint.hash,
       recomposed: visualPlan.recomposed,
     });
-    const compositionDirective = visualPlan.directive;
+    // ── PROMPT INTELLIGENCE LAYER V40 ───────────────────────────────────
+    // Interpreta o pedido ANTES da composição: identidade, fatos, intenção,
+    // preferências, restrições, inferências e ausências ficam separados.
+    // Fica ACIMA do V39 (anti-repetição), sem substituí-lo.
+    const { interpretUserPrompt, buildSemanticDirective } = await import("@/lib/prompt-intelligence");
+    const semanticContext = interpretUserPrompt(data.message, sessionContext);
+    console.log("[ai-builder][prompt-intelligence-v40]", {
+      projectId: data.projectId,
+      brand: semanticContext.brand.value,
+      business: semanticContext.business.value,
+      kinds: semanticContext.promptKinds,
+      testimonials: semanticContext.socialProof.testimonials.length,
+      missing: Object.keys(semanticContext.missingInformation).length,
+      completeness: Number(semanticContext.completeness.toFixed(2)),
+    });
+    const compositionDirective = `${buildSemanticDirective(semanticContext)}${visualPlan.directive}`;
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",

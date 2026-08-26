@@ -172,8 +172,23 @@ function PlanosPage() {
               <li key={f} className="flex gap-2"><Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />{f}</li>
             ))}
           </ul>
-          <Button onClick={handleUpgrade} disabled={loading || isPro} className="bg-gradient-to-r from-primary to-accent">
-            {isPro ? "Plano Ativo" : loading ? "Redirecionando..." : "🚀 Assinar Plano Pro"}
+          {billing?.isTrial && (
+            <p className="text-sm text-primary font-medium -mt-2">
+              🎁 Teste grátis de 14 dias ativo — {billing.daysLeft === 1 ? "1 dia restante" : `${billing.daysLeft} dias restantes`}
+            </p>
+          )}
+          <Button
+            onClick={handleUpgrade}
+            disabled={loading || billing?.isPaid === true}
+            className="bg-gradient-to-r from-primary to-accent"
+          >
+            {billing?.isPaid
+              ? "Plano Ativo"
+              : loading
+                ? "Redirecionando..."
+                : billing?.isTrial
+                  ? "🎁 Teste grátis ativo — Assinar agora"
+                  : "🚀 Assinar Plano Pro"}
           </Button>
         </Card>
       </div>

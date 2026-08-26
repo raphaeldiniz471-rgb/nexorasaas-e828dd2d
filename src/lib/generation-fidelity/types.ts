@@ -5,6 +5,7 @@
  * O que o sistema ENTENDEU governa o que pode ser GERADO.
  */
 import type { SemanticContext } from "../prompt-intelligence/types";
+import type { CleanGenerationContext } from "../semantic-sanitizer/types";
 
 export type FidelitySeverity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 
@@ -50,6 +51,8 @@ export type FidelityAuditInput = {
   /** direção visual planejada pelo V39, quando disponível */
   plannedSections?: number;
   visualLanguage?: string;
+  /** contexto limpo V40.1 — habilita o SemanticLeakageAuditor */
+  clean?: CleanGenerationContext;
 };
 
 export type { SemanticContext };

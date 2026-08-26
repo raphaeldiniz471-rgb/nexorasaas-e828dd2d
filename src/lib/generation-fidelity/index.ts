@@ -22,3 +22,4 @@ export {
   auditConstraints,
   auditBusinessCoherence,
 } from "./auditors";
+export { auditSemanticLeakage } from "./leakage-auditor";

@@ -11,13 +11,23 @@ import { interpretPrompt } from "./prompt-interpreter";
 import { buildRenderDirective } from "./render-directive";
 import { buildExperienceArchitecture } from "./structural-generation-engine";
 import { computeFingerprint, maxSimilarity, recompose, type PriorFingerprint } from "./structural-fingerprint";
+import { computeSemanticTokens, nicheStopSet } from "./semantic-fingerprint";
 import type { VisualGenerationPlan, VisualReasoning } from "./types";
 
 export * from "./types";
 export { interpretPrompt } from "./prompt-interpreter";
 export { runCreativeDirector } from "./creative-director-engine";
 export { buildExperienceArchitecture } from "./structural-generation-engine";
-export { computeFingerprint, similarity, maxSimilarity, recompose } from "./structural-fingerprint";
+export { computeFingerprint, similarity, maxSimilarity, recompose, withSemanticTokens } from "./structural-fingerprint";
+export {
+  computeSemanticTokens,
+  extractCopySignals,
+  nicheStopSet,
+  combinedSimilarity,
+  maxCombinedSimilarity,
+  weightedSimilarity,
+  tagSemantic,
+} from "./semantic-fingerprint";
 export { auditPromptFidelity, mergeReports, fidelityRepairDirective } from "./prompt-fidelity-gate";
 export { auditConstraintViolations, isUnderdetermined } from "./constraint-priority";
 
@@ -89,6 +99,7 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     fingerprint,
     reasoning,
     recomposed,
+    recomposeChanges: recomposeLog,
   };
 
   const traceability = reasoning.decisions.flatMap((d) =>

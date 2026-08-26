@@ -163,6 +163,8 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <SettingsProvider>
         <GlobalTranslator />
+        <VisitTracker />
+
         <Outlet />
         <Toaster richColors closeButton position="top-right" />
       </SettingsProvider>

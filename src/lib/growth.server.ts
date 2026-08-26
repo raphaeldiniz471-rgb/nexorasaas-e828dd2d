@@ -22,17 +22,28 @@ export type TrialUserRow = {
   trialEndsAt: string | null;
 };
 
+export type RecentSignup = {
+  userId: string;
+  name: string | null;
+  createdAt: string;
+  plan: "pro" | "free";
+};
+
 export type GrowthStats = {
   serverTime: string;
   totalUsers: number;
   signupsToday: number;
   activeNow: number;
   activeToday: number;
+  active7d: number;
+  retention7dPct: number;
+  paidConversionPct: number;
   windows: GrowthWindow[];
   plans: { pro: number; free: number; trial: number; paid: number; owner: number };
   visitors: { total: number; today: number; converted: number; notRegistered: number; conversionPct: number };
   dailySeries: Array<{ date: string; signups: number; visitors: number }>;
   trialUsers: TrialUserRow[];
+  recentSignups: RecentSignup[];
 };
 
 type ProfileRow = {

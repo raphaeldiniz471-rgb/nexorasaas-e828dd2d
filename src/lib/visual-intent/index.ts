@@ -34,19 +34,42 @@ export type BuildPlanInput = {
 
 export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerationPlan {
   const interpretation = interpretPrompt(input.prompt, input.context);
-  const direction = runCreativeDirector(interpretation, input.seed);
+  let direction = runCreativeDirector(interpretation, input.seed);
   let architecture = buildExperienceArchitecture(interpretation, direction, input.seed);
-  let fingerprint = computeFingerprint(direction, architecture);
 
-  // ANTI-REPETITION: recompõe até 3x quando ficou parecido demais com projetos recentes.
+  // Camada semântica prevista (promessa/tópicos/CTA/argumentos) — permite detectar
+  // repetição de IDEIA antes mesmo do HTML existir.
+  const nicheTerms = nicheStopSet(interpretation.niche, "site pagina online digital empresa negocio marca cliente servico produto");
+  const semanticOf = (a: typeof architecture, d: typeof direction) =>
+    computeSemanticTokens(
+      {
+        headline: `${interpretation.business} ${interpretation.goal}`,
+        subheadline: `${interpretation.audience} ${interpretation.positioning} ${interpretation.priorities.join(" ")}`,
+        headings: a.sections.map((s) => `${s.kind} ${s.role} ${s.why}`),
+        ctas: [d.ctaStrategy.label, d.ctaStrategy.strategy],
+        questions: [],
+        body: `${interpretation.sourcePrompt} ${interpretation.features.join(" ")} ${interpretation.personality.join(" ")}`,
+      },
+      nicheTerms,
+    );
+
+  let fingerprint = computeFingerprint(direction, architecture, semanticOf(architecture, direction));
+
+  // ANTI-REPETITION: recompõe até 3x quando ficou parecido demais com projetos
+  // recentes — do próprio usuário E do mesmo nicho globalmente.
   const limit = input.maxSimilarity ?? 0.72;
   const priors = input.priorFingerprints ?? [];
   let recomposed = false;
+  const recomposeLog: string[] = [];
   for (let attempt = 1; attempt <= 3 && maxSimilarity(fingerprint, priors) > limit; attempt++) {
-    architecture = recompose(interpretation, direction, architecture, attempt, input.seed);
-    fingerprint = computeFingerprint(direction, architecture);
+    const r = recompose(interpretation, direction, architecture, attempt, input.seed);
+    architecture = r.architecture;
+    direction = r.direction;
+    recomposeLog.push(...r.changes);
+    fingerprint = computeFingerprint(direction, architecture, semanticOf(architecture, direction));
     recomposed = true;
   }
+
 
   const reasoning: VisualReasoning = {
     statement: `Este projeto foi desenhado como "${direction.visualLanguage}" porque o pedido indica ${

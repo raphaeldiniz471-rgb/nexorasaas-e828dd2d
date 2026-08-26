@@ -339,7 +339,7 @@ function classifyKinds(prompt: string): PromptKind[] {
   const kinds = new Set<PromptKind>();
   const n = norm(prompt);
   if (/\b(crie|criar|fazer|faca|quero um site|preciso de um site|monte|desenvolv|novo site)\b/.test(n)) kinds.add("creation");
-  if (/\b(troqu|mude|muda|alter|substitu|deixe|coloque)\b/.test(n)) kinds.add("modification");
+  if (/\b(troqu\w*|mude|muda|alter\w*|substitu\w*|deixe|coloque)\b/.test(n)) kinds.add("modification");
   if (/\b(adicion|acrescent|inclua|incluir|nova se[çc]|mais uma)\b/.test(n)) kinds.add("expansion");
   if (/\b(melhor|corrig|ajust|arrum|refin|conserta)\b/.test(n)) kinds.add("correction");
   if (/\b(se chama|nome da|minha empresa|nossa marca|brand)\b/.test(n)) kinds.add("identity");

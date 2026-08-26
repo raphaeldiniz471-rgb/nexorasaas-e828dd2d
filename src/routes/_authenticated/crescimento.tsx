@@ -196,11 +196,63 @@ function Crescimento() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="Plano Pro (ativos)" value={data.plans.pro} hint={`${data.plans.paid} pagantes`} icon={Crown} tone="amber" />
-        <Card label="Plano Free" value={data.plans.free} icon={Users} />
-        <Card label="Em teste grátis" value={data.plans.trial} icon={Gift} tone="emerald" />
-        <Card label="Contas do dono / ilimitadas" value={data.plans.owner} icon={Crown} tone="violet" />
+      {/* Planos: cards + barra de distribuição */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Distribuição de planos</h3>
+        {(() => {
+          const t = Math.max(1, data.plans.pro + data.plans.free + data.plans.owner);
+          const segs = [
+            { label: `Pro ${data.plans.pro}`, n: data.plans.pro, cls: "bg-amber-500/80" },
+            { label: `Free ${data.plans.free}`, n: data.plans.free, cls: "bg-violet-500/80" },
+            { label: `Owner ${data.plans.owner}`, n: data.plans.owner, cls: "bg-blue-500/80" },
+          ].filter((s) => s.n > 0);
+          return (
+            <>
+              <div className="flex h-7 w-full overflow-hidden rounded-lg">
+                {segs.map((s) => (
+                  <div key={s.label} className={`${s.cls} grid place-items-center text-[10px] font-medium`} style={{ width: `${(s.n / t) * 100}%` }}>
+                    {(s.n / t) * 100 >= 8 ? s.label : ""}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {segs.map((s) => (
+                  <span key={s.label}>{s.label} ({((s.n / t) * 100).toFixed(0)}%)</span>
+                ))}
+                <span>🎁 Em teste grátis: {data.plans.trial}</span>
+                <span>💳 Pagantes: {data.plans.paid}</span>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+
+      {/* Últimos cadastros */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4 flex items-center gap-2">
+          <UserPlus className="h-4 w-4 text-emerald-400" /> Últimos cadastros
+        </h3>
+        {data.recentSignups.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-4 text-center">Nenhum usuário ainda.</p>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {data.recentSignups.map((u) => (
+              <div key={u.userId} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-sm truncate">{u.name || "Usuário sem nome"}</span>
+                <span className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+                  <span
+                    className={`px-1.5 py-0.5 rounded border ${
+                      u.plan === "pro" ? "border-amber-500/40 text-amber-300" : "border-border/60"
+                    }`}
+                  >
+                    {u.plan === "pro" ? "Pro" : "Free"}
+                  </span>
+                  {new Date(u.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">

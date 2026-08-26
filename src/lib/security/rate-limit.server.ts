@@ -5,8 +5,9 @@
  * distintos por nível de risco. O sujeito é o usuário autenticado quando
  * existir, senão o IP com hash (privacidade).
  */
+import { createHash } from "crypto";
 import { getRequest } from "@tanstack/react-start/server";
-import { hashIpForStorage, extractClientIp } from "../signup-ip-policy";
+import { extractClientIp } from "../signup-ip-policy";
 
 export type RateBucket =
   | "auth:login"

@@ -849,7 +849,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       return (Math.abs(h) >>> 0).toString(36) + ":" + words.length;
     })();
     const visualSeed = `${data.projectId}:${project.name}:${promptSignature}:${data.message.slice(0, 160)}`;
-    const priorFingerprints = await loadPriorFingerprints(userId);
+    // ESCOPO GLOBAL: comparamos com o histórico do usuário E com o histórico
+    // recente do mesmo nicho de todos os usuários — repetição entre projetos de
+    // pessoas diferentes também é repetição.
+    const priorFingerprints = await loadPriorFingerprints({
+      userId,
+      niche: detectNicheLocal(`${data.message}\n${project.name}`),
+      userLimit: 14,
+      globalLimit: 60,
+    });
     const visualPlan = buildVisualGenerationPlan({
       prompt: data.message,
       context: sessionContext,
@@ -912,6 +920,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       palette: (lockedPalette(data.message) as SiteContext["palette"]) ?? NEUTRAL_PALETTE,
       font: "Inter",
       userTestimonials: extractLockedTestimonials(data.message),
+      prompt: `${data.message}\n${sessionContext}`,
+      seed: visualSeed,
     };
     const siteContract = contractForPage({ slug: "home" });
     try {
@@ -1146,11 +1156,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       newVersionId = versionId as string;
 
       // TRACEABILIDADE PROMPT → DESIGN + memória anti-repetição.
+      // A assinatura persistida inclui os SINAIS DE COPY do HTML entregue,
+      // então a próxima geração detecta repetição de texto, não só de layout.
+      const { withSemanticTokens } = await import("@/lib/visual-intent/semantic-fingerprint");
       await saveVisualPlan({
         userId,
         projectId: data.projectId,
         versionId: newVersionId,
-        plan: visualPlan,
+        plan: { ...visualPlan, fingerprint: withSemanticTokens(visualPlan.fingerprint, finalHtml) },
         fidelityScore: auditPromptFidelity(finalHtml, visualPlan).score,
       });
 

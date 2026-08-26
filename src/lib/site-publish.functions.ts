@@ -302,9 +302,13 @@ export const setDomainProject = createServerFn({ method: "POST" })
 // ─── Consulta pública de site publicado ─────────────────────────────────────
 
 /** Busca um site publicado pelo slug (público, sem auth). Usado no loader SSR. */
+// @security public-endpoint: exposição intencional; validado + rate-limited no handler.
 export const fetchPublishedSite = createServerFn({ method: "GET" })
-  .inputValidator((d: { slug: string }) => d)
+  .inputValidator((d: unknown) => z.object({ slug: z.string().trim().toLowerCase().regex(SLUG_RE) }).parse(d))
   .handler(async ({ data }) => {
+    const { consumeRateLimit, rateSubject } = await import("./security/rate-limit.server");
+    const gate = await consumeRateLimit("api:public", rateSubject(null));
+    if (!gate.allowed) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("published_sites")

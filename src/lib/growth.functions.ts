@@ -7,6 +7,7 @@ const OWNER_EMAIL = "raphaeldiniz471@gmail.com";
  * Registra (ou atualiza) uma visita anônima na Nexora.
  * Público de propósito: precisa contar quem entrou e NÃO criou conta.
  */
+// @security public-endpoint: exposição intencional; validado + rate-limited no handler.
 export const trackNexoraVisit = createServerFn({ method: "POST" })
   .inputValidator((d: { visitorId?: string; userId?: string | null }) => ({
     visitorId: typeof d?.visitorId === "string" ? d.visitorId.slice(0, 64) : "",
@@ -14,6 +15,9 @@ export const trackNexoraVisit = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     if (!/^[a-zA-Z0-9_-]{8,64}$/.test(data.visitorId)) return { ok: false };
+    const { consumeRateLimit, rateSubject } = await import("./security/rate-limit.server");
+    const gate = await consumeRateLimit("api:public", rateSubject(null));
+    if (!gate.allowed) return { ok: false };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const nowIso = new Date().toISOString();
 

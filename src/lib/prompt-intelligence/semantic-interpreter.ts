@@ -494,12 +494,14 @@ export function interpretUserPrompt(prompt: string, context?: string): SemanticC
 
   const facts: UserFact[] = [];
   const addFact = (key: string, v: SemanticValue<string> | string | null, quote = "") => {
-    const value = typeof v === "string" ? v : v?.value ?? null;
+    if (v == null) return;
+    const isRaw = typeof v === "string";
+    const value = isRaw ? v : v.value;
     if (!value) return;
-    const conf = typeof v === "string" ? 0.95 : v.confidence;
-    const src = typeof v === "string" ? "explicit" : v.source;
+    const conf = isRaw ? 0.95 : v.confidence;
+    const src = isRaw ? "explicit" : v.source;
     if (src !== "explicit") return; // fato ≠ inferência
-    facts.push({ key, value, confidence: conf, source: "explicit", quote: (typeof v === "string" ? quote : v.quote) ?? quote });
+    facts.push({ key, value, confidence: conf, source: "explicit", quote: (isRaw ? quote : v.quote) ?? quote });
   };
   addFact("brand_name", brand);
   addFact("business_type", business);

@@ -1094,6 +1094,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     let fidelityReport = auditGenerationFidelity({
       html,
       ctx: semanticContext,
+      clean: cleanContext,
       plannedSections: visualPlan.architecture.sectionCount,
       visualLanguage: visualPlan.direction.visualLanguage,
     });
@@ -1126,6 +1127,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const nextReport = auditGenerationFidelity({
           html: next,
           ctx: semanticContext,
+          clean: cleanContext,
           plannedSections: visualPlan.architecture.sectionCount,
           visualLanguage: visualPlan.direction.visualLanguage,
         });
@@ -1147,6 +1149,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       fidelityReport = auditGenerationFidelity({
         html,
         ctx: semanticContext,
+        clean: cleanContext,
         plannedSections: visualPlan.architecture.sectionCount,
         visualLanguage: visualPlan.direction.visualLanguage,
       });

@@ -64,7 +64,7 @@ describe("V41 — Generation Fidelity Layer", () => {
   });
 
   it("reprova endereço inventado quando location = unknown", () => {
-    const html = FAITHFUL.replace("</footer>", "Rua das Flores, nº 123</footer>");
+    const html = FAITHFUL.replace("</footer>", " Rua das Flores, nº 123</footer>");
     expect(codes(html)).toContain("INVENTED_ADDRESS");
   });
 

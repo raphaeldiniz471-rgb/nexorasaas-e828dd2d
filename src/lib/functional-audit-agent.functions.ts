@@ -12,8 +12,10 @@ import { runSaasHealthCheck } from "./saas-health-check.server";
 import { runFunctionalGate } from "./project-functional-gate.server";
 import { loadBusinessRuntime } from "./business-runtime-factory.server";
 import { resolveSaasAccess } from "./saas-access.server";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 export const runFunctionalAudit20SaaS = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .handler(async (args: any) => {
     const input = (args?.data || {}) as { userId?: string, projectIds?: string[] };
     const startTime = Date.now();

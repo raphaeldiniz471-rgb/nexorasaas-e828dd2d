@@ -3,8 +3,10 @@ import { z } from "zod";
 import { SaasPipeline } from "./saas-pipeline.server";
 import { loadMasterDocument } from "./master-document.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 export const runAuditTest = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((data) => z.object({ 
     prompt: z.string(),
     name: z.string(),

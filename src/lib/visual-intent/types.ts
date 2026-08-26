@@ -146,7 +146,7 @@ export type ExperienceArchitecture = {
   storytelling: boolean;
   gallery: boolean;
   cardsAllowed: boolean;
-  footer: "none" | "minimal" | "columns" | "bold";
+  footer: "none" | "minimal" | "columns" | "bold" | "split";
   sectionCount: number;
 };
 

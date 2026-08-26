@@ -154,6 +154,7 @@ export function AffiliateAdminDashboard() {
               </Button>
             </CardContent>
           </Card>
+          <Card>
             <CardHeader><CardTitle className="text-sm">Últimas conversões e comprovações</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               {ranking.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma conversão registrada ainda.</p>}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getNexoraGrowth } from "@/lib/growth.functions";
@@ -12,7 +13,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { TrendingUp, Users, UserPlus, Radio, UserX, DollarSign } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Radio, UserX, DollarSign, Crown, Shield, ChevronDown } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crescimento")({
   component: Crescimento,
@@ -27,6 +28,119 @@ export const Route = createFileRoute("/_authenticated/crescimento")({
     ],
   }),
 });
+
+type UserRow = GrowthStats["users"][number];
+
+function roleTone(label: string) {
+  if (label === "Dono") return "border-amber-500/50 text-amber-300";
+  if (label === "Administrador") return "border-violet-500/50 text-violet-300";
+  if (label === "Admin afiliados") return "border-blue-500/50 text-blue-300";
+  return "border-border/60 text-muted-foreground";
+}
+
+function UsersList({ users }: { users: UserRow[] }) {
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<string | null>(null);
+  const term = q.trim().toLowerCase();
+  const list = term
+    ? users.filter(
+        (u) =>
+          (u.name ?? "").toLowerCase().includes(term) ||
+          (u.email ?? "").toLowerCase().includes(term) ||
+          u.roleLabel.toLowerCase().includes(term) ||
+          u.plan.includes(term),
+      )
+    : users;
+
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h3 className="font-semibold flex items-center gap-2">
+          <Users className="h-4 w-4 text-violet-400" /> Todos os usuários
+          <span className="text-xs text-muted-foreground font-normal">({users.length})</span>
+        </h3>
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Buscar por nome, e-mail, plano ou cargo"
+          className="h-9 w-full sm:w-72 rounded-lg border border-border/60 bg-background/60 px-3 text-sm outline-none focus:border-violet-500/60"
+        />
+      </div>
+
+      {list.length === 0 ? (
+        <p className="text-sm text-muted-foreground py-4 text-center">Nenhum usuário encontrado.</p>
+      ) : (
+        <div className="divide-y divide-border/40 max-h-[520px] overflow-y-auto -mx-2 px-2">
+          {list.map((u) => {
+            const isOpen = open === u.userId;
+            return (
+              <div key={u.userId}>
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : u.userId)}
+                  className="w-full flex items-center justify-between gap-3 py-2.5 text-left hover:bg-muted/30 rounded-lg px-2 -mx-2 transition-colors"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm truncate">{u.name || "Usuário sem nome"}</span>
+                    <span className="block text-[11px] text-muted-foreground truncate">{u.email || u.userId}</span>
+                  </span>
+                  <span className="flex items-center gap-2 shrink-0 text-[11px]">
+                    <span className={`px-1.5 py-0.5 rounded border flex items-center gap-1 ${roleTone(u.roleLabel)}`}>
+                      {u.roleLabel === "Dono" ? <Crown className="h-3 w-3" /> : u.roleLabel !== "Usuário" ? <Shield className="h-3 w-3" /> : null}
+                      {u.roleLabel}
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border ${
+                        u.plan === "pro" ? "border-amber-500/40 text-amber-300" : "border-border/60 text-muted-foreground"
+                      }`}
+                    >
+                      {u.plan === "pro" ? (u.isTrial ? "Pro (teste)" : "Pro") : "Free"}
+                    </span>
+                    <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <dl className="grid gap-2 sm:grid-cols-2 rounded-xl border border-border/50 bg-background/40 p-3 mb-3 text-xs">
+                    <Detail label="Plano" value={u.plan === "pro" ? "Pro" : "Free"} />
+                    <Detail label="Cargo" value={u.roleLabel} />
+                    <Detail label="Origem do plano" value={u.planSource} />
+                    <Detail label="Assinatura" value={u.subscriptionStatus} />
+                    <Detail
+                      label="Teste grátis"
+                      value={
+                        u.isTrial
+                          ? `Ativo · ${u.trialDaysLeft} dia(s) restante(s)${u.trialEndsAt ? ` · até ${new Date(u.trialEndsAt).toLocaleDateString("pt-BR")}` : ""}`
+                          : "Inativo"
+                      }
+                    />
+                    <Detail label="Papéis atribuídos" value={u.roles.length ? u.roles.join(", ") : "nenhum"} />
+                    <Detail label="Criado em" value={new Date(u.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} />
+                    <Detail
+                      label="Última atividade"
+                      value={u.lastSeenAt ? new Date(u.lastSeenAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"}
+                    />
+                    <Detail label="ID" value={u.userId} />
+                    <Detail label="E-mail" value={u.email ?? "—"} />
+                  </dl>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium truncate">{value}</dd>
+    </div>
+  );
+}
 
 function money(v: number, currency: string) {
   try {

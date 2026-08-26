@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getNexoraGrowth } from "@/lib/growth.functions";
+import type { GrowthStats } from "@/lib/growth.server";
 import {
   ResponsiveContainer,
   AreaChart,

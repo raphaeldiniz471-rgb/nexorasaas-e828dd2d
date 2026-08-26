@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -7223,6 +7223,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nexora_site_visits: {
+        Row: {
+          converted_user_id: string | null
+          created_at: string
+          first_seen_at: string
+          id: string
+          last_seen_at: string
+          updated_at: string
+          visitor_id: string
+          visits: number
+        }
+        Insert: {
+          converted_user_id?: string | null
+          created_at?: string
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          updated_at?: string
+          visitor_id: string
+          visits?: number
+        }
+        Update: {
+          converted_user_id?: string | null
+          created_at?: string
+          first_seen_at?: string
+          id?: string
+          last_seen_at?: string
+          updated_at?: string
+          visitor_id?: string
+          visits?: number
+        }
+        Relationships: []
       }
       nexora_skills: {
         Row: {

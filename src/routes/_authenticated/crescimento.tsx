@@ -1,0 +1,202 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getNexoraGrowth } from "@/lib/growth.functions";
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+} from "recharts";
+import { TrendingUp, Users, UserPlus, Radio, Crown, Gift, UserX } from "lucide-react";
+
+export const Route = createFileRoute("/_authenticated/crescimento")({
+  component: Crescimento,
+  head: () => ({
+    title: "Crescimento da Nexora — Métricas de usuários e planos",
+    meta: [
+      { name: "description", content: "Painel de crescimento da Nexora: novos usuários, ativos agora, visitantes sem conta, planos Pro, Free e testes grátis." },
+      { property: "og:title", content: "Crescimento da Nexora" },
+      { property: "og:description", content: "Novos usuários, ativos agora, visitantes sem conta e distribuição de planos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+function Card({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  tone = "violet",
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  icon: any;
+  tone?: string;
+}) {
+  const tones: Record<string, string> = {
+    violet: "bg-violet-500/15 text-violet-400",
+    emerald: "bg-emerald-500/15 text-emerald-400",
+    amber: "bg-amber-500/15 text-amber-400",
+    blue: "bg-blue-500/15 text-blue-400",
+    rose: "bg-rose-500/15 text-rose-400",
+  };
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card/60 p-4">
+      <div className="flex items-center gap-2">
+        <div className={`h-8 w-8 rounded-lg grid place-items-center ${tones[tone] ?? tones.violet}`}>
+          <Icon className="h-4 w-4" />
+        </div>
+        <span className="text-xs text-muted-foreground">{label}</span>
+      </div>
+      <div className="mt-3 text-2xl font-bold tracking-tight">{value}</div>
+      {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
+    </div>
+  );
+}
+
+function Crescimento() {
+  const fetchGrowth = useServerFn(getNexoraGrowth);
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["nexora-growth"],
+    queryFn: () => fetchGrowth(),
+    refetchInterval: 60_000,
+  });
+
+  if (isLoading) {
+    return <div className="p-6 text-sm text-muted-foreground">Carregando métricas…</div>;
+  }
+  if (error || !data) {
+    return (
+      <div className="p-6 text-sm text-muted-foreground">
+        Não foi possível carregar as métricas (acesso restrito ao dono da Nexora).
+      </div>
+    );
+  }
+
+  const pct = (n: number) => `${n.toFixed(1)}%`;
+
+  return (
+    <div className="space-y-5 max-w-[1600px] mx-auto">
+      <header>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Crescimento da Nexora</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Usuários, atividade em tempo real, visitantes e planos.
+        </p>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card label="Entraram hoje (contas criadas)" value={data.signupsToday} icon={UserPlus} tone="emerald" />
+        <Card label="Ativos agora" value={data.activeNow} hint={`${data.activeToday} ativos hoje`} icon={Radio} tone="blue" />
+        <Card label="Usuários totais" value={data.totalUsers} icon={Users} />
+        <Card
+          label="Entraram e não criaram conta"
+          value={data.visitors.notRegistered}
+          hint={`${data.visitors.total} visitantes · conversão ${pct(data.visitors.conversionPct)}`}
+          icon={UserX}
+          tone="rose"
+        />
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4 flex items-center gap-2">
+          <TrendingUp className="h-4 w-4 text-violet-400" /> Crescimento por período
+        </h3>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {data.windows.map((w) => (
+            <div key={w.key} className="rounded-xl border border-border/40 p-3">
+              <div className="text-xs text-muted-foreground">{w.label}</div>
+              <div className="text-xl font-bold mt-1">+{w.signups}</div>
+              <div
+                className={`text-xs mt-0.5 ${
+                  w.changePct == null
+                    ? "text-muted-foreground"
+                    : w.changePct >= 0
+                      ? "text-emerald-400"
+                      : "text-rose-400"
+                }`}
+              >
+                {w.changePct == null
+                  ? "—"
+                  : `${w.changePct >= 0 ? "+" : ""}${w.changePct.toFixed(1)}% vs anterior`}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Últimos 30 dias</h3>
+        <div className="h-[260px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={data.dailySeries} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+              <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={(d: string) => d.slice(5)} />
+              <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{
+                  background: "#1f1b2e",
+                  border: "1px solid rgba(255,255,255,0.1)",
+                  borderRadius: 8,
+                  fontSize: 12,
+                }}
+              />
+              <Legend />
+              <Area type="monotone" name="Visitantes" dataKey="visitors" stroke="#3b82f6" fill="rgba(59,130,246,0.15)" strokeWidth={2} />
+              <Area type="monotone" name="Contas criadas" dataKey="signups" stroke="#8b5cf6" fill="rgba(139,92,246,0.2)" strokeWidth={2} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card label="Plano Pro (ativos)" value={data.plans.pro} hint={`${data.plans.paid} pagantes`} icon={Crown} tone="amber" />
+        <Card label="Plano Free" value={data.plans.free} icon={Users} />
+        <Card label="Em teste grátis" value={data.plans.trial} icon={Gift} tone="emerald" />
+        <Card label="Contas do dono / ilimitadas" value={data.plans.owner} icon={Crown} tone="violet" />
+      </div>
+
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Testes grátis — dias restantes</h3>
+        {data.trialUsers.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-4 text-center">Nenhum teste grátis ativo.</p>
+        ) : (
+          <div className="space-y-2">
+            {data.trialUsers.map((t) => (
+              <div
+                key={t.userId}
+                className="flex items-center justify-between gap-3 rounded-lg border border-border/40 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-medium truncate">{t.name || "Usuário sem nome"}</div>
+                  <div className="text-xs text-muted-foreground">
+                    Termina em{" "}
+                    {t.trialEndsAt ? new Date(t.trialEndsAt).toLocaleDateString("pt-BR") : "—"}
+                  </div>
+                </div>
+                <span
+                  className={`text-xs px-2 py-1 rounded-md border ${
+                    t.daysLeft <= 1
+                      ? "border-rose-500/40 text-rose-300"
+                      : t.daysLeft <= 3
+                        ? "border-amber-500/40 text-amber-300"
+                        : "border-emerald-500/40 text-emerald-300"
+                  }`}
+                >
+                  {t.daysLeft} {t.daysLeft === 1 ? "dia" : "dias"}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

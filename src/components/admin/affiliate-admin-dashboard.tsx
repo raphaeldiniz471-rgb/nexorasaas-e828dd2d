@@ -143,6 +143,17 @@ export function AffiliateAdminDashboard() {
             <Stat label="Em processamento" value={money(data?.balance.reserved_cents ?? 0)} />
             <Stat label="Já sacado" value={money(data?.balance.paid_cents ?? 0)} />
           </div>
+          <Card className="border-primary/20 bg-primary/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-4">
+              <div>
+                <p className="text-xs text-muted-foreground">Valor disponível para saque</p>
+                <p className="text-2xl font-bold">{money(data?.balance.available_cents ?? 0)}</p>
+              </div>
+              <Button size="lg" onClick={() => void onPayout()} disabled={(data?.balance.available_cents ?? 0) <= 0}>
+                <Banknote className="mr-2 h-4 w-4" />Solicitar saque
+              </Button>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader><CardTitle className="text-sm">Últimas conversões e comprovações</CardTitle></CardHeader>
             <CardContent className="space-y-2">

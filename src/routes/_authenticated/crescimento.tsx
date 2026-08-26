@@ -12,7 +12,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { TrendingUp, Users, UserPlus, Radio, UserX } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Radio, UserX, DollarSign } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crescimento")({
   component: Crescimento,
@@ -27,6 +27,14 @@ export const Route = createFileRoute("/_authenticated/crescimento")({
     ],
   }),
 });
+
+function money(v: number, currency: string) {
+  try {
+    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: currency || "BRL" }).format(v);
+  } catch {
+    return `${(currency || "BRL")} ${v.toFixed(2)}`;
+  }
+}
 
 function Card({
   label,
@@ -92,7 +100,14 @@ function Crescimento() {
         </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <Card
+          label="Receita de assinaturas (total)"
+          value={money(data.revenue.total, data.revenue.currency)}
+          hint={`${money(data.revenue.last30d, data.revenue.currency)} em 30d · hoje ${money(data.revenue.today, data.revenue.currency)} · ${data.revenue.payments} pagamentos`}
+          icon={DollarSign}
+          tone="emerald"
+        />
         <Card label="Entraram hoje (contas criadas)" value={data.signupsToday} icon={UserPlus} tone="emerald" />
         <Card
           label="Ativos agora"

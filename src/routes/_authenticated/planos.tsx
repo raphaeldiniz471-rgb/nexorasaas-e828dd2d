@@ -156,7 +156,9 @@ function PlanosPage() {
               <li key={f} className="flex gap-2 text-muted-foreground line-through"><X className="h-4 w-4 shrink-0 mt-0.5" />{f}</li>
             ))}
           </ul>
-          <Button variant="outline" disabled={!isPro}>{isPro ? "Você fez upgrade" : "Plano Atual"}</Button>
+          <Button variant="outline" disabled>
+            {billing?.isPaid ? "Você fez upgrade" : billing?.isTrial ? "Após o teste você volta para este plano" : "Plano Atual"}
+          </Button>
         </Card>
 
         {/* Pro */}

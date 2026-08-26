@@ -174,7 +174,8 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
 
             if (pay.status !== "approved") return new Response("ok");
 
-            await supabaseAdmin.from("profiles").update({ plan: "pro" }).eq("id", userId);
+            const { markSubscriptionActive } = await import("@/lib/entitlements.server");
+            await markSubscriptionActive(userId);
 
             const { data: prof } = await supabaseAdmin
               .from("profiles")

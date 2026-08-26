@@ -30,9 +30,24 @@ export function isContaminatedBrand(candidate: string | null | undefined): boole
 
 export type BrandValidation = { value: string | null; confidence: number; source: "explicit" | "unknown" };
 
+const ARTICLES = new Set(["a", "o", "as", "os", "e", "de", "da", "do", "das", "dos", "um", "uma"]);
+
+/** Corta o candidato no limite de frase e remove artigos/ruído nas bordas. */
+export function normalizeBrandCandidate(candidate: string | null | undefined): string {
+  let v = String(candidate ?? "")
+    .split(/[.,;:!?\n·|]/)[0]!
+    .replace(/\s+/g, " ")
+    .trim();
+  let words = v.split(" ").filter(Boolean);
+  while (words.length && ARTICLES.has(words[words.length - 1]!.toLowerCase())) words.pop();
+  while (words.length && ARTICLES.has(words[0]!.toLowerCase())) words.shift();
+  v = words.join(" ");
+  return v;
+}
+
 /** Valida o nome extraído contra o prompt original (evidência literal obrigatória). */
 export function validateBrandName(candidate: string | null | undefined, prompt: string): BrandValidation {
-  const raw = String(candidate ?? "").trim();
+  const raw = normalizeBrandCandidate(candidate);
   if (isContaminatedBrand(raw)) return { value: null, confidence: 1, source: "unknown" };
   const evidence = normalize(prompt).includes(normalize(raw));
   if (!evidence) return { value: null, confidence: 1, source: "unknown" };

@@ -12,7 +12,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { TrendingUp, Users, UserPlus, Radio, Crown, Gift, UserX } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Radio, UserX } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crescimento")({
   component: Crescimento,
@@ -94,8 +94,19 @@ function Crescimento() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card label="Entraram hoje (contas criadas)" value={data.signupsToday} icon={UserPlus} tone="emerald" />
-        <Card label="Ativos agora" value={data.activeNow} hint={`${data.activeToday} ativos hoje`} icon={Radio} tone="blue" />
-        <Card label="Usuários totais" value={data.totalUsers} icon={Users} />
+        <Card
+          label="Ativos agora"
+          value={data.activeNow}
+          hint={`${data.activeToday} hoje · ${data.active7d} em 7d (retenção ${pct(data.retention7dPct)})`}
+          icon={Radio}
+          tone="blue"
+        />
+        <Card
+          label="Usuários totais"
+          value={data.totalUsers}
+          hint={`${data.plans.paid} pagantes · conversão paga ${pct(data.paidConversionPct)}`}
+          icon={Users}
+        />
         <Card
           label="Entraram e não criaram conta"
           value={data.visitors.notRegistered}
@@ -103,6 +114,35 @@ function Crescimento() {
           icon={UserX}
           tone="rose"
         />
+      </div>
+
+      {/* Funil: visitantes → cadastros → pro */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Funil de conversão</h3>
+        {(() => {
+          const v = Math.max(1, data.visitors.total);
+          const steps = [
+            { label: "Visitantes", n: data.visitors.total, w: 100, cls: "bg-blue-500/80" },
+            { label: "Criaram conta", n: data.totalUsers, w: Math.max(4, (data.totalUsers / v) * 100), cls: "bg-violet-500/80" },
+            { label: "Plano Pro", n: data.plans.pro, w: Math.max(4, (data.plans.pro / v) * 100), cls: "bg-amber-500/80" },
+          ];
+          return (
+            <div className="space-y-3">
+              {steps.map((s) => (
+                <div key={s.label} className="flex items-center gap-3">
+                  <span className="w-28 shrink-0 text-xs text-muted-foreground">{s.label}</span>
+                  <div className="h-6 flex-1 rounded-md bg-muted/30 overflow-hidden">
+                    <div
+                      className={`h-full ${s.cls} transition-all`}
+                      style={{ width: `${Math.min(100, s.w)}%` }}
+                    />
+                  </div>
+                  <span className="w-14 shrink-0 text-right text-sm font-semibold">{s.n}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
@@ -156,11 +196,63 @@ function Crescimento() {
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="Plano Pro (ativos)" value={data.plans.pro} hint={`${data.plans.paid} pagantes`} icon={Crown} tone="amber" />
-        <Card label="Plano Free" value={data.plans.free} icon={Users} />
-        <Card label="Em teste grátis" value={data.plans.trial} icon={Gift} tone="emerald" />
-        <Card label="Contas do dono / ilimitadas" value={data.plans.owner} icon={Crown} tone="violet" />
+      {/* Planos: cards + barra de distribuição */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4">Distribuição de planos</h3>
+        {(() => {
+          const t = Math.max(1, data.plans.pro + data.plans.free + data.plans.owner);
+          const segs = [
+            { label: `Pro ${data.plans.pro}`, n: data.plans.pro, cls: "bg-amber-500/80" },
+            { label: `Free ${data.plans.free}`, n: data.plans.free, cls: "bg-violet-500/80" },
+            { label: `Owner ${data.plans.owner}`, n: data.plans.owner, cls: "bg-blue-500/80" },
+          ].filter((s) => s.n > 0);
+          return (
+            <>
+              <div className="flex h-7 w-full overflow-hidden rounded-lg">
+                {segs.map((s) => (
+                  <div key={s.label} className={`${s.cls} grid place-items-center text-[10px] font-medium`} style={{ width: `${(s.n / t) * 100}%` }}>
+                    {(s.n / t) * 100 >= 8 ? s.label : ""}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {segs.map((s) => (
+                  <span key={s.label}>{s.label} ({((s.n / t) * 100).toFixed(0)}%)</span>
+                ))}
+                <span>🎁 Em teste grátis: {data.plans.trial}</span>
+                <span>💳 Pagantes: {data.plans.paid}</span>
+              </div>
+            </>
+          );
+        })()}
+      </div>
+
+      {/* Últimos cadastros */}
+      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+        <h3 className="font-semibold mb-4 flex items-center gap-2">
+          <UserPlus className="h-4 w-4 text-emerald-400" /> Últimos cadastros
+        </h3>
+        {data.recentSignups.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-4 text-center">Nenhum usuário ainda.</p>
+        ) : (
+          <div className="divide-y divide-border/40">
+            {data.recentSignups.map((u) => (
+              <div key={u.userId} className="flex items-center justify-between gap-3 py-2">
+                <span className="text-sm truncate">{u.name || "Usuário sem nome"}</span>
+                <span className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+                  <span
+                    className={`px-1.5 py-0.5 rounded border ${
+                      u.plan === "pro" ? "border-amber-500/40 text-amber-300" : "border-border/60"
+                    }`}
+                  >
+                    {u.plan === "pro" ? "Pro" : "Free"}
+                  </span>
+                  {new Date(u.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">

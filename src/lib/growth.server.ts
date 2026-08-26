@@ -22,17 +22,28 @@ export type TrialUserRow = {
   trialEndsAt: string | null;
 };
 
+export type RecentSignup = {
+  userId: string;
+  name: string | null;
+  createdAt: string;
+  plan: "pro" | "free";
+};
+
 export type GrowthStats = {
   serverTime: string;
   totalUsers: number;
   signupsToday: number;
   activeNow: number;
   activeToday: number;
+  active7d: number;
+  retention7dPct: number;
+  paidConversionPct: number;
   windows: GrowthWindow[];
   plans: { pro: number; free: number; trial: number; paid: number; owner: number };
   visitors: { total: number; today: number; converted: number; notRegistered: number; conversionPct: number };
   dailySeries: Array<{ date: string; signups: number; visitors: number }>;
   trialUsers: TrialUserRow[];
+  recentSignups: RecentSignup[];
 };
 
 type ProfileRow = {
@@ -128,6 +139,18 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     .filter((t): t is number => t != null);
   const activeNow = seen.filter((t) => now - t <= 5 * 60 * 1000).length;
   const activeToday = seen.filter((t) => t >= startOfToday).length;
+  const active7d = seen.filter((t) => now - t <= 7 * DAY_MS).length;
+  const retention7dPct = rows.length > 0 ? (active7d / rows.length) * 100 : 0;
+  const paidConversionPct = rows.length > 0 ? (plans.paid / rows.length) * 100 : 0;
+  const recentSignups: RecentSignup[] = [...rows]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 10)
+    .map((r) => ({
+      userId: r.id,
+      name: r.full_name,
+      createdAt: r.created_at,
+      plan: computeBillingState(r, now, { unlimited: r.plan_source === "owner" }).isPro ? "pro" : "free",
+    }));
 
   const visitorsToday = visitRows.filter((v) => new Date(v.first_seen_at).getTime() >= startOfToday).length;
   const converted = visitRows.filter((v) => v.converted_user_id != null).length;
@@ -154,6 +177,9 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     signupsToday: createdAt.filter((t) => t >= startOfToday).length,
     activeNow,
     activeToday,
+    active7d,
+    retention7dPct,
+    paidConversionPct,
     windows,
     plans,
     visitors: {
@@ -165,5 +191,6 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     },
     dailySeries: Array.from(dailyMap.values()),
     trialUsers: trialUsers.slice(0, 100),
+    recentSignups,
   };
 }

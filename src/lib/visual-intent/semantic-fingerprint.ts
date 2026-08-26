@@ -229,3 +229,26 @@ export function maxCombinedSimilarity(fp: FingerprintLike, priors: FingerprintLi
 export function tagSemantic(tokens: string[]): string[] {
   return tokens.map((t) => `sem:${t}`);
 }
+
+/**
+ * Reescreve a assinatura de um plano usando os SINAIS DE COPY do HTML entregue.
+ * É esta assinatura que vai para a memória anti-repetição: assim a próxima
+ * geração compara texto real com texto real, não intenção com intenção.
+ */
+export function withSemanticTokens<T extends { tokens: string[]; hash: string }>(
+  fingerprint: T,
+  html: string,
+  nicheTerms?: Set<string>,
+): T {
+  const semantic = tagSemantic(computeSemanticTokens(extractCopySignals(html), nicheTerms));
+  const structural = (fingerprint.tokens ?? []).filter((t) => !t.startsWith("sem:"));
+  const tokens = [...new Set([...structural, ...semantic])];
+  let h = 2166136261;
+  for (const t of [...tokens].sort()) {
+    for (let i = 0; i < t.length; i++) {
+      h ^= t.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+  }
+  return { ...fingerprint, tokens, hash: (h >>> 0).toString(36) };
+}

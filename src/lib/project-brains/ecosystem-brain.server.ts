@@ -272,7 +272,7 @@ export async function integrationOverview(db: Db, userId: string, projectId: str
   const report = await domain.analyzeIntegrations(db, projectId);
   const [{ data: ads }, { data: banks }, { data: gateways }, { data: hooks }] = await Promise.all([
     db.from("ads_connections").select("provider,status,updated_at").limit(50),
-    db.from("bank_connections").select("provider,status,updated_at").eq("user_id", userId).limit(50),
+    db.from("bank_connections").select("provider,last_synced_at,updated_at").eq("user_id", userId).limit(50),
     db.from("payment_gateways").select("provider,status,updated_at").eq("user_id", userId).limit(50),
     db.from("project_webhooks").select("name,enabled,last_status,last_delivered_at").eq("user_id", userId).limit(50),
   ]);
@@ -282,7 +282,10 @@ export async function integrationOverview(db: Db, userId: string, projectId: str
 
   const items = [
     ...(ads ?? []).map((x: any) => ({ kind: "ads", provider: x.provider, status: x.status, stage: stageOf(x.status), updatedAt: x.updated_at })),
-    ...(banks ?? []).map((x: any) => ({ kind: "bank", provider: x.provider, status: x.status, stage: stageOf(x.status), updatedAt: x.updated_at })),
+    ...(banks ?? []).map((x: any) => {
+      const status = x.last_synced_at ? "connected" : "configure";
+      return { kind: "bank", provider: x.provider, status, stage: stageOf(status), updatedAt: x.updated_at };
+    }),
     ...(gateways ?? []).map((x: any) => ({ kind: "payment", provider: x.provider, status: x.status, stage: stageOf(x.status), updatedAt: x.updated_at })),
     ...(hooks ?? []).map((x: any) => ({ kind: "webhook", provider: x.name, status: x.enabled ? (x.last_status ?? "idle") : "disabled", stage: x.enabled ? "MONITOR" : "CONFIGURE", updatedAt: x.last_delivered_at })),
   ];

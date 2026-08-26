@@ -22,11 +22,20 @@ export type TrialUserRow = {
   trialEndsAt: string | null;
 };
 
-export type RecentSignup = {
+export type GrowthUserRow = {
   userId: string;
   name: string | null;
+  email: string | null;
   createdAt: string;
+  lastSeenAt: string | null;
   plan: "pro" | "free";
+  planSource: string;
+  subscriptionStatus: string;
+  isTrial: boolean;
+  trialDaysLeft: number | null;
+  trialEndsAt: string | null;
+  roles: string[];
+  roleLabel: "Dono" | "Administrador" | "Admin afiliados" | "Usuário";
 };
 
 export type GrowthStats = {
@@ -43,7 +52,7 @@ export type GrowthStats = {
   visitors: { total: number; today: number; converted: number; notRegistered: number; conversionPct: number };
   dailySeries: Array<{ date: string; signups: number; visitors: number }>;
   trialUsers: TrialUserRow[];
-  recentSignups: RecentSignup[];
+  users: GrowthUserRow[];
   revenue: { total: number; today: number; last30d: number; currency: string; payments: number; lastPaidAt: string | null };
 };
 
@@ -77,7 +86,7 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const now = Date.now();
 
-  const [{ data: profiles }, { data: visits }, { data: revenues }] = await Promise.all([
+  const [{ data: profiles }, { data: visits }, { data: roleRows }, { data: revenues }] = await Promise.all([
     supabaseAdmin
       .from("profiles")
       .select(
@@ -89,6 +98,7 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
       .from("nexora_site_visits")
       .select("first_seen_at, converted_user_id")
       .limit(200000),
+    supabaseAdmin.from("user_roles").select("user_id, role").limit(50000),
     supabaseAdmin
       .from("nexora_revenue_events")
       .select("amount, currency, paid_at")
@@ -101,6 +111,21 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
   const rows = (profiles ?? []) as ProfileRow[];
   const visitRows = (visits ?? []) as VisitRow[];
   const revenueRows = (revenues ?? []) as RevenueRow[];
+
+  const rolesByUser = new Map<string, string[]>();
+  for (const rr of (roleRows ?? []) as Array<{ user_id: string; role: string }>) {
+    const list = rolesByUser.get(rr.user_id) ?? [];
+    list.push(rr.role);
+    rolesByUser.set(rr.user_id, list);
+  }
+
+  const emailByUser = new Map<string, string>();
+  try {
+    const { data: authList } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+    for (const u of authList?.users ?? []) if (u.email) emailByUser.set(u.id, u.email);
+  } catch {
+    /* emails opcionais */
+  }
 
   const createdAt = rows.map((r) => new Date(r.created_at).getTime());
   const startOfToday = new Date(new Date(now).toISOString().slice(0, 10) + "T00:00:00.000Z").getTime();
@@ -153,15 +178,35 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
   const active7d = seen.filter((t) => now - t <= 7 * DAY_MS).length;
   const retention7dPct = rows.length > 0 ? (active7d / rows.length) * 100 : 0;
   const paidConversionPct = rows.length > 0 ? (plans.paid / rows.length) * 100 : 0;
-  const recentSignups: RecentSignup[] = [...rows]
+  const users: GrowthUserRow[] = [...rows]
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, 10)
-    .map((r) => ({
-      userId: r.id,
-      name: r.full_name,
-      createdAt: r.created_at,
-      plan: computeBillingState(r, now, { unlimited: r.plan_source === "owner" }).isPro ? "pro" : "free",
-    }));
+    .map((r) => {
+      const state = computeBillingState(r, now, { unlimited: r.plan_source === "owner" });
+      const roles = rolesByUser.get(r.id) ?? [];
+      const roleLabel: GrowthUserRow["roleLabel"] =
+        roles.includes("owner") || state.planSource === "owner"
+          ? "Dono"
+          : roles.includes("admin")
+            ? "Administrador"
+            : roles.includes("admin_affiliate")
+              ? "Admin afiliados"
+              : "Usuário";
+      return {
+        userId: r.id,
+        name: r.full_name,
+        email: emailByUser.get(r.id) ?? null,
+        createdAt: r.created_at,
+        lastSeenAt: r.last_seen_at,
+        plan: state.isPro ? ("pro" as const) : ("free" as const),
+        planSource: state.planSource,
+        subscriptionStatus: r.subscription_status,
+        isTrial: state.isTrial,
+        trialDaysLeft: state.isTrial ? state.daysLeft : null,
+        trialEndsAt: state.trialEndsAt,
+        roles,
+        roleLabel,
+      };
+    });
 
   const visitorsToday = visitRows.filter((v) => new Date(v.first_seen_at).getTime() >= startOfToday).length;
   const converted = visitRows.filter((v) => v.converted_user_id != null).length;
@@ -213,6 +258,6 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
       };
     })(),
     trialUsers: trialUsers.slice(0, 100),
-    recentSignups,
+    users,
   };
 }

@@ -994,6 +994,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           return mergeReports(evaluateProjectHtml(html || ""), auditPromptFidelity(html || "", visualPlan));
         },
 
+
       });
       raw = gate.output;
       qualityStatus = "passed";
@@ -1065,11 +1066,93 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     }
 
 
-    const { html, rest } = extractHtml(raw);
+    const { html: generatedHtml, rest } = extractHtml(raw);
+    let html = generatedHtml;
     if (!html) {
       await refund("Estorno · resposta da IA sem site válido");
       throw new Error("A IA não retornou um site válido. Seus créditos foram estornados.");
     }
+
+    // ── V41 — GENERATION FIDELITY GATE ───────────────────────────────────
+    // generated ≠ approved. O site é auditado contra o CONTEXTO SEMÂNTICO V40
+    // (identidade, fatos, seções, intenção, copy, metadata, restrições).
+    // FAIL → recompose inteligente (máx. 3) → safe fallback (remover, nunca inventar).
+    const {
+      auditGenerationFidelity,
+      fidelityRecomposeDirective,
+      applySafeFallback,
+      MAX_FIDELITY_RECOMPOSES,
+    } = await import("@/lib/generation-fidelity");
+    let fidelityReport = auditGenerationFidelity({
+      html,
+      ctx: semanticContext,
+      plannedSections: visualPlan.architecture.sectionCount,
+      visualLanguage: visualPlan.direction.visualLanguage,
+    });
+    let fidelityRecomposes = 0;
+    let fidelitySafeFallback: string[] = [];
+    while (!fidelityReport.passed && fidelityRecomposes < MAX_FIDELITY_RECOMPOSES) {
+      fidelityRecomposes += 1;
+      try {
+        const fix = await aiGateway.generate({
+          userId,
+          taskType,
+          ruleCategory: "brain:projects",
+          brainName: "project_creator",
+          flow: "project_fidelity_recompose",
+          projectId: data.projectId,
+          useMemory: false,
+          costCredits: 0,
+          request: {
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              {
+                role: "user",
+                content: `${strictUserPrompt}${fidelityRecomposeDirective(fidelityReport, fidelityRecomposes)}\n\nHTML ATUAL (corrija preservando o que está válido):\n${html.slice(0, 60000)}`,
+              },
+            ],
+          },
+        });
+        const next = extractHtml(fix.text ?? "").html;
+        if (!next) break;
+        const nextReport = auditGenerationFidelity({
+          html: next,
+          ctx: semanticContext,
+          plannedSections: visualPlan.architecture.sectionCount,
+          visualLanguage: visualPlan.direction.visualLanguage,
+        });
+        // Só aceita a recomposição se ela melhorou de fato.
+        if (nextReport.scores.overall >= fidelityReport.scores.overall) {
+          html = next;
+          fidelityReport = nextReport;
+        }
+      } catch (e) {
+        console.warn("[ai-builder][v41][recompose] falhou", (e as Error)?.message);
+        break;
+      }
+    }
+    if (!fidelityReport.passed) {
+      // Safe fallback: site menor e fiel > site maior com informação inventada.
+      const safe = applySafeFallback(html, semanticContext, fidelityReport);
+      html = safe.html;
+      fidelitySafeFallback = safe.removed;
+      fidelityReport = auditGenerationFidelity({
+        html,
+        ctx: semanticContext,
+        plannedSections: visualPlan.architecture.sectionCount,
+        visualLanguage: visualPlan.direction.visualLanguage,
+      });
+    }
+    console.log("[ai-builder][generation-fidelity-v41]", {
+      projectId: data.projectId,
+      passed: fidelityReport.passed,
+      overall: fidelityReport.scores.overall,
+      worst: fidelityReport.worst,
+      recomposes: fidelityRecomposes,
+      safeFallback: fidelitySafeFallback,
+      violations: fidelityReport.violations.map((v) => v.code),
+    });
+
     const assistantMsg =
       rest ||
       (hasVersion
@@ -1148,7 +1231,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         stages: reconciliation.stages,
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
-      publishBlocked = !structuralReport.ok;
+      // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
+      publishBlocked = !structuralReport.ok || !fidelityReport.passed;
+
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
       const finalHtml =
@@ -1213,7 +1298,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       qualityStatus,
       quality: qualityMeta,
       structural: structuralReport,
+      fidelity: {
+        version: "V41" as const,
+        passed: fidelityReport.passed,
+        score: fidelityReport.scores.overall,
+        scores: fidelityReport.scores,
+        worst: fidelityReport.worst,
+        recomposes: fidelityRecomposes,
+        safeFallback: fidelitySafeFallback,
+        violations: fidelityReport.violations.map((v) => ({ code: v.code, severity: v.severity, message: v.message })),
+      },
       publishBlocked,
+
     };
   });
 

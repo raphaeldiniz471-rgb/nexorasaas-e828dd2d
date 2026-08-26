@@ -5,7 +5,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
-import { signupWithIpGuard, checkSignupIpAllowance } from "@/lib/signup-guard.functions";
+import { signupWithIpGuard } from "@/lib/signup-guard.functions";
 import { deviceSignal, enforceIpPolicyOrSignOut, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
 
 import { appUrl } from "@/lib/app-url";
@@ -193,12 +193,8 @@ function AuthPage() {
   const handleGoogle = async () => {
     setLoading(true);
     try {
-      const allowance = await checkSignupIpAllowance({ data: { deviceSignal: deviceSignal() } });
-      if (!allowance.allowed) {
-        toast.error(allowance.message ?? IP_BLOCK_TOAST.message, { description: allowance.detail });
-        setLoading(false);
-        return;
-      }
+      // Login e cadastro compartilham o mesmo botão: o limite por IP é avaliado
+      // no backend apenas para contas recém-criadas (ver /auth/callback).
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
       if (result.error) {
         toast.error("Falha ao entrar com Google");

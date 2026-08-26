@@ -172,7 +172,7 @@ export async function buildActivityTimeline(db: Db, projectId: string, limit = 1
   const [activity, versions, tests, quality, alerts, domainEvents] = await Promise.all([
     db.from("project_activity").select("event,area,result,created_at,detail").eq("project_id", projectId).order("created_at", { ascending: false }).limit(limit).then((r: any) => r.data ?? []),
     db.from("ai_builder_versions").select("version_number,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
-    db.from("project_test_runs").select("status,passed,failed,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
+    db.from("project_test_runs").select("status,result,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
     db.from("project_quality_reports").select("score,decision,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
     db.from("project_alerts").select("title,severity,status,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
     db.from("project_domain_events").select("domain,event,status,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(30).then((r: any) => r.data ?? []),
@@ -181,7 +181,11 @@ export async function buildActivityTimeline(db: Db, projectId: string, limit = 1
   const entries = [
     ...activity.map((a: any) => ({ at: a.created_at, area: a.area, label: a.event, result: a.result })),
     ...versions.map((v: any) => ({ at: v.created_at, area: "build", label: `versão v${v.version_number} gerada`, result: "success" })),
-    ...tests.map((t: any) => ({ at: t.created_at, area: "testing", label: `testes: ${t.passed} ok / ${t.failed} falhas`, result: t.failed ? "error" : "success" })),
+    ...tests.map((t: any) => {
+      const passed = Number(t.result?.passed ?? (t.status === "passed" ? 1 : 0));
+      const failed = Number(t.result?.failed ?? (t.status === "failed" ? 1 : 0));
+      return { at: t.created_at, area: "testing", label: `testes: ${passed} ok / ${failed} falhas`, result: failed ? "error" : "success" };
+    }),
     ...quality.map((q: any) => ({ at: q.created_at, area: "quality", label: `quality gate ${q.decision} (score ${q.score})`, result: q.decision === "APPROVED" ? "success" : "error" })),
     ...alerts.map((a: any) => ({ at: a.created_at, area: "alert", label: `${a.severity}: ${a.title}`, result: a.status === "resolved" ? "success" : "warning" })),
     ...domainEvents.map((d: any) => ({ at: d.created_at, area: "domain", label: `${d.domain}: ${d.event}`, result: d.status })),

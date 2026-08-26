@@ -994,6 +994,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           return mergeReports(evaluateProjectHtml(html || ""), auditPromptFidelity(html || "", visualPlan));
         },
 
+
       });
       raw = gate.output;
       qualityStatus = "passed";

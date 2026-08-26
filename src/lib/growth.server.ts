@@ -177,6 +177,9 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     signupsToday: createdAt.filter((t) => t >= startOfToday).length,
     activeNow,
     activeToday,
+    active7d,
+    retention7dPct,
+    paidConversionPct,
     windows,
     plans,
     visitors: {

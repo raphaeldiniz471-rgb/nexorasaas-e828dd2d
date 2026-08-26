@@ -98,6 +98,9 @@ export function AffiliateAdminDashboard() {
   };
 
   const onPayout = async () => {
+    if (!payoutConsent) return;
+    setPayoutOpen(false);
+    setPayoutConsent(false);
     try {
       const out = await requestPayout({} as never);
       window.open(out.whatsapp, "_blank", "noopener");

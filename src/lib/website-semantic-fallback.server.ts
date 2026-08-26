@@ -95,37 +95,24 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
   return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
 }
 
-/** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
+/**
+ * Depoimentos: EXCLUSIVAMENTE os fornecidos pelo usuário.
+ * Sem depoimentos reais a seção não existe — a Nexora não inventa prova social.
+ */
 export function testimonialsSection(ctx: SiteContext): string {
   const provided = ctx.userTestimonials ?? [];
-  const isDemo = provided.length === 0;
-  const generated = generateNicheTestimonials(
-    ctx.niche,
-    `${ctx.brand}|${creationVariationSeed()}`,
-    8,
-  );
-  const items: Array<{ name: string; role: string; quote: string; company?: string; avatar?: string }> =
-    provided.length
-      ? provided.map((t, i) => ({ ...t, avatar: generated[i % generated.length]?.avatar }))
-      : generated;
-  const note = isDemo
-    ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
-    : "";
+  if (!provided.length) return "";
   const initials = (n: string) => n.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
   return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
     "testimonials",
     "Depoimentos",
     testimonialsTitleFor(ctx.brand),
-  )}${note}<div class="nx-cards">${items
+  )}<div class="nx-cards">${provided
     .map(
       (t) =>
-        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer class="nx-person">${
-          t.avatar
-            ? `<img class="nx-avatar" src="${esc(t.avatar)}" alt="${esc(t.name)}" loading="lazy" width="48" height="48" />`
-            : `<span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(initials(t.name))}</span>`
-        }<span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(
-          [t.role, t.company].filter(Boolean).join(" · "),
-        )}</span></span></footer></article>`,
+        `<article class="nx-card nx-quote"><p>“${esc(t.quote)}”</p><footer class="nx-person"><span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(
+          initials(t.name),
+        )}</span><span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(t.role)}</span></span></footer></article>`,
     )
     .join("")}</div></div></section>`;
 }
@@ -138,9 +125,9 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
         v.eyebrow,
-      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+      )}</span><h1 class="nx-h1">${esc(v.headline || ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
-      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div><figure class="nx-figure nx-hero-figure">${img(
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">${esc(v.secondaryCtaLabel)}</a></div></div><figure class="nx-figure nx-hero-figure">${img(
         ctx,
         0,
         `${ctx.brand}`,
@@ -148,10 +135,10 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
       )}</figure></div></section>`;
     case "intro":
     case "context":
-      return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
+      return v.intro ? splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip) : "";
     case "about":
     case "story":
-      return splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip);
+      return v.story ? splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip) : "";
     case "services":
     case "menu":
     case "features":
@@ -159,7 +146,7 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
     case "projects":
     case "categories":
     case "featured-products":
-      return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
+      return !v.services.length ? "" : `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
         "services",
         "Serviços",
         "O que oferecemos",
@@ -168,40 +155,28 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
     case "values":
     case "highlights":
     case "credentials":
-      return `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
+      return !v.benefits.length ? "" : `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
         "benefits",
         "Diferenciais",
         `Por que escolher a ${ctx.brand}`,
       )}${cardsHtml(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
+      return !v.process.length ? "" : `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
         "process",
         "Como funciona",
         "Um processo claro do início ao fim",
       )}${cardsHtml(v.process)}</div></section>`;
     case "proof":
-      return splitBlock(
-        ctx,
-        "proof",
-        "Confiança",
-        "Consistência que se percebe na prática",
-        "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
-        4,
-        flip,
-      );
+      return v.providedProof.length
+        ? `<section data-section="proof" class="nx-block"><div class="nx-wrap">${head("proof", "Provas", "O que já foi entregue")}${cardsHtml(
+            v.providedProof.map((x) => ({ h: x.split(" ").slice(0, 4).join(" "), p: x })),
+          )}</div></section>`
+        : "";
     case "testimonials":
       return testimonialsSection(ctx);
     case "team":
-      return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
-        "team",
-        "Equipe",
-        "Profissionais por trás da experiência",
-      )}${cardsHtml([
-        { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
-        { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
-        { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      return "";
     case "gallery":
     case "gallery-context":
     case "atmosphere":
@@ -211,30 +186,16 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "O espaço e a experiência",
       )}<div class="nx-gallery">${[5, 6, 7].map((i) => `<figure class="nx-figure">${img(ctx, i, `${ctx.brand} — ambiente`, "nx-media")}</figure>`).join("")}</div></div></section>`;
     case "faq":
-      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
+      return !v.faq.length ? "" : `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
     case "pricing":
-      return `<section data-section="pricing" class="nx-block"><div class="nx-wrap">${head(
-        "pricing",
-        "Planos",
-        "Formatos de atendimento",
-      )}${cardsHtml(
-        v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
-      )}</div></section>`;
+      return "";
     case "hours":
     case "location":
     case "map":
     case "channels":
-      return `<section data-section="location" class="nx-block"><div class="nx-wrap">${head(
-        "location",
-        "Onde estamos",
-        "Localização e horários",
-      )}${cardsHtml([
-        { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
-        { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },
-        { h: "Canais", p: "Informe telefone, WhatsApp e redes sociais para exibi-los aqui." },
-      ])}</div></section>`;
+      return "";
     case "booking-form":
     case "contact-form":
     case "cta":

@@ -1467,6 +1467,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       }
       newVersionId = versionId as string;
 
+      // TRACEABILIDADE PROMPT → DESIGN + memória anti-repetição.
+      await saveVisualPlan({
+        userId,
+        projectId: data.projectId,
+        versionId: newVersionId,
+        plan: visualPlan,
+        fidelityScore: auditPromptFidelity(finalHtml, visualPlan).score,
+      });
+
+
       const nextHistory = [...(memory.history ?? []), data.message.slice(0, 200)].slice(-10);
       await supabaseAdmin.from("ai_builder_memory").upsert(
         {

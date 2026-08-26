@@ -12,7 +12,7 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import { TrendingUp, Users, UserPlus, Radio, Crown, Gift, UserX } from "lucide-react";
+import { TrendingUp, Users, UserPlus, Radio, UserX } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/crescimento")({
   component: Crescimento,

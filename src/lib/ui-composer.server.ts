@@ -1343,7 +1343,8 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       props: { zone: "solution", ...(features.length ? { items: features } : {}) } } as Section;
     const howSec = { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section;
     const testimonialsSec = { kind: "testimonials", title: testimonialsTitle,
-      props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
+      props: { zone: "transformation", omit: !testimonials?.length, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
+
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;

@@ -1065,15 +1065,10 @@ function landingFromIntent(
       ["benefits", intent.audience ? `Ganhos para ${intent.audience.toLowerCase()}` : `Ganhos com ${intent.name || "a plataforma"}`],
       ["features", intent.modules.length ? `Recursos de ${joinPt(intent.modules, 3)}` : `O que o ${intent.name || "sistema"} entrega`],
       ["how-it-works", intent.goal ? `Como ${stripDot(intent.goal).toLowerCase()}` : "Como funciona"],
-      ["testimonials", intent.niche ? `Quem já usa em ${intent.niche.toLowerCase()}` : "Quem já usa"],
     ];
     for (const [kind, title] of REQUIRED) {
       if (present.has(kind)) continue;
       const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind), plan.length + present.size);
-      if (kind === "testimonials") {
-        (s as unknown as { props: Record<string, unknown> }).props.testimonials =
-          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8, { voice: "operator" });
-      }
       const ctaIdx = body.findIndex((x) => (x as { kind: string }).kind === "cta");
       if (ctaIdx > 0) body.splice(ctaIdx, 0, s); else body.push(s);
     }
@@ -1096,7 +1091,8 @@ function landingFromIntent(
 
   // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
   const institutionalSections = [hero, ...bodyOrdered, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
-  const filteredSections = institutionalSections.filter((s) => 
+  const filteredSections = institutionalSections.filter((s) =>
+    !((s as { props?: Record<string, unknown> }).props?.omit === true) &&
     !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
   );
 

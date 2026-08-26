@@ -10,6 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import {
   LayoutDashboard, UserPlus, Receipt, Wallet, Banknote, Loader2, ShieldCheck, ExternalLink,
@@ -59,6 +64,8 @@ export function AffiliateAdminDashboard() {
   const [sending, setSending] = useState(false);
   const [form, setForm] = useState({ customerReference: "", transactionId: "", conversionDate: new Date().toISOString().slice(0, 10) });
   const [file, setFile] = useState<File | null>(null);
+  const [payoutOpen, setPayoutOpen] = useState(false);
+  const [payoutConsent, setPayoutConsent] = useState(false);
 
   const refresh = async () => {
     try { setData(await load({} as never)); } catch (e) { toast.error((e as Error).message); }
@@ -98,6 +105,9 @@ export function AffiliateAdminDashboard() {
   };
 
   const onPayout = async () => {
+    if (!payoutConsent) return;
+    setPayoutOpen(false);
+    setPayoutConsent(false);
     try {
       const out = await requestPayout({} as never);
       window.open(out.whatsapp, "_blank", "noopener");
@@ -149,7 +159,7 @@ export function AffiliateAdminDashboard() {
                 <p className="text-xs text-muted-foreground">Valor disponível para saque</p>
                 <p className="text-2xl font-bold">{money(data?.balance.available_cents ?? 0)}</p>
               </div>
-              <Button size="lg" onClick={() => void onPayout()} disabled={(data?.balance.available_cents ?? 0) <= 0}>
+              <Button size="lg" onClick={() => { setPayoutConsent(false); setPayoutOpen(true); }} disabled={(data?.balance.available_cents ?? 0) <= 0}>
                 <Banknote className="mr-2 h-4 w-4" />Solicitar saque
               </Button>
             </CardContent>
@@ -263,7 +273,7 @@ export function AffiliateAdminDashboard() {
                 <p className="text-xs text-muted-foreground">Valor disponível para saque</p>
                 <p className="text-2xl font-bold">{money(data?.balance.available_cents ?? 0)}</p>
               </div>
-              <Button className="ml-auto" onClick={() => void onPayout()} disabled={(data?.balance.available_cents ?? 0) <= 0}>
+              <Button className="ml-auto" onClick={() => { setPayoutConsent(false); setPayoutOpen(true); }} disabled={(data?.balance.available_cents ?? 0) <= 0}>
                 SOLICITAR SAQUE
               </Button>
             </CardContent>
@@ -283,6 +293,39 @@ export function AffiliateAdminDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog open={payoutOpen} onOpenChange={(o) => { setPayoutOpen(o); if (!o) setPayoutConsent(false); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar solicitação de saque</AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 text-sm">
+                <p>
+                  Você está solicitando o saque de{" "}
+                  <strong className="text-foreground">{money(data?.balance.available_cents ?? 0)}</strong>.
+                </p>
+                <p>
+                  Ao confirmar, abriremos o WhatsApp do financeiro da Nexora com a mensagem
+                  de solicitação já preenchida em seu nome.
+                </p>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <label className="flex items-start gap-2.5 rounded-lg border border-border/60 p-3 text-sm">
+            <Checkbox checked={payoutConsent} onCheckedChange={(v) => setPayoutConsent(v === true)} />
+            <span className="text-muted-foreground">
+              Confirmo o valor de <strong className="text-foreground">{money(data?.balance.available_cents ?? 0)}</strong> e
+              autorizo abrir o WhatsApp para solicitar o pagamento.
+            </span>
+          </label>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={!payoutConsent} onClick={() => void onPayout()}>
+              Confirmar e abrir WhatsApp
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

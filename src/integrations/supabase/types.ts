@@ -11325,6 +11325,120 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_ip_accounts: {
+        Row: {
+          created_at: string
+          device_hash: string | null
+          id: string
+          ip_hash: string
+          request_id: string | null
+          route: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          ip_hash: string
+          request_id?: string | null
+          route?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          ip_hash?: string
+          request_id?: string | null
+          route?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      signup_ip_audit: {
+        Row: {
+          account_count: number | null
+          created_at: string
+          device_hash: string | null
+          id: string
+          ip_hash: string
+          reason: string | null
+          request_id: string | null
+          result: string
+          route: string
+          user_id: string | null
+        }
+        Insert: {
+          account_count?: number | null
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          ip_hash: string
+          reason?: string | null
+          request_id?: string | null
+          result: string
+          route?: string
+          user_id?: string | null
+        }
+        Update: {
+          account_count?: number | null
+          created_at?: string
+          device_hash?: string | null
+          id?: string
+          ip_hash?: string
+          reason?: string | null
+          request_id?: string | null
+          result?: string
+          route?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      signup_ip_claims: {
+        Row: {
+          claim_hash: string
+          consumed_at: string | null
+          created_at: string
+          device_hash: string | null
+          expires_at: string
+          id: string
+          ip_hash: string
+          request_id: string | null
+          route: string
+          user_id: string | null
+        }
+        Insert: {
+          claim_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          device_hash?: string | null
+          expires_at: string
+          id?: string
+          ip_hash: string
+          request_id?: string | null
+          route?: string
+          user_id?: string | null
+        }
+        Update: {
+          claim_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          device_hash?: string | null
+          expires_at?: string
+          id?: string
+          ip_hash?: string
+          request_id?: string | null
+          route?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       site_leads: {
         Row: {
           created_at: string
@@ -12593,6 +12707,35 @@ export type Database = {
         Returns: undefined
       }
       saas_seed_default_roles: { Args: { _org_id: string }; Returns: undefined }
+      signup_ip_commit: {
+        Args: { _claim: string; _user_id: string }
+        Returns: Json
+      }
+      signup_ip_count: { Args: { _ip_hash: string }; Returns: number }
+      signup_ip_enforce: {
+        Args: {
+          _device_hash?: string
+          _ip_hash: string
+          _request_id?: string
+          _route: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      signup_ip_release: {
+        Args: { _claim: string; _reason?: string }
+        Returns: undefined
+      }
+      signup_ip_reserve: {
+        Args: {
+          _device_hash?: string
+          _ip_hash: string
+          _request_id?: string
+          _route: string
+          _ttl_seconds?: number
+        }
+        Returns: Json
+      }
       start_pro_trial: {
         Args: { _user_id: string }
         Returns: {

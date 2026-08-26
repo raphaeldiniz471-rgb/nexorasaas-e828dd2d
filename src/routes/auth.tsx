@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
+import { signupWithIpGuard, checkSignupIpAllowance } from "@/lib/signup-guard.functions";
+import { deviceSignal, enforceIpPolicyOrSignOut, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
 
 import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
@@ -43,6 +45,13 @@ function AuthPage() {
       if (mustChange) {
         toast.warning("Defina uma nova senha forte para continuar.");
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
+        return;
+      }
+      // 0) política ABSOLUTA de contas por IP (backend é a fonte da verdade)
+      const ipOk = await enforceIpPolicyOrSignOut("auth:session");
+      if (!ipOk) {
+        navigated = false;
+        toast.error(IP_BLOCK_TOAST.message, { description: IP_BLOCK_TOAST.detail });
         return;
       }
       // 1) identidade (profile/tenant/owner) garantida antes de liberar a área logada
@@ -110,24 +119,44 @@ function AuthPage() {
     setLoading(true);
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
+        // Cadastro SEMPRE pelo backend: limite de 2 contas por IP é validado
+        // antes de qualquer criação de conta (nada é criado parcialmente).
+        const result = await signupWithIpGuard({
+          data: {
+            email,
+            password,
+            fullName,
+            deviceSignal: deviceSignal(),
             emailRedirectTo: confirmRedirect(),
-            data: { full_name: fullName },
           },
         });
-        if (error) throw error;
-        if (data.user && (data.user.identities?.length ?? 0) === 0) {
-          toast.error("Este e-mail já está cadastrado. Faça login ou recupere a senha.");
-          setMode("login");
+        if (!result.ok) {
+          if (result.code === "IP_ACCOUNT_LIMIT" || result.code === "DEVICE_ACCOUNT_LIMIT") {
+            toast.error(result.message, { description: result.detail });
+            return;
+          }
+          if (result.code === "EMAIL_EXISTS") {
+            toast.error(result.message);
+            setMode("login");
+            return;
+          }
+          toast.error(friendlyAuthError(result.message));
           return;
         }
-        setAwaitingConfirmation(true);
-        toast.success("Conta criada! Confirme seu e-mail para entrar.", {
-          description: "Enviamos um link de confirmação. Verifique também o spam.",
-        });
+        if (result.needsConfirmation) {
+          setAwaitingConfirmation(true);
+          toast.success("Conta criada! Confirme seu e-mail para entrar.", {
+            description: "Enviamos um link de confirmação. Verifique também o spam.",
+          });
+        } else {
+          const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+          if (signInError) {
+            setAwaitingConfirmation(true);
+            toast.success("Conta criada! Confirme seu e-mail para entrar.");
+          } else {
+            toast.success("Conta criada! Bem-vindo à Nexora.");
+          }
+        }
       } else if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
           redirectTo: appUrl("/reset-password"),
@@ -155,6 +184,12 @@ function AuthPage() {
   const handleGoogle = async () => {
     setLoading(true);
     try {
+      const allowance = await checkSignupIpAllowance({ data: { deviceSignal: deviceSignal() } });
+      if (!allowance.allowed) {
+        toast.error(allowance.message ?? IP_BLOCK_TOAST.message, { description: allowance.detail });
+        setLoading(false);
+        return;
+      }
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
       if (result.error) {
         toast.error("Falha ao entrar com Google");

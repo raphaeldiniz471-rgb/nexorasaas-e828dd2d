@@ -139,6 +139,18 @@ export async function buildGrowthStats(): Promise<GrowthStats> {
     .filter((t): t is number => t != null);
   const activeNow = seen.filter((t) => now - t <= 5 * 60 * 1000).length;
   const activeToday = seen.filter((t) => t >= startOfToday).length;
+  const active7d = seen.filter((t) => now - t <= 7 * DAY_MS).length;
+  const retention7dPct = rows.length > 0 ? (active7d / rows.length) * 100 : 0;
+  const paidConversionPct = rows.length > 0 ? (plans.paid / rows.length) * 100 : 0;
+  const recentSignups: RecentSignup[] = [...rows]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 10)
+    .map((r) => ({
+      userId: r.id,
+      name: r.full_name,
+      createdAt: r.created_at,
+      plan: computeBillingState(r, now, { unlimited: r.plan_source === "owner" }).isPro ? "pro" : "free",
+    }));
 
   const visitorsToday = visitRows.filter((v) => new Date(v.first_seen_at).getTime() >= startOfToday).length;
   const converted = visitRows.filter((v) => v.converted_user_id != null).length;

@@ -26,6 +26,7 @@ import {
 } from "recharts";
 import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
 import { AhaMomentPanel } from "@/components/onboarding/aha-moment";
+import { TrialBanner } from "@/components/billing/trial-banner";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,

@@ -102,8 +102,18 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             return new Response("duplicate");
           }
 
-          const plan = pa.status === "authorized" ? "pro" : "free";
-          await supabaseAdmin.from("profiles").update({ plan }).eq("id", userId);
+          if (pa.status === "authorized") {
+            const { markSubscriptionActive } = await import("@/lib/entitlements.server");
+            await markSubscriptionActive(userId);
+          } else {
+            // assinatura cancelada/inadimplente → estado consolidado no servidor
+            await supabaseAdmin
+              .from("profiles")
+              .update({ subscription_status: pa.status === "cancelled" ? "canceled" : "past_due" })
+              .eq("id", userId);
+            const { getBillingState } = await import("@/lib/entitlements.server");
+            await getBillingState(userId);
+          }
 
           if (pa.status === "authorized") {
             // 200 créditos bônus por ciclo (no máximo 1x a cada 25 dias)

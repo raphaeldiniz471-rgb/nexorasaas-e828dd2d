@@ -4,8 +4,10 @@ import { z } from "zod";
 import { getSystemSpecVersion, getRuntimeSpecVersion, setRuntimeSpecVersion, incrementSystemSpecVersion } from "./system-spec-version-registry.server";
 import { loadBusinessRuntime, invalidateBusinessRuntimeCache } from "./business-runtime-factory.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 export const testSpecInvalidation = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .handler(async () => {
     const testProjectId = "00000000-0000-0000-0000-000000000000"; 
     const testTenantId = "00000000-0000-0000-0000-000000000000";

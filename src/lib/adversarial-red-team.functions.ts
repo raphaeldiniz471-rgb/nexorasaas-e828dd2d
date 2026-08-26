@@ -8,8 +8,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runFunctionalAudit20SaaS } from "./functional-audit-agent.functions";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 export const runAdversarialRedTeam = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .handler(async () => {
     console.log("🔥 INICIANDO ADVERSARIAL RED TEAM — NEXORA AUDIT...");
     const startTime = Date.now();

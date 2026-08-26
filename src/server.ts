@@ -2,6 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { withSecurityHeaders } from "./lib/security/headers";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -66,15 +67,29 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   return brandedErrorResponse();
 }
 
+function isProduction(): boolean {
+  const mode = process.env["NODE_ENV"] ?? process.env["MODE"];
+  return mode === "production";
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const prod = isProduction();
     try {
+      // HTTPS obrigatório em produção: nunca aceitar credenciais em http.
+      const url = new URL(request.url);
+      if (prod && url.protocol === "http:" && !url.hostname.includes("localhost")) {
+        url.protocol = "https:";
+        return new Response(null, { status: 308, headers: { location: url.toString() } });
+      }
+
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
+      const normalized = await normalizeCatastrophicSsrResponse(response);
+      return withSecurityHeaders(normalized, request, prod);
     } catch (error) {
       console.error(error);
-      return brandedErrorResponse();
+      return withSecurityHeaders(brandedErrorResponse(), request, prod);
     }
   },
 };

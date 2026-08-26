@@ -330,9 +330,13 @@ export const waQuickSendWelcome = createServerFn({ method: "POST" })
 
 // Endpoint público consumido por /obrigado/:queue_id (sem auth).
 // Só retorna campos seguros e usa o template ativo de "boas_vindas" do dono da fila.
+// @security public-endpoint: exposição intencional; validado + rate-limited no handler.
 export const waPublicThankYou = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ queue_id: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
+    const { consumeRateLimit, rateSubject } = await import("./security/rate-limit.server");
+    const gate = await consumeRateLimit("api:public", rateSubject(null));
+    if (!gate.allowed) return { found: false as const };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: item, error } = await supabaseAdmin
       .from("wa_queue")

@@ -91,6 +91,10 @@ export const Route = createFileRoute("/api/assistant-chat")({
         const { data: identity, error: authError } = await authClient.auth.getUser(token);
         if (authError || !identity.user) return new Response("Unauthorized", { status: 401 });
 
+        const { consumeRateLimit, tooManyRequests } = await import("@/lib/security/rate-limit.server");
+        const rate = await consumeRateLimit("ai:chat", `user:${identity.user.id}`);
+        if (!rate.allowed) return tooManyRequests(rate);
+
         const { messages } = (await request.json()) as { messages?: UIMessage[] };
         if (!Array.isArray(messages) || messages.length > 50)
           return new Response("Messages required", { status: 400 });

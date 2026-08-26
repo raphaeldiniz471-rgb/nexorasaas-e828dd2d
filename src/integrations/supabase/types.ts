@@ -7180,6 +7180,33 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_rate_limits: {
+        Row: {
+          bucket: string
+          id: string
+          request_count: number
+          subject: string
+          updated_at: string
+          window_started_at: string
+        }
+        Insert: {
+          bucket: string
+          id?: string
+          request_count?: number
+          subject: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Update: {
+          bucket?: string
+          id?: string
+          request_count?: number
+          subject?: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       nexora_revenue_events: {
         Row: {
           amount: number
@@ -11289,6 +11316,45 @@ export type Database = {
           },
         ]
       }
+      security_audit_log: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: Json
+          event: string
+          id: string
+          ip_masked: string | null
+          outcome: string
+          resource: string | null
+          resource_id: string | null
+          severity: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          event: string
+          id?: string
+          ip_masked?: string | null
+          outcome?: string
+          resource?: string | null
+          resource_id?: string | null
+          severity?: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          event?: string
+          id?: string
+          ip_masked?: string | null
+          outcome?: string
+          resource?: string | null
+          resource_id?: string | null
+          severity?: string
+        }
+        Relationships: []
+      }
       security_events: {
         Row: {
           actor_id: string | null
@@ -12457,6 +12523,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      log_security_audit: {
+        Args: {
+          _actor: string
+          _details: Json
+          _event: string
+          _ip_masked: string
+          _outcome: string
+          _resource: string
+          _resource_id: string
+          _severity: string
+        }
+        Returns: undefined
+      }
       log_security_event: {
         Args: {
           _actor: string
@@ -12655,6 +12734,15 @@ export type Database = {
         Returns: number
       }
       nexora_next_reset: { Args: never; Returns: string }
+      nexora_rate_limit_hit: {
+        Args: {
+          _bucket: string
+          _max?: number
+          _subject: string
+          _window_seconds?: number
+        }
+        Returns: Json
+      }
       nexora_resource_reset: {
         Args: { _new_limit: number; _resource_key: string; _user_id: string }
         Returns: Json

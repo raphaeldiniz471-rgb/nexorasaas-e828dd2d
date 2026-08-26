@@ -13,6 +13,7 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 // ---------------------------------------------------------------------------
 // Thresholds de autonomia cognitiva
@@ -59,6 +60,7 @@ type Admin = any;
 // Server function principal — pipeline cognitivo completo
 // ---------------------------------------------------------------------------
 export const executeCognitiveTask = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((data: CognitiveInput) => data)
   .handler(async ({ data }): Promise<CognitiveResult> => {
     const { supabaseAdmin } = await import(
@@ -499,6 +501,7 @@ async function calibrateIndependence(
 // Native Cognitive Dashboard — métricas agregadas
 // ---------------------------------------------------------------------------
 export const getCognitiveDashboard = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: { brainId?: string } | undefined) => d ?? {})
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import(

@@ -10,6 +10,7 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -60,6 +61,7 @@ interface RuntimeResponse {
 // Runtime oficial — ponto de entrada único
 // ---------------------------------------------------------------------------
 export const runBrainRuntime = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: RuntimeInput) => d)
   .handler(async ({ data }): Promise<RuntimeResponse> => {
     const { supabaseAdmin } = await import(
@@ -217,6 +219,7 @@ export const runBrainRuntime = createServerFn({ method: "POST" })
 // Independence Dashboard
 // ---------------------------------------------------------------------------
 export const getIndependenceDashboard = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import(
       "@/integrations/supabase/client.server"

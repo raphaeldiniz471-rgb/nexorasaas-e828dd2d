@@ -9,6 +9,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { runSaasHealthCheck } from "./saas-health-check.server";
 import { isRuntimeConsistent } from "./system-spec-version-registry.server";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 export type ChaosTestResult = {
   id: string;
@@ -22,6 +23,7 @@ export type ChaosTestResult = {
 };
 
 export const runChaosRecoveryForense = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .handler(async () => {
     console.log("🌪️ INICIANDO CHAOS & RECOVERY FORENSE — NEXORA...");
     const startTime = Date.now();

@@ -9,6 +9,7 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminAuth } from "@/lib/security/authz.middleware";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Admin = any;
@@ -17,6 +18,7 @@ type Admin = any;
 // 1. Brain Discovery Engine
 // ---------------------------------------------------------------------------
 export const discoverBrainDomains = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: { window?: number } | undefined) => d ?? {})
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import(
@@ -87,6 +89,7 @@ export const discoverBrainDomains = createServerFn({ method: "POST" })
 // 2. Brain Architect + Capability Generator + Knowledge Bootstrap
 // ---------------------------------------------------------------------------
 export const designBrainBlueprint = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: { candidateId: string }) => d)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import(
@@ -195,6 +198,7 @@ export const designBrainBlueprint = createServerFn({ method: "POST" })
 // 3. Simulation Engine + Quality Gate
 // ---------------------------------------------------------------------------
 export const simulateBrainBlueprint = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: { blueprintId: string; scenarios?: number }) => d)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import(
@@ -279,6 +283,7 @@ export const simulateBrainBlueprint = createServerFn({ method: "POST" })
 // 4. Merge / Split Detector
 // ---------------------------------------------------------------------------
 export const detectBrainTopologySignals = createServerFn({ method: "POST" })
+  .middleware([requireAdminAuth])
   .inputValidator((d: undefined) => d)
   .handler(async () => {
     const { supabaseAdmin } = await import(
@@ -365,6 +370,7 @@ export const detectBrainTopologySignals = createServerFn({ method: "POST" })
 // 5. Dashboard de geração
 // ---------------------------------------------------------------------------
 export const getBrainGenerationDashboard = createServerFn({ method: "GET" })
+  .middleware([requireAdminAuth])
   .handler(async () => {
     const { supabaseAdmin } = await import(
       "@/integrations/supabase/client.server"

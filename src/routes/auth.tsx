@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
+import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
 import { signupWithIpGuard, checkSignupIpAllowance } from "@/lib/signup-guard.functions";
 import { deviceSignal, enforceIpPolicyOrSignOut, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
 
@@ -118,6 +119,14 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      // Freio server-side (por IP, contagem atômica no backend) antes de qualquer tentativa.
+      const throttle = await guardAuthAttempt({
+        data: { action: mode === "signup" ? "signup" : mode === "forgot" ? "password_reset" : "login" },
+      });
+      if (!throttle.allowed) {
+        toast.error(throttle.message ?? "Muitas tentativas. Tente novamente em instantes.");
+        return;
+      }
       if (mode === "signup") {
         // Cadastro SEMPRE pelo backend: limite de 2 contas por IP é validado
         // antes de qualquer criação de conta (nada é criado parcialmente).

@@ -1,0 +1,168 @@
+/**
+ * NEXORA — STRUCTURAL GENERATION ENGINE.
+ *
+ * A estrutura NASCE da intenção. Não existe ordem canônica, não existe hero
+ * obrigatório, não existe lista fixa de seções. Só entra na página o bloco que
+ * tem justificativa (why) + evidência do prompt (ou decisão explícita da
+ * inteligência quando o prompt é genérico).
+ */
+import { candidatesFor, chooseVariant, pickBySeed } from "./component-variants";
+import { findConstraint, isUnderdetermined } from "./constraint-priority";
+import type {
+  ComposedSection,
+  CreativeDirection,
+  Evidence,
+  ExperienceArchitecture,
+  OpeningKind,
+  PromptInterpretation,
+  SectionWidth,
+} from "./types";
+
+function evOf(intent: PromptInterpretation, field: string): Evidence[] {
+  return intent.evidence.filter((e) => e.field === field || e.field.startsWith(field));
+}
+
+function decideOpening(intent: PromptInterpretation, direction: CreativeDirection, seed: string): OpeningKind {
+  if (intent.openingHint) return intent.openingHint;
+  if (findConstraint(intent, "require", "fullscreen")) return "immersive";
+  if (findConstraint(intent, "forbid", "images")) return "statement";
+  if (direction.hierarchy === "image-dominant") return intent.features.includes("galeria") ? "gallery" : "image";
+  if (direction.hierarchy === "product-dominant") return "product";
+  if (intent.features.includes("dashboard") || intent.features.includes("login")) return "interface";
+  if (intent.styles.includes("editorial")) return "editorial";
+  if (intent.styles.includes("cinematografico") || intent.styles.includes("imersivo")) return "immersive";
+  if (intent.emotions.includes("urgencia") || intent.cta.strategy === "purchase") return "commercial";
+  if (isUnderdetermined(intent))
+    return pickBySeed(["hero", "statement", "editorial", "image", "product"] as const, seed, "opening");
+  return "hero";
+}
+
+/** Seções candidatas com justificativa — só entram as que a intenção sustenta. */
+function planSections(
+  intent: PromptInterpretation,
+  direction: CreativeDirection,
+  seed: string,
+): ComposedSection[] {
+  const out: ComposedSection[] = [];
+  const cards = direction.componentStyle.cards;
+  const width = (w: SectionWidth): SectionWidth => (direction.composition === "immersive" ? "full" : w);
+  const asym = direction.composition === "asymmetric" || direction.composition === "editorial";
+
+  const add = (
+    kind: string,
+    role: string,
+    family: Parameters<typeof candidatesFor>[0],
+    why: string,
+    field: string,
+    opts?: Partial<ComposedSection>,
+  ) => {
+    out.push({
+      kind,
+      role,
+      variant: chooseVariant(family, candidatesFor(family, intent, direction), `${seed}:${kind}`),
+      width: opts?.width ?? width("contained"),
+      columns: opts?.columns ?? (cards ? 3 : 1),
+      asymmetric: opts?.asymmetric ?? asym,
+      overlap: opts?.overlap ?? (direction.rhythm === "cinematic" || direction.composition === "immersive"),
+      emphasis: opts?.emphasis ?? "medium",
+      why,
+      evidence: evOf(intent, field),
+    });
+  };
+
+  // Substância do negócio (sempre há um bloco de proposta de valor).
+  add("value", "proposta de valor", "content", "explicar o que é e para quem, conforme objetivo lido no prompt", "goal", {
+    emphasis: "high",
+  });
+
+  if (intent.features.includes("galeria") || direction.hierarchy === "image-dominant")
+    add("gallery", "prova visual do trabalho", "gallery", "usuário pediu galeria/portfólio ou o visual é protagonista", "features", {
+      width: width("wide"),
+      columns: 3,
+    });
+
+  if (intent.features.length || intent.contentVolume !== "sparse")
+    add("offer", "o que é entregue", "features", "traduzir funcionalidades/serviços declarados em blocos navegáveis", "features", {
+      columns: cards ? 3 : 2,
+    });
+
+  if (intent.features.includes("catalogo") || intent.features.includes("checkout"))
+    add("catalog", "catálogo/produtos", "features", "usuário pediu produtos, loja, menu ou cardápio", "features", { columns: cards ? 3 : 2 });
+
+  if (intent.features.includes("agendamento") || intent.features.includes("reserva"))
+    add("scheduling", "agendamento/reserva", "cta", "usuário pediu agendamento ou reserva como ação central", "features", {
+      emphasis: "high",
+    });
+
+  if (intent.contentVolume === "rich" || direction.rhythm === "flowing" || intent.styles.includes("editorial"))
+    add("story", "narrativa/contexto", "content", "prompt pede profundidade de conteúdo ou ritmo narrativo", "goal");
+
+  if (intent.features.includes("equipe"))
+    add("people", "quem faz", "content", "usuário citou equipe/quem somos", "features");
+
+  if (intent.features.includes("depoimentos") || intent.emotions.includes("confianca"))
+    add("proof", "prova social", "testimonials", "confiança é parte da intenção lida no prompt", "emotions");
+
+  if (intent.features.includes("precos") && !findConstraint(intent, "forbid", "pricing"))
+    add("pricing", "valores", "pricing", "usuário pediu preços/planos", "features");
+
+  if (intent.features.includes("faq"))
+    add("faq", "objeções", "faq", "usuário pediu dúvidas frequentes", "features");
+
+  if (intent.features.includes("blog"))
+    add("editorialFeed", "conteúdo publicado", "content", "usuário pediu blog/artigos", "features");
+
+  if (intent.features.includes("mapa") || intent.features.includes("formulario") || intent.features.includes("whatsapp"))
+    add("contact", "contato real", "cta", "canais de contato citados no prompt", "features");
+
+  // Fechamento de conversão coerente com a estratégia.
+  add("conversion", "fechamento", "cta", `estratégia de conversão ${direction.ctaStrategy.strategy}`, "features", {
+    width: direction.ctaStrategy.intensity === "aggressive" ? width("full") : width("contained"),
+    emphasis: "high",
+  });
+
+  // Ritmo: prompt escasso reduz paradas; rico permite mais profundidade.
+  const cap = intent.contentVolume === "sparse" ? 4 : intent.density === "ultra-low" ? 5 : intent.contentVolume === "rich" ? 12 : 8;
+  const trimmed = out.length > cap ? [...out.slice(0, cap - 1), out[out.length - 1]] : out;
+
+  // Ordem por intenção (não canônica): prioridades do usuário sobem.
+  const priority = new Set(intent.priorities);
+  return trimmed.sort((a, b) => {
+    const pa = priority.has(a.kind) || a.emphasis === "high" ? 0 : 1;
+    const pb = priority.has(b.kind) || b.emphasis === "high" ? 0 : 1;
+    if (a.kind === "conversion") return 1;
+    if (b.kind === "conversion") return -1;
+    return pa - pb;
+  });
+}
+
+export function buildExperienceArchitecture(
+  intent: PromptInterpretation,
+  direction: CreativeDirection,
+  seed: string,
+): ExperienceArchitecture {
+  const opening = decideOpening(intent, direction, seed);
+  const sections = planSections(intent, direction, seed);
+  const navVariant = chooseVariant("nav", candidatesFor("nav", intent, direction), seed);
+  const footerVariant = chooseVariant("footer", candidatesFor("footer", intent, direction), seed) as
+    | "minimal"
+    | "columns"
+    | "bold"
+    | "split";
+
+  return {
+    opening,
+    hasHero: opening === "hero" || opening === "image" || opening === "commercial",
+    navigation: navVariant === "hidden" ? "none" : intent.navigation,
+    sections,
+    container: {
+      maxWidth: direction.composition === "immersive" ? 1440 : direction.density === "ultra-low" ? 1080 : 1200,
+      gutter: direction.density === "high" ? "tight" : direction.density === "ultra-low" ? "generous" : "normal",
+    },
+    storytelling: sections.some((s) => s.kind === "story"),
+    gallery: sections.some((s) => s.kind === "gallery"),
+    cardsAllowed: direction.componentStyle.cards,
+    footer: intent.contentVolume === "sparse" && direction.density !== "high" ? "minimal" : footerVariant,
+    sectionCount: sections.length,
+  };
+}

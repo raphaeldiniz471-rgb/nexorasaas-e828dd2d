@@ -7380,6 +7380,63 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_visual_intent: {
+        Row: {
+          composition: string | null
+          created_at: string
+          fidelity_score: number | null
+          fingerprint_hash: string
+          id: string
+          niche: string | null
+          opening: string | null
+          plan: Json | null
+          project_id: string | null
+          reasoning: Json | null
+          recomposed: boolean
+          specificity: number | null
+          tokens: Json
+          traceability: Json | null
+          user_id: string
+          version_id: string | null
+        }
+        Insert: {
+          composition?: string | null
+          created_at?: string
+          fidelity_score?: number | null
+          fingerprint_hash: string
+          id?: string
+          niche?: string | null
+          opening?: string | null
+          plan?: Json | null
+          project_id?: string | null
+          reasoning?: Json | null
+          recomposed?: boolean
+          specificity?: number | null
+          tokens?: Json
+          traceability?: Json | null
+          user_id: string
+          version_id?: string | null
+        }
+        Update: {
+          composition?: string | null
+          created_at?: string
+          fidelity_score?: number | null
+          fingerprint_hash?: string
+          id?: string
+          niche?: string | null
+          opening?: string | null
+          plan?: Json | null
+          project_id?: string | null
+          reasoning?: Json | null
+          recomposed?: boolean
+          specificity?: number | null
+          tokens?: Json
+          traceability?: Json | null
+          user_id?: string
+          version_id?: string | null
+        }
+        Relationships: []
+      }
       nexora_visual_references: {
         Row: {
           analysis: Json

@@ -8,9 +8,11 @@ Nível 5: Autonomous AI-Native Product Operating System (Grand Master Audit VERI
 Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevista.
 Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
+Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [AI Design Generation Engine](mem://features/ai-design-generation-engine.md) — Geração visual por intenção do prompt, anti-repetição e gate de fidelidade.
 - [Trial Pro 14 dias](mem://features/pro-trial-14-days.md) — Trial automático de 14 dias, expiração server-side, downgrade para Free e entitlements centralizados.
 - [Generated Fullstack Backend](mem://features/generated-fullstack-backend.md) — Backend real emitido (SQL/RLS/API/auditoria), gate de paridade e evolução de código pelo chat.
 - [Native Media Bank](mem://features/native-media-bank.md) — 1.193 fotos livres verificadas em 50 nichos para galeria e geração de sites.

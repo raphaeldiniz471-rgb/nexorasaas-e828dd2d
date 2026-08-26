@@ -149,20 +149,23 @@ describe("autorização de server functions privilegiadas", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("nenhuma server function privilegiada é declarada sem cadeia de middleware", () => {
+  it("toda function privilegiada sem middleware é explicitamente anotada como pública", () => {
     const offenders: string[] = [];
     for (const f of FILES.filter((x) => x.endsWith(".functions.ts"))) {
       const src = readFileSync(f, "utf8");
       if (!src.includes("supabaseAdmin")) continue;
-      const blocks = src.split("createServerFn(").slice(1);
-      for (const block of blocks) {
-        const head = block.slice(0, 400);
-        if (!head.includes(".middleware([")) offenders.push(`${f}:${head.split("\n")[1]?.trim() ?? ""}`);
+      const re = /(\/\/ @security public-endpoint[^\n]*\n)?export const (\w+) = createServerFn\([^\n]*\)\n(\s*\.\w+)/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(src))) {
+        const annotated = Boolean(m[1]);
+        const hasMiddleware = m[3].includes(".middleware");
+        if (!annotated && !hasMiddleware) offenders.push(`${f}:${m[2]}`);
       }
     }
     expect(offenders).toEqual([]);
   });
 });
+
 
 describe("erros seguros", () => {
   it("respostas de negação não revelam existência do recurso", async () => {

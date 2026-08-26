@@ -173,4 +173,6 @@ export type VisualGenerationPlan = {
   /** Traceabilidade prompt → decisão. */
   traceability: { decision: string; source: string; quote: string }[];
   recomposed: boolean;
+  /** Mudanças aplicadas pela recomposição anti-repetição (auditoria). */
+  recomposeChanges?: string[];
 };

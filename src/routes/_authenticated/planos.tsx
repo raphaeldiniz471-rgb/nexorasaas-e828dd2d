@@ -56,8 +56,10 @@ const benefits = [
 function PlanosPage() {
   const checkout = useServerFn(createMpCheckout);
   const reconcile = useServerFn(reconcileMpPayments);
+  const loadBilling = useServerFn(getMyBillingState);
   const [loading, setLoading] = useState(false);
   const [isPro, setIsPro] = useState(false);
+  const [billing, setBilling] = useState<BillingState | null>(null);
   const [usage, setUsage] = useState({ pages: 0, projects: 0, tasks: 0, messages: 0 });
 
   useEffect(() => {
@@ -72,8 +74,10 @@ function PlanosPage() {
       const { data: u } = await supabase.auth.getUser();
       const uid = u.user?.id;
       if (!uid) return;
-      const { data: prof } = await supabase.from("profiles").select("plan").eq("id", uid).maybeSingle();
-      setIsPro((prof as { plan?: string } | null)?.plan === "pro");
+      // Estado autoritativo (servidor): free · trial · pago · expirado
+      const state = (await loadBilling()) as BillingState;
+      setBilling(state);
+      setIsPro(state.isPro);
       const [pages, projects, tasks] = await Promise.all([
         supabase.from("published_sites").select("id", { count: "exact", head: true }).eq("user_id", uid),
         supabase.from("crm_projects").select("id", { count: "exact", head: true }).eq("user_id", uid),

@@ -142,7 +142,7 @@ export function readProjectSignals(prompt: string): ProjectSignals {
     .map(clean)
     .filter((x) => x.length > 2)
     .slice(0, 8);
-  const proof = lines.filter((l) => /\b\d{1,4}\s*(anos|clientes|projetos|unidades|avalia)/i.test(l)).slice(0, 4);
+  const proof = lines.filter((l) => /\b\d{1,4}\s*(anos de (mercado|experi[êe]ncia|atua)|clientes atendidos|projetos entregues|unidades|avalia[çc][õo]es)/i.test(l)).slice(0, 4);
 
   return {
     offer,

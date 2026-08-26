@@ -218,6 +218,7 @@ export function combinedSimilarity(a: FingerprintLike, b: FingerprintLike): numb
   const structSim = weightedSimilarity(A.struct, B.struct);
   if (!A.sem.length || !B.sem.length) return structSim;
   const semSim = weightedSimilarity(A.sem, B.sem);
+  if (!A.struct.length || !B.struct.length) return semSim;
   return 0.45 * structSim + 0.55 * semSim;
 }
 

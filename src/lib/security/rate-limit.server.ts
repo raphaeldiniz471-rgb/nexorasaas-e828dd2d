@@ -48,7 +48,8 @@ export function rateSubject(userId?: string | null): string {
   try {
     const req = getRequest();
     const ip = extractClientIp(req?.headers as unknown as Headers);
-    return `ip:${ip ? hashIpForStorage(ip) : "unknown"}`;
+    if (!ip) return "ip:unknown";
+    return `ip:${createHash("sha256").update(`${process.env["SIGNUP_IP_PEPPER"] ?? "nexora"}|${ip}`).digest("hex").slice(0, 32)}`;
   } catch {
     return "ip:unknown";
   }

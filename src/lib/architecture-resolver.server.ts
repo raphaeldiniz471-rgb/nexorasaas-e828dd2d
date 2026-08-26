@@ -367,12 +367,6 @@ export function extractBrandName(prompt: string): string | null {
 
 }
 
-const INDUSTRY_LABEL: Record<string, string> = {
-  clinica: "Clínica", restaurante: "Restaurante", barbearia: "Barbearia", academia: "Academia",
-  agencia: "Agência", advocacia: "Advocacia", imobiliaria: "Imobiliária", pet: "Pet Care",
-  educacao: "Educação", ecommerce: "Loja", saas: "Plataforma", construcao: "Arquitetura",
-  consultoria: "Consultoria",
-};
 
 /** Hash determinístico (FNV-1a) — mesmo prompt gera sempre o mesmo nome. */
 function nameHash(s: string): number {
@@ -751,4 +745,5 @@ export const ArchitectureResolver = {
   auditRenderedArchitecture,
   architectureComposerContext,
   isGenericProjectName,
+  generateBrandName,
 };

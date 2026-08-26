@@ -34,6 +34,8 @@ export type BrandEntity = {
   canonicalName: string;
   tokens: string[];
   immutable: true;
+  /** slogans fornecidos pelo usuário — protegidos como identidade */
+  slogans?: string[];
 };
 
 export type GenerationInput = {

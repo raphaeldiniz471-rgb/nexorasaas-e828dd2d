@@ -14,6 +14,7 @@ V40.1: instrução, rótulo de UI e campo interno nunca viram copy; marca só co
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Generation Integrity / Final Hardening](mem://features/generation-integrity-final-hardening.md) — Proveniência absoluta de fatos, fragmentos semânticos, recompose local e gate de integridade final.
 - [Clean Context Enforcement V40.2](mem://features/clean-context-enforcement-v40-2.md) — Generation Input Firewall: prompt bruto nunca é fonte de copy; valores tipados e BrandEntity imutável.
 - [Semantic Sanitizer V40.1](mem://features/semantic-sanitizer-v40-1.md) — Separação input/metadado/conteúdo publicável, validação de marca e auditor de vazamento semântico.
 - [Generation Fidelity V41](mem://features/generation-fidelity-v41.md) — Quality gate pós-geração que audita o site contra o contexto semântico V40.

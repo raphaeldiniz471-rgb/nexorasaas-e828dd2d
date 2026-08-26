@@ -8,6 +8,7 @@
 import type { SemanticContext } from "../prompt-intelligence/types";
 import { looksLikeInstruction, normalize } from "../semantic-sanitizer/patterns";
 import type { CleanGenerationContext } from "../semantic-sanitizer/types";
+import { instructionFragments, factualFragments } from "../generation-integrity/fragments";
 import { buildBrandEntity, stripBrandFragments } from "./brand-entity";
 import { INSTRUCTION_COPY_PATTERNS, TEMPLATE_COPY_PATTERNS, matchesAny } from "./patterns";
 import type { GenerationInput, TypedContextValue } from "./types";
@@ -36,6 +37,10 @@ const sentencesOf = (s: string): string[] =>
  * Frases longas do prompt são DADO CONTEXTUAL, nunca copy.
  * "A ideia é passar confiança..." não pode virar heading.
  */
+function hasFactInSentence(sentence: string): boolean {
+  return factualFragments(sentence).length > 0;
+}
+
 function contextualSentences(prompt: string): string[] {
   return sentencesOf(prompt).filter((s) => s.split(" ").length >= 5);
 }
@@ -87,13 +92,16 @@ export function buildGenerationInput(
   );
 
   // Instruções: execução apenas, derivable = false.
+  // A extração é por FRAGMENTO: uma frase mista ("Crie um site para a Torque
+  // Garage, uma oficina...") perde só a parte operacional, nunca o fato.
   const forbiddenLiterals = new Set<string>(clean.forbiddenLiterals);
+  for (const frag of instructionFragments(prompt)) {
+    instructions.push(val(frag, "INSTRUCTION", { publishable: false, derivable: false, confidence: 1 }));
+    forbiddenLiterals.add(frag.replace(/[.!?]+$/, "").trim());
+  }
   for (const s of sentencesOf(prompt)) {
-    const isInstr = looksLikeInstruction(s) || Boolean(matchesAny(s, INSTRUCTION_COPY_PATTERNS));
-    if (isInstr) {
-      instructions.push(val(s, "INSTRUCTION", { publishable: false, derivable: false, confidence: 1 }));
+    if (matchesAny(s, INSTRUCTION_COPY_PATTERNS) && looksLikeInstruction(s) && !hasFactInSentence(s))
       forbiddenLiterals.add(s.replace(/[.!?]+$/, "").trim());
-    }
   }
   // Frases contextuais longas: podem ser compreendidas, nunca copiadas.
   for (const s of contextualSentences(prompt)) forbiddenLiterals.add(s.replace(/[.!?]+$/, "").trim());
@@ -176,10 +184,8 @@ export function buildFirewallDirective(input: GenerationInput): string {
  * O prompt bruto continua existindo para log/auditoria — não para copy.
  */
 export function redactRawPromptForGeneration(prompt: string): string {
-  const kept = sentencesOf(prompt).filter(
-    (s) => !looksLikeInstruction(s) && !matchesAny(s, INSTRUCTION_COPY_PATTERNS),
-  );
-  return kept.join(" ").trim();
+  // Redação por FRAGMENTO: instruções saem, fatos da mesma frase permanecem.
+  return factualFragments(prompt).join(". ").trim();
 }
 
 /** Utilitário de auditoria: o valor pode originar copy? */

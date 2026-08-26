@@ -16,6 +16,7 @@ import {
   auditTestimonials,
   auditVisual,
 } from "./auditors";
+import { auditInternalMetadata, auditUnknownFacts } from "../generation-integrity/unknown-facts";
 import { auditFirewallLeakage } from "./firewall-leakage-auditor";
 import { auditSemanticLeakage } from "./leakage-auditor";
 import { buildReport } from "./score";
@@ -48,6 +49,8 @@ export function auditGenerationFidelity(input: FidelityAuditInput): FidelityRepo
     ...auditConstraints(html, ctx),
     ...auditSemanticLeakage(html, ctx, input.clean),
     ...auditFirewallLeakage(html, input.firewall),
+    ...auditUnknownFacts(html, input.ledger),
+    ...auditInternalMetadata(html),
   ];
 
   // deduplica por código + evidência
@@ -59,5 +62,14 @@ export function auditGenerationFidelity(input: FidelityAuditInput): FidelityRepo
     return true;
   });
 
-  return buildReport(unique);
+  // Evita dupla penalização: quando o mesmo trecho já foi apontado por outro
+  // auditor, a leitura de proveniência não soma um segundo peso.
+  const claimed = new Set(
+    unique.filter((v) => !v.code.startsWith("UNKNOWN_FACT")).map((v) => (v.evidence ?? "").trim()),
+  );
+  const deduped = unique.filter(
+    (v) => !v.code.startsWith("UNKNOWN_FACT") || !claimed.has((v.evidence ?? "").trim()),
+  );
+
+  return buildReport(deduped);
 }

@@ -41,8 +41,8 @@ export function countSections(html: string): number {
 export const FACT_PATTERNS: Array<{ key: string; re: RegExp; label: string }> = [
   { key: "customers", re: /(?:\+\s*)?\b\d{1,3}(?:[.,]\d{3})+\s*(?:clientes|pacientes|alunos|usu[áa]rios|empresas|pessoas)/gi, label: "número de clientes" },
   { key: "customers", re: /\b(?:mais de|acima de|over)\s+\d[\d.,]*\s*(?:mil\s*)?(?:clientes|pacientes|alunos|usu[áa]rios|empresas|pessoas|homens|mulheres)/gi, label: "número de clientes" },
-  { key: "experience", re: /\b(?:h[áa]|com)\s+\+?\d{1,3}\s+anos\s+(?:de\s+)?(?:mercado|experi[êe]ncia|atua[çc][ãa]o|hist[óo]ria)/gi, label: "anos de experiência" },
-  { key: "experience", re: /\b\d{1,3}\+?\s*anos\s+de\s+(?:mercado|experi[êe]ncia)/gi, label: "anos de experiência" },
+  { key: "experience", re: /\b(?:h[áa]|com)\s+\+?\d{1,3}\s+anos\s+(?:de\s+|no\s+|na\s+)?(?:mercado|experi[êe]ncia|atua[çc][ãa]o|hist[óo]ria|[áa]rea|ramo|setor)/gi, label: "anos de experiência" },
+  { key: "experience", re: /\b\d{1,3}\+?\s*anos\s+(?:de\s+|no\s+)?(?:mercado|experi[êe]ncia)/gi, label: "anos de experiência" },
   { key: "revenue", re: /\b(?:faturamento|receita)\s+de\s+r\$\s?\d/gi, label: "faturamento" },
   { key: "reviews", re: /\b\d(?:[.,]\d)?\s*(?:\/\s*5|estrelas|de\s*5)\b/gi, label: "avaliação/nota" },
   { key: "reviews", re: /\b\d{2,}\s*(?:avalia[çc][õo]es|reviews)\b/gi, label: "avaliações" },

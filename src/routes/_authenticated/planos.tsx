@@ -156,7 +156,9 @@ function PlanosPage() {
               <li key={f} className="flex gap-2 text-muted-foreground line-through"><X className="h-4 w-4 shrink-0 mt-0.5" />{f}</li>
             ))}
           </ul>
-          <Button variant="outline" disabled={!isPro}>{isPro ? "Você fez upgrade" : "Plano Atual"}</Button>
+          <Button variant="outline" disabled>
+            {billing?.isPaid ? "Você fez upgrade" : billing?.isTrial ? "Após o teste você volta para este plano" : "Plano Atual"}
+          </Button>
         </Card>
 
         {/* Pro */}
@@ -172,8 +174,23 @@ function PlanosPage() {
               <li key={f} className="flex gap-2"><Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />{f}</li>
             ))}
           </ul>
-          <Button onClick={handleUpgrade} disabled={loading || isPro} className="bg-gradient-to-r from-primary to-accent">
-            {isPro ? "Plano Ativo" : loading ? "Redirecionando..." : "🚀 Assinar Plano Pro"}
+          {billing?.isTrial && (
+            <p className="text-sm text-primary font-medium -mt-2">
+              🎁 Teste grátis de 14 dias ativo — {billing.daysLeft === 1 ? "1 dia restante" : `${billing.daysLeft} dias restantes`}
+            </p>
+          )}
+          <Button
+            onClick={handleUpgrade}
+            disabled={loading || billing?.isPaid === true}
+            className="bg-gradient-to-r from-primary to-accent"
+          >
+            {billing?.isPaid
+              ? "Plano Ativo"
+              : loading
+                ? "Redirecionando..."
+                : billing?.isTrial
+                  ? "🎁 Teste grátis ativo — Assinar agora"
+                  : "🚀 Assinar Plano Pro"}
           </Button>
         </Card>
       </div>
@@ -245,8 +262,8 @@ function PlanosPage() {
         <p className="text-muted-foreground max-w-xl mx-auto">
           Desbloqueie recursos ilimitados e transforme sua produtividade com uma plataforma completa para criar, organizar e crescer.
         </p>
-        <Button size="lg" onClick={handleUpgrade} disabled={loading || isPro} className="bg-gradient-to-r from-primary to-accent">
-          🚀 Assinar Plano Pro Agora
+        <Button size="lg" onClick={handleUpgrade} disabled={loading || billing?.isPaid === true} className="bg-gradient-to-r from-primary to-accent">
+          {billing?.isTrial ? "🎁 Continuar com Pro após o teste" : "🚀 Assinar Plano Pro Agora"}
         </Button>
       </Card>
     </div>

@@ -242,33 +242,9 @@ function Crescimento() {
         })()}
       </div>
 
-      {/* Últimos cadastros */}
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-        <h3 className="font-semibold mb-4 flex items-center gap-2">
-          <UserPlus className="h-4 w-4 text-emerald-400" /> Últimos cadastros
-        </h3>
-        {data.recentSignups.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center">Nenhum usuário ainda.</p>
-        ) : (
-          <div className="divide-y divide-border/40">
-            {data.recentSignups.map((u) => (
-              <div key={u.userId} className="flex items-center justify-between gap-3 py-2">
-                <span className="text-sm truncate">{u.name || "Usuário sem nome"}</span>
-                <span className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
-                  <span
-                    className={`px-1.5 py-0.5 rounded border ${
-                      u.plan === "pro" ? "border-amber-500/40 text-amber-300" : "border-border/60"
-                    }`}
-                  >
-                    {u.plan === "pro" ? "Pro" : "Free"}
-                  </span>
-                  {new Date(u.createdAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {/* Todos os usuários */}
+      <UsersList users={data.users} />
+
 
       <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
         <h3 className="font-semibold mb-4">Testes grátis — dias restantes</h3>

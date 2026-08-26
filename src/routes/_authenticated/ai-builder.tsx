@@ -767,10 +767,9 @@ export function BuilderPage() {
       if (cinematic) setBuildStep(6);
       // GENERATION INTEGRITY: o usuário sabe quando o site foi limpo por falta
       // de origem factual — a IA escreve linguagem, nunca inventa fatos.
-      const integrity = (routed as { result?: { integrity?: IntegritySummary } } | undefined)?.result
+      const integrity = (routed as { integrity?: { approved?: boolean; verdict?: string } } | undefined)
         ?.integrity;
-      setIntegrity(integrity ?? null);
-      if (integrity && !integrity.approved) {
+      if (integrity && integrity.approved === false) {
         toast.warning(
           integrity.verdict === "SAFE_FALLBACK"
             ? "Removemos informações sem origem confirmada. Envie os dados reais para reativá-las."

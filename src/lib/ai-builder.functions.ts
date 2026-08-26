@@ -3,7 +3,6 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
 import { pickBrandFromPool } from "./site-brand-engine.server";
-import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";

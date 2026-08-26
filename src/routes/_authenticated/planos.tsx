@@ -262,8 +262,8 @@ function PlanosPage() {
         <p className="text-muted-foreground max-w-xl mx-auto">
           Desbloqueie recursos ilimitados e transforme sua produtividade com uma plataforma completa para criar, organizar e crescer.
         </p>
-        <Button size="lg" onClick={handleUpgrade} disabled={loading || isPro} className="bg-gradient-to-r from-primary to-accent">
-          🚀 Assinar Plano Pro Agora
+        <Button size="lg" onClick={handleUpgrade} disabled={loading || billing?.isPaid === true} className="bg-gradient-to-r from-primary to-accent">
+          {billing?.isTrial ? "🎁 Continuar com Pro após o teste" : "🚀 Assinar Plano Pro Agora"}
         </Button>
       </Card>
     </div>

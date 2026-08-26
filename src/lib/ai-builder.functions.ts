@@ -1231,7 +1231,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         stages: reconciliation.stages,
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
-      publishBlocked = !structuralReport.ok;
+      // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
+      publishBlocked = !structuralReport.ok || !fidelityReport.passed;
+
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
       const finalHtml =
@@ -1296,7 +1298,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       qualityStatus,
       quality: qualityMeta,
       structural: structuralReport,
+      fidelity: {
+        version: "V41" as const,
+        passed: fidelityReport.passed,
+        score: fidelityReport.scores.overall,
+        scores: fidelityReport.scores,
+        worst: fidelityReport.worst,
+        recomposes: fidelityRecomposes,
+        safeFallback: fidelitySafeFallback,
+        violations: fidelityReport.violations.map((v) => ({ code: v.code, severity: v.severity, message: v.message })),
+      },
       publishBlocked,
+
     };
   });
 

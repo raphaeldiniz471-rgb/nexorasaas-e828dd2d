@@ -63,14 +63,14 @@ export function AppSidebar() {
     window.location.href = "/auth";
   };
 
-  // Contas de administrador afiliado têm painel próprio (abas diferentes)
+  // Administradores afiliados usam todas as funções da Nexora e ganham
+  // o item extra do painel de controle deles.
   const affiliateOnly = isAffiliate && !isAdmin && !isOwner;
   const navItems = affiliateOnly
-    ? [{ title: "Admin Dashboard", url: "/admin-dashboard", icon: TrendingUp }]
+    ? [{ title: "Admin Dashboard", url: "/admin-dashboard", icon: TrendingUp }, ...items]
     : items;
-  const accountItems = affiliateOnly
-    ? bottomItems.filter((i) => i.url === "/perfil" || i.url === "/configuracoes")
-    : bottomItems;
+  const accountItems = bottomItems;
+
 
 
 

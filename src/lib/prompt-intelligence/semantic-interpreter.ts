@@ -339,14 +339,14 @@ function extractIntent(prompt: string): UserIntentItem[] {
 function classifyKinds(prompt: string): PromptKind[] {
   const kinds = new Set<PromptKind>();
   const n = norm(prompt);
-  if (/\b(crie|criar|fazer|faca|quero um site|preciso de um site|monte|desenvolv|novo site)\b/.test(n)) kinds.add("creation");
+  if (/\b(crie|criar|fazer|faca|quero um site|preciso de um site|monte|desenvolv\w*|novo site)\b/.test(n)) kinds.add("creation");
   if (/\b(troqu\w*|mude|muda|alter\w*|substitu\w*|deixe|coloque)\b/.test(n)) kinds.add("modification");
-  if (/\b(adicion|acrescent|inclua|incluir|nova se[çc]|mais uma)\b/.test(n)) kinds.add("expansion");
-  if (/\b(melhor|corrig|ajust|arrum|refin|conserta)\b/.test(n)) kinds.add("correction");
+  if (/\b(adicion\w*|acrescent\w*|inclua|incluir|nova se[çc]\w*|mais uma)\b/.test(n)) kinds.add("expansion");
+  if (/\b(melhor\w*|corrig\w*|ajust\w*|arrum\w*|refin\w*|conserta\w*)\b/.test(n)) kinds.add("correction");
   if (/\b(se chama|nome da|minha empresa|nossa marca|brand)\b/.test(n)) kinds.add("identity");
-  if (/\b(use esses|use estes|depoiment|textos abaixo|conte[úu]do abaixo|segue o texto)\b/.test(n)) kinds.add("content");
+  if (/\b(use esses|use estes|depoiment\w*|textos abaixo|conte[úu]do abaixo|segue o texto)\b/.test(n)) kinds.add("content");
   if (STYLE_LEX.some((s) => n.includes(s)) || COLOR_LEX.some((c) => n.includes(c))) kinds.add("visual");
-  if (/\b(agendament|checkout|login|formul[áa]rio|integra[çc]|pagamento|cat[áa]logo)\b/.test(n)) kinds.add("functional");
+  if (/\b(agendament\w*|checkout|login|formul[áa]rio\w*|integra[çc]\w*|pagamento\w*|cat[áa]logo\w*)\b/.test(n)) kinds.add("functional");
   if (kinds.size === 0) kinds.add("creation");
   return [...kinds];
 }

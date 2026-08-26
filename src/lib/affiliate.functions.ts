@@ -225,5 +225,5 @@ export const affiliateRequestPayout = createServerFn({ method: "POST" })
       entityType: "payout", entityId: payout.id, metadata: { amount_cents: amount, period },
     });
 
-    return { payout, whatsapp: core.payoutWhatsappLink(amount), amountCents: amount };
+    return { payout, whatsapp: core.payoutWhatsappLink(amount, me.display_name), amountCents: amount };
   });

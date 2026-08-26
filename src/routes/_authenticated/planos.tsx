@@ -9,6 +9,8 @@ import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
+import { getMyBillingState } from "@/lib/billing.functions";
+import type { BillingState } from "@/lib/billing-trial";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,

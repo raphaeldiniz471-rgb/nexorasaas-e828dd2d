@@ -51,20 +51,10 @@ function brl(v: number) {
 }
 
 function Dashboard() {
-  // Dashboard único para todos (inclusive o dono). O Owner Core é acessado
-  // apenas pelo menu lateral — sem redirecionamento automático.
-  // Exceção: administradores afiliados usam o painel de admin como home.
-  useEffect(() => {
-    void (async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return;
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
-      const set = new Set((roles ?? []).map((r) => r.role as string));
-      if (set.has("admin_affiliate") && !set.has("owner") && !set.has("admin")) {
-        window.location.replace("/admin-dashboard");
-      }
-    })();
-  }, []);
+  // Dashboard único para todos (inclusive o dono e administradores afiliados).
+  // O Owner Core e o painel de admin são acessados pelo menu lateral — sem
+  // redirecionamento automático.
+
 
 
 

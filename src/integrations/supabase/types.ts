@@ -7180,6 +7180,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_revenue_events: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          external_id: string
+          gateway: string
+          id: string
+          kind: string
+          paid_at: string
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          external_id: string
+          gateway?: string
+          id?: string
+          kind?: string
+          paid_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          external_id?: string
+          gateway?: string
+          id?: string
+          kind?: string
+          paid_at?: string
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       nexora_rule_violations: {
         Row: {
           action: string | null

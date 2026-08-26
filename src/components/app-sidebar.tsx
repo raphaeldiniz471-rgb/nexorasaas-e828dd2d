@@ -78,7 +78,7 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-border/40">
-        <Link to="/dashboard" className="flex items-center gap-2 px-2 py-2">
+        <Link to={affiliateOnly ? "/admin-dashboard" : "/dashboard"} className="flex items-center gap-2 px-2 py-2">
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">
             <Sparkles className="h-4 w-4 text-primary-foreground" />
           </div>
@@ -86,7 +86,7 @@ export function AppSidebar() {
             {!collapsed && (
               <div className="flex flex-col leading-none">
                 <span className="font-bold text-base tracking-tight">Nexora</span>
-                <span className="text-[10px] text-muted-foreground">SaaS Platform</span>
+                <span className="text-[10px] text-muted-foreground">{affiliateOnly ? "Painel Admin" : "SaaS Platform"}</span>
               </div>
             )}
           </div>
@@ -98,7 +98,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>{t("dashboard.title")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {items.map((item: any) => (
+              {navItems.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">
@@ -199,7 +199,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>Conta</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {bottomItems.map((item: any) => (
+              {accountItems.map((item: any) => (
                 <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={isActive(item.url)}>
                     <Link to={item.url} className="flex items-center gap-2">

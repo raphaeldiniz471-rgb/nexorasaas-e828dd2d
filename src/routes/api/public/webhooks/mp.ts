@@ -196,6 +196,20 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             const { markSubscriptionActive } = await import("@/lib/entitlements.server");
             await markSubscriptionActive(userId);
 
+            if (typeof pay.transaction_amount === "number" && pay.transaction_amount > 0) {
+              await supabaseAdmin.from("nexora_revenue_events").insert({
+                user_id: userId,
+                gateway: "mercadopago",
+                kind: "subscription",
+                external_id: String(pay.id ?? dataId),
+                amount: pay.transaction_amount,
+                currency: "BRL",
+                status: "approved",
+                paid_at: new Date().toISOString(),
+              });
+            }
+
+
             const { data: prof } = await supabaseAdmin
               .from("profiles")
               .select("pro_bonus_granted_at")

@@ -910,6 +910,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       instructions: firewallInput.instructions.length,
       forbiddenLiterals: firewallInput.forbiddenLiterals.length,
     });
+    // ── PROVENANCE VALIDATION ───────────────────────────────────────────
+    // Todo fato usado na geração tem origem rastreável. sessionContext e
+    // briefing entram pela MESMA cadeia (classificação → sanitização →
+    // proveniência → firewall), nunca como segunda entrada crua.
+    const { buildProvenanceLedger, localRecompose, evaluateGenerationIntegrity } = await import(
+      "@/lib/generation-integrity"
+    );
+    const provenanceLedger = buildProvenanceLedger({
+      clean: cleanContext,
+      ctx: semanticContext,
+      firewall: firewallInput,
+      sessionContext,
+    });
     const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${buildFirewallDirective(firewallInput)}${visualPlan.directive}`;
     // O pedido bruto permanece apenas para log/auditoria; a geração recebe a
     // versão redigida (sem frases operacionais) + os valores autorizados.
@@ -1119,11 +1132,37 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       ctx: semanticContext,
       clean: cleanContext,
       firewall: firewallInput,
+      ledger: provenanceLedger,
       plannedSections: visualPlan.architecture.sectionCount,
       visualLanguage: visualPlan.direction.visualLanguage,
     });
     let fidelityRecomposes = 0;
     let fidelitySafeFallback: string[] = [];
+    // LOCAL RECOMPOSE: se apenas unidades isoladas estão contaminadas,
+    // corrigimos só elas — sem regenerar o site inteiro.
+    let localFixes: string[] = [];
+    if (!fidelityReport.passed) {
+      const local = localRecompose(
+        html,
+        fidelityReport.violations.filter((v) => v.severity === "CRITICAL" || v.severity === "HIGH"),
+      );
+      if (local.fixes.length) {
+        const localReport = auditGenerationFidelity({
+          html: local.html,
+          ctx: semanticContext,
+          clean: cleanContext,
+          firewall: firewallInput,
+          ledger: provenanceLedger,
+          plannedSections: visualPlan.architecture.sectionCount,
+          visualLanguage: visualPlan.direction.visualLanguage,
+        });
+        if (localReport.scores.overall >= fidelityReport.scores.overall) {
+          html = local.html;
+          fidelityReport = localReport;
+          localFixes = local.fixes.map((f) => `${f.code}:${f.action}`);
+        }
+      }
+    }
     while (!fidelityReport.passed && fidelityRecomposes < MAX_FIDELITY_RECOMPOSES) {
       fidelityRecomposes += 1;
       try {
@@ -1153,6 +1192,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           ctx: semanticContext,
           clean: cleanContext,
           firewall: firewallInput,
+          ledger: provenanceLedger,
           plannedSections: visualPlan.architecture.sectionCount,
           visualLanguage: visualPlan.direction.visualLanguage,
         });
@@ -1175,10 +1215,28 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         html,
         ctx: semanticContext,
         clean: cleanContext,
+        firewall: firewallInput,
+        ledger: provenanceLedger,
         plannedSections: visualPlan.architecture.sectionCount,
         visualLanguage: visualPlan.direction.visualLanguage,
       });
     }
+    // ── FINAL SECURITY / INTEGRITY GATE ─────────────────────────────────
+    const integrity = evaluateGenerationIntegrity({
+      html,
+      report: fidelityReport,
+      ledger: provenanceLedger,
+      rawPrompt: data.message,
+      exhausted: fidelityRecomposes >= MAX_FIDELITY_RECOMPOSES,
+    });
+    console.log("[ai-builder][generation-integrity]", {
+      projectId: data.projectId,
+      verdict: integrity.verdict,
+      overallIntegrityScore: integrity.scores.overallIntegrityScore,
+      rawPromptUsageInGeneration: integrity.rawPromptUsageInGeneration,
+      checklist: integrity.checklist,
+      localFixes,
+    });
     console.log("[ai-builder][generation-fidelity-v41]", {
       projectId: data.projectId,
       passed: fidelityReport.passed,
@@ -1268,7 +1326,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
       // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
-      publishBlocked = !structuralReport.ok || !fidelityReport.passed;
+      publishBlocked = !structuralReport.ok || !fidelityReport.passed || !integrity.approved;
 
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
@@ -1334,6 +1392,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       qualityStatus,
       quality: qualityMeta,
       structural: structuralReport,
+      integrity: {
+        verdict: integrity.verdict,
+        approved: integrity.approved,
+        scores: integrity.scores,
+        checklist: integrity.checklist,
+        rawPromptUsageInGeneration: integrity.rawPromptUsageInGeneration,
+        localFixes,
+      },
       fidelity: {
         version: "V41" as const,
         passed: fidelityReport.passed,

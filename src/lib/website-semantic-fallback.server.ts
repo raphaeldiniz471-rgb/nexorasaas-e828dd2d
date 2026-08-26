@@ -13,7 +13,7 @@
  */
 
 import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
-import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
+import { deriveSiteCopy, type SiteCopy } from "./contextual-copy.server";
 
 export type Palette = {
   bg: string;
@@ -43,158 +43,28 @@ export type SiteContext = {
   font: string;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
+  /** Prompt/briefing original — fonte de verdade da copy contextual. */
+  prompt?: string;
+  /** Seed determinística do projeto (diversidade entre projetos). */
+  seed?: string;
 };
 
-type Vocab = {
-  eyebrow: string;
-  lead: string;
-  intro: string;
-  services: Array<{ h: string; p: string }>;
-  benefits: Array<{ h: string; p: string }>;
-  process: Array<{ h: string; p: string }>;
-  story: string;
-  faq: Array<{ q: string; a: string }>;
-  ctaTitle: string;
-  ctaLead: string;
-  ctaLabel: string;
-  demoTestimonials: Array<{ name: string; role: string; quote: string }>;
-};
+type Vocab = SiteCopy;
 
-const GENERIC: Vocab = {
-  eyebrow: "EXPERIÊNCIA PROFISSIONAL",
-  lead: "Uma marca construída sobre consistência, cuidado com o detalhe e resultado percebido em cada entrega.",
-  intro:
-    "Cada projeto começa com escuta: entender o objetivo, o contexto e o padrão esperado antes de executar. É esse método que sustenta a experiência que você encontra aqui.",
-  services: [
-    { h: "Atendimento consultivo", p: "Diagnóstico do objetivo antes da execução, com recomendação clara do melhor caminho." },
-    { h: "Execução especializada", p: "Processo padronizado, revisão de qualidade e acompanhamento do início ao fim." },
-    { h: "Acompanhamento contínuo", p: "Suporte após a entrega para garantir que o resultado se mantenha ao longo do tempo." },
-  ],
-  benefits: [
-    { h: "Padrão consistente", p: "O mesmo nível de execução em todos os atendimentos, independentemente do profissional." },
-    { h: "Comunicação direta", p: "Você sabe exatamente o que será feito, em quanto tempo e com qual resultado esperado." },
-    { h: "Ambiente cuidado", p: "Cada detalhe da experiência é pensado para transmitir confiança e conforto." },
-  ],
-  process: [
-    { h: "1. Entendimento", p: "Conversa inicial para alinhar objetivo, preferências e expectativas." },
-    { h: "2. Execução", p: "Trabalho realizado com método próprio e checagem de qualidade em cada etapa." },
-    { h: "3. Entrega e cuidado", p: "Orientações finais e acompanhamento para preservar o resultado." },
-  ],
-  story:
-    "A marca nasceu da vontade de elevar o padrão de um mercado acostumado ao improviso. Desde o primeiro dia, a decisão foi simples: fazer menos, com muito mais cuidado.",
-  faq: [
-    { q: "Como faço para iniciar?", a: "Entre em contato pelo canal disponível nesta página e retornaremos com as próximas etapas." },
-    { q: "Preciso agendar com antecedência?", a: "Recomendamos agendar previamente para garantir horário e atendimento dedicado." },
-    { q: "Quais formas de contato existem?", a: "Utilize o formulário ou os canais indicados na seção de contato desta página." },
-  ],
-  ctaTitle: "Vamos conversar sobre o seu próximo passo.",
-  ctaLead: "Fale com a equipe e receba uma recomendação clara para o seu objetivo.",
-  ctaLabel: "Entrar em contato",
-  demoTestimonials: [
-    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "A experiência superou o que eu esperava — do primeiro contato à entrega final." },
-    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Atendimento atencioso, processo claro e resultado exatamente como combinado." },
-    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Voltei porque encontrei consistência: o padrão se mantém em todas as vezes." },
-  ],
-};
-
-const VOCAB: Record<string, Partial<Vocab>> = {
-  barbearia: {
-    eyebrow: "BARBEARIA PREMIUM",
-    lead: "Cortes autorais, barba trabalhada e um ritual completo de cuidado masculino em ambiente reservado.",
-    intro:
-      "Não é só um corte. É leitura de rosto, técnica, acabamento e um tempo dedicado exclusivamente a você. Cada atendimento segue um ritual pensado para entregar resultado e conforto.",
-    services: [
-      { h: "Corte masculino", p: "Leitura de rosto, técnica clássica e contemporânea e acabamento na navalha." },
-      { h: "Barba", p: "Toalha quente, modelagem, navalha e finalização com produtos de cuidado." },
-      { h: "Acabamento", p: "Manutenção entre visitas para manter o desenho e o contorno sempre alinhados." },
-      { h: "Sobrancelha", p: "Design masculino discreto, respeitando o traço natural do rosto." },
-      { h: "Cuidados premium", p: "Hidratação, tratamento capilar e produtos selecionados para uso diário." },
-    ],
-    benefits: [
-      { h: "Barbeiros autorais", p: "Profissionais formados em técnica clássica e atualizados em tendências." },
-      { h: "Ambiente reservado", p: "Espaço pensado para o cliente relaxar, sem pressa e sem fila." },
-      { h: "Produtos selecionados", p: "Linha profissional de cuidado masculino usada e indicada em cada serviço." },
-      { h: "Padrão consistente", p: "O mesmo nível de acabamento em toda visita, com qualquer profissional." },
-    ],
-    process: [
-      { h: "1. Consulta rápida", p: "Entendimento do estilo, rotina e resultado desejado antes de começar." },
-      { h: "2. Ritual completo", p: "Corte, barba, toalha quente e finalização com técnica e tempo adequados." },
-      { h: "3. Cuidado em casa", p: "Orientação de manutenção e produtos para preservar o resultado." },
-    ],
-    story:
-      "A casa nasceu de uma ideia simples: devolver ao cuidado masculino o tempo e a técnica que ele merece. Um espaço onde o cliente entra para ser atendido, não para ser mais um da fila.",
-    faq: [
-      { q: "Preciso agendar?", a: "Sim, o agendamento garante horário exclusivo e atendimento sem espera." },
-      { q: "Quanto tempo dura o atendimento?", a: "O ritual completo costuma levar entre 45 e 90 minutos, conforme os serviços escolhidos." },
-      { q: "Atendem por ordem de chegada?", a: "A prioridade é sempre de quem agendou previamente." },
-    ],
-    ctaTitle: "Reserve o seu horário.",
-    ctaLead: "Escolha o serviço e o melhor horário para viver a experiência completa.",
-    ctaLabel: "Agendar horário",
-    demoTestimonials: [
-      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Acabamento impecável e um atendimento que respeita o tempo do cliente." },
-      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "O ritual da barba com toalha quente virou parte da minha rotina." },
-      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Encontrei consistência: o corte sai do jeito certo todas as vezes." },
-    ],
-  },
-  restaurante: {
-    eyebrow: "GASTRONOMIA AUTORAL",
-    lead: "Cozinha autoral, ingredientes selecionados e um serviço que transforma a refeição em experiência.",
-    services: [
-      { h: "Menu autoral", p: "Pratos criados pela cozinha com combinações sazonais e ingredientes selecionados." },
-      { h: "Serviço de salão", p: "Atendimento atento ao ritmo da mesa, do couvert à sobremesa." },
-      { h: "Eventos privados", p: "Espaço e menu adaptados para celebrações e encontros corporativos." },
-    ],
-    ctaTitle: "Reserve a sua mesa.",
-    ctaLabel: "Reservar mesa",
-  },
-  salao: {
-    eyebrow: "BELEZA E CUIDADO",
-    lead: "Cabelo, estética e cuidado com técnica, produtos profissionais e leitura individual de cada cliente.",
-    ctaTitle: "Agende o seu atendimento.",
-    ctaLabel: "Agendar",
-  },
-  clinica: {
-    eyebrow: "CUIDADO CLÍNICO",
-    lead: "Atendimento profissional, protocolos claros e acompanhamento responsável em cada etapa.",
-    ctaTitle: "Marque a sua avaliação.",
-    ctaLabel: "Agendar avaliação",
-  },
-  academia: {
-    eyebrow: "TREINO E PERFORMANCE",
-    lead: "Treinos orientados, acompanhamento profissional e estrutura pensada para evolução real.",
-    ctaTitle: "Comece a treinar.",
-    ctaLabel: "Fazer matrícula",
-  },
-  advogado: {
-    eyebrow: "ADVOCACIA",
-    lead: "Atuação técnica, comunicação transparente e acompanhamento próximo de cada caso.",
-    ctaTitle: "Fale com o escritório.",
-    ctaLabel: "Solicitar contato",
-  },
-  saas: {
-    eyebrow: "PLATAFORMA",
-    lead: "Uma plataforma para organizar a operação, reduzir trabalho manual e acompanhar resultados em tempo real.",
-    ctaTitle: "Comece agora.",
-    ctaLabel: "Criar conta",
-  },
-  curso: {
-    eyebrow: "FORMAÇÃO",
-    lead: "Conteúdo estruturado, aplicação prática e acompanhamento para gerar resultado real.",
-    ctaTitle: "Garanta a sua vaga.",
-    ctaLabel: "Quero participar",
-  },
-  imobiliaria: {
-    eyebrow: "IMÓVEIS",
-    lead: "Curadoria de imóveis, assessoria completa e acompanhamento em toda a negociação.",
-    ctaTitle: "Encontre o seu imóvel.",
-    ctaLabel: "Falar com corretor",
-  },
-};
-
-function vocabFor(niche: string): Vocab {
-  return { ...GENERIC, ...(VOCAB[niche] ?? {}) } as Vocab;
+/**
+ * A copy do fallback NASCE DO PROJETO (prompt, oferta, público, diferenciais),
+ * nunca de um banco de frases por nicho. Sem prompt, o fallback fala apenas o
+ * que é verificável — jamais inventa dados.
+ */
+function vocabFor(ctx: SiteContext): Vocab {
+  return deriveSiteCopy({
+    brand: ctx.brand,
+    prompt: ctx.prompt ?? "",
+    niche: ctx.niche,
+    seed: ctx.seed ?? `${ctx.brand}:${ctx.niche}:${(ctx.prompt ?? "").slice(0, 120)}`,
+  });
 }
+
 
 function esc(v: string) {
   return String(v ?? "")
@@ -225,52 +95,39 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
   return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
 }
 
-/** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
+/**
+ * Depoimentos: EXCLUSIVAMENTE os fornecidos pelo usuário.
+ * Sem depoimentos reais a seção não existe — a Nexora não inventa prova social.
+ */
 export function testimonialsSection(ctx: SiteContext): string {
   const provided = ctx.userTestimonials ?? [];
-  const isDemo = provided.length === 0;
-  const generated = generateNicheTestimonials(
-    ctx.niche,
-    `${ctx.brand}|${creationVariationSeed()}`,
-    8,
-  );
-  const items: Array<{ name: string; role: string; quote: string; company?: string; avatar?: string }> =
-    provided.length
-      ? provided.map((t, i) => ({ ...t, avatar: generated[i % generated.length]?.avatar }))
-      : generated;
-  const note = isDemo
-    ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
-    : "";
+  if (!provided.length) return "";
   const initials = (n: string) => n.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
   return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
     "testimonials",
     "Depoimentos",
     testimonialsTitleFor(ctx.brand),
-  )}${note}<div class="nx-cards">${items
+  )}<div class="nx-cards">${provided
     .map(
       (t) =>
-        `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer class="nx-person">${
-          t.avatar
-            ? `<img class="nx-avatar" src="${esc(t.avatar)}" alt="${esc(t.name)}" loading="lazy" width="48" height="48" />`
-            : `<span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(initials(t.name))}</span>`
-        }<span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(
-          [t.role, t.company].filter(Boolean).join(" · "),
-        )}</span></span></footer></article>`,
+        `<article class="nx-card nx-quote"><p>“${esc(t.quote)}”</p><footer class="nx-person"><span class="nx-avatar nx-avatar-fallback" aria-hidden="true">${esc(
+          initials(t.name),
+        )}</span><span class="nx-person-info"><strong>${esc(t.name)}</strong><span>${esc(t.role)}</span></span></footer></article>`,
     )
     .join("")}</div></div></section>`;
 }
 
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): string {
-  const v = vocabFor(ctx.niche);
+  const v = vocabFor(ctx);
   const flip = position % 2 === 1;
   switch (kind) {
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
         v.eyebrow,
-      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+      )}</span><h1 class="nx-h1">${esc(v.headline || ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
-      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div><figure class="nx-figure nx-hero-figure">${img(
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">${esc(v.secondaryCtaLabel)}</a></div></div><figure class="nx-figure nx-hero-figure">${img(
         ctx,
         0,
         `${ctx.brand}`,
@@ -278,10 +135,10 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
       )}</figure></div></section>`;
     case "intro":
     case "context":
-      return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
+      return v.intro ? splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip) : "";
     case "about":
     case "story":
-      return splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip);
+      return v.story ? splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip) : "";
     case "services":
     case "menu":
     case "features":
@@ -289,7 +146,7 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
     case "projects":
     case "categories":
     case "featured-products":
-      return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
+      return !v.services.length ? "" : `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
         "services",
         "Serviços",
         "O que oferecemos",
@@ -298,40 +155,28 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
     case "values":
     case "highlights":
     case "credentials":
-      return `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
+      return !v.benefits.length ? "" : `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
         "benefits",
         "Diferenciais",
         `Por que escolher a ${ctx.brand}`,
       )}${cardsHtml(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
+      return !v.process.length ? "" : `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
         "process",
         "Como funciona",
         "Um processo claro do início ao fim",
       )}${cardsHtml(v.process)}</div></section>`;
     case "proof":
-      return splitBlock(
-        ctx,
-        "proof",
-        "Confiança",
-        "Consistência que se percebe na prática",
-        "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
-        4,
-        flip,
-      );
+      return v.providedProof.length
+        ? `<section data-section="proof" class="nx-block"><div class="nx-wrap">${head("proof", "Provas", "O que já foi entregue")}${cardsHtml(
+            v.providedProof.map((x) => ({ h: x.split(" ").slice(0, 4).join(" "), p: x })),
+          )}</div></section>`
+        : "";
     case "testimonials":
       return testimonialsSection(ctx);
     case "team":
-      return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
-        "team",
-        "Equipe",
-        "Profissionais por trás da experiência",
-      )}${cardsHtml([
-        { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
-        { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
-        { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      return "";
     case "gallery":
     case "gallery-context":
     case "atmosphere":
@@ -341,30 +186,16 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "O espaço e a experiência",
       )}<div class="nx-gallery">${[5, 6, 7].map((i) => `<figure class="nx-figure">${img(ctx, i, `${ctx.brand} — ambiente`, "nx-media")}</figure>`).join("")}</div></div></section>`;
     case "faq":
-      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
+      return !v.faq.length ? "" : `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
     case "pricing":
-      return `<section data-section="pricing" class="nx-block"><div class="nx-wrap">${head(
-        "pricing",
-        "Planos",
-        "Formatos de atendimento",
-      )}${cardsHtml(
-        v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
-      )}</div></section>`;
+      return "";
     case "hours":
     case "location":
     case "map":
     case "channels":
-      return `<section data-section="location" class="nx-block"><div class="nx-wrap">${head(
-        "location",
-        "Onde estamos",
-        "Localização e horários",
-      )}${cardsHtml([
-        { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
-        { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },
-        { h: "Canais", p: "Informe telefone, WhatsApp e redes sociais para exibi-los aqui." },
-      ])}</div></section>`;
+      return "";
     case "booking-form":
     case "contact-form":
     case "cta":
@@ -438,7 +269,7 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
   const hasCta = kinds.includes("cta");
   const font = ctx.font || "Inter";
   const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
-  const v = vocabFor(ctx.niche);
+  const v = vocabFor(ctx);
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>

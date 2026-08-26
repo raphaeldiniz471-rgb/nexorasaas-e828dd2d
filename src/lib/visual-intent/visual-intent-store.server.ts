@@ -8,23 +8,72 @@ import type { VisualGenerationPlan } from "./types";
 
 const TABLE = "nexora_visual_intent";
 
-/** Assinaturas recentes do usuário (opcionalmente do mesmo nicho). */
-export async function loadPriorFingerprints(userId: string, niche?: string, limit = 12): Promise<PriorFingerprint[]> {
+export type PriorScope = {
+  userId: string;
+  /** Nicho detectado — usado para comparação GLOBAL (entre usuários/workspaces). */
+  niche?: string | null;
+  /** Intenção comercial (goal/strategy) — refina a busca global. */
+  intent?: string | null;
+  /** Assinaturas recentes do próprio usuário. */
+  userLimit?: number;
+  /** Assinaturas recentes de QUALQUER usuário no mesmo nicho. */
+  globalLimit?: number;
+};
+
+/**
+ * Assinaturas anteriores para o motor anti-repetição.
+ *
+ * ESCOPO GLOBAL: além do histórico do próprio usuário, carregamos o histórico
+ * recente do MESMO NICHO de todos os usuários. Sem isso a Nexora impediria
+ * apenas que um usuário repetisse a si mesmo, e continuaria produzindo milhares
+ * de páginas quase idênticas para usuários diferentes do mesmo mercado.
+ */
+export async function loadPriorFingerprints(scope: PriorScope | string, legacyNiche?: string, legacyLimit = 12): Promise<PriorFingerprint[]> {
+  const s: PriorScope =
+    typeof scope === "string" ? { userId: scope, niche: legacyNiche, userLimit: legacyLimit } : scope;
+  const userLimit = s.userLimit ?? 12;
+  const globalLimit = s.globalLimit ?? 40;
+
+  const rows: PriorFingerprint[] = [];
+  const seen = new Set<string>();
+  const push = (data: unknown, scopeTag: "user" | "global") => {
+    for (const r of (data as Array<Record<string, unknown>>) ?? []) {
+      const hash = r["fingerprint_hash"] as string | undefined;
+      if (hash && seen.has(hash)) continue;
+      if (hash) seen.add(hash);
+      rows.push({ hash, tokens: (r["tokens"] as string[]) ?? [], scope: scopeTag });
+    }
+  };
+
   try {
-    let q = supabaseAdmin
+    const own = await supabaseAdmin
       .from(TABLE)
       .select("fingerprint_hash, tokens, niche")
-      .eq("user_id", userId)
+      .eq("user_id", s.userId)
       .order("created_at", { ascending: false })
-      .limit(limit);
-    if (niche) q = q.eq("niche", niche);
-    const { data } = await q;
-    return (data ?? []).map((r) => ({ hash: (r as any).fingerprint_hash as string, tokens: ((r as any).tokens as string[]) ?? [] }));
+      .limit(userLimit);
+    push(own.data, "user");
   } catch (e) {
-    console.warn("[visual-intent][priors] leitura falhou", (e as Error)?.message);
-    return [];
+    console.warn("[visual-intent][priors][user] leitura falhou", (e as Error)?.message);
   }
+
+  if (s.niche) {
+    try {
+      const global = await supabaseAdmin
+        .from(TABLE)
+        .select("fingerprint_hash, tokens, niche")
+        .eq("niche", s.niche)
+        .order("created_at", { ascending: false })
+        .limit(globalLimit);
+      push(global.data, "global");
+    } catch (e) {
+      console.warn("[visual-intent][priors][global] leitura falhou", (e as Error)?.message);
+    }
+  }
+
+  return rows;
 }
+
 
 export async function saveVisualPlan(args: {
   userId: string;

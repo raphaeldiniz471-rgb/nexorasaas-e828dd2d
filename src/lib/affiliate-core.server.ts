@@ -13,7 +13,7 @@ export const AFFILIATE_ADMIN_EMAILS = [
   "ascolybernardo@gmail.com",
 ] as const;
 
-export const OWNER_WHATSAPP = "2199772538";
+export const OWNER_WHATSAPP = "21997002538";
 
 /** Planos oficiais — valores SEMPRE em centavos. */
 export const OFFICIAL_PLANS: Record<string, { label: string; priceCents: number; rate: number }> = {
@@ -182,10 +182,9 @@ export async function ledgerWrite(entry: {
   if (error) throw new Error(error.message);
 }
 
-export function payoutWhatsappLink(amountCents: number): string {
+export function payoutWhatsappLink(amountCents: number, name?: string | null): string {
+  const adminName = name?.trim() || "administradora";
   const msg =
-    `Olá! Sou administrador da Nexora e gostaria de solicitar o pagamento da minha comissão referente às vendas aprovadas neste período.\n\n` +
-    `Valor disponível para saque: ${brl(amountCents)}.\n\n` +
-    `As vendas e respectivas comprovações estão registradas no meu painel de administrador.`;
+    `Sou a administradora ${adminName}, tenho ${brl(amountCents)} para sacar, gostaria de receber.`;
   return `https://wa.me/55${OWNER_WHATSAPP}?text=${encodeURIComponent(msg)}`;
 }

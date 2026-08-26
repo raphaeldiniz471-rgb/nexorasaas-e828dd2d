@@ -1285,8 +1285,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         },
         evaluate: (text) => {
           const { html } = extractHtml(text);
-          return evaluateProjectHtml(html || "");
+          // Técnico + FIDELIDADE AO PROMPT: se a entrega trair a intenção lida,
+          // o gate reprova e a geração é refeita automaticamente.
+          return mergeReports(evaluateProjectHtml(html || ""), auditPromptFidelity(html || "", visualPlan));
         },
+
       });
       raw = gate.output;
       qualityStatus = "passed";

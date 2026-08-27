@@ -768,7 +768,16 @@ export function buildPlannerPrompt(prompt: string, html: string): { system: stri
     '  {"op":"replace_color","from":"#hex atual","to":"#hex novo"}',
     '  {"op":"add_css","css":"h1{color:#111 !important}"}',
     '  {"op":"remove_block","find":"texto dentro do bloco a remover"}',
-    "Prefira replace_text para conteúdo e add_css para aparência.",
+    '  {"op":"add_text","text":"conteúdo novo","kind":"paragrafo|titulo|subtitulo|botao|lista","position":"end|start","anchor":"texto de referência"}',
+    '  {"op":"add_image","alt":"descrição","position":"end|start","anchor":"texto de referência"}',
+    '  {"op":"replace_image","index":1,"all":false}',
+    '  {"op":"add_section","kind":"depoimentos|faq|precos|contato|cta|galeria|sobre|equipe|horarios|beneficios","position":"end"}',
+    '  {"op":"rename_brand","from":"nome atual","to":"nome novo"}',
+    '  {"op":"duplicate_block","find":"texto"} | {"op":"move_block","find":"texto","direction":"up|down|start|end"}',
+    '  {"op":"set_attr","find":"texto do elemento","attr":"href|alt|title|target","value":"valor"}',
+    '  {"op":"improve_text","scope":"titulo|subtitulo|textos|botoes|todos"}',
+    "Prefira replace_text para conteúdo, add_text/add_image para conteúdo novo e add_css para aparência.",
+
   ].join("\n");
   const user = [
     `PEDIDO DO DONO: "${prompt}"`,

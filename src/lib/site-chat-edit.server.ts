@@ -641,6 +641,45 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
 }
 
 
+/** Aliases comuns devolvidos pelo modelo → nomes canônicos das operações. */
+const OP_ALIASES: Record<string, string> = {
+  set_text: "replace_text",
+  update_text: "replace_text",
+  change_text: "replace_text",
+  edit_text: "replace_text",
+  replace_content: "replace_text",
+  text: "replace_text",
+  set_html: "replace_html",
+  update_html: "replace_html",
+  html: "replace_html",
+  change_color: "replace_color",
+  set_color: "replace_color",
+  color: "replace_color",
+  css: "add_css",
+  style: "add_css",
+  set_style: "add_css",
+  add_style: "add_css",
+  inject_css: "add_css",
+  delete_block: "remove_block",
+  remove_section: "remove_block",
+  delete_section: "remove_block",
+  remove: "remove_block",
+  insert_section: "add_section",
+  new_section: "add_section",
+  add_block: "add_section",
+  set_image: "replace_image",
+  change_image: "replace_image",
+  swap_image: "replace_image",
+  image: "replace_image",
+  set_attribute: "set_attr",
+  attr: "set_attr",
+  set_link: "set_attr",
+  copy_block: "duplicate_block",
+  reorder_block: "move_block",
+  rewrite_text: "improve_text",
+  improve_copy: "improve_text",
+};
+
 export function extractPlanJson(raw: string): EditOp[] {
   const text = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   const start = text.indexOf("{");
@@ -655,11 +694,18 @@ export function extractPlanJson(raw: string): EditOp[] {
   } catch {
     throw new SiteEditError("PLAN_UNPARSEABLE", "Não consegui interpretar o pedido. Reformule com mais detalhes.");
   }
-  const list = Array.isArray(parsed)
+  const container = parsed as Record<string, unknown>;
+  const rawList = Array.isArray(parsed)
     ? parsed
-    : ((parsed as { operations?: unknown[]; ops?: unknown[] }).operations ??
-       (parsed as { ops?: unknown[] }).ops ??
-       []);
+    : (container["operations"] ?? container["ops"] ?? container["edits"] ?? container["changes"] ?? null);
+  // O modelo às vezes devolve uma única operação (objeto solto, sem array).
+  const list: unknown[] = Array.isArray(rawList)
+    ? rawList
+    : rawList && typeof rawList === "object"
+      ? [rawList]
+      : !Array.isArray(parsed) && typeof container["op"] === "string"
+        ? [container]
+        : [];
   const allowed = new Set([
     "replace_text",
     "replace_html",
@@ -669,13 +715,20 @@ export function extractPlanJson(raw: string): EditOp[] {
     ...ADVANCED_OPS,
   ]);
   const ops = (list as Record<string, unknown>[])
-    .filter((o) => o && typeof o === "object" && allowed.has(String(o["op"])))
+    .filter((o) => o && typeof o === "object")
+    .map((o) => {
+      const name = String(o["op"] ?? o["type"] ?? o["action"] ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+      const canonical = allowed.has(name) ? name : (OP_ALIASES[name] ?? name);
+      return { ...o, op: canonical };
+    })
+    .filter((o) => allowed.has(String(o.op)))
     .slice(0, 12) as EditOp[];
   if (ops.length === 0) {
     throw new SiteEditError("NO_OPS", "Não identifiquei uma alteração aplicável no seu pedido.");
   }
   return ops;
 }
+
 
 /** Recorta o HTML para caber no contexto do modelo, preservando head + body. */
 export function compactForPrompt(html: string, budget = 60000): string {

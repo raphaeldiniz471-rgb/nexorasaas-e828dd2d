@@ -8,7 +8,7 @@ import {
   auditDesignTokenFidelity,
 } from "@/lib/design-tokens";
 
-const tokensFor = (prompt: string) => tokensFromVisualPlan(buildVisualGenerationPlan({ prompt }));
+const tokensFor = (prompt: string) => tokensFromVisualPlan(buildVisualGenerationPlan({ prompt, seed: prompt }));
 
 describe("ProjectDesignTokens — derivação", () => {
   it("é determinístico para o mesmo prompt", () => {

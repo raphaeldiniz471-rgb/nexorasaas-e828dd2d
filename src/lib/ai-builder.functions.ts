@@ -933,6 +933,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         : "Contexto factual do pedido: use exclusivamente os valores autorizados do bloco V40.2.";
     })();
     userPrompt = userPrompt.replace(`Pedido atual do usuário: ${data.message}`, safeRequestBlock);
+    // O histórico da sessão também é contexto, nunca copy: passa pela mesma redação.
+    if (sessionContext) {
+      const safeSession = sessionContext
+        .split("\n\n")
+        .map((line) => redactRawPromptForGeneration(line))
+        .filter(Boolean)
+        .join("\n");
+      userPrompt = userPrompt.replace(
+        sessionContext,
+        safeSession || "(sem contexto adicional publicável)",
+      );
+    }
+    // COERÊNCIA DE NICHO: o site fala a língua do mercado detectado, sem copiar o pedido.
+    const generationNiche = detectNicheLocal(`${data.message}\n${project.name}`);
+    const nicheCoherenceDirective = `\n\nCOERÊNCIA DE NICHO (obrigatória): o negócio é do segmento "${cleanContext.businessType || generationNiche}". Toda a copy, nomes de seções, serviços, CTAs, imagens e vocabulário devem pertencer a esse segmento — nada de termos de outro mercado, nada de texto genérico de builder. NUNCA exiba o pedido do usuário, instruções, briefing, rótulos internos ou metaconteúdo como texto do site: o visitante só vê conteúdo do negócio.`;
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",

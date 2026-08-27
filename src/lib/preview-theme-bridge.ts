@@ -13,6 +13,7 @@
  *   <div style={buildPreviewThemeStyle(design)}> ...preview... </div>
  */
 import type React from "react";
+import { tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 
 export type PreviewDesign = {
   surface?: string;
@@ -24,6 +25,11 @@ export type PreviewDesign = {
   accent?: string;
   border?: string;
   font?: string;
+  /**
+   * PROJECT DESIGN TOKENS — quando presentes, a direção artística do projeto
+   * governa também o renderer React (mesma autoridade do caminho HTML/LLM).
+   */
+  tokens?: ProjectDesignTokens;
 };
 
 function hexToRgb(hex: string): [number, number, number] | null {

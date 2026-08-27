@@ -112,9 +112,6 @@ export function buildProvenanceLedger(args: {
       hours: !("opening_hours" in missing) && /\b\d{1,2}\s*(?:h|:\d{2})\b/i.test(evidenceRaw),
     },
     pricing: (ctx.socialProof?.prices?.length ?? 0) > 0,
-    // A composição pode sempre criar conteúdo ilustrativo plausível; apenas
-    // contato/endereço/promoção fictícios continuam bloqueados.
-    illustrative: true,
   };
 }
 

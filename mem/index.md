@@ -58,4 +58,3 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Website Structural Integrity Pipeline](mem://features/website-structural-integrity-pipeline.md) — Shadow .js removidos, reconciliação planejado × renderizado, auto-repair e fim do fallback destrutivo.
 - [Creative Quality Standard](mem://features/creative-quality-standard.md) — Referências 4K reais treinando o Criador de Criativos (teto de qualidade, nunca cópia).
 - [Site Chat Edit Engine](mem://features/site-chat-edit-engine.md) — Editor de site HTML migrado para o chat: patch cirúrgico, nova versão, republicação.
-- [Modo Ilustrativo (briefing raso)](mem://features/illustrative-mode.md) — Prompt mínimo autoriza conteúdo plausível; contato/endereço/promoção nunca inventados.

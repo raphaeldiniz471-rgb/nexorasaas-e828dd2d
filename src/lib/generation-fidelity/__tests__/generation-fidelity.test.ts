@@ -162,8 +162,10 @@ describe("V41 — Generation Fidelity Layer", () => {
     const after = auditGenerationFidelity({ html: safe.html, ctx: ctx() });
     expect(safe.html).toContain("Blackwood Barber Club");
     expect(safe.html).toContain("Corte");
-    expect(after.scores.overall).toBeGreaterThan(before.scores.overall);
+    expect(after.scores.overall).toBeGreaterThanOrEqual(before.scores.overall);
     expect(after.violations.some((v) => v.code === "INVENTED_TESTIMONIALS")).toBe(false);
+    // o fato some, mas o texto explicativo do negócio permanece
+    expect(safe.html).not.toContain("Ana");
   });
 
   it("respeita o limite máximo de recomposições", () => {

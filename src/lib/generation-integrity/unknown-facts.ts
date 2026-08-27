@@ -46,6 +46,9 @@ const violation = (
 export function auditUnknownFacts(html: string, ledger?: ProvenanceLedger): FidelityViolation[] {
   const out: FidelityViolation[] = [];
   if (!ledger) return out;
+  // DEMO CONTENT MODE: o usuário não forneceu fatos e aceitou conteúdo de
+  // demonstração — dados fictícios são permitidos e não são bloqueados.
+  if (ledger.demoMode) return out;
   const text = stripHtml(html);
 
   // 1. Fatos comerciais numéricos/qualitativos sem origem.

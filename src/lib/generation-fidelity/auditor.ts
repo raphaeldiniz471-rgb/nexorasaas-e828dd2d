@@ -53,9 +53,20 @@ export function auditGenerationFidelity(input: FidelityAuditInput): FidelityRepo
     ...auditInternalMetadata(html),
   ];
 
+  // DEMO CONTENT MODE: dados fictícios de exemplo são permitidos; as violações
+  // factuais viram apenas informação (LOW) e não disparam SAFE_FALLBACK.
+  const demo = Boolean(ctx.demoContent);
+  const normalized = demo
+    ? violations.map((v) =>
+        /^(INVENTED_|UNKNOWN_FACT|UNAUTHORIZED_FACT|EXTRA_TESTIMONIALS|DATA_LESS_COMPONENT)/.test(v.code)
+          ? { ...v, code: `DEMO_CONTENT_${v.code}`, severity: "LOW" as const, message: `${v.message} (permitido: conteúdo de demonstração)` }
+          : v,
+      )
+    : violations;
+
   // deduplica por código + evidência
   const seen = new Set<string>();
-  const unique = violations.filter((v) => {
+  const unique = normalized.filter((v) => {
     const k = `${v.code}:${v.evidence ?? ""}`;
     if (seen.has(k)) return false;
     seen.add(k);

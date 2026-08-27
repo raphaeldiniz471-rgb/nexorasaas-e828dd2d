@@ -8,11 +8,12 @@
     ]
   },
   "A2": {
-    "experience_type": "LANDING_PAGE",
+    "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 1,
+    "page_count": 2,
     "routes": [
-      "/"
+      "/",
+      "/sobre"
     ]
   },
   "A4": {
@@ -66,45 +67,37 @@
   "B6": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/servicos",
-      "/sobre",
-      "/contato"
+      "/sobre"
     ]
   },
   "B7": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/servicos",
-      "/sobre",
-      "/contato"
+      "/sobre"
     ]
   },
   "B8": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/servicos",
-      "/sobre",
-      "/contato"
+      "/sobre"
     ]
   },
   "B9": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/servicos",
-      "/sobre",
-      "/contato"
+      "/sobre"
     ]
   },
   "C1": {
@@ -118,12 +111,10 @@
   "C2": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/sobre",
-      "/servicos",
-      "/contato"
+      "/sobre"
     ]
   },
   "C3": {
@@ -137,12 +128,10 @@
   "C4": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 2,
     "routes": [
       "/",
-      "/sobre",
-      "/servicos",
-      "/contato"
+      "/sobre"
     ]
   },
   "D1": {
@@ -159,22 +148,23 @@
     "page_count": 5,
     "routes": [
       "/",
-      "/sobre",
       "/servicos",
       "/equipe",
-      "/contato"
+      "/contato",
+      "/sobre"
     ]
   },
   "E1": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 5,
+    "page_count": 6,
     "routes": [
       "/",
       "/sobre",
-      "/especialidades",
       "/equipe",
-      "/contato"
+      "/contato",
+      "/especialidades",
+      "/servicos"
     ]
   },
   "E2": {
@@ -204,12 +194,13 @@
   "G2": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 5,
     "routes": [
       "/",
       "/precos",
       "/recursos",
-      "/contato"
+      "/contato",
+      "/servicos"
     ]
   },
   "G3": {
@@ -231,49 +222,53 @@
   "G5": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 5,
     "routes": [
       "/",
       "/servicos",
       "/equipe",
-      "/contato"
+      "/contato",
+      "/sobre"
     ]
   },
   "H1": {
+    "experience_type": "SITE_MULTIPAGE",
+    "primary_goal": "institutional",
+    "page_count": 7,
+    "routes": [
+      "/",
+      "/sobre",
+      "/agendamento",
+      "/equipe",
+      "/contato",
+      "/especialidades",
+      "/servicos"
+    ]
+  },
+  "I1": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
     "page_count": 6,
     "routes": [
       "/",
       "/sobre",
-      "/especialidades",
       "/equipe",
-      "/agendamento",
-      "/contato"
-    ]
-  },
-  "I1": {
-    "experience_type": "SITE_MULTIPAGE",
-    "primary_goal": "institutional",
-    "page_count": 5,
-    "routes": [
-      "/",
-      "/sobre",
+      "/contato",
       "/especialidades",
-      "/equipe",
-      "/contato"
+      "/servicos"
     ]
   },
   "I2": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 5,
+    "page_count": 6,
     "routes": [
       "/",
-      "/sobre",
-      "/especialidades",
       "/equipe",
-      "/contato"
+      "/contato",
+      "/especialidades",
+      "/sobre",
+      "/servicos"
     ]
   },
   "J1": {
@@ -297,22 +292,24 @@
     ]
   },
   "K1": {
-    "experience_type": "LANDING_PAGE",
+    "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 1,
+    "page_count": 2,
     "routes": [
-      "/"
+      "/",
+      "/sobre"
     ]
   },
   "K2": {
     "experience_type": "SITE_MULTIPAGE",
     "primary_goal": "institutional",
-    "page_count": 4,
+    "page_count": 5,
     "routes": [
       "/",
       "/sobre",
       "/equipe",
-      "/contato"
+      "/contato",
+      "/servicos"
     ]
   },
   "L1": {
@@ -371,7 +368,7 @@
       "/",
       "/portfolio",
       "/sobre",
-      "/contato"
+      "/galeria"
     ]
   },
   "K3": {
@@ -410,9 +407,9 @@
     "page_count": 4,
     "routes": [
       "/",
-      "/especialidades",
       "/contato",
-      "/sobre"
+      "/especialidades",
+      "/servicos"
     ]
   }
 }

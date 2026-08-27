@@ -64,7 +64,11 @@ const CONTENT_FLOW: Record<string, string[]> = {
   content: ["hero", "context", "benefits", "proof", "testimonials", "cta"],
 };
 
-/** Papel obrigatório em toda página de site. */
+/**
+ * DEPRECADO COMO AUTORIDADE (Unique Architecture Engine).
+ * Mantido apenas para compatibilidade com projetos legados sem blueprint dinâmico.
+ * Quando existe blueprint derivado da intenção, NENHUM papel é forçado.
+ */
 export const WEBSITE_MANDATORY_KINDS = ["hero", "testimonials"] as const;
 
 /** Título canônico da área de depoimentos de um site. */
@@ -109,8 +113,21 @@ export function contractForPage(
 ): WebsitePageContract {
   const slug = String(page.slug ?? "").replace(/^\/+|\/+$/g, "").toLowerCase() || "home";
   const pageType = (blueprint?.pageType || inferPageType(slug)).toLowerCase();
+    // AUTORIDADE: blueprint dinâmico derivado da intenção. CONTENT_FLOW e
+  // MIN_BY_PAGETYPE só entram quando NÃO existe arquitetura derivada (legado).
+  const dynamic = dedupe(blueprint?.sections ?? []);
+  if (dynamic.length > 0) {
+    return {
+      slug,
+      pageType,
+      purpose: blueprint?.purpose || `Página ${slug}`,
+      minSections: dynamic.length,
+      targetSections: dynamic.length,
+      plannedKinds: dynamic,
+    };
+  }
   const flow = CONTENT_FLOW[pageType] ?? CONTENT_FLOW.content;
-  const planned = dedupe([...(blueprint?.sections ?? []), ...flow]);
+  const planned = dedupe(flow);
   const minSections = MIN_BY_PAGETYPE[pageType] ?? DEFAULT_MIN;
   return {
     slug,
@@ -169,9 +186,10 @@ export function fillToMinimum(
     if (present.has(kind) || added.includes(kind)) continue;
     added.push(kind);
   }
-  // Papéis obrigatórios do contrato de site (depoimentos) nunca são opcionais.
+  // Papéis obrigatórios SÓ quando o contrato dinâmico os planejou.
   for (const kind of WEBSITE_MANDATORY_KINDS) {
     if (kind === "hero") continue;
+    if (!contract.plannedKinds.includes(kind)) continue;
     if (present.has(kind) || added.includes(kind)) continue;
     added.push(kind);
   }

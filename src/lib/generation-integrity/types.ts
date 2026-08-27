@@ -43,6 +43,8 @@ export type ProvenanceLedger = {
   testimonialsAvailable: boolean;
   contact: { phone: boolean; email: boolean; address: boolean; hours: boolean };
   pricing: boolean;
+  /** briefing raso: conteúdo ilustrativo plausível é permitido (exceto contato/promoção) */
+  illustrative: boolean;
 };
 
 export type IntegrityDimension =

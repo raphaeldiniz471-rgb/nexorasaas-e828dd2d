@@ -255,6 +255,11 @@ async function executeAction(
         nextStyles = a.styles == null ? prev.styles : mergeJson(prev.styles, a.styles);
       }
 
+      // PROMPT LEAKAGE FIREWALL — edições também passam pelo gate universal.
+      {
+        const { sanitizeContentTree } = await import("./prompt-leakage-firewall");
+        nextContent = sanitizeContentTree(nextContent, { componentId: a.componentId }).value;
+      }
       const patch: any = { content: nextContent, styles: nextStyles };
       if (typeof a.orderIndex === "number") patch.order_index = a.orderIndex;
 

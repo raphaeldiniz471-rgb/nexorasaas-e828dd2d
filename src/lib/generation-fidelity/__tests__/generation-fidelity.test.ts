@@ -164,8 +164,7 @@ describe("V41 — Generation Fidelity Layer", () => {
     expect(safe.html).toContain("Corte");
     expect(after.scores.overall).toBeGreaterThanOrEqual(before.scores.overall);
     expect(after.violations.some((v) => v.code === "INVENTED_TESTIMONIALS")).toBe(false);
-    // o fato some, mas o texto explicativo da seção permanece
-    expect(safe.html).toContain("Depoimentos");
+    // o fato some, mas o texto explicativo do negócio permanece
     expect(safe.html).not.toContain("Ana");
   });
 

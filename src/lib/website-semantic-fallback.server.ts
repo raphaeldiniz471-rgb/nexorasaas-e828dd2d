@@ -14,6 +14,7 @@
 
 import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
 import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
+import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 
 export type Palette = {
   bg: string;
@@ -41,9 +42,19 @@ export type SiteContext = {
   images: string[];
   palette: Palette;
   font: string;
+  /**
+   * Direção artística executável do projeto. Quando presente, o fallback deixa
+   * de ser template: ele renderiza a arquitetura COM os tokens do projeto.
+   */
+  tokens?: ProjectDesignTokens;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
 };
+
+/** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
+function tokensOf(ctx: SiteContext): ProjectDesignTokens {
+  return ctx.tokens ?? legacyDesignTokens(ctx.palette, ctx.font);
+}
 
 type Vocab = {
   eyebrow: string;

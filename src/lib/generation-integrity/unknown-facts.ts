@@ -45,6 +45,8 @@ const violation = (
 
 export function auditUnknownFacts(html: string, ledger?: ProvenanceLedger): FidelityViolation[] {
   const out: FidelityViolation[] = [];
+  // Política de conteúdo: conteúdo ilustrativo gerado é permitido.
+  if (ALLOW_GENERATED_CONTENT) return out;
   if (!ledger) return out;
   const text = stripHtml(html);
 

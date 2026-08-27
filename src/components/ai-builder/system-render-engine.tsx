@@ -431,12 +431,15 @@ function SystemRenderEngineInner({
         ? (content.props as Record<string, unknown>)
         : {};
       const { props: _p, title: _t, data: _d, ...rest } = content;
-      arr.push({
-        kind: String(c.type),
-        title: typeof content.title === "string" ? (content.title as string) : undefined,
-        data: typeof content.data === "string" ? (content.data as string) : undefined,
-        props: { ...rest, ...nestedProps, ...(Object.keys(styles).length ? { styles } : {}) },
-      });
+      // SEGUNDA LINHA DE DEFESA — nenhuma instrução interna chega ao visitante.
+      arr.push(
+        guardRenderData({
+          kind: String(c.type),
+          title: typeof content.title === "string" ? (content.title as string) : undefined,
+          data: typeof content.data === "string" ? (content.data as string) : undefined,
+          props: { ...rest, ...nestedProps, ...(Object.keys(styles).length ? { styles } : {}) },
+        }) as Section,
+      );
       byPage.set(c.page_id as string, arr);
     }
     return bp.map((p) => {

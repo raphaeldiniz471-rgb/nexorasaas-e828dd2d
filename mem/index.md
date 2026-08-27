@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Project Design Intelligence V1](mem://features/project-design-intelligence-v1.md) — Tokens visuais executáveis por projeto; fim do CSS universal e dos depoimentos forçados.
 - [Unique Architecture Engine](mem://features/unique-architecture-engine.md) — Architecture Director como autoridade única; tabelas de nicho de-autorizadas e auditoria de diversidade.
 - [AI Design Generation Engine](mem://features/ai-design-generation-engine.md) — Geração visual por intenção do prompt, anti-repetição e gate de fidelidade.
 - [Trial Pro 14 dias](mem://features/pro-trial-14-days.md) — Trial automático de 14 dias, expiração server-side, downgrade para Free e entitlements centralizados.

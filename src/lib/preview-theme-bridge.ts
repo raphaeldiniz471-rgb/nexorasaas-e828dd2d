@@ -13,6 +13,7 @@
  *   <div style={buildPreviewThemeStyle(design)}> ...preview... </div>
  */
 import type React from "react";
+import { tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 
 export type PreviewDesign = {
   surface?: string;
@@ -24,6 +25,11 @@ export type PreviewDesign = {
   accent?: string;
   border?: string;
   font?: string;
+  /**
+   * PROJECT DESIGN TOKENS — quando presentes, a direção artística do projeto
+   * governa também o renderer React (mesma autoridade do caminho HTML/LLM).
+   */
+  tokens?: ProjectDesignTokens;
 };
 
 function hexToRgb(hex: string): [number, number, number] | null {
@@ -114,6 +120,15 @@ export function buildPreviewThemeStyle(design: PreviewDesign | undefined): React
     color: text,
     fontFamily,
   };
+
+  // ── PROJECT DESIGN TOKENS (autoridade visual do projeto) ────────────────
+  if (d.tokens) {
+    for (const decl of tokensToCssVariables(d.tokens).split(";")) {
+      const i = decl.indexOf(":");
+      if (i > 0) style[decl.slice(0, i)] = decl.slice(i + 1);
+    }
+    style.fontFamily = `'${d.tokens.typography.bodyFamily}', ui-sans-serif, system-ui`;
+  }
 
   return style as unknown as React.CSSProperties;
 }

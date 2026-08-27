@@ -7,9 +7,10 @@ import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
-import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
+import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
+import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {
@@ -459,30 +460,57 @@ function applyProductLinkToCtas(html: string, message: string) {
   return /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${CTA_ACTIVE_STYLE}</head>`) : CTA_ACTIVE_STYLE + out;
 }
 
-function injectBriefingTestimonials(html: string, message: string) {
+/**
+ * Depoimentos REAIS do briefing (nunca inventados). O visual vem dos
+ * ProjectDesignTokens — não existe mais um card de depoimento universal.
+ */
+function injectBriefingTestimonials(html: string, message: string, tokens: ProjectDesignTokens) {
   const items = extractLockedTestimonials(message);
   if (!items.length) return html;
   const hay = html.toLowerCase();
   if (items.some((t) => hay.includes(t.name.toLowerCase()) || hay.includes(t.quote.toLowerCase().slice(0, 28)))) return html;
-  const p = lockedPalette(message);
-  const bg = p?.surface ?? "#ffffff";
-  const text = p?.text ?? "#0f172a";
-  const muted = p?.muted ?? "#64748b";
-  const accent = p?.accent ?? "#2563eb";
-  const card = p?.bg ?? "#ffffff";
-  const stars = `<div aria-label="Nota 5 de 5" style="display:flex;gap:2px;color:${accent};margin-bottom:14px;font-size:16px">★★★★★</div>`;
-  const section = `<section id="depoimentos-cliente" style="background:${bg};color:${text};padding:96px 20px"><div style="max-width:1180px;margin:0 auto"><header style="text-align:center;margin:0 auto 48px;max-width:720px"><p style="margin:0 0 12px;color:${accent};font:700 12px/1 system-ui;text-transform:uppercase;letter-spacing:.16em">Depoimentos</p><h2 style="margin:0;font:800 clamp(30px,4vw,48px)/1.1 system-ui;letter-spacing:-.015em">O que dizem quem já experimentou</h2></header><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px">${items.map((t) => `<article style="display:flex;flex-direction:column;gap:16px;border:1px solid rgba(15,23,42,.10);border-radius:20px;padding:28px;background:${card};box-shadow:0 1px 2px rgba(15,23,42,.04)">${stars}<p style="margin:0;font:500 16px/1.65 system-ui;color:${text}">“${escapeHtml(t.quote)}”</p><footer style="display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:8px"><img src="${avatarFor(t.name)}" alt="${escapeHtml(t.name)}" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:48px;height:48px;border-radius:999px;object-fit:cover;border:2px solid ${accent}33"><div style="display:flex;flex-direction:column;line-height:1.2"><strong style="font:700 15px system-ui;color:${text}">${escapeHtml(t.name)}</strong><span style="font:400 13px system-ui;color:${muted};margin-top:2px">${escapeHtml(t.role)}</span></div></footer></article>`).join("")}</div></div></section>`;
+  const cardBorder =
+    tokens.shape.borderStyle === "none" ? "none" : `${tokens.shape.borderWidth} solid var(--nx-line)`;
+  const align = tokens.composition.alignment;
+  const eyebrow = tokens.typography.eyebrow
+    ? `<p style="margin:0 0 12px;color:var(--nx-accent);font:700 12px/1 var(--nx-body-font);text-transform:${tokens.typography.uppercaseEyebrow ? "uppercase" : "none"};letter-spacing:.16em">Depoimentos</p>`
+    : "";
+  const stars = `<div aria-label="Nota 5 de 5" style="display:flex;gap:2px;color:var(--nx-accent);margin-bottom:14px;font-size:16px">★★★★★</div>`;
+  const section = `<section id="depoimentos-cliente" data-nx-tokens="testimonials" style="background:var(--nx-surface);color:var(--nx-text);padding:var(--nx-section-y) 20px"><div style="max-width:var(--nx-container);margin:0 auto"><header style="text-align:${align};margin:0 ${align === "center" ? "auto" : "0"} 48px;max-width:var(--nx-content-width)">${eyebrow}<h2 style="margin:0;font-family:var(--nx-display-font);font-weight:var(--nx-display-weight);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing)">O que dizem quem já experimentou</h2></header><div style="display:grid;grid-template-columns:var(--nx-grid);gap:var(--nx-grid-gap)">${items
+    .map(
+      (t) =>
+        `<article style="display:flex;flex-direction:column;gap:16px;border:${cardBorder};border-radius:var(--nx-card-radius);padding:28px;background:var(--nx-bg)">${stars}<p style="margin:0;font-family:var(--nx-body-font);font-size:var(--nx-body-scale);line-height:var(--nx-body-line-height);color:var(--nx-text)">“${escapeHtml(
+          t.quote,
+        )}”</p><footer style="display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:8px"><img src="${avatarFor(
+          t.name,
+        )}" alt="${escapeHtml(
+          t.name,
+        )}" width="48" height="48" loading="lazy" decoding="async" onerror="this.style.display='none'" style="width:48px;height:48px;border-radius:999px;object-fit:cover"><div style="display:flex;flex-direction:column;line-height:1.2"><strong style="font-family:var(--nx-body-font);font-weight:700;font-size:15px;color:var(--nx-text)">${escapeHtml(
+          t.name,
+        )}</strong><span style="font-family:var(--nx-body-font);font-size:13px;color:var(--nx-muted);margin-top:2px">${escapeHtml(
+          t.role,
+        )}</span></div></footer></article>`,
+    )
+    .join("")}</div></div></section>`;
   if (/<\/main>/i.test(html)) return html.replace(/<\/main>/i, `${section}</main>`);
   return html.replace(/<\/body>/i, `${section}</body>`);
 }
 
-function enforceLockedPaletteHtml(html: string, message: string) {
+/**
+ * PÓS-PROCESSAMENTO — apenas cor travada (soberania da cor pedida) +
+ * PROJECT DESIGN TOKENS como CSS de projeto.
+ *
+ * PROIBIDO nesta camada: padding, container, max-width, radius, tipografia,
+ * line-height, bordas de seção, layout e composição como regra universal.
+ * Essas decisões pertencem exclusivamente aos tokens do projeto.
+ */
+function enforceLockedPaletteHtml(html: string, message: string, tokens: ProjectDesignTokens) {
   const p = lockedPalette(message);
-  const rhythm = `section{padding:clamp(72px,9vw,128px) 20px!important;position:relative}section+section{border-top:1px solid color-mix(in oklab,currentColor 8%,transparent)}section>*{max-width:1180px;margin-left:auto;margin-right:auto}section h1,section h2{margin:0 0 .35em!important;letter-spacing:-.015em;line-height:1.08}section h1+p,section h2+p,section h1+h2,section h2+h3{margin-top:.75rem!important;max-width:70ch;opacity:.82}section h3{margin:0 0 .5em!important;line-height:1.2}section p{line-height:1.65}section img,section picture,section figure{display:block;margin:clamp(28px,4vw,56px) auto;border-radius:18px;max-width:100%;height:auto}section [class*="testimonial"],section [id*="depoiment"],section [class*="depoiment"]{margin-top:clamp(32px,4vw,56px)!important}section [class*="grid"],section .cards,section .gallery{gap:clamp(20px,2.4vw,32px)!important;margin-top:clamp(28px,3.5vw,48px)!important}section>header,section .eyebrow,section .stag{display:inline-block;margin-bottom:14px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}`;
+  const projectCss = tokensToProjectCss(tokens);
   const palette = p
-    ? `:root{--nx-bg:${p.bg};--nx-surface:${p.surface};--nx-text:${p.text};--nx-muted:${p.muted};--nx-accent:${p.accent};--nx-accent2:${p.accent2}}html,body{background:var(--nx-bg)!important;color:var(--nx-text)!important}body{color-scheme:light}[class*="bg-black"],[class*="bg-slate-9"],[class*="bg-gray-9"],[class*="bg-neutral-9"],[class*="bg-zinc-9"]{background:var(--nx-bg)!important;background-image:none!important}[class*="text-white"],[class*="text-slate-100"],[class*="text-gray-100"]{color:var(--nx-text)!important}[class*="text-slate-400"],[class*="text-gray-400"],[class*="text-neutral-400"]{color:var(--nx-muted)!important}a,button,[class*="text-indigo"],[class*="text-purple"],[class*="text-violet"]{border-color:var(--nx-accent)!important}section h1+p,section h2+p{color:var(--nx-muted)!important;opacity:1}section>header,section .eyebrow,section .stag{color:var(--nx-accent)!important}`
+    ? `html,body{background:var(--nx-bg)!important;color:var(--nx-text)!important}[class*="bg-black"],[class*="bg-slate-9"],[class*="bg-gray-9"],[class*="bg-neutral-9"],[class*="bg-zinc-9"]{background:var(--nx-bg)!important;background-image:none!important}[class*="text-white"],[class*="text-slate-100"],[class*="text-gray-100"]{color:var(--nx-text)!important}[class*="text-slate-400"],[class*="text-gray-400"],[class*="text-neutral-400"]{color:var(--nx-muted)!important}section h1+p,section h2+p{color:var(--nx-muted)!important}`
     : "";
-  const style = `<style id="nexora-briefing-color-lock">${palette}${rhythm}</style>`;
+  const style = `<style id="nexora-project-design-tokens" data-tokens="${tokens.fingerprint}">${projectCss}${palette}</style>`;
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${style}</head>`) : style + html;
 }
 
@@ -1189,6 +1217,31 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     });
     const compositionDirective = visualPlan.directive;
 
+    // ── PROJECT DESIGN TOKENS ────────────────────────────────────────────
+    // A direção artística vira DADO EXECUTÁVEL. Este é o ÚNICO plano visual
+    // do projeto: LLM, renderer, fallback, pós-processamento e validação
+    // derivam todos deste mesmo objeto.
+    const { tokensFromVisualPlan } = await import("@/lib/design-tokens");
+    const projectTokens = tokensFromVisualPlan(
+      visualPlan,
+      lockedPalette(data.message) as never,
+    );
+    console.log("[ai-builder][design-tokens]", {
+      projectId: data.projectId,
+      designTokensGenerated: true,
+      designTokensSource: projectTokens.source,
+      legacyDesignTokens: projectTokens.source === "legacy",
+      container: projectTokens.layout.container,
+      rhythm: projectTokens.layout.sectionRhythm,
+      grid: projectTokens.layout.gridStrategy,
+      font: projectTokens.typography.displayFamily,
+      radius: projectTokens.shape.radiusName,
+      imageRatio: projectTokens.imagery.ratioName,
+      motion: projectTokens.motion.profile,
+      hero: projectTokens.composition.heroComposition,
+      visualFingerprint: projectTokens.fingerprint,
+    });
+
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",
       "en-US": "inglês (en-US)",
@@ -1231,8 +1284,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       businessType: detectNicheLocal(data.message),
       pageType: "home",
       images: availableImages ?? [],
-      palette: (lockedPalette(data.message) as SiteContext["palette"]) ?? NEUTRAL_PALETTE,
-      font: "Inter",
+      // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
+      palette:
+        (lockedPalette(data.message) as SiteContext["palette"]) ?? {
+          bg: projectTokens.color.background,
+          surface: projectTokens.color.surface,
+          text: projectTokens.color.foreground,
+          muted: projectTokens.color.muted,
+          accent: projectTokens.color.accent,
+          accent2: projectTokens.color.accent2,
+        },
+      // A fonte vem da DIREÇÃO VISUAL (Creative Director → Design Tokens).
+      font: projectTokens.typography.displayFamily,
+      tokens: projectTokens,
       userTestimonials: extractLockedTestimonials(data.message),
     };
     const siteContract = contractForPage({ slug: "home" });
@@ -1391,7 +1455,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = applyProductLinkToCtas(enforceLockedPaletteHtml(injectBriefingTestimonials(repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message), data.message), data.message), data.message);
+      const repairedHtml = applyProductLinkToCtas(
+        enforceLockedPaletteHtml(
+          injectBriefingTestimonials(
+            repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message),
+            data.message,
+            projectTokens,
+          ),
+          data.message,
+          projectTokens,
+        ),
+        data.message,
+      );
 
       // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
       // A estrutura real é medida no HTML, não declarada pela IA.
@@ -1475,6 +1550,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         plan: visualPlan,
         fidelityScore: auditPromptFidelity(finalHtml, visualPlan).score,
       });
+
+      // ── DESIGN TOKEN FIDELITY GATE ─────────────────────────────────────
+      // Valida o resultado contra os TOKENS DESTE projeto (nunca contra um
+      // template universal). Não bloqueia: observa e registra divergências.
+      const tokenFidelity = auditDesignTokenFidelity(finalHtml, projectTokens);
+      console.log("[ai-builder][visual-gate]", {
+        projectId: data.projectId,
+        visualGateResult: tokenFidelity.ok ? "pass" : "violations",
+        visualScore: tokenFidelity.score,
+        visualViolations: tokenFidelity.violations.map((v) => v.code),
+        visualFingerprint: projectTokens.fingerprint,
+        fallbackVisual: qualityStatus === "fallback",
+      });
+
+
 
 
       const nextHistory = [...(memory.history ?? []), data.message.slice(0, 200)].slice(-10);

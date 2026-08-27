@@ -23,6 +23,7 @@ import {
 } from "@/lib/system-spec.functions";
 import { migrateLegacyPagesForProject } from "@/lib/legacy-page-metadata.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
+import type { ProjectDesignTokens } from "@/lib/design-tokens";
 import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
@@ -542,8 +543,11 @@ function SystemRenderEngineInner({
   const textMuted = design.textMuted || SURFACE_FALLBACK.textMuted;
   const primary = design.primary || SURFACE_FALLBACK.primary;
   const accent = design.accent || SURFACE_FALLBACK.accent;
+  // PROJECT DESIGN TOKENS — direção artística executável deste projeto.
+  // Ausentes em projetos legados: o renderer mantém o comportamento anterior.
+  const projectTokens = (manifest.blueprint as { designTokens?: ProjectDesignTokens } | undefined)?.designTokens;
   // Bridge Design System ↔ tokens shadcn (escopo: apenas este container).
-  const themeStyle: React.CSSProperties = buildPreviewThemeStyle(design);
+  const themeStyle: React.CSSProperties = buildPreviewThemeStyle({ ...design, tokens: projectTokens });
   // Propaga o design resolvido para o Portal Root do wrapper — garante que
   // overlays (Dialog/Dropdown/Popover/etc) usem o mesmo tema.
   useEffect(() => { onDesignResolved?.(design as Record<string, string>); },
@@ -783,6 +787,7 @@ function SystemRenderEngineInner({
         currentPage={currentPage}
         setView={(s) => { setView(s); setPage(1); setQuery(""); }}
         style={themeStyle}
+        tokens={projectTokens}
         primary={primary}
         accent={accent}
         text={text}
@@ -902,7 +907,8 @@ function SystemRenderEngineInner({
 
 
   return (
-    <div className="flex h-full overflow-hidden" style={themeStyle}>
+    <div data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
+      <ProjectTokenStyle tokens={projectTokens} />
       {/* Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-border px-5 py-5">
@@ -1214,7 +1220,7 @@ function PublicHeaderCta({
 function SpecDrivenPublicShell({
   projectName, niche, pages, currentPage, setView,
   style, primary, accent, text, textMuted, rendererProps,
-  headerCta,
+  headerCta, tokens,
 }: {
   projectName: string;
   niche: string;
@@ -1228,10 +1234,12 @@ function SpecDrivenPublicShell({
   textMuted: string;
   rendererProps: Omit<RendererProps, "section">;
   headerCta?: React.ReactNode;
+  tokens?: ProjectDesignTokens;
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
-    <div className="min-h-full w-full" style={style}>
+    <div data-nx-tokens-root={tokens ? "" : undefined} className="min-h-full w-full" style={style}>
+      <ProjectTokenStyle tokens={tokens} />
       <header className="sticky top-0 z-50 min-h-14 border-b border-border bg-background px-3 py-3 shadow-md backdrop-blur-2xl sm:px-5">
 
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -2586,12 +2594,36 @@ function sectionParts(section: Section) {
   return { items, image, subtitle, eyebrow, primaryCta, primaryCtaLabel, secondaryCta };
 }
 
+/**
+ * PROJECT DESIGN TOKENS no renderer React.
+ * Converte a direção artística do projeto em CSS escopado ao preview: ritmo,
+ * container, raio, proporção de imagem e tipografia deixam de ser constantes
+ * do componente e passam a ser propriedade DAQUELE projeto.
+ */
+function ProjectTokenStyle({ tokens }: { tokens?: ProjectDesignTokens }) {
+  if (!tokens) return null;
+  const head = tokens.composition.sectionComposition;
+  return (
+    <style data-nx-tokens={tokens.fingerprint}>{`
+[data-nx-tokens-root] section[data-kind]{padding-block:var(--nx-section-y)}
+[data-nx-tokens-root] section[data-kind] > div{max-width:var(--nx-container-max);width:100%}
+[data-nx-tokens-root] section[data-kind] h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);font-weight:var(--nx-display-weight)}
+[data-nx-tokens-root] section[data-kind] h2{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);font-weight:var(--nx-display-weight)}
+[data-nx-tokens-root] section[data-kind] [data-nx-head]{text-align:${head === "centered" ? "center" : "left"};${head === "centered" ? "margin-inline:auto;" : ""}max-width:var(--nx-content-width)}
+[data-nx-tokens-root] section[data-kind] [data-nx-eyebrow]{display:${tokens.typography.eyebrow ? "block" : "none"};text-transform:${tokens.typography.uppercaseEyebrow ? "uppercase" : "none"}}
+[data-nx-tokens-root] section[data-kind] img{border-radius:var(--nx-image-radius)}
+[data-nx-tokens-root] section[data-kind="hero"] img{aspect-ratio:var(--nx-hero-ratio);object-fit:var(--nx-image-fit)}
+${tokens.motion.profile === "none" ? '[data-nx-tokens-root] *{animation:none!important;transition:none!important}' : ""}
+    `}</style>
+  );
+}
+
 /** Cabeçalho editorial compartilhado (infraestrutura, não semântica). */
 function SectionHead({ eyebrow, title, subtitle, primary, align = "left" }: { eyebrow?: string; title?: string; subtitle?: string; primary: string; align?: "left" | "center" }) {
   if (!eyebrow && !title && !subtitle) return null;
   return (
-    <div className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+    <div data-nx-head className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      {eyebrow && <div data-nx-eyebrow className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
       {title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{title}</h2>}
       {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
     </div>

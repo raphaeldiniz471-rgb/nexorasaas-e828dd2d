@@ -787,6 +787,7 @@ function SystemRenderEngineInner({
         currentPage={currentPage}
         setView={(s) => { setView(s); setPage(1); setQuery(""); }}
         style={themeStyle}
+        tokens={projectTokens}
         primary={primary}
         accent={accent}
         text={text}

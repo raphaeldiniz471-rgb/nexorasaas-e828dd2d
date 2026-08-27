@@ -63,7 +63,9 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
   const missing = Object.keys(ctx.missingInformation);
   if (missing.length) {
     L.push(
-      `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Ausência de informação NÃO autoriza invenção: não crie endereço, telefone, preço, avaliação, nota, prêmio, estatística, quantidade de clientes, anos de mercado nem depoimento.`,
+      ctx.demoContent
+        ? `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Em MODO DEMONSTRAÇÃO, preencha esses campos com dados fictícios coerentes de exemplo, sinalizando no rodapé que são dados de demonstração.`
+        : `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Ausência de informação NÃO autoriza invenção: não crie endereço, telefone, preço, avaliação, nota, prêmio, estatística, quantidade de clientes, anos de mercado nem depoimento.`,
     );
   }
 
@@ -84,7 +86,11 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
         .join("\n")}`,
     );
   } else {
-    L.push("testimonial_data = unavailable → NÃO renderize seção de depoimentos, avaliações, estrelas ou contagem de clientes.");
+    L.push(
+      ctx.demoContent
+        ? "testimonial_data = unavailable → renderize depoimentos FICTÍCIOS de demonstração (nomes plausíveis), pois o usuário não forneceu dados reais e aceitou conteúdo de exemplo."
+        : "testimonial_data = unavailable → NÃO renderize seção de depoimentos, avaliações, estrelas ou contagem de clientes.",
+    );
   }
   if (ctx.socialProof.numbers.length) L.push(`NÚMEROS REAIS: ${ctx.socialProof.numbers.join(" | ")}`);
   if (ctx.socialProof.prices.length) L.push(`PREÇOS REAIS: ${ctx.socialProof.prices.join(" | ")}`);
@@ -99,11 +105,24 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
   L.push(
     "A ordem e a quantidade de seções emergem deste contexto: não use sequência fixa e não force seções iguais em todos os projetos.",
   );
+  if (ctx.demoContent) {
+    L.push(
+      [
+        "MODO DEMONSTRAÇÃO (o pedido é simples e nenhum dado real foi fornecido):",
+        "- Preencha TODAS as seções com conteúdo fictício realista de exemplo: serviços, preços de exemplo, horários, endereço genérico da cidade, telefone/WhatsApp de exemplo, depoimentos com nomes fictícios e números plausíveis.",
+        "- O site NUNCA pode ficar vazio ou com placeholders do tipo \"lorem ipsum\", \"[inserir]\" ou \"em breve\".",
+        "- Use dados claramente substituíveis pelo dono do site (ex.: (00) 00000-0000 ou números fictícios) e mantenha coerência entre as seções.",
+        "- Se o usuário depois informar dados reais, eles substituem integralmente o conteúdo de exemplo.",
+      ].join("\n"),
+    );
+  }
   L.push(
     [
       "CONTEÚDO DESCRITIVO x FATO VERIFICÁVEL (regra central):",
       "- Você PODE escrever livremente descrição do negócio, serviços típicos do ramo, benefícios, como funciona, FAQ, convites de contato e agendamento — isso é linguagem, não fato.",
-      "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
+      ctx.demoContent
+        ? "- Em modo demonstração, fatos de exemplo são permitidos e devem ser marcados como conteúdo de demonstração no rodapé."
+        : "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
       "- Sem esses dados, use chamadas neutras (\"fale com a gente para agendar\") em vez de omitir a seção inteira.",
       "- Um site enxuto e verdadeiro é melhor que um site vazio: nunca entregue apenas hero + rodapé por falta de dados.",
       "- Toda seção marcada como ADAPTAR DEVE ser renderizada com texto descritivo completo (título, subtítulo e 2-4 blocos), nunca vazia e nunca com placeholder.",

@@ -148,6 +148,11 @@ export type SemanticContext = {
   sections: SectionDecision[];
   validation: ValidationAnswer[];
 
+  /**
+   * Prompt simples, sem nenhum fato verificável fornecido: o site é povoado
+   * com dados fictícios de demonstração em vez de ficar vazio.
+   */
+  demoContent: boolean;
   /** 0..1 — completude factual do briefing. */
   completeness: number;
   /** Resumo seguro (sem raciocínio interno) para exibição opcional. */

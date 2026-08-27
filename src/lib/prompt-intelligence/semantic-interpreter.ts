@@ -415,6 +415,25 @@ const SECTION_REQUIREMENTS: Array<{
   { section: "rodape", needs: () => true },
 ];
 
+/**
+ * DEMO CONTENT MODE — prompt simples ("cria um site de barbearia").
+ * O usuário não forneceu nenhum fato verificável e também não proibiu
+ * conteúdo de exemplo: nesse caso o site é preenchido com dados fictícios
+ * de demonstração (preços, horários, depoimentos, contato de exemplo).
+ */
+export function isDemoContentMode(ctx: SemanticContext): boolean {
+  const forbids = ctx.constraints.some(
+    (c) => c.kind === "forbid" && /fake-reviews|pricing|invent|fict/i.test(c.target),
+  );
+  if (forbids) return false;
+  const hasRealFacts =
+    Boolean(ctx.contact.phone || ctx.contact.email || ctx.contact.whatsapp) ||
+    ctx.socialProof.testimonials.length > 0 ||
+    ctx.socialProof.prices.length > 0 ||
+    ctx.socialProof.numbers.length > 0;
+  return !hasRealFacts;
+}
+
 function decideSections(ctx: SemanticContext) {
   const forbidden = new Set(
     ctx.constraints.filter((c) => c.kind === "forbid").map((c) => c.target),
@@ -424,8 +443,12 @@ function decideSections(ctx: SemanticContext) {
     let decision: "render" | "adapt" | "remove";
     let reason: string;
     if (section === "depoimentos" && (forbidden.has("fake-reviews") || !contentAvailable)) {
-      decision = contentAvailable ? "render" : "remove";
-      reason = contentAvailable ? "depoimentos reais fornecidos" : "testimonial_data = unavailable";
+      decision = contentAvailable ? "render" : ctx.demoContent && !forbidden.has("fake-reviews") ? "adapt" : "remove";
+      reason = contentAvailable
+        ? "depoimentos reais fornecidos"
+        : decision === "adapt"
+          ? "modo demonstração — depoimentos fictícios de exemplo"
+          : "testimonial_data = unavailable";
     } else if (section === "precos" && forbidden.has("pricing")) {
       decision = "remove";
       reason = "restrição explícita do usuário";
@@ -438,6 +461,9 @@ function decideSections(ctx: SemanticContext) {
     } else if (derivable?.(ctx)) {
       decision = "adapt";
       reason = "conteúdo descritivo derivável do negócio — sem fato verificável inventado";
+    } else if (ctx.demoContent) {
+      decision = "adapt";
+      reason = "modo demonstração — preencher com dados fictícios de exemplo";
     } else {
       decision = "remove";
       reason = "sem conteúdo real disponível";
@@ -611,12 +637,14 @@ export function interpretUserPrompt(prompt: string, context?: string): SemanticC
     },
     missingInformation,
     neverInvent,
+    demoContent: false,
     sections: [],
     validation: [],
     completeness,
     safeSummary: "",
   };
 
+  ctx.demoContent = isDemoContentMode(ctx);
   ctx.sections = decideSections(ctx);
   ctx.validation = validateBeforeGeneration(ctx);
   ctx.safeSummary = buildSafeSummary(ctx);

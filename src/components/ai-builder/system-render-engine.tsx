@@ -1311,6 +1311,14 @@ import {
   KNOWN_SECTION_KINDS as CONTRACT_KINDS,
   TABLE_KIND_RE,
 } from "@/lib/codegen/semantic-contract";
+import {
+  readSectionBlueprintMeta,
+  resolveRenderer,
+  recordRenderEvent,
+  variantFor,
+  type SectionBlueprintMeta,
+} from "@/lib/renderer/renderer-registry";
+
 
 const KNOWN_SECTION_KINDS_LOCAL = CONTRACT_KINDS;
 
@@ -1474,6 +1482,13 @@ function SectionRenderer(p: RendererProps) {
   const kind = (KNOWN_KINDS_SET.has(archComponent) ? archComponent : (section.kind || "").toLowerCase().trim());
   const linkedEntity = section.data ? p.entities.find((e) => e.name === section.data) : undefined;
 
+  // RENDERER DIFFERENTIATION ENGINE V2 — metadados do Architecture Director
+  // atravessam a renderização; telemetria observa fallback / legado.
+  const meta = readSectionBlueprintMeta(section);
+  const resolution = resolveRenderer(kind, { hasEntity: Boolean(linkedEntity), hasBlueprint: meta.hasBlueprint });
+  recordRenderEvent(resolution);
+
+
   // Chrome de página CRUD — DEVE vir antes do guard `linkedEntity || TABLE_KIND_RE`,
   // caso contrário `page-header` com `data: <entidade>` cai como TableBlock e
   // duplica a tabela da página. `pagination` externa é redundante (TableBlock
@@ -1525,19 +1540,30 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search"].includes(kind))
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  // ── RENDERERS DEDICADOS POR KIND (fim do colapso em HeroBlock) ──
+  const marketing = { section, primary: p.primary, accent: p.accent, meta };
+  if (kind === "hero") return <HeroRenderer {...marketing} />;
+  if (kind === "banner") return <BannerRenderer {...marketing} />;
+  if (kind === "store-home" || kind === "marketplace-home") return <CommerceHomeRenderer {...marketing} />;
+  if (kind === "benefits") return <BenefitsRenderer {...marketing} />;
+  if (kind === "features") return <FeaturesRenderer {...marketing} />;
+  if (kind === "testimonials") return <TestimonialsRenderer {...marketing} />;
+  if (kind === "faq") return <FAQRenderer {...marketing} />;
+  if (kind === "cta" || kind === "cta-final") return <CTARenderer {...marketing} />;
+  if (kind === "footer") return <FooterRenderer {...marketing} />;
+  if (kind === "search") return <SearchRenderer {...marketing} />;
 
   // "Como funciona" — usa Stepper (passos ordenados).
   if (kind === "how-it-works" || kind === "steps" || kind === "process")
     return <Stepper section={section} primary={p.primary} />;
 
-  // Planos / pricing em landing → grade de cards (não TableBlock).
+  // Planos / pricing em landing → renderer dedicado de oferta (nunca Hero).
   if (kind === "plans" || (kind === "pricing" && !linkedEntity))
-    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
+    return <PlansRenderer {...marketing} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
     return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
+
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;
@@ -2534,328 +2560,521 @@ function SettingsBlock({ section }: { section: Section }) {
   );
 }
 
-function HeroBlock({ section, primary, accent }: { section: Section; primary: string; accent: string }) {
-  const kind = (section.kind || "").toLowerCase();
-  const items = Array.isArray(section.props?.items) ? (section.props!.items as string[]) : [];
-  const image = typeof section.props?.image === "string" ? (section.props!.image as string) : "";
-  const subtitle = typeof section.props?.subtitle === "string" ? (section.props!.subtitle as string) : "";
-  const primaryCta = section.props?.primaryCta as { label?: string; href?: string } | undefined;
-  const primaryCtaLabel = /(?:14\s*dias|teste\s*gr[áa]tis|testar\s*gr[áa]tis)/i.test(primaryCta?.label ?? "") ? "Criar conta" : primaryCta?.label;
-  const secondaryCta = section.props?.secondaryCta as { label?: string; href?: string } | undefined;
-  const eyebrow = typeof section.props?.eyebrow === "string" ? (section.props!.eyebrow as string) : "";
+/* ============================================================
+ * RENDERER DIFFERENTIATION ENGINE V2
+ * ------------------------------------------------------------
+ * Cada kind semanticamente distinto tem um renderer dedicado.
+ * Infraestrutura pode ser compartilhada; semântica NUNCA colapsa.
+ * Os metadados do Architecture Director (purpose, reason, sourceSignals,
+ * conversionRole, contentRequirements) chegam íntegros a cada renderer e
+ * definem a variação de composição (determinística, jamais aleatória).
+ * ==========================================================*/
 
-  // ─── BENEFITS ────────────────────────────────────────────────
-  if (kind === "benefits" && items.length) {
-    return (
-      <section className="py-6 md:py-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
-            {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
-          </div>
-          <div className={`mt-8 grid gap-4 ${image ? "md:grid-cols-[1.1fr_1fr] md:gap-10 md:items-center" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
-            <ul className={`grid gap-3 ${image ? "" : "sm:grid-cols-2 lg:grid-cols-3 sm:col-span-full lg:col-span-full"}`}>
+type MarketingProps = { section: Section; primary: string; accent: string; meta: SectionBlueprintMeta };
+
+function sectionParts(section: Section) {
+  const props = section.props ?? {};
+  const items = Array.isArray(props.items) ? (props.items as string[]) : [];
+  const image = typeof props.image === "string" ? (props.image as string) : "";
+  const subtitle = typeof props.subtitle === "string" ? (props.subtitle as string) : "";
+  const eyebrow = typeof props.eyebrow === "string" ? (props.eyebrow as string) : "";
+  const primaryCta = props.primaryCta as { label?: string; href?: string } | undefined;
+  const primaryCtaLabel = /(?:14\s*dias|teste\s*gr[áa]tis|testar\s*gr[áa]tis)/i.test(primaryCta?.label ?? "")
+    ? "Criar conta"
+    : primaryCta?.label;
+  const secondaryCta = props.secondaryCta as { label?: string; href?: string } | undefined;
+  return { items, image, subtitle, eyebrow, primaryCta, primaryCtaLabel, secondaryCta };
+}
+
+/** Cabeçalho editorial compartilhado (infraestrutura, não semântica). */
+function SectionHead({ eyebrow, title, subtitle, primary, align = "left" }: { eyebrow?: string; title?: string; subtitle?: string; primary: string; align?: "left" | "center" }) {
+  if (!eyebrow && !title && !subtitle) return null;
+  return (
+    <div className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+      {title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{title}</h2>}
+      {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
+    </div>
+  );
+}
+
+/** Estado vazio semanticamente neutro — o renderer nunca fabrica conteúdo. */
+function SectionEmpty({ label }: { label: string }) {
+  return (
+    <section className="py-6 md:py-10">
+      <div className="mx-auto max-w-6xl rounded-2xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+        {label}
+      </div>
+    </section>
+  );
+}
+
+/* ── BENEFITS ─────────────────────────────────────────────── */
+function BenefitsRenderer({ section, primary, meta }: MarketingProps) {
+  const { items, image, subtitle, eyebrow } = sectionParts(section);
+  if (!items.length) return <SectionEmpty label="Benefícios ainda não definidos para este projeto." />;
+  const dense = items.length > 4 || meta.conversionRole === "supporting";
+  return (
+    <section className="py-6 md:py-10" data-kind="benefits" data-conversion-role={meta.conversionRole || undefined} data-purpose={meta.purpose || undefined}>
+      <div className="mx-auto max-w-6xl">
+        <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} />
+        <div className={`mt-8 grid gap-4 ${image ? "md:grid-cols-[1.1fr_1fr] md:gap-10 md:items-center" : ""}`}>
+          <ul className={`grid gap-3 ${image ? "" : dense ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2"}`}>
+            {items.map((it, i) => (
+              <li key={i} className="group flex items-start gap-3 rounded-2xl border border-border bg-foreground/[0.03] p-5 transition hover:bg-foreground/[0.05]">
+                <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `${primary}22`, color: primary }}>
+                  <Check className="h-4 w-4" />
+                </span>
+                <span className="text-sm leading-relaxed text-foreground">{it}</span>
+              </li>
+            ))}
+          </ul>
+          {image && (
+            <div className="relative overflow-hidden rounded-3xl border border-border shadow-2xl">
+              <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/5] w-full object-cover" />
+              <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-black/40 via-transparent to-transparent" />
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── FEATURES ─────────────────────────────────────────────── */
+function FeaturesRenderer({ section, primary, meta }: MarketingProps) {
+  const { items, image, subtitle, eyebrow } = sectionParts(section);
+  if (!items.length) return <SectionEmpty label="Funcionalidades ainda não definidas para este projeto." />;
+  return (
+    <section className="py-6 md:py-10" data-kind="features" data-conversion-role={meta.conversionRole || undefined} data-purpose={meta.purpose || undefined}>
+      <div className="mx-auto max-w-6xl">
+        <div className={`grid gap-10 ${image ? "md:grid-cols-2 md:items-center" : ""}`}>
+          {image && (
+            <div className="relative overflow-hidden rounded-3xl border border-border shadow-2xl order-last md:order-first">
+              <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[5/4] w-full object-cover" />
+              <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}22, transparent 60%)` }} />
+            </div>
+          )}
+          <div>
+            <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} />
+            <ul className="mt-6 space-y-4">
               {items.map((it, i) => (
-                <li key={i} className="group flex items-start gap-3 rounded-2xl border border-border bg-foreground/[0.03] p-5 transition hover:border-border hover:bg-foreground/[0.05]">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg" style={{ background: `${primary}22`, color: primary }}>
-                    <Check className="h-4 w-4" />
+                <li key={i} className="flex items-start gap-4">
+                  <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${primary}22`, color: primary }}>
+                    <Sparkles className="h-4 w-4" />
                   </span>
-                  <span className="text-sm leading-relaxed text-foreground">{it}</span>
+                  <span className="text-[15px] leading-relaxed text-foreground">{it}</span>
                 </li>
               ))}
             </ul>
-            {image && (
-              <div className="relative overflow-hidden rounded-3xl border border-border shadow-2xl">
-                <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/5] w-full object-cover" />
-                <div aria-hidden className="absolute inset-0 bg-gradient-to-tr from-black/40 via-transparent to-transparent" />
-              </div>
-            )}
           </div>
         </div>
-      </section>
-    );
-  }
+      </div>
+    </section>
+  );
+}
 
-  // ─── FEATURES ────────────────────────────────────────────────
-  if (kind === "features" && items.length) {
-    return (
-      <section className="py-6 md:py-10">
-        <div className="mx-auto max-w-6xl">
-          <div className={`grid gap-10 ${image ? "md:grid-cols-2 md:items-center" : ""}`}>
-            {image && (
-              <div className="relative overflow-hidden rounded-3xl border border-border shadow-2xl order-last md:order-first">
-                <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[5/4] w-full object-cover" />
-                <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}22, transparent 60%)` }} />
-              </div>
-            )}
-            <div>
-              {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-              {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
-              {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
-              <ul className="mt-6 space-y-4">
-                {items.map((it, i) => (
-                  <li key={i} className="flex items-start gap-4">
-                    <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-xl" style={{ background: `${primary}22`, color: primary }}>
-                      <Sparkles className="h-4 w-4" />
+/* ── TESTIMONIALS (prova social — nunca inventada) ────────── */
+function TestimonialsRenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { items, subtitle, eyebrow } = sectionParts(section);
+  type TCard = { name: string; role: string; company?: string; quote: string; rating?: number; tenure?: string; avatar?: string };
+  const rich = Array.isArray(section.props?.testimonials) ? (section.props!.testimonials as TCard[]) : [];
+  const cards: TCard[] = rich.length
+    ? rich
+    : items.map((raw) => {
+        const m = /^"?([^"]+?)"?\s*[—–-]\s*(.+?)(?:,\s*(.+?))?(?:\s*\(([^)]+)\))?$/.exec(raw);
+        return m
+          ? { quote: m[1].trim(), name: (m[2] ?? "Cliente").trim(), role: (m[3] ?? "").trim(), company: m[4]?.trim(), rating: 5 }
+          : { quote: raw, name: "Cliente", role: "", rating: 5 };
+      });
+  if (!cards.length) return null;
+  const variant = variantFor("testimonials", meta, cards.length);
+  const cols = variant === "spotlight" ? "md:grid-cols-1" : variant === "evidence-grid" ? "md:grid-cols-2" : "md:grid-cols-2 lg:grid-cols-3";
+  return (
+    <section className="py-6 md:py-10" data-kind="testimonials" data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto max-w-6xl">
+        <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} />
+        <div className={`mt-10 grid gap-6 ${cols}`}>
+          {cards.slice(0, 6).map((t, i) => {
+            const rating = Math.max(1, Math.min(5, t.rating ?? 5));
+            return (
+              <figure key={i} className="group relative flex flex-col rounded-2xl border border-border bg-foreground/[0.03] p-7 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur transition hover:bg-foreground/[0.05]">
+                <div className="flex items-center gap-1" style={{ color: primary }}>
+                  {Array.from({ length: rating }).map((_, s) => (
+                    <svg key={s} viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden><path d="M10 1.5l2.7 5.47 6.05.88-4.38 4.26 1.04 6.03L10 15.9l-5.41 2.24 1.04-6.03L1.25 7.85l6.05-.88L10 1.5z" /></svg>
+                  ))}
+                </div>
+                <Quote className="mt-4 h-5 w-5 opacity-40" style={{ color: primary }} />
+                <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-foreground">“{t.quote}”</blockquote>
+                <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
+                  {t.avatar ? (
+                    <img src={t.avatar} alt={t.name} loading="lazy" onError={hideBrokenImage} className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/10" />
+                  ) : (
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
+                      {t.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                     </span>
-                    <span className="text-[15px] leading-relaxed text-foreground">{it}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  // ─── TESTIMONIALS ────────────────────────────────────────────
-  if (kind === "testimonials") {
-    type TCard = { name: string; role: string; company?: string; quote: string; rating?: number; tenure?: string; avatar?: string };
-    const rich = Array.isArray(section.props?.testimonials) ? (section.props!.testimonials as TCard[]) : [];
-    const cards: TCard[] = rich.length
-      ? rich
-      : items.map((raw) => {
-          const m = /^"?([^"]+?)"?\s*[—–-]\s*(.+?)(?:,\s*(.+?))?(?:\s*\(([^)]+)\))?$/.exec(raw);
-          return m
-            ? { quote: m[1].trim(), name: (m[2] ?? "Cliente").trim(), role: (m[3] ?? "").trim(), company: m[4]?.trim(), rating: 5 }
-            : { quote: raw, name: "Cliente", role: "", rating: 5 };
-        });
-    if (!cards.length) return null;
-    return (
-      <section className="py-6 md:py-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="max-w-2xl">
-            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-            {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
-            {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
-          </div>
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {cards.slice(0, 6).map((t, i) => {
-              const rating = Math.max(1, Math.min(5, t.rating ?? 5));
-              return (
-                <figure
-                  key={i}
-                  className="group relative flex flex-col rounded-2xl border border-border bg-foreground/[0.03] p-7 shadow-[0_10px_40px_-20px_rgba(0,0,0,0.6)] backdrop-blur transition hover:border-border hover:bg-foreground/[0.05]"
-                >
-                  <div className="flex items-center gap-1" style={{ color: primary }}>
-                    {Array.from({ length: rating }).map((_, s) => (
-                      <svg key={s} viewBox="0 0 20 20" className="h-4 w-4 fill-current" aria-hidden><path d="M10 1.5l2.7 5.47 6.05.88-4.38 4.26 1.04 6.03L10 15.9l-5.41 2.24 1.04-6.03L1.25 7.85l6.05-.88L10 1.5z" /></svg>
-                    ))}
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold text-foreground">{t.name}</div>
+                    <div className="truncate text-xs text-muted-foreground">{t.role}{t.company ? ` · ${t.company}` : ""}</div>
+                    {t.tenure && <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{t.tenure}</div>}
                   </div>
-                  <Quote className="mt-4 h-5 w-5 opacity-40" style={{ color: primary }} />
-                  <blockquote className="mt-2 flex-1 text-[15px] leading-relaxed text-foreground">
-                    “{t.quote}”
-                  </blockquote>
-                  <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
-                    {t.avatar ? (
-                      <img
-                        src={t.avatar}
-                        alt={t.name}
-                        loading="lazy"
-                        onError={hideBrokenImage}
-                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-white/10"
-                      />
-                    ) : (
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full text-sm font-semibold text-foreground" style={{ background: `linear-gradient(135deg, ${primary}, ${accent})` }}>
-                        {t.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-                      </span>
-                    )}
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-semibold text-foreground">{t.name}</div>
-                      <div className="truncate text-xs text-muted-foreground">
-                        {t.role}{t.company ? ` · ${t.company}` : ""}
-                      </div>
-                      {t.tenure && <div className="mt-0.5 text-[11px] uppercase tracking-wider text-muted-foreground">{t.tenure}</div>}
-                    </div>
-                  </figcaption>
-                </figure>
-              );
-            })}
-          </div>
+                </figcaption>
+              </figure>
+            );
+          })}
         </div>
-      </section>
-    );
-  }
+      </div>
+    </section>
+  );
+}
 
-  // ─── FAQ ─────────────────────────────────────────────────────
-  if (kind === "faq" && items.length) {
+/* ── FAQ (perguntas/respostas semânticas) ─────────────────── */
+function FAQRenderer({ section, primary, meta }: MarketingProps) {
+  const { items, subtitle, eyebrow } = sectionParts(section);
+  if (!items.length) return <SectionEmpty label="Nenhuma dúvida registrada para esta página." />;
+  const variant = variantFor("faq", meta, items.length);
+  if (variant === "accordion") {
     return (
-      <section className="py-6 md:py-10">
+      <section className="py-6 md:py-10" data-kind="faq" data-variant={variant}>
         <div className="mx-auto max-w-3xl">
-          {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-          {section.title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title}</h2>}
+          <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} />
           <FaqAccordion items={items} primary={primary} />
         </div>
       </section>
     );
   }
-
-  // ─── CTA / CTA-FINAL ─────────────────────────────────────────
-  if (kind === "cta" || kind === "cta-final") {
-    return (
-      <section className="py-6 md:py-10">
-        <div className="mx-auto max-w-6xl">
-          <div className={`relative overflow-hidden rounded-3xl border border-border p-8 md:p-14 ${image ? "grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center" : ""}`}
-               style={{ background: `linear-gradient(135deg, ${primary}22 0%, ${accent}12 60%, transparent 100%)` }}>
-            <div className="relative max-w-2xl">
-              {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
-              <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-5xl">{section.title || "Pronto para começar?"}</h2>
-              {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
-              <div className="mt-6 flex flex-wrap gap-3">
-                <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-                   style={{ background: accent || primary }}>
-                  {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
-                </a>
-                {secondaryCta?.label && (
-                  <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
-                    {secondaryCta.label}
-                  </a>
-                )}
-              </div>
+  const parsed = items.map((raw) => {
+    const [q, ...rest] = raw.split(/\s*[?:]\s*/);
+    return { q: raw.includes("?") ? `${q}?` : q, a: rest.join(": ").trim() };
+  });
+  const layout = variant === "split" ? "md:grid-cols-2" : variant === "grouped" ? "md:grid-cols-2 lg:grid-cols-3" : "";
+  return (
+    <section className="py-6 md:py-10" data-kind="faq" data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto max-w-5xl">
+        <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} />
+        <dl className={`mt-8 grid gap-6 ${layout}`}>
+          {parsed.map((it, i) => (
+            <div key={i} className="rounded-2xl border border-border bg-foreground/[0.03] p-5">
+              <dt className="text-sm font-semibold text-foreground">{it.q}</dt>
+              {it.a && <dd className="mt-2 text-sm leading-relaxed text-muted-foreground">{it.a}</dd>}
             </div>
-            {image && (
-              <div className="relative overflow-hidden rounded-2xl border border-border shadow-2xl">
-                <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/3] w-full object-cover" />
-                <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${primary}22, transparent 60%)` }} />
-              </div>
-            )}
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+/* ── PLANOS / PRICING (oferta, comparação, tiers) ─────────── */
+function PlansRenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { items, subtitle, eyebrow, primaryCtaLabel, primaryCta } = sectionParts(section);
+  type Plan = { name?: string; title?: string; price?: string; period?: string; features?: string[]; highlight?: boolean; cta?: string };
+  const raw = section.props?.plans ?? section.props?.tiers;
+  const plans: Plan[] = Array.isArray(raw) ? (raw as Plan[]) : items.map((i) => ({ name: i }));
+  if (!plans.length) return <SectionEmpty label="Nenhum plano definido para este projeto." />;
+  const variant = variantFor("plans", meta, plans.length);
+  const cols = variant === "single-offer" ? "md:grid-cols-1 max-w-xl mx-auto" : plans.length >= 3 ? "md:grid-cols-3" : "md:grid-cols-2";
+  return (
+    <section className="py-6 md:py-10" data-kind="plans" data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto max-w-6xl">
+        <SectionHead eyebrow={eyebrow} title={section.title} subtitle={subtitle} primary={primary} align="center" />
+        <div className={`mt-10 grid gap-6 ${cols}`}>
+          {plans.map((pl, i) => (
+            <article key={i} className={`flex flex-col rounded-2xl border p-7 ${pl.highlight ? "shadow-2xl" : "bg-foreground/[0.03]"}`}
+              style={pl.highlight ? { borderColor: primary, background: `linear-gradient(160deg, ${primary}18, transparent 70%)` } : { borderColor: "hsl(var(--border))" }}>
+              <h3 className="text-base font-semibold text-foreground">{pl.name ?? pl.title ?? `Plano ${i + 1}`}</h3>
+              {pl.price && (
+                <p className="mt-3 text-3xl font-semibold text-foreground">
+                  {pl.price}{pl.period && <span className="text-sm font-normal text-muted-foreground">/{pl.period}</span>}
+                </p>
+              )}
+              {Array.isArray(pl.features) && pl.features.length > 0 && (
+                <ul className="mt-5 flex-1 space-y-2">
+                  {pl.features.map((f, j) => (
+                    <li key={j} className="flex items-start gap-2 text-sm text-foreground">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: primary }} /> {f}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {(pl.cta || primaryCtaLabel) && (
+                <a href={primaryCta?.href ?? "#"} className="mt-6 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-foreground"
+                  style={{ background: pl.highlight ? accent || primary : "transparent", border: pl.highlight ? "none" : "1px solid hsl(var(--border))" }}>
+                  {pl.cta ?? primaryCtaLabel}
+                </a>
+              )}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── CTA / CTA-FINAL ──────────────────────────────────────── */
+function CTARenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { image, subtitle, eyebrow, primaryCta, primaryCtaLabel, secondaryCta } = sectionParts(section);
+  const variant = variantFor(String(section.kind || "cta").toLowerCase(), meta, 0);
+  const quiet = variant === "quiet";
+  return (
+    <section className="py-6 md:py-10" data-kind={section.kind} data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto max-w-6xl">
+        <div className={`relative overflow-hidden rounded-3xl border border-border ${quiet ? "p-6 md:p-10" : "p-8 md:p-14"} ${image ? "grid gap-10 md:grid-cols-[1.1fr_1fr] md:items-center" : ""}`}
+          style={quiet ? undefined : { background: `linear-gradient(135deg, ${primary}22 0%, ${accent}12 60%, transparent 100%)` }}>
+          <div className="relative max-w-2xl">
+            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+            <h2 className={`mt-2 font-semibold leading-tight text-foreground ${quiet ? "text-2xl md:text-3xl" : "text-3xl md:text-5xl"}`}>
+              {section.title || (variant === "scheduling" ? "Agende seu horário" : "Pronto para começar?")}
+            </h2>
+            {subtitle && <p className="mt-4 text-base text-muted-foreground md:text-lg">{subtitle}</p>}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 active:scale-[0.98] outline-none focus-visible:ring-2"
+                style={{ background: accent || primary }}>
+                {primaryCtaLabel ?? (variant === "scheduling" ? "Reservar agora" : "Começar agora")} <ArrowRight className="h-4 w-4" />
+              </a>
+              {secondaryCta?.label && (
+                <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
+                  {secondaryCta.label}
+                </a>
+              )}
+            </div>
           </div>
-        </div>
-      </section>
-    );
-  }
-
-  // ─── HERO / BANNER ───────────────────────────────────────────
-  if (kind === "hero" || kind === "banner" || kind === "store-home" || kind === "marketplace-home") {
-    const title = section.title || "Sua plataforma está pronta.";
-    const sub = subtitle || "Comece cadastrando os primeiros dados ou personalize cada módulo.";
-    const stats = Array.isArray(section.props?.stats) ? (section.props!.stats as Array<{ value: string; label: string }>) : [];
-    const chips = Array.isArray(section.props?.chips) ? (section.props!.chips as string[]) : items.slice(0, 4);
-    // Variante por seed determinística — evita duas landings iguais.
-    const seed = String(section.props?.variant ?? title).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    const variants = ["split-left", "split-right", "centered-below"] as const;
-    const variant = image ? variants[seed % variants.length] : "centered";
-    const twoCol = variant === "split-left" || variant === "split-right";
-    const imageFirst = variant === "split-right";
-
-    const TextBlock = (
-      <div className={twoCol ? "text-center md:text-left" : "mx-auto max-w-3xl text-center"}>
-        <div className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
-          <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
-          {eyebrow || "Nova plataforma"}
-        </div>
-        <h1 className={`mt-5 text-foreground ${TYPE.display}`}>{title}</h1>
-        <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
-        <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
-          <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-             style={{ background: accent || primary }}>
-            {primaryCtaLabel ?? "Começar agora"} <ArrowRight className="h-4 w-4" />
-          </a>
-          {secondaryCta?.label && (
-            <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
-              {secondaryCta.label}
-            </a>
+          {image && (
+            <div className="relative overflow-hidden rounded-2xl border border-border shadow-2xl">
+              <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+            </div>
           )}
         </div>
-        {chips.length > 0 && (
-          <ul className={`mt-6 flex flex-wrap gap-2 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
-            {chips.slice(0, 4).map((c, i) => (
-              <li key={i} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-xs text-foreground/85">
-                <Check className="h-3 w-3" style={{ color: primary }} /> {c}
-              </li>
+      </div>
+    </section>
+  );
+}
+
+/* ── FOOTER (landmark real, não banner) ───────────────────── */
+function FooterRenderer({ section, primary, meta }: MarketingProps) {
+  const { items, subtitle } = sectionParts(section);
+  const year = new Date().getFullYear();
+  return (
+    <footer className="mt-6 border-t border-border py-10" data-kind="footer" data-purpose={meta.purpose || undefined}>
+      <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-[1.2fr_1fr]">
+        <div>
+          <div className="text-sm font-semibold text-foreground">{section.title || ""}</div>
+          {subtitle && <p className="mt-2 max-w-md text-sm text-muted-foreground">{subtitle}</p>}
+        </div>
+        {items.length > 0 && (
+          <nav aria-label="Rodapé">
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {items.map((it, i) => (
+                <li key={i} className="text-sm text-muted-foreground hover:text-foreground">{it}</li>
+              ))}
+            </ul>
+          </nav>
+        )}
+      </div>
+      <div className="mx-auto mt-8 max-w-6xl border-t border-border pt-4 text-xs text-muted-foreground">
+        © {year} {section.title || ""} <span style={{ color: primary }}>·</span> Todos os direitos reservados.
+      </div>
+    </footer>
+  );
+}
+
+/* ── SEARCH (busca real, não banner) ──────────────────────── */
+function SearchRenderer({ section, primary, meta }: MarketingProps) {
+  const { subtitle, items } = sectionParts(section);
+  return (
+    <section className="py-6" data-kind="search" data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto max-w-3xl">
+        {section.title && <h2 className="text-xl font-semibold text-foreground">{section.title}</h2>}
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        <form role="search" className="mt-4 flex gap-2" onSubmit={(e) => e.preventDefault()}>
+          <label className="sr-only" htmlFor="nx-search">Buscar</label>
+          <input id="nx-search" type="search" placeholder="Buscar…"
+            className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none focus-visible:ring-2" />
+          <button type="submit" className="rounded-full px-5 py-2.5 text-sm font-semibold text-foreground" style={{ background: primary }}>
+            Buscar
+          </button>
+        </form>
+        {items.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {items.slice(0, 6).map((it, i) => (
+              <li key={i} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{it}</li>
             ))}
           </ul>
         )}
       </div>
-    );
+    </section>
+  );
+}
 
-    const ImageBlock = image && (
-      <div className="relative">
-        <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
-          <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[4/5] w-full object-cover object-center md:aspect-[5/6]" />
-          <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 60%, ${primary}18 100%)` }} />
-        </div>
-        {/* floating micro-cards — componentes flutuantes, não decoração de banner */}
-        <div className="pointer-events-none absolute -left-4 top-8 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
-          <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: primary }} /><span className="font-medium text-foreground">{stats[0]?.label ?? "Ativo agora"}</span></div>
-          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[0]?.value ?? "+128"}</div>
-        </div>
-        <div className="pointer-events-none absolute -right-3 bottom-10 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
-          <div className="flex items-center gap-2"><Sparkles className="h-3 w-3" style={{ color: accent || primary }} /><span className="font-medium text-foreground">{stats[1]?.label ?? "Tempo médio"}</span></div>
-          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[1]?.value ?? "-42%"}</div>
-        </div>
-      </div>
-    );
-
-    return (
-      <section className="relative overflow-hidden py-8 md:py-16">
-        <div aria-hidden className="pointer-events-none absolute -top-40 -left-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-40"
-             style={{ background: `radial-gradient(circle, ${primary} 0%, transparent 70%)` }} />
-        <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-30"
-             style={{ background: `radial-gradient(circle, ${accent || primary} 0%, transparent 70%)` }} />
-
-        {twoCol ? (
-          <div className={`relative mx-auto grid max-w-6xl gap-10 md:items-center ${imageFirst ? "md:grid-cols-[1fr_1.05fr]" : "md:grid-cols-[1.05fr_1fr]"}`}>
-            {imageFirst ? <>{ImageBlock}{TextBlock}</> : <>{TextBlock}{ImageBlock}</>}
-          </div>
-        ) : (
-          <div className="relative mx-auto max-w-6xl">
-            {TextBlock}
-            {image && (
-              <div className="relative mx-auto mt-10 max-w-4xl">
-                <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
-                  <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[16/9] w-full object-cover" />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {stats.length >= 3 && (
-          <div className="relative mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-4">
-            {stats.slice(0, 4).map((s, i) => (
-              <div key={i} className="rounded-2xl border border-border bg-foreground/[0.03] p-4 text-center">
-                <div className="text-2xl font-semibold text-foreground md:text-3xl">{s.value}</div>
-                <div className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">{s.label}</div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
-    );
-  }
-
-  // ─── FALLBACK genérico (footer, search, filters, etc) ────────
+/* ── BANNER (faixa compacta — NÃO é hero) ─────────────────── */
+function BannerRenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { subtitle, eyebrow, primaryCta, primaryCtaLabel, image } = sectionParts(section);
   return (
-    <Card className="border-border p-8" style={{ background: `linear-gradient(135deg, ${primary}22, ${accent}11)` }}>
-      <div className="text-[11px] uppercase tracking-widest text-muted-foreground">{eyebrow || (section.title ? "Destaque" : "Bem-vindo")}</div>
-      <h2 className="mt-1 text-2xl font-semibold">{section.title || ""}</h2>
-      {subtitle && <p className="mt-2 max-w-xl text-sm text-muted-foreground">{subtitle}</p>}
-      {items.length > 0 && (
-        <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-          {items.map((it, i) => (
-            <li key={i} className="flex items-start gap-2 rounded-xl border border-border bg-foreground/[0.04] p-3 text-sm text-foreground">
-              <span className="mt-1 h-2 w-2 rounded-full" style={{ background: primary }} />
-              <span>{it}</span>
+    <section className="py-4" data-kind="banner" data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 overflow-hidden rounded-2xl border border-border px-6 py-5 md:flex-row md:items-center md:justify-between"
+        style={{ background: `linear-gradient(90deg, ${primary}1f, ${accent}0f)` }}>
+        <div className="flex items-center gap-4">
+          {image && <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="hidden h-14 w-14 rounded-xl object-cover md:block" />}
+          <div>
+            {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+            {section.title && <p className="text-base font-semibold text-foreground md:text-lg">{section.title}</p>}
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          </div>
+        </div>
+        {(primaryCtaLabel || primaryCta?.href) && (
+          <a href={primaryCta?.href ?? "#"} className="inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-foreground" style={{ background: accent || primary }}>
+            {primaryCtaLabel ?? "Ver mais"} <ArrowRight className="h-4 w-4" />
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/* ── HERO (abertura da página) ────────────────────────────── */
+function HeroRenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { items, image, subtitle, eyebrow, primaryCta, primaryCtaLabel, secondaryCta } = sectionParts(section);
+  const title = section.title || "Sua plataforma está pronta.";
+  const sub = subtitle || "Comece cadastrando os primeiros dados ou personalize cada módulo.";
+  const stats = Array.isArray(section.props?.stats) ? (section.props!.stats as Array<{ value: string; label: string }>) : [];
+  const chips = Array.isArray(section.props?.chips) ? (section.props!.chips as string[]) : items.slice(0, 4);
+  const intent = variantFor("hero", meta, items.length);
+  // Variante determinística por seed — jamais aleatória.
+  const seed = String(section.props?.variant ?? title).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const variants = ["split-left", "split-right", "centered-below"] as const;
+  const variant = intent === "statement" ? "centered" : image ? variants[seed % variants.length] : "centered";
+  const twoCol = variant === "split-left" || variant === "split-right";
+  const imageFirst = variant === "split-right";
+
+  const TextBlock = (
+    <div className={twoCol ? "text-center md:text-left" : "mx-auto max-w-3xl text-center"}>
+      <div className="inline-flex items-center gap-2 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.18em] text-foreground/80">
+        <span className="h-1.5 w-1.5 rounded-full" style={{ background: primary }} />
+        {eyebrow || "Nova plataforma"}
+      </div>
+      <h1 className={`mt-5 text-foreground ${TYPE.display}`}>{title}</h1>
+      <p className={`mt-5 text-lg leading-relaxed text-muted-foreground md:text-xl ${twoCol ? "" : "mx-auto"}`}>{sub}</p>
+      <div className={`mt-8 flex flex-wrap gap-3 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
+        <a href={primaryCta?.href ?? "/signup"} className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground shadow-xl transition-all duration-300 hover:brightness-110 hover:-translate-y-0.5 hover:shadow-2xl active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
+           style={{ background: accent || primary }}>
+          {primaryCtaLabel ?? (intent === "booking-first" ? "Reservar agora" : "Começar agora")} <ArrowRight className="h-4 w-4" />
+        </a>
+        {secondaryCta?.label && (
+          <a href={secondaryCta.href ?? "/login"} className="inline-flex items-center gap-2 rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground hover:bg-foreground/5">
+            {secondaryCta.label}
+          </a>
+        )}
+      </div>
+      {chips.length > 0 && (
+        <ul className={`mt-6 flex flex-wrap gap-2 ${twoCol ? "justify-center md:justify-start" : "justify-center"}`}>
+          {chips.slice(0, 4).map((c, i) => (
+            <li key={i} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] px-3 py-1 text-xs text-foreground/85">
+              <Check className="h-3 w-3" style={{ color: primary }} /> {c}
             </li>
           ))}
         </ul>
       )}
-      {(primaryCta || secondaryCta) && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {primaryCta?.label && (
-            <a href={primaryCta.href ?? "/signup"} className="rounded-full px-4 py-2 text-sm font-medium text-foreground" style={{ background: primary }}>{primaryCtaLabel}</a>
-          )}
-          {secondaryCta?.label && (
-            <a href={secondaryCta.href ?? "/login"} className="rounded-full border border-border px-4 py-2 text-sm text-foreground hover:bg-foreground/5">{secondaryCta.label}</a>
+    </div>
+  );
+
+  const ImageBlock = image && (
+    <div className="relative">
+      <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+        <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[4/5] w-full object-cover object-center md:aspect-[5/6]" />
+        <div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 60%, ${primary}18 100%)` }} />
+      </div>
+      {stats.length > 0 && (
+        <div className="pointer-events-none absolute -left-4 top-8 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
+          <div className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: primary }} /><span className="font-medium text-foreground">{stats[0]?.label}</span></div>
+          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[0]?.value}</div>
+        </div>
+      )}
+      {stats.length > 1 && (
+        <div className="pointer-events-none absolute -right-3 bottom-10 hidden rounded-2xl border border-border bg-background/85 px-3 py-2 text-xs shadow-xl backdrop-blur md:block">
+          <div className="flex items-center gap-2"><Sparkles className="h-3 w-3" style={{ color: accent || primary }} /><span className="font-medium text-foreground">{stats[1]?.label}</span></div>
+          <div className="mt-0.5 text-[15px] font-semibold text-foreground">{stats[1]?.value}</div>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <section className="relative overflow-hidden py-8 md:py-16" data-kind="hero" data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>
+      <div aria-hidden className="pointer-events-none absolute -top-40 -left-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-40"
+           style={{ background: `radial-gradient(circle, ${primary} 0%, transparent 70%)` }} />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-20 h-[420px] w-[420px] rounded-full blur-3xl opacity-30"
+           style={{ background: `radial-gradient(circle, ${accent || primary} 0%, transparent 70%)` }} />
+
+      {twoCol ? (
+        <div className={`relative mx-auto grid max-w-6xl gap-10 md:items-center ${imageFirst ? "md:grid-cols-[1fr_1.05fr]" : "md:grid-cols-[1.05fr_1fr]"}`}>
+          {imageFirst ? <>{ImageBlock}{TextBlock}</> : <>{TextBlock}{ImageBlock}</>}
+        </div>
+      ) : (
+        <div className="relative mx-auto max-w-6xl">
+          {TextBlock}
+          {image && (
+            <div className="relative mx-auto mt-10 max-w-4xl">
+              <div className="relative overflow-hidden rounded-3xl border border-border shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+                <img src={image} alt="" onError={hideBrokenImage} loading="eager" className="aspect-[16/9] w-full object-cover" />
+              </div>
+            </div>
           )}
         </div>
       )}
-    </Card>
+
+      {stats.length >= 3 && (
+        <div className="relative mx-auto mt-10 grid max-w-5xl grid-cols-2 gap-4 md:grid-cols-4">
+          {stats.slice(0, 4).map((s, i) => (
+            <div key={i} className="rounded-2xl border border-border bg-foreground/[0.03] p-4 text-center">
+              <div className="text-2xl font-semibold text-foreground md:text-3xl">{s.value}</div>
+              <div className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
+
+/* ── COMMERCE HOME (store / marketplace) ──────────────────── */
+function CommerceHomeRenderer({ section, primary, accent, meta }: MarketingProps) {
+  const { items, image, subtitle, eyebrow, primaryCta, primaryCtaLabel } = sectionParts(section);
+  return (
+    <section className="py-6 md:py-10" data-kind={section.kind} data-conversion-role={meta.conversionRole || undefined}>
+      <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1.1fr_1fr] md:items-center">
+        <div>
+          {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+          <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{section.title || "Vitrine"}</h2>
+          {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
+          <form role="search" className="mt-6 flex gap-2" onSubmit={(e) => e.preventDefault()}>
+            <label className="sr-only" htmlFor="nx-store-search">Buscar produtos</label>
+            <input id="nx-store-search" type="search" placeholder="Buscar produtos…" className="flex-1 rounded-full border border-border bg-background px-4 py-2.5 text-sm outline-none focus-visible:ring-2" />
+            <button type="submit" className="rounded-full px-5 py-2.5 text-sm font-semibold text-foreground" style={{ background: accent || primary }}>Buscar</button>
+          </form>
+          {items.length > 0 && (
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {items.slice(0, 8).map((c, i) => (
+                <li key={i} className="rounded-full border border-border px-3 py-1 text-xs text-foreground/85">{c}</li>
+              ))}
+            </ul>
+          )}
+          {primaryCtaLabel && (
+            <a href={primaryCta?.href ?? "#"} className="mt-6 inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-foreground" style={{ background: primary }}>
+              {primaryCtaLabel} <ArrowRight className="h-4 w-4" />
+            </a>
+          )}
+        </div>
+        {image && (
+          <div className="relative overflow-hidden rounded-3xl border border-border shadow-2xl">
+            <img src={image} alt="" onError={hideBrokenImage} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 
 
 function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; onEdit?: (rec: Rec, entity: string) => void; onCreate?: (entity: string) => void }) {

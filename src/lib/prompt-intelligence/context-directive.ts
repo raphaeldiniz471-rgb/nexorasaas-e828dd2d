@@ -99,6 +99,16 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
   L.push(
     "A ordem e a quantidade de seções emergem deste contexto: não use sequência fixa e não force seções iguais em todos os projetos.",
   );
+  L.push(
+    [
+      "CONTEÚDO DESCRITIVO x FATO VERIFICÁVEL (regra central):",
+      "- Você PODE escrever livremente descrição do negócio, serviços típicos do ramo, benefícios, como funciona, FAQ, convites de contato e agendamento — isso é linguagem, não fato.",
+      "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
+      "- Sem esses dados, use chamadas neutras (\"fale com a gente para agendar\") em vez de omitir a seção inteira.",
+      "- Um site enxuto e verdadeiro é melhor que um site vazio: nunca entregue apenas hero + rodapé por falta de dados.",
+    ].join("\n"),
+  );
+
 
   return L.join("\n");
 }

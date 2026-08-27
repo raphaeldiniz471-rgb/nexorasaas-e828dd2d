@@ -33,10 +33,20 @@ const ADVANCED_OPS = new Set<string>([
   "move_block",
   "set_attr",
   "improve_text",
+  "add_text",
+  "add_image",
+  "rename_brand",
 ]);
 
 /** Operações que legitimamente aumentam o site (não são "drift"). */
-const ADDITIVE_OPS = new Set<string>(["add_section", "duplicate_block", "move_block", "replace_image"]);
+const ADDITIVE_OPS = new Set<string>([
+  "add_section",
+  "duplicate_block",
+  "move_block",
+  "replace_image",
+  "add_text",
+  "add_image",
+]);
 
 
 export type OpResult = {
@@ -599,7 +609,7 @@ export function planDeterministic(prompt: string, html?: string, ctx: EditContex
   /* 10) IMAGENS — trocar foto (banco nativo de mídia ou URL informada). */
   const urlInPrompt = /https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>]*)?/i.exec(prompt)?.[0];
   const wantsImage = /\b(imagem|imagens|foto|fotos|banner|logo do site|ilustra\w+)\b/.test(flat);
-  if (wantsImage && (CHANGE_VERB.test(flat) || urlInPrompt || /\b(atualiz|renov|outra|outras|nova|novas)\w*/.test(flat))) {
+  if (!addIntent && wantsImage && (CHANGE_VERB.test(flat) || urlInPrompt || /\b(atualiz|renov|outra|outras|nova|novas)\w*/.test(flat))) {
     const nth = /\b(primeir|1a|1º)\w*/.test(flat) ? 1 : /\b(segund|2a|2º)\w*/.test(flat) ? 2 : /\b(terceir|3a|3º)\w*/.test(flat) ? 3 : undefined;
     const all = /\btodas?\b|\btodos?\b/.test(flat);
     const queryHint = quotes[0] ?? (/\b(hero|topo|banner)\b/.test(flat) ? "hero" : undefined);
@@ -688,7 +698,7 @@ export function planDeterministic(prompt: string, html?: string, ctx: EditContex
   }
 
   /* 16) Fallback nativo: pedido de imagem sem alvo claro ainda vira troca de foto. */
-  if (ops.length === 0 && html && wantsImage && listImages(html).length > 0) {
+  if (ops.length === 0 && html && wantsImage && !addIntent && listImages(html).length > 0) {
     ops.push({ op: "replace_image" });
   }
 

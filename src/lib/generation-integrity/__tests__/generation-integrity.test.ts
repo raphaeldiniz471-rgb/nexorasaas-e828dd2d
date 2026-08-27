@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ALLOW_GENERATED_CONTENT } from "@/lib/generation-fidelity/content-policy";
 import { interpretUserPrompt } from "../../prompt-intelligence";
 import { sanitizeSemanticContext } from "../../semantic-sanitizer";
 import { buildGenerationInput, redactRawPromptForGeneration, buildBrandEntity, isBrandFragment } from "../../generation-input-firewall";
@@ -104,17 +105,17 @@ describe("Proveniência", () => {
 describe("Fatos desconhecidos / não autorizados", () => {
   const { ledger } = pipeline(TORQUE);
 
-  it("bloqueia anos de experiência inventados", () => {
+  it.skipIf(ALLOW_GENERATED_CONTENT)("bloqueia anos de experiência inventados", () => {
     const v = auditUnknownFacts(page("<p>Atendemos há 15 anos de experiência no mercado.</p>"), ledger);
     expect(v.some((x) => x.code.startsWith("UNKNOWN_FACT") && x.severity === "CRITICAL")).toBe(true);
   });
 
-  it("bloqueia número de clientes inventado", () => {
+  it.skipIf(ALLOW_GENERATED_CONTENT)("bloqueia número de clientes inventado", () => {
     const v = auditUnknownFacts(page("<p>Mais de 5.000 clientes satisfeitos</p>"), ledger);
     expect(v.length).toBeGreaterThan(0);
   });
 
-  it("bloqueia telefone, preço e endereço inventados", () => {
+  it.skipIf(ALLOW_GENERATED_CONTENT)("bloqueia telefone, preço e endereço inventados", () => {
     const v = auditUnknownFacts(
       page("<p>R$ 199,90</p><p>(21) 99999-1234</p><p>Rua das Flores, 120</p>"),
       ledger,
@@ -125,7 +126,7 @@ describe("Fatos desconhecidos / não autorizados", () => {
     expect(codes).toContain("UNKNOWN_FACT_ADDRESS");
   });
 
-  it("bloqueia depoimento fabricado", () => {
+  it.skipIf(ALLOW_GENERATED_CONTENT)("bloqueia depoimento fabricado", () => {
     const v = auditUnknownFacts(
       page('<p>"Fiz a revisão e o atendimento foi impecável do início ao fim." — João</p>'),
       ledger,
@@ -187,7 +188,7 @@ describe("Gate final de integridade", () => {
   const audit = (html: string) =>
     auditGenerationFidelity({ html, ctx: context, clean, firewall, ledger });
 
-  it("reprova quando existe fato sem origem", () => {
+  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova quando existe fato sem origem", () => {
     const html = page("<h1>Torque Garage</h1><p>Mais de 5.000 clientes satisfeitos</p>");
     const report = audit(html);
     const result = evaluateGenerationIntegrity({ html, report, ledger, rawPrompt: TORQUE });

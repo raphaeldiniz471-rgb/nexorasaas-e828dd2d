@@ -1237,6 +1237,39 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       checklist: integrity.checklist,
       localFixes,
     });
+    // ── PROMPT LEAKAGE FIREWALL (GLOBAL · UNIVERSAL) ────────────────────
+    // Última barreira ANTES da persistência: nenhuma instrução SYSTEM/BUILDER
+    // ou metaconteúdo pode virar conteúdo visível, em qualquer nicho/idioma.
+    const { runPromptLeakageFirewall, buildInternalCorpus } = await import("@/lib/prompt-leakage-firewall");
+    const leakageCorpus = buildInternalCorpus(
+      SYSTEM_PROMPT,
+      compositionDirective,
+      strictUserPrompt,
+      sessionContext,
+      data.message,
+    );
+    const plf = runPromptLeakageFirewall(html, {
+      projectId: data.projectId,
+      pageId: "home",
+      internalInstructions: leakageCorpus,
+      rawPrompt: data.message,
+      allowedLiterals: [
+        ...(cleanContext.services ?? []),
+        ...(cleanContext.products ?? []),
+        ...(cleanContext.differentials ?? []),
+        ...semanticContext.socialProof.testimonials.map((t) => t.content),
+      ],
+    });
+    html = plf.html;
+    const leakageReport = {
+      passed: plf.report.passed,
+      analyzed: plf.report.fragmentsAnalyzed,
+      leaks: plf.report.findings.filter((f) => f.classification === "leak").length,
+      removed: plf.report.findings.filter((f) => f.action === "removed").length,
+      regenerated: plf.report.findings.filter((f) => f.action === "regenerated").length,
+      durationMs: plf.report.durationMs,
+    };
+    console.log("[ai-builder][prompt-leakage-firewall]", { projectId: data.projectId, ...leakageReport });
     console.log("[ai-builder][generation-fidelity-v41]", {
       projectId: data.projectId,
       passed: fidelityReport.passed,
@@ -1326,7 +1359,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
       // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
-      publishBlocked = !structuralReport.ok || !fidelityReport.passed || !integrity.approved;
+      publishBlocked =
+        !structuralReport.ok || !fidelityReport.passed || !integrity.approved || !leakageReport.passed;
 
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
@@ -1410,6 +1444,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         safeFallback: fidelitySafeFallback,
         violations: fidelityReport.violations.map((v) => ({ code: v.code, severity: v.severity, message: v.message })),
       },
+      leakage: leakageReport,
       publishBlocked,
 
     };

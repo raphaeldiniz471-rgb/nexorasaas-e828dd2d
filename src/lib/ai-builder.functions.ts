@@ -1444,6 +1444,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         safeFallback: fidelitySafeFallback,
         violations: fidelityReport.violations.map((v) => ({ code: v.code, severity: v.severity, message: v.message })),
       },
+      leakage: leakageReport,
       publishBlocked,
 
     };

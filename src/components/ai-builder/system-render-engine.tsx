@@ -23,6 +23,7 @@ import {
 } from "@/lib/system-spec.functions";
 import { migrateLegacyPagesForProject } from "@/lib/legacy-page-metadata.functions";
 import { buildPreviewThemeStyle } from "@/lib/preview-theme-bridge";
+import type { ProjectDesignTokens } from "@/lib/design-tokens";
 import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";

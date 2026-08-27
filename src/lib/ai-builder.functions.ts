@@ -1398,6 +1398,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         scores: integrity.scores,
         checklist: integrity.checklist,
         rawPromptUsageInGeneration: integrity.rawPromptUsageInGeneration,
+        demoContent: semanticContext.demoContent,
         localFixes,
       },
       fidelity: {

@@ -767,9 +767,12 @@ export function BuilderPage() {
       if (cinematic) setBuildStep(6);
       // GENERATION INTEGRITY: o usuário sabe quando o site foi limpo por falta
       // de origem factual — a IA escreve linguagem, nunca inventa fatos.
-      const integrity = (routed as { integrity?: { approved?: boolean; verdict?: string } } | undefined)
-        ?.integrity;
-      if (integrity && integrity.approved === false) {
+      const integrity = (
+        routed as { integrity?: { approved?: boolean; verdict?: string; demoContent?: boolean } } | undefined
+      )?.integrity;
+      if (integrity?.demoContent) {
+        toast.info("Preenchemos o site com dados fictícios de exemplo. Envie seus dados reais para substituí-los.");
+      } else if (integrity && integrity.approved === false) {
         toast.warning(
           integrity.verdict === "SAFE_FALLBACK"
             ? "Removemos informações sem origem confirmada. Envie os dados reais para reativá-las."

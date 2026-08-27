@@ -1,5 +1,4 @@
 /**
-import { ALLOW_GENERATED_CONTENT } from "@/lib/generation-fidelity/content-policy";
  * BENCHMARK FINAL — 20 prompts reais atravessando o pipeline consolidado:
  * V40 → V40.1 → V40.2 → proveniência → V41 → gate de integridade.
  *
@@ -12,6 +11,7 @@ import { sanitizeSemanticContext } from "../../semantic-sanitizer";
 import { buildGenerationInput, redactRawPromptForGeneration } from "../../generation-input-firewall";
 import { auditGenerationFidelity } from "../../generation-fidelity";
 import { buildProvenanceLedger, evaluateGenerationIntegrity, hasEvidence } from "../index";
+import { ALLOW_GENERATED_CONTENT } from "@/lib/generation-fidelity/content-policy";
 
 type Case = { name: string; prompt: string; session?: string };
 

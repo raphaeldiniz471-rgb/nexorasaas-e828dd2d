@@ -1474,6 +1474,13 @@ function SectionRenderer(p: RendererProps) {
   const kind = (KNOWN_KINDS_SET.has(archComponent) ? archComponent : (section.kind || "").toLowerCase().trim());
   const linkedEntity = section.data ? p.entities.find((e) => e.name === section.data) : undefined;
 
+  // RENDERER DIFFERENTIATION ENGINE V2 — metadados do Architecture Director
+  // atravessam a renderização; telemetria observa fallback / legado.
+  const meta = readSectionBlueprintMeta(section);
+  const resolution = resolveRenderer(kind, { hasEntity: Boolean(linkedEntity), hasBlueprint: meta.hasBlueprint });
+  recordRenderEvent(resolution);
+
+
   // Chrome de página CRUD — DEVE vir antes do guard `linkedEntity || TABLE_KIND_RE`,
   // caso contrário `page-header` com `data: <entidade>` cai como TableBlock e
   // duplica a tabela da página. `pagination` externa é redundante (TableBlock

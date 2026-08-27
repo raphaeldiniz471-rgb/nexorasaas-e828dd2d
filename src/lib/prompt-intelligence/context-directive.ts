@@ -63,7 +63,9 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
   const missing = Object.keys(ctx.missingInformation);
   if (missing.length) {
     L.push(
-      `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Ausência de informação NÃO autoriza invenção: não crie endereço, telefone, preço, avaliação, nota, prêmio, estatística, quantidade de clientes, anos de mercado nem depoimento.`,
+      ctx.demoContent
+        ? `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Em MODO DEMONSTRAÇÃO, preencha esses campos com dados fictícios coerentes de exemplo, sinalizando no rodapé que são dados de demonstração.`
+        : `INFORMAÇÕES NÃO FORNECIDAS (= unknown): ${missing.join(", ")}. Ausência de informação NÃO autoriza invenção: não crie endereço, telefone, preço, avaliação, nota, prêmio, estatística, quantidade de clientes, anos de mercado nem depoimento.`,
     );
   }
 
@@ -84,7 +86,11 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
         .join("\n")}`,
     );
   } else {
-    L.push("testimonial_data = unavailable → NÃO renderize seção de depoimentos, avaliações, estrelas ou contagem de clientes.");
+    L.push(
+      ctx.demoContent
+        ? "testimonial_data = unavailable → renderize depoimentos FICTÍCIOS de demonstração (nomes plausíveis), pois o usuário não forneceu dados reais e aceitou conteúdo de exemplo."
+        : "testimonial_data = unavailable → NÃO renderize seção de depoimentos, avaliações, estrelas ou contagem de clientes.",
+    );
   }
   if (ctx.socialProof.numbers.length) L.push(`NÚMEROS REAIS: ${ctx.socialProof.numbers.join(" | ")}`);
   if (ctx.socialProof.prices.length) L.push(`PREÇOS REAIS: ${ctx.socialProof.prices.join(" | ")}`);

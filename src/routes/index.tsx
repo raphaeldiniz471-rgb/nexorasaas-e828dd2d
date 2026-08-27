@@ -107,26 +107,32 @@ function Landing() {
       </nav>
 
       {/* Hero */}
-      <section id="plataforma" className="bg-radial-glow overflow-hidden">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-16 text-center lg:py-24">
-          <div className="w-full max-w-3xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            <h1 className="mt-5 text-balance text-4xl font-bold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
-              Construa um SaaS completo a partir de{" "}
-              <span className="text-primary">uma única ideia.</span>
+      <section id="plataforma" className="bg-radial-glow bg-grid-subtle overflow-hidden">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-20 text-center lg:py-28">
+          <div className="w-full max-w-4xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-xs font-medium text-primary">
+              <Zap className="h-3.5 w-3.5" /> 14 dias de Plano Pro grátis — sem cartão de crédito
+            </span>
+            <h1 className="mt-6 text-balance text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+              Transforme uma ideia em um{" "}
+              <span className="text-primary">software empresarial em produção.</span>
             </h1>
-            <p className="mx-auto mt-6 max-w-md text-pretty text-base leading-relaxed text-muted-foreground">
-              A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs,
-              autenticação e publica uma aplicação pronta para uso.
+            <p className="mx-auto mt-6 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+              A Nexora interpreta seu negócio, modela as regras, cria banco de dados, APIs,
+              autenticação e publica a aplicação pronta para uso — com código real por trás.
             </p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button asChild size="lg">
-                <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            <div className="mt-9 flex flex-wrap justify-center gap-3">
+              <Button asChild size="lg" className="shadow-lg shadow-primary/20">
+                <Link to="/auth">Criar minha conta grátis <ArrowRight className="ml-1 h-4 w-4" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline">
                 <a href="#como-funciona">Ver como funciona</a>
               </Button>
             </div>
+            <p className="mt-4 text-xs text-muted-foreground">
+              Comece em menos de 2 minutos · Cancele quando quiser
+            </p>
             <ul className="mt-10 flex flex-wrap justify-center gap-x-6 gap-y-3">
               {[
                 { icon: Code2, t: "Sem programação" },
@@ -143,22 +149,64 @@ function Landing() {
         </div>
       </section>
 
+      {/* Métricas da plataforma */}
+      <Section>
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-px overflow-hidden px-5 py-12 sm:grid-cols-4">
+          {[
+            { k: "5 min", v: "da ideia à primeira aplicação publicada" },
+            { k: "100%", v: "código real, banco físico e migrações" },
+            { k: "24/7", v: "runtime monitorado com rollback seguro" },
+            { k: "14 dias", v: "de Plano Pro liberado no cadastro" },
+          ].map((s) => (
+            <div key={s.k} className="px-4 text-center">
+              <div className="text-2xl font-bold tracking-tight text-primary sm:text-3xl">{s.k}</div>
+              <p className="mt-2 text-pretty text-xs leading-relaxed text-muted-foreground">{s.v}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
 
       {/* Como funciona */}
       <Section className="">
         <div id="como-funciona" className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
           <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">Como funciona</h2>
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-center text-sm text-muted-foreground">
+            Cinco etapas automáticas entre a sua descrição e uma aplicação rodando em produção.
+          </p>
           <ol className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-            {HOW.map((h) => (
+            {HOW.map((h, idx) => (
               <li key={h.t} className="text-center">
-                <span className="mx-auto grid h-10 w-10 place-items-center rounded-lg border border-border/60 bg-card/50">
+                <span className="relative mx-auto grid h-11 w-11 place-items-center rounded-xl border border-border/60 bg-card/50">
                   <h.icon className="h-4 w-4 text-primary" />
+                  <span className="absolute -right-2 -top-2 grid h-5 w-5 place-items-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
+                    {idx + 1}
+                  </span>
                 </span>
                 <div className="mt-4 text-balance text-sm font-medium">{h.t}</div>
                 <div className="mt-1 text-pretty text-xs text-muted-foreground">{h.d}</div>
               </li>
             ))}
           </ol>
+        </div>
+      </Section>
+
+      {/* Diferenciais */}
+      <Section>
+        <div className="mx-auto max-w-7xl px-5 py-16 lg:py-20">
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+            Infraestrutura de verdade, não protótipo bonito
+          </h2>
+          <div className="mt-12 grid gap-5 sm:grid-cols-2">
+            {DIFF.map((d) => (
+              <article key={d.t} className="card-premium rounded-xl border border-border/50 bg-card/50 p-6">
+                <span className="grid h-10 w-10 place-items-center rounded-lg border border-primary/25 bg-primary/10">
+                  <d.icon className="h-4.5 w-4.5 text-primary" />
+                </span>
+                <h3 className="mt-4 text-balance text-base font-semibold">{d.t}</h3>
+                <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">{d.d}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </Section>
 
@@ -176,6 +224,43 @@ function Landing() {
                 <p className="mt-2 text-pretty text-xs leading-relaxed text-muted-foreground">{m.d}</p>
               </article>
             ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* Comparativo */}
+      <Section>
+        <div className="mx-auto max-w-4xl px-5 py-16 lg:py-20">
+          <h2 className="text-balance text-center text-2xl font-semibold tracking-tight sm:text-3xl">
+            Por que escolher a Nexora
+          </h2>
+          <div className="mt-10 overflow-hidden rounded-xl border border-border/60">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Capacidade</th>
+                  <th className="px-3 py-3 text-center font-semibold text-primary">Nexora</th>
+                  <th className="px-3 py-3 text-center font-medium">Site builders</th>
+                  <th className="px-3 py-3 text-center font-medium">Desenvolvimento manual</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {COMPARE.map((row) => (
+                  <tr key={row[0] as string}>
+                    <td className="px-4 py-3 text-pretty">{row[0]}</td>
+                    {[1, 2, 3].map((i) => (
+                      <td key={i} className="px-3 py-3 text-center">
+                        {row[i] ? (
+                          <ShieldCheck className="mx-auto h-4 w-4 text-primary" />
+                        ) : (
+                          <span className="text-muted-foreground/50">—</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </Section>
@@ -210,15 +295,22 @@ function Landing() {
       </Section>
 
       {/* CTA final */}
-      <Section className="">
-        <div className="mx-auto max-w-4xl px-5 py-20 text-center">
+      <Section className="bg-radial-glow">
+        <div className="mx-auto max-w-4xl px-5 py-24 text-center">
           <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
-            A infraestrutura para criar softwares inteligentes.
+            Sua próxima aplicação pode estar no ar hoje.
           </h2>
+          <p className="mx-auto mt-4 max-w-xl text-pretty text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Crie sua conta e comece com 14 dias de Plano Pro. Sem cartão, sem instalação,
+            sem depender de time técnico.
+          </p>
           <div className="mt-10 flex flex-wrap justify-center gap-4">
-             <Button asChild size="lg">
-                <Link to="/auth">Começar agora <ArrowRight className="ml-1 h-4 w-4" /></Link>
-              </Button>
+            <Button asChild size="lg" className="shadow-lg shadow-primary/20">
+              <Link to="/auth">Criar minha conta grátis <ArrowRight className="ml-1 h-4 w-4" /></Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/auth">Já tenho conta</Link>
+            </Button>
           </div>
         </div>
       </Section>

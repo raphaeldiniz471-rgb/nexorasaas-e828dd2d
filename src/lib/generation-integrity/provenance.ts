@@ -10,7 +10,6 @@ import type { SemanticContext } from "../prompt-intelligence/types";
 import { normalize } from "../semantic-sanitizer/patterns";
 import type { CleanGenerationContext } from "../semantic-sanitizer/types";
 import { factualFragments } from "./fragments";
-import { isSparseBriefing } from "./illustrative-mode";
 import type { FactUnit, ProvenanceLedger, ProvenanceSource } from "./types";
 
 const NUM_RE = /\d[\d.,]*/g;
@@ -113,7 +112,9 @@ export function buildProvenanceLedger(args: {
       hours: !("opening_hours" in missing) && /\b\d{1,2}\s*(?:h|:\d{2})\b/i.test(evidenceRaw),
     },
     pricing: (ctx.socialProof?.prices?.length ?? 0) > 0,
-    illustrative: isSparseBriefing({ ctx, clean, sessionContext: session }),
+    // A composição pode sempre criar conteúdo ilustrativo plausível; apenas
+    // contato/endereço/promoção fictícios continuam bloqueados.
+    illustrative: true,
   };
 }
 

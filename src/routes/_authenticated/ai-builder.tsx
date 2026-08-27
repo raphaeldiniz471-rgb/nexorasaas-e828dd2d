@@ -765,16 +765,15 @@ export function BuilderPage() {
         },
       });
       if (cinematic) setBuildStep(6);
-      // GENERATION INTEGRITY: conteúdo ilustrativo gerado pela IA é permitido
-      // (ALLOW_GENERATED_CONTENT). Avisos aqui indicam apenas problemas
-      // estruturais ou de vazamento — nunca remoção de "dados fictícios".
+      // GENERATION INTEGRITY: o usuário sabe quando o site foi limpo por falta
+      // de origem factual — a IA escreve linguagem, nunca inventa fatos.
       const integrity = (routed as { integrity?: { approved?: boolean; verdict?: string } } | undefined)
         ?.integrity;
       if (integrity && integrity.approved === false) {
         toast.warning(
           integrity.verdict === "SAFE_FALLBACK"
-            ? "Ajustamos a estrutura do site para garantir a qualidade. Textos e depoimentos gerados foram mantidos."
-            : "Alguns trechos foram ajustados automaticamente para manter a consistência do site.",
+            ? "Removemos informações sem origem confirmada. Envie os dados reais para reativá-las."
+            : "Alguns trechos não tinham origem no seu pedido e foram ajustados.",
         );
       } else {
         toast.success("Modificação feita no seu projeto");
@@ -821,8 +820,7 @@ export function BuilderPage() {
       }
 
       const intent = classifyProjectIntent(t, detail.data?.systemSpec);
-      // SITE = ZERO PERGUNTAS. A entrevista só existe para SaaS declarado.
-      const isSaas = intent === "saas" && requiresDiscoveryInterview(t, detail.data?.systemSpec);
+      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
 
       if (!isSaas) {
         await runSend(t, intent || "website", true);

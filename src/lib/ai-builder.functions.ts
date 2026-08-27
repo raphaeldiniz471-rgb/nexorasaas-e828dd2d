@@ -933,21 +933,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         : "Contexto factual do pedido: use exclusivamente os valores autorizados do bloco V40.2.";
     })();
     userPrompt = userPrompt.replace(`Pedido atual do usuário: ${data.message}`, safeRequestBlock);
-    // O histórico da sessão também é contexto, nunca copy: passa pela mesma redação.
-    if (sessionContext) {
-      const safeSession = sessionContext
-        .split("\n\n")
-        .map((line) => redactRawPromptForGeneration(line))
-        .filter(Boolean)
-        .join("\n");
-      userPrompt = userPrompt.replace(
-        sessionContext,
-        safeSession || "(sem contexto adicional publicável)",
-      );
-    }
-    // COERÊNCIA DE NICHO: o site fala a língua do mercado detectado, sem copiar o pedido.
-    const generationNiche = detectNicheLocal(`${data.message}\n${project.name}`);
-    const nicheCoherenceDirective = `\n\nCOERÊNCIA DE NICHO (obrigatória): o negócio é do segmento "${cleanContext.businessType || generationNiche}". Toda a copy, nomes de seções, serviços, CTAs, imagens e vocabulário devem pertencer a esse segmento — nada de termos de outro mercado, nada de texto genérico de builder. NUNCA exiba o pedido do usuário, instruções, briefing, rótulos internos ou metaconteúdo como texto do site: o visitante só vê conteúdo do negócio.`;
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",
@@ -956,7 +941,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     };
     const outputLang = LANG_LABEL[data.uiLanguage ?? "pt-BR"] ?? LANG_LABEL["pt-BR"];
     const langDirective = `\n\nIDIOMA OBRIGATÓRIO DO SITE: escreva 100% do conteúdo visível (títulos, textos, botões, menus, formulários, depoimentos, FAQ, rodapé, meta tags e atributos alt) em ${outputLang}. Nenhuma palavra em outro idioma, exceto nomes próprios de marca.`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${nicheCoherenceDirective}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;
@@ -1252,39 +1237,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       checklist: integrity.checklist,
       localFixes,
     });
-    // ── PROMPT LEAKAGE FIREWALL (GLOBAL · UNIVERSAL) ────────────────────
-    // Última barreira ANTES da persistência: nenhuma instrução SYSTEM/BUILDER
-    // ou metaconteúdo pode virar conteúdo visível, em qualquer nicho/idioma.
-    const { runPromptLeakageFirewall, buildInternalCorpus } = await import("@/lib/prompt-leakage-firewall");
-    const leakageCorpus = buildInternalCorpus(
-      SYSTEM_PROMPT,
-      compositionDirective,
-      strictUserPrompt,
-      sessionContext,
-      data.message,
-    );
-    const plf = runPromptLeakageFirewall(html, {
-      projectId: data.projectId,
-      pageId: "home",
-      internalInstructions: leakageCorpus,
-      rawPrompt: data.message,
-      allowedLiterals: [
-        ...(cleanContext.services ?? []),
-        ...(cleanContext.products ?? []),
-        ...(cleanContext.differentials ?? []),
-        ...semanticContext.socialProof.testimonials.map((t) => t.content),
-      ],
-    });
-    html = plf.html;
-    const leakageReport = {
-      passed: plf.report.passed,
-      analyzed: plf.report.fragmentsAnalyzed,
-      leaks: plf.report.findings.filter((f) => f.classification === "leak").length,
-      removed: plf.report.findings.filter((f) => f.action === "removed").length,
-      regenerated: plf.report.findings.filter((f) => f.action === "regenerated").length,
-      durationMs: plf.report.durationMs,
-    };
-    console.log("[ai-builder][prompt-leakage-firewall]", { projectId: data.projectId, ...leakageReport });
     console.log("[ai-builder][generation-fidelity-v41]", {
       projectId: data.projectId,
       passed: fidelityReport.passed,
@@ -1374,8 +1326,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
       // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
-      publishBlocked =
-        !structuralReport.ok || !fidelityReport.passed || !integrity.approved || !leakageReport.passed;
+      publishBlocked = !structuralReport.ok || !fidelityReport.passed || !integrity.approved;
 
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
@@ -1459,7 +1410,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         safeFallback: fidelitySafeFallback,
         violations: fidelityReport.violations.map((v) => ({ code: v.code, severity: v.severity, message: v.message })),
       },
-      leakage: leakageReport,
       publishBlocked,
 
     };

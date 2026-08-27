@@ -3,7 +3,6 @@
  * Cada auditor compara o HTML gerado contra o CONTEXTO SEMÂNTICO V40.
  */
 import type { SemanticContext } from "../prompt-intelligence/types";
-import { ALLOW_GENERATED_CONTENT } from "./content-policy";
 import type { FidelityViolation } from "./types";
 import {
   ADDRESS_RE,
@@ -89,7 +88,6 @@ export function auditBusinessCoherence(html: string, ctx: SemanticContext): Fide
 // ── 5/15. FATOS E CONTRADIÇÕES ───────────────────────────────────────────
 export function auditFacts(html: string, ctx: SemanticContext): FidelityViolation[] {
   const v: FidelityViolation[] = [];
-  if (ALLOW_GENERATED_CONTENT) return v;
   const visible = stripHtml(html);
   const provided = norm([...ctx.facts.map((f) => f.value), ...ctx.socialProof.numbers, ...ctx.socialProof.prices, ...ctx.socialProof.offers, ctx.sourcePrompt].join(" "));
 
@@ -170,7 +168,6 @@ export function auditFacts(html: string, ctx: SemanticContext): FidelityViolatio
 // ── 6. DEPOIMENTOS ───────────────────────────────────────────────────────
 export function auditTestimonials(html: string, ctx: SemanticContext): FidelityViolation[] {
   const v: FidelityViolation[] = [];
-  if (ALLOW_GENERATED_CONTENT) return v;
   const visible = stripHtml(html);
   const hasBlock =
     /<blockquote\b/i.test(html) || /(depoiment|o que (?:os )?(?:nossos )?clientes dizem|testimonial)/i.test(visible);
@@ -224,7 +221,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
   for (const s of ctx.sections) {
     const rule = DATA_DEPENDENT_SECTIONS.find((d) => d.section === s.section);
     const present = rule ? rule.re.test(visible) : new RegExp(s.section, "i").test(visible);
-    if (!ALLOW_GENERATED_CONTENT && s.decision === "remove" && present) {
+    if (s.decision === "remove" && present) {
       v.push({
         code: "FORBIDDEN_SECTION_RENDERED",
         dimension: "section",
@@ -246,7 +243,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
 
   // componente sem dado (para blocos não listados no plano)
   const planned = new Set(ctx.sections.map((s) => s.section));
-  for (const d of ALLOW_GENERATED_CONTENT ? [] : DATA_DEPENDENT_SECTIONS) {
+  for (const d of DATA_DEPENDENT_SECTIONS) {
     if (planned.has(d.section)) continue;
     if (!d.re.test(visible)) continue;
     if (!isUnknown(ctx, d.needs)) continue;
@@ -267,7 +264,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
     clients: ctx.socialProof.testimonials.length > 0 || ctx.socialProof.numbers.length > 0,
     faq: true,
   };
-  for (const f of ALLOW_GENERATED_CONTENT ? [] : FILLER_SECTIONS) {
+  for (const f of FILLER_SECTIONS) {
     if (f.re.test(visible) && !fillerSource[f.needs]) {
       v.push({
         code: f.code.toUpperCase(),

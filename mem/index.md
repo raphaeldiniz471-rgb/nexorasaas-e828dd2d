@@ -9,13 +9,11 @@ Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevist
 Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
-V41: generated ≠ approved — Fidelity Gate ativo, mas conteúdo ilustrativo gerado é PERMITIDO (ALLOW_GENERATED_CONTENT); só estrutura, marca e vazamento bloqueiam.
+V41: generated ≠ approved — todo site passa pelo Generation Fidelity Gate (fatos sem fonte são removidos, nunca inventados).
 V40.1: instrução, rótulo de UI e campo interno nunca viram copy; marca só com evidência literal; na dúvida, não publicar.
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
-- [Prompt Leakage Firewall](mem://features/prompt-leakage-firewall.md) — Camada global: prompts, instruções SYSTEM/BUILDER e metaconteúdo nunca viram conteúdo visível.
-- [Conteúdo ilustrativo permitido](mem://constraints/generated-content-allowed.md) — ALLOW_GENERATED_CONTENT=true; nunca reativar bloqueio de "fatos inventados" sem pedido explícito.
 - [Generation Integrity / Final Hardening](mem://features/generation-integrity-final-hardening.md) — Proveniência absoluta de fatos, fragmentos semânticos, recompose local e gate de integridade final.
 - [Clean Context Enforcement V40.2](mem://features/clean-context-enforcement-v40-2.md) — Generation Input Firewall: prompt bruto nunca é fonte de copy; valores tipados e BrandEntity imutável.
 - [Semantic Sanitizer V40.1](mem://features/semantic-sanitizer-v40-1.md) — Separação input/metadado/conteúdo publicável, validação de marca e auditor de vazamento semântico.

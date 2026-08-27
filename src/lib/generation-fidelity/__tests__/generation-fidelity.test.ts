@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ALLOW_GENERATED_CONTENT } from "@/lib/generation-fidelity/content-policy";
 import { interpretUserPrompt } from "@/lib/prompt-intelligence";
 import {
   applySafeFallback,
@@ -49,22 +48,22 @@ describe("V41 — Generation Fidelity Layer", () => {
     expect(codes(FAITHFUL).filter((c) => c.startsWith("INVENTED_"))).toHaveLength(0);
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova número de clientes inventado", () => {
+  it("reprova número de clientes inventado", () => {
     const html = FAITHFUL.replace("</footer>", "Mais de 5.000 clientes satisfeitos</footer>");
     expect(codes(html)).toContain("INVENTED_CUSTOMERS");
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova anos de experiência inventados", () => {
+  it("reprova anos de experiência inventados", () => {
     const html = FAITHFUL.replace("</footer>", "Há 15 anos de mercado</footer>");
     expect(codes(html)).toContain("INVENTED_EXPERIENCE");
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova preço inventado quando pricing = unknown", () => {
+  it("reprova preço inventado quando pricing = unknown", () => {
     const html = FAITHFUL.replace("<li>Corte</li>", "<li>Corte — R$ 50,00</li>");
     expect(codes(html)).toContain("INVENTED_PRICE");
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova endereço inventado quando location = unknown", () => {
+  it("reprova endereço inventado quando location = unknown", () => {
     const html = FAITHFUL.replace("</footer>", " Rua das Flores, nº 123</footer>");
     expect(codes(html)).toContain("INVENTED_ADDRESS");
   });
@@ -76,7 +75,7 @@ describe("V41 — Generation Fidelity Layer", () => {
   });
 
   // ── depoimentos ──
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova depoimentos inventados quando testimonial_data = unavailable", () => {
+  it("reprova depoimentos inventados quando testimonial_data = unavailable", () => {
     const html = FAITHFUL.replace(
       "<footer>",
       '<section><h2>Depoimentos</h2><blockquote>"Melhor barbearia!" — João</blockquote></section><footer>',
@@ -91,13 +90,13 @@ describe("V41 — Generation Fidelity Layer", () => {
   });
 
   // ── componente ≠ conteúdo ──
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova bloco de números sem números reais", () => {
+  it("reprova bloco de números sem números reais", () => {
     const html = FAITHFUL.replace("<footer>", "<section><h2>Nossos números</h2><p>Excelência</p></section><footer>");
     const c = codes(html);
     expect(c.some((x) => x === "DATA_LESS_COMPONENT" || x === "NUMBERS_WITHOUT_NUMBERS" || x === "FORBIDDEN_SECTION_RENDERED")).toBe(true);
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("reprova 'Por que escolher nós' sem diferenciais fornecidos", () => {
+  it("reprova 'Por que escolher nós' sem diferenciais fornecidos", () => {
     const html = FAITHFUL.replace("<footer>", "<section><h2>Por que escolher nós</h2><p>Somos bons</p></section><footer>");
     expect(codes(html)).toContain("WHY_US_WITHOUT_DIFFERENTIALS");
   });
@@ -131,7 +130,7 @@ describe("V41 — Generation Fidelity Layer", () => {
   });
 
   // ── severidade e score ──
-  it.skipIf(ALLOW_GENERATED_CONTENT)("uma violação CRITICAL reprova mesmo com score alto nas demais dimensões", () => {
+  it("uma violação CRITICAL reprova mesmo com score alto nas demais dimensões", () => {
     const html = FAITHFUL.replace("</footer>", "Mais de 5.000 clientes satisfeitos</footer>");
     const r = auditGenerationFidelity({ html, ctx: ctx() });
     expect(r.worst).toBe("CRITICAL");
@@ -140,7 +139,7 @@ describe("V41 — Generation Fidelity Layer", () => {
   });
 
   // ── recompose ──
-  it.skipIf(ALLOW_GENERATED_CONTENT)("gera diretiva de recompose apenas com problemas relevantes", () => {
+  it("gera diretiva de recompose apenas com problemas relevantes", () => {
     const html = FAITHFUL.replace("</footer>", "Mais de 5.000 clientes satisfeitos</footer>");
     const r = auditGenerationFidelity({ html, ctx: ctx() });
     const dir = fidelityRecomposeDirective(r, 1);
@@ -153,7 +152,7 @@ describe("V41 — Generation Fidelity Layer", () => {
     expect(fidelityRecomposeDirective(auditGenerationFidelity({ html: FAITHFUL, ctx: ctx() }), 1)).toBe("");
   });
 
-  it.skipIf(ALLOW_GENERATED_CONTENT)("safe fallback remove conteúdo inventado e preserva o conteúdo válido", () => {
+  it("safe fallback remove conteúdo inventado e preserva o conteúdo válido", () => {
     const html = FAITHFUL.replace(
       "<footer>",
       '<section><h2>Depoimentos</h2><blockquote>"Top" — Ana</blockquote></section><footer>',

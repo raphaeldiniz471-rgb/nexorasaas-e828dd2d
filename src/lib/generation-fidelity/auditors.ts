@@ -246,7 +246,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
 
   // componente sem dado (para blocos não listados no plano)
   const planned = new Set(ctx.sections.map((s) => s.section));
-  for (const d of DATA_DEPENDENT_SECTIONS) {
+  for (const d of ALLOW_GENERATED_CONTENT ? [] : DATA_DEPENDENT_SECTIONS) {
     if (planned.has(d.section)) continue;
     if (!d.re.test(visible)) continue;
     if (!isUnknown(ctx, d.needs)) continue;

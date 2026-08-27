@@ -1,0 +1,142 @@
+/**
+ * NEXORA — PROJECT DESIGN TOKENS (contrato executável).
+ *
+ * A direção artística do Creative Director deixa de ser apenas prosa: vira
+ * DADO EXECUTÁVEL que controla CSS, layout, tipografia, forma, imagem e motion
+ * até o resultado final (HTML/DOM).
+ *
+ * Cadeia oficial:
+ *   PROMPT → INTENT → CREATIVE DIRECTOR → PROJECT DESIGN TOKENS →
+ *   ARCHITECTURE DIRECTOR → BLUEPRINT → RENDERER → CSS/DOM
+ */
+
+export type ContainerName = "compact" | "standard" | "wide" | "ultrawide" | "edge-to-edge" | "editorial";
+export type RhythmName = "compact" | "balanced" | "airy" | "editorial" | "dramatic" | "dense";
+export type RadiusName = "none" | "subtle" | "medium" | "rounded" | "pill";
+export type GridStrategy =
+  | "single-column"
+  | "split"
+  | "asymmetric"
+  | "editorial"
+  | "masonry"
+  | "dense-grid"
+  | "wide-grid"
+  | "stacked"
+  | "immersive";
+export type ImageRatioName = "portrait" | "landscape" | "square" | "cinematic" | "ultrawide" | "free";
+export type MotionProfile = "none" | "subtle" | "smooth" | "expressive" | "dramatic";
+export type HeroComposition =
+  | "immersive"
+  | "editorial"
+  | "split"
+  | "asymmetric"
+  | "minimal"
+  | "product"
+  | "image-first"
+  | "typography-first";
+export type SectionHeadVariant =
+  | "minimal"
+  | "editorial"
+  | "centered"
+  | "left"
+  | "split"
+  | "numbered"
+  | "statement"
+  | "visual"
+  | "compact";
+
+export type ProjectDesignTokens = {
+  version: "NEXORA_PROJECT_DESIGN_TOKENS_V1";
+  /** creative-director = derivado do plano visual; legacy = projeto antigo sem plano. */
+  source: "creative-director" | "legacy";
+
+  typography: {
+    family: string;
+    displayFamily: string;
+    bodyFamily: string;
+    displayWeight: number;
+    bodyWeight: number;
+    /** clamp() pronto para CSS. */
+    displayScale: string;
+    headingScale: string;
+    bodyScale: string;
+    displayLineHeight: number;
+    bodyLineHeight: number;
+    letterSpacing: string;
+    /** eyebrow é decisão de direção, não obrigação universal. */
+    eyebrow: boolean;
+    uppercaseEyebrow: boolean;
+  };
+
+  layout: {
+    container: ContainerName;
+    containerWidth: string;
+    sectionRhythm: RhythmName;
+    sectionPadding: string;
+    density: "ultra-low" | "low" | "medium" | "high";
+    gridStrategy: GridStrategy;
+    gridTemplate: string;
+    gridGap: string;
+    contentWidth: string;
+    textToImageRatio: number;
+    sectionDivider: boolean;
+  };
+
+  shape: {
+    radiusName: RadiusName;
+    radius: string;
+    cardRadius: string;
+    buttonRadius: string;
+    imageRadius: string;
+    borderStyle: "none" | "hairline" | "solid";
+    borderWidth: string;
+  };
+
+  imagery: {
+    ratioName: ImageRatioName;
+    ratio: string;
+    heroRatio: string;
+    crop: "cover" | "contain";
+    position: string;
+    treatment: string;
+    overlay: string;
+  };
+
+  color: {
+    background: string;
+    surface: string;
+    foreground: string;
+    muted: string;
+    accent: string;
+    accent2: string;
+    border: string;
+    mode: "light" | "dark";
+  };
+
+  motion: {
+    profile: MotionProfile;
+    duration: number;
+    easing: string;
+    entrance: "none" | "fade" | "rise" | "reveal";
+    hover: "none" | "tint" | "lift" | "scale";
+  };
+
+  composition: {
+    alignment: "left" | "center";
+    heroComposition: HeroComposition;
+    sectionComposition: SectionHeadVariant;
+    asymmetry: number;
+    whitespace: "tight" | "normal" | "generous" | "extreme";
+  };
+
+  /** Hash determinístico de layout+tipografia+forma+imagem+composição (nunca só cor). */
+  fingerprint: string;
+};
+
+/** Papel semântico de uma seção (vem do blueprint do Architecture Director). */
+export type SectionRole = {
+  kind?: string;
+  purpose?: string;
+  conversionRole?: string;
+  importance?: "low" | "medium" | "high";
+};

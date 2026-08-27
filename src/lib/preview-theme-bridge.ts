@@ -121,5 +121,14 @@ export function buildPreviewThemeStyle(design: PreviewDesign | undefined): React
     fontFamily,
   };
 
+  // ── PROJECT DESIGN TOKENS (autoridade visual do projeto) ────────────────
+  if (d.tokens) {
+    for (const decl of tokensToCssVariables(d.tokens).split(";")) {
+      const i = decl.indexOf(":");
+      if (i > 0) style[decl.slice(0, i)] = decl.slice(i + 1);
+    }
+    style.fontFamily = `'${d.tokens.typography.bodyFamily}', ui-sans-serif, system-ui`;
+  }
+
   return style as unknown as React.CSSProperties;
 }

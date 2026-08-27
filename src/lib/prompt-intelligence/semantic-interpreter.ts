@@ -403,7 +403,7 @@ const SECTION_REQUIREMENTS: Array<{
   { section: "equipe", needs: (c) => /equipe|time|profissionais|nossos barbeiros|s[óo]cios/i.test(c.sourcePrompt) },
   { section: "localizacao", needs: (c) => Boolean(c.location.value) },
 
-  { section: "agendamento", needs: (c) => c.features.includes("agendamento") || c.intent.some((i) => i.action === "booking") },
+  { section: "agendamento", needs: (c) => c.features.includes("agendamento") || c.intent.some((i) => i.action === "booking"), derivable: knownBusiness },
   { section: "precos", needs: (c) => c.socialProof.prices.length > 0 },
   { section: "faq", needs: (c) => /faq|d[úu]vidas|perguntas/i.test(c.sourcePrompt) || c.services.length > 2, adaptable: true },
   { section: "depoimentos", needs: (c) => c.socialProof.testimonials.length > 0 },
@@ -419,7 +419,7 @@ function decideSections(ctx: SemanticContext) {
   const forbidden = new Set(
     ctx.constraints.filter((c) => c.kind === "forbid").map((c) => c.target),
   );
-  return SECTION_REQUIREMENTS.map(({ section, needs, adaptable }) => {
+  return SECTION_REQUIREMENTS.map(({ section, needs, adaptable, derivable }) => {
     const contentAvailable = needs(ctx);
     let decision: "render" | "adapt" | "remove";
     let reason: string;
@@ -435,6 +435,9 @@ function decideSections(ctx: SemanticContext) {
     } else if (adaptable) {
       decision = "adapt";
       reason = "sem dados completos — renderizar apenas com o que existe";
+    } else if (derivable?.(ctx)) {
+      decision = "adapt";
+      reason = "conteúdo descritivo derivável do negócio — sem fato verificável inventado";
     } else {
       decision = "remove";
       reason = "sem conteúdo real disponível";
@@ -442,6 +445,7 @@ function decideSections(ctx: SemanticContext) {
     return { section, componentCapable: true as const, contentAvailable, decision, reason };
   });
 }
+
 
 /* ── API principal ───────────────────────────────────────────────────── */
 

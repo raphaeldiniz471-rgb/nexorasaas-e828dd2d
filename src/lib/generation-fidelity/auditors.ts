@@ -267,7 +267,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
     clients: ctx.socialProof.testimonials.length > 0 || ctx.socialProof.numbers.length > 0,
     faq: true,
   };
-  for (const f of FILLER_SECTIONS) {
+  for (const f of ALLOW_GENERATED_CONTENT ? [] : FILLER_SECTIONS) {
     if (f.re.test(visible) && !fillerSource[f.needs]) {
       v.push({
         code: f.code.toUpperCase(),

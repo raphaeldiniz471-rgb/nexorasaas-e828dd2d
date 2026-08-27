@@ -542,8 +542,11 @@ function SystemRenderEngineInner({
   const textMuted = design.textMuted || SURFACE_FALLBACK.textMuted;
   const primary = design.primary || SURFACE_FALLBACK.primary;
   const accent = design.accent || SURFACE_FALLBACK.accent;
+  // PROJECT DESIGN TOKENS — direção artística executável deste projeto.
+  // Ausentes em projetos legados: o renderer mantém o comportamento anterior.
+  const projectTokens = (manifest.blueprint as { designTokens?: ProjectDesignTokens } | undefined)?.designTokens;
   // Bridge Design System ↔ tokens shadcn (escopo: apenas este container).
-  const themeStyle: React.CSSProperties = buildPreviewThemeStyle(design);
+  const themeStyle: React.CSSProperties = buildPreviewThemeStyle({ ...design, tokens: projectTokens });
   // Propaga o design resolvido para o Portal Root do wrapper — garante que
   // overlays (Dialog/Dropdown/Popover/etc) usem o mesmo tema.
   useEffect(() => { onDesignResolved?.(design as Record<string, string>); },

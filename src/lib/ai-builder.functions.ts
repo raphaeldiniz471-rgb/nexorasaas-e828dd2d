@@ -1237,6 +1237,39 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       checklist: integrity.checklist,
       localFixes,
     });
+    // ── PROMPT LEAKAGE FIREWALL (GLOBAL · UNIVERSAL) ────────────────────
+    // Última barreira ANTES da persistência: nenhuma instrução SYSTEM/BUILDER
+    // ou metaconteúdo pode virar conteúdo visível, em qualquer nicho/idioma.
+    const { runPromptLeakageFirewall, buildInternalCorpus } = await import("@/lib/prompt-leakage-firewall");
+    const leakageCorpus = buildInternalCorpus(
+      SYSTEM_PROMPT,
+      compositionDirective,
+      strictUserPrompt,
+      sessionContext,
+      data.message,
+    );
+    const plf = runPromptLeakageFirewall(html, {
+      projectId: data.projectId,
+      pageId: "home",
+      internalInstructions: leakageCorpus,
+      rawPrompt: data.message,
+      allowedLiterals: [
+        ...(cleanContext.services ?? []),
+        ...(cleanContext.products ?? []),
+        ...(cleanContext.differentials ?? []),
+        ...semanticContext.socialProof.testimonials.map((t) => t.content),
+      ],
+    });
+    html = plf.html;
+    const leakageReport = {
+      passed: plf.report.passed,
+      analyzed: plf.report.fragmentsAnalyzed,
+      leaks: plf.report.findings.filter((f) => f.classification === "leak").length,
+      removed: plf.report.findings.filter((f) => f.action === "removed").length,
+      regenerated: plf.report.findings.filter((f) => f.action === "regenerated").length,
+      durationMs: plf.report.durationMs,
+    };
+    console.log("[ai-builder][prompt-leakage-firewall]", { projectId: data.projectId, ...leakageReport });
     console.log("[ai-builder][generation-fidelity-v41]", {
       projectId: data.projectId,
       passed: fidelityReport.passed,

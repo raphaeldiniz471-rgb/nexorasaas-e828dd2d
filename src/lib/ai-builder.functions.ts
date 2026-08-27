@@ -1359,7 +1359,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       };
       // Perda estrutural não reparável bloqueia publicação (nunca é silenciosa).
       // Estrutura E fidelidade (V41): generated + fidelity_pass = approved.
-      publishBlocked = !structuralReport.ok || !fidelityReport.passed || !integrity.approved;
+      publishBlocked =
+        !structuralReport.ok || !fidelityReport.passed || !integrity.approved || !leakageReport.passed;
 
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 

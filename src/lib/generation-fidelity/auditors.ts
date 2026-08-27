@@ -3,6 +3,7 @@
  * Cada auditor compara o HTML gerado contra o CONTEXTO SEMÂNTICO V40.
  */
 import type { SemanticContext } from "../prompt-intelligence/types";
+import { ALLOW_GENERATED_CONTENT } from "./content-policy";
 import type { FidelityViolation } from "./types";
 import {
   ADDRESS_RE,

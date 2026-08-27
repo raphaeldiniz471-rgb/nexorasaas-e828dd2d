@@ -51,7 +51,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     if (html.length < 100) throw new Error("A versão atual do site está vazia.");
 
     // 2) Plano cirúrgico: heurística determinística primeiro, IA como fallback.
-    let ops: EditOp[] | null = planDeterministic(data.prompt, html, { name: project.name ?? undefined });
+    let ops: EditOp[] | null = planDeterministic(data.prompt, html);
     let summary = "";
     let planner: "deterministic" | "ai" = "deterministic";
 
@@ -79,7 +79,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     // 3) Contexto nativo: fotos do banco de mídia da Nexora (sem IA, sem chave externa do usuário).
     let images: string[] = [];
-    if (ops.some((o) => o.op === "replace_image" || o.op === "add_section" || o.op === "add_image")) {
+    if (ops.some((o) => o.op === "replace_image" || o.op === "add_section")) {
       try {
         const { pickBankImages } = await import("@/lib/media-bank.server");
         const bank = await pickBankImages({
@@ -100,18 +100,6 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       throw new SiteEditError("NOT_APPLIED", `Não consegui aplicar: ${reason}.`);
     }
     validateStructure(html, outcome.html, ops);
-
-    // 4.b) Renomear o projeto também no banco (o chat edita o projeto por completo).
-    const renameOp = ops.find((o) => o.op === "rename_brand") as { op: "rename_brand"; to: string } | undefined;
-    const renamedTo =
-      renameOp && outcome.results.some((r) => r.op === "rename_brand" && r.ok) ? renameOp.to.slice(0, 80) : null;
-    if (renamedTo) {
-      await supabaseAdmin
-        .from("ai_builder_projects")
-        .update({ name: renamedTo })
-        .eq("id", project.id)
-        .eq("user_id", context.userId);
-    }
 
 
     // 4) Nova versão (histórico preservado, rollback possível).
@@ -167,7 +155,6 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       summary: finalSummary,
       changes: applied,
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
-      renamedTo,
       publishRequired: !!published?.slug,
       publishedSlug: published?.slug ?? null,
     };

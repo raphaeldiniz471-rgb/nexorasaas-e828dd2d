@@ -140,7 +140,7 @@ export async function projectAnalytics(db: Db, userId: string, projectId: string
   const [{ data: checks }, { data: versions }, { data: tests }, { data: alerts }, { data: leads }, { data: pipelines }] = await Promise.all([
     db.from("project_monitoring_checks").select("status,latency_ms,http_status,health_score,created_at").eq("project_id", projectId).gte("created_at", from).limit(2000),
     db.from("ai_builder_versions").select("id,created_at").eq("project_id", projectId).gte("created_at", from).limit(500),
-    db.from("project_test_runs").select("status,result,created_at").eq("project_id", projectId).gte("created_at", from).limit(500),
+    db.from("project_test_runs").select("passed,failed,created_at").eq("project_id", projectId).gte("created_at", from).limit(500),
     db.from("project_alerts").select("severity,status,created_at").eq("project_id", projectId).gte("created_at", from).limit(500),
     db.from("landing_leads").select("id,created_at").gte("created_at", from).limit(2000),
     db.from("nexora_pipeline_executions").select("status,duration_ms,created_at").eq("user_id", userId).gte("created_at", from).limit(2000),
@@ -160,11 +160,7 @@ export async function projectAnalytics(db: Db, userId: string, projectId: string
       lastHealthScore: (checks ?? []).find((c: any) => c.health_score != null)?.health_score ?? null,
     },
     build: { versions: (versions ?? []).length, pipelines: (pipelines ?? []).length, avgPipelineMs: avg((pipelines ?? []).map((p: any) => p.duration_ms).filter(Boolean)) },
-    quality: {
-      runs: (tests ?? []).length,
-      passed: (tests ?? []).reduce((a: number, t: any) => a + Number(t.result?.passed ?? (t.status === "passed" ? 1 : 0)), 0),
-      failed: (tests ?? []).reduce((a: number, t: any) => a + Number(t.result?.failed ?? (t.status === "failed" ? 1 : 0)), 0),
-    },
+    quality: { runs: (tests ?? []).length, passed: (tests ?? []).reduce((a: number, t: any) => a + (t.passed ?? 0), 0), failed: (tests ?? []).reduce((a: number, t: any) => a + (t.failed ?? 0), 0) },
     alerts: { total: (alerts ?? []).length, open: (alerts ?? []).filter((a: any) => a.status === "open").length, critical: (alerts ?? []).filter((a: any) => a.severity === "critical").length },
     conversion: { leads: (leads ?? []).length, measured: (leads ?? []).length > 0 },
     unmeasured: [

@@ -14,6 +14,7 @@ import type { FrontendDashboardManifest, FrontendManifest } from "./frontend-eng
 import type { RoleExperienceManifest } from "./role-experience-engine.server";
 import { resolveNicheBlueprint, type NicheBlueprint } from "./saas-niche-blueprints";
 import { pickNicheImages } from "./site-image-search.server";
+import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { decideArchitecture, architectureTokens, architectureKind, personalizeArchitecture, type Architecture } from "./design-architecture-engine";
 import { buildProjectIntent, landingPlan, composeSiteArchitecture, validateHomeComposition, heroCopy, ctaCopy, stripDot, crudLayoutFor, crudBlocks, authProps, joinPt, capUp, type ProjectIntent, type UiBlock } from "./ui-intent-composer.server";
 import {
@@ -1003,16 +1004,12 @@ function landingFromIntent(
     }
 
     if (b.kind === "testimonials") {
-      // ANTI-INVENÇÃO: só entram depoimentos realmente fornecidos pelo usuário.
-      const provided = (intent as unknown as { testimonials?: Array<Record<string, unknown>> }).testimonials ?? [];
-      p.testimonials = provided;
-      p.omit = provided.length === 0;
+      p.testimonials = generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8, { voice: isSiteProject ? "customer" : "operator" });
       if (isSiteProject) {
         (s as unknown as { title: string }).title = testimonialsTitleFor(intent.name || intent.business);
         p.zone = "transformation";
       }
     }
-
     if (b.kind === "cta") {
       const dest = intent.linkIntent.intentDetected && intent.linkIntent.destination
         ? intent.linkIntent.destination
@@ -1064,10 +1061,15 @@ function landingFromIntent(
       ["benefits", intent.audience ? `Ganhos para ${intent.audience.toLowerCase()}` : `Ganhos com ${intent.name || "a plataforma"}`],
       ["features", intent.modules.length ? `Recursos de ${joinPt(intent.modules, 3)}` : `O que o ${intent.name || "sistema"} entrega`],
       ["how-it-works", intent.goal ? `Como ${stripDot(intent.goal).toLowerCase()}` : "Como funciona"],
+      ["testimonials", intent.niche ? `Quem já usa em ${intent.niche.toLowerCase()}` : "Quem já usa"],
     ];
     for (const [kind, title] of REQUIRED) {
       if (present.has(kind)) continue;
       const s = toSection({ kind, title, why: "papel obrigatório da camada MARKETING (SaaS 3-Layers)", evidence: [{ field: "identity.name", value: intent.name || intent.niche }] }, zoneOf(kind), plan.length + present.size);
+      if (kind === "testimonials") {
+        (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+          generateNicheTestimonials(niche?.slug ?? intent.niche ?? category, `${intent.name}|${intent.audience}|${creationVariationSeed()}`, 8, { voice: "operator" });
+      }
       const ctaIdx = body.findIndex((x) => (x as { kind: string }).kind === "cta");
       if (ctaIdx > 0) body.splice(ctaIdx, 0, s); else body.push(s);
     }
@@ -1090,8 +1092,7 @@ function landingFromIntent(
 
   // Regra Global: Nenhum site institucional pode conter seção exclusiva para imagens.
   const institutionalSections = [hero, ...bodyOrdered, { kind: "footer", title: "", props: { variant: arch.footer } } as Section];
-  const filteredSections = institutionalSections.filter((s) =>
-    !((s as { props?: Record<string, unknown> }).props?.omit === true) &&
+  const filteredSections = institutionalSections.filter((s) => 
     !["gallery", "galeria", "image-gallery", "photo-gallery", "media-gallery", "masonry-gallery", "image-grid", "photo-grid"].includes(((s as { kind: string }).kind || "").toLowerCase())
   );
 
@@ -1172,14 +1173,12 @@ function websiteContentSections(
     ),
   ];
 
-  // Contrato de site: depoimentos apenas quando o usuário forneceu prova real.
+  // Contrato de site: a área de depoimentos sempre nomeia o negócio e traz cards reais.
   for (const s of sections) {
     if ((s as { kind: string }).kind !== "testimonials") continue;
     (s as unknown as { title: string }).title = testimonialsTitleFor(siteName);
-    const props = (s as unknown as { props: Record<string, unknown> }).props;
-    const provided = (intent as unknown as { testimonials?: unknown[] }).testimonials ?? [];
-    props.testimonials = provided;
-    props.omit = provided.length === 0;
+    (s as unknown as { props: Record<string, unknown> }).props.testimonials =
+      generateNicheTestimonials(niche?.slug ?? intent.niche ?? "", `${siteName}|${slug}|${creationVariationSeed()}`, 8);
   }
 
   // Ritmo visual: imagens distribuídas ao longo da página (nunca adjacentes).
@@ -1280,10 +1279,10 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       : [];
     const benefits = briefBenefits.length ? briefBenefits : benefitsSrc.length ? shuffled(benefitsSrc, rnd) : benefitsSrc;
     const features = briefFeatures.length ? briefFeatures : featuresSrc.length ? shuffled(featuresSrc, rnd) : featuresSrc;
-    // Prova social apenas quando existe no briefing — nunca fabricada.
+    const testimonialCards = generateNicheTestimonials(niche?.slug ?? niche?.label ?? category, `${seed || `${niche?.slug ?? category}|${entities.slice(0, 3).join(",")}`}|${creationVariationSeed()}`, 8, { voice: "operator" });
     const testimonials = L?.socialProof?.length
       ? shuffled(L.socialProof, rnd).map((t) => t.author ? `"${t.quote}" — ${t.author}${t.role ? `, ${t.role}` : ""}` : t.quote)
-      : [];
+      : testimonialCards.map((t) => `"${t.quote}" — ${t.name}, ${t.role}${t.company ? ` (${t.company})` : ""}`);
     const ctaLabel = pick([L?.cta ?? "Criar conta", "Criar conta", "Começar agora grátis", "Quero experimentar", "Criar minha conta"], rnd);
     const secondaryLabel = pick(["Entrar", "Já tenho conta", "Fazer login"], rnd);
     const heroProps: Record<string, unknown> = {};
@@ -1343,8 +1342,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
       props: { zone: "solution", ...(features.length ? { items: features } : {}) } } as Section;
     const howSec = { kind: "how-it-works", title: howTitle, props: { zone: "solution" } } as Section;
     const testimonialsSec = { kind: "testimonials", title: testimonialsTitle,
-      props: { zone: "transformation", omit: !testimonials?.length, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
-
+      props: { zone: "transformation", testimonials: testimonialCards, ...(testimonials?.length ? { items: testimonials } : {}) } } as Section;
     const pricingSec = { kind: "pricing", title: pricingTitle, props: { zone: "transformation" } } as Section;
     const faqSec = { kind: "faq", title: faqTitle,
       props: { zone: "transformation", ...(L?.faq?.length ? { items: L.faq } : {}) } } as Section;

@@ -135,21 +135,6 @@ export type EnforceResult = { allowed: boolean; code: string };
  * já criada. Quando bloqueado, a conta é removida imediatamente (nenhum
  * trial, perfil ou organização sobrevive) — via cascade em auth.users.
  */
-/** Janela em que uma conta ainda é considerada "recém-criada" (cadastro em curso). */
-const FRESH_SIGNUP_WINDOW_MS = 15 * 60 * 1000;
-
-async function isFreshSignup(userId: string): Promise<boolean> {
-  try {
-    const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
-    const createdAt = data?.user?.created_at ? Date.parse(data.user.created_at) : NaN;
-    if (Number.isNaN(createdAt)) return false;
-    return Date.now() - createdAt <= FRESH_SIGNUP_WINDOW_MS;
-  } catch {
-    // Sem certeza de que é cadastro novo, nunca removemos a conta.
-    return false;
-  }
-}
-
 export async function enforceSignupForUser(
   userId: string,
   route: string,
@@ -165,11 +150,6 @@ export async function enforceSignupForUser(
     _request_id: identity.requestId,
   });
   if (result["allowed"] === true) return { allowed: true, code: String(result["code"] ?? "BOUND") };
-
-  // Contas já existentes (login normal em rede compartilhada) NUNCA são
-  // bloqueadas nem removidas: o limite vale apenas para cadastros em curso.
-  if (!(await isFreshSignup(userId))) return { allowed: true, code: "EXISTING_ACCOUNT" };
-
   await deleteBlockedAccount(userId);
   return { allowed: false, code: String(result["code"] ?? IP_LIMIT_CODE) };
 }

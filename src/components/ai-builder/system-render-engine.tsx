@@ -2617,8 +2617,8 @@ ${tokens.motion.profile === "none" ? '[data-nx-tokens-root] *{animation:none!imp
 function SectionHead({ eyebrow, title, subtitle, primary, align = "left" }: { eyebrow?: string; title?: string; subtitle?: string; primary: string; align?: "left" | "center" }) {
   if (!eyebrow && !title && !subtitle) return null;
   return (
-    <div className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      {eyebrow && <div className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
+    <div data-nx-head className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      {eyebrow && <div data-nx-eyebrow className="text-[11px] font-medium uppercase tracking-[0.2em]" style={{ color: primary }}>{eyebrow}</div>}
       {title && <h2 className="mt-2 text-3xl font-semibold leading-tight text-foreground md:text-4xl">{title}</h2>}
       {subtitle && <p className="mt-3 text-base text-muted-foreground">{subtitle}</p>}
     </div>

@@ -471,7 +471,83 @@ export function applyAdvancedOp(
         : { html, ok: false, detail: "Os textos já estavam bons — nada a melhorar" };
     }
 
+    case "add_text": {
+      const text = (op.text ?? "").trim();
+      if (text.length < 2 || /[<>]/.test(text)) return { html, ok: false, detail: "Texto inválido para inserir" };
+      const kind = op.kind ?? "paragrafo";
+      const href = op.href && !/["'<>]/.test(op.href) ? op.href : "#contato";
+      const el =
+        kind === "titulo"
+          ? `<h2 style="font-size:2rem;line-height:1.2;margin:0 0 16px">${text}</h2>`
+          : kind === "subtitulo"
+            ? `<h3 style="font-size:1.3rem;line-height:1.35;margin:0 0 12px;opacity:.9">${text}</h3>`
+            : kind === "botao"
+              ? `<a href="${href}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:currentColor;color:inherit;text-decoration:none;font-weight:700;border:1px solid rgba(127,127,127,.35)">${text}</a>`
+              : kind === "lista"
+                ? `<ul style="margin:0;padding-left:20px;line-height:1.8">${text
+                    .split(/\s*[;|•]\s*|\s*\n\s*/)
+                    .filter(Boolean)
+                    .map((li) => `<li>${li}</li>`)
+                    .join("")}</ul>`
+                : `<p style="font-size:1.05rem;line-height:1.7;margin:0 0 14px">${text}</p>`;
+      const block = `\n<section data-nx-added="1" style="padding:56px 20px"><div style="max-width:1080px;margin:0 auto">${el}</div></section>\n`;
+      return insertContent(html, { block, inline: el, position: op.position, anchor: op.anchor }, "Texto adicionado");
+    }
+
+    case "add_image": {
+      const url = op.url || (ctx.images ?? [])[0];
+      if (!url || /["'<>]/.test(url)) return { html, ok: false, detail: "Nenhuma imagem disponível para adicionar" };
+      const alt = (op.alt ?? ctx.name ?? "Imagem do site").replace(/["'<>]/g, "").slice(0, 120);
+      const img = `<img src="${url}" alt="${alt}" loading="lazy" style="width:100%;height:auto;border-radius:16px;display:block" />`;
+      const block = `\n<section data-nx-added="1" style="padding:56px 20px"><div style="max-width:1080px;margin:0 auto">${img}</div></section>\n`;
+      return insertContent(html, { block, inline: img, position: op.position, anchor: op.anchor }, "Imagem adicionada");
+    }
+
+    case "rename_brand": {
+      const to = (op.to ?? "").trim();
+      const from = (op.from ?? ctx.name ?? "").trim();
+      if (!to || /[<>]/.test(to)) return { html, ok: false, detail: "Informe o novo nome do projeto" };
+      if (!from) return { html, ok: false, detail: "Não sei qual nome substituir" };
+      if (deburr(from) === deburr(to)) return { html, ok: false, detail: "O nome já é esse" };
+      const re = new RegExp(esc(from), "gi");
+      let n = 0;
+      const out = html.replace(/>([^<]+)</g, (full, text: string) => {
+        if (!new RegExp(esc(from), "i").test(text)) return full;
+        n += 1;
+        return `>${text.replace(re, to)}<`;
+      });
+      return n
+        ? { html: out, ok: true, detail: `Nome alterado para "${to}" (${n} ocorrência(s))` }
+        : { html, ok: false, detail: `Não encontrei "${from}" no conteúdo do site` };
+    }
   }
+}
+
+/** Insere conteúdo novo: depois de um trecho âncora, no topo ou no fim da página. */
+function insertContent(
+  html: string,
+  cfg: { block: string; inline: string; position?: "start" | "end" | "after"; anchor?: string },
+  label: string,
+): { html: string } & AdvancedResult {
+  if (cfg.anchor) {
+    const loc = locateBlock(html, cfg.anchor, ["section", "article", "header", "div"]);
+    if (loc) {
+      const inner = html.lastIndexOf("</div>", loc.end);
+      const at = inner > loc.start ? inner : loc.end;
+      return { html: html.slice(0, at) + cfg.inline + html.slice(at), ok: true, detail: `${label} na seção indicada` };
+    }
+  }
+  if (cfg.position === "start") {
+    const m = /<body[^>]*>/i.exec(html);
+    if (m) return { html: html.replace(m[0], `${m[0]}${cfg.block}`), ok: true, detail: `${label} no topo` };
+  }
+  if (/<footer\b/i.test(html)) {
+    return { html: html.replace(/<footer\b/i, `${cfg.block}<footer`), ok: true, detail: `${label} antes do rodapé` };
+  }
+  if (/<\/body>/i.test(html)) {
+    return { html: html.replace(/<\/body>/i, `${cfg.block}</body>`), ok: true, detail: label };
+  }
+  return { html, ok: false, detail: "Não localizei onde inserir o conteúdo" };
 }
 
 /** CSS de tipografia nativa (sem fontes remotas, sem @import). */
@@ -483,3 +559,4 @@ export function fontCss(family: string, scope: "titulos" | "corpo" | "todos" = "
     scope === "titulos" ? "h1,h2,h3,h4" : scope === "corpo" ? "body,p,li,a" : "body,h1,h2,h3,h4,p,li,a,button";
   return `${selector}{font-family:${stack} !important;}`;
 }
+

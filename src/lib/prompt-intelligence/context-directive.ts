@@ -106,6 +106,8 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
       "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
       "- Sem esses dados, use chamadas neutras (\"fale com a gente para agendar\") em vez de omitir a seção inteira.",
       "- Um site enxuto e verdadeiro é melhor que um site vazio: nunca entregue apenas hero + rodapé por falta de dados.",
+      "- Toda seção marcada como ADAPTAR DEVE ser renderizada com texto descritivo completo (título, subtítulo e 2-4 blocos), nunca vazia e nunca com placeholder.",
+      "- Escreva textos longos e específicos do negócio; a ausência de fato verificável limita o QUE se afirma, nunca o QUANTO se escreve.",
     ].join("\n"),
   );
 

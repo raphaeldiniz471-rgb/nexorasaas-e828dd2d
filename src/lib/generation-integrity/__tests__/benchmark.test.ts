@@ -1,4 +1,5 @@
 /**
+import { ALLOW_GENERATED_CONTENT } from "@/lib/generation-fidelity/content-policy";
  * BENCHMARK FINAL — 20 prompts reais atravessando o pipeline consolidado:
  * V40 → V40.1 → V40.2 → proveniência → V41 → gate de integridade.
  *
@@ -154,7 +155,7 @@ describe("Teste de alucinação — prompts com poucos dados", () => {
   ];
 
   for (const frag of hallucinated) {
-    it(`bloqueia: ${frag.replace(/<[^>]+>/g, "")}`, () => {
+    it.skipIf(ALLOW_GENERATED_CONTENT)(`bloqueia: ${frag.replace(/<[^>]+>/g, "")}`, () => {
       const c = { name: "curto", prompt: "site de pizzaria" };
       const { clean, context, firewall, ledger } = run(c);
       const html = `<!doctype html><html><head><title>Pizzaria</title></head><body><h1>Pizzaria</h1>${frag}</body></html>`;

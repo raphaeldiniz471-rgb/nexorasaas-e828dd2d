@@ -139,7 +139,20 @@ describe("Benchmark final — 20 prompts", () => {
   });
 });
 
-describe("Teste de alucinação — prompts com poucos dados", () => {
+describe("Modo demonstração — prompt simples é preenchido com dados fictícios", () => {
+  it("não bloqueia dados de exemplo quando o pedido é simples", () => {
+    const c = { name: "curto", prompt: "cria um site de barbearia" };
+    const { clean, context, firewall, ledger } = run(c);
+    expect(context.demoContent).toBe(true);
+    const html =
+      "<!doctype html><html><head><title>Barbearia</title></head><body><h1>Barbearia</h1><p>R$ 89,90 por sessão</p><p>(11) 98888-7777</p><blockquote>\u201cAtendimento impecável, saio sempre satisfeito com o corte e a barba feita.\u201d — Rafael Duarte</blockquote></body></html>";
+    const report = auditGenerationFidelity({ html, ctx: context, clean, firewall, ledger });
+    const result = evaluateGenerationIntegrity({ html, report, ledger, rawPrompt: c.prompt });
+    expect(result.checklist.unknown_factual_claims).toBe(0);
+  });
+});
+
+describe("Teste de alucinação — usuário proíbe invenção", () => {
   const hallucinated = [
     "<p>Atendemos há 20 anos no mercado</p>",
     "<p>Mais de 3.000 clientes atendidos</p>",
@@ -155,7 +168,11 @@ describe("Teste de alucinação — prompts com poucos dados", () => {
 
   for (const frag of hallucinated) {
     it(`bloqueia: ${frag.replace(/<[^>]+>/g, "")}`, () => {
-      const c = { name: "curto", prompt: "site de pizzaria" };
+      const c = {
+        name: "curto",
+        prompt:
+          "Quero um site para a pizzaria Forno di Napoli, pizzaria napoletana artesanal para famílias do bairro, com massa de fermentação natural, forno a lenha, delivery próprio e atendimento no salão. Não invente dados: nada de preço, telefone, endereço, avaliação ou depoimento que eu não tenha enviado.",
+      };
       const { clean, context, firewall, ledger } = run(c);
       const html = `<!doctype html><html><head><title>Pizzaria</title></head><body><h1>Pizzaria</h1>${frag}</body></html>`;
       const report = auditGenerationFidelity({ html, ctx: context, clean, firewall, ledger });

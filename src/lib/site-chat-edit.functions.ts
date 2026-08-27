@@ -59,23 +59,41 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       planner = "ai";
       const { aiGateway } = await import("@/lib/ai/gateway.server");
       const { system, user } = buildPlannerPrompt(data.prompt, html);
-      const { text } = await aiGateway.generate({
-        userId: context.userId,
-        taskType: "medium",
-        ruleCategory: "brain:site-chat-edit",
-        brainName: "site_chat_edit_brain",
-        flow: "site_edit",
-        request: { system, prompt: user },
-      });
-      const raw = (text ?? "").trim();
+      const ask = async (extra?: string) => {
+        const { text } = await aiGateway.generate({
+          userId: context.userId,
+          taskType: "medium",
+          ruleCategory: "brain:site-chat-edit",
+          brainName: "site_chat_edit_brain",
+          flow: "site_edit",
+          request: { system: extra ? `${system}\n${extra}` : system, prompt: user },
+        });
+        return (text ?? "").trim();
+      };
+      let raw = await ask();
+      const readSummary = (r: string) => {
+        try {
+          return (
+            (JSON.parse(r.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()) as { summary?: string }).summary ?? ""
+          );
+        } catch {
+          return "";
+        }
+      };
+      summary = readSummary(raw);
       try {
-        summary = (JSON.parse(raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()) as { summary?: string })
-          .summary ?? "";
+        ops = extractPlanJson(raw);
       } catch {
-        summary = "";
+        // Segunda tentativa com instrução corretiva: o modelo precisa devolver
+        // pelo menos uma operação com nome EXATO da lista suportada.
+        raw = await ask(
+          'CORREÇÃO OBRIGATÓRIA: a resposta anterior não continha operações válidas. Responda somente {"summary":"...","operations":[...]} com pelo menos 1 operação e o campo "op" exatamente igual a um destes: replace_text, replace_html, replace_color, add_css, remove_block.',
+        );
+        summary = readSummary(raw) || summary;
+        ops = extractPlanJson(raw);
       }
-      ops = extractPlanJson(raw);
     }
+
 
     // 3) Contexto nativo: fotos do banco de mídia da Nexora (sem IA, sem chave externa do usuário).
     let images: string[] = [];

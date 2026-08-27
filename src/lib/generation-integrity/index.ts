@@ -14,6 +14,7 @@ export {
   makeUnit,
   resolveProvenance,
 } from "./provenance";
+export { isSparseBriefing, filterIllustrativeViolations } from "./illustrative-mode";
 export { auditUnknownFacts, auditInternalMetadata } from "./unknown-facts";
 export { localRecompose, needsGlobalRecompose, type LocalFix } from "./local-recompose";
 export { evaluateGenerationIntegrity, computeIntegrityScores } from "./integrity-gate";

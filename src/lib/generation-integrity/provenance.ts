@@ -10,6 +10,7 @@ import type { SemanticContext } from "../prompt-intelligence/types";
 import { normalize } from "../semantic-sanitizer/patterns";
 import type { CleanGenerationContext } from "../semantic-sanitizer/types";
 import { factualFragments } from "./fragments";
+import { isSparseBriefing } from "./illustrative-mode";
 import type { FactUnit, ProvenanceLedger, ProvenanceSource } from "./types";
 
 const NUM_RE = /\d[\d.,]*/g;

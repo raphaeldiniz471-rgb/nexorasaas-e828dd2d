@@ -821,7 +821,8 @@ export function BuilderPage() {
       }
 
       const intent = classifyProjectIntent(t, detail.data?.systemSpec);
-      const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
+      // SITE = ZERO PERGUNTAS. A entrevista só existe para SaaS declarado.
+      const isSaas = intent === "saas" && requiresDiscoveryInterview(t, detail.data?.systemSpec);
 
       if (!isSaas) {
         await runSend(t, intent || "website", true);

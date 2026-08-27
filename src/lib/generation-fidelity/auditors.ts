@@ -218,8 +218,13 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
   const v: FidelityViolation[] = [];
   const visible = stripHtml(html);
 
+  // Seções estruturais não têm marcador textual: procurar a palavra "hero",
+  // "cta" ou "rodape" no texto visível gera falso positivo.
+  const STRUCTURAL = new Set(["hero", "cta", "rodape", "beneficios", "contato", "faq"]);
+
   for (const s of ctx.sections) {
     const rule = DATA_DEPENDENT_SECTIONS.find((d) => d.section === s.section);
+    const detectable = Boolean(rule) || !STRUCTURAL.has(s.section);
     const present = rule ? rule.re.test(visible) : new RegExp(s.section, "i").test(visible);
     if (s.decision === "remove" && present) {
       v.push({
@@ -230,7 +235,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
         repair: `Remova a seção "${s.section}" — não existe conteúdo real para sustentá-la.`,
       });
     }
-    if (s.decision === "render" && !present && s.contentAvailable) {
+    if (s.decision === "render" && !present && s.contentAvailable && detectable) {
       v.push({
         code: "EXPECTED_SECTION_MISSING",
         dimension: "section",
@@ -240,6 +245,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
       });
     }
   }
+
 
   // componente sem dado (para blocos não listados no plano)
   const planned = new Set(ctx.sections.map((s) => s.section));

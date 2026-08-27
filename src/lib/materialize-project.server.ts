@@ -103,7 +103,13 @@ export async function materializeProjectPages(
     const sections = Array.isArray(p.sections) ? p.sections : [];
     sections.forEach((s, idx) => {
       const kind = String((s as { kind?: string }).kind ?? "section");
-      const { kind: _drop, ...content } = s as Record<string, unknown>;
+      const { kind: _drop, ...rawContent } = s as Record<string, unknown>;
+      // PROMPT LEAKAGE FIREWALL — nenhum conteúdo contaminado chega ao banco.
+      const { value: content } = sanitizeContentTree(rawContent, {
+        projectId,
+        pageId,
+        componentId: `${pageId}:${kind}:${idx}`,
+      });
       compRows.push({
         page_id: pageId,
         user_id: owner,

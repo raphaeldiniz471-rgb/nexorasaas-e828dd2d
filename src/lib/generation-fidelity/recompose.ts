@@ -56,14 +56,15 @@ export function applySafeFallback(html: string, ctx: SemanticContext, report: Fi
   if (ctx.demoContent) return { html: out, removed: [] };
 
   if (codes.has("INVENTED_TESTIMONIALS") || codes.has("EXTRA_TESTIMONIALS")) {
-    out = stripFactualNodesInSection(
-      out,
-      /(depoiment|clientes dizem|testimonial|avalia[çc][õo]es)/i,
-      /<(blockquote|figure)\b[\s\S]*?<\/\1>/gi,
+    // prova social sem dado real não pode existir: a seção inteira sai
+    // (é afirmação factual, não texto explicativo do negócio).
+    out = out.replace(/<section\b[\s\S]*?<\/section>/gi, (block) =>
+      /(depoiment|clientes dizem|testimonial|avalia[çc][õo]es)/i.test(stripHtml(block)) ? "" : block,
     );
     out = out.replace(/<blockquote\b[\s\S]*?<\/blockquote>/gi, "");
     removed.push("testimonials");
   }
+
   if (codes.has("FORBIDDEN_SECTION_RENDERED") || codes.has("DATA_LESS_COMPONENT")) {
     out = stripFactualNodesInSection(
       out,

@@ -14,6 +14,7 @@ V40.1: instrução, rótulo de UI e campo interno nunca viram copy; marca só co
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Prompt Leakage Firewall](mem://features/prompt-leakage-firewall.md) — Camada global: prompts, instruções SYSTEM/BUILDER e metaconteúdo nunca viram conteúdo visível.
 - [Conteúdo ilustrativo permitido](mem://constraints/generated-content-allowed.md) — ALLOW_GENERATED_CONTENT=true; nunca reativar bloqueio de "fatos inventados" sem pedido explícito.
 - [Generation Integrity / Final Hardening](mem://features/generation-integrity-final-hardening.md) — Proveniência absoluta de fatos, fragmentos semânticos, recompose local e gate de integridade final.
 - [Clean Context Enforcement V40.2](mem://features/clean-context-enforcement-v40-2.md) — Generation Input Firewall: prompt bruto nunca é fonte de copy; valores tipados e BrandEntity imutável.

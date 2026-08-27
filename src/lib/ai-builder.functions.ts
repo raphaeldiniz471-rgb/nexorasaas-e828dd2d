@@ -1556,6 +1556,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         fidelityScore: auditPromptFidelity(finalHtml, visualPlan).score,
       });
 
+      // ── DESIGN TOKEN FIDELITY GATE ─────────────────────────────────────
+      // Valida o resultado contra os TOKENS DESTE projeto (nunca contra um
+      // template universal). Não bloqueia: observa e registra divergências.
+      const tokenFidelity = auditDesignTokenFidelity(finalHtml, projectTokens);
+      console.log("[ai-builder][visual-gate]", {
+        projectId: data.projectId,
+        visualGateResult: tokenFidelity.ok ? "pass" : "violations",
+        visualScore: tokenFidelity.score,
+        visualViolations: tokenFidelity.violations.map((v) => v.code),
+        visualFingerprint: projectTokens.fingerprint,
+        fallbackVisual: qualityStatus === "fallback",
+      });
+
+
+
 
       const nextHistory = [...(memory.history ?? []), data.message.slice(0, 200)].slice(-10);
       await supabaseAdmin.from("ai_builder_memory").upsert(

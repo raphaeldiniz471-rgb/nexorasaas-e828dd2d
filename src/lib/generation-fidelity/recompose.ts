@@ -29,30 +29,50 @@ export function fidelityRecomposeDirective(report: FidelityReport, attempt: numb
 const removeMatches = (html: string, re: RegExp, replacement = ""): string =>
   html.replace(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"), replacement);
 
-/** Remove um elemento <section>/<div> que contenha um marcador textual. */
-function dropSectionContaining(html: string, marker: RegExp): string {
+/**
+ * Preserva a seção e o texto descritivo; remove APENAS os nós factuais
+ * (citações, cards de número/estatística) dentro dela.
+ * Regra: fato sem origem some — a explicação do negócio permanece.
+ */
+function stripFactualNodesInSection(html: string, marker: RegExp, factNode: RegExp): string {
   const re = /<section\b[\s\S]*?<\/section>/gi;
-  return html.replace(re, (block) => (marker.test(stripHtml(block)) ? "" : block));
+  return html.replace(re, (block) =>
+    marker.test(stripHtml(block))
+      ? block.replace(new RegExp(factNode.source, factNode.flags.includes("g") ? factNode.flags : factNode.flags + "g"), "")
+      : block,
+  );
 }
 
 /**
- * Safe fallback: em caso de dúvida factual, remover/neutralizar.
- * Nunca preenche automaticamente.
+ * Safe fallback: em caso de dúvida factual, remover/neutralizar o FATO.
+ * Nunca preenche automaticamente e nunca apaga a copy descritiva/explicativa.
  */
 export function applySafeFallback(html: string, ctx: SemanticContext, report: FidelityReport): { html: string; removed: string[] } {
   let out = html;
   const removed: string[] = [];
   const codes = new Set(report.violations.map((v) => v.code));
 
+  // Em modo demonstração o conteúdo de exemplo é intencional: nada é removido.
+  if (ctx.demoContent) return { html: out, removed: [] };
+
   if (codes.has("INVENTED_TESTIMONIALS") || codes.has("EXTRA_TESTIMONIALS")) {
-    out = dropSectionContaining(out, /(depoiment|clientes dizem|testimonial|avalia[çc][õo]es)/i);
+    out = stripFactualNodesInSection(
+      out,
+      /(depoiment|clientes dizem|testimonial|avalia[çc][õo]es)/i,
+      /<(blockquote|figure)\b[\s\S]*?<\/\1>/gi,
+    );
     out = out.replace(/<blockquote\b[\s\S]*?<\/blockquote>/gi, "");
     removed.push("testimonials");
   }
   if (codes.has("FORBIDDEN_SECTION_RENDERED") || codes.has("DATA_LESS_COMPONENT")) {
-    out = dropSectionContaining(out, /(nossos n[úu]meros|em n[úu]meros|pr[êe]mios|casos de sucesso|certifica[çc][õo]es)/i);
-    removed.push("data-less-sections");
+    out = stripFactualNodesInSection(
+      out,
+      /(nossos n[úu]meros|em n[úu]meros|pr[êe]mios|casos de sucesso|certifica[çc][õo]es)/i,
+      /<(li|blockquote|figure)\b[^>]*>[\s\S]*?\d[\s\S]*?<\/\1>/gi,
+    );
+    removed.push("data-less-facts");
   }
+
   if (codes.has("INVENTED_PRICE")) {
     out = removeMatches(out, PRICE_RE, "");
     removed.push("prices");

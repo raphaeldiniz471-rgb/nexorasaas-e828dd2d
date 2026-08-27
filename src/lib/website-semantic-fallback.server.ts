@@ -511,7 +511,13 @@ export function repairSiteStructure(
     if (present.size + missing.length >= contract.minSections) continue;
     missing.push(kind);
   }
-  if (!present.has("testimonials") && !missing.includes("testimonials")) missing.push("testimonials");
+  // DEPOIMENTOS NÃO SÃO OBRIGATÓRIOS: só entram quando a arquitetura planejou a
+  // seção OU quando o usuário forneceu depoimentos reais. Nunca inventados.
+  const testimonialsPlanned = contract.plannedKinds.includes("testimonials");
+  const hasUserTestimonials = (ctx.userTestimonials?.length ?? 0) > 0;
+  if (!present.has("testimonials") && !missing.includes("testimonials") && (testimonialsPlanned || hasUserTestimonials)) {
+    missing.push("testimonials");
+  }
   if (!missing.length) return { html, repaired: [] };
 
   const injected = missing

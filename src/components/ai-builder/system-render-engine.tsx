@@ -1532,19 +1532,30 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "settings-form" || kind === "settings" || kind === "api" || kind === "integrations")
     return <SettingsBlock section={section} />;
 
-  if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search"].includes(kind))
-    return <HeroBlock section={section} primary={p.primary} accent={p.accent} />;
+  // ── RENDERERS DEDICADOS POR KIND (fim do colapso em HeroBlock) ──
+  const marketing = { section, primary: p.primary, accent: p.accent, meta };
+  if (kind === "hero") return <HeroRenderer {...marketing} />;
+  if (kind === "banner") return <BannerRenderer {...marketing} />;
+  if (kind === "store-home" || kind === "marketplace-home") return <CommerceHomeRenderer {...marketing} />;
+  if (kind === "benefits") return <BenefitsRenderer {...marketing} />;
+  if (kind === "features") return <FeaturesRenderer {...marketing} />;
+  if (kind === "testimonials") return <TestimonialsRenderer {...marketing} />;
+  if (kind === "faq") return <FAQRenderer {...marketing} />;
+  if (kind === "cta" || kind === "cta-final") return <CTARenderer {...marketing} />;
+  if (kind === "footer") return <FooterRenderer {...marketing} />;
+  if (kind === "search") return <SearchRenderer {...marketing} />;
 
   // "Como funciona" — usa Stepper (passos ordenados).
   if (kind === "how-it-works" || kind === "steps" || kind === "process")
     return <Stepper section={section} primary={p.primary} />;
 
-  // Planos / pricing em landing → grade de cards (não TableBlock).
+  // Planos / pricing em landing → renderer dedicado de oferta (nunca Hero).
   if (kind === "plans" || (kind === "pricing" && !linkedEntity))
-    return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
+    return <PlansRenderer {...marketing} />;
 
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind))
     return <CardsBlock entity={linkedEntity} records={p.records} section={section} primary={p.primary} />;
+
 
   if (kind === "tabs")
     return <TabsBlock section={section} entities={p.entities} records={p.records} primary={p.primary} onEdit={p.onEdit} onCreate={p.onCreate} />;

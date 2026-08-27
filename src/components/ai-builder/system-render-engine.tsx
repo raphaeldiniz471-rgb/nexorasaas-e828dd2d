@@ -1311,6 +1311,14 @@ import {
   KNOWN_SECTION_KINDS as CONTRACT_KINDS,
   TABLE_KIND_RE,
 } from "@/lib/codegen/semantic-contract";
+import {
+  readSectionBlueprintMeta,
+  resolveRenderer,
+  recordRenderEvent,
+  variantFor,
+  type SectionBlueprintMeta,
+} from "@/lib/renderer/renderer-registry";
+
 
 const KNOWN_SECTION_KINDS_LOCAL = CONTRACT_KINDS;
 

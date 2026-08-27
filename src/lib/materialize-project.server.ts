@@ -9,6 +9,8 @@
  * Edit Orchestrator (auto-migração de projetos legados na 1ª edição).
  */
 
+import { sanitizeContentTree } from "./prompt-leakage-firewall";
+
 type Supa = any;
 
 type ManifestPage = {

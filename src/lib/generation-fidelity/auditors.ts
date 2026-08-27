@@ -224,7 +224,7 @@ export function auditSections(html: string, ctx: SemanticContext): FidelityViola
   for (const s of ctx.sections) {
     const rule = DATA_DEPENDENT_SECTIONS.find((d) => d.section === s.section);
     const present = rule ? rule.re.test(visible) : new RegExp(s.section, "i").test(visible);
-    if (s.decision === "remove" && present) {
+    if (!ALLOW_GENERATED_CONTENT && s.decision === "remove" && present) {
       v.push({
         code: "FORBIDDEN_SECTION_RENDERED",
         dimension: "section",

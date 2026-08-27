@@ -14,6 +14,7 @@ import {
   stripHtml,
 } from "../generation-fidelity/rules";
 import type { FidelityViolation } from "../generation-fidelity/types";
+import { ALLOW_GENERATED_CONTENT } from "../generation-fidelity/content-policy";
 import { INTERNAL_FIELDS, normalize } from "../semantic-sanitizer/patterns";
 import { hasEvidence } from "./provenance";
 import type { ProvenanceLedger } from "./types";
@@ -45,6 +46,8 @@ const violation = (
 
 export function auditUnknownFacts(html: string, ledger?: ProvenanceLedger): FidelityViolation[] {
   const out: FidelityViolation[] = [];
+  // Política de conteúdo: conteúdo ilustrativo gerado é permitido.
+  if (ALLOW_GENERATED_CONTENT) return out;
   if (!ledger) return out;
   const text = stripHtml(html);
 

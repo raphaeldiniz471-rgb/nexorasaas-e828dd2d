@@ -69,7 +69,7 @@ export const RENDERER_MAP: Readonly<Record<string, string>> = Object.freeze({
   benefits: "BenefitsRenderer",
   features: "FeaturesRenderer",
   testimonials: "TestimonialsRenderer",
-  reviews: "TestimonialsRenderer",
+  reviews: "CardsBlock",
   faq: "FAQRenderer",
   cta: "CTARenderer",
   "cta-final": "CTARenderer",

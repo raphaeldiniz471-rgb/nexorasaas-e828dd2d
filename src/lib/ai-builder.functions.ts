@@ -7,7 +7,7 @@ import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
-import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
+import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
 import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
@@ -1293,7 +1293,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           muted: projectTokens.color.muted,
           accent: projectTokens.color.accent,
           accent2: projectTokens.color.accent2,
-        } ?? NEUTRAL_PALETTE,
+        },
       // A fonte vem da DIREÇÃO VISUAL (Creative Director → Design Tokens).
       font: projectTokens.typography.displayFamily,
       tokens: projectTokens,

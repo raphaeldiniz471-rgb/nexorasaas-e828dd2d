@@ -1220,7 +1220,7 @@ function PublicHeaderCta({
 function SpecDrivenPublicShell({
   projectName, niche, pages, currentPage, setView,
   style, primary, accent, text, textMuted, rendererProps,
-  headerCta,
+  headerCta, tokens,
 }: {
   projectName: string;
   niche: string;
@@ -2602,7 +2602,7 @@ function sectionParts(section: Section) {
  */
 function ProjectTokenStyle({ tokens }: { tokens?: ProjectDesignTokens }) {
   if (!tokens) return null;
-  const head = tokens.composition.sectionHeadVariant;
+  const head = tokens.composition.sectionComposition;
   return (
     <style data-nx-tokens={tokens.fingerprint}>{`
 [data-nx-tokens-root] section[data-kind]{padding-block:var(--nx-section-y)}

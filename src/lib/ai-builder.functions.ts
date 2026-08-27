@@ -10,12 +10,7 @@ import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type Stag
 import { buildSemanticSiteHtml, repairSiteStructure, NEUTRAL_PALETTE, type SiteContext } from "./website-semantic-fallback.server";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
-import {
-  auditDesignTokenFidelity,
-  legacyDesignTokens,
-  tokensToProjectCss,
-  type ProjectDesignTokens,
-} from "./design-tokens";
+import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {

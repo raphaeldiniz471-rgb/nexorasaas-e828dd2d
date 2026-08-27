@@ -906,7 +906,8 @@ function SystemRenderEngineInner({
 
 
   return (
-    <div className="flex h-full overflow-hidden" style={themeStyle}>
+    <div data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
+      <ProjectTokenStyle tokens={projectTokens} />
       {/* Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border md:flex" style={{ background: surfaceMuted }}>
         <div className="border-b border-border px-5 py-5">

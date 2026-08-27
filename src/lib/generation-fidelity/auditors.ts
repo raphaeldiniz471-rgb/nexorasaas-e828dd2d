@@ -170,6 +170,7 @@ export function auditFacts(html: string, ctx: SemanticContext): FidelityViolatio
 // ── 6. DEPOIMENTOS ───────────────────────────────────────────────────────
 export function auditTestimonials(html: string, ctx: SemanticContext): FidelityViolation[] {
   const v: FidelityViolation[] = [];
+  if (ALLOW_GENERATED_CONTENT) return v;
   const visible = stripHtml(html);
   const hasBlock =
     /<blockquote\b/i.test(html) || /(depoiment|o que (?:os )?(?:nossos )?clientes dizem|testimonial)/i.test(visible);

@@ -426,6 +426,10 @@ export function isDemoContentMode(ctx: SemanticContext): boolean {
     (c) => c.kind === "forbid" && /fake-reviews|pricing|invent|fict/i.test(c.target),
   );
   if (forbids) return false;
+  // "simples" = pedido curto e sem briefing (ex.: "cria um site de barbearia").
+  const words = String(ctx.sourcePrompt ?? "").trim().split(/\s+/).filter(Boolean).length;
+  const simple = words <= 25 && ctx.services.length === 0 && ctx.differentials.length === 0;
+  if (!simple) return false;
   const hasRealFacts =
     Boolean(ctx.contact.phone || ctx.contact.email || ctx.contact.whatsapp) ||
     ctx.socialProof.testimonials.length > 0 ||

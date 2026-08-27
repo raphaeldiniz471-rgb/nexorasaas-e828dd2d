@@ -923,7 +923,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       firewall: firewallInput,
       sessionContext,
     });
-    const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${buildFirewallDirective(firewallInput)}${visualPlan.directive}`;
+    // Briefing raso ("cria um site de barbearia"): não há o que ser fiel — a
+    // composição PODE criar conteúdo ilustrativo plausível e profissional.
+    const illustrativeDirective = provenanceLedger.illustrative
+      ? `\n\n[MODO ILUSTRATIVO — BRIEFING RASO]\nO usuário não forneceu dados concretos. Componha conteúdo ilustrativo plausível, sóbrio e profissional para o segmento (serviços típicos, benefícios, faixas de preço coerentes com o mercado, depoimentos curtos e realistas, perguntas frequentes reais do setor).\nProibido mesmo neste modo: telefone, WhatsApp, e-mail, endereço, CEP e promoções/descontos inventados — use CTAs neutros ("Fale conosco", "Agende seu horário") sem dado de contato fictício. Nada de "lorem ipsum", nomes genéricos tipo "John Doe" ou números absurdos.\n`
+      : "";
+    const compositionDirective = `${buildSemanticDirective(semanticContext)}${buildSanitizedDirective(cleanContext)}${buildFirewallDirective(firewallInput)}${illustrativeDirective}${visualPlan.directive}`;
     // O pedido bruto permanece apenas para log/auditoria; a geração recebe a
     // versão redigida (sem frases operacionais) + os valores autorizados.
     const safeRequestBlock = (() => {

@@ -17,6 +17,7 @@ import {
   auditVisual,
 } from "./auditors";
 import { auditInternalMetadata, auditUnknownFacts } from "../generation-integrity/unknown-facts";
+import { filterIllustrativeViolations } from "../generation-integrity/illustrative-mode";
 import { auditFirewallLeakage } from "./firewall-leakage-auditor";
 import { auditSemanticLeakage } from "./leakage-auditor";
 import { buildReport } from "./score";
@@ -71,5 +72,9 @@ export function auditGenerationFidelity(input: FidelityAuditInput): FidelityRepo
     (v) => !v.code.startsWith("UNKNOWN_FACT") || !claimed.has((v.evidence ?? "").trim()),
   );
 
-  return buildReport(deduped);
+  // Briefing raso: conteúdo ilustrativo plausível é permitido (bom senso),
+  // exceto contato/endereço/promoção inventados, que continuam críticos.
+  const final = input.ledger?.illustrative ? filterIllustrativeViolations(deduped) : deduped;
+
+  return buildReport(final);
 }

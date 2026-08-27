@@ -16,7 +16,18 @@ export type AdvancedOp =
   | { op: "duplicate_block"; find: string }
   | { op: "move_block"; find: string; direction: "up" | "down" | "start" | "end" }
   | { op: "set_attr"; find: string; attr: string; value: string }
-  | { op: "improve_text"; scope: "titulo" | "subtitulo" | "textos" | "botoes" | "todos" };
+  | { op: "improve_text"; scope: "titulo" | "subtitulo" | "textos" | "botoes" | "todos" }
+  | {
+      op: "add_text";
+      text: string;
+      kind?: "titulo" | "subtitulo" | "paragrafo" | "botao" | "lista";
+      position?: "start" | "end" | "after";
+      anchor?: string;
+      href?: string;
+    }
+  | { op: "add_image"; url?: string; alt?: string; position?: "start" | "end" | "after"; anchor?: string }
+  | { op: "rename_brand"; to: string; from?: string };
+
 
 export type SectionKind =
   | "depoimentos"

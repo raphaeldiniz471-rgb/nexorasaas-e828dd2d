@@ -99,11 +99,24 @@ export function buildSemanticDirective(ctx: SemanticContext): string {
   L.push(
     "A ordem e a quantidade de seções emergem deste contexto: não use sequência fixa e não force seções iguais em todos os projetos.",
   );
+  if (ctx.demoContent) {
+    L.push(
+      [
+        "MODO DEMONSTRAÇÃO (o pedido é simples e nenhum dado real foi fornecido):",
+        "- Preencha TODAS as seções com conteúdo fictício realista de exemplo: serviços, preços de exemplo, horários, endereço genérico da cidade, telefone/WhatsApp de exemplo, depoimentos com nomes fictícios e números plausíveis.",
+        "- O site NUNCA pode ficar vazio ou com placeholders do tipo \"lorem ipsum\", \"[inserir]\" ou \"em breve\".",
+        "- Use dados claramente substituíveis pelo dono do site (ex.: (00) 00000-0000 ou números fictícios) e mantenha coerência entre as seções.",
+        "- Se o usuário depois informar dados reais, eles substituem integralmente o conteúdo de exemplo.",
+      ].join("\n"),
+    );
+  }
   L.push(
     [
       "CONTEÚDO DESCRITIVO x FATO VERIFICÁVEL (regra central):",
       "- Você PODE escrever livremente descrição do negócio, serviços típicos do ramo, benefícios, como funciona, FAQ, convites de contato e agendamento — isso é linguagem, não fato.",
-      "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
+      ctx.demoContent
+        ? "- Em modo demonstração, fatos de exemplo são permitidos e devem ser marcados como conteúdo de demonstração no rodapé."
+        : "- Você NÃO PODE inventar fato verificável: preço, telefone, e-mail, endereço, CEP, horário, promoção, anos de mercado, número de clientes, notas, prêmios, certificados, nomes de pessoas ou depoimentos.",
       "- Sem esses dados, use chamadas neutras (\"fale com a gente para agendar\") em vez de omitir a seção inteira.",
       "- Um site enxuto e verdadeiro é melhor que um site vazio: nunca entregue apenas hero + rodapé por falta de dados.",
       "- Toda seção marcada como ADAPTAR DEVE ser renderizada com texto descritivo completo (título, subtítulo e 2-4 blocos), nunca vazia e nunca com placeholder.",

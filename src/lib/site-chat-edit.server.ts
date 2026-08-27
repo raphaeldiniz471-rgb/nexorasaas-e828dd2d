@@ -439,18 +439,73 @@ const CHANGE_VERB = /\b(troc|troq|mud|substitu|renome|alter|corrig|escrev|coloc|
  * cor, cor de fundo, tamanho, peso, alinhamento, caixa alta, bordas, sombra,
  * ocultar/remover blocos e troca de textos. A IA só entra quando NADA aqui casa.
  */
-export function planDeterministic(prompt: string, html?: string): EditOp[] | null {
+export function planDeterministic(prompt: string, html?: string, ctx: EditContext = {}): EditOp[] | null {
   const flat = deburr(prompt);
   const ops: EditOp[] = [];
   const target = findTarget(flat);
   const sel = target?.selector ?? null;
   const quotes = quoted(prompt);
   const color = findColor(prompt, flat);
+  const addIntent =
+    /\b(adicion\w+|acrescent\w+|inclu\w+|insir\w+|insere|criar? (um|uma)|nova secao|coloque? (um|uma)|bota (um|uma))/.test(
+      flat,
+    ) && !/\bremov|tira|apag|delet|exclu/.test(flat);
+
+  /* 0.a) NOME DO PROJETO / MARCA — "mude o nome do site para X" */
+  const renameIntent = /\b(nome do (projeto|site|neg[oó]cio|empresa|marca)|renome\w*|passa a se chamar|chamar? de|mude o nome|troc\w+ o nome)\b/.test(
+    flat,
+  );
+  if (renameIntent) {
+    const newName =
+      quotes[0] ??
+      /(?:para|pra|por|de)\s+([A-Za-zÀ-ÿ0-9][\w\-.&' ]{1,48}?)\s*$/.exec(prompt.trim())?.[1]?.trim() ??
+      null;
+    if (newName && newName.length >= 2) {
+      const from = quotes.length >= 2 ? quotes[0]! : ctx.name;
+      const to = quotes.length >= 2 ? quotes[1]! : newName;
+      ops.push({ op: "rename_brand", to, ...(from ? { from } : {}) });
+    }
+  }
+
+  /* 0.b) ADICIONAR TEXTO — "adicione um parágrafo/título/botão com o texto X" */
+  if (addIntent && quotes[0] && /\b(texto|frase|paragrafo|titulo|subtitulo|botao|chamada|lista|topico|item)\b/.test(flat)) {
+    const kind = /\bsubtitulo\b/.test(flat)
+      ? "subtitulo"
+      : /\btitulo|chamada\b/.test(flat)
+        ? "titulo"
+        : /\bbotao\b/.test(flat)
+          ? "botao"
+          : /\blista|topico|item\b/.test(flat)
+            ? "lista"
+            : "paragrafo";
+    const position = /\bno topo|no inicio|primeir/.test(flat) ? "start" : "end";
+    const href = /https?:\/\/[^\s"'<>]+/.exec(prompt)?.[0];
+    ops.push({
+      op: "add_text",
+      text: quotes[0]!,
+      kind,
+      position,
+      ...(quotes[1] && /\b(na secao|na seção|abaixo de|depois de)\b/.test(flat) ? { anchor: quotes[1]! } : {}),
+      ...(href && kind === "botao" ? { href } : {}),
+    });
+  }
+
+  /* 0.c) ADICIONAR IMAGEM — "adicione uma foto" (banco nativo ou URL) */
+  const imgUrl = /https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>]*)?/i.exec(prompt)?.[0];
+  if (addIntent && /\b(imagem|imagens|foto|fotos|banner|ilustra\w+)\b/.test(flat)) {
+    ops.push({
+      op: "add_image",
+      ...(imgUrl ? { url: imgUrl } : {}),
+      position: /\bno topo|no inicio|primeir/.test(flat) ? "start" : "end",
+      ...(quotes[0] && /\b(na secao|abaixo de|depois de)\b/.test(flat) ? { anchor: quotes[0]! } : {}),
+    });
+  }
 
   /* 1) Troca de texto: "troque X por Y" / 'mude "X" para "Y"' */
-  if (quotes.length >= 2 && CHANGE_VERB.test(flat)) {
+  if (ops.length === 0 && quotes.length >= 2 && CHANGE_VERB.test(flat)) {
     ops.push({ op: "replace_text", find: quotes[0]!, replace: quotes[1]!, all: /\btodos?\b|\btodas?\b/.test(flat) });
   }
+
 
   /* 2) "mude o título para "Novo"" — descobre o texto atual no próprio HTML */
   if (ops.length === 0 && quotes.length === 1 && html && target?.tags && CHANGE_VERB.test(flat) && !color) {

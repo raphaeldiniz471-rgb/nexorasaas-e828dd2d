@@ -78,8 +78,34 @@ type Row = {
 
 function runCase(c: Expected, remediated = false): Row {
   const plan = resolveProjectArchitecture(c.prompt, { currentName: "Novo projeto" });
-  const contract = buildArchitectureContract(plan);
+  const baseContract = buildArchitectureContract(plan);
   const md = masterDoc(c.prompt);
+  // AUTORIDADE: o Architecture Director (via Documento Mestre) governa páginas e
+  // tipo de experiência; o resolver contribui apenas nome/confiança.
+  const mdArch: any = (md as any)?.siteArchitectureContract;
+  const director = mdArch?.architectureDirector;
+  const contract: ArchitectureContract = director
+    ? {
+        ...baseContract,
+        experience_type: director.experienceType,
+        navigation: {
+          mode: ((mdArch.pageBlueprints ?? []).length > 1 ? "routes" : "anchors") as "routes" | "anchors",
+          items: (mdArch.pageBlueprints ?? []).map((p: any) => ({
+            label: p.name,
+            target: p.slug === "home" ? "/" : `/${p.slug}`,
+          })),
+        },
+        pages: (mdArch.pageBlueprints ?? []).map((p: any, i: number) => ({
+          page_id: `P${i + 1}`,
+          name: p.name,
+          slug: p.slug,
+          purpose: p.primaryGoal === "informação" ? "information" : "conversion",
+          primary_goal: p.primaryGoal,
+          navigation_label: p.name,
+          justification: p.purpose,
+        })),
+      }
+    : baseContract;
   const stages = runPipeline(contract, md);
   const v = validateArchitecturePipeline({ contract, ...stages });
 

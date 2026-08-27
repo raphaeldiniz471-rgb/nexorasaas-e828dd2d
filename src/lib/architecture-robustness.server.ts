@@ -148,8 +148,35 @@ export type ScenarioRun = {
 /** Executa o cenário completo: Prompt → Resolver → Contrato → MD → Pipeline. */
 export function runArchitectureScenario(prompt: string, currentName = "Novo projeto"): ScenarioRun {
   const plan = resolveProjectArchitecture(prompt, { currentName });
-  const contract = buildArchitectureContract(plan);
+  const baseContract = buildArchitectureContract(plan);
   const md = buildMasterDocumentFromAnswers({ sourcePrompt: prompt, name: currentName, goal: "" } as never);
+
+  // AUTORIDADE: Architecture Director (via Documento Mestre). O resolver contribui
+  // apenas nome/objetivo/confiança — não decide mais páginas nem tipo de experiência.
+  const mdArch: any = (md as any)?.siteArchitectureContract;
+  const director = mdArch?.architectureDirector;
+  const contract: ArchitectureContract = director
+    ? {
+        ...baseContract,
+        experience_type: director.experienceType,
+        navigation: {
+          mode: ((mdArch.pageBlueprints ?? []).length > 1 ? "routes" : "anchors") as "routes" | "anchors",
+          items: (mdArch.pageBlueprints ?? []).map((p: any) => ({
+            label: p.name,
+            target: p.slug === "home" ? "/" : `/${p.slug}`,
+          })),
+        },
+        pages: (mdArch.pageBlueprints ?? []).map((p: any, i: number) => ({
+          page_id: `P${i + 1}`,
+          name: p.name,
+          slug: p.slug,
+          purpose: p.primaryGoal === "informação" ? "information" : "conversion",
+          primary_goal: p.primaryGoal,
+          navigation_label: p.name,
+          justification: p.purpose,
+        })),
+      }
+    : baseContract;
   const stages = runArchitecturePipeline(contract, md);
   const validation = validateArchitecturePipeline({ contract, ...stages });
 

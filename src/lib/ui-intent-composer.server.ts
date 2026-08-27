@@ -60,7 +60,7 @@ export type ProjectIntent = {
   projectType?: "landing_page" | "website" | "saas";
   siteArchitecture?: "single_page" | "multi_page";
   websiteType?: string;
-  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string; requirements?: string[] }>;
+  pageBlueprints?: Array<{ slug: string; name: string; pageType: string; sections: string[]; primaryGoal: string; purpose?: string; requirements?: string[] }>;
   currentPage?: string;
   /** V2.2 — requisitos consumidos pelo composer (fonte: Documento Mestre). */
   requirements?: Array<{ id: string; text: string; type: string; polarity: string; priority: string; status: string }>;
@@ -413,16 +413,25 @@ export function websiteHomePlan(i: ProjectIntent): UiBlock[] {
     meta: { openingKind: opening.kind, openingReason: opening.reason },
   }];
 
+  // AUTORIDADE: seções da home derivadas da intenção (Architecture Director).
+  // STRATEGIES só entra quando não existe blueprint dinâmico (legado).
+  const homeBlueprint = (i.pageBlueprints || []).find((p) => p.slug === "home");
+  const dynamicFlow = (homeBlueprint?.sections || []).filter(Boolean);
+  const usingBlueprint = dynamicFlow.length > 0;
+  const flowSteps = usingBlueprint ? dynamicFlow : strategy.flow;
+
   const seen = new Set<string>([opening.kind]);
-  for (const step of strategy.flow) {
+  for (const step of flowSteps) {
     if (step === "hero" || seen.has(step)) continue;
     if (!allowed(step, rt, "home")) continue;
     seen.add(step);
     blocks.push({
       kind: step,
       title: FLOW_TITLES[step] || capUp(step.replace(/-/g, " ")),
-      why: `etapa da narrativa arquitetural de ${wt}: ${strategy.rationale}`,
-      evidence: [{ field: "identity.websiteType", value: wt }],
+      why: usingBlueprint
+        ? `seção derivada da intenção do prompt para esta home (${homeBlueprint?.purpose || "arquitetura única"})`
+        : `etapa da narrativa arquitetural de ${wt}: ${strategy.rationale}`,
+      evidence: [{ field: usingBlueprint ? "siteArchitectureContract.pageBlueprints.home" : "identity.websiteType", value: usingBlueprint ? step : wt }],
       items: step === "services" || step === "capabilities" || step === "business-areas"
         ? (i.modules.length ? i.modules : i.differentiators || [])
         : undefined,

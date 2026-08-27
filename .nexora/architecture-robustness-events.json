@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-16T19:43:05.790Z",
+  "generated_at": "2026-08-27T15:47:51.875Z",
   "architecture_decisions": 44,
   "architecture_failures": 0,
   "composer_mismatches": 0,
@@ -22,7 +22,7 @@
     },
     {
       "scenario": "A2",
-      "architecture_decision": "LANDING_PAGE",
+      "architecture_decision": "SITE_MULTIPAGE",
       "resolver_confidence": 0.5,
       "architecture_failure": false,
       "composer_mismatch": false,
@@ -374,7 +374,7 @@
     },
     {
       "scenario": "K1",
-      "architecture_decision": "LANDING_PAGE",
+      "architecture_decision": "SITE_MULTIPAGE",
       "resolver_confidence": 0.5,
       "architecture_failure": false,
       "composer_mismatch": false,

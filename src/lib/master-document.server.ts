@@ -1,5 +1,5 @@
 import { SYSTEM_CATEGORIES, type SystemCategory } from "./system-spec.functions";
-import { generateContextualSiteMap } from "./site-map-intelligence.server";
+import { deriveUniqueArchitecture } from "./architecture-director";
 import { resolveProjectArchitecture, architectureComposerContext } from "./architecture-resolver.server";
 import { buildArchitectureContract, enforceArchitectureContract } from "./architecture-contract.server";
 
@@ -276,6 +276,7 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   }
 
   // Arquitetura derivada do contrato, não de palavras-chave.
+  // Mantido apenas como evidência/compatibilidade — não decide mais arquitetura.
   const resolverPages = architecturePlan.pages
     .filter((p) => p.slug !== "/" && !p.slug.slice(1).includes("/"))
     .map((p, i) => ({
@@ -285,27 +286,35 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
       navigationPriority: i + 2,
       primaryCTA: p.purpose === "conversion" ? "Fale conosco" : `Ver ${p.name}`,
     }));
+  void resolverPages;
 
-  const nichePages = (projectType !== "landing_page")
-    ? (() => {
-        const contextual = generateContextualSiteMap({
-          niche: inferNiche(a) || "generic",
-          sourcePrompt: sourcePrompt.toLowerCase(),
-          businessName: s(a.name) || "",
-          positioning: (a as any).positioning || "standard",
-        }).pages;
-        // Páginas resolvidas (usuário/inteligência) prevalecem sobre o template de nicho.
-        const merged = [
-          { slug: "home", title: "Home", purpose: "Centro da experiência", navigationPriority: 1, primaryCTA: "Explorar" },
-          ...resolverPages,
-        ];
-        for (const p of contextual) {
-          if (!merged.some((m) => m.slug === p.slug)) merged.push(p);
-        }
-        return merged;
-      })()
+  // NEXORA — UNIQUE ARCHITECTURE ENGINE
+  // O Architecture Director é a ÚNICA autoridade de arquitetura. NICHE_TEMPLATES,
+  // baseArchitectureFor e STRATEGIES deixam de decidir estrutura.
+  const uniqueArchitecture = deriveUniqueArchitecture({
+    sourcePrompt,
+    projectName: s(a.name) || architecturePlan.project_name,
+    explicitPages: extraction.explicitPages,
+    pageCountRequested: extraction.pageCountRequested,
+    prohibited: extraction.prohibited,
+    goalInterpreted: s(a.goal) || "",
+    explicitRequirements: extraction.requirements.map((r) => r.text),
+    websiteTypeHint: websiteType,
+  });
+
+  if (projectType !== "saas") {
+    projectType = uniqueArchitecture.experienceType === "LANDING_PAGE" ? "landing_page" : "website";
+  }
+
+  const nichePages = uniqueArchitecture.experienceType === "SITE_MULTIPAGE"
+    ? uniqueArchitecture.pages.map((p) => ({
+        slug: p.slug,
+        title: p.name,
+        purpose: p.purpose,
+        navigationPriority: p.order,
+        primaryCTA: p.primaryGoal,
+      }))
     : undefined;
-
 
   const rawArchitecture = buildSiteArchitecture(extraction, {
     goalInterpreted: s(a.goal) || "",
@@ -316,7 +325,48 @@ export function buildMasterDocumentFromAnswers(a: MasterAnswers): MasterDocument
   // (o Composer não pode reinterpretar a intenção quando já existe decisão válida).
   const architectureContract = buildArchitectureContract(architecturePlan);
   const enforcedArchitecture = enforceArchitectureContract(architectureContract, rawArchitecture);
-  const siteArchitectureContract = enforcedArchitecture.arch;
+
+  // CONTRATO DINÂMICO: o contrato PROTEGE a arquitetura derivada; ele não poda
+  // páginas legítimas nem impõe seções universais.
+  const rawBySlug = new Map(rawArchitecture.pageBlueprints.map((p) => [p.slug, p]));
+  const directorBlueprints = uniqueArchitecture.pages.map((d, idx) => {
+    const prev = rawBySlug.get(d.slug);
+    return {
+      id: prev?.id ?? `P${String(idx + 1).padStart(2, "0")}`,
+      slug: d.slug,
+      name: d.name,
+      purpose: d.purpose,
+      pageType: d.pageType,
+      priority: d.order,
+      sections: d.sections.map((sec) => sec.kind),
+      navigationRole: d.navigationRole,
+      primaryGoal: d.primaryGoal,
+      requirements: prev?.requirements ?? [],
+    };
+  });
+
+  const siteArchitectureContract = {
+    ...rawArchitecture,
+    pageBlueprints: directorBlueprints,
+    pageCount: directorBlueprints.length,
+    journey: directorBlueprints.map((p) => p.slug),
+    navigation: { global: directorBlueprints.length > 1, footer: true },
+    source: "intent_derived",
+    architectureDirector: {
+      version: uniqueArchitecture.version,
+      experienceType: uniqueArchitecture.experienceType,
+      experienceReason: uniqueArchitecture.experienceReason,
+      opening: uniqueArchitecture.opening,
+      heroStrategy: uniqueArchitecture.heroStrategy,
+      pages: uniqueArchitecture.pages,
+      signals: uniqueArchitecture.signals,
+      metrics: uniqueArchitecture.metrics,
+      validation: uniqueArchitecture.validation,
+      traceability: uniqueArchitecture.traceability,
+    },
+    /** Auditoria: o contrato antigo é preservado como evidência, sem podar nada. */
+    legacyEnforcement: enforcedArchitecture.remediations,
+  } as unknown as typeof rawArchitecture;
 
   const siteArchitecture = siteArchitectureContract.pageCount > 1 ? "multi_page" : "single_page";
 

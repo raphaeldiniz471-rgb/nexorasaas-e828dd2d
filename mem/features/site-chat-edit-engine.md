@@ -23,3 +23,9 @@ Sites HTML (sem SystemSpec) são editados EXCLUSIVAMENTE por linguagem natural n
 - `improve_text` (copy polish determinístico: remove clichê, ativa verbo, pontuação)
 - `fontCss` (tipografia sem fonte remota/@import)
 Blindagem: ops aditivas liberam delta 0.6 + tolerância absoluta 30KB; script/iframe/on* seguem proibidos.
+
+## Edição completa do projeto (V2)
+- `rename_brand`: renomeia a marca em todo o texto do site (title, h1, rodapé) e atualiza `ai_builder_projects.name` no banco.
+- `add_text`: insere parágrafo, título, subtítulo, lista ou botão (com link) — no topo, no fim ou dentro de uma seção âncora.
+- `add_image`: adiciona nova imagem (banco nativo de mídia ou URL do prompt) sem substituir as existentes.
+- Planner determinístico distingue "adicionar" de "trocar" (addIntent) e o planner IA conhece todas as ops.

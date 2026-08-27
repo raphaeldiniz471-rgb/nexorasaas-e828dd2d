@@ -53,6 +53,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { IntegrationsDialog, type IntegrationConfig } from "@/components/IntegrationsDialog";
 import { Plug } from "lucide-react";
+import { guardRenderData } from "@/lib/prompt-leakage-firewall/renderer-guard";
 
 /* ============================================================
  * FAQ Accordion (single-open, animado)

@@ -89,6 +89,7 @@ export function auditBusinessCoherence(html: string, ctx: SemanticContext): Fide
 // ── 5/15. FATOS E CONTRADIÇÕES ───────────────────────────────────────────
 export function auditFacts(html: string, ctx: SemanticContext): FidelityViolation[] {
   const v: FidelityViolation[] = [];
+  if (ALLOW_GENERATED_CONTENT) return v;
   const visible = stripHtml(html);
   const provided = norm([...ctx.facts.map((f) => f.value), ...ctx.socialProof.numbers, ...ctx.socialProof.prices, ...ctx.socialProof.offers, ctx.sourcePrompt].join(" "));
 

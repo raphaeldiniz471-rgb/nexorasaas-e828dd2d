@@ -81,7 +81,8 @@ describe("V40.1 — Semantic Context Sanitizer", () => {
     expect(context.contact.email).toBeNull();
     expect(context.location.value).toBeNull();
     expect(context.socialProof.testimonials).toHaveLength(0);
-    expect(context.sections.find((s) => s.section === "depoimentos")!.decision).toBe("remove");
+    // prompt simples → modo demonstração preenche a seção com exemplos fictícios
+    expect(context.sections.find((s) => s.section === "depoimentos")!.decision).toBe("adapt");
   });
 
   it("normaliza repetição do mesmo valor", () => {

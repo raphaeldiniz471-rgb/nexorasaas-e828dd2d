@@ -107,7 +107,7 @@ function Landing() {
       </nav>
 
       {/* Hero */}
-      <section id="plataforma" className="bg-radial-glow bg-grid-subtle overflow-hidden">
+      <section id="plataforma" className="bg-radial-glow bg-grid-fine overflow-hidden">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-center px-5 py-20 text-center lg:py-28">
           <div className="w-full max-w-4xl animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-xs font-medium text-primary">

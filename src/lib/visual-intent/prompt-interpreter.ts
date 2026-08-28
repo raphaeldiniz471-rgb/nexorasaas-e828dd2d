@@ -17,6 +17,7 @@ import type {
   PromptInterpretation,
   UserConstraint,
 } from "./types";
+import { extractVisualConstraints, type VisualConstraints } from "./visual-constraints";
 
 const norm = (s: string) =>
   (s ?? "")
@@ -189,15 +190,22 @@ function detectPositioning(t: string): PositioningLevel {
   return "unknown";
 }
 
-function detectMotion(t: string, constraints: UserConstraint[]): MotionLevel {
+function detectMotion(t: string, constraints: UserConstraint[], vc?: VisualConstraints): MotionLevel {
+  if (vc?.motion.forbidden.includes("motion")) return "none";
   if (constraints.some((c) => c.kind === "forbid" && c.target === "animation")) return "none";
+  if (vc?.motion.required.includes("cinematic-motion")) return "cinematic";
+  if (vc?.motion.required.includes("strong-motion")) return "expressive";
+  if (vc?.motion.required.includes("calm-motion")) return "subtle";
   if (/(cinematografico|cinematic|imersivo|parallax|video de fundo)/.test(t)) return "cinematic";
   if (/(animacao|animado|motion|transicoes|dinamico|interativo)/.test(t)) return "expressive";
   if (/(sobrio|discreto|sutil|minimalista|clean)/.test(t)) return "subtle";
   return "subtle";
 }
 
-function detectDensity(t: string, volume: "sparse" | "balanced" | "rich"): DensityLevel {
+function detectDensity(t: string, volume: "sparse" | "balanced" | "rich", vc?: VisualConstraints): DensityLevel {
+  if (vc?.density.required.includes("dense") || vc?.composition.required.includes("dense-grid")) return "high";
+  if (vc?.composition.forbidden.includes("extreme-whitespace") || vc?.density.forbidden.includes("airy")) return "medium";
+  if (vc?.composition.required.includes("extreme-whitespace") || vc?.density.required.includes("airy")) return "ultra-low";
   if (/(muito espaco|respiro|whitespace|arejado|so o essencial|super clean)/.test(t)) return "ultra-low";
   if (/(minimalista|clean|simples|enxuto)/.test(t)) return "low";
   if (/(completo|detalhado|muita informacao|tudo explicado|denso)/.test(t)) return "high";
@@ -254,6 +262,7 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     evidence.push({ field, quote: sentenceWith(prompt || full, term) });
   };
 
+  const visualConstraints = extractVisualConstraints(prompt || full);
   const constraints = extractConstraints(prompt || full, t);
   const styles = matchLex(t, STYLE_LEX);
   const emotions = matchLex(t, EMOTION_LEX);
@@ -294,8 +303,8 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   if (openingHint) ev("openingHint", OPENING_LEX.find(([k]) => k === openingHint)![1].find((x) => t.includes(x))!);
 
   const positioning = detectPositioning(t);
-  const motion = detectMotion(t, constraints);
-  const density = detectDensity(t, volume);
+  const motion = detectMotion(t, constraints, visualConstraints);
+  const density = detectDensity(t, volume, visualConstraints);
   const navigation = detectNavigation(t, constraints);
   const strategy = detectConversion(t);
   const references = extractReferences(prompt || full, t);
@@ -304,7 +313,13 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     shortValue(prompt, full.match(/fonte\s+([A-Za-z0-9 ]{3,30})/i)) ||
     shortValue(prompt, full.match(/tipografia\s+([A-Za-z0-9 ]{3,30})/i)) ||
     null;
-  const typographyFeel: PromptInterpretation["typography"]["feel"] = styles.includes("editorial")
+  const typographyFeel: PromptInterpretation["typography"]["feel"] = visualConstraints.typography.forbidden.includes("serif")
+    ? visualConstraints.typography.required.includes("geometric") || styles.includes("futurista") || styles.includes("brutalista")
+      ? "technical"
+      : "geometric"
+    : visualConstraints.typography.required.includes("serif") || visualConstraints.typography.required.includes("editorial")
+    ? "editorial"
+    : styles.includes("editorial")
     ? "editorial"
     : styles.includes("futurista") || styles.includes("brutalista")
       ? "technical"
@@ -392,6 +407,7 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     features,
     priorities: [...new Set(priorities)],
     constraints,
+    visualConstraints,
     device: /(mobile first|foco em celular|mobile)/.test(t)
       ? "mobile-first"
       : /(desktop first|foco em desktop)/.test(t)

@@ -10,6 +10,8 @@
  * Nicho NUNCA é template; é apenas uma das variáveis da inteligência.
  */
 
+import type { VisualConstraints } from "./visual-constraints";
+
 export type Evidence = {
   /** Campo da interpretação que sustenta a decisão. */
   field: string;
@@ -92,6 +94,8 @@ export type PromptInterpretation = {
   features: string[];
   priorities: string[];
   constraints: UserConstraint[];
+  /** Restrições visuais estruturadas (positivas, negativas, exigidas). V4. */
+  visualConstraints: VisualConstraints;
   device: "responsive" | "mobile-first" | "desktop-first";
   /** 0..1 — quão específico foi o prompt (0 = genérico → DEFAULT INTELLIGENCE). */
   specificity: number;

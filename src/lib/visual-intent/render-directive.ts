@@ -62,12 +62,25 @@ export function buildRenderDirective(plan: Omit<VisualGenerationPlan, "directive
     `Componentes: ${a.cardsAllowed ? "cards permitidos" : "SEM cards — use blocos editoriais, listas, divisores e espaço"}; bordas ${d.componentStyle.borders}; raio ${d.componentStyle.radius}; botões ${d.componentStyle.buttons}; acento ${d.componentStyle.accent}.`,
     `Movimento: ${d.motion}${d.behavior.length ? ` (${d.behavior.join(", ")})` : ""}.`,
     `Conversão: ${d.ctaStrategy.strategy}, intensidade ${d.ctaStrategy.intensity}, rótulo principal "${d.ctaStrategy.label}".`,
+    i.goalIntent?.primary
+      ? `Objetivo central do projeto: ${i.goalIntent.primary}${i.goalIntent.channel ? ` via ${i.goalIntent.channel}` : ""} — toda a página conduz a esse objetivo.`
+      : "",
     "",
     "ESTRUTURA OBRIGATÓRIA (esta ordem e estas variantes substituem qualquer sequência canônica):",
     sections,
     "",
+    (i.explicitSectionRequests ?? []).length
+      ? `SEÇÕES PEDIDAS EXPLICITAMENTE (todas DEVEM existir, com conteúdo real): ${i.explicitSectionRequests.join(", ")}.`
+      : "",
+    i.requestedSectionCount
+      ? `QUANTIDADE DE SEÇÕES PEDIDA PELO USUÁRIO: no mínimo ${i.requestedSectionCount} seções distintas — densidade visual NUNCA reduz esse número.`
+      : "",
+    (i.negativeStructureHints ?? []).length
+      ? `NEGAÇÕES ESTRUTURAIS DO USUÁRIO (proibido reintroduzir): ${i.negativeStructureHints.join(", ")}.`
+      : "",
     forbid.length ? `PROIBIÇÕES EXPLÍCITAS DO USUÁRIO (nunca violar): ${forbid.join(", ")}.` : "",
     require.length ? `EXIGÊNCIAS EXPLÍCITAS DO USUÁRIO: ${require.join(", ")}.` : "",
+
     i.references.length
       ? `REFERÊNCIAS CITADAS: ${i.references.map((r) => `${r.kind}:${r.value}`).join(" · ")} — extraia estrutura, hierarquia, densidade e ritmo. PROIBIDO copiar textos, marca, logo ou identidade dessas referências.`
       : "",

@@ -187,6 +187,7 @@ export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): 
   // quando o usuário não pediu explicitamente um site.
   if (EXPLICIT_WEBSITE_RX.test(prompt)) return false;
 
-  const signals = SOFTWARE_SIGNALS.filter((rx) => rx.test(prompt)).length;
+  const positive = stripNegativeClauses(prompt) || prompt;
+  const signals = SOFTWARE_SIGNALS.filter((rx) => rx.test(positive)).length;
   return signals >= 2;
 }

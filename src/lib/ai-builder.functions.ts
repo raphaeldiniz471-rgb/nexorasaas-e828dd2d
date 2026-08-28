@@ -1193,21 +1193,34 @@ Pedido atual do usuário: ${data.message}
 Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica. Cada linha deve virar conteúdo, seção, estilo, interação ou dado real no HTML. Nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, depoimentos, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
 
 Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e-mail, endereço, WhatsApp, Instagram, números, nomes e demais informações comerciais. Não omita esses dados do HTML final.${memoryContext}${libraryContext}${visualContext}${contextHtml}`;
-    // ── AI DESIGN GENERATION ENGINE V1 ───────────────────────────────────
+    // ── CANONICAL VISUAL GENERATION PLAN V1 ──────────────────────────────
     // O prompt é a fonte de verdade: intenção → direção criativa → arquitetura
     // da experiência → composição. Nicho NÃO é template.
-    const { buildVisualGenerationPlan, auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
+    // Existe UM ÚNICO plano visual por geração; todos os motores derivam dele.
+    const { auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
+    const { resolveCanonicalVisualPlan, visualPlanTelemetry, endVisualGeneration } = await import(
+      "@/lib/visual-intent/visual-generation-plan"
+    );
     const { loadPriorFingerprints, saveVisualPlan } = await import("@/lib/visual-intent/visual-intent-store.server");
     const visualSeed = `${data.projectId}:${project.name}:${data.message.slice(0, 160)}`;
+    const generationId = `${data.projectId}:${hashString(`${project.name}|${data.message}`)}`;
     const priorFingerprints = await loadPriorFingerprints(userId);
-    const visualPlan = buildVisualGenerationPlan({
-      prompt: data.message,
-      context: sessionContext,
-      seed: visualSeed,
-      priorFingerprints,
-    });
+    const canonicalPlan = resolveCanonicalVisualPlan(
+      {
+        generationId,
+        prompt: data.message,
+        context: sessionContext,
+        seed: visualSeed,
+        priorFingerprints,
+        palette: lockedPalette(data.message) as never,
+      },
+      "ai-builder",
+    );
+    const visualPlan = canonicalPlan.plan;
     console.log("[ai-builder][visual-intent]", {
       projectId: data.projectId,
+      visualPlanId: canonicalPlan.planId,
+      visualPlanVersion: canonicalPlan.planVersion,
       opening: visualPlan.architecture.opening,
       composition: visualPlan.direction.composition,
       sections: visualPlan.architecture.sectionCount,
@@ -1215,19 +1228,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       fingerprint: visualPlan.fingerprint.hash,
       recomposed: visualPlan.recomposed,
     });
-    const compositionDirective = visualPlan.directive;
+    const compositionDirective = canonicalPlan.directive;
 
     // ── PROJECT DESIGN TOKENS ────────────────────────────────────────────
-    // A direção artística vira DADO EXECUTÁVEL. Este é o ÚNICO plano visual
-    // do projeto: LLM, renderer, fallback, pós-processamento e validação
-    // derivam todos deste mesmo objeto.
-    const { tokensFromVisualPlan } = await import("@/lib/design-tokens");
-    const projectTokens = tokensFromVisualPlan(
-      visualPlan,
-      lockedPalette(data.message) as never,
-    );
+    // Derivados DO MESMO plano canônico (nunca de uma segunda direção).
+    const projectTokens = canonicalPlan.tokens;
     console.log("[ai-builder][design-tokens]", {
       projectId: data.projectId,
+      visualPlanId: canonicalPlan.planId,
       designTokensGenerated: true,
       designTokensSource: projectTokens.source,
       legacyDesignTokens: projectTokens.source === "legacy",
@@ -1240,7 +1248,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       motion: projectTokens.motion.profile,
       hero: projectTokens.composition.heroComposition,
       visualFingerprint: projectTokens.fingerprint,
+      canonicalVisualFingerprint: canonicalPlan.fingerprint,
     });
+
 
     const LANG_LABEL: Record<string, string> = {
       "pt-BR": "português do Brasil",

@@ -58,6 +58,41 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     ],
   };
 
+  // VISUAL ARCHITECTURE ENGINE (V42): decide COMO a página se organiza antes
+  // de qualquer componente — princípios de arquitetura, nunca template.
+  const pageArchitecture = buildPageArchitecture({
+    seed: input.seed,
+    brand: interpretation.business,
+    niche: interpretation.niche,
+    business: interpretation.business,
+    prompt: interpretation.sourcePrompt,
+    audience: interpretation.audience,
+    positioning: interpretation.positioning,
+    goal: interpretation.goalIntent?.primary || interpretation.goal,
+    conversion: direction.ctaStrategy.strategy,
+    ctaLabel: interpretation.cta.label,
+    composition: direction.composition,
+    rhythm: direction.rhythm,
+    hierarchy: direction.hierarchy,
+    density: direction.density,
+    textToImageRatio: direction.textToImageRatio,
+    navigation: architecture.navigation,
+    contentVolume: interpretation.contentVolume,
+    plannedSections: architecture.sections.map((s) => ({
+      kind: s.kind,
+      priority: s.priority,
+      explicit: s.priority >= 100,
+      why: s.why,
+    })),
+    explicitRequests: (interpretation.explicitSectionRequests ?? [])
+      .map((k) => EXPLICIT_TO_ARCH[k] ?? k)
+      .filter((k) => k in PURPOSE_LIBRARY),
+    negativeStructureHints: interpretation.negativeStructureHints ?? [],
+    features: interpretation.features,
+    hasUserTestimonials: interpretation.features.includes("depoimentos"),
+    referenceInfluence: interpretation.references.length ? "strong" : "moderate",
+  });
+
   const plan: Omit<VisualGenerationPlan, "directive" | "traceability"> = {
     version: "NEXORA_AI_DESIGN_ENGINE_V1",
     interpretation,
@@ -66,6 +101,7 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     fingerprint,
     reasoning,
     recomposed,
+    pageArchitecture,
   };
 
   const traceability = reasoning.decisions.flatMap((d) =>
@@ -76,5 +112,10 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     })),
   );
 
-  return { ...plan, traceability, directive: buildRenderDirective(plan) };
+  return {
+    ...plan,
+    traceability,
+    directive: `${buildRenderDirective(plan)}\n${architectureDirective(pageArchitecture)}`,
+  };
 }
+

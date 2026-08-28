@@ -10,6 +10,7 @@ import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type Stag
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
+import { repairVisualViolations } from "./design-tokens/visual-repair";
 import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
@@ -1534,6 +1535,29 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       publishBlocked = !structuralReport.ok;
       if (publishBlocked) qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
 
+      // ── VISUAL SOVEREIGNTY GATE (V6) — valida → repara → revalida ─────
+      const visualConstraintsForGate = canonicalPlan?.plan?.interpretation?.visualConstraints;
+      const gateAttempts: Array<{ attempt: number; score: number; violations: string[]; repaired: string[] }> = [];
+      let gateReport = auditDesignTokenFidelity(structuredHtml, projectTokens, visualConstraintsForGate);
+      for (let attempt = 1; attempt <= 2 && !gateReport.ok; attempt++) {
+        const repair = repairVisualViolations(structuredHtml, gateReport.violations, projectTokens, visualConstraintsForGate);
+        gateAttempts.push({
+          attempt,
+          score: gateReport.score,
+          violations: gateReport.violations.map((v) => v.code),
+          repaired: repair.applied,
+        });
+        if (!repair.applied.length) break;
+        structuredHtml = repair.html;
+        gateReport = auditDesignTokenFidelity(structuredHtml, projectTokens, visualConstraintsForGate);
+      }
+      if (gateAttempts.length) console.log("[ai-builder][visual-gate-repair]", { projectId: data.projectId, gateAttempts });
+      if (!gateReport.ok) {
+        // Divergência visual real não é silenciosa: bloqueia publicação.
+        publishBlocked = true;
+        qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
+      }
+
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? structuredHtml
@@ -1575,13 +1599,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // ── DESIGN TOKEN FIDELITY GATE ─────────────────────────────────────
       // Valida o resultado contra os TOKENS DESTE projeto (nunca contra um
       // template universal). Não bloqueia: observa e registra divergências.
-      const tokenFidelity = auditDesignTokenFidelity(finalHtml, projectTokens, canonicalPlan?.plan?.interpretation?.visualConstraints);
+      const tokenFidelity = auditDesignTokenFidelity(finalHtml, projectTokens, visualConstraintsForGate);
       console.log("[ai-builder][visual-gate]", {
         projectId: data.projectId,
         visualGateResult: tokenFidelity.ok ? "pass" : "violations",
         visualScore: tokenFidelity.score,
         visualViolations: tokenFidelity.violations.map((v) => v.code),
         visualFingerprint: projectTokens.fingerprint,
+        repairAttempts: gateAttempts.length,
+        blockedByVisualGate: !gateReport.ok,
         fallbackVisual: qualityStatus === "fallback",
       });
 

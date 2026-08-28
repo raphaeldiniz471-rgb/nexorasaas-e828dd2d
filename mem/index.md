@@ -59,3 +59,4 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Creative Quality Standard](mem://features/creative-quality-standard.md) — Referências 4K reais treinando o Criador de Criativos (teto de qualidade, nunca cópia).
 - [Site Chat Edit Engine](mem://features/site-chat-edit-engine.md) — Editor de site HTML migrado para o chat: patch cirúrgico, nova versão, republicação.
 - [Interpretador Semântico Forense](mem://features/semantic-interpreter-forensic-fix.md) — Extração contextual, negação por cláusula e prioridade sobre densidade.
+- [Intent Gate V39.2](mem://features/intent-gate-v39-2.md) — Site explícito nunca abre entrevista de SaaS; só sinais reais de software.

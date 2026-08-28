@@ -8,6 +8,7 @@
 import { findConstraint, isUnderdetermined, resolve, type Layer } from "./constraint-priority";
 import { pickBySeed } from "./component-variants";
 import type { CreativeDirection, Evidence, PromptInterpretation } from "./types";
+import { isForbidden, isRequired } from "./visual-constraints";
 
 const FAMILIES = {
   editorial: ["Playfair Display", "Fraunces", "Instrument Serif", "Newsreader"],
@@ -29,6 +30,9 @@ export function runCreativeDirector(
 
   const s = intent.styles;
   const free = isUnderdetermined(intent);
+  const vc = intent.visualConstraints;
+  const forb = (dim: Parameters<typeof isForbidden>[1], v: string) => isForbidden(vc, dim, v);
+  const reqd = (dim: Parameters<typeof isRequired>[1], v: string) => isRequired(vc, dim, v);
 
   // ── LINGUAGEM VISUAL ────────────────────────────────────────────────────
   const visualLanguage =
@@ -49,7 +53,9 @@ export function runCreativeDirector(
   say("linguagem visual", visualLanguage, "styles", s.length ? "user_explicit" : "nexora_intelligence");
 
   // ── RITMO E COMPOSIÇÃO ──────────────────────────────────────────────────
-  const rhythm: CreativeDirection["rhythm"] = s.includes("brutalista")
+  const rhythm: CreativeDirection["rhythm"] = reqd("motion", "strong-motion") || reqd("composition", "dense-grid")
+    ? "staccato"
+    : s.includes("brutalista")
     ? "staccato"
     : s.includes("cinematografico") || s.includes("imersivo")
       ? "cinematic"
@@ -59,7 +65,13 @@ export function runCreativeDirector(
           ? pickBySeed(["steady", "flowing", "staccato", "cinematic"] as const, seed, "rhythm")
           : "steady";
 
-  const composition: CreativeDirection["composition"] = s.includes("editorial")
+  const composition: CreativeDirection["composition"] = reqd("composition", "asymmetric") || reqd("composition", "dense-grid")
+    ? reqd("composition", "dense-grid") && !reqd("composition", "asymmetric")
+      ? "grid"
+      : "asymmetric"
+    : forb("composition", "centered") && s.includes("editorial")
+      ? "editorial"
+      : s.includes("editorial") && !forb("composition", "editorial")
     ? "editorial"
     : s.includes("imersivo") || s.includes("cinematografico")
       ? "immersive"
@@ -89,6 +101,15 @@ export function runCreativeDirector(
     intent.typography.requested
       ? { value: intent.typography.requested, layer: "user_explicit", why: "fonte pedida no prompt" }
       : null,
+    forb("typography", "serif")
+      ? {
+          value: pickBySeed(FAMILIES[intent.typography.feel === "editorial" ? "geometric" : intent.typography.feel], seed, "font-nonserif"),
+          layer: "user_explicit" as const,
+          why: "usuário proibiu tipografia serifada",
+        }
+      : reqd("typography", "serif")
+        ? { value: pickBySeed(FAMILIES.editorial, seed, "font-serif"), layer: "user_explicit" as const, why: "usuário exigiu tipografia serifada" }
+        : null,
     {
       value: pickBySeed(FAMILIES[intent.typography.feel], seed, "font"),
       layer: "nexora_intelligence",
@@ -134,7 +155,7 @@ export function runCreativeDirector(
 
   // ── COMPONENTES ─────────────────────────────────────────────────────────
   const cardsForbidden = !!findConstraint(intent, "forbid", "cards");
-  const cards = cardsForbidden
+  const cards = cardsForbidden || forb("shape", "rounded")
     ? false
     : s.includes("editorial") || s.includes("brutalista")
       ? false
@@ -143,9 +164,25 @@ export function runCreativeDirector(
   const componentStyle: CreativeDirection["componentStyle"] = {
     cards,
     borders: s.includes("brutalista") ? "solid" : cards ? "hairline" : "none",
-    radius: s.includes("brutalista") ? "none" : intent.positioning === "luxury" ? "sm" : s.includes("divertido") ? "xl" : "md",
-    buttons: s.includes("divertido") ? "pill" : s.includes("brutalista") ? "square" : "rounded",
-    accent: gradientForbidden
+    radius: reqd("shape", "sharp") || forb("shape", "rounded") || forb("shape", "pill")
+      ? "none"
+      : reqd("shape", "rounded")
+        ? "lg"
+        : s.includes("brutalista")
+          ? "none"
+          : intent.positioning === "luxury"
+            ? "sm"
+            : s.includes("divertido")
+              ? "xl"
+              : "md",
+    buttons: reqd("shape", "sharp") || forb("shape", "pill") || forb("shape", "rounded")
+      ? "square"
+      : reqd("shape", "pill") || s.includes("divertido")
+        ? "pill"
+        : s.includes("brutalista")
+          ? "square"
+          : "rounded",
+    accent: gradientForbidden || forb("color", "gradient")
       ? s.includes("editorial")
         ? "underline"
         : "solid"

@@ -6,6 +6,7 @@
  *
  * Sem side effects (persistência vive em visual-intent-store.server.ts).
  */
+import { architectureDirective, buildPageArchitecture, PURPOSE_LIBRARY } from "../visual-architecture";
 import { runCreativeDirector } from "./creative-director-engine";
 import { interpretPrompt } from "./prompt-interpreter";
 import { buildRenderDirective } from "./render-directive";
@@ -20,6 +21,24 @@ export { buildExperienceArchitecture } from "./structural-generation-engine";
 export { computeFingerprint, similarity, maxSimilarity, recompose } from "./structural-fingerprint";
 export { auditPromptFidelity, mergeReports, fidelityRepairDirective } from "./prompt-fidelity-gate";
 export { auditConstraintViolations, isUnderdetermined } from "./constraint-priority";
+
+/** Vocabulário de pedidos explícitos → tipo de seção da arquitetura visual. */
+const EXPLICIT_TO_ARCH: Record<string, string> = {
+  services: "offer",
+  experience: "experience",
+  gallery: "gallery",
+  team: "people",
+  social_proof: "proof",
+  location: "location",
+  faq: "faq",
+  pricing: "pricing",
+  scheduling: "scheduling",
+  catalog: "catalog",
+  blog: "editorialFeed",
+  contact: "contact",
+  about: "story",
+  benefits: "value",
+};
 
 export type BuildPlanInput = {
   prompt: string;
@@ -58,6 +77,41 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     ],
   };
 
+  // VISUAL ARCHITECTURE ENGINE (V42): decide COMO a página se organiza antes
+  // de qualquer componente — princípios de arquitetura, nunca template.
+  const pageArchitecture = buildPageArchitecture({
+    seed: input.seed,
+    brand: interpretation.business,
+    niche: interpretation.niche,
+    business: interpretation.business,
+    prompt: interpretation.sourcePrompt,
+    audience: interpretation.audience,
+    positioning: interpretation.positioning,
+    goal: interpretation.goalIntent?.primary || interpretation.goal,
+    conversion: direction.ctaStrategy.strategy,
+    ctaLabel: interpretation.cta.label,
+    composition: direction.composition,
+    rhythm: direction.rhythm,
+    hierarchy: direction.hierarchy,
+    density: direction.density,
+    textToImageRatio: direction.textToImageRatio,
+    navigation: architecture.navigation,
+    contentVolume: interpretation.contentVolume,
+    plannedSections: architecture.sections.map((s) => ({
+      kind: s.kind,
+      priority: s.priority,
+      explicit: s.priority >= 100,
+      why: s.why,
+    })),
+    explicitRequests: (interpretation.explicitSectionRequests ?? [])
+      .map((k) => EXPLICIT_TO_ARCH[k] ?? k)
+      .filter((k) => k in PURPOSE_LIBRARY),
+    negativeStructureHints: interpretation.negativeStructureHints ?? [],
+    features: interpretation.features,
+    hasUserTestimonials: interpretation.features.includes("depoimentos"),
+    referenceInfluence: interpretation.references.length ? "strong" : "moderate",
+  });
+
   const plan: Omit<VisualGenerationPlan, "directive" | "traceability"> = {
     version: "NEXORA_AI_DESIGN_ENGINE_V1",
     interpretation,
@@ -66,6 +120,7 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     fingerprint,
     reasoning,
     recomposed,
+    pageArchitecture,
   };
 
   const traceability = reasoning.decisions.flatMap((d) =>
@@ -76,5 +131,10 @@ export function buildVisualGenerationPlan(input: BuildPlanInput): VisualGenerati
     })),
   );
 
-  return { ...plan, traceability, directive: buildRenderDirective(plan) };
+  return {
+    ...plan,
+    traceability,
+    directive: `${buildRenderDirective(plan)}\n${architectureDirective(pageArchitecture)}`,
+  };
 }
+

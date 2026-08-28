@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Visual Architecture Engine V42](mem://features/visual-architecture-engine-v42.md) — PAGE_ARCHITECTURE: propósito por seção, narrativa por nicho, ritmo, mídia com função, validação e reparo local.
 - [Visual Sovereignty V8](mem://features/visual-sovereignty-v8.md) — Compliance canônica, migração legada, remoção do legacy visual e métricas reais de diversidade.
 - [Chat Edit Visual Sovereignty V7](mem://features/chat-edit-visual-sovereignty-v7.md) — Chat Edit e regeneração sob autoridade do CanonicalVisualPlan (tokens, constraints, gate, anti-bypass).
 - [Visual Sovereignty V6](mem://features/visual-sovereignty-engine-v6.md) — Defaults semânticos, sombra/sangria em tokens, gate bloqueante com reparo e renderer React por token.

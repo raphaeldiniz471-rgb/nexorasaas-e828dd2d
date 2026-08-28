@@ -486,7 +486,7 @@ a{color:inherit;text-decoration:none}
 .nx-card h3{font-family:var(--nx-display-font);font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:var(--nx-body-line-height);margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
-.nx-person{display:flex!important;flex-direction:row!important;align-items:center;gap:12px}
+.nx-person{display:flex;flex-direction:row;align-items:center;gap:12px}
 .nx-avatar{width:48px;height:48px;border-radius:${t.shape.radiusName === "none" ? "0" : "999px"};object-fit:cover;flex:0 0 48px}
 .nx-avatar-fallback{display:grid;place-items:center;background:var(--primary,#222);color:#fff;font-size:14px;font-weight:600}
 .nx-person-info{display:flex;flex-direction:column;min-width:0}
@@ -565,17 +565,21 @@ export function repairSiteStructure(
 ): { html: string; repaired: string[] } {
   const present = new Set(presentKinds);
   const missing: string[] = [];
-  for (const kind of contract.plannedKinds) {
-    if (present.size + missing.length >= Math.max(contract.minSections, presentKinds.length + 1) && missing.length) {
-      if (present.size + missing.length >= contract.minSections) break;
+  // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.
+  const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean) as string[];
+  const plannedKinds = blueprintKinds.length ? blueprintKinds : contract.plannedKinds;
+  const minSections = blueprintKinds.length ? blueprintKinds.length : contract.minSections;
+  for (const kind of plannedKinds) {
+    if (present.size + missing.length >= Math.max(minSections, presentKinds.length + 1) && missing.length) {
+      if (present.size + missing.length >= minSections) break;
     }
     if (present.has(kind) || missing.includes(kind)) continue;
-    if (present.size + missing.length >= contract.minSections) continue;
+    if (present.size + missing.length >= minSections) continue;
     missing.push(kind);
   }
   // DEPOIMENTOS NÃO SÃO OBRIGATÓRIOS: só entram quando a arquitetura planejou a
   // seção OU quando o usuário forneceu depoimentos reais. Nunca inventados.
-  const testimonialsPlanned = contract.plannedKinds.includes("testimonials");
+  const testimonialsPlanned = plannedKinds.includes("testimonials");
   const hasUserTestimonials = (ctx.userTestimonials?.length ?? 0) > 0;
   if (!present.has("testimonials") && !missing.includes("testimonials") && (testimonialsPlanned || hasUserTestimonials)) {
     missing.push("testimonials");

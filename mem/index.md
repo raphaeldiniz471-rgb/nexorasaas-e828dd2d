@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Visual Sovereignty V6](mem://features/visual-sovereignty-engine-v6.md) — Defaults semânticos, sombra/sangria em tokens, gate bloqueante com reparo e renderer React por token.
 - [Visual Differentiation Engine V4](mem://features/visual-differentiation-engine-v4.md) — Restrições visuais multilíngues do prompt até CSS/DOM, resolver de tokens e gate de compliance.
 - [Canonical Visual Generation Plan V1](mem://features/canonical-visual-generation-plan-v1.md) — Plano visual único por geração, divergence guard, versionamento e telemetria.
 - [Project Design Intelligence V1](mem://features/project-design-intelligence-v1.md) — Tokens visuais executáveis por projeto; fim do CSS universal e dos depoimentos forçados.

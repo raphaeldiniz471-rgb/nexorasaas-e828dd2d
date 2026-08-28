@@ -131,10 +131,30 @@ export function auditDesignTokenFidelity(
       push("CONSTRAINT_WHITESPACE", "usuário recusou whitespace extremo e o layout aplicou espaço extremo");
     if (fb("color", "gradient") && /linear-gradient|radial-gradient/i.test(all))
       push("CONSTRAINT_GRADIENT_CSS", "usuário proibiu gradiente e o CSS final aplica gradiente");
+
+    /* ── V6: SOMBRA / SANGRIA / EIXO / PILL ───────────────────────────── */
+    if (fb("shadow", "shadow") || fb("shadow", "dramatic-shadow")) {
+      if (t.shape.shadowStrategy !== "none")
+        push("CONSTRAINT_SHADOW", "usuário proibiu sombras e os tokens aplicam sombra");
+      if (/box-shadow\s*:\s*(?!none)[^;}]+/i.test(all))
+        push("CONSTRAINT_SHADOW_CSS", "usuário proibiu sombras e o CSS final aplica box-shadow");
+    }
+    if (rq("shadow", "dramatic-shadow") && (t.shape.shadowStrategy === "none" || t.shape.shadowStrategy === "subtle"))
+      push("CONSTRAINT_SHADOW_REQUIRED", "usuário exigiu sombras marcadas e a elevação aplicada é fraca");
+    if (fb("shape", "pill") && (/border-radius\s*:\s*9{3,}px/i.test(all) || /rounded-full/.test(all)))
+      push("CONSTRAINT_PILL", "usuário proibiu formas pill e o resultado usa raio total");
+    if (rq("container", "full-bleed") && (!t.layout.bleed || t.layout.container !== "edge-to-edge"))
+      push("CONSTRAINT_FULL_BLEED", "usuário exigiu layout de borda a borda e o container continua contido");
+    if (rq("composition", "asymmetric") && t.composition.axis === "symmetric")
+      push("CONSTRAINT_AXIS", "usuário exigiu assimetria e o eixo compositivo ficou simétrico");
+    if (fb("composition", "centered") && t.composition.alignment === "center")
+      push("CONSTRAINT_CENTERED", "usuário proibiu centralização e o alinhamento aplicado é central");
   }
 
   const errors = violations.filter((v) => v.severity === "error").length;
   const warns = violations.length - errors;
   const score = Math.max(0, 100 - errors * 18 - warns * 6);
+
+
   return { ok: errors === 0, score, violations, checked };
 }

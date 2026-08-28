@@ -20,7 +20,9 @@ export type ConstraintDimension =
   | "motion"
   | "density"
   | "imagery"
-  | "color";
+  | "color"
+  | "shadow"
+  | "container";
 
 export type ConstraintPolarity = "required" | "forbidden" | "preferred";
 
@@ -46,6 +48,10 @@ export type VisualConstraints = {
   density: DimensionRule;
   imagery: DimensionRule;
   color: DimensionRule;
+  /** V6 — estratégia de sombra (none/subtle/soft/elevated/dramatic). */
+  shadow: DimensionRule;
+  /** V6 — estratégia de container (full-bleed/boxed). */
+  container: DimensionRule;
   /** hash determinístico das restrições (entra no fingerprint final) */
   fingerprint: string;
 };
@@ -173,13 +179,16 @@ const VOCAB: Vocabulary = [
       "esquinas redondeadas",
       "cards suaves",
       "soft cards",
+      "rounded",
+      "arredondado",
+      "redondeado",
     ],
     neutral: "preferred",
   },
   {
     dimension: "shape",
     value: "pill",
-    terms: ["pill", "pills", "botao pilula", "botoes pilula", "pildora", "capsula", "fully rounded buttons"],
+    terms: ["pill", "pills", "pildoras", "botao pilula", "botoes pilula", "pildora", "capsula", "fully rounded buttons"],
     neutral: "preferred",
   },
   {
@@ -196,6 +205,11 @@ const VOCAB: Vocabulary = [
       "esquinas rectas",
       "sharp rectangular components",
       "componentes retangulares",
+      "square",
+      "cantos vivos",
+      "sin bordes redondeados",
+      "sem bordas arredondadas",
+      "bordas retas",
     ],
     neutral: "required",
   },
@@ -215,6 +229,7 @@ const VOCAB: Vocabulary = [
       "grade densa",
       "dense asymmetric grid",
       "cuadricula densa",
+      "rejilla densa",
       "grid compacto",
       "layout denso",
       "muita informacao por tela",
@@ -339,6 +354,53 @@ const VOCAB: Vocabulary = [
     neutral: "preferred",
   },
   { dimension: "color", value: "dark", terms: ["dark mode", "fundo escuro", "modo escuro", "fondo oscuro"], neutral: "required" },
+  // ── SOMBRA (V6) ───────────────────────────────────────────────────────
+  {
+    dimension: "shadow",
+    value: "shadow",
+    terms: ["shadow", "shadows", "box shadow", "sombra", "sombras", "sombreado", "elevacao", "elevation"],
+    neutral: "preferred",
+  },
+  {
+    dimension: "shadow",
+    value: "dramatic-shadow",
+    terms: ["dramatic shadows", "sombras dramaticas", "sombra dramatica", "sombras marcadas", "sombras fuertes", "elevacao forte"],
+    neutral: "required",
+  },
+  // ── CONTAINER (V6) ────────────────────────────────────────────────────
+  {
+    dimension: "container",
+    value: "full-bleed",
+    terms: [
+      "full bleed",
+      "full-bleed",
+      "edge to edge",
+      "edge-to-edge",
+      "borda a borda",
+      "de borda a borda",
+      "sem margens",
+      "sem margem lateral",
+      "sin margenes",
+      "sangrado",
+      "tela cheia",
+      "largura total",
+      "ancho completo",
+    ],
+    neutral: "required",
+  },
+  {
+    dimension: "container",
+    value: "boxed",
+    terms: ["boxed", "container estreito", "coluna estreita", "com margens largas", "contenedor estrecho"],
+    neutral: "preferred",
+  },
+  // ── GRID (V6) ─────────────────────────────────────────────────────────
+  {
+    dimension: "composition",
+    value: "editorial-grid",
+    terms: ["editorial grid", "grid editorial", "grade editorial", "modular grid", "grid modular", "rejilla editorial"],
+    neutral: "required",
+  },
   { dimension: "color", value: "light", terms: ["fundo claro", "fundo branco", "light mode", "fondo claro"], neutral: "required" },
 ];
 
@@ -445,6 +507,32 @@ export function extractVisualConstraints(rawPrompt: string): VisualConstraints {
     }
   }
 
+  // V6 — "sharp/retangular" exigido proíbe rounded e pill explicitamente.
+  if (tokens.some((c) => c.value === "sharp" && c.polarity === "required")) {
+    const src = tokens.find((c) => c.value === "sharp")!;
+    for (const v of ["rounded", "pill"]) {
+      const existing = tokens.find((c) => c.value === v);
+      if (existing) existing.polarity = "forbidden";
+      else tokens.push({ dimension: "shape", value: v, polarity: "forbidden", quote: src.quote, matched: src.matched });
+    }
+  }
+  // V6 — sombra proibida cancela qualquer intensidade de sombra.
+  if (tokens.some((c) => c.dimension === "shadow" && c.value === "shadow" && c.polarity === "forbidden")) {
+    for (const c of tokens) if (c.dimension === "shadow") c.polarity = "forbidden";
+  }
+  // V6 — full-bleed no container implica imagem sangrada.
+  if (tokens.some((c) => c.dimension === "container" && c.value === "full-bleed" && c.polarity === "required")) {
+    const src = tokens.find((c) => c.value === "full-bleed")!;
+    if (!tokens.some((c) => c.dimension === "imagery" && c.value === "full-bleed"))
+      tokens.push({ dimension: "imagery", value: "full-bleed", polarity: "required", quote: src.quote, matched: src.matched });
+  }
+  // V6 — imagem full-bleed pedida implica container sangrado.
+  if (tokens.some((c) => c.dimension === "imagery" && c.value === "full-bleed" && c.polarity === "required")) {
+    const src = tokens.find((c) => c.dimension === "imagery" && c.value === "full-bleed")!;
+    if (!tokens.some((c) => c.dimension === "container" && c.value === "full-bleed"))
+      tokens.push({ dimension: "container", value: "full-bleed", polarity: "required", quote: src.quote, matched: src.matched });
+  }
+
   const out: VisualConstraints = {
     version: "NEXORA_VISUAL_CONSTRAINTS_V1",
     tokens,
@@ -455,6 +543,8 @@ export function extractVisualConstraints(rawPrompt: string): VisualConstraints {
     density: emptyRule(),
     imagery: emptyRule(),
     color: emptyRule(),
+    shadow: emptyRule(),
+    container: emptyRule(),
     fingerprint: "",
   };
   for (const c of tokens) {

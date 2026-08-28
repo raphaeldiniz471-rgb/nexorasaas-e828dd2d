@@ -46,11 +46,11 @@ const FALLBACK_IMAGE =
 const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v41";
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
 /* V41: abertura tipográfica, mídia editorial e remoção real de espaços vazios. */
-main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
+main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child div:has(>img:only-child),main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
 main>section:first-child [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
 main>section:first-child h1{max-width:20ch;text-wrap:balance;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
-.img-fallback:has(>img[style*="display: none"]),figure.img-fallback,picture.img-fallback{display:none!important}
+.img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
 @media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1,main section h2{max-width:100%!important;text-wrap:balance;overflow-wrap:break-word}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}}
 </style>`;
 

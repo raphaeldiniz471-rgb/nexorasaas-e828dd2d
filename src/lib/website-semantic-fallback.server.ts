@@ -584,10 +584,11 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
-  const kinds = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const kinds = resolveKinds(planned);
   const body = kinds.map((k, i) => buildSectionHtml(k, ctx, i)).join("\n");
-  // Só o caminho legado força CTA; blueprint é soberano.
-  const hasCta = blueprint.length > 0 || kinds.includes("cta");
+  const hasCta = true;
+
   const tk = tokensOf(ctx);
   const families = [...new Set([tk.typography.displayFamily, tk.typography.bodyFamily, tk.typography.monoFamily].filter(Boolean) as string[])];
   const fontHref = `https://fonts.googleapis.com/css2?${families

@@ -185,6 +185,10 @@ export function resolveTokensWithConstraints(
   }
   if (req("composition", "asymmetric")) {
     t.composition.asymmetry = 0.85;
+    if (t.composition.axis !== "asymmetric") {
+      sub("composition.axis", t.composition.axis, "asymmetric", "eixo assimétrico exigido");
+      t.composition.axis = "asymmetric";
+    }
     if (t.composition.alignment === "center") {
       sub("composition.alignment", "center", "left", "composição assimétrica exigida");
       t.composition.alignment = "left";
@@ -199,6 +203,53 @@ export function resolveTokensWithConstraints(
       t.composition.heroComposition = "asymmetric";
     }
   }
+  /* ── SOMBRA (V6) ────────────────────────────────────────────────────── */
+  if (forb("shadow", "shadow") || forb("shadow", "dramatic-shadow")) {
+    if (t.shape.shadowStrategy !== "none") {
+      sub("shape.shadowStrategy", t.shape.shadowStrategy, "none", "sombras proibidas pelo usuário");
+      t.shape.shadowStrategy = "none";
+      t.shape.shadow = "none";
+    }
+  } else if (req("shadow", "dramatic-shadow")) {
+    if (t.shape.shadowStrategy !== "dramatic") {
+      sub("shape.shadowStrategy", t.shape.shadowStrategy, "dramatic", "sombras dramáticas exigidas");
+      t.shape.shadowStrategy = "dramatic";
+      t.shape.shadow = "0 34px 90px rgba(0,0,0,.28)";
+    }
+  } else if (req("shadow", "shadow") && t.shape.shadowStrategy === "none") {
+    sub("shape.shadowStrategy", "none", "soft", "sombra exigida pelo usuário");
+    t.shape.shadowStrategy = "soft";
+    t.shape.shadow = "0 10px 30px rgba(0,0,0,.08)";
+  }
+
+  /* ── CONTAINER / SANGRIA (V6) ───────────────────────────────────────── */
+  if (req("container", "full-bleed")) {
+    if (t.layout.container !== "edge-to-edge") {
+      sub("layout.container", t.layout.container, "edge-to-edge", "layout de borda a borda exigido");
+      t.layout.container = "edge-to-edge";
+      t.layout.containerWidth = "100%";
+    }
+    t.layout.bleed = true;
+    t.shape.imageRadius = "0px";
+    if (t.composition.axis === "symmetric") {
+      sub("composition.axis", "symmetric", "edge", "sangria exigida");
+      t.composition.axis = "edge";
+    }
+  } else if (req("container", "boxed") && t.layout.container === "edge-to-edge") {
+    sub("layout.container", "edge-to-edge", "standard", "container contido exigido");
+    t.layout.container = "standard";
+    t.layout.containerWidth = "min(1180px, calc(100% - 40px))";
+    t.layout.bleed = false;
+  }
+  if (req("composition", "editorial-grid")) {
+    if (t.layout.gridStrategy !== "editorial") {
+      sub("layout.gridStrategy", t.layout.gridStrategy, "editorial", "grid editorial exigido");
+      t.layout.gridStrategy = "editorial";
+      t.layout.gridTemplate = "repeat(12, minmax(0, 1fr))";
+    }
+    t.composition.axis = "editorial";
+  }
+
   if (forb("composition", "centered") && t.composition.alignment === "center") {
     sub("composition.alignment", "center", "left", "layout centralizado proibido");
     t.composition.alignment = "left";

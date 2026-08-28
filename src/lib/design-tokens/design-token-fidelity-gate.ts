@@ -136,5 +136,37 @@ export function auditDesignTokenFidelity(
   const errors = violations.filter((v) => v.severity === "error").length;
   const warns = violations.length - errors;
   const score = Math.max(0, 100 - errors * 18 - warns * 6);
+  /* ── V6: SOMBRA / SANGRIA / EIXO / PILL ─────────────────────────────── */
+  if (c) {
+    const shadowForbidden = c.shadow?.forbidden?.length > 0;
+    if (shadowForbidden) {
+      checked.push("constraint:shadow");
+      if (tokens.shape.shadowStrategy !== "none")
+        violations.push({ code: "CONSTRAINT_SHADOW", detail: "sombra aplicada mesmo com sombras proibidas", severity: "high" });
+      if (/box-shadow\s*:\s*(?!none)/i.test(html))
+        violations.push({ code: "CONSTRAINT_SHADOW_CSS", detail: "box-shadow presente no CSS final", severity: "high" });
+    }
+    if (c.shape?.forbidden?.includes("pill")) {
+      checked.push("constraint:pill");
+      if (/border-radius\s*:\s*(999|9999)px/i.test(html) || /rounded-full/.test(html))
+        violations.push({ code: "CONSTRAINT_PILL", detail: "raio pill presente com pill proibido", severity: "high" });
+    }
+    if (c.container?.required?.includes("full-bleed")) {
+      checked.push("constraint:full-bleed");
+      if (!tokens.layout.bleed || tokens.layout.container !== "edge-to-edge")
+        violations.push({ code: "CONSTRAINT_FULL_BLEED", detail: "full-bleed exigido mas container permanece contido", severity: "high" });
+    }
+    if (c.composition?.required?.includes("asymmetric")) {
+      checked.push("constraint:axis");
+      if (tokens.composition.axis === "symmetric")
+        violations.push({ code: "CONSTRAINT_AXIS", detail: "eixo simétrico com assimetria exigida", severity: "high" });
+    }
+    if (c.composition?.forbidden?.includes("centered")) {
+      checked.push("constraint:centered-hero");
+      if (tokens.composition.alignment === "center" || tokens.composition.heroComposition === "minimal")
+        violations.push({ code: "CONSTRAINT_CENTERED_HERO", detail: "hero centralizado com centralização proibida", severity: "medium" });
+    }
+  }
+
   return { ok: errors === 0, score, violations, checked };
 }

@@ -53,6 +53,14 @@ export function runCreativeDirector(
         : "contemporâneo sóbrio, foco em clareza e conversão";
   say("linguagem visual", visualLanguage, "styles", s.length ? "user_explicit" : "nexora_intelligence");
 
+  // DENSIDADE: prompt genérico não cai em "medium" universal — deriva do briefing.
+  const density: CreativeDirection["density"] =
+    intent.density !== "medium"
+      ? intent.density
+      : free
+        ? pickByFacet(["ultra-low", "low", "medium", "high"] as const, intent, seed, "density")
+        : intent.density;
+
   // ── RITMO E COMPOSIÇÃO ──────────────────────────────────────────────────
   const rhythm: CreativeDirection["rhythm"] = reqd("motion", "strong-motion") || reqd("composition", "dense-grid")
     ? "staccato"
@@ -112,13 +120,19 @@ export function runCreativeDirector(
         ? { value: pickBySeed(FAMILIES.editorial, seed, "font-serif"), layer: "user_explicit" as const, why: "usuário exigiu tipografia serifada" }
         : null,
     {
-      value: pickBySeed(FAMILIES[intent.typography.feel], seed, "font"),
+      value: pickBySeed(FAMILIES[intent.typography.feel], facetSeed(intent, seed, "typography"), "font"),
       layer: "nexora_intelligence",
       why: `família ${intent.typography.feel} coerente com a personalidade lida`,
     },
   ]);
   const headingScale: CreativeDirection["typography"]["headingScale"] =
-    hierarchy === "type-dominant" || rhythm === "staccato" ? "display" : intent.density === "high" ? "compact" : "large";
+    hierarchy === "type-dominant" || rhythm === "staccato"
+      ? "display"
+      : density === "high"
+        ? "compact"
+        : free
+          ? pickByFacet(["display", "large", "compact"] as const, intent, seed, "scale")
+          : "large";
   say("tipografia", `${family.value} · escala ${headingScale}`, "typography", family.layer);
 
   // ── COR ─────────────────────────────────────────────────────────────────
@@ -138,7 +152,7 @@ export function runCreativeDirector(
   ]);
   const accents = intent.colors.requested.length
     ? intent.colors.requested
-    : [pickBySeed(["#1D4ED8", "#0F9D58", "#C9A227", "#DC2626", "#7C3AED", "#0EA5A5"], seed, "accent")];
+    : [pickBySeed(["#1D4ED8", "#0F9D58", "#C9A227", "#DC2626", "#7C3AED", "#0EA5A5"], facetSeed(intent, seed, "language"), "accent")];
   say("cor", `modo ${mode.value} · acentos ${accents.join(", ")}`, "colors.requested", intent.colors.requested.length ? "user_explicit" : mode.layer);
 
   // ── IMAGEM ──────────────────────────────────────────────────────────────
@@ -146,7 +160,19 @@ export function runCreativeDirector(
   const imageTreatment = noImages
     ? "sem fotografia — composição por tipografia, cor e espaço"
     : [
-        intent.imagery.treatment.length ? intent.imagery.treatment.join(", ") : "fotografia autoral coerente com o negócio",
+        intent.imagery.treatment.length
+          ? intent.imagery.treatment.join(", ")
+          : pickByFacet(
+              [
+                "fotografia autoral com luz natural e enquadramento próximo",
+                "imagem documental, contraste alto e recorte largo",
+                "registro em estúdio com fundo controlado e cor sólida",
+                "captação ambiente, planos abertos e profundidade",
+              ] as const,
+              intent,
+              seed,
+              "imagery",
+            ),
         intent.imagery.subjects.length ? `assuntos: ${intent.imagery.subjects.join(", ")}` : "",
       ]
         .filter(Boolean)
@@ -175,7 +201,9 @@ export function runCreativeDirector(
             ? "sm"
             : s.includes("divertido")
               ? "xl"
-              : "md",
+              : free
+                ? pickByFacet(["none", "sm", "md", "lg"] as const, intent, seed, "shape")
+                : "md",
     buttons: reqd("shape", "sharp") || forb("shape", "pill") || forb("shape", "rounded")
       ? "square"
       : reqd("shape", "pill") || s.includes("divertido")
@@ -243,13 +271,13 @@ export function runCreativeDirector(
       surfaceStrategy:
         mode.value === "dark"
           ? "camadas escuras com separação por luminosidade"
-          : intent.density === "ultra-low"
+          : density === "ultra-low"
             ? "superfície única com respiro extremo"
             : "superfícies claras alternadas por tom",
     },
     imageTreatment,
     textToImageRatio,
-    density: intent.density,
+    density,
     componentStyle,
     behavior,
     motion,

@@ -9,10 +9,10 @@ describe("organização final comum do site", () => {
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain('id="nexora-layout-organization-v41"');
-    expect(organized.match(/data-nx-organized-media="true"/g)).toHaveLength(4);
+    expect(organized.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(4);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
     for (const section of organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? []) {
-      expect(section.match(/data-nx-organized-media="true"/g)?.length ?? 0).toBeLessThanOrEqual(1);
+      expect(section.match(/<figure data-nx-organized-media="true">/g)?.length ?? 0).toBeLessThanOrEqual(1);
     }
     expect(organized).toContain("main>section:first-child img");
     expect(organized).toContain("main section *:has(>h2:first-child)");
@@ -31,6 +31,6 @@ describe("organização final comum do site", () => {
     const once = organizeSiteHtml(html);
     const twice = organizeSiteHtml(once);
 
-    expect(twice.match(/data-nx-organized-media="true"/g)).toHaveLength(4);
+    expect(twice.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(4);
   });
 });

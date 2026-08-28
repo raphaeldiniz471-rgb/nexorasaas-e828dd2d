@@ -284,7 +284,13 @@ function head(kind: string, tag: string, title: string, ctx?: SiteContext, posit
 
 function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean) {
   const media = img(ctx, imgIndex, `${ctx.brand} — ${tag.toLowerCase()}`, "nx-media");
-  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title, ctx, imgIndex)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
+  const text = `<div class="nx-col">${head(kind, tag, title, ctx, imgIndex)}<p class="nx-lead">${esc(body)}</p></div>`;
+  // Sem imagem disponível, o bloco vira editorial de coluna única — nunca uma
+  // moldura vazia ao lado do texto.
+  if (!media) {
+    return `<section data-section="${kind}" class="nx-block"><div class="nx-wrap nx-editorial">${text}</div></section>`;
+  }
+  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2">${text}<figure class="nx-figure">${media}</figure></div></section>`;
 }
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
@@ -397,17 +403,13 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
 
+    // ABERTURA TIPOGRÁFICA: o título principal nunca divide espaço com imagem.
     case "hero":
-      return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
+      return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
       )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
-      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div><figure class="nx-figure nx-hero-figure">${img(
-        ctx,
-        0,
-        `${ctx.brand}`,
-        "nx-media",
-      )}</figure></div></section>`;
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div></section>`;
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
@@ -427,7 +429,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "O que oferecemos",
         ctx,
         position,
-      )}${cardsHtml(v.services)}${img(ctx, 3, `${ctx.brand} — serviços`, "nx-wide")}</div></section>`;
+      )}${cardsHtml(v.services)}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
@@ -549,11 +551,15 @@ a{color:inherit;text-decoration:none}
 .nx-links{display:flex;gap:22px;color:var(--muted);font-size:14px}
 .nx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:var(--nx-button-radius);background:var(--accent);color:${p.bg};font-weight:700;border:0;cursor:pointer}
 .nx-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-.nx-hero{padding:calc(var(--nx-section-y) * 1.15) 0 var(--nx-section-y);text-align:${heroAlign}}
+.nx-hero{padding:calc(var(--nx-section-y) * 1.35) 0 var(--nx-section-y);text-align:${heroAlign}}
+.nx-hero-inner{max-width:${heroAlign === "center" ? "22ch" : "100%"};${heroAlign === "center" ? "margin-inline:auto" : ""}}
 .nx-grid2{display:grid;grid-template-columns:${heroCols};gap:var(--nx-grid-gap);align-items:center}
+.nx-grid2>*{min-width:0}
+.nx-col{min-width:0}
+.nx-editorial{max-width:min(var(--nx-content-width),72ch)}
 .nx-flip .nx-grid2{direction:rtl}.nx-flip .nx-grid2>*{direction:ltr}
 .nx-eyebrow{display:${t.typography.eyebrow ? "inline-block" : "none"};color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:${t.typography.uppercaseEyebrow ? "uppercase" : "none"};margin-bottom:16px}
-.nx-h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0 0 20px;font-weight:var(--nx-display-weight)}
+.nx-h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0 0 20px;font-weight:var(--nx-display-weight);max-width:20ch;text-wrap:balance;overflow-wrap:break-word;${heroAlign === "center" ? "margin-inline:auto" : ""}}
 .nx-lead{font-size:calc(var(--nx-body-scale) + 2px);line-height:var(--nx-body-line-height);color:var(--muted);max-width:var(--nx-content-width)}
 .nx-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
 .nx-block{padding:var(--nx-section-y) 0${t.layout.sectionDivider ? ";border-top:var(--nx-border-width) solid var(--line)" : ""}}
@@ -570,7 +576,8 @@ a{color:inherit;text-decoration:none}
 .nx-head-compact .nx-title{font-size:calc(var(--nx-heading-scale) * .8)}
 .nx-head-visual .nx-title{max-width:34ch}
 .nx-tag{display:${t.typography.eyebrow ? "inline-block" : "none"};color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:${t.typography.uppercaseEyebrow ? "uppercase" : "none"};margin-bottom:12px}
-.nx-title{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0;font-weight:var(--nx-display-weight);max-width:28ch}
+.nx-title{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0;font-weight:var(--nx-display-weight);max-width:24ch;text-wrap:balance;overflow-wrap:break-word}
+.nx-split .nx-title{font-size:calc(var(--nx-heading-scale) * .82);max-width:18ch}
 .nx-cards{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px;align-items:stretch}
 .nx-cards[data-count="2"]{grid-template-columns:${cardsTemplate}}
 .nx-card{display:flex;flex-direction:column}
@@ -597,9 +604,9 @@ a{color:inherit;text-decoration:none}
 .nx-cta .nx-title,.nx-cta .nx-lead{${heroAlign === "center" ? "margin-left:auto;margin-right:auto" : ""}}
 .nx-cta .nx-actions{justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
 .nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
-@media(max-width:1024px){.nx-cards,.nx-gallery{grid-template-columns:repeat(min(var(--nx-cols,3),2),minmax(0,1fr))}}
-@media(max-width:640px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-head-split{grid-template-columns:1fr;align-items:start}}
-@media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .7) 0}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}}`;
+@media(max-width:1100px){.nx-cards,.nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:span 2}}
+@media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
+@media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}`;
 }
 
 /**

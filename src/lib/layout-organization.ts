@@ -38,8 +38,9 @@ export function balancedColumns(count: number, max = 3): number {
  */
 export function planImageBudget(sectionCount: number, availableImages: number): number {
   if (availableImages <= 0) return 0;
-  const target = Math.ceil(Math.max(1, sectionCount) * 0.45) + 1;
-  return Math.max(1, Math.min(availableImages, Math.min(target, 6)));
+  // Densidade editorial: no máximo ~1 imagem a cada 3 seções, teto de 4.
+  const target = Math.ceil(Math.max(1, sectionCount) / 3);
+  return Math.max(1, Math.min(availableImages, Math.min(target, 4)));
 }
 
 /** Controlador de mídia por render — determinístico e sem estado global. */
@@ -63,11 +64,14 @@ export class LayoutOrganizer {
   }
 }
 
-/** Quantidade ideal de imagens numa galeria, alinhada às colunas. */
+/**
+ * Quantidade ideal de imagens numa galeria: sempre um número que fecha linhas
+ * completas (2, 3 ou 4) — nunca uma grade com item solto.
+ */
 export function galleryCount(available: number, remainingBudget: number): number {
-  const usable = Math.min(available, remainingBudget);
+  const usable = Math.min(available, Math.max(remainingBudget, 0));
   if (usable <= 0) return 0;
-  if (usable >= 6) return 6;
   if (usable >= 4) return 4;
-  return Math.min(usable, 3);
+  if (usable >= 3) return 3;
+  return 2 <= usable ? 2 : 1;
 }

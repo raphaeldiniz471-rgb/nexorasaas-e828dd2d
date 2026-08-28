@@ -632,12 +632,13 @@ export function repairSiteStructure(
   contract: WebsitePageContract,
   presentKinds: string[],
 ): { html: string; repaired: string[] } {
-  const present = new Set(presentKinds);
+  const present = new Set(presentKinds.map(normalizeSectionKind));
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.
-  const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean) as string[];
-  const plannedKinds = blueprintKinds.length ? blueprintKinds : contract.plannedKinds;
-  const minSections = blueprintKinds.length ? blueprintKinds.length : contract.minSections;
+  const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean).map(normalizeSectionKind) as string[];
+  const plannedKinds = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
+  const minSections = blueprintKinds.length ? plannedKinds.length : contract.minSections;
+
   for (const kind of plannedKinds) {
     if (present.size + missing.length >= Math.max(minSections, presentKinds.length + 1) && missing.length) {
       if (present.size + missing.length >= minSections) break;

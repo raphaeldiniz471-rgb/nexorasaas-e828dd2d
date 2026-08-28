@@ -32,6 +32,14 @@ export async function saveVisualPlan(args: {
   versionId: string | null;
   plan: VisualGenerationPlan;
   fidelityScore?: number | null;
+  /** identidade do CANONICAL VISUAL GENERATION PLAN (rastreabilidade) */
+  canonical?: {
+    planId: string;
+    planVersion: number;
+    generationId: string;
+    visualFingerprint: string;
+    consumers: string[];
+  };
 }): Promise<void> {
   try {
     await supabaseAdmin.from(TABLE).insert({
@@ -49,6 +57,7 @@ export async function saveVisualPlan(args: {
       reasoning: args.plan.reasoning as never,
       traceability: args.plan.traceability as never,
       plan: {
+        canonical: args.canonical ?? null,
         interpretation: args.plan.interpretation,
         direction: args.plan.direction,
         architecture: args.plan.architecture,

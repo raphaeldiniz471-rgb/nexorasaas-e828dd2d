@@ -82,7 +82,7 @@ describe("V9 · validação de restrições no runtime", () => {
     const rep = validateRuntimeConstraints(snap, tokens, plan.interpretation.visualConstraints);
     const codes = rep.violations.map((v) => v.code);
     expect(codes.some((c) => c.includes("SHADOW"))).toBe(true);
-    expect(rep.violations[0].evidence).toContain("box-shadow");
+    expect(rep.violations.find((v) => v.code.includes("SHADOW"))!.evidence).toContain("box-shadow");
   });
 
   it("detecta arredondamento quando o usuário pediu cantos retos", () => {

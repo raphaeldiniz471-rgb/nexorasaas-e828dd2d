@@ -358,7 +358,8 @@ function polarityFor(text: string, index: number, neutral: ConstraintPolarity): 
   const start = Math.max(0, index - 42);
   const raw = text.slice(start, index);
   // A cláusula termina em pontuação forte: "prefiro serif. no cards" não nega serif.
-  const clause = raw.split(/[.;!?\n]|,\s(?=e |and |y )/).pop() ?? raw;
+  // vírgula encerra a cláusula: "sem gradiente, tipografia serifada" são dois pedidos.
+  const clause = raw.split(/[.;!?\n,]/).pop() ?? raw;
 
   let negIdx = -1;
   for (const n of NEGATIONS) {

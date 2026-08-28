@@ -487,7 +487,7 @@ a{color:inherit;text-decoration:none}
 .nx-card p{color:var(--muted);line-height:var(--nx-body-line-height);margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
 .nx-person{display:flex!important;flex-direction:row!important;align-items:center;gap:12px}
-.nx-avatar{width:48px;height:48px;border-radius:999px;object-fit:cover;flex:0 0 48px}
+.nx-avatar{width:48px;height:48px;border-radius:${t.shape.radiusName === "none" ? "0" : "999px"};object-fit:cover;flex:0 0 48px}
 .nx-avatar-fallback{display:grid;place-items:center;background:var(--primary,#222);color:#fff;font-size:14px;font-weight:600}
 .nx-person-info{display:flex;flex-direction:column;min-width:0}
 .nx-quote footer span{color:var(--muted);font-size:13px}

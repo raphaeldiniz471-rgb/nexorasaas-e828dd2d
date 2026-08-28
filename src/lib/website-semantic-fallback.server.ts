@@ -302,11 +302,79 @@ export function testimonialsSection(ctx: SiteContext, position = 0): string {
     .join("")}</div></div></section>`;
 }
 
+/**
+ * PONTE DE VOCABULÁRIO (V9.1).
+ * O Architecture Director emite kinds semânticos próprios (value, offer,
+ * scheduling, conversion...). Sem tradução, todos caíam no `default` do switch
+ * e o site inteiro virava uma pilha de CTAs idênticos.
+ */
+const BLUEPRINT_KIND_MAP: Record<string, string> = {
+  // aberturas
+  statement: "hero",
+  image: "hero",
+  product: "hero",
+  commercial: "hero",
+  interface: "hero",
+  editorial: "hero",
+  immersive: "hero",
+  // conteúdo
+  value: "intro",
+  offer: "services",
+  catalog: "services",
+  editorialfeed: "services",
+  feed: "services",
+  people: "team",
+  team: "team",
+  differentiators: "benefits",
+  story: "story",
+  proof: "proof",
+  testimonials: "testimonials",
+  gallery: "gallery",
+  pricing: "pricing",
+  faq: "faq",
+  contact: "location",
+  // conversão
+  scheduling: "cta",
+  conversion: "cta",
+  cta: "cta",
+};
+
+export function normalizeSectionKind(kind: string): string {
+  const k = String(kind ?? "").trim().toLowerCase();
+  return BLUEPRINT_KIND_MAP[k] ?? k;
+}
+
+/**
+ * Traduz o blueprint para papéis renderizáveis, remove duplicatas (nunca duas
+ * seções idênticas seguidas) e garante uma abertura + um único fechamento.
+ */
+function resolveKinds(kinds: string[]): string[] {
+  const normalized = kinds.map(normalizeSectionKind).filter(Boolean);
+  const seen = new Set<string>();
+  const body: string[] = [];
+  for (const k of normalized) {
+    if (k === "cta") continue;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    body.push(k);
+  }
+  if (!body.includes("hero")) body.unshift("hero");
+  else if (body[0] !== "hero") {
+    body.splice(body.indexOf("hero"), 1);
+    body.unshift("hero");
+  }
+  // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
+  if (body.length === 1) body.push("intro", "services", "benefits");
+  return [...body, "cta"];
+}
+
 /** Construtor de seção por papel narrativo do contrato estrutural. */
-export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): string {
+export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
   const v = vocabFor(ctx.niche);
   const flip = position % 2 === 1;
+  const kind = normalizeSectionKind(rawKind);
   switch (kind) {
+
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
         v.eyebrow,
@@ -516,10 +584,11 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
-  const kinds = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const kinds = resolveKinds(planned);
   const body = kinds.map((k, i) => buildSectionHtml(k, ctx, i)).join("\n");
-  // Só o caminho legado força CTA; blueprint é soberano.
-  const hasCta = blueprint.length > 0 || kinds.includes("cta");
+  const hasCta = true;
+
   const tk = tokensOf(ctx);
   const families = [...new Set([tk.typography.displayFamily, tk.typography.bodyFamily, tk.typography.monoFamily].filter(Boolean) as string[])];
   const fontHref = `https://fonts.googleapis.com/css2?${families
@@ -563,12 +632,13 @@ export function repairSiteStructure(
   contract: WebsitePageContract,
   presentKinds: string[],
 ): { html: string; repaired: string[] } {
-  const present = new Set(presentKinds);
+  const present = new Set(presentKinds.map(normalizeSectionKind));
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.
-  const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean) as string[];
-  const plannedKinds = blueprintKinds.length ? blueprintKinds : contract.plannedKinds;
-  const minSections = blueprintKinds.length ? blueprintKinds.length : contract.minSections;
+  const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean).map(normalizeSectionKind) as string[];
+  const plannedKinds = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
+  const minSections = blueprintKinds.length ? plannedKinds.length : contract.minSections;
+
   for (const kind of plannedKinds) {
     if (present.size + missing.length >= Math.max(minSections, presentKinds.length + 1) && missing.length) {
       if (present.size + missing.length >= minSections) break;

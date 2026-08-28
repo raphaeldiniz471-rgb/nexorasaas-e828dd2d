@@ -50,9 +50,49 @@ function normalizeText(input: string): string {
 const APPLICATION_KEYWORD_RX =
   /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?)\b/;
 
+/**
+ * POLARIDADE DE CLÁUSULA (V39.3).
+ * "Não use layout padrão de SaaS" NÃO é um pedido de SaaS.
+ * Remove cláusulas negativas antes de qualquer classificação por palavra-chave.
+ */
+const NEGATIVE_CLAUSE_RX =
+  /(^|\b)(nao|n[ãa]o|sem|evite|evitar|evitando|nada de|jamais|nunca|proibido|fuja de|longe de|no |avoid|without|never|don t|do not|dont|sin |evita|evitar)\b/;
+
+export function stripNegativeClauses(prompt: string): string {
+  const lines = (prompt || "").split(/\r?\n/);
+  const kept: string[] = [];
+  let inheritedNegative = false;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      inheritedNegative = false;
+      continue;
+    }
+    const lineNorm = normalizeText(line);
+    const lineIsNegativeHeader = NEGATIVE_CLAUSE_RX.test(lineNorm) && /[:—-]\s*$/.test(line);
+    if (lineIsNegativeHeader) {
+      inheritedNegative = true;
+      continue;
+    }
+    // Item de lista continua herdando a negação do cabeçalho ("Não use:")
+    const isListItem = /^([-*•]|\d+[.)])\s+/.test(line);
+    if (inheritedNegative && isListItem) continue;
+    if (inheritedNegative && !isListItem) inheritedNegative = false;
+
+    for (const clause of line.split(/[;,.]+/)) {
+      const c = clause.trim();
+      if (!c) continue;
+      if (NEGATIVE_CLAUSE_RX.test(normalizeText(c))) continue;
+      kept.push(c);
+    }
+  }
+  return kept.join(". ");
+}
+
 /** FONTE ÚNICA: intenção explícita de aplicativo no prompt. */
 export function detectExplicitApplicationIntent(prompt: string): boolean {
-  return APPLICATION_KEYWORD_RX.test(normalizeText(prompt));
+  return APPLICATION_KEYWORD_RX.test(normalizeText(stripNegativeClauses(prompt)));
 }
 
 export function classifyProjectIntent(prompt: string, existingSpec?: any): ProjectIntent | null {
@@ -64,15 +104,25 @@ export function classifyProjectIntent(prompt: string, existingSpec?: any): Proje
      return existingSpec.intention.intent as ProjectIntent;
   }
 
-  const text = (prompt || "").toLowerCase();
-  if (!text.trim()) return null;
+  const raw = (prompt || "").toLowerCase();
+  if (!raw.trim()) return null;
+
+  // Só o que o usuário PEDIU (cláusulas negativas removidas) classifica o projeto.
+  const text = stripNegativeClauses(prompt).toLowerCase() || raw;
 
   // 2. APPLICATION KEYWORD GATE — precede qualquer classificação SaaS.
   if (detectExplicitApplicationIntent(prompt)) return "application";
 
-  const hasSaasKeyword = /\b(saas|s\.a\.a\.s)\b/i.test(text);
-  if (hasSaasKeyword) return "saas";
+  // 3. PEDIDO EXPLÍCITO DE SITE é soberano sobre palavras-chave de software.
+  const explicitWebsite = EXPLICIT_WEBSITE_RX.test(text);
 
+  const hasSaasKeyword = /\b(saas|s\.a\.a\.s)\b/i.test(text);
+  if (hasSaasKeyword && !explicitWebsite) return "saas";
+
+  if (explicitWebsite) {
+    if (/\b(loja\s+(online|virtual)|e-?commerce)\b/i.test(text)) return "ecommerce";
+    return "website";
+  }
 
   for (const { intent, regex } of RULES) {
     if (regex.test(text)) return intent;
@@ -87,6 +137,7 @@ export function classifyProjectIntent(prompt: string, existingSpec?: any): Proje
   
   return null;
 }
+
 
 /** O prompt já responde tudo o que a entrevista perguntaria? */
 export function isSaasPromptSelfSufficient(prompt: string): boolean {

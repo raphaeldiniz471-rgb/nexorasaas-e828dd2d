@@ -575,10 +575,19 @@ function buildLocalBuilderHtml(
 
   const niche = detectNicheLocal(message);
   const plan = buildDesignPlan(niche, message);
+  // V6 — o caminho de emergência não tem fonte universal: o corpo é derivado
+  // deterministicamente do briefing (Inter é apenas mais uma opção do pool).
+  const BODY_POOL = ["Manrope", "DM Sans", "Work Sans", "Figtree", "Karla", "Inter"];
+  let bfh = 2166136261;
+  for (let n = 0; n < message.length; n++) {
+    bfh ^= message.charCodeAt(n);
+    bfh = Math.imul(bfh, 16777619);
+  }
+  const bodyFont = BODY_POOL[Math.abs(bfh >>> 0) % BODY_POOL.length];
   const copy = NICHE_COPY[niche];
   const brand = escapeHtml(inferFallbackBrand(message, projectName));
   const p = lockedPalette(message) ?? plan.palette;
-  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
+  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(plan.font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=${encodeURIComponent(bodyFont).replace(/%20/g, "+")}:wght@400;500;600;700&display=swap`;
   const heroTitle = escapeHtml(copy.heroTitle(brand));
   const heroLayout = plan.hero === "center" ? "center" : "split";
   const pool = images.filter(Boolean);
@@ -620,12 +629,12 @@ function buildLocalBuilderHtml(
   <link href="${fontHref}" rel="stylesheet">
   <style>
     :root{--bg:${p.bg};--surface:${p.surface};--text:${p.text};--muted:${p.muted};--accent:${p.accent};--accent2:${p.accent2};--line:rgba(255,255,255,.10)}
-    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:'${bodyFont}',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
     a{color:inherit;text-decoration:none}
     .wrap{width:min(1180px,calc(100% - 32px));margin:auto}
     .nav{position:sticky;top:0;z-index:10;background:color-mix(in oklab, var(--bg) 78%, transparent);backdrop-filter:blur(18px);border-bottom:1px solid var(--line)}
     .navin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:18px}
-    .logo{display:flex;align-items:center;gap:10px;font-family:'${plan.font}',Inter,sans-serif;font-weight:800;letter-spacing:-.01em}
+    .logo{display:flex;align-items:center;gap:10px;font-family:'${plan.font}','${bodyFont}',sans-serif;font-weight:800;letter-spacing:-.01em}
     .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
     .links{display:flex;gap:24px;color:var(--muted);font-size:14px}
     .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--accent);color:#0a0a0a;font-weight:700;border:0;cursor:pointer;transition:transform .15s}
@@ -633,7 +642,7 @@ function buildLocalBuilderHtml(
     .ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
     .hero{padding:${heroLayout === "center" ? "120px 0 100px" : "92px 0 76px"}}
     .eyebrow{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:uppercase;margin-bottom:18px;padding:6px 12px;border:1px solid color-mix(in oklab, var(--accent) 35%, transparent);border-radius:999px}
-    h1.h1{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800}
+    h1.h1{font-family:'${plan.font}','${bodyFont}',sans-serif;font-size:clamp(40px,6.4vw,76px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px;font-weight:800}
     .lead{font-size:clamp(17px,1.6vw,20px);line-height:1.6;color:var(--muted);max-width:620px${heroLayout === "center" ? ";margin-left:auto;margin-right:auto" : ""}}
     .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px${heroLayout === "center" ? ";justify-content:center" : ""}}
     ${heroLayout === "split" ? `.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}.visual{aspect-ratio:4/5;border-radius:24px;overflow:hidden;border:1px solid var(--line);background:var(--surface)}.visual img{width:100%;height:100%;object-fit:cover;display:block}` : `.hero .wrap{text-align:center}.hero-banner{display:block;width:100%;max-height:560px;object-fit:cover;border-radius:24px;margin:40px auto 0}`}
@@ -642,10 +651,10 @@ function buildLocalBuilderHtml(
     .gallery img{width:100%;height:100%;object-fit:cover;display:block}
     section.block{padding:96px 0;border-top:1px solid var(--line)}
     .stag{display:inline-block;color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase;margin-bottom:14px}
-    .section-title{font-family:'${plan.font}',Inter,sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;font-weight:800;max-width:780px}
+    .section-title{font-family:'${plan.font}','${bodyFont}',sans-serif;font-size:clamp(28px,3.6vw,46px);line-height:1.08;letter-spacing:-.015em;margin:0 0 18px;font-weight:800;max-width:780px}
     .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
     .card{padding:30px;border:1px solid var(--line);border-radius:20px;background:var(--surface)}
-    .card h3{font-family:'${plan.font}',Inter,sans-serif;font-size:20px;margin:0 0 10px;font-weight:700}
+    .card h3{font-family:'${plan.font}','${bodyFont}',sans-serif;font-size:20px;margin:0 0 10px;font-weight:700}
     .card p{color:var(--muted);line-height:1.6;margin:0;font-size:15px}
     .cta{padding:120px 0;text-align:center;background:linear-gradient(180deg,transparent,color-mix(in oklab, var(--accent) 8%, var(--bg)))}
     .footer{padding:40px 0;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}

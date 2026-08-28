@@ -227,7 +227,7 @@ function detectDensity(t: string, volume: "sparse" | "balanced" | "rich", vc?: V
   if (vc?.density.required.includes("dense") || vc?.composition.required.includes("dense-grid")) return "high";
   if (vc?.composition.forbidden.includes("extreme-whitespace") || vc?.density.forbidden.includes("airy")) return "medium";
   if (vc?.composition.required.includes("extreme-whitespace") || vc?.density.required.includes("airy")) return "ultra-low";
-  if (/(muito espaco|respiro|whitespace|arejado|so o essencial|super clean)/.test(t)) return "ultra-low";
+  if (/(muito espaco|bastante espaco|espaco negativo|respiro|whitespace|arejado|so o essencial|super clean)/.test(t)) return "ultra-low";
   if (/(minimalista|clean|simples|enxuto)/.test(t)) return "low";
   if (/(completo|detalhado|muita informacao|tudo explicado|denso)/.test(t)) return "high";
   return volume === "rich" ? "high" : volume === "sparse" ? "low" : "medium";
@@ -326,7 +326,10 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   const mode: ColorMode =
     explicitBackground ?? (atmosphere.includes("escuro") ? "dark" : atmosphere.includes("claro") ? "light" : "auto");
 
-  const volume: PromptInterpretation["contentVolume"] = /(muito conteudo|completo|detalhado|varias secoes|bastante informacao)/.test(t)
+  const richByRequest = structure.explicitSectionRequests.length >= 5 || (structure.requestedSectionCount ?? 0) >= 6;
+  const volume: PromptInterpretation["contentVolume"] = richByRequest
+    ? "rich"
+    : /(muito conteudo|completo|detalhado|varias secoes|bastante informacao)/.test(t)
     ? "rich"
     : /(pouco conteudo|curto|direto|so o essencial|uma tela)/.test(t)
       ? "sparse"

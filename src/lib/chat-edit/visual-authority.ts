@@ -151,7 +151,8 @@ export function deriveVisualDelta(
   const t = clone(base);
   const deltas: VisualDelta[] = [];
   const has = (re: RegExp) => re.test(flat);
-  const negated = (re: RegExp) => new RegExp(`\\b(sem|nao|no|sin|remov\\w*|tir\\w*|menos|zero)\\b[^.]{0,24}${re.source}`).test(flat);
+  const negated = (re: RegExp) =>
+    new RegExp(`\\b(sem|nao|no|sin|remov\\w*|tir\\w*|menos|zero)\\b[^.]{0,24}(?:${re.source})`).test(flat);
 
   /* ── RADIUS ─────────────────────────────────────────────────────────── */
   if (intent.dimensions.includes("radius")) {

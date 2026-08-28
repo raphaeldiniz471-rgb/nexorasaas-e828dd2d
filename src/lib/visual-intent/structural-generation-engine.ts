@@ -22,20 +22,42 @@ function evOf(intent: PromptInterpretation, field: string): Evidence[] {
   return intent.evidence.filter((e) => e.field === field || e.field.startsWith(field));
 }
 
-function decideOpening(intent: PromptInterpretation, direction: CreativeDirection, seed: string): OpeningKind {
-  if (intent.openingHint) return intent.openingHint;
-  if (findConstraint(intent, "require", "fullscreen")) return "immersive";
-  if (findConstraint(intent, "forbid", "images")) return "statement";
-  if (direction.hierarchy === "image-dominant") return intent.features.includes("galeria") ? "gallery" : "image";
-  if (direction.hierarchy === "product-dominant") return "product";
-  if (intent.features.includes("dashboard") || intent.features.includes("login")) return "interface";
-  if (intent.styles.includes("editorial")) return "editorial";
-  if (intent.styles.includes("cinematografico") || intent.styles.includes("imersivo")) return "immersive";
-  if (intent.emotions.includes("urgencia") || intent.cta.strategy === "purchase") return "commercial";
-  if (isUnderdetermined(intent))
-    return pickBySeed(["hero", "statement", "editorial", "image", "product"] as const, seed, "opening");
-  return "hero";
+/** V6 — abertura escolhida jamais pode contrariar composição proibida. */
+const OPENING_COMPOSITION: Partial<Record<OpeningKind, string>> = {
+  editorial: "editorial",
+  immersive: "immersive",
+  hero: "centered",
+};
+const OPENING_FALLBACK: OpeningKind[] = ["statement", "image", "product", "commercial", "gallery", "interface", "hero"];
+
+function guardOpening(opening: OpeningKind, intent: PromptInterpretation): OpeningKind {
+  const forbidden = intent.visualConstraints?.composition?.forbidden ?? [];
+  const clashes = (k: OpeningKind) => {
+    const c = OPENING_COMPOSITION[k];
+    return !!c && forbidden.includes(c);
+  };
+  if (!clashes(opening)) return opening;
+  return OPENING_FALLBACK.find((k) => !clashes(k)) ?? "statement";
 }
+
+function decideOpening(intent: PromptInterpretation, direction: CreativeDirection, seed: string): OpeningKind {
+  const raw = ((): OpeningKind => {
+    if (intent.openingHint) return intent.openingHint;
+    if (findConstraint(intent, "require", "fullscreen")) return "immersive";
+    if (findConstraint(intent, "forbid", "images")) return "statement";
+    if (direction.hierarchy === "image-dominant") return intent.features.includes("galeria") ? "gallery" : "image";
+    if (direction.hierarchy === "product-dominant") return "product";
+    if (intent.features.includes("dashboard") || intent.features.includes("login")) return "interface";
+    if (intent.styles.includes("editorial")) return "editorial";
+    if (intent.styles.includes("cinematografico") || intent.styles.includes("imersivo")) return "immersive";
+    if (intent.emotions.includes("urgencia") || intent.cta.strategy === "purchase") return "commercial";
+    if (isUnderdetermined(intent))
+      return pickBySeed(["hero", "statement", "editorial", "image", "product"] as const, seed, "opening");
+    return "hero";
+  })();
+  return guardOpening(raw, intent);
+}
+
 
 /** Seções candidatas com justificativa — só entram as que a intenção sustenta. */
 function planSections(

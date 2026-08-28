@@ -48,10 +48,14 @@ const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
 /* V41: abertura tipográfica, mídia editorial e remoção real de espaços vazios. */
 main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child div:has(>img:only-child),main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
 main>section:first-child [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
-main>section:first-child h1{max-width:20ch;text-wrap:balance;overflow-wrap:break-word}
+main>section:first-child h1{max-width:24ch;text-wrap:balance;overflow-wrap:break-word}
+main section h1,main section h2,main section h3{min-width:0;text-wrap:balance;overflow-wrap:break-word;hyphens:none}
+main section h2{max-width:22ch}
+main section h3{max-width:26ch}
+main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1,main section h2{max-width:100%!important;text-wrap:balance;overflow-wrap:break-word}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1,main section h2,main section h3{max-width:100%!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}}
 </style>`;
 
 function isEditorialImage(tag: string) {
@@ -66,11 +70,20 @@ function isEditorialImage(tag: string) {
  */
 export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
-  let used = 0;
+  const editorialTags = (html.match(/<img\b[^>]*>/gi) ?? []).filter(isEditorialImage);
+  const total = editorialTags.length;
+  // Distribui as imagens mantidas ao longo de todo o documento em vez de
+  // concentrar as primeiras no começo da página.
+  const keep = new Set<number>();
+  const budget = Math.min(maxEditorialImages, total);
+  for (let k = 0; k < budget; k += 1) {
+    keep.add(budget === 1 ? Math.floor(total / 2) : Math.round((k * (total - 1)) / (budget - 1)));
+  }
+  let index = -1;
   let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
     if (!isEditorialImage(tag)) return tag;
-    used += 1;
-    if (used <= maxEditorialImages) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
+    index += 1;
+    if (keep.has(index)) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
     if (/\sdata-nx-pruned=/i.test(tag)) return tag;
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
@@ -79,6 +92,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   }
   return out;
 }
+
 
 export function sanitizeImageUrl(url: string) {
   if (!url) return FALLBACK_IMAGE;

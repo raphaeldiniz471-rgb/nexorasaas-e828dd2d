@@ -302,11 +302,79 @@ export function testimonialsSection(ctx: SiteContext, position = 0): string {
     .join("")}</div></div></section>`;
 }
 
+/**
+ * PONTE DE VOCABULÁRIO (V9.1).
+ * O Architecture Director emite kinds semânticos próprios (value, offer,
+ * scheduling, conversion...). Sem tradução, todos caíam no `default` do switch
+ * e o site inteiro virava uma pilha de CTAs idênticos.
+ */
+const BLUEPRINT_KIND_MAP: Record<string, string> = {
+  // aberturas
+  statement: "hero",
+  image: "hero",
+  product: "hero",
+  commercial: "hero",
+  interface: "hero",
+  editorial: "hero",
+  immersive: "hero",
+  // conteúdo
+  value: "intro",
+  offer: "services",
+  catalog: "services",
+  editorialfeed: "services",
+  feed: "services",
+  people: "team",
+  team: "team",
+  differentiators: "benefits",
+  story: "story",
+  proof: "proof",
+  testimonials: "testimonials",
+  gallery: "gallery",
+  pricing: "pricing",
+  faq: "faq",
+  contact: "location",
+  // conversão
+  scheduling: "cta",
+  conversion: "cta",
+  cta: "cta",
+};
+
+export function normalizeSectionKind(kind: string): string {
+  const k = String(kind ?? "").trim().toLowerCase();
+  return BLUEPRINT_KIND_MAP[k] ?? k;
+}
+
+/**
+ * Traduz o blueprint para papéis renderizáveis, remove duplicatas (nunca duas
+ * seções idênticas seguidas) e garante uma abertura + um único fechamento.
+ */
+function resolveKinds(kinds: string[]): string[] {
+  const normalized = kinds.map(normalizeSectionKind).filter(Boolean);
+  const seen = new Set<string>();
+  const body: string[] = [];
+  for (const k of normalized) {
+    if (k === "cta") continue;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    body.push(k);
+  }
+  if (!body.includes("hero")) body.unshift("hero");
+  else if (body[0] !== "hero") {
+    body.splice(body.indexOf("hero"), 1);
+    body.unshift("hero");
+  }
+  // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
+  if (body.length === 1) body.push("intro", "services", "benefits");
+  return [...body, "cta"];
+}
+
 /** Construtor de seção por papel narrativo do contrato estrutural. */
-export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): string {
+export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
   const v = vocabFor(ctx.niche);
   const flip = position % 2 === 1;
+  const kind = normalizeSectionKind(rawKind);
   switch (kind) {
+
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
         v.eyebrow,

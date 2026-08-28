@@ -49,6 +49,11 @@ export type SiteContext = {
   tokens?: ProjectDesignTokens;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
+  /**
+   * Seções derivadas do blueprint do Architecture Director (V4). Quando
+   * presentes, DITAM a estrutura do fallback — nenhum contrato universal.
+   */
+  plannedSections?: string[];
 };
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
@@ -227,13 +232,37 @@ function cardsHtml(items: Array<{ h: string; p: string }>) {
     .join("")}</div>`;
 }
 
-function head(kind: string, tag: string, title: string) {
-  return `<header class="nx-head"><span class="nx-tag">${esc(tag)}</span><h2 class="nx-title">${esc(title)}</h2></header>`;
+/**
+ * SECTION HEAD — derivado da composição do projeto, nunca universal.
+ * A variante decidida pelo Creative Director muda a estrutura do cabeçalho.
+ */
+function head(kind: string, tag: string, title: string, ctx?: SiteContext, position = 0) {
+  const variant = ctx ? tokensOf(ctx).composition.sectionComposition : "minimal";
+  const eyebrow = ctx && !tokensOf(ctx).typography.eyebrow ? "" : `<span class="nx-tag">${esc(tag)}</span>`;
+  const n = String(position + 1).padStart(2, "0");
+  switch (variant) {
+    case "numbered":
+      return `<header class="nx-head nx-head-numbered"><span class="nx-index">${n}</span><h2 class="nx-title">${esc(title)}</h2></header>`;
+    case "statement":
+      return `<header class="nx-head nx-head-statement"><h2 class="nx-title nx-statement">${esc(title)}</h2></header>`;
+    case "split":
+      return `<header class="nx-head nx-head-split">${eyebrow}<h2 class="nx-title">${esc(title)}</h2></header>`;
+    case "editorial":
+      return `<header class="nx-head nx-head-editorial">${eyebrow}<h2 class="nx-title">${esc(title)}</h2><span class="nx-rule"></span></header>`;
+    case "centered":
+      return `<header class="nx-head nx-head-centered">${eyebrow}<h2 class="nx-title">${esc(title)}</h2></header>`;
+    case "compact":
+      return `<header class="nx-head nx-head-compact"><h2 class="nx-title">${esc(title)}</h2></header>`;
+    case "visual":
+      return `<header class="nx-head nx-head-visual">${eyebrow}<h2 class="nx-title">${esc(title)}</h2></header>`;
+    default:
+      return `<header class="nx-head">${eyebrow}<h2 class="nx-title">${esc(title)}</h2></header>`;
+  }
 }
 
 function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean) {
   const media = img(ctx, imgIndex, `${ctx.brand} — ${tag.toLowerCase()}`, "nx-media");
-  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
+  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2"><div>${head(kind, tag, title, ctx, imgIndex)}<p class="nx-lead">${esc(body)}</p></div><figure class="nx-figure">${media}</figure></div></section>`;
 }
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
@@ -457,12 +486,18 @@ a{color:inherit;text-decoration:none}
  * contrato do tipo de página (nunca 3 seções genéricas).
  */
 export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageContract): string {
+  // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
+  const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
-  const kinds = c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const kinds = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
   const body = kinds.map((k, i) => buildSectionHtml(k, ctx, i)).join("\n");
-  const hasCta = kinds.includes("cta");
-  const font = ctx.font || "Inter";
-  const fontHref = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font).replace(/%20/g, "+")}:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap`;
+  // Só o caminho legado força CTA; blueprint é soberano.
+  const hasCta = blueprint.length > 0 || kinds.includes("cta");
+  const tk = tokensOf(ctx);
+  const families = [...new Set([tk.typography.displayFamily, tk.typography.bodyFamily, tk.typography.monoFamily].filter(Boolean) as string[])];
+  const fontHref = `https://fonts.googleapis.com/css2?${families
+    .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
+    .join("&")}&display=swap`;
   const v = vocabFor(ctx.niche);
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">

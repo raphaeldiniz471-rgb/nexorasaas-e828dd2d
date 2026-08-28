@@ -116,20 +116,51 @@ function sectionRanges(html: string): Array<{ start: number; end: number }> {
 
 /* ------------------------------- seções novas ------------------------------ */
 
+// V7 — seções novas NÃO carregam identidade visual própria: toda medida vem
+// das variáveis dos ProjectDesignTokens (fallback só para projetos legacy).
 const WRAP = (inner: string, bg: string) =>
-  `\n<section data-nx-added="1" style="padding:72px 20px;background:${bg}">` +
-  `<div style="max-width:1080px;margin:0 auto">${inner}</div></section>\n`;
+  `\n<section data-nx-added="1" style="padding:var(--nx-section-y,72px) 20px;background:${bg}">` +
+  `<div style="max-width:var(--nx-container,1080px);margin:0 auto">${inner}</div></section>\n`;
 
 const H = (t: string) =>
-  `<h2 style="font-size:2rem;line-height:1.2;margin:0 0 28px;text-align:center">${t}</h2>`;
+  `<h2 style="font-size:var(--nx-heading-scale,2rem);font-family:var(--nx-display-font,inherit);line-height:1.2;margin:0 0 28px;text-align:var(--nx-heading-align,center)">${t}</h2>`;
 
 const CARD = (inner: string) =>
-  `<div style="background:rgba(255,255,255,.06);border:1px solid rgba(127,127,127,.25);border-radius:16px;padding:22px">${inner}</div>`;
+  `<div class="nx-card" style="background:rgba(255,255,255,.06);border:1px solid rgba(127,127,127,.25);border-radius:var(--nx-card-radius,16px);box-shadow:var(--nx-shadow,none);padding:22px">${inner}</div>`;
 
 const GRID = (cols: string, cells: string[]) =>
-  `<div style="display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(${cols},1fr))">${cells.join("")}</div>`;
+  `<div style="display:grid;gap:var(--nx-grid-gap,18px);grid-template-columns:repeat(auto-fit,minmax(${cols},1fr))">${cells.join("")}</div>`;
+
+/**
+ * V7 — ARCHITECTURE DIRECTOR CONTRACT: nenhuma seção entra no site sem
+ * propósito, papel de conversão e variante declarados.
+ */
+const SECTION_BLUEPRINT: Record<SectionKind, { purpose: string; conversionRole: string; variant: string }> = {
+  depoimentos: { purpose: "social-proof", conversionRole: "trust", variant: "grid" },
+  faq: { purpose: "objection-handling", conversionRole: "support", variant: "list" },
+  precos: { purpose: "offer", conversionRole: "primary", variant: "tiers" },
+  contato: { purpose: "conversion", conversionRole: "primary", variant: "form" },
+  cta: { purpose: "conversion", conversionRole: "primary", variant: "statement" },
+  galeria: { purpose: "evidence", conversionRole: "support", variant: "gallery" },
+  sobre: { purpose: "context", conversionRole: "trust", variant: "narrative" },
+  equipe: { purpose: "authority", conversionRole: "trust", variant: "people" },
+  horarios: { purpose: "operational", conversionRole: "support", variant: "table" },
+  beneficios: { purpose: "value", conversionRole: "support", variant: "grid" },
+};
+
+function withBlueprintMeta(kind: SectionKind, html: string): string {
+  const b = SECTION_BLUEPRINT[kind];
+  return html.replace(
+    'data-nx-added="1"',
+    `data-nx-added="1" data-kind="${kind}" data-purpose="${b.purpose}" data-conversion-role="${b.conversionRole}" data-variant="${b.variant}"`,
+  );
+}
 
 export function buildSection(kind: SectionKind, ctx: { name?: string; images?: string[] } = {}): string {
+  return withBlueprintMeta(kind, buildSectionBody(kind, ctx));
+}
+
+function buildSectionBody(kind: SectionKind, ctx: { name?: string; images?: string[] } = {}): string {
   const brand = ctx.name?.trim() || "nossa equipe";
   const imgs = (ctx.images ?? []).slice(0, 6);
 
@@ -184,10 +215,10 @@ export function buildSection(kind: SectionKind, ctx: { name?: string; images?: s
       return WRAP(
         H("Fale com a gente") +
           `<form style="display:grid;gap:12px;max-width:520px;margin:0 auto">
-<input type="text" name="nome" placeholder="Seu nome" style="padding:14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit">
-<input type="email" name="email" placeholder="Seu e-mail" style="padding:14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit">
-<textarea name="mensagem" rows="4" placeholder="Como podemos ajudar?" style="padding:14px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit"></textarea>
-<button type="submit" style="padding:14px;border-radius:12px;border:0;font-weight:700;cursor:pointer">Enviar mensagem</button>
+<input type="text" name="nome" placeholder="Seu nome" style="padding:14px;border-radius:var(--nx-button-radius,12px);border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit">
+<input type="email" name="email" placeholder="Seu e-mail" style="padding:14px;border-radius:var(--nx-button-radius,12px);border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit">
+<textarea name="mensagem" rows="4" placeholder="Como podemos ajudar?" style="padding:14px;border-radius:var(--nx-button-radius,12px);border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit"></textarea>
+<button type="submit" style="padding:14px;border-radius:var(--nx-button-radius,12px);border:0;font-weight:700;cursor:pointer">Enviar mensagem</button>
 </form>`,
         "transparent",
       );
@@ -195,7 +226,7 @@ export function buildSection(kind: SectionKind, ctx: { name?: string; images?: s
       return WRAP(
         `<div style="text-align:center"><h2 style="font-size:2rem;margin:0 0 12px">Pronto para começar com ${brand}?</h2>` +
           `<p style="opacity:.85;margin:0 0 22px">Fale com a gente hoje e receba um atendimento sob medida.</p>` +
-          `<a href="#contato" style="display:inline-block;padding:16px 28px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid currentColor">Começar agora</a></div>`,
+          `<a href="#contato" style="display:inline-block;padding:16px 28px;border-radius:var(--nx-button-radius,999px);font-weight:700;text-decoration:none;border:1px solid currentColor">Começar agora</a></div>`,
         "transparent",
       );
     case "galeria":
@@ -205,8 +236,8 @@ export function buildSection(kind: SectionKind, ctx: { name?: string; images?: s
             "220px",
             (imgs.length ? imgs : ["", "", ""]).map((u) =>
               u
-                ? `<img src="${u}" alt="Foto do nosso trabalho" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:16px">`
-                : `<div style="height:220px;border-radius:16px;background:rgba(127,127,127,.2)"></div>`,
+                ? `<img src="${u}" alt="Foto do nosso trabalho" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:var(--nx-image-radius,16px)">`
+                : `<div style="height:220px;border-radius:var(--nx-image-radius,16px);background:rgba(127,127,127,.2)"></div>`,
             ),
           ),
         "transparent",
@@ -229,7 +260,7 @@ export function buildSection(kind: SectionKind, ctx: { name?: string; images?: s
             ].map(([n, r], i) =>
               CARD(
                 (imgs[i]
-                  ? `<img src="${imgs[i]}" alt="${n}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:12px;margin-bottom:12px">`
+                  ? `<img src="${imgs[i]}" alt="${n}" loading="lazy" style="width:100%;height:180px;object-fit:cover;border-radius:var(--nx-image-radius,12px);margin-bottom:12px">`
                   : "") + `<strong>${n}</strong><br><small style="opacity:.8">${r}</small>`,
               ),
             ),

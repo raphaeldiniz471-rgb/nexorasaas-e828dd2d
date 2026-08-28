@@ -39,6 +39,13 @@ export async function saveVisualPlan(args: {
     generationId: string;
     visualFingerprint: string;
     consumers: string[];
+    /** V7 — snapshot executável para o Chat Edit reidratar o MESMO plano. */
+    sourcePrompt?: string;
+    seed?: string;
+    tokens?: unknown;
+    constraints?: unknown;
+    blueprint?: unknown;
+    architectureFingerprint?: string | null;
   };
 }): Promise<void> {
   try {

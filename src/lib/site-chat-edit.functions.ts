@@ -34,7 +34,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     // 1) Posse + versão atual (fonte de verdade do site HTML).
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,current_version_id")
+      .select("id,name,source_prompt,current_version_id")
       .eq("id", data.projectId)
       .eq("user_id", context.userId)
       .maybeSingle();
@@ -111,14 +111,116 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       }
     }
 
-    // 4) Aplicação determinística + blindagem estrutural.
-    const outcome = applyOps(html, ops, { name: project.name ?? undefined, images });
-    if (outcome.applied === 0) {
-      const reason = outcome.results.find((r) => !r.ok)?.detail ?? "nada correspondeu ao pedido";
+    /* ══════════ V7 — CHAT EDIT VISUAL SOVEREIGNTY ══════════
+     * Nenhuma edição visual escapa do CanonicalVisualPlan:
+     *   INTENT → PLANO → TOKENS → RENDER → GATE → BYPASS CHECK → PERSIST
+     */
+    const { classifyEditIntent, isVisualIntent } = await import("@/lib/chat-edit/edit-intent");
+    const { sanitizeCssPatch } = await import("@/lib/chat-edit/protected-properties");
+    const {
+      resolveVisualChange,
+      applyTokenCssToHtml,
+      runEditFidelityGate,
+      detectVisualAuthorityViolations,
+    } = await import("@/lib/chat-edit/visual-authority");
+    const { loadCanonicalEditContext, persistChatEditVisualState } = await import(
+      "@/lib/chat-edit/canonical-context.server"
+    );
+
+    const intent = classifyEditIntent(data.prompt);
+    const canonical = await loadCanonicalEditContext({
+      projectId: project.id,
+      userId: context.userId,
+      projectName: project.name,
+      sourcePrompt: (project as { source_prompt?: string | null }).source_prompt ?? null,
+    });
+
+    // 4.a) PATCH VISUAL ARBITRÁRIO PROIBIDO (projetos modernos):
+    // propriedades de identidade só mudam via plano/tokens.
+    const blockedCssProperties: string[] = [];
+    if (!canonical.legacy) {
+      ops = ops
+        .map((op) => {
+          if (op.op !== "add_css") return op;
+          const clean = sanitizeCssPatch(op.css ?? "");
+          for (const b of clean.blocked) blockedCssProperties.push(`${b.property}@${b.selector}`);
+          return clean.css ? { ...op, css: clean.css } : null;
+        })
+        .filter(Boolean) as EditOp[];
+    }
+
+    // 4.b) MUDANÇA VISUAL → NOVA VERSÃO DO PLANO + NOVOS TOKENS.
+    const visual = isVisualIntent(intent) || blockedCssProperties.length > 0;
+    const resolution =
+      visual && !canonical.legacy
+        ? resolveVisualChange({
+            prompt: data.prompt,
+            intent,
+            tokens: canonical.tokens,
+            constraints: canonical.constraints,
+          })
+        : null;
+
+    // 4.c) Aplicação determinística + blindagem estrutural.
+    let outcome = applyOps(html, ops, { name: project.name ?? undefined, images });
+    if (outcome.applied === 0 && !resolution?.changed) {
+      const reason =
+        blockedCssProperties.length > 0
+          ? `a mudança visual pedida (${blockedCssProperties.join(", ")}) contraria as restrições visuais do projeto`
+          : (outcome.results.find((r) => !r.ok)?.detail ?? "nada correspondeu ao pedido");
       throw new SiteEditError("NOT_APPLIED", `Não consegui aplicar: ${reason}.`);
     }
     validateStructure(html, outcome.html, ops);
 
+    let editedHtml = outcome.html;
+    let planVersionAfter = canonical.planVersion;
+    let visualFingerprintAfter = canonical.visualFingerprint;
+    let fidelityScore: number | null = null;
+    let fidelityViolations: string[] = [];
+    let repairAttempts = 0;
+
+    if (resolution?.changed) {
+      // RENDER: tokens são o ÚNICO canal por onde a direção vira CSS.
+      editedHtml = applyTokenCssToHtml(editedHtml, resolution.tokens);
+      planVersionAfter = canonical.planVersion + 1;
+      visualFingerprintAfter = resolution.tokenFingerprintAfter;
+    }
+
+    if (!canonical.legacy && visual) {
+      const activeTokens = resolution?.tokens ?? canonical.tokens;
+      const activeConstraints = resolution?.constraints ?? canonical.constraints;
+      const gate = runEditFidelityGate(editedHtml, activeTokens, activeConstraints);
+      editedHtml = gate.html;
+      repairAttempts = gate.repairAttempts;
+      fidelityScore = gate.report.score;
+      fidelityViolations = gate.report.violations.map((v) => v.code);
+      if (gate.blocked) {
+        throw new SiteEditError(
+          "VISUAL_FIDELITY_BLOCKED",
+          `A alteração violaria a identidade visual do projeto (${fidelityViolations.join(", ")}). Nada foi salvo.`,
+        );
+      }
+
+      // BYPASS DETECTOR: DOM alterado sem token correspondente é proibido.
+      const authorityViolations = detectVisualAuthorityViolations({
+        htmlBefore: html,
+        htmlAfter: editedHtml,
+        tokensBefore: canonical.tokens,
+        tokensAfter: activeTokens,
+      });
+      if (authorityViolations.length) {
+        console.warn("[chat-edit][visualAuthorityViolations]", {
+          projectId: project.id,
+          violations: authorityViolations,
+        });
+        throw new SiteEditError(
+          "VISUAL_AUTHORITY_VIOLATION",
+          `Alteração bloqueada: ${authorityViolations.map((v) => v.dimension).join(", ")} mudaria no site sem passar pela direção visual do projeto.`,
+        );
+      }
+    }
+
+    outcome = { ...outcome, html: editedHtml };
 
     // 4) Nova versão (histórico preservado, rollback possível).
     const { data: newVersionId, error } = await supabaseAdmin.rpc(
@@ -131,6 +233,44 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       } as never,
     );
     if (error) throw new Error(error.message);
+
+    if (resolution?.changed) {
+      await persistChatEditVisualState({
+        userId: context.userId,
+        projectId: project.id,
+        versionId: newVersionId as string,
+        context: canonical,
+        tokens: resolution.tokens,
+        constraints: resolution.constraints,
+        planVersion: planVersionAfter,
+        visualFingerprint: visualFingerprintAfter,
+        fidelityScore,
+        editPrompt: data.prompt,
+      });
+    }
+
+    console.log("[chat-edit][telemetry]", {
+      chatEditId: `ce_${(newVersionId as string).slice(0, 8)}`,
+      projectId: project.id,
+      planId: canonical.planId,
+      planVersionBefore: canonical.planVersion,
+      planVersionAfter,
+      visualFingerprintBefore: canonical.visualFingerprint,
+      visualFingerprintAfter,
+      tokenFingerprintBefore: resolution?.tokenFingerprintBefore ?? canonical.tokens.fingerprint,
+      tokenFingerprintAfter: resolution?.tokenFingerprintAfter ?? canonical.tokens.fingerprint,
+      editType: intent.type,
+      changedDimensions: resolution?.changedDimensions ?? [],
+      constraintsApplied: canonical.constraints.tokens.map((t) => `${t.dimension}:${t.value}:${t.polarity}`),
+      constraintConflicts: resolution?.conflicts ?? [],
+      repairAttempts,
+      regenerationAttempts: 0,
+      fidelityScore,
+      violations: fidelityViolations,
+      visualAuthorityViolations: [],
+      blockedCssProperties,
+      legacy: canonical.legacy,
+    });
 
     // 5) Verify-after-write: a versão ativa é realmente a nova?
     const { data: check } = await supabaseAdmin

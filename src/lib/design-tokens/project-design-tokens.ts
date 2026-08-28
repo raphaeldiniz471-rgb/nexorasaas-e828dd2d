@@ -9,6 +9,8 @@
  * direção criativa, que por sua vez nasce do prompt.
  */
 import type { CreativeDirection, VisualGenerationPlan } from "../visual-intent/types";
+import type { VisualConstraints } from "../visual-intent/visual-constraints";
+import { resolveTokensWithConstraints, isSerifFamily, type Substitution } from "./constraint-resolver";
 import type {
   ContainerName,
   GridStrategy,
@@ -203,12 +205,34 @@ function deriveTypeScale(d: CreativeDirection) {
   return { display, heading, letterSpacing, displayLineHeight, bodyLineHeight, displayWeight };
 }
 
-const BODY_FAMILY: Record<string, string> = {
-  editorial: "Inter",
-  geometric: "Inter",
-  humanist: "Karla",
-  technical: "IBM Plex Sans",
+/**
+ * BODY FONT — derivada do PLANO, nunca universal.
+ * O par display/body é escolhido deterministicamente a partir da família de
+ * display, do feel e da densidade. Inter é apenas mais uma opção do pool.
+ */
+const BODY_POOLS: Record<string, string[]> = {
+  editorial: ["Newsreader", "Lora", "Work Sans", "Karla", "Source Serif 4"],
+  geometric: ["DM Sans", "Figtree", "Manrope", "Inter", "Rubik"],
+  humanist: ["Karla", "Nunito Sans", "Work Sans", "Figtree"],
+  technical: ["IBM Plex Sans", "Barlow", "Roboto Mono", "Space Mono", "Archivo"],
 };
+
+function deriveBodyFamily(d: CreativeDirection): string {
+  const pool = BODY_POOLS[d.typography.feel] ?? BODY_POOLS.geometric;
+  const key = `${d.typography.family}|${d.typography.feel}|${d.density}|${d.composition}|${d.rhythm}`;
+  const idx = Number.parseInt(hash(key), 36) % pool.length;
+  const chosen = pool[idx];
+  // body nunca repete literalmente a display (evita monotonia tipográfica).
+  if (chosen.toLowerCase() === d.typography.family.toLowerCase()) return pool[(idx + 1) % pool.length];
+  return chosen;
+}
+
+/** Fonte mono só quando a direção é técnica/tipográfica. */
+function deriveMonoFamily(d: CreativeDirection): string | null {
+  if (d.typography.feel === "technical") return "IBM Plex Mono";
+  if (d.hierarchy === "type-dominant" && d.rhythm === "staccato") return "Space Mono";
+  return null;
+}
 
 function hash(input: string): string {
   let h = 0x811c9dc5;
@@ -225,6 +249,10 @@ function hash(input: string): string {
 
 export type BuildTokensInput = {
   direction: CreativeDirection;
+  /** Restrições visuais explícitas do usuário (V4) — obrigatórias. */
+  constraints?: VisualConstraints;
+  /** Seed determinística para substituições compatíveis. */
+  seed?: string;
   /** Paleta travada (cor pedida no prompt) — sempre soberana sobre a derivada. */
   palette?: { bg: string; surface: string; text: string; muted: string; accent: string; accent2: string } | null;
 };
@@ -266,7 +294,8 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
     typography: {
       family: d.typography.family,
       displayFamily: d.typography.family,
-      bodyFamily: BODY_FAMILY[d.typography.feel] ?? "Inter",
+      bodyFamily: deriveBodyFamily(d),
+      monoFamily: deriveMonoFamily(d),
       displayWeight: type.displayWeight,
       bodyWeight: 400,
       displayScale: type.display,
@@ -324,9 +353,17 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
     fingerprint: "",
   };
 
-  tokens.fingerprint = visualFingerprint(tokens);
-  return tokens;
+  // CONSTRAINT RESOLVER: nenhuma proibição do usuário pode sobreviver aqui.
+  const resolved = resolveTokensWithConstraints(tokens, input.constraints, input.seed ?? d.typography.family);
+  const out = resolved.tokens;
+  out.constraintSubstitutions = resolved.substitutions;
+  out.constraintFingerprint = input.constraints?.fingerprint ?? "vc_none";
+  out.fingerprint = visualFingerprint(out);
+  return out;
 }
+
+export type { Substitution };
+export { isSerifFamily };
 
 /** Tokens de projetos legados (sem plano visual). Nunca aplicados a projetos novos. */
 export function legacyDesignTokens(
@@ -358,7 +395,12 @@ export function legacyDesignTokens(
 
 /** Plano visual → tokens (atalho canônico). */
 export function tokensFromVisualPlan(plan: VisualGenerationPlan, palette?: BuildTokensInput["palette"]): ProjectDesignTokens {
-  return buildProjectDesignTokens({ direction: plan.direction, palette });
+  return buildProjectDesignTokens({
+    direction: plan.direction,
+    palette,
+    constraints: plan.interpretation.visualConstraints,
+    seed: plan.fingerprint.hash,
+  });
 }
 
 /* ============================================================
@@ -389,6 +431,8 @@ export function visualFingerprintTokens(t: ProjectDesignTokens): string[] {
     `align:${t.composition.alignment}`,
     `white:${t.composition.whitespace}`,
     `motion:${t.motion.profile}`,
+    `mono:${t.typography.monoFamily ?? "none"}`,
+    `constraints:${t.constraintFingerprint ?? "vc_none"}`,
   ];
 }
 
@@ -421,8 +465,9 @@ export function tokensToCssVariables(t: ProjectDesignTokens): string {
     `--nx-button-radius:${t.shape.buttonRadius}`,
     `--nx-image-radius:${t.shape.imageRadius}`,
     `--nx-border-width:${t.shape.borderWidth}`,
-    `--nx-display-font:'${t.typography.displayFamily}',Georgia,serif`,
+    `--nx-display-font:'${t.typography.displayFamily}',${isSerifFamily(t.typography.displayFamily) ? "Georgia,serif" : "system-ui,sans-serif"}`,
     `--nx-body-font:'${t.typography.bodyFamily}',system-ui,sans-serif`,
+    ...(t.typography.monoFamily ? [`--nx-mono-font:'${t.typography.monoFamily}',ui-monospace,monospace`] : []),
     `--nx-display-scale:${t.typography.displayScale}`,
     `--nx-heading-scale:${t.typography.headingScale}`,
     `--nx-body-scale:${t.typography.bodyScale}`,

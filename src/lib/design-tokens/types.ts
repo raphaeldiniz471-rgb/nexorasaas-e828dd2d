@@ -54,6 +54,8 @@ export type ProjectDesignTokens = {
     family: string;
     displayFamily: string;
     bodyFamily: string;
+    /** definida apenas quando a direção pede tratamento técnico/tipográfico */
+    monoFamily?: string | null;
     displayWeight: number;
     bodyWeight: number;
     /** clamp() pronto para CSS. */
@@ -131,6 +133,10 @@ export type ProjectDesignTokens = {
 
   /** Hash determinístico de layout+tipografia+forma+imagem+composição (nunca só cor). */
   fingerprint: string;
+  /** Hash das restrições visuais do usuário aplicadas (V4). */
+  constraintFingerprint?: string;
+  /** Decisões substituídas para respeitar restrições do usuário (V4). */
+  constraintSubstitutions?: Array<{ field: string; from: string; to: string; reason: string }>;
 };
 
 /** Papel semântico de uma seção (vem do blueprint do Architecture Director). */

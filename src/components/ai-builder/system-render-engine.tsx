@@ -2634,6 +2634,13 @@ function ProjectTokenStyle({ tokens }: { tokens?: ProjectDesignTokens }) {
 [data-nx-tokens-root] section[data-kind="hero"] img{aspect-ratio:var(--nx-hero-ratio);object-fit:var(--nx-image-fit)}
 [data-nx-tokens-root] section[data-kind] [class*="rounded"]{border-radius:var(--nx-card-radius)}
 [data-nx-tokens-root] section[data-kind] [class*="shadow"],[data-nx-tokens-root] section[data-kind] [class*="card"]{box-shadow:var(--nx-shadow)}
+/* V8 — RENDERER TOKEN BRIDGE: utilitários que representam IDENTIDADE visual
+   passam a executar tokens do projeto (especificidade maior, sem !important). */
+[data-nx-tokens-root] section[data-kind] .max-w-5xl,[data-nx-tokens-root] section[data-kind] .max-w-6xl,[data-nx-tokens-root] section[data-kind] .max-w-7xl{max-width:${bleed ? "100%" : "var(--nx-container-max)"}}
+[data-nx-tokens-root] section[data-kind] .gap-4,[data-nx-tokens-root] section[data-kind] .gap-5,[data-nx-tokens-root] section[data-kind] .gap-6,[data-nx-tokens-root] section[data-kind] .gap-8{gap:var(--nx-grid-gap)}
+[data-nx-tokens-root] section[data-kind] .py-10,[data-nx-tokens-root] section[data-kind] .py-12,[data-nx-tokens-root] section[data-kind] .py-16,[data-nx-tokens-root] section[data-kind] .py-20,[data-nx-tokens-root] section[data-kind] .py-24{padding-block:var(--nx-section-y)}
+[data-nx-tokens-root] section[data-kind] .text-3xl,[data-nx-tokens-root] section[data-kind] .text-4xl,[data-nx-tokens-root] section[data-kind] .text-5xl{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing)}
+[data-nx-tokens-root] section[data-kind] [class*="duration-"]{transition-duration:var(--nx-motion-duration)}
 ${tokens.motion.profile === "none" ? '[data-nx-tokens-root] *{animation:none!important;transition:none!important}' : ""}
     `}</style>
   );

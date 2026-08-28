@@ -70,11 +70,20 @@ function isEditorialImage(tag: string) {
  */
 export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
-  let used = 0;
+  const editorialTags = (html.match(/<img\b[^>]*>/gi) ?? []).filter(isEditorialImage);
+  const total = editorialTags.length;
+  // Distribui as imagens mantidas ao longo de todo o documento em vez de
+  // concentrar as primeiras no começo da página.
+  const keep = new Set<number>();
+  const budget = Math.min(maxEditorialImages, total);
+  for (let k = 0; k < budget; k += 1) {
+    keep.add(budget === 1 ? Math.floor(total / 2) : Math.round((k * (total - 1)) / (budget - 1)));
+  }
+  let index = -1;
   let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
     if (!isEditorialImage(tag)) return tag;
-    used += 1;
-    if (used <= maxEditorialImages) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
+    index += 1;
+    if (keep.has(index)) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
     if (/\sdata-nx-pruned=/i.test(tag)) return tag;
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
@@ -83,6 +92,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   }
   return out;
 }
+
 
 export function sanitizeImageUrl(url: string) {
   if (!url) return FALLBACK_IMAGE;

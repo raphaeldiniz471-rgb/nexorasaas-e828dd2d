@@ -1198,12 +1198,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // da experiência → composição. Nicho NÃO é template.
     // Existe UM ÚNICO plano visual por geração; todos os motores derivam dele.
     const { auditPromptFidelity, mergeReports } = await import("@/lib/visual-intent");
-    const { resolveCanonicalVisualPlan, visualPlanTelemetry, endVisualGeneration } = await import(
+    const { resolveCanonicalVisualPlan, visualPlanTelemetry, endVisualGeneration, canonicalGenerationId } = await import(
       "@/lib/visual-intent/visual-generation-plan"
     );
     const { loadPriorFingerprints, saveVisualPlan } = await import("@/lib/visual-intent/visual-intent-store.server");
     const visualSeed = `${data.projectId}:${project.name}:${data.message.slice(0, 160)}`;
-    const generationId = `${data.projectId}:${hashString(`${project.name}|${data.message}`)}`;
+    const generationId = canonicalGenerationId(data.projectId, project.name, data.message);
     const priorFingerprints = await loadPriorFingerprints(userId);
     const canonicalPlan = resolveCanonicalVisualPlan(
       {
@@ -1559,7 +1559,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         versionId: newVersionId,
         plan: visualPlan,
         fidelityScore: auditPromptFidelity(finalHtml, visualPlan).score,
+        canonical: {
+          planId: canonicalPlan.planId,
+          planVersion: canonicalPlan.planVersion,
+          generationId: canonicalPlan.generationId,
+          visualFingerprint: canonicalPlan.fingerprint,
+          consumers: canonicalPlan.consumers,
+        },
       });
+      console.log("[ai-builder][visual-plan-telemetry]", visualPlanTelemetry(generationId));
+      endVisualGeneration(generationId);
 
       // ── DESIGN TOKEN FIDELITY GATE ─────────────────────────────────────
       // Valida o resultado contra os TOKENS DESTE projeto (nunca contra um

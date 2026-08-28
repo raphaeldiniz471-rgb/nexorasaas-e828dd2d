@@ -256,3 +256,8 @@ export function __resetVisualPlanRegistry(): void {
   CREATIONS.clear();
   DIVERGENCES.clear();
 }
+
+/** ID determinístico de geração (projeto + intenção). */
+export function canonicalGenerationId(...parts: Array<string | null | undefined>): string {
+  return `gen_${hash(parts.filter(Boolean).join("|"))}`;
+}

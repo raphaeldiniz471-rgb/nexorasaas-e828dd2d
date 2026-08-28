@@ -179,6 +179,28 @@ function planSections(
     });
   }
 
+  // Quantidade pedida explicitamente ("crie 8 seções") tem prioridade sobre densidade.
+  const target = intent.requestedSectionCount ?? 0;
+  if (target > out.length + 1) {
+    const pool: Array<[string, string, Parameters<typeof candidatesFor>[0]]> = [
+      ["story", "narrativa/contexto", "content"],
+      ["people", "quem faz", "content"],
+      ["gallery", "prova visual do trabalho", "gallery"],
+      ["proof", "prova social", "testimonials"],
+      ["differentiators", "o que diferencia", "features"],
+      ["process", "como funciona", "content"],
+      ["contact", "contato real", "cta"],
+      ["faq", "objeções", "faq"],
+    ];
+    const ordered = pickBySeed([pool, [...pool].reverse()] as const, seed, "fill");
+    for (const [kind, role, family] of ordered) {
+      if (out.length + 1 >= target) break;
+      add(kind, role, family, `usuário pediu ${target} seções — profundidade adicional coerente com o contexto`, "goal", {
+        priority: SECTION_PRIORITY.STRONG_INTENT,
+      });
+    }
+  }
+
   // Fechamento de conversão coerente com a estratégia.
   add("conversion", "fechamento", "cta", `estratégia de conversão ${direction.ctaStrategy.strategy}`, "features", {
     width: direction.ctaStrategy.intensity === "aggressive" ? width("full") : width("contained"),

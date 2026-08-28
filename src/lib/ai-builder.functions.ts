@@ -1307,6 +1307,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // A fonte vem da DIREÇÃO VISUAL (Creative Director → Design Tokens).
       font: projectTokens.typography.displayFamily,
       tokens: projectTokens,
+      // Estrutura soberana: seções derivadas do plano canônico (não do contrato universal).
+      plannedSections: visualPlan.architecture.sections.map((sec) => sec.kind),
       userTestimonials: extractLockedTestimonials(data.message),
     };
     const siteContract = contractForPage({ slug: "home" });

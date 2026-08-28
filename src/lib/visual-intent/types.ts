@@ -10,7 +10,10 @@
  * Nicho NUNCA é template; é apenas uma das variáveis da inteligência.
  */
 
+import type { GoalIntent } from "./semantic-extraction";
 import type { VisualConstraints } from "./visual-constraints";
+
+export type { GoalIntent } from "./semantic-extraction";
 
 export type Evidence = {
   /** Campo da interpretação que sustenta a decisão. */
@@ -88,7 +91,18 @@ export type PromptInterpretation = {
   motion: MotionLevel;
   interactions: string[];
   navigation: NavigationStrategy;
+  /** Compat: equivale a positiveStructureHints. */
   structureHints: string[];
+  /** Estrutura afirmada pelo usuário. */
+  positiveStructureHints: string[];
+  /** Estrutura rejeitada/proibida pelo usuário (tokens semânticos). */
+  negativeStructureHints: string[];
+  /** Seções pedidas explicitamente (prioridade máxima; densidade não pode remover). */
+  explicitSectionRequests: string[];
+  /** Quantidade de seções pedida explicitamente ("crie 8 seções"). */
+  requestedSectionCount: number | null;
+  /** Objetivo comercial extraído por contexto (nunca por heading). */
+  goalIntent: GoalIntent;
   openingHint: OpeningKind | null;
   cta: { label: string | null; strategy: ConversionStrategy };
   features: string[];
@@ -137,6 +151,8 @@ export type ComposedSection = {
   asymmetric: boolean;
   overlap: boolean;
   emphasis: "low" | "medium" | "high";
+  /** EXPLICIT=100, STRONG_INTENT=80, CONVERSION=70, SEMANTIC=50, DEFAULT=20. */
+  priority: number;
   why: string;
   evidence: Evidence[];
 };

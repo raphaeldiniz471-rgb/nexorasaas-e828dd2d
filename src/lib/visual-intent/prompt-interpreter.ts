@@ -17,7 +17,28 @@ import type {
   PromptInterpretation,
   UserConstraint,
 } from "./types";
+import {
+  extractEntities,
+  extractStructureIntent,
+  negativeText,
+  positiveText,
+  segmentPrompt,
+} from "./semantic-extraction";
 import { extractVisualConstraints, type VisualConstraints } from "./visual-constraints";
+
+/** Seção canônica → feature equivalente no FEATURE_LEX. */
+const SECTION_TO_FEATURE: Record<string, string> = {
+  social_proof: "depoimentos",
+  faq: "faq",
+  pricing: "precos",
+  gallery: "galeria",
+  team: "equipe",
+  location: "mapa",
+  scheduling: "agendamento",
+  catalog: "catalogo",
+  contact: "formulario",
+  blog: "blog",
+};
 
 const norm = (s: string) =>
   (s ?? "")
@@ -206,7 +227,7 @@ function detectDensity(t: string, volume: "sparse" | "balanced" | "rich", vc?: V
   if (vc?.density.required.includes("dense") || vc?.composition.required.includes("dense-grid")) return "high";
   if (vc?.composition.forbidden.includes("extreme-whitespace") || vc?.density.forbidden.includes("airy")) return "medium";
   if (vc?.composition.required.includes("extreme-whitespace") || vc?.density.required.includes("airy")) return "ultra-low";
-  if (/(muito espaco|respiro|whitespace|arejado|so o essencial|super clean)/.test(t)) return "ultra-low";
+  if (/(muito espaco|bastante espaco|espaco negativo|respiro|whitespace|arejado|so o essencial|super clean)/.test(t)) return "ultra-low";
   if (/(minimalista|clean|simples|enxuto)/.test(t)) return "low";
   if (/(completo|detalhado|muita informacao|tudo explicado|denso)/.test(t)) return "high";
   return volume === "rich" ? "high" : volume === "sparse" ? "low" : "medium";
@@ -267,9 +288,22 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   const styles = matchLex(t, STYLE_LEX);
   const emotions = matchLex(t, EMOTION_LEX);
   const atmosphere = matchLex(t, ATMOSPHERE_LEX);
-  const features = matchLex(t, FEATURE_LEX);
-  const interactions = matchLex(t, INTERACTION_LEX);
-  const structureHints = features.slice();
+  const segments = segmentPrompt(prompt || full);
+  const posT = `${positiveText(segments)} ${norm(context ?? "")}`;
+  const negT = negativeText(segments);
+  const entities = extractEntities(prompt || full, segments);
+  const structure = extractStructureIntent(segments);
+  const forbiddenFeatures = new Set(
+    structure.negativeSections.map((k) => SECTION_TO_FEATURE[k]).filter(Boolean) as string[],
+  );
+  const explicitFeatures = structure.explicitSectionRequests
+    .map((k) => SECTION_TO_FEATURE[k])
+    .filter(Boolean) as string[];
+  const features = [
+    ...new Set([...matchLex(posT, FEATURE_LEX).filter((f) => !forbiddenFeatures.has(f)), ...explicitFeatures]),
+  ];
+  const interactions = matchLex(posT, INTERACTION_LEX);
+  const structureHints = structure.positiveStructureHints.slice();
 
   for (const s of styles) ev("styles", firstTerm(t, STYLE_LEX[s]) ?? s);
   for (const e of emotions) ev("emotions", firstTerm(t, EMOTION_LEX[e]) ?? e);
@@ -283,6 +317,7 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   for (const w of colorWords) ev("colors.requested", w);
   for (const h of hexes) ev("colors.requested", h);
 
+  void negT;
   const forcedDark = constraints.some((c) => c.kind === "require" && c.target === "dark");
   const forcedLight =
     constraints.some((c) => c.kind === "require" && c.target === "light") ||
@@ -291,22 +326,31 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   const mode: ColorMode =
     explicitBackground ?? (atmosphere.includes("escuro") ? "dark" : atmosphere.includes("claro") ? "light" : "auto");
 
-  const volume: PromptInterpretation["contentVolume"] = /(muito conteudo|completo|detalhado|varias secoes|bastante informacao)/.test(t)
+  const richByRequest = structure.explicitSectionRequests.length >= 5 || (structure.requestedSectionCount ?? 0) >= 6;
+  const volume: PromptInterpretation["contentVolume"] = richByRequest
+    ? "rich"
+    : /(muito conteudo|completo|detalhado|varias secoes|bastante informacao)/.test(t)
     ? "rich"
     : /(pouco conteudo|curto|direto|so o essencial|uma tela)/.test(t)
       ? "sparse"
       : "balanced";
 
   const openingHint =
-    OPENING_LEX.find(([, terms]) => terms.some((x) => t.includes(x)))?.[0] ??
+    OPENING_LEX.find(([, terms]) => terms.some((x) => posT.includes(x)))?.[0] ??
     (styles.includes("artistico") || features.includes("galeria") ? null : null);
-  if (openingHint) ev("openingHint", OPENING_LEX.find(([k]) => k === openingHint)![1].find((x) => t.includes(x))!);
+  if (openingHint) ev("openingHint", OPENING_LEX.find(([k]) => k === openingHint)![1].find((x) => posT.includes(x))!);
 
   const positioning = detectPositioning(t);
-  const motion = detectMotion(t, constraints, visualConstraints);
-  const density = detectDensity(t, volume, visualConstraints);
+  const motion = detectMotion(posT, constraints, visualConstraints);
+  const density = detectDensity(posT, volume, visualConstraints);
   const navigation = detectNavigation(t, constraints);
-  const strategy = detectConversion(t);
+  const strategy = ((): ConversionStrategy => {
+    const g = entities.goal.primary;
+    if (g === "scheduling") return "booking";
+    if (g === "reservation" || g === "purchase" || g === "signup" || g === "lead" || g === "contact")
+      return g as ConversionStrategy;
+    return detectConversion(posT);
+  })();
   const references = extractReferences(prompt || full, t);
 
   const typographyRequested =
@@ -348,13 +392,12 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     ].filter(Boolean),
   };
 
-  const goal =
-    shortValue(prompt, full.match(/(?:objetivo|quero|preciso|para)\s+([^.\n]{6,90})/i)) || "conversão do público-alvo";
-  const audience =
-    shortValue(prompt, full.match(/(?:para|publico|clientes?)\s+([^.\n]{4,60})/i)) || "";
-  const business =
-    shortValue(prompt, full.match(/(?:site|landing|pagina|sistema|app|projeto)\s+(?:para|de|do|da)\s+([^.\n]{3,60})/i)) ||
-    "";
+  const goal = entities.goal.label;
+  const audience = entities.audience;
+  const business = entities.business;
+  if (business) ev("business", business);
+  if (entities.goal.quote) ev("goal", entities.goal.quote.slice(0, 60));
+  for (const k of structure.explicitSectionRequests) ev("explicitSectionRequests", k);
 
   const cues =
     styles.length +
@@ -373,6 +416,7 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     positioning === "luxury" ? 5 : positioning === "premium" ? 4 : positioning === "institutional" ? 3 : styles.includes("divertido") ? 3 : 3;
 
   const priorities = [
+    ...structure.explicitSectionRequests,
     ...constraints.filter((c) => c.kind === "require").map((c) => c.target),
     ...features.slice(0, 4),
   ];
@@ -399,6 +443,11 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     interactions,
     navigation,
     structureHints,
+    positiveStructureHints: structure.positiveStructureHints,
+    negativeStructureHints: structure.negativeStructureHints,
+    explicitSectionRequests: structure.explicitSectionRequests,
+    requestedSectionCount: structure.requestedSectionCount,
+    goalIntent: entities.goal,
     openingHint,
     cta: {
       label: shortValue(prompt, full.match(/bot(?:ao|ão)\s+(?:escrito\s+)?["“]?([^".\n]{2,30})/i)) || null,

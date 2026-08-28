@@ -156,7 +156,7 @@ describe("V7 · render, gate e detector de bypass", () => {
   });
 
   it("não acusa bypass quando o token correspondente mudou", () => {
-    const p = project("loja de moveis");
+    const p = project("cafeteria aconchegante");
     const prompt = "deixe os cards quadrados";
     const res = resolveVisualChange({ prompt, intent: classifyEditIntent(prompt), tokens: p.tokens, constraints: p.constraints });
     const after = applyTokenCssToHtml(HTML, res.tokens);

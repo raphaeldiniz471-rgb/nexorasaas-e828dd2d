@@ -1278,6 +1278,24 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         fallbackVisual: qualityStatus === "fallback",
       });
 
+      // ── V8 — VISUAL COMPLIANCE (plan↔tokens↔constraints↔blueprint↔CSS↔DOM) ──
+      const compliance = auditVisualCompliance({
+        html: finalHtml,
+        tokens: projectTokens,
+        constraints: visualConstraintsForGate,
+        tokenFingerprint: projectTokens.fingerprint,
+      });
+      console.log("[ai-builder][visual-compliance]", {
+        projectId: data.projectId,
+        complianceOk: compliance.ok,
+        complianceScore: compliance.score,
+        visualAuthorities: compliance.authorities,
+        unauthorizedVisualAuthorities: compliance.unauthorizedAuthorities,
+        complianceFindings: compliance.findings.map((f) => f.code),
+      });
+
+
+
 
 
 

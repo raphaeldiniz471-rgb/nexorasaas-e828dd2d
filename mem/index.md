@@ -60,3 +60,4 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Site Chat Edit Engine](mem://features/site-chat-edit-engine.md) — Editor de site HTML migrado para o chat: patch cirúrgico, nova versão, republicação.
 - [Interpretador Semântico Forense](mem://features/semantic-interpreter-forensic-fix.md) — Extração contextual, negação por cláusula e prioridade sobre densidade.
 - [Intent Gate V39.2](mem://features/intent-gate-v39-2.md) — Site explícito nunca abre entrevista de SaaS; só sinais reais de software.
+- [Intent Gate V39.3](mem://features/intent-gate-v39-3.md) — Negativas ("não use SaaS") não classificam mais o projeto.

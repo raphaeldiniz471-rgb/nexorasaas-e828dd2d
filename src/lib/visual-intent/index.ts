@@ -6,6 +6,7 @@
  *
  * Sem side effects (persistência vive em visual-intent-store.server.ts).
  */
+import { architectureDirective, buildPageArchitecture, PURPOSE_LIBRARY } from "../visual-architecture";
 import { runCreativeDirector } from "./creative-director-engine";
 import { interpretPrompt } from "./prompt-interpreter";
 import { buildRenderDirective } from "./render-directive";

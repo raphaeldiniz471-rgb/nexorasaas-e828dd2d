@@ -8,7 +8,7 @@
  * Diferenciação é SEMÂNTICA, nunca aleatória: nenhuma seção entra sem
  * `reason` + `sourceSignals`.
  */
-import { buildVisualGenerationPlan } from "../visual-intent";
+import { markVisualPlanConsumer, resolveCanonicalVisualPlan } from "../visual-intent/visual-generation-plan";
 import type { ComposedSection, PromptInterpretation, VisualGenerationPlan } from "../visual-intent/types";
 import type {
   ArchitectureMetrics,
@@ -36,7 +36,12 @@ export type DirectorInput = {
   /** dica de tipo já resolvida upstream (saas/dashboard) — informativa */
   websiteTypeHint?: string;
   seed?: string;
+  /** identidade da geração — garante 1 plano visual canônico por geração */
+  generationId?: string;
+  /** plano canônico já resolvido upstream (autoridade visual única) */
+  visualPlan?: VisualGenerationPlan;
 };
+
 
 const slugify = (v: string) =>
   String(v || "")

@@ -10,7 +10,10 @@
  * Nicho NUNCA é template; é apenas uma das variáveis da inteligência.
  */
 
+import type { GoalIntent } from "./semantic-extraction";
 import type { VisualConstraints } from "./visual-constraints";
+
+export type { GoalIntent } from "./semantic-extraction";
 
 export type Evidence = {
   /** Campo da interpretação que sustenta a decisão. */
@@ -148,6 +151,8 @@ export type ComposedSection = {
   asymmetric: boolean;
   overlap: boolean;
   emphasis: "low" | "medium" | "high";
+  /** EXPLICIT=100, STRONG_INTENT=80, CONVERSION=70, SEMANTIC=50, DEFAULT=20. */
+  priority: number;
   why: string;
   evidence: Evidence[];
 };

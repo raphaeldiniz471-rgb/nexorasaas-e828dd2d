@@ -186,10 +186,12 @@ const ES: Dict = {
   "Conta": "Cuenta",
   "Perfil": "Perfil",
 
-  "Construa um SaaS completo a partir de": "Crea un SaaS completo a partir de",
-  "uma única ideia.": "una sola idea.",
-  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
-    "Nexora interpreta tu negocio, modela reglas, crea la base de datos, APIs, autenticación y publica una aplicación lista para usar.",
+  "Transforme suas ideias em": "Transforma tus ideas en",
+  "soluções que trabalham por você.": "soluciones que trabajan para ti.",
+  "A Nexora reúne criação, organização, automação e ferramentas inteligentes em um só lugar — para você tirar uma ideia do papel, simplificar sua rotina e fazer mais, sem precisar dominar tecnologia.":
+    "Nexora reúne creación, organización, automatización y herramientas inteligentes en un solo lugar — para que puedas llevar una idea a la práctica, simplificar tu rutina y hacer más, sin dominar tecnología.",
+  "Começar gratuitamente": "Empezar gratis",
+  "Comece grátis. Crie sua conta em poucos segundos.": "Empieza gratis. Crea tu cuenta en segundos.",
   "Sem programação": "Sin programación",
   "Arquitetura inteligente": "Arquitectura inteligente",
   "Publicação automática": "Publicación automática",

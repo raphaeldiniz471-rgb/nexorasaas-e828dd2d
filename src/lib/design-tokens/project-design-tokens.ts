@@ -20,6 +20,8 @@ import type {
   ProjectDesignTokens,
   RadiusName,
   RhythmName,
+  ShadowStrategy,
+  CompositionAxis,
   SectionHeadVariant,
   SectionRole,
 } from "./types";
@@ -182,21 +184,45 @@ function deriveSectionHead(d: CreativeDirection): SectionHeadVariant {
   return "left";
 }
 
+const SHADOW_CSS: Record<ShadowStrategy, string> = {
+  none: "none",
+  subtle: "0 1px 2px rgba(0,0,0,.06)",
+  soft: "0 10px 30px rgba(0,0,0,.08)",
+  elevated: "0 18px 48px rgba(0,0,0,.14)",
+  dramatic: "0 34px 90px rgba(0,0,0,.28)",
+};
+
+/** Sombra derivada da direção — nunca escolhida pelo renderer. */
+function deriveShadow(d: CreativeDirection): ShadowStrategy {
+  if (d.componentStyle.borders === "solid") return "none";
+  if (d.motion === "none") return "subtle";
+  if (d.composition === "immersive") return "dramatic";
+  if (d.composition === "editorial") return "subtle";
+  if (d.composition === "grid" && d.componentStyle.cards) return "elevated";
+  if (!d.componentStyle.cards) return "none";
+  return "soft";
+}
+
+function deriveAxis(d: CreativeDirection): CompositionAxis {
+  if (d.composition === "asymmetric") return "asymmetric";
+  if (d.composition === "editorial") return "editorial";
+  if (d.composition === "immersive") return "edge";
+  return "symmetric";
+}
+
 function deriveTypeScale(d: CreativeDirection) {
   const feel = d.typography.feel;
   const scale = d.typography.headingScale;
-  const display =
-    scale === "display"
-      ? "clamp(48px, 8vw, 108px)"
-      : scale === "compact"
-        ? "clamp(30px, 3.4vw, 44px)"
-        : "clamp(38px, 5.2vw, 68px)";
-  const heading =
-    scale === "display"
-      ? "clamp(30px, 4.4vw, 60px)"
-      : scale === "compact"
-        ? "clamp(22px, 2.4vw, 30px)"
-        : "clamp(26px, 3.2vw, 42px)";
+  // ESCALA DERIVADA DA INTENÇÃO — não existe um único clamp universal.
+  const base = scale === "display" ? [46, 7.6, 96] : scale === "compact" ? [28, 3.2, 42] : [36, 5, 64];
+  const feelMul = feel === "editorial" ? 1.08 : feel === "technical" ? 0.92 : feel === "humanist" ? 0.98 : 1.14;
+  const densityMul = d.density === "high" ? 0.86 : d.density === "ultra-low" ? 1.18 : 1;
+  const rhythmMul = d.rhythm === "staccato" ? 1.1 : d.rhythm === "cinematic" ? 1.16 : d.rhythm === "flowing" ? 1.02 : 1;
+  const m = feelMul * densityMul * rhythmMul;
+  const rnd = (n: number, step: number) => Math.round((n * m) / step) * step;
+  const display = `clamp(${rnd(base[0], 2)}px, ${(base[1] * m).toFixed(1)}vw, ${rnd(base[2], 4)}px)`;
+  const hb = scale === "display" ? [30, 4.4, 60] : scale === "compact" ? [21, 2.3, 29] : [25, 3.1, 40];
+  const heading = `clamp(${rnd(hb[0], 1)}px, ${(hb[1] * m).toFixed(1)}vw, ${rnd(hb[2], 2)}px)`;
   const letterSpacing =
     feel === "editorial" ? "-0.025em" : feel === "technical" ? "0.01em" : feel === "geometric" ? "-0.015em" : "-0.005em";
   const displayLineHeight = scale === "display" ? 0.98 : feel === "editorial" ? 1.06 : 1.12;
@@ -266,6 +292,7 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
   const ratioName = deriveImageRatio(d);
   const profile = deriveMotionProfile(d);
   const type = deriveTypeScale(d);
+  const shadowStrategy = deriveShadow(d);
   const motion = MOTION_SPEC[profile];
 
   const r = RADIUS_PX[radiusName];
@@ -319,6 +346,7 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
       contentWidth: d.composition === "editorial" ? "62ch" : d.density === "high" ? "78ch" : "70ch",
       textToImageRatio: d.textToImageRatio,
       sectionDivider: d.componentStyle.borders !== "none",
+      bleed: container === "edge-to-edge",
     },
     shape: {
       radiusName,
@@ -328,6 +356,8 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
       imageRadius: `${Math.round(r * (d.composition === "immersive" ? 0 : 1))}px`,
       borderStyle: d.componentStyle.borders,
       borderWidth: d.componentStyle.borders === "solid" ? "2px" : d.componentStyle.borders === "hairline" ? "1px" : "0px",
+      shadowStrategy: shadowStrategy,
+      shadow: SHADOW_CSS[shadowStrategy],
     },
     imagery: {
       ratioName,
@@ -345,6 +375,7 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
     motion: { profile, ...motion },
     composition: {
       alignment: d.composition === "centered" || d.composition === "immersive" ? "center" : "left",
+      axis: deriveAxis(d),
       heroComposition: deriveHero(d),
       sectionComposition: deriveSectionHead(d),
       asymmetry: d.composition === "asymmetric" ? 0.85 : d.composition === "editorial" ? 0.55 : 0.15,
@@ -429,6 +460,9 @@ export function visualFingerprintTokens(t: ProjectDesignTokens): string[] {
     `hero:${t.composition.heroComposition}`,
     `head:${t.composition.sectionComposition}`,
     `align:${t.composition.alignment}`,
+    `axis:${t.composition.axis}`,
+    `shadow:${t.shape.shadowStrategy}`,
+    `bleed:${t.layout.bleed ? "yes" : "no"}`,
     `white:${t.composition.whitespace}`,
     `motion:${t.motion.profile}`,
     `mono:${t.typography.monoFamily ?? "none"}`,
@@ -465,6 +499,7 @@ export function tokensToCssVariables(t: ProjectDesignTokens): string {
     `--nx-button-radius:${t.shape.buttonRadius}`,
     `--nx-image-radius:${t.shape.imageRadius}`,
     `--nx-border-width:${t.shape.borderWidth}`,
+    `--nx-shadow:${t.shape.shadow}`,
     `--nx-display-font:'${t.typography.displayFamily}',${isSerifFamily(t.typography.displayFamily) ? "Georgia,serif" : "system-ui,sans-serif"}`,
     `--nx-body-font:'${t.typography.bodyFamily}',system-ui,sans-serif`,
     ...(t.typography.monoFamily ? [`--nx-mono-font:'${t.typography.monoFamily}',ui-monospace,monospace`] : []),
@@ -517,7 +552,7 @@ h2{font-size:var(--nx-heading-scale)}
 p{max-width:var(--nx-content-width);line-height:var(--nx-body-line-height)}
 img,picture,figure{border-radius:var(--nx-image-radius);max-width:100%;height:auto}
 [class*="grid"],.cards,.gallery{gap:var(--nx-grid-gap)}
-.nx-card,[class*="card"]{border-radius:var(--nx-card-radius)}
+.nx-card,[class*="card"]{border-radius:var(--nx-card-radius);box-shadow:var(--nx-shadow)}
 button,.btn,[class*="btn"],a[role="button"]{border-radius:var(--nx-button-radius)}
 ${divider}
 ${eyebrow}

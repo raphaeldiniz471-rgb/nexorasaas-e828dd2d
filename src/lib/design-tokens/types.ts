@@ -24,6 +24,8 @@ export type GridStrategy =
   | "stacked"
   | "immersive";
 export type ImageRatioName = "portrait" | "landscape" | "square" | "cinematic" | "ultrawide" | "free";
+export type ShadowStrategy = "none" | "subtle" | "soft" | "elevated" | "dramatic";
+export type CompositionAxis = "symmetric" | "asymmetric" | "edge" | "editorial";
 export type MotionProfile = "none" | "subtle" | "smooth" | "expressive" | "dramatic";
 export type HeroComposition =
   | "immersive"
@@ -82,6 +84,8 @@ export type ProjectDesignTokens = {
     contentWidth: string;
     textToImageRatio: number;
     sectionDivider: boolean;
+    /** V6 — quando true, as seções sangram até a borda da viewport. */
+    bleed: boolean;
   };
 
   shape: {
@@ -92,6 +96,9 @@ export type ProjectDesignTokens = {
     imageRadius: string;
     borderStyle: "none" | "hairline" | "solid";
     borderWidth: string;
+    /** V6 — sombra é decisão do plano, nunca do renderer. */
+    shadowStrategy: ShadowStrategy;
+    shadow: string;
   };
 
   imagery: {
@@ -124,7 +131,9 @@ export type ProjectDesignTokens = {
   };
 
   composition: {
-    alignment: "left" | "center";
+    alignment: "left" | "center" | "right";
+    /** V6 — eixo compositivo (simétrico, assimétrico, sangrado, editorial). */
+    axis: CompositionAxis;
     heroComposition: HeroComposition;
     sectionComposition: SectionHeadVariant;
     asymmetry: number;

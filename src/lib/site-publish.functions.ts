@@ -91,6 +91,32 @@ export const publishProject = createServerFn({ method: "POST" })
         .maybeSingle();
       if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
       const safeHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(ver.html, [], proj.name ?? ""), [], proj.name ?? "");
+
+      /* V9 — RUNTIME VISUAL GATE: valida o estilo EFETIVO antes de publicar. */
+      const [{ loadCanonicalEditContext }, { runRuntimeVisualGate }, { tokensToProjectCss }] = await Promise.all([
+        import("./chat-edit/canonical-context.server"),
+        import("./visual-runtime/runtime-gate"),
+        import("./design-tokens"),
+      ]);
+      const ctx = await loadCanonicalEditContext({
+        projectId: proj.id,
+        userId,
+        projectName: proj.name,
+      });
+      const gate = runRuntimeVisualGate({
+        html: safeHtml,
+        tokens: ctx.tokens,
+        constraints: ctx.constraints,
+        extraCss: tokensToProjectCss(ctx.tokens),
+        strict: true,
+      });
+      console.log("[publish][v9-runtime]", { projectId: proj.id, legacy: ctx.legacy, ...gate.telemetry, decision: gate.decision });
+      if (gate.decision === "BLOCK") {
+        throw new Error(
+          `Publicação bloqueada: o site renderizado desrespeita o que você pediu.\n${gate.reasons.slice(0, 4).join("\n")}`,
+        );
+      }
+
       spec = { kind: "ai-builder", html: safeHtml };
     }
 

@@ -98,24 +98,44 @@ export function isSaasPromptSelfSufficient(prompt: string): boolean {
   }
 }
 
+/** Pedido explícito de SITE (marketing/conteúdo) — soberano sobre heurística. */
+const EXPLICIT_WEBSITE_RX =
+  /\b(site|website|web\s*site|landing\s*page|hotsite|one\s*page|p[áa]gina\s+(web|inicial|institucional)|portf[óo]lio)\b/i;
+
+/** Sinais REAIS de software (não bastam palavras de marketing como "planos"). */
+const SOFTWARE_SIGNALS: RegExp[] = [
+  /\bmulti[-\s]*tenant\b/i,
+  /\bassinaturas?\s+recorrentes?\b/i,
+  /\b(login|cadastro)\s+de\s+(usu[áa]rios?|clientes?)\b/i,
+  /\bpainel\s+(administrativo|de\s+controle|do\s+cliente)\b/i,
+  /\bdashboard\s+(com|de)\s+(dados|m[ée]tricas|indicadores)\b/i,
+  /\bbanco\s+de\s+dados\b/i,
+  /\bpermiss[õo]es\s+de\s+acesso\b/i,
+  /\bperfis?\s+de\s+(usu[áa]rio|acesso)\b/i,
+  /\b(crud|api\s+pr[óo]pria|autentica[çc][ãa]o)\b/i,
+];
+
 export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): boolean {
   const intent = classifyProjectIntent(prompt, existingSpec);
-  
+
   // 3. APPLICATION DEVE TER UM FLUXO PRÓPRIO -> Bypassa entrevista
   // CUIDADO: Se o prompt for muito curto ou insuficiente, a UI pode ainda forçar o briefing,
   // mas o dispatcher não deve abrir o SaasDiscoveryWizard.
   if (intent === "application") return false;
-  
+
   // SAAS: entrevista SÓ quando o prompt não responde tudo. Prompt completo
   // (tipo, módulos, perfis, acessos, modelo de negócio e landing) inicia a
   // construção imediatamente.
   if (intent === "saas" || intent === "marketplace" || intent === "internal") {
     return !isSaasPromptSelfSufficient(prompt);
   }
-  
-  // WEBSITE/Ecommerce só se for complexo
-  const COMPLEXITY_RX = /\b(multi[-\s]*tenant|assinaturas?|planos?|permiss[õo]es|dashboard|painel|login|banco\s+de\s+dados)\b/i;
-  if (COMPLEXITY_RX.test(prompt)) return true;
-  
-  return false;
+
+  // WEBSITE/Ecommerce: pedido explícito de SITE NUNCA abre entrevista de SaaS.
+  // Palavras de marketing ("planos", "agendamento", "painel") não transformam
+  // um site em software — só sinais reais de aplicação, e mesmo assim apenas
+  // quando o usuário não pediu explicitamente um site.
+  if (EXPLICIT_WEBSITE_RX.test(prompt)) return false;
+
+  const signals = SOFTWARE_SIGNALS.filter((rx) => rx.test(prompt)).length;
+  return signals >= 2;
 }

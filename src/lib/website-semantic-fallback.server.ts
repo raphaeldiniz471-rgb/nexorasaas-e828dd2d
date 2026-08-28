@@ -684,9 +684,13 @@ export function repairSiteStructure(
   }
   if (!missing.length) return { html, repaired: [] };
 
+  const repairCtx: SiteContext = {
+    ...ctx,
+    layout: ctx.layout ?? new LayoutOrganizer(missing.length + presentKinds.length, ctx.images.length),
+  };
   const injected = missing
     .filter((k) => k !== "hero")
-    .map((k, i) => buildSectionHtml(k, ctx, presentKinds.length + i))
+    .map((k, i) => buildSectionHtml(k, repairCtx, presentKinds.length + i))
     .join("\n");
   if (!injected) return { html, repaired: [] };
 

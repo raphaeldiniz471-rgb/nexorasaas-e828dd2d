@@ -15,6 +15,7 @@
 import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from "./website-structural-contract.server";
 import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
+import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 
 export type Palette = {
   bg: string;
@@ -54,6 +55,11 @@ export type SiteContext = {
    * presentes, DITAM a estrutura do fallback — nenhum contrato universal.
    */
   plannedSections?: string[];
+  /**
+   * Organização de layout (V40): orçamento de imagens e geometria de grades.
+   * Injetado pelo builder da página — opcional para chamadas isoladas.
+   */
+  layout?: LayoutOrganizer;
 };
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
@@ -223,13 +229,29 @@ function esc(v: string) {
 function img(ctx: SiteContext, i: number, alt: string, cls = "") {
   const src = ctx.images[i % Math.max(ctx.images.length, 1)];
   if (!src) return "";
+  if (ctx.layout && !ctx.layout.takeImage()) return "";
   return `<img class="${cls}" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }
 
 function cardsHtml(items: Array<{ h: string; p: string }>) {
-  return `<div class="nx-cards">${items
+  const cols = balancedColumns(items.length, 3);
+  return `<div class="nx-cards" data-count="${items.length}" style="--nx-cols:${cols}">${items
     .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3><p>${esc(c.p)}</p></article>`)
     .join("")}</div>`;
+}
+
+/** Galeria organizada: colunas equilibradas, proporção única e mídia limitada. */
+function galleryHtml(ctx: SiteContext) {
+  const remaining = ctx.layout ? ctx.layout.budget - ctx.layout.usedImages : ctx.images.length;
+  const n = galleryCount(ctx.images.length, remaining);
+  if (n <= 0) return "";
+  const cols = balancedColumns(n, 3);
+  const figures = Array.from({ length: n }, (_, k) => {
+    const media = img(ctx, 5 + k, `${ctx.brand} — ambiente`, "nx-media");
+    return media ? `<figure class="nx-figure">${media}</figure>` : "";
+  }).filter(Boolean);
+  if (!figures.length) return "";
+  return `<div class="nx-gallery" style="--nx-cols:${cols}">${figures.join("")}</div>`;
 }
 
 /**
@@ -288,7 +310,7 @@ export function testimonialsSection(ctx: SiteContext, position = 0): string {
     testimonialsTitleFor(ctx.brand),
     ctx,
     position,
-  )}${note}<div class="nx-cards">${items
+  )}${note}<div class="nx-cards" data-count="${items.length}" style="--nx-cols:${balancedColumns(items.length, 3)}">${items
     .map(
       (t) =>
         `<article class="nx-card nx-quote"><div class="nx-stars" aria-hidden="true">★★★★★</div><p>“${esc(t.quote)}”</p><footer class="nx-person">${
@@ -459,7 +481,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "O espaço e a experiência",
         ctx,
         position,
-      )}<div class="nx-gallery">${[5, 6, 7].map((i) => `<figure class="nx-figure">${img(ctx, i, `${ctx.brand} — ambiente`, "nx-media")}</figure>`).join("")}</div></div></section>`;
+      )}${galleryHtml(ctx)}</div></section>`;
     case "faq":
       return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
@@ -549,7 +571,9 @@ a{color:inherit;text-decoration:none}
 .nx-head-visual .nx-title{max-width:34ch}
 .nx-tag{display:${t.typography.eyebrow ? "inline-block" : "none"};color:var(--accent);font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:${t.typography.uppercaseEyebrow ? "uppercase" : "none"};margin-bottom:12px}
 .nx-title{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0;font-weight:var(--nx-display-weight);max-width:28ch}
-.nx-cards{display:grid;grid-template-columns:${cardsTemplate};gap:var(--nx-grid-gap);margin-top:32px}
+.nx-cards{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px;align-items:stretch}
+.nx-cards[data-count="2"]{grid-template-columns:${cardsTemplate}}
+.nx-card{display:flex;flex-direction:column}
 .nx-card{padding:28px;border:${t.shape.borderStyle === "none" ? "0" : "var(--nx-border-width) solid var(--line)"};border-radius:var(--nx-card-radius);background:var(--surface)}
 .nx-card h3{font-family:var(--nx-display-font);font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:var(--nx-body-line-height);margin:0;font-size:15px}
@@ -565,7 +589,7 @@ a{color:inherit;text-decoration:none}
 .nx-hero-figure{aspect-ratio:var(--nx-hero-ratio)}
 .nx-media{width:100%;height:100%;object-fit:var(--nx-image-fit);object-position:var(--nx-image-position);display:block}
 .nx-wide{width:100%;border-radius:var(--nx-image-radius);margin-top:36px;display:block;max-height:520px;object-fit:var(--nx-image-fit)}
-.nx-gallery{display:grid;grid-template-columns:${cardsTemplate};gap:var(--nx-grid-gap);margin-top:32px}
+.nx-gallery{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px}
 .nx-faq details{border-top:var(--nx-border-width) solid var(--line);padding:18px 0}
 .nx-faq summary{cursor:pointer;font-weight:700}
 .nx-faq p{color:var(--muted);line-height:var(--nx-body-line-height)}
@@ -573,6 +597,8 @@ a{color:inherit;text-decoration:none}
 .nx-cta .nx-title,.nx-cta .nx-lead{${heroAlign === "center" ? "margin-left:auto;margin-right:auto" : ""}}
 .nx-cta .nx-actions{justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
 .nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
+@media(max-width:1024px){.nx-cards,.nx-gallery{grid-template-columns:repeat(min(var(--nx-cols,3),2),minmax(0,1fr))}}
+@media(max-width:640px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-head-split{grid-template-columns:1fr;align-items:start}}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .7) 0}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}}`;
 }
 
@@ -586,7 +612,9 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
   const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
   const kinds = resolveKinds(planned);
-  const body = kinds.map((k, i) => buildSectionHtml(k, ctx, i)).join("\n");
+  // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
+  const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
+  const body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
   const hasCta = true;
 
   const tk = tokensOf(ctx);

@@ -7,6 +7,7 @@
  */
 import { findConstraint, isUnderdetermined, resolve, type Layer } from "./constraint-priority";
 import { pickBySeed } from "./component-variants";
+import { pickByFacet, facetSeed } from "./semantic-seed";
 import type { CreativeDirection, Evidence, PromptInterpretation } from "./types";
 import { isForbidden, isRequired } from "./visual-constraints";
 
@@ -46,7 +47,7 @@ export function runCreativeDirector(
               "expressivo com contraste alto e composição assimétrica",
               "quieto e preciso, foco total no conteúdo",
             ],
-            seed,
+            facetSeed(intent, seed, "language"),
             "language",
           )
         : "contemporâneo sóbrio, foco em clareza e conversão";
@@ -62,7 +63,7 @@ export function runCreativeDirector(
       : s.includes("editorial") || s.includes("organico")
         ? "flowing"
         : free
-          ? pickBySeed(["steady", "flowing", "staccato", "cinematic"] as const, seed, "rhythm")
+          ? pickByFacet(["steady", "flowing", "staccato", "cinematic"] as const, intent, seed, "rhythm")
           : "steady";
 
   const composition: CreativeDirection["composition"] = reqd("composition", "asymmetric") || reqd("composition", "dense-grid")
@@ -80,7 +81,7 @@ export function runCreativeDirector(
         : intent.contentVolume === "rich"
           ? "grid"
           : free
-            ? pickBySeed(["asymmetric", "editorial", "stacked", "grid", "centered"] as const, seed, "composition")
+            ? pickByFacet(["asymmetric", "editorial", "stacked", "grid", "centered"] as const, intent, seed, "composition")
             : "stacked";
   say("ritmo/composição", `${rhythm} · ${composition}`, "styles");
 
@@ -103,7 +104,7 @@ export function runCreativeDirector(
       : null,
     forb("typography", "serif")
       ? {
-          value: pickBySeed(FAMILIES[intent.typography.feel === "editorial" ? "geometric" : intent.typography.feel], seed, "font-nonserif"),
+          value: pickBySeed(FAMILIES[intent.typography.feel === "editorial" ? "geometric" : intent.typography.feel], facetSeed(intent, seed, "typography"), "font-nonserif"),
           layer: "user_explicit" as const,
           why: "usuário proibiu tipografia serifada",
         }

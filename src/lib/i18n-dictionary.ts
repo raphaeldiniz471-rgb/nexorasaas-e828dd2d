@@ -41,10 +41,12 @@ const EN: Dict = {
   "Perfil": "Profile",
 
   // Hero
-  "Construa um SaaS completo a partir de": "Build a complete SaaS from",
-  "uma única ideia.": "a single idea.",
-  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
-    "Nexora interprets your business, models rules, creates the database, APIs, authentication and publishes a ready-to-use application.",
+  "Transforme suas ideias em": "Turn your ideas into",
+  "soluções que trabalham por você.": "solutions that work for you.",
+  "A Nexora reúne criação, organização, automação e ferramentas inteligentes em um só lugar — para você tirar uma ideia do papel, simplificar sua rotina e fazer mais, sem precisar dominar tecnologia.":
+    "Nexora brings creation, organization, automation and smart tools together in one place — so you can get an idea off the ground, simplify your routine and do more, without mastering technology.",
+  "Começar gratuitamente": "Start for free",
+  "Comece grátis. Crie sua conta em poucos segundos.": "Start free. Create your account in seconds.",
   "Sem programação": "No coding",
   "Arquitetura inteligente": "Intelligent architecture",
   "Publicação automática": "Automatic publishing",

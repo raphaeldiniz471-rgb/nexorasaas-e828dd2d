@@ -9,7 +9,7 @@
  * explícito com `legacyReason`.
  */
 import { deriveUniqueArchitecture } from "../architecture-director";
-import { tokensFromVisualPlan, visualFingerprint, type ProjectDesignTokens } from "../design-tokens";
+import { visualFingerprint, type ProjectDesignTokens } from "../design-tokens";
 import { buildVisualGenerationPlan } from "./index";
 import { extractVisualConstraints, type VisualConstraints } from "./visual-constraints";
 import { canonicalGenerationId, resolveCanonicalVisualPlan } from "./visual-generation-plan";
@@ -119,9 +119,9 @@ export function buildCanonicalFromLegacy(args: {
   const seed = `${args.projectId}:${args.projectName ?? ""}:legacy`;
 
   try {
-    const plan = buildVisualGenerationPlan({ prompt: enriched, seed });
-    const canonical = resolveCanonicalVisualPlan({ generationId, projectId: args.projectId, prompt: enriched, seed, plan });
-    const tokens = tokensFromVisualPlan(plan);
+    const canonical = resolveCanonicalVisualPlan({ generationId, prompt: enriched, seed }, "legacy-migration");
+    const plan = canonical.plan;
+    const tokens = canonical.tokens;
     const constraints = extractVisualConstraints(enriched);
     const architecture = deriveUniqueArchitecture({
       sourcePrompt: enriched,

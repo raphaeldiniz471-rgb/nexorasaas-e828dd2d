@@ -59,6 +59,33 @@ function decideOpening(intent: PromptInterpretation, direction: CreativeDirectio
 }
 
 
+/** Modelo de prioridade — densidade nunca remove o que o usuário pediu. */
+export const SECTION_PRIORITY = {
+  EXPLICIT: 100,
+  STRONG_INTENT: 80,
+  CONVERSION: 70,
+  SEMANTIC: 50,
+  DEFAULT: 20,
+} as const;
+
+/** Pedido explícito (vocabulário semântico) → seção do motor. */
+const EXPLICIT_TO_SECTION: Record<string, { kind: string; role: string; family: string }> = {
+  services: { kind: "offer", role: "o que é entregue", family: "features" },
+  experience: { kind: "story", role: "experiência do negócio", family: "content" },
+  gallery: { kind: "gallery", role: "prova visual do trabalho", family: "gallery" },
+  team: { kind: "people", role: "quem faz", family: "content" },
+  social_proof: { kind: "proof", role: "prova social", family: "testimonials" },
+  location: { kind: "location", role: "onde estamos", family: "content" },
+  faq: { kind: "faq", role: "objeções", family: "faq" },
+  pricing: { kind: "pricing", role: "valores", family: "pricing" },
+  scheduling: { kind: "scheduling", role: "agendamento/reserva", family: "cta" },
+  catalog: { kind: "catalog", role: "catálogo/produtos", family: "features" },
+  blog: { kind: "editorialFeed", role: "conteúdo publicado", family: "content" },
+  contact: { kind: "contact", role: "contato real", family: "cta" },
+  about: { kind: "story", role: "narrativa/contexto", family: "content" },
+  benefits: { kind: "value", role: "proposta de valor", family: "content" },
+};
+
 /** Seções candidatas com justificativa — só entram as que a intenção sustenta. */
 function planSections(
   intent: PromptInterpretation,
@@ -69,6 +96,8 @@ function planSections(
   const cards = direction.componentStyle.cards;
   const width = (w: SectionWidth): SectionWidth => (direction.composition === "immersive" ? "full" : w);
   const asym = direction.composition === "asymmetric" || direction.composition === "editorial";
+  const explicit = intent.explicitSectionRequests ?? [];
+  const explicitKinds = new Set(explicit.map((k) => EXPLICIT_TO_SECTION[k]?.kind).filter(Boolean));
 
   const add = (
     kind: string,
@@ -78,6 +107,8 @@ function planSections(
     field: string,
     opts?: Partial<ComposedSection>,
   ) => {
+    if (out.some((s) => s.kind === kind)) return;
+    const isExplicit = explicitKinds.has(kind);
     out.push({
       kind,
       role,
@@ -86,8 +117,9 @@ function planSections(
       columns: opts?.columns ?? (cards ? 3 : 1),
       asymmetric: opts?.asymmetric ?? asym,
       overlap: opts?.overlap ?? (direction.rhythm === "cinematic" || direction.composition === "immersive"),
-      emphasis: opts?.emphasis ?? "medium",
-      why,
+      emphasis: opts?.emphasis ?? (isExplicit ? "high" : "medium"),
+      priority: isExplicit ? SECTION_PRIORITY.EXPLICIT : (opts?.priority ?? SECTION_PRIORITY.SEMANTIC),
+      why: isExplicit ? `${why} (pedido explícito do usuário)` : why,
       evidence: evOf(intent, field),
     });
   };

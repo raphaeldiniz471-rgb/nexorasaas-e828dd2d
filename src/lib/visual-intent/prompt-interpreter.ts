@@ -299,9 +299,9 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
   const explicitFeatures = structure.explicitSectionRequests
     .map((k) => SECTION_TO_FEATURE[k])
     .filter(Boolean) as string[];
-  const features = [...new Set([...matchLex(posT, FEATURE_LEX), ...explicitFeatures])].filter(
-    (f) => !forbiddenFeatures.has(f),
-  );
+  const features = [
+    ...new Set([...matchLex(posT, FEATURE_LEX).filter((f) => !forbiddenFeatures.has(f)), ...explicitFeatures]),
+  ];
   const interactions = matchLex(posT, INTERACTION_LEX);
   const structureHints = structure.positiveStructureHints.slice();
 

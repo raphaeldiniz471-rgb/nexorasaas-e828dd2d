@@ -237,19 +237,27 @@ export function segmentPrompt(prompt: string): PromptSegment[] {
     const pieces = line.split(/(?<=[.!?])\s+/).filter(Boolean);
 
     for (const piece of pieces) {
-      const n = norm(piece);
-      const own = detectPolarity(n);
-      const polarity: Polarity = own === "negative" || inheritedNegative ? "negative" : "positive";
-      out.push({
-        text: piece.trim(),
-        norm: n,
-        polarity,
-        isHeading: heading,
-        isList,
-        hasRequestVerb: REQUEST_VERBS.some((v) => n.includes(v)),
-      });
-      if (polarity === "negative" && /[:—-]\s*$/.test(piece.trim())) inheritedNegative = true;
-      else if (own === "positive" && /[.!?]$/.test(piece.trim())) inheritedNegative = false;
+      // Polaridade é de CLÁUSULA: "sem cards, com agendamento" tem duas intenções.
+      const clauses = piece.split(/[;,]+/).map((c) => c.trim()).filter(Boolean);
+      let sentenceRequestVerb = false;
+      for (const clause of clauses) {
+        const n = norm(clause);
+        const own = detectPolarity(n);
+        const polarity: Polarity = own === "negative" || inheritedNegative ? "negative" : "positive";
+        sentenceRequestVerb = sentenceRequestVerb || REQUEST_VERBS.some((v) => n.includes(v));
+        out.push({
+          text: clause,
+          norm: n,
+          polarity,
+          isHeading: heading,
+          isList,
+          hasRequestVerb: polarity === "positive" && sentenceRequestVerb,
+        });
+      }
+      const trimmedPiece = piece.trim();
+      const pieceNegative = detectPolarity(norm(trimmedPiece)) === "negative";
+      if (pieceNegative && /[:—-]\s*$/.test(trimmedPiece)) inheritedNegative = true;
+      else if (!pieceNegative && /[.!?]$/.test(trimmedPiece)) inheritedNegative = false;
     }
   }
   return out;
@@ -398,7 +406,8 @@ export function extractStructureIntent(segments: PromptSegment[]): StructureInte
     }
   }
 
-  for (const key of negativeSections) explicit.delete(key);
+  // Um pedido positivo explícito prevalece sobre mera menção dentro de frase negativa.
+  for (const key of explicit) negativeSections.delete(key);
 
   const joined = segments.map((s) => s.norm).join(" ");
   const countMatch = joined.match(/(?:crie|criar|gere|gerar|com|pelo menos|no minimo|minimo de|at least)\s+(\d{1,2})\s*(?:secoes|secao|blocos|sections|bloques)/);

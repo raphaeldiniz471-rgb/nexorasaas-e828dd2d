@@ -81,7 +81,7 @@ export function resolveTokensWithConstraints(
     motion: { ...input.motion },
     composition: { ...input.composition },
   };
-  const sub = (field: string, from: string, to: string, reason: string) => {
+  const sub = (field: string, from: string | number, to: string | number, reason: string) => {
     if (String(from) === String(to)) return;
     subs.push({ field, from: String(from), to: String(to), reason });
   };

@@ -889,6 +889,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       specificity: Number(visualPlan.interpretation.specificity.toFixed(2)),
       fingerprint: visualPlan.fingerprint.hash,
       recomposed: visualPlan.recomposed,
+      goalIntent: visualPlan.interpretation.goalIntent,
+      explicitSections: visualPlan.interpretation.explicitSectionRequests,
+      requestedSectionCount: visualPlan.interpretation.requestedSectionCount,
+      negativeStructureHints: visualPlan.interpretation.negativeStructureHints,
     });
     const compositionDirective = canonicalPlan.directive;
 

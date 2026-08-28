@@ -551,11 +551,15 @@ a{color:inherit;text-decoration:none}
 .nx-links{display:flex;gap:22px;color:var(--muted);font-size:14px}
 .nx-btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:var(--nx-button-radius);background:var(--accent);color:${p.bg};font-weight:700;border:0;cursor:pointer}
 .nx-ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
-.nx-hero{padding:calc(var(--nx-section-y) * 1.15) 0 var(--nx-section-y);text-align:${heroAlign}}
+.nx-hero{padding:calc(var(--nx-section-y) * 1.35) 0 var(--nx-section-y);text-align:${heroAlign}}
+.nx-hero-inner{max-width:${heroAlign === "center" ? "22ch" : "100%"};${heroAlign === "center" ? "margin-inline:auto" : ""}}
 .nx-grid2{display:grid;grid-template-columns:${heroCols};gap:var(--nx-grid-gap);align-items:center}
+.nx-grid2>*{min-width:0}
+.nx-col{min-width:0}
+.nx-editorial{max-width:min(var(--nx-content-width),72ch)}
 .nx-flip .nx-grid2{direction:rtl}.nx-flip .nx-grid2>*{direction:ltr}
 .nx-eyebrow{display:${t.typography.eyebrow ? "inline-block" : "none"};color:var(--accent);font-weight:700;letter-spacing:.18em;font-size:12px;text-transform:${t.typography.uppercaseEyebrow ? "uppercase" : "none"};margin-bottom:16px}
-.nx-h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0 0 20px;font-weight:var(--nx-display-weight)}
+.nx-h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0 0 20px;font-weight:var(--nx-display-weight);max-width:20ch;text-wrap:balance;overflow-wrap:break-word;${heroAlign === "center" ? "margin-inline:auto" : ""}}
 .nx-lead{font-size:calc(var(--nx-body-scale) + 2px);line-height:var(--nx-body-line-height);color:var(--muted);max-width:var(--nx-content-width)}
 .nx-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
 .nx-block{padding:var(--nx-section-y) 0${t.layout.sectionDivider ? ";border-top:var(--nx-border-width) solid var(--line)" : ""}}

@@ -286,6 +286,8 @@ export function testimonialsSection(ctx: SiteContext): string {
     "testimonials",
     "Depoimentos",
     testimonialsTitleFor(ctx.brand),
+    ctx,
+    position,
   )}${note}<div class="nx-cards">${items
     .map(
       (t) =>
@@ -333,6 +335,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "services",
         "Serviços",
         "O que oferecemos",
+        ctx,
+        position,
       )}${cardsHtml(v.services)}${img(ctx, 3, `${ctx.brand} — serviços`, "nx-wide")}</div></section>`;
     case "benefits":
     case "values":
@@ -342,6 +346,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "benefits",
         "Diferenciais",
         `Por que escolher a ${ctx.brand}`,
+        ctx,
+        position,
       )}${cardsHtml(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
@@ -349,6 +355,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "process",
         "Como funciona",
         "Um processo claro do início ao fim",
+        ctx,
+        position,
       )}${cardsHtml(v.process)}</div></section>`;
     case "proof":
       return splitBlock(
@@ -367,6 +375,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "team",
         "Equipe",
         "Profissionais por trás da experiência",
+        ctx,
+        position,
       )}${cardsHtml([
         { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
         { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
@@ -379,9 +389,11 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "gallery",
         "Ambiente",
         "O espaço e a experiência",
+        ctx,
+        position,
       )}<div class="nx-gallery">${[5, 6, 7].map((i) => `<figure class="nx-figure">${img(ctx, i, `${ctx.brand} — ambiente`, "nx-media")}</figure>`).join("")}</div></div></section>`;
     case "faq":
-      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes")}<div class="nx-faq">${v.faq
+      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
     case "pricing":
@@ -389,6 +401,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "pricing",
         "Planos",
         "Formatos de atendimento",
+        ctx,
+        position,
       )}${cardsHtml(
         v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
       )}</div></section>`;
@@ -400,6 +414,8 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         "location",
         "Onde estamos",
         "Localização e horários",
+        ctx,
+        position,
       )}${cardsHtml([
         { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
         { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },

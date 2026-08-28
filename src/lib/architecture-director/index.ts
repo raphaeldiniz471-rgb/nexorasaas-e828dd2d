@@ -481,18 +481,26 @@ function validateArchitecture(
 
 export function deriveUniqueArchitecture(input: DirectorInput): UniqueArchitecture {
   const seed = input.seed || `${input.projectName || ""}|${input.sourcePrompt.slice(0, 64)}`;
-  let plan = buildVisualGenerationPlan({ prompt: input.sourcePrompt, seed });
+  const generationId = input.generationId || `arch:${seed}`;
+  // AUTORIDADE VISUAL ÚNICA: o Architecture Director NUNCA cria uma segunda
+  // direção visual. Ele consome o plano canônico da geração (injetado ou
+  // resolvido pelo registro canônico).
+  const plan =
+    input.visualPlan ??
+    resolveCanonicalVisualPlan({ generationId, prompt: input.sourcePrompt, seed }, "architecture-director").plan;
+  markVisualPlanConsumer(generationId, "architecture-director");
   let attempts = 0;
   let arch = assemble(plan, input, seed, attempts);
 
-  // RECOMPOSE: falha de arquitetura regenera a arquitetura — nunca cai em template.
+  // RECOMPOSE: falha de arquitetura RECOMPÕE a estrutura a partir do MESMO
+  // plano visual canônico — nunca gera outra direção visual, nunca template.
   while (!arch.validation.ok && attempts < 2) {
     attempts += 1;
-    plan = buildVisualGenerationPlan({ prompt: input.sourcePrompt, seed: `${seed}#recompose${attempts}` });
-    arch = assemble(plan, input, seed, attempts);
+    arch = assemble(plan, input, `${seed}#recompose${attempts}`, attempts);
   }
   return arch;
 }
+
 
 function assemble(plan: VisualGenerationPlan, input: DirectorInput, seed: string, attempts: number): UniqueArchitecture {
   const signals = buildSignals(plan.interpretation, input);

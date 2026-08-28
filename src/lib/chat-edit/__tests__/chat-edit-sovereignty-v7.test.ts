@@ -65,8 +65,8 @@ describe("V7 · edição visual gera nova versão de tokens", () => {
     const p = project("clinica odontologica moderna");
     const before = p.tokens;
     const res = resolveVisualChange({
-      prompt: "deixe os cards menos arredondados",
-      intent: classifyEditIntent("deixe os cards menos arredondados"),
+      prompt: "deixe os cards mais arredondados",
+      intent: classifyEditIntent("deixe os cards mais arredondados"),
       tokens: before,
       constraints: p.constraints,
     });

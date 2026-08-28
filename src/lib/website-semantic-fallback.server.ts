@@ -266,7 +266,7 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
 }
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
-export function testimonialsSection(ctx: SiteContext): string {
+export function testimonialsSection(ctx: SiteContext, position = 0): string {
   const provided = ctx.userTestimonials ?? [];
   const isDemo = provided.length === 0;
   const generated = generateNicheTestimonials(
@@ -369,7 +369,7 @@ export function buildSectionHtml(kind: string, ctx: SiteContext, position = 0): 
         flip,
       );
     case "testimonials":
-      return testimonialsSection(ctx);
+      return testimonialsSection(ctx, position);
     case "team":
       return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
         "team",

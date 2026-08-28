@@ -429,7 +429,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "O que oferecemos",
         ctx,
         position,
-      )}${cardsHtml(v.services)}${img(ctx, 3, `${ctx.brand} — serviços`, "nx-wide")}</div></section>`;
+      )}${cardsHtml(v.services)}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":

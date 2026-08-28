@@ -5,6 +5,8 @@
  * NUNCA compara contra um template universal — a referência é sempre o próprio
  * projeto. Só detecta divergências grosseiras (o LLM pode variar detalhes).
  */
+import type { VisualConstraints } from "../visual-intent/visual-constraints";
+import { isSerifFamily } from "./constraint-resolver";
 import type { ProjectDesignTokens } from "./types";
 
 export type TokenViolation = {
@@ -22,7 +24,11 @@ export type TokenFidelityReport = {
 
 const num = (v: string | undefined) => (v ? Number.parseFloat(v) : NaN);
 
-export function auditDesignTokenFidelity(html: string, t: ProjectDesignTokens): TokenFidelityReport {
+export function auditDesignTokenFidelity(
+  html: string,
+  t: ProjectDesignTokens,
+  constraints?: VisualConstraints,
+): TokenFidelityReport {
   const violations: TokenViolation[] = [];
   const checked = ["container", "sectionRhythm", "fontFamily", "fontScale", "radius", "imageRatio", "gridStrategy", "motionProfile"];
   const h = html || "";
@@ -82,6 +88,49 @@ export function auditDesignTokenFidelity(html: string, t: ProjectDesignTokens): 
   // 8) MOTION — motion=none não pode ter animação.
   if (t.motion.profile === "none" && /@keyframes|animation\s*:/i.test(all) && !/animation:none/i.test(all)) {
     push("MOTION_MISMATCH", "direção pediu ausência de motion, mas há animação no resultado");
+  }
+
+  // 9) CONSTRAINT COMPLIANCE — restrição explícita do usuário é lei.
+  if (constraints && constraints.tokens.length) {
+    checked.push("userConstraints");
+    const fb = (dim: keyof VisualConstraints, v: string) =>
+      (constraints[dim] as { forbidden?: string[] })?.forbidden?.includes(v) ?? false;
+    const rq = (dim: keyof VisualConstraints, v: string) =>
+      (constraints[dim] as { required?: string[] })?.required?.includes(v) ?? false;
+
+    if (fb("typography", "serif")) {
+      if (isSerifFamily(t.typography.displayFamily) || isSerifFamily(t.typography.bodyFamily))
+        push("CONSTRAINT_SERIF_FORBIDDEN", "usuário proibiu serif, mas os tokens usam família serifada");
+      if (/font-family\s*:[^;}]*serif/i.test(style) && !/sans-serif/i.test(style))
+        push("CONSTRAINT_SERIF_FORBIDDEN_CSS", "usuário proibiu serif, mas o CSS final declara serif");
+    }
+    if (rq("typography", "serif") && !isSerifFamily(t.typography.displayFamily))
+      push("CONSTRAINT_SERIF_REQUIRED", "usuário exigiu serif e a família de display não é serifada");
+
+    if (fb("shape", "rounded") || fb("shape", "pill") || rq("shape", "sharp")) {
+      if (num(t.shape.cardRadius) > 0 || num(t.shape.buttonRadius) > 0)
+        push("CONSTRAINT_ROUNDED_FORBIDDEN", "usuário pediu componentes retos, mas os tokens arredondam");
+      if (/border-radius\s*:\s*(\d{2,})px|border-radius\s*:\s*999px/i.test(all))
+        push("CONSTRAINT_ROUNDED_FORBIDDEN_CSS", "usuário pediu componentes retos, mas o CSS final arredonda");
+    }
+    if (rq("shape", "rounded") && num(t.shape.cardRadius) === 0)
+      push("CONSTRAINT_ROUNDED_REQUIRED", "usuário exigiu cantos arredondados e os tokens zeram o radius");
+
+    if (fb("motion", "motion") && t.motion.profile !== "none")
+      push("CONSTRAINT_MOTION_FORBIDDEN", "usuário proibiu animação e o perfil de motion não é none");
+    if (rq("motion", "strong-motion") && (t.motion.profile === "none" || t.motion.profile === "subtle"))
+      push("CONSTRAINT_MOTION_REQUIRED", "usuário exigiu motion forte e o perfil aplicado é fraco");
+
+    if ((rq("density", "dense") || rq("composition", "dense-grid")) && (t.layout.density === "ultra-low" || t.layout.density === "low"))
+      push("CONSTRAINT_DENSITY", "usuário exigiu densidade alta e o layout ficou espaçado");
+    if (rq("composition", "dense-grid") && t.layout.gridStrategy !== "dense-grid")
+      push("CONSTRAINT_GRID", "usuário exigiu grid denso e a estratégia aplicada é outra");
+    if (rq("composition", "asymmetric") && t.composition.asymmetry < 0.5)
+      push("CONSTRAINT_ASYMMETRY", "usuário exigiu assimetria e a composição ficou simétrica");
+    if (fb("composition", "extreme-whitespace") && t.composition.whitespace === "extreme")
+      push("CONSTRAINT_WHITESPACE", "usuário recusou whitespace extremo e o layout aplicou espaço extremo");
+    if (fb("color", "gradient") && /linear-gradient|radial-gradient/i.test(all))
+      push("CONSTRAINT_GRADIENT_CSS", "usuário proibiu gradiente e o CSS final aplica gradiente");
   }
 
   const errors = violations.filter((v) => v.severity === "error").length;

@@ -41,10 +41,12 @@ const EN: Dict = {
   "Perfil": "Profile",
 
   // Hero
-  "Construa um SaaS completo a partir de": "Build a complete SaaS from",
-  "uma única ideia.": "a single idea.",
-  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
-    "Nexora interprets your business, models rules, creates the database, APIs, authentication and publishes a ready-to-use application.",
+  "Transforme suas ideias em": "Turn your ideas into",
+  "soluções que trabalham por você.": "solutions that work for you.",
+  "A Nexora reúne criação, organização, automação e ferramentas inteligentes em um só lugar — para você tirar uma ideia do papel, simplificar sua rotina e fazer mais, sem precisar dominar tecnologia.":
+    "Nexora brings creation, organization, automation and smart tools together in one place — so you can get an idea off the ground, simplify your routine and do more, without mastering technology.",
+  "Começar gratuitamente": "Start for free",
+  "Comece grátis. Crie sua conta em poucos segundos.": "Start free. Create your account in seconds.",
   "Sem programação": "No coding",
   "Arquitetura inteligente": "Intelligent architecture",
   "Publicação automática": "Automatic publishing",
@@ -184,10 +186,12 @@ const ES: Dict = {
   "Conta": "Cuenta",
   "Perfil": "Perfil",
 
-  "Construa um SaaS completo a partir de": "Crea un SaaS completo a partir de",
-  "uma única ideia.": "una sola idea.",
-  "A Nexora interpreta seu negócio, modela regras, cria banco de dados, APIs, autenticação e publica uma aplicação pronta para uso.":
-    "Nexora interpreta tu negocio, modela reglas, crea la base de datos, APIs, autenticación y publica una aplicación lista para usar.",
+  "Transforme suas ideias em": "Transforma tus ideas en",
+  "soluções que trabalham por você.": "soluciones que trabajan para ti.",
+  "A Nexora reúne criação, organização, automação e ferramentas inteligentes em um só lugar — para você tirar uma ideia do papel, simplificar sua rotina e fazer mais, sem precisar dominar tecnologia.":
+    "Nexora reúne creación, organización, automatización y herramientas inteligentes en un solo lugar — para que puedas llevar una idea a la práctica, simplificar tu rutina y hacer más, sin dominar tecnología.",
+  "Começar gratuitamente": "Empezar gratis",
+  "Comece grátis. Crie sua conta em poucos segundos.": "Empieza gratis. Crea tu cuenta en segundos.",
   "Sem programação": "Sin programación",
   "Arquitetura inteligente": "Arquitectura inteligente",
   "Publicação automática": "Publicación automática",

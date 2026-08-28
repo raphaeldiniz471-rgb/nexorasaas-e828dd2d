@@ -38,8 +38,9 @@ export function balancedColumns(count: number, max = 3): number {
  */
 export function planImageBudget(sectionCount: number, availableImages: number): number {
   if (availableImages <= 0) return 0;
-  const target = Math.ceil(Math.max(1, sectionCount) * 0.45) + 1;
-  return Math.max(1, Math.min(availableImages, Math.min(target, 6)));
+  // Densidade editorial: no máximo ~1 imagem a cada 3 seções, teto de 4.
+  const target = Math.ceil(Math.max(1, sectionCount) / 3);
+  return Math.max(1, Math.min(availableImages, Math.min(target, 4)));
 }
 
 /** Controlador de mídia por render — determinístico e sem estado global. */

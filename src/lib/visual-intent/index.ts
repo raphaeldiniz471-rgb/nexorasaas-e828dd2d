@@ -22,6 +22,24 @@ export { computeFingerprint, similarity, maxSimilarity, recompose } from "./stru
 export { auditPromptFidelity, mergeReports, fidelityRepairDirective } from "./prompt-fidelity-gate";
 export { auditConstraintViolations, isUnderdetermined } from "./constraint-priority";
 
+/** Vocabulário de pedidos explícitos → tipo de seção da arquitetura visual. */
+const EXPLICIT_TO_ARCH: Record<string, string> = {
+  services: "offer",
+  experience: "experience",
+  gallery: "gallery",
+  team: "people",
+  social_proof: "proof",
+  location: "location",
+  faq: "faq",
+  pricing: "pricing",
+  scheduling: "scheduling",
+  catalog: "catalog",
+  blog: "editorialFeed",
+  contact: "contact",
+  about: "story",
+  benefits: "value",
+};
+
 export type BuildPlanInput = {
   prompt: string;
   context?: string;

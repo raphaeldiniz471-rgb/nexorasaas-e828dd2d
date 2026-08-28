@@ -8,7 +8,7 @@ describe("organização final comum do site", () => {
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain('id="nexora-layout-organization-v41"');
-    expect(organized.match(/data-nx-pruned="true"/g)).toHaveLength(4);
+    expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(4);
     expect(organized).toContain("main>section:first-child img");
   });
 

@@ -1280,7 +1280,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       });
 
       // ── V8 — VISUAL COMPLIANCE (plan↔tokens↔constraints↔blueprint↔CSS↔DOM) ──
-      const compliance = auditVisualCompliance({
+      const visualCompliance = auditVisualCompliance({
         html: finalHtml,
         tokens: projectTokens,
         constraints: visualConstraintsForGate,
@@ -1288,11 +1288,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       });
       console.log("[ai-builder][visual-compliance]", {
         projectId: data.projectId,
-        complianceOk: compliance.ok,
-        complianceScore: compliance.score,
-        visualAuthorities: compliance.authorities,
-        unauthorizedVisualAuthorities: compliance.unauthorizedAuthorities,
-        complianceFindings: compliance.findings.map((f) => f.code),
+        complianceOk: visualCompliance.ok,
+        complianceScore: visualCompliance.score,
+        visualAuthorities: visualCompliance.authorities,
+        unauthorizedVisualAuthorities: visualCompliance.unauthorizedAuthorities,
+        complianceFindings: visualCompliance.findings.map((f) => f.code),
       });
 
 

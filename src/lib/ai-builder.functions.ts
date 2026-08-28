@@ -1600,6 +1600,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           generationId: canonicalPlan.generationId,
           visualFingerprint: canonicalPlan.fingerprint,
           consumers: canonicalPlan.consumers,
+          // V7 — snapshot executável: o Chat Edit reidrata ESTE plano.
+          sourcePrompt: canonicalPlan.sourcePrompt,
+          seed: canonicalPlan.seed,
+          tokens: projectTokens,
+          constraints: visualConstraintsForGate ?? null,
+          blueprint: canonicalPlan.plan.architecture,
+          architectureFingerprint: canonicalPlan.plan.fingerprint?.hash ?? null,
         },
       });
       console.log("[ai-builder][visual-plan-telemetry]", visualPlanTelemetry(generationId));

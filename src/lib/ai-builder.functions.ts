@@ -12,6 +12,7 @@ import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
 import { repairVisualViolations } from "./design-tokens/visual-repair";
 import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
+import { auditVisualCompliance } from "./visual-compliance.server";
 export const runUniversalBenchmark = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async (args) => {

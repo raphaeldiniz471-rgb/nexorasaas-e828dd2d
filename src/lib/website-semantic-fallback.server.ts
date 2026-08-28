@@ -397,17 +397,13 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
 
+    // ABERTURA TIPOGRÁFICA: o título principal nunca divide espaço com imagem.
     case "hero":
-      return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-grid2"><div><span class="nx-eyebrow">${esc(
+      return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
       )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
-      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div><figure class="nx-figure nx-hero-figure">${img(
-        ctx,
-        0,
-        `${ctx.brand}`,
-        "nx-media",
-      )}</figure></div></section>`;
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div></section>`;
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);

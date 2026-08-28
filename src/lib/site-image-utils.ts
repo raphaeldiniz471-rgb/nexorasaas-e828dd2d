@@ -45,17 +45,20 @@ const FALLBACK_IMAGE =
 
 const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v41";
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
-/* V41: abertura tipográfica, mídia editorial e remoção real de espaços vazios. */
+/* V41.3: abertura tipográfica, uma mídia por área e hierarquia legível. */
 main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child div:has(>img:only-child),main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
 main>section:first-child [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
 main>section:first-child h1{max-width:24ch;text-wrap:balance;overflow-wrap:break-word}
-main section h1,main section h2,main section h3{min-width:0;text-wrap:balance;overflow-wrap:break-word;hyphens:none}
-main section h2{max-width:22ch}
-main section h3{max-width:26ch}
+main section h1,main section h2,main section h3{min-width:0!important;width:auto!important;text-wrap:balance;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
+main section h2{display:block!important;max-width:24ch!important;line-height:1.08!important}
+main section h3{max-width:30ch!important;line-height:1.18!important}
+main section *:has(>h2:first-child),main section *:has(>h3:first-child){width:100%!important;max-width:none!important;min-width:0!important}
 main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1,main section h2,main section h3{max-width:100%!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}}
+figure[data-nx-organized-media="true"]{display:block!important;width:100%!important;max-width:min(100%,72rem)!important;margin:clamp(2rem,5vw,4.5rem) auto 0!important;overflow:hidden}
+figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,42vw,34rem)!important;object-fit:cover!important}
+@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1{max-width:100%!important}main section h2{max-width:22ch!important;font-size:clamp(1.9rem,9vw,3.25rem)!important}main section h3{max-width:26ch!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(14rem,62vw,24rem)!important}}
 </style>`;
 
 function isEditorialImage(tag: string) {
@@ -70,25 +73,52 @@ function isEditorialImage(tag: string) {
  */
 export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
-  const editorialTags = (html.match(/<img\b[^>]*>/gi) ?? []).filter(isEditorialImage);
-  const total = editorialTags.length;
-  // Distribui as imagens mantidas ao longo de todo o documento em vez de
-  // concentrar as primeiras no começo da página.
-  const keep = new Set<number>();
-  const budget = Math.min(maxEditorialImages, total);
-  for (let k = 0; k < budget; k += 1) {
-    keep.add(budget === 1 ? Math.floor(total / 2) : Math.round((k * (total - 1)) / (budget - 1)));
-  }
-  let index = -1;
-  let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
+  // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
+  // idempotente também para versões persistidas que já passaram pela V41.
+  let out = html.replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
+  const editorialTags = (out.match(/<img\b[^>]*>/gi) ?? [])
+    .filter(isEditorialImage)
+    .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, ""));
+  const uniqueEditorialTags = editorialTags.filter((tag, index, all) => {
+    const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? tag;
+    return all.findIndex((candidate) => (candidate.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? candidate) === src) === index;
+  });
+
+  // As posições originais nunca governam a composição: todas são podadas e
+  // cópias limpas são recolocadas, no máximo uma por seção elegível.
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
     if (!isEditorialImage(tag)) return tag;
-    index += 1;
-    if (keep.has(index)) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
     if (/\sdata-nx-pruned=/i.test(tag)) return tag;
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
+
+  const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
+  const eligibleCount = Math.max(0, sections.length - 1);
+  const budget = Math.min(maxEditorialImages, uniqueEditorialTags.length, eligibleCount);
+  const targetIndexes = new Set<number>();
+  for (let k = 0; k < budget; k += 1) {
+    const target = budget === 1
+      ? 1 + Math.floor((eligibleCount - 1) / 2)
+      : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
+    targetIndexes.add(target);
+  }
+  let sectionIndex = -1;
+  let imageIndex = 0;
+  out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
+    sectionIndex += 1;
+    if (!targetIndexes.has(sectionIndex)) return section;
+    const image = uniqueEditorialTags[imageIndex];
+    imageIndex += 1;
+    if (!image) return section;
+    const organizedImage = image
+      .replace(/\sdata-nx-pruned=["'][^"']*["']/i, "")
+      .replace(/<img\b/i, '<img data-nx-organized-image="true"');
+    return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true">${organizedImage}</figure></section>`);
+  });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
+  } else {
+    out = out.replace(new RegExp(`<style id=["']${ORGANIZATION_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"), ORGANIZATION_STYLE);
   }
   return out;
 }

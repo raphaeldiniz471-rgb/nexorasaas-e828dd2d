@@ -38,10 +38,47 @@ const CURATED_IMAGE_PACKS: Record<string, string[]> = {
 };
 
 const HIDE_ON_ERROR =
-  `this.style.display='none';this.closest('picture,figure,div')&&this.closest('picture,figure,div').classList.add('img-fallback')`;
+  `this.style.display='none';this.closest('picture,figure')&&this.closest('picture,figure').classList.add('img-fallback')`;
 
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
+
+const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v41";
+const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
+/* V41: abertura tipográfica, mídia editorial e remoção real de espaços vazios. */
+main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child div:has(>img:only-child),main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
+main>section:first-child [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
+main>section:first-child h1{max-width:20ch;text-wrap:balance;overflow-wrap:break-word}
+img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
+.img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
+@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1,main section h2{max-width:100%!important;text-wrap:balance;overflow-wrap:break-word}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}}
+</style>`;
+
+function isEditorialImage(tag: string) {
+  const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  const attrs = `${tag} ${src}`;
+  return !isAvatarOrBrandImage(src) && !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(attrs);
+}
+
+/**
+ * Organização final comum a IA e fallback. É deliberadamente idempotente para
+ * também corrigir versões antigas no carregamento, sem regravar o conteúdo.
+ */
+export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
+  if (!html) return html;
+  let used = 0;
+  let out = html.replace(/<img\b[^>]*>/gi, (tag) => {
+    if (!isEditorialImage(tag)) return tag;
+    used += 1;
+    if (used <= maxEditorialImages) return tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "");
+    if (/\sdata-nx-pruned=/i.test(tag)) return tag;
+    return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
+  });
+  if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
+    out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
+  }
+  return out;
+}
 
 export function sanitizeImageUrl(url: string) {
   if (!url) return FALLBACK_IMAGE;
@@ -148,6 +185,6 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/image\.pollinations\.ai\/prompt\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/via\.placeholder\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
-  return out;
+  return organizeSiteHtml(out);
 
 }

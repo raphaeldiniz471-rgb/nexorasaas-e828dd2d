@@ -2600,25 +2600,46 @@ function sectionParts(section: Section) {
  * container, raio, proporção de imagem e tipografia deixam de ser constantes
  * do componente e passam a ser propriedade DAQUELE projeto.
  */
+/**
+ * V6 — as 8 variantes de SectionHead existem também no preview React.
+ * O renderer não escolhe estética: ele obedece tokens.composition.
+ */
+const HEAD_VARIANT_CSS: Record<string, (t: ProjectDesignTokens) => string> = {
+  centered: () => `text-align:center;margin-inline:auto`,
+  minimal: () => `text-align:left;max-width:36ch`,
+  left: () => `text-align:left`,
+  editorial: () => `text-align:left;max-width:22ch;border-bottom:2px solid var(--nx-accent,currentColor);padding-bottom:14px`,
+  split: () => `text-align:left;display:grid;grid-template-columns:minmax(0,.35fr) minmax(0,1fr);gap:24px;align-items:end;max-width:100%`,
+  numbered: () => `text-align:left;padding-left:26px;border-left:3px solid var(--nx-accent,currentColor)`,
+  statement: (t) => `text-align:left;max-width:18ch;font-size:${t.typography.displayScale ? "var(--nx-display-scale)" : "inherit"}`,
+  visual: () => `text-align:left;max-width:34ch`,
+  compact: () => `text-align:left;max-width:44ch;margin-bottom:8px`,
+};
+
 function ProjectTokenStyle({ tokens }: { tokens?: ProjectDesignTokens }) {
   if (!tokens) return null;
   const head = tokens.composition.sectionComposition;
+  const headCss = (HEAD_VARIANT_CSS[head] ?? HEAD_VARIANT_CSS.left)(tokens);
+  const bleed = tokens.layout.bleed;
   return (
     <style data-nx-tokens={tokens.fingerprint}>{`
 [data-nx-tokens-root] section[data-kind]{padding-block:var(--nx-section-y)}
-[data-nx-tokens-root] section[data-kind] > div{max-width:var(--nx-container-max);width:100%}
+[data-nx-tokens-root] section[data-kind] > div{max-width:${bleed ? "100%" : "var(--nx-container-max)"};width:100%;${bleed ? "padding-inline:0;" : ""}}
 [data-nx-tokens-root] section[data-kind] h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);font-weight:var(--nx-display-weight)}
 [data-nx-tokens-root] section[data-kind] h2{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);font-weight:var(--nx-display-weight)}
-[data-nx-tokens-root] section[data-kind] [data-nx-head]{text-align:${head === "centered" ? "center" : "left"};${head === "centered" ? "margin-inline:auto;" : ""}max-width:var(--nx-content-width)}
+[data-nx-tokens-root] section[data-kind] p{font-family:var(--nx-body-font);font-size:var(--nx-body-scale);line-height:var(--nx-body-line-height)}
+[data-nx-tokens-root] section[data-kind] [data-nx-head]{${headCss};max-width:${head === "split" ? "100%" : "var(--nx-content-width)"}}
 [data-nx-tokens-root] section[data-kind] [data-nx-eyebrow]{display:${tokens.typography.eyebrow ? "block" : "none"};text-transform:${tokens.typography.uppercaseEyebrow ? "uppercase" : "none"}}
 [data-nx-tokens-root] section[data-kind] img{border-radius:var(--nx-image-radius)}
 [data-nx-tokens-root] section[data-kind="hero"] img{aspect-ratio:var(--nx-hero-ratio);object-fit:var(--nx-image-fit)}
+[data-nx-tokens-root] section[data-kind] [class*="rounded"]{border-radius:var(--nx-card-radius)}
+[data-nx-tokens-root] section[data-kind] [class*="shadow"],[data-nx-tokens-root] section[data-kind] [class*="card"]{box-shadow:var(--nx-shadow)}
 ${tokens.motion.profile === "none" ? '[data-nx-tokens-root] *{animation:none!important;transition:none!important}' : ""}
     `}</style>
   );
 }
 
-/** Cabeçalho editorial compartilhado (infraestrutura, não semântica). */
+/** Cabeçalho compartilhado — a variação real vem dos tokens (data-nx-head). */
 function SectionHead({ eyebrow, title, subtitle, primary, align = "left" }: { eyebrow?: string; title?: string; subtitle?: string; primary: string; align?: "left" | "center" }) {
   if (!eyebrow && !title && !subtitle) return null;
   return (
@@ -2629,6 +2650,7 @@ function SectionHead({ eyebrow, title, subtitle, primary, align = "left" }: { ey
     </div>
   );
 }
+
 
 /** Estado vazio semanticamente neutro — o renderer nunca fabrica conteúdo. */
 function SectionEmpty({ label }: { label: string }) {

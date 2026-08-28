@@ -169,24 +169,56 @@ function planSections(
   if (intent.features.includes("mapa") || intent.features.includes("formulario") || intent.features.includes("whatsapp"))
     add("contact", "contato real", "cta", "canais de contato citados no prompt", "features");
 
+  // PRIORIDADE ABSOLUTA: tudo que o usuário pediu explicitamente existe na página.
+  for (const key of explicit) {
+    const map = EXPLICIT_TO_SECTION[key];
+    if (!map) continue;
+    add(map.kind, map.role, map.family as Parameters<typeof candidatesFor>[0], `solicitado explicitamente: ${key}`, "explicitSectionRequests", {
+      emphasis: "high",
+      priority: SECTION_PRIORITY.EXPLICIT,
+    });
+  }
+
   // Fechamento de conversão coerente com a estratégia.
   add("conversion", "fechamento", "cta", `estratégia de conversão ${direction.ctaStrategy.strategy}`, "features", {
     width: direction.ctaStrategy.intensity === "aggressive" ? width("full") : width("contained"),
     emphasis: "high",
+    priority: SECTION_PRIORITY.CONVERSION,
   });
 
-  // Ritmo: prompt escasso reduz paradas; rico permite mais profundidade.
-  const cap = intent.contentVolume === "sparse" ? 4 : intent.density === "ultra-low" ? 5 : intent.contentVolume === "rich" ? 12 : 8;
-  const trimmed = out.length > cap ? [...out.slice(0, cap - 1), out[out.length - 1]] : out;
+  // Restrições negativas removem seções não pedidas explicitamente.
+  const blocked = new Set(
+    (intent.negativeStructureHints ?? [])
+      .map((h) => /^(.+)-as-mandatory-section$/.exec(h)?.[1] ?? "")
+      .map((k) => EXPLICIT_TO_SECTION[k]?.kind ?? "")
+      .filter(Boolean),
+  );
+  const kept = out.filter((s) => !blocked.has(s.kind) || explicitKinds.has(s.kind));
+
+  // SOFT CAP: densidade controla APRESENTAÇÃO, nunca a existência do que foi pedido.
+  const preferred =
+    intent.contentVolume === "sparse" ? 4 : intent.density === "ultra-low" ? 5 : intent.contentVolume === "rich" ? 12 : 8;
+  const mandatory = kept.filter((s) => s.priority >= SECTION_PRIORITY.CONVERSION).length;
+  const cap = Math.max(preferred, mandatory, intent.requestedSectionCount ?? 0);
+
+  let trimmed = kept;
+  if (kept.length > cap) {
+    const removable = [...kept]
+      .filter((s) => s.priority < SECTION_PRIORITY.CONVERSION)
+      .sort((a, b) => a.priority - b.priority)
+      .slice(0, kept.length - cap);
+    const drop = new Set(removable);
+    trimmed = kept.filter((s) => !drop.has(s));
+  }
 
   // Ordem por intenção (não canônica): prioridades do usuário sobem.
   const priority = new Set(intent.priorities);
   return trimmed.sort((a, b) => {
-    const pa = priority.has(a.kind) || a.emphasis === "high" ? 0 : 1;
-    const pb = priority.has(b.kind) || b.emphasis === "high" ? 0 : 1;
     if (a.kind === "conversion") return 1;
     if (b.kind === "conversion") return -1;
-    return pa - pb;
+    const pa = a.priority + (priority.has(a.kind) ? 5 : 0);
+    const pb = b.priority + (priority.has(b.kind) ? 5 : 0);
+    return pb - pa;
   });
 }
 

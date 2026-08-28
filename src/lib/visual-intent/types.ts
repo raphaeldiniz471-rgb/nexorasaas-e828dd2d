@@ -190,6 +190,8 @@ export type VisualGenerationPlan = {
   reasoning: VisualReasoning;
   /** Diretiva textual injetada no gerador (renderer atual). */
   directive: string;
+  /** Arquitetura visual planejada antes dos componentes (V42). */
+  pageArchitecture?: import("../visual-architecture/types").PageArchitecture;
   /** Traceabilidade prompt → decisão. */
   traceability: { decision: string; source: string; quote: string }[];
   recomposed: boolean;

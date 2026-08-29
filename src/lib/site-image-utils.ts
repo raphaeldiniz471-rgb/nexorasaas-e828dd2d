@@ -45,9 +45,12 @@ const FALLBACK_IMAGE =
 
 const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v41";
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
-/* V41.3: abertura tipográfica, uma mídia por área e hierarquia legível. */
-main>section:first-child img,main>section:first-child picture,main>section:first-child figure,main>section:first-child div:has(>img:only-child),main>section:first-child [class*="hero-image"],main>section:first-child [class*="hero-media"]{display:none!important}
-main>section:first-child [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
+/* V41.4: hero split (título + imagem ao lado), uma mídia por área e hierarquia legível. */
+main>section:first-child img:not([data-nx-hero-image="true"]),main>section:first-child picture:has(img:not([data-nx-hero-image="true"])),main>section:first-child figure:not([data-nx-hero-media="true"]),main>section:first-child div:has(>img:only-child:not([data-nx-hero-image="true"])){display:none!important}
+main>section:first-child:has(figure[data-nx-hero-media="true"]){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1.5rem,4vw,4rem)!important;align-items:center!important}
+main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}
+main>section:first-child figure[data-nx-hero-media="true"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
+main>section:first-child figure[data-nx-hero-media="true"] img{display:block!important;width:100%!important;height:clamp(18rem,44vw,36rem)!important;object-fit:cover!important}
 main>section:first-child h1{max-width:24ch;text-wrap:balance;overflow-wrap:break-word}
 main section h1,main section h2,main section h3{min-width:0!important;width:auto!important;text-wrap:balance;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
 main section h2{display:block!important;max-width:24ch!important;line-height:1.08!important}
@@ -58,7 +61,7 @@ img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(im
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
 figure[data-nx-organized-media="true"]{display:block!important;width:100%!important;max-width:min(100%,72rem)!important;margin:clamp(2rem,5vw,4.5rem) auto 0!important;overflow:hidden}
 figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,42vw,34rem)!important;object-fit:cover!important}
-@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main section h1{max-width:100%!important}main section h2{max-width:22ch!important;font-size:clamp(1.9rem,9vw,3.25rem)!important}main section h3{max-width:26ch!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(14rem,62vw,24rem)!important}}
+@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section h1{max-width:100%!important}main section h2{max-width:22ch!important;font-size:clamp(1.9rem,9vw,3.25rem)!important}main section h3{max-width:26ch!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(14rem,62vw,24rem)!important}}
 </style>`;
 
 function isEditorialImage(tag: string) {
@@ -75,26 +78,32 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.
-  let out = html.replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
+  let out = html
+    .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
+    .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
   const editorialTags = (out.match(/<img\b[^>]*>/gi) ?? [])
     .filter(isEditorialImage)
-    .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, ""));
+    .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "").replace(/\sdata-nx-hero-image=["'][^"']*["']/i, ""));
   const uniqueEditorialTags = editorialTags.filter((tag, index, all) => {
     const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? tag;
     return all.findIndex((candidate) => (candidate.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? candidate) === src) === index;
   });
 
   // As posições originais nunca governam a composição: todas são podadas e
-  // cópias limpas são recolocadas, no máximo uma por seção elegível.
+  // cópias limpas são recolocadas. A primeira imagem editorial vira a mídia do
+  // hero (ao lado do título principal); as demais são distribuídas, no máximo
+  // uma por seção elegível.
   out = out.replace(/<img\b[^>]*>/gi, (tag) => {
     if (!isEditorialImage(tag)) return tag;
     if (/\sdata-nx-pruned=/i.test(tag)) return tag;
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
 
+  const heroImage = uniqueEditorialTags[0] ?? null;
+  const bodyImages = heroImage ? uniqueEditorialTags.slice(1) : [];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
-  const budget = Math.min(maxEditorialImages, uniqueEditorialTags.length, eligibleCount);
+  const budget = Math.min(Math.max(0, maxEditorialImages - 1), bodyImages.length, eligibleCount);
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
@@ -106,8 +115,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   let imageIndex = 0;
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
+    if (sectionIndex === 0) {
+      if (!heroImage) return section;
+      const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
+      return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
+    }
     if (!targetIndexes.has(sectionIndex)) return section;
-    const image = uniqueEditorialTags[imageIndex];
+    const image = bodyImages[imageIndex];
     imageIndex += 1;
     if (!image) return section;
     const organizedImage = image

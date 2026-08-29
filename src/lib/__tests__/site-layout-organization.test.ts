@@ -35,6 +35,7 @@ describe("organização final comum do site", () => {
     const once = organizeSiteHtml(html);
     const twice = organizeSiteHtml(once);
 
-    expect(twice.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(4);
+    expect(twice.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
+    expect(twice.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(3);
   });
 });

@@ -52,7 +52,7 @@ const STRATEGIES: Record<string, HomeStrategy> = {
   restaurant: {
     opening: "immersive-opening",
     alternativeOpenings: ["visual-statement", "editorial-intro"],
-    flow: ["visual-identity", "signature-offerings", "menu-highlights", "atmosphere", "experience", "location-reservation"],
+    flow: ["visual-identity", "signature-offerings", "menu-highlights", "atmosphere", "location-reservation"],
     optional: ["chef", "events", "gallery"],
     rationale: "experiência sensorial antes de informação",
   },

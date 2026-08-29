@@ -78,26 +78,32 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.
-  let out = html.replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
+  let out = html
+    .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
+    .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
   const editorialTags = (out.match(/<img\b[^>]*>/gi) ?? [])
     .filter(isEditorialImage)
-    .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, ""));
+    .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "").replace(/\sdata-nx-hero-image=["'][^"']*["']/i, ""));
   const uniqueEditorialTags = editorialTags.filter((tag, index, all) => {
     const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? tag;
     return all.findIndex((candidate) => (candidate.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? candidate) === src) === index;
   });
 
   // As posições originais nunca governam a composição: todas são podadas e
-  // cópias limpas são recolocadas, no máximo uma por seção elegível.
+  // cópias limpas são recolocadas. A primeira imagem editorial vira a mídia do
+  // hero (ao lado do título principal); as demais são distribuídas, no máximo
+  // uma por seção elegível.
   out = out.replace(/<img\b[^>]*>/gi, (tag) => {
     if (!isEditorialImage(tag)) return tag;
     if (/\sdata-nx-pruned=/i.test(tag)) return tag;
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
 
+  const heroImage = uniqueEditorialTags[0] ?? null;
+  const bodyImages = heroImage ? uniqueEditorialTags.slice(1) : [];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
-  const budget = Math.min(maxEditorialImages, uniqueEditorialTags.length, eligibleCount);
+  const budget = Math.min(Math.max(0, maxEditorialImages - 1), bodyImages.length, eligibleCount);
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
@@ -109,8 +115,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   let imageIndex = 0;
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
+    if (sectionIndex === 0) {
+      if (!heroImage) return section;
+      const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
+      return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
+    }
     if (!targetIndexes.has(sectionIndex)) return section;
-    const image = uniqueEditorialTags[imageIndex];
+    const image = bodyImages[imageIndex];
     imageIndex += 1;
     if (!image) return section;
     const organizedImage = image

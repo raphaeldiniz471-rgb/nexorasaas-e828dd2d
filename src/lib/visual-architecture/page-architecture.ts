@@ -109,8 +109,9 @@ function planSections(input: ArchitectureInput, arc: string[], conversion: strin
     const base = PURPOSE_LIBRARY[kind];
     if (!base || seen.has(kind)) return;
     if (blocked.has(kind) && !isExplicit) return;
-    // Seção genérica de "espaço/experiência" só existe se o usuário pedir.
-    if (kind === "experience" && !isExplicit) return;
+    // Seções genéricas de "espaço/experiência" e "galeria/trabalhos e
+    // ambiente" só existem se o usuário pedir explicitamente.
+    if ((kind === "experience" || kind === "gallery") && !isExplicit) return;
     seen.add(kind);
     specs.push({
       ...base,

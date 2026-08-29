@@ -80,12 +80,17 @@ function isEditorialImage(tag: string) {
  */
 /** Seções genéricas de "espaço/ambiente e experiência" são removidas por completo. */
 const BANNED_SECTION_HEADING = /(?:o\s+)?(?:espac|ambient)[^<]{0,30}(?:e\s+a?\s*)?experi[eê]nc/i;
+/** Seções genéricas de galeria ("Trabalhos e ambiente") também são banidas. */
+const BANNED_GALLERY_HEADING = /trabalhos?\s+e\s+ambiente/i;
 
 function stripBannedSections(html: string) {
   return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     const heading = section.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1] ?? "";
     const text = heading.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-    return BANNED_SECTION_HEADING.test(text) ? "" : section;
+    if (BANNED_SECTION_HEADING.test(text) || BANNED_GALLERY_HEADING.test(text)) return "";
+    // Grade de galeria genérica do fallback ("Galeria / Trabalhos e ambiente").
+    if (/data-section=["']gallery["']/i.test(section) && /nx-gallery/i.test(section)) return "";
+    return section;
   });
 }
 

@@ -16,11 +16,11 @@ export type NicheNarrative = {
 };
 
 const N: NicheNarrative[] = [
-  { niche: "restaurante", arc: ["hero", "catalog", "story", "differentiators", "gallery", "scheduling", "location"], conversion: "reservation", ctaLabel: "Reservar mesa" },
+  { niche: "restaurante", arc: ["hero", "catalog", "story", "differentiators", "scheduling", "location"], conversion: "reservation", ctaLabel: "Reservar mesa" },
   { niche: "clinica", arc: ["hero", "offer", "people", "differentiators", "proof", "process", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar consulta" },
-  { niche: "dentista", arc: ["hero", "offer", "people", "process", "proof", "gallery", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar avaliação" },
-  { niche: "barbearia", arc: ["hero", "offer", "people", "gallery", "proof", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar horário" },
-  { niche: "salao", arc: ["hero", "offer", "gallery", "people", "proof", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar horário" },
+  { niche: "dentista", arc: ["hero", "offer", "people", "process", "proof", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar avaliação" },
+  { niche: "barbearia", arc: ["hero", "offer", "people", "proof", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar horário" },
+  { niche: "salao", arc: ["hero", "offer", "people", "proof", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar horário" },
   { niche: "petshop", arc: ["hero", "offer", "process", "catalog", "people", "differentiators", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar atendimento" },
   { niche: "acaiteria", arc: ["hero", "catalog", "differentiators", "gallery", "proof", "contact", "location"], conversion: "purchase", ctaLabel: "Peça agora" },
   { niche: "mercadinho", arc: ["hero", "catalog", "differentiators", "offer", "process", "contact", "location"], conversion: "purchase", ctaLabel: "Ver produtos" },
@@ -28,8 +28,8 @@ const N: NicheNarrative[] = [
   { niche: "saas", arc: ["hero", "value", "offer", "differentiators", "process", "pricing", "faq", "conversion"], conversion: "signup", ctaLabel: "Começar agora" },
   { niche: "advocacia", arc: ["hero", "offer", "story", "people", "process", "proof", "contact", "location"], conversion: "contact", ctaLabel: "Falar com um advogado" },
   { niche: "imobiliaria", arc: ["hero", "catalog", "offer", "process", "people", "proof", "contact", "location"], conversion: "lead", ctaLabel: "Falar com um corretor" },
-  { niche: "fotografo", arc: ["hero", "gallery", "story", "offer", "process", "pricing", "contact"], conversion: "contact", ctaLabel: "Solicitar orçamento" },
-  { niche: "hotel", arc: ["hero", "catalog", "gallery", "differentiators", "proof", "scheduling", "location"], conversion: "reservation", ctaLabel: "Reservar estadia" },
+  { niche: "fotografo", arc: ["hero", "story", "offer", "process", "pricing", "contact"], conversion: "contact", ctaLabel: "Solicitar orçamento" },
+  { niche: "hotel", arc: ["hero", "catalog", "differentiators", "proof", "scheduling", "location"], conversion: "reservation", ctaLabel: "Reservar estadia" },
   { niche: "oficina", arc: ["hero", "offer", "process", "differentiators", "proof", "people", "scheduling", "location"], conversion: "booking", ctaLabel: "Agendar serviço" },
   { niche: "ecommerce", arc: ["hero", "catalog", "differentiators", "proof", "faq", "conversion"], conversion: "purchase", ctaLabel: "Comprar agora" },
 ];

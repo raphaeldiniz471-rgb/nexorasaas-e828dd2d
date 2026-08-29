@@ -1381,7 +1381,7 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     heroProps.variant = `${arch.hero}|${arch.id}|${heroHeadline}|${seed}`;
     heroProps.arch = tokens;
 
-    const galleryTitle = pick(["Veja de perto", "Ambiente e experiência", "Nosso espaço em imagens", "Uma amostra do resultado"], rnd);
+    const galleryTitle = pick(["Veja de perto", "Nosso espaço em imagens", "Uma amostra do resultado"], rnd);
     const integrationsTitle = pick(["Conecte com o que você já usa", "Integrações nativas", "Seu ecossistema conectado"], rnd);
     const timelineTitle = pick(["Como acompanhamos cada caso", "Da entrada ao desfecho", "Cada etapa registrada"], rnd);
     const metricsTitle = pick(["Resultados que aparecem no caixa", "Números de quem já usa", "O impacto em poucos meses"], rnd);

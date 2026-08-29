@@ -78,13 +78,25 @@ function isEditorialImage(tag: string) {
  * Organização final comum a IA e fallback. É deliberadamente idempotente para
  * também corrigir versões antigas no carregamento, sem regravar o conteúdo.
  */
+/** Seções genéricas de "espaço/ambiente e experiência" são removidas por completo. */
+const BANNED_SECTION_HEADING = /(?:o\s+)?(?:espac|ambient)[^<]{0,30}(?:e\s+a?\s*)?experi[eê]nc/i;
+
+function stripBannedSections(html: string) {
+  return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
+    const heading = section.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1] ?? "";
+    const text = heading.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    return BANNED_SECTION_HEADING.test(text) ? "" : section;
+  });
+}
+
 export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.
-  let out = html
+  let out = stripBannedSections(html)
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
+
   const editorialTags = (out.match(/<img\b[^>]*>/gi) ?? [])
     .filter(isEditorialImage)
     .map((tag) => tag.replace(/\sdata-nx-pruned=["'][^"']*["']/i, "").replace(/\sdata-nx-hero-image=["'][^"']*["']/i, ""));

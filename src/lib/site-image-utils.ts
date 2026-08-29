@@ -132,7 +132,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
     const organizedImage = image
       .replace(/\sdata-nx-pruned=["'][^"']*["']/i, "")
       .replace(/<img\b/i, '<img data-nx-organized-image="true"');
-    return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true">${organizedImage}</figure></section>`);
+    const side = imageIndex % 2 === 0 ? "right" : "left";
+    return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;

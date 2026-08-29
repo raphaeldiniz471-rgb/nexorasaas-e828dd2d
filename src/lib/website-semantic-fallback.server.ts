@@ -479,8 +479,8 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "atmosphere":
       return `<section data-section="gallery" class="nx-block"><div class="nx-wrap">${head(
         "gallery",
-        "Ambiente",
-        "O espaço e a experiência",
+        "Galeria",
+        "Trabalhos e ambiente",
         ctx,
         position,
       )}${galleryHtml(ctx)}</div></section>`;

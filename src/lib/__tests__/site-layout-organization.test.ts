@@ -10,13 +10,13 @@ describe("organização final comum do site", () => {
 
     expect(organized).toContain('id="nexora-layout-organization-v41"');
     expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
-    expect(organized.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(3);
+    expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
     const firstSection = organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
     expect(firstSection).toContain('data-nx-hero-media="true"');
     expect(firstSection).toContain('data-nx-hero-image="true"');
     for (const section of organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? []) {
-      expect(section.match(/<figure data-nx-organized-media="true">/g)?.length ?? 0).toBeLessThanOrEqual(1);
+      expect(section.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)?.length ?? 0).toBeLessThanOrEqual(1);
     }
     expect(organized).toContain("figure[data-nx-hero-media");
     expect(organized).toContain("main section *:has(>h2:first-child)");
@@ -36,6 +36,6 @@ describe("organização final comum do site", () => {
     const twice = organizeSiteHtml(once);
 
     expect(twice.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
-    expect(twice.match(/<figure data-nx-organized-media="true">/g)).toHaveLength(3);
+    expect(twice.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
   });
 });

@@ -53,19 +53,18 @@ main>section:first-child figure[data-nx-hero-media="true"]{display:block!importa
 main>section:first-child figure[data-nx-hero-media="true"] img{display:block!important;width:100%!important;height:clamp(18rem,44vw,36rem)!important;object-fit:cover!important}
 main>section:first-child h1{max-width:100%!important;text-wrap:balance;overflow-wrap:break-word}
 main section h1,main section h2,main section h3{min-width:0!important;width:auto!important;max-width:100%!important;text-wrap:balance;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}
-main section h2{display:block!important;line-height:1.08!important;white-space:normal!important}
+main section h2{display:block!important;line-height:1.1!important;white-space:normal!important;font-size:clamp(1.5rem,3.4vw,2.6rem)!important}
 main section h3{line-height:1.18!important}
 main section *:has(>h2:first-child),main section *:has(>h3:first-child){width:100%!important;max-width:none!important;min-width:0!important}
 main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-main section:has(figure[data-nx-organized-media="true"]){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1.5rem,4vw,4rem)!important;align-items:center!important}
+main section:has(figure[data-nx-organized-media="true"]){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1rem,3vw,4rem)!important;align-items:center!important}
 main section:has(figure[data-nx-organized-media="true"])>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}
-figure[data-nx-organized-media="true"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
-figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}
-main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}
+figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
 figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,34vw,28rem)!important;object-fit:cover!important}
-@media(max-width:860px){main section [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section:has(figure[data-nx-organized-media="true"]){grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="left"],main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;grid-row:auto!important}main section h2{font-size:clamp(1.9rem,9vw,3.25rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(14rem,62vw,24rem)!important;margin-top:1.5rem}}
+@media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
+@media(max-width:520px){main section:has(figure[data-nx-organized-media="true"]){grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"]{grid-column:1!important;grid-row:auto!important}figure[data-nx-organized-media="true"] img{height:clamp(12rem,54vw,20rem)!important;margin-top:1.25rem}}
 
 </style>`;
 

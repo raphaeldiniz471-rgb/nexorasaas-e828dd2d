@@ -79,6 +79,7 @@ const RENDERABLE_KINDS = new Set<string>([
   "settings-form","settings","api","integrations",
   "page-header","pagination","auth-split",
   "table","advanced-table","list","quick-actions",
+  "contextual-intro","statement","value","offer","conversion",
 ]);
 
 const CRUD_TABLE_KINDS = /^(table|advanced-table|list|orders|products|customers|employees|inventory)$/;

@@ -120,9 +120,9 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
   const notifications = /notifica|lembrete|alerta/.test(p) || hasBooking;
   const analytics = /relatorio|analytics|estatistica|grafico/.test(p) || hasBooking;
 
-
   const screens = ["dashboard", ...entities.map((e) => `${e.name}-list`), ...entities.map((e) => `${e.name}-form`), "perfil", "login", "signup", "recover-password"];
   if (analytics) screens.push("relatorios");
+  if (hasBooking) screens.push("agenda", "disponibilidade", "novo-agendamento");
 
   return {
     appName: (hints?.["appName"] as string) || extractAppName(prompt),
@@ -130,11 +130,21 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     targetUsers: multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
     platform: "web-responsive",
     screens,
-    navigation: ["dashboard", ...entities.map((e) => e.name), "perfil"],
-    modules: entities.map((e) => e.name),
+    navigation: [...(hasBooking ? ["dashboard", "agenda"] : ["dashboard"]), ...entities.map((e) => e.name), "perfil"],
+    modules: [...entities.map((e) => e.name), ...(hasBooking ? ["booking"] : [])],
     features: [
       "autenticação por e-mail",
       ...entities.map((e) => `CRUD de ${e.name}`),
+      ...(hasBooking
+        ? [
+            "calendário de agendamentos (dia/semana/mês)",
+            "cálculo de horários disponíveis por profissional e serviço",
+            "checagem de conflitos no servidor antes de gravar",
+            "confirmação, remarcação, cancelamento e no-show",
+            "bloqueios de agenda (folgas, almoço, feriados)",
+            "lembrete de agendamento para o cliente",
+          ]
+        : []),
       ...(notifications ? ["notificações"] : []),
       ...(analytics ? ["relatórios"] : []),
     ],
@@ -143,7 +153,11 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     authentication: { required: auth, providers: ["email"] },
     roles: multiTenant ? ["owner", "member"] : ["user"],
     permissions: entities.map((e) => `${e.name}:crud:own`),
-    businessRules: entities.map((e) => `Cada registro de ${e.name} pertence ao usuário autenticado.`),
+    businessRules: [
+      ...entities.map((e) => `Cada registro de ${e.name} pertence ao usuário autenticado.`),
+      ...(hasBooking ? bookingRules() : []),
+    ],
+
     notifications,
     integrations: [],
     apis: entities.map((e) => `/${e.name}`),

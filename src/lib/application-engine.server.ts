@@ -221,6 +221,14 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     push("codegen", false, ["sem contrato materializado para compilar"]);
   }
 
+  // 7.3 MÓDULOS DE ENTREGA — checagens reais (antes só existiam na animação):
+  // responsividade, SEO, performance e segurança medidos nos artefatos gerados.
+  {
+    const { runApplicationModuleChecks } = await import("./application-module-checks.server");
+    const moduleChecks = runApplicationModuleChecks({ files: generatedFiles, tables: db.tables });
+    for (const c of moduleChecks) push(c.id, c.ok, c.notes);
+  }
+
   const execution = await runApplicationExecution(contract, generatedFiles, {
 
     userId: (specIn["userId"] as string) ?? null,

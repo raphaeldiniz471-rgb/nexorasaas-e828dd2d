@@ -44,10 +44,33 @@ function norm(s: string): string {
   return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+function titleCase(s: string): string {
+  return s.replace(/\s+/g, " ").trim().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+}
+
+/** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
+function businessNameFromPrompt(prompt: string): string | null {
+  const raw = (prompt || "").replace(/\s+/g, " ").trim();
+  const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);
+  if (quoted?.[1]) return titleCase(quoted[1]);
+  const m = raw.match(
+    /\b(?:barbearia|barbearia|salao|salão|clinica|clínica|consultorio|consultório|petshop|pet shop|oficina|academia|estudio|estúdio|loja|restaurante|escola|hotel|pousada)\s+(?:do|da|de|dos|das)?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+)?)/u,
+  );
+  if (m?.[1] && !/^(Com|Para|Que|Onde|Meu|Minha|Nova|Novo)$/i.test(m[1])) return titleCase(m[1]);
+  return null;
+}
+
 function extractAppName(prompt: string): string {
   const m = prompt.match(/(?:chamado|chamada|nome(?:ado)?)[\s:]+["“']?([A-Za-z0-9][\w-]*)/i);
   if (m?.[1]) return m[1].trim();
+  const business = businessNameFromPrompt(prompt);
   const p = norm(prompt);
+  if (business) {
+    if (/barbearia|barbeiro/.test(p)) return `Barbearia ${business}`;
+    if (/salao|cabeleireiro|estetica|manicure/.test(p)) return `Studio ${business}`;
+    if (/clinica|consultorio|dentista|medic/.test(p)) return `Clínica ${business}`;
+    return business;
+  }
   if (/barbearia|barbeiro/.test(p)) return "BarberFlow";
   if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Agenda Studio";
   if (/clinica|consultorio|dentista|medic|fisioterap|psicolog|nutricion/.test(p)) return "Agenda Clínica";
@@ -56,13 +79,19 @@ function extractAppName(prompt: string): string {
   return "Meu Aplicativo";
 }
 
-function applicationDescription(prompt: string): string {
+/** Descrição derivada do prompt: nicho + módulos realmente pedidos. */
+function applicationDescription(prompt: string, extras: string[] = []): string {
   const p = norm(prompt);
-  if (/barbearia|barbeiro/.test(p)) return "Gestão completa da barbearia e agendamento online para clientes.";
-  if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Operação do estúdio, serviços, profissionais e agendamentos em um só lugar.";
-  if (/clinica|consultorio|dentista|medic/.test(p)) return "Agenda, pacientes, profissionais e atendimentos com acesso seguro por perfil.";
-  return "Aplicativo operacional com dados próprios, acesso seguro e fluxos completos.";
+  const base = /barbearia|barbeiro/.test(p)
+    ? "Gestão da barbearia e agendamento online para clientes"
+    : /salao|cabeleireiro|estetica|manicure/.test(p)
+      ? "Operação do estúdio, serviços, profissionais e agendamentos"
+      : /clinica|consultorio|dentista|medic/.test(p)
+        ? "Agenda, pacientes, profissionais e atendimentos com acesso por perfil"
+        : "Aplicativo operacional com dados próprios, acesso seguro e fluxos completos";
+  return extras.length ? `${base}, com ${extras.join(", ")}.` : `${base}.`;
 }
+
 
 const STOP = new Set(["aplicativo", "sistema"]);
 

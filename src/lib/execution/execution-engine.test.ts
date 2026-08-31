@@ -129,7 +129,7 @@ describe("Execution Engine (E2E sem execução real disponível)", () => {
     const result = await runApplicationExecution(barberContract(), FILES, {
       executeMigrations: false,
       executeTests: false,
-      executeSandbox: false,
+      executeRemote: false,
     });
     expect(result.traceId).not.toBe("dummy-trace-id");
     expect(result.executionVerified).toBe(false);
@@ -142,7 +142,7 @@ describe("Execution Engine (E2E sem execução real disponível)", () => {
     const result = await runApplicationExecution(barberContract(), FILES, {
       executeMigrations: false,
       executeTests: false,
-      executeSandbox: false,
+      executeRemote: false,
       injectFailure: (files) => files.filter((f) => f.path !== "package.json"),
     });
     expect(result.approved).toBe(false);

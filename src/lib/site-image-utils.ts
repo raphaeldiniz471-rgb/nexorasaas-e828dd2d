@@ -197,6 +197,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
     if (sectionIndex === 0) {
+      if (useHeroBackground) {
+        // Marca a primeira seção como hero de fundo; a imagem/overlay vivem no
+        // <style> dedicado (idempotente) para não conflitar com styles inline.
+        return /\sdata-nx-hero-bg=/i.test(section)
+          ? section
+          : section.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
+      }
       if (!heroImage) return section;
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);

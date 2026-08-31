@@ -158,7 +158,9 @@ function emitRoutes(pages: SemanticPage[]): GeneratedFile {
       (p) =>
         `  { path: ${JSON.stringify(p.route)}, slug: ${JSON.stringify(p.slug)}, title: ${JSON.stringify(
           p.title,
-        )}, protected: ${p.protected ? "true" : "false"}, roles: ${JSON.stringify(p.roles)}, Component: ${pageComponentName(p)} },`,
+        )}, protected: ${p.protected ? "true" : "false"}, landing: ${
+          p.route === "/" && String(p.type ?? "").toLowerCase() === "landing" ? "true" : "false"
+        }, roles: ${JSON.stringify(p.roles)}, Component: ${pageComponentName(p)} },`,
     )
     .join("\n");
   return {

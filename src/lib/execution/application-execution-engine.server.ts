@@ -72,6 +72,8 @@ export type ExecutionOptions = {
   /** Tempo máximo de espera pelo Execution Worker (0 = não bloqueia; estado WAITING_EXECUTION). */
   awaitMs?: number;
   injectFailure?: (files: GeneratedProjectFile[]) => GeneratedProjectFile[];
+  /** Verificação de regras de domínio (Domain Rules Agent V1). */
+  rules?: import("../domain-rules/rule-verification-engine.server").RuleVerificationReport | null;
   userId?: string | null;
 };
 
@@ -273,9 +275,9 @@ export async function runApplicationExecution(
   }
 
   // ── QUALITY GATE V3 (estático + evidência real) ──────────────────────────
-  const gate = runQualityGateV3({ contract, steps, files: workingFiles, evidence });
+  const gate = runQualityGateV3({ contract, steps, files: workingFiles, evidence, rules: options.rules ?? null });
   const gateStep = step("quality_gate", gate.approved ? "PASSED" : "FAILED", {
-    stdout: `static=${gate.staticOk} evidence=${gate.evidenceOk}`,
+    stdout: `static=${gate.staticOk} evidence=${gate.evidenceOk} rules=${gate.rulesOk}`,
     stderr: [...gate.errors, ...gate.unverified.map((u) => `UNVERIFIED:${u}`)].join(" | "),
   });
   steps.push(gateStep);

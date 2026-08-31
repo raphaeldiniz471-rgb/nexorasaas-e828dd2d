@@ -7,9 +7,15 @@ import { GlobalSettingsButton } from "@/components/global-settings-button";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    // Sessão local é a fonte de verdade no refresh: só desloga se realmente não houver sessão.
+    const { data: sessionData } = await supabase.auth.getSession();
+    if (!sessionData.session) throw redirect({ to: "/auth" });
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
-    return { user: data.user };
+    // Falha de rede/refresh temporária não deve derrubar a sessão persistida.
+    if (!data?.user && error?.message?.match(/invalid|expired|jwt|not found/i)) {
+      throw redirect({ to: "/auth" });
+    }
+    return { user: data?.user ?? sessionData.session.user };
   },
   component: AuthedLayout,
 });

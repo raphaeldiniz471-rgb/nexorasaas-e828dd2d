@@ -95,6 +95,25 @@ function applicationDescription(prompt: string, extras: string[] = []): string {
 
 const STOP = new Set(["aplicativo", "sistema"]);
 
+type PromptModule = { id: string; label: string; test: RegExp; entities: [string, [string, string][]][] };
+
+/** Módulos opcionais: só entram quando o prompt do usuário pede. */
+const PROMPT_MODULES: PromptModule[] = [
+  { id: "loyalty", label: "programa de fidelidade", test: /fidelidade|pontos|cashback|recompensa/, entities: [["loyalty_points", [["client_name", "text"], ["points", "integer"], ["updated_at", "timestamptz"]]]] },
+  { id: "inventory", label: "controle de estoque", test: /estoque|inventario|produto/, entities: [["products", [["name", "text"], ["sku", "text"], ["price", "numeric"], ["stock", "integer"]]]] },
+  { id: "finance", label: "controle de caixa", test: /caixa|financeiro|faturamento|receita|despesa/, entities: [["cash_entries", [["description", "text"], ["amount", "numeric"], ["kind", "text"], ["occurred_at", "date"]]]] },
+  { id: "commission", label: "comissão de profissionais", test: /comissao|comissoes/, entities: [["commissions", [["professional_name", "text"], ["percentage", "numeric"], ["period", "text"], ["total", "numeric"]]]] },
+  { id: "reviews", label: "avaliações de clientes", test: /avaliac|review|nota do cliente|feedback/, entities: [["reviews", [["client_name", "text"], ["rating", "integer"], ["comment", "text"], ["created_at", "timestamptz"]]]] },
+  { id: "packages", label: "pacotes e planos", test: /pacote|plano mensal|assinatura|mensalidade/, entities: [["packages", [["name", "text"], ["price", "numeric"], ["sessions", "integer"], ["validity_days", "integer"]]]] },
+  { id: "coupons", label: "cupons e promoções", test: /cupom|promoc|desconto/, entities: [["coupons", [["code", "text"], ["discount", "numeric"], ["expires_at", "date"], ["active", "boolean"]]]] },
+  { id: "waitlist", label: "lista de espera", test: /lista de espera|fila de espera|encaixe/, entities: [["waitlist", [["client_name", "text"], ["phone", "text"], ["desired_at", "timestamptz"], ["status", "text"]]]] },
+];
+
+function promptModules(p: string): PromptModule[] {
+  return PROMPT_MODULES.filter((m) => m.test.test(p));
+}
+
+
 /** Deriva entidades reais do prompt (sem inflar com tabelas de SaaS). */
 function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity[] {
   const p = norm(prompt);

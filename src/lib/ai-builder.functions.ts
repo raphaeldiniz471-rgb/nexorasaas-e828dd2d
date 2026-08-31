@@ -591,6 +591,16 @@ export const getProject = createServerFn({ method: "GET" })
       .order("version", { ascending: false })
       .limit(1)
       .maybeSingle();
+    if (systemSpec) {
+      const { count: pageCount } = await supabaseAdmin
+        .from("builder_pages")
+        .select("id", { count: "exact", head: true })
+        .eq("project_id", data.id);
+      if (!pageCount) {
+        const { materializeProjectPages } = await import("./materialize-project.server");
+        await materializeProjectPages(supabaseAdmin as never, data.id, context.userId);
+      }
+    }
     return { project, versions: normalizedVersions, messages: messages ?? [], current, systemSpec: systemSpec ?? null };
   });
 

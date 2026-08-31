@@ -54,6 +54,21 @@ export const Route = createFileRoute("/api/public/system-bundle/$projectId")({
           .maybeSingle();
         if (!spec) return json({ error: "no_spec" }, 404);
 
+        // Auto-recuperação de projetos gerados antes da materialização atual.
+        const { count: pageCount } = await supabaseAdmin
+          .from("builder_pages")
+          .select("id", { count: "exact", head: true })
+          .eq("project_id", params.projectId);
+        if (!pageCount) {
+          const { materializeProjectPages } = await import("@/lib/materialize-project.server");
+          const recovered = await materializeProjectPages(
+            supabaseAdmin as never,
+            params.projectId,
+            String((spec as { user_id?: string }).user_id ?? ""),
+          );
+          if (!recovered.ok) return json({ error: recovered.reason ?? "materialization_failed" }, 409);
+        }
+
         // COMPATIBILIDADE — projetos anteriores à arquitetura de rastreabilidade
         // têm páginas sem meta.origin/trace/why/evidence. Reconstrói a partir de
         // fontes documentais reais ANTES do render (nunca relaxa a validação).

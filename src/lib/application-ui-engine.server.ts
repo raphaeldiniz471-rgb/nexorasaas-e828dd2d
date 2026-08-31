@@ -4,6 +4,7 @@
  * sem landing de marketing, sem pricing/planos/tenant selector.
  */
 import type { ApplicationSpecification } from "./application-spec.server";
+import { pickCachedBankImages } from "./media-bank.server";
 
 export type ApplicationScreen = {
   route: string;

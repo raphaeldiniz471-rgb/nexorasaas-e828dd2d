@@ -121,7 +121,18 @@ function stripBannedSections(html: string) {
   });
 }
 
-export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = []) {
+const HERO_BG_STYLE_ID = "nexora-hero-bg";
+
+function heroBackgroundStyle(bg: HeroBackground) {
+  return `<style id="${HERO_BG_STYLE_ID}">` +
+    `main>section[data-nx-hero-bg="true"]{position:relative;min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center;` +
+    `background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center;color:#f8fafc}` +
+    `main>section[data-nx-hero-bg="true"] h1,main>section[data-nx-hero-bg="true"] h2,main>section[data-nx-hero-bg="true"] h3{color:#fff}` +
+    `main>section[data-nx-hero-bg="true"] p{color:rgba(255,255,255,.88);opacity:1}` +
+    `</style>`;
+}
+
+export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.

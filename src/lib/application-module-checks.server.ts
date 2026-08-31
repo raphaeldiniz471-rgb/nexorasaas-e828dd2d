@@ -50,29 +50,26 @@ function checkPerformance(files: File[]): ModuleCheck {
   return { id: "performance", ok: notes.length === 0, notes: notes.length ? notes : [`${files.length} arquivo(s) dentro do orçamento`] };
 }
 
-/** Segurança: toda tabela pública precisa de RLS + policy + grants. */
-function checkSecurity(sql: string[]): ModuleCheck {
-  const joined = sql.join("\n");
-  const tables = [...joined.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.([a-z0-9_]+)/gi)].map((m) => m[1]);
-  if (!tables.length) return { id: "security", ok: true, notes: ["nenhuma tabela pública criada"] };
-  const missing = tables.filter((t) => {
-    const rls = new RegExp(`alter\\s+table\\s+public\\.${t}\\s+enable\\s+row\\s+level\\s+security`, "i").test(joined);
-    const policy = new RegExp(`on\\s+public\\.${t}\\b[\\s\\S]{0,200}?(using|with\\s+check)`, "i").test(joined);
-    const grant = new RegExp(`grant[\\s\\S]{0,80}on\\s+public\\.${t}\\b`, "i").test(joined);
-    return !(rls && policy && grant);
-  });
+/** Segurança: toda tabela do plano precisa de RLS habilitada, política e grants. */
+type TablePlan = { table: string; rls?: { enabled?: boolean; using?: string }; grants?: string[] };
+
+function checkSecurity(tables: TablePlan[]): ModuleCheck {
+  if (!tables.length) return { id: "security", ok: true, notes: ["nenhuma tabela criada"] };
+  const missing = tables.filter((t) => !t.rls?.enabled || !t.rls?.using || !(t.grants?.length));
   return {
     id: "security",
     ok: missing.length === 0,
-    notes: missing.length ? [`sem RLS/policy/grant completos: ${missing.join(", ")}`] : [`${tables.length} tabela(s) protegida(s)`],
+    notes: missing.length
+      ? [`sem RLS/policy/grant completos: ${missing.map((t) => t.table).join(", ")}`]
+      : [`${tables.length} tabela(s) protegida(s)`],
   };
 }
 
-export function runApplicationModuleChecks(input: { files: File[]; sql?: string[] }): ModuleCheck[] {
+export function runApplicationModuleChecks(input: { files: File[]; tables?: TablePlan[] }): ModuleCheck[] {
   return [
     checkResponsiveness(input.files),
     checkSeo(input.files),
     checkPerformance(input.files),
-    checkSecurity(input.sql ?? []),
+    checkSecurity(input.tables ?? []),
   ];
 }

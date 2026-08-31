@@ -242,6 +242,95 @@ export const addImageAsSection = createServerFn({ method: "POST" })
     return { success: true };
   });
 
+/**
+ * FUNDOS — aplica um fundo cinematográfico no hero do projeto.
+ * A imagem vem do catálogo; as palavras continuam vindo do prompt do usuário.
+ */
+export const applyHeroBackground = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) =>
+    z.object({
+      projectId: z.string().uuid(),
+      backgroundId: z.string().min(1),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { findHeroBackground } = await import("./hero-backgrounds");
+
+    const bg = findHeroBackground(data.backgroundId);
+    if (!bg) throw new Error("BACKGROUND_NOT_FOUND");
+
+    const { data: specRow } = await supabaseAdmin
+      .from("system_specs")
+      .select("manifest, system_type, version")
+      .eq("project_id", data.projectId)
+      .order("version", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!specRow) throw new Error("SYSTEM_SPEC_MISSING");
+
+    const manifest = (specRow.manifest || {}) as any;
+    const pages = manifest.blueprint?.pages || [];
+    const homePage = pages.find((p: any) => p.slug === "index" || p.slug === "home" || p.type === "landing" || p.slug === "");
+    const hero = (homePage?.sections || []).find((s: any) => s.kind === "hero");
+    if (!hero) throw new Error("HERO_SECTION_NOT_FOUND");
+
+    hero.props = {
+      ...(hero.props || {}),
+      backgroundImage: bg.url,
+      backgroundOverlay: bg.overlay,
+      backgroundTextSide: bg.textSide,
+    };
+
+    await supabaseAdmin.from("system_specs").insert({
+      project_id: data.projectId,
+      user_id: context.userId,
+      system_type: specRow.system_type || "website",
+      manifest,
+      version: (specRow.version || 0) + 1,
+      intention: { source: "media_library", action: "apply_hero_background", backgroundId: bg.id } as any,
+    });
+
+    const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+    await invalidateBusinessRuntimeCache(data.projectId, data.projectId);
+
+    // Materializa no editor/preview (page_components do hero).
+    const { data: builderPage } = await supabaseAdmin
+      .from("builder_pages")
+      .select("id")
+      .eq("project_id", data.projectId)
+      .eq("slug", homePage?.slug || "index")
+      .maybeSingle();
+
+    if (builderPage) {
+      const { data: heroComp } = await supabaseAdmin
+        .from("page_components")
+        .select("id, content")
+        .eq("page_id", builderPage.id)
+        .eq("type", "hero")
+        .order("order_index", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      if (heroComp) {
+        await supabaseAdmin
+          .from("page_components")
+          .update({
+            content: {
+              ...((heroComp.content || {}) as any),
+              backgroundImage: bg.url,
+              backgroundOverlay: bg.overlay,
+              backgroundTextSide: bg.textSide,
+            } as any,
+          })
+          .eq("id", heroComp.id);
+      }
+    }
+
+    return { success: true, url: bg.url };
+  });
+
 export const replaceProjectImages = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>

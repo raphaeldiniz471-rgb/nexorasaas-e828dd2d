@@ -45,10 +45,15 @@ function norm(s: string): string {
 }
 
 function titleCase(s: string): string {
-  return s.replace(/\s+/g, " ").trim().toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+  return s
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => w.charAt(0).toLocaleUpperCase("pt-BR") + w.slice(1).toLocaleLowerCase("pt-BR"))
+    .join(" ");
 }
 
-const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos|das|no|na|onde|tem|usando|com o|app|aplicativo)$/i;
+const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos|das|no|na|tem|usando|app|aplicativo|sistema|site)$/i;
 
 /** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
 function businessNameFromPrompt(prompt: string): string | null {
@@ -59,10 +64,13 @@ function businessNameFromPrompt(prompt: string): string | null {
     /\b(?:barbearia|salao|salão|clinica|clínica|consultorio|consultório|petshop|pet shop|oficina|academia|estudio|estúdio|loja|restaurante|escola|hotel|pousada)\s+(?:do|da|de|dos|das)?\s*((?:\p{L}+)(?:\s+\p{L}+)?)/iu,
   );
   if (!m?.[1]) return null;
-  const tokens = m[1].split(" ").filter((t) => !NAME_STOP.test(t));
-  if (!tokens.length) return null;
-  return titleCase(tokens.join(" "));
+  const tokens = m[1].split(" ");
+  if (NAME_STOP.test(tokens[0]!)) return null;
+  const kept = tokens.filter((t) => !NAME_STOP.test(t));
+  if (!kept.length) return null;
+  return titleCase(kept.join(" "));
 }
+
 
 
 function extractAppName(prompt: string): string {

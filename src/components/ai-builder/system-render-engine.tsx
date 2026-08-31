@@ -2975,12 +2975,19 @@ function HeroRenderer({ section, primary, accent, meta }: MarketingProps) {
   const stats = Array.isArray(section.props?.stats) ? (section.props!.stats as Array<{ value: string; label: string }>) : [];
   const chips = Array.isArray(section.props?.chips) ? (section.props!.chips as string[]) : items.slice(0, 4);
   const intent = variantFor("hero", meta, items.length);
+  // FUNDOS — fundo cinematográfico escolhido no criador (imagem fixa, palavras do prompt).
+  const backgroundImage = typeof section.props?.backgroundImage === "string" ? (section.props.backgroundImage as string) : "";
+  const backgroundOverlay = (section.props?.backgroundOverlay as string | undefined)
+    || "linear-gradient(90deg, rgba(8,7,6,0.94) 0%, rgba(8,7,6,0.82) 38%, rgba(8,7,6,0.18) 68%, rgba(8,7,6,0.05) 100%)";
+  const backgroundTextSide = section.props?.backgroundTextSide === "right" ? "right" : "left";
   // Variante determinística por seed — jamais aleatória.
   const seed = String(section.props?.variant ?? title).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const variants = ["split-left", "split-right", "centered-below"] as const;
-  const variant = intent === "statement" ? "centered" : image ? variants[seed % variants.length] : "centered";
-  const twoCol = variant === "split-left" || variant === "split-right";
+  const variant = backgroundImage ? "background" : intent === "statement" ? "centered" : image ? variants[seed % variants.length] : "centered";
+  const twoCol = variant === "split-left" || variant === "split-right" || variant === "background";
   const imageFirst = variant === "split-right";
+
+
 
   const TextBlock = (
     <div className={twoCol ? "text-center md:text-left" : "mx-auto max-w-3xl text-center"}>
@@ -3033,6 +3040,19 @@ function HeroRenderer({ section, primary, accent, meta }: MarketingProps) {
       )}
     </div>
   );
+
+  if (backgroundImage) {
+    return (
+      <section className="relative isolate overflow-hidden" data-kind="hero" data-variant="background" data-conversion-role={meta.conversionRole || undefined}>
+        <img src={backgroundImage} alt="" aria-hidden onError={hideBrokenImage} loading="eager"
+             className="absolute inset-0 -z-10 h-full w-full object-cover object-center" />
+        <div aria-hidden className="absolute inset-0 -z-10" style={{ background: backgroundOverlay }} />
+        <div className="relative mx-auto grid min-h-[78vh] max-w-6xl items-center px-6 py-20 md:grid-cols-2">
+          <div className={backgroundTextSide === "right" ? "md:col-start-2" : "md:col-start-1"}>{TextBlock}</div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="relative overflow-hidden py-8 md:py-16" data-kind="hero" data-variant={variant} data-conversion-role={meta.conversionRole || undefined}>

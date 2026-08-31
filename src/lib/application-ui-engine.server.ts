@@ -179,6 +179,9 @@ function labelFor(name: string): string {
   const labels: Record<string, string> = {
     clients: "Clientes", services: "Serviços", professionals: "Profissionais",
     appointments: "Agendamentos", business_hours: "Horários", time_blocks: "Bloqueios",
+    products: "Produtos", orders: "Pedidos", customers: "Clientes", cash_entries: "Caixa",
+    loyalty_points: "Fidelidade", commissions: "Comissões", reviews: "Avaliações",
+    packages: "Pacotes", coupons: "Cupons", waitlist: "Lista de espera",
   };
   return labels[name] ?? name.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

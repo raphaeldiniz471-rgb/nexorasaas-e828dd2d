@@ -57,6 +57,7 @@ export type ApplicationExecutionResult = {
   runtime: { runtimeId: string; status: string; url: string | null; healthStatus: "PASS" | "FAIL" | "UNKNOWN" } | null;
   smoke: { status: string; checks: unknown } | null;
   gate: QualityGateV3Report;
+  rules: import("../domain-rules/rule-verification-engine.server").RuleVerificationReport | null;
   approved: boolean;
   executionVerified: boolean;
   deployment: { state: DeploymentState; url: string | null; reason: string };
@@ -74,6 +75,12 @@ export type ExecutionOptions = {
   injectFailure?: (files: GeneratedProjectFile[]) => GeneratedProjectFile[];
   /** Verificação de regras de domínio (Domain Rules Agent V1). */
   rules?: import("../domain-rules/rule-verification-engine.server").RuleVerificationReport | null;
+  /** SQL das Domain Rules aplicado junto da migration. */
+  ruleSql?: string[];
+  /** Verificação de regras executada após migration/testes (evidência real). */
+  verifyRules?: (
+    ctx: { migrationApplied: boolean },
+  ) => Promise<import("../domain-rules/rule-verification-engine.server").RuleVerificationReport | null>;
   userId?: string | null;
 };
 
@@ -160,6 +167,8 @@ export async function runApplicationExecution(
   let lastJob: ExecutionJob | null = null;
   let attempts = 0;
   let executionId = baseExecutionId;
+  let ruleReport: import("../domain-rules/rule-verification-engine.server").RuleVerificationReport | null =
+    options.rules ?? null;
 
   const ids = (attempt: number): ExecutionContextIds => ({
     executionId,
@@ -232,7 +241,10 @@ export async function runApplicationExecution(
     for (const s of attemptSteps) await recordExecutionStep(ids(attempt), s);
 
     // Banco real (control plane, sem processos)
-    const mig = await runApplicationMigrations(contract, ids(attempt), { execute: executeMigrations });
+    const mig = await runApplicationMigrations(contract, ids(attempt), {
+      execute: executeMigrations,
+      ...(options.ruleSql?.length ? { extraSql: options.ruleSql } : {}),
+    });
     migration = mig.outcome;
     attemptSteps.push(mig.step);
 
@@ -242,6 +254,20 @@ export async function runApplicationExecution(
       attemptSteps.push(testRun.step);
     } else if (mig.outcome.status === "SKIPPED") {
       attemptSteps.push(step("test", "SKIPPED", { stdout: "testes de banco dependem da migration" }));
+    }
+
+    // ── DOMAIN RULES: verificação real após o banco estar pronto ─────────
+    if (options.verifyRules) {
+      const applied = mig.outcome.status === "APPLIED" || mig.outcome.status === "ALREADY_APPLIED";
+      ruleReport = await options.verifyRules({ migrationApplied: applied });
+      if (ruleReport) {
+        const rs = step("test", ruleReport.approved ? "PASSED" : "FAILED", {
+          stdout: `domain rules: verified=${ruleReport.coverage.verifiedRules}/${ruleReport.coverage.totalRules} criticalCoverage=${ruleReport.coverage.criticalRuleCoverage}`,
+          stderr: ruleReport.blocking.join(" | "),
+        });
+        attemptSteps.push(rs);
+        await recordExecutionStep(ids(attempt), rs);
+      }
     }
 
     steps.push(...attemptSteps);
@@ -275,7 +301,7 @@ export async function runApplicationExecution(
   }
 
   // ── QUALITY GATE V3 (estático + evidência real) ──────────────────────────
-  const gate = runQualityGateV3({ contract, steps, files: workingFiles, evidence, rules: options.rules ?? null });
+  const gate = runQualityGateV3({ contract, steps, files: workingFiles, evidence, rules: ruleReport });
   const gateStep = step("quality_gate", gate.approved ? "PASSED" : "FAILED", {
     stdout: `static=${gate.staticOk} evidence=${gate.evidenceOk} rules=${gate.rulesOk}`,
     stderr: [...gate.errors, ...gate.unverified.map((u) => `UNVERIFIED:${u}`)].join(" | "),
@@ -327,6 +353,7 @@ export async function runApplicationExecution(
   return {
     executionId,
     traceId,
+    rules: ruleReport,
     state,
     attempts,
     steps,

@@ -177,7 +177,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const isolationOk = userOwned.length === 0 || userOwned.every((e) => {
     // Para APPLICATION, verificamos se a entidade tem flags de isolamento ou campos injetados pelo engine
     const isApp = lc(specObj.intent || specObj.projectIntent) === "application";
-    if (isApp && (e.rls || e.rlsEnabled || e.isolated || specObj.applicationDb)) return true;
+    if (isApp && (e.rls || e.rlsEnabled || e.isolated || specObj.applicationDb || specObj.applicationDatabase)) return true;
     const cols = asArr(e.fields || e.columns);
     return cols.some((f) => tenantFields.test(lc(f.name || f)));
   });
@@ -194,7 +194,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   }
 
   // ── Segurança ───────────────────────────────────────────────────────
-  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0 || !!specObj.applicationDb
+  const rlsDeclared = specObj.rls === true || asArr(specObj.policies).length > 0 || !!specObj.applicationDb || !!specObj.applicationDatabase
     || entities.some((e) => e.rls === true || e.rlsEnabled === true || asArr(e.policies).length > 0);
   if (entities.length && !rlsDeclared) {
     push({ code: ENTERPRISE_CODES.RLS_MISSING, category: "security",
@@ -209,7 +209,7 @@ export function runEnterpriseGate(spec: unknown): EnterpriseReport {
   const validationOn = specObj.validation === true
     || asArr(specObj.schemas).length > 0
     || entities.some((e) => e.validation === true || asArr(e.fields || e.columns).some((f) => f.validate || f.min != null || f.max != null || f.required || f.nullable === false));
-  if (entities.length && !validationOn && !specObj.applicationDb) {
+  if (entities.length && !validationOn && !specObj.applicationDb && !specObj.applicationDatabase) {
     push({ code: ENTERPRISE_CODES.INPUT_VALIDATION_MISSING, category: "security",
       severity: "critical", message: "Entidades sem regras de validação (zod/schema).",
       suggestion: "Declarar validação por campo (required/min/max/format).", autofix: true });

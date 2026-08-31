@@ -9,6 +9,32 @@ import { enqueueJob } from "./job-queue.server";
 import type { SaasAgentReport, SaasPipelineOutcome } from "./saas-pipeline.server";
 import type { ProjectIntent } from "./project-intent-classifier";
 
+function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
+  if (Array.isArray(page.sections) && page.sections.length) return page.sections;
+  const route = String(page.route || page.slug || "/");
+  const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
+  const header = { kind: "page-header", title: page.title || "Aplicativo", props: {} };
+  if (page.kind === "list") return [header, { kind: "advanced-table", entity, props: { entity } }];
+  if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", entity, props: { entity } }];
+  if (page.kind === "detail") return [header, { kind: "detail", entity, props: { entity } }];
+  if (page.kind === "report") return [header, { kind: "chart-bar", entity, props: { dataSource: entity || "application_metrics" } }];
+  return [header, { kind: "activity-feed", props: {} }];
+}
+
+export function normalizeApplicationScreens(pages: any[], baseline: any[], entities: ApplicationSpecification["entities"]): any[] {
+  let source = pages.length >= 2 ? pages : baseline;
+  if (!source.some((page) => (page.route || page.slug) === "/")) source = [baseline[0], ...source].filter(Boolean);
+  return source.map((page) => {
+    const route = page.route || page.slug || (page.path ? `/${String(page.path).replace(/^\//, "")}` : "/");
+    return {
+      ...page,
+      route,
+      slug: route === "/" ? "home" : String(route).replace(/^\//, ""),
+      sections: applicationSections({ ...page, route }, entities),
+    };
+  });
+}
+
 /**
  * NEXORA — APPLICATION ENGINE PIPELINE (Fase 9).
  * Orquestrador central da materialização de aplicativos puros.
@@ -70,15 +96,11 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
 
     // Normalização rigorosa do contrato de UI para evitar erros de propriedade ausente (ex: route)
     const rawPages = (composed as any)?.blueprint?.pages || (composed as any)?.screens || [];
-    let normalizedScreens = rawPages.map((p: any) => ({
+    const composedScreens = rawPages.map((p: any) => ({
       ...p,
       route: p.route || p.slug || (p.path ? (p.path.startsWith('/') ? p.path : '/' + p.path) : undefined)
     })).filter((p: any) => p.route !== undefined);
-
-    if (normalizedScreens.length < 2) normalizedScreens = baseline.screens as any[];
-    if (!normalizedScreens.some((p: any) => p.route === "/")) {
-      normalizedScreens = [baseline.screens[0], ...normalizedScreens];
-    }
+    const normalizedScreens = normalizeApplicationScreens(composedScreens, baseline.screens as any[], appSpec.entities);
 
     const composedNav = (composed as any)?.blueprint?.navigation || (composed as any)?.navigation || [];
     const navigation = Array.isArray(composedNav) && composedNav.length ? composedNav : baseline.navigation;
@@ -94,6 +116,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       ...finalSpecForComposition, 
       ...composed,
       applicationBackend: backend,
+      applicationDb: db,
       applicationDatabase: db,
       entities: appSpec.entities,
       blueprint: {

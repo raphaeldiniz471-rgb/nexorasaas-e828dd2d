@@ -7,6 +7,7 @@ import { runApplicationQualityGate } from "../application-quality-gate.server";
 import { runApplicationBuild } from "../application-build-orchestrator.server";
 import { runApplicationDeployment } from "../application-deployment-pipeline.server";
 import { resolveProjectType, requiresInterview } from "../project-type-router.server";
+import { normalizeApplicationScreens } from "../application-engine.server";
 
 function pipeline(prompt: string) {
   const spec = buildApplicationSpecification(prompt);
@@ -99,5 +100,12 @@ describe("Application Engine — suíte de aplicativos", () => {
   it("11. sem landing de marketing / pricing", () => {
     const r = pipeline("Crie um aplicativo de tarefas");
     expect(r.ui.screens.some((s) => /pricing|planos|landing/.test(s.route))).toBe(false);
+  });
+  it("12. normaliza telas para o contrato renderizável do quality gate", () => {
+    const spec = buildApplicationSpecification("Crie um aplicativo genérico");
+    const ui = buildApplicationUi(spec);
+    const pages = normalizeApplicationScreens(ui.screens, ui.screens, spec.entities);
+    expect(pages.every((page) => page.slug && page.sections.length > 0)).toBe(true);
+    expect(pages.some((page) => page.entity === "items" && page.sections.some((section: any) => section.kind === "advanced-table"))).toBe(true);
   });
 });

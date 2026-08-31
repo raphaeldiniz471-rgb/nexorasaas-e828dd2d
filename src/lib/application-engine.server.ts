@@ -289,13 +289,17 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     } as any).catch(() => {});
   }
 
+  const codegenStage = stages.find((s) => s.stage === "codegen");
   const errors = [
     ...quality.errors,
     ...staticValidation.errors,
     ...execution.gate.errors,
     ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
+    ...(codegenStage && !codegenStage.ok ? [`CODEGEN_FAILED: ${codegenStage.notes.join(" | ")}`] : []),
+    ...(generatedFiles.length === 0 ? ["NO_GENERATED_FILES"] : []),
   ];
   const ok = errors.length === 0;
+
 
   const reports: SaasAgentReport[] = [
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),

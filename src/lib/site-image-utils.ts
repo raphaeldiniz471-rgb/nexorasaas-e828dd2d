@@ -69,6 +69,27 @@ figure[data-nx-organized-media="true"] img{display:block!important;width:100%!im
 @media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
 @media(max-width:520px){main section:has(figure[data-nx-organized-media="true"]){grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important;grid-row:auto!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"] img{height:clamp(12rem,54vw,20rem)!important;margin-top:1.25rem}}
 
+/* V42: camada de acabamento premium (art direction agnóstica de cor). */
+main>section{padding-block:clamp(3.5rem,8vw,7rem)}
+main>section:first-child{padding-block:clamp(4rem,10vw,8.5rem)}
+main>section>*{max-width:min(1200px,92vw);margin-inline:auto}
+main>section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:min(1200px,92vw);margin-inline:auto}
+main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
+main h2{letter-spacing:-.02em;font-weight:750}
+main h3{letter-spacing:-.01em;font-weight:650}
+main section h1+p,main section h2+p,main section>p{max-width:60ch;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.65;opacity:.86}
+main section>p+p{margin-top:.85rem}
+figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{border-radius:clamp(.9rem,1.6vw,1.5rem);box-shadow:0 24px 60px -28px rgb(0 0 0/.45);transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:translateY(-4px) scale(1.012)}
+main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.6rem;border-radius:999px;font-weight:650;line-height:1;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+main a[class*="btn"]:hover,main a[class*="cta"]:hover,main button:not([aria-label]):hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgb(0 0 0/.5);filter:brightness(1.05)}
+.nx-cards,main section [class*="grid"]{gap:clamp(1rem,2.2vw,1.75rem)}
+.nx-cards>*,main section [class*="card"]{border-radius:clamp(.85rem,1.4vw,1.25rem);padding:clamp(1.1rem,2.2vw,1.75rem);border:1px solid color-mix(in oklab,currentColor 12%,transparent);background:color-mix(in oklab,currentColor 4%,transparent);transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.nx-cards>*:hover,main section [class*="card"]:hover{transform:translateY(-4px);border-color:color-mix(in oklab,currentColor 26%,transparent);box-shadow:0 20px 44px -26px rgb(0 0 0/.5)}
+main section+section{border-top:1px solid color-mix(in oklab,currentColor 8%,transparent)}
+main ul li{line-height:1.6}
+main footer{padding-block:clamp(2.5rem,5vw,4rem)}
+@media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
 </style>`;
 
 function isEditorialImage(tag: string) {

@@ -4,8 +4,11 @@ import { ApplicationDatabasePolicy, type ApplicationDatabasePolicyResult } from 
 import { buildApplicationUi } from "./application-ui-engine.server";
 import { runApplicationQualityGate } from "./application-quality-gate.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
-import { runApplicationDeployment } from "./application-deployment-pipeline.server";
+import { buildApplicationContract } from "./execution/contract";
+import { newTraceId } from "./execution/execution-record.server";
+import { runApplicationExecution } from "./execution/application-execution-engine.server";
 import { enqueueJob } from "./job-queue.server";
+
 import type { SaasAgentReport, SaasPipelineOutcome } from "./saas-pipeline.server";
 import type { ProjectIntent } from "./project-intent-classifier";
 

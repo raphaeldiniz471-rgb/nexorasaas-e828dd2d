@@ -44,10 +44,46 @@ function norm(s: string): string {
   return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+function titleCase(s: string): string {
+  return s
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .map((w) => w.charAt(0).toLocaleUpperCase("pt-BR") + w.slice(1).toLocaleLowerCase("pt-BR"))
+    .join(" ");
+}
+
+const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos|das|no|na|tem|usando|app|aplicativo|sistema|site)$/i;
+
+/** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
+function businessNameFromPrompt(prompt: string): string | null {
+  const raw = (prompt || "").replace(/\s+/g, " ").trim();
+  const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);
+  if (quoted?.[1]) return titleCase(quoted[1]);
+  const m = raw.match(
+    /\b(?:barbearia|salao|salão|clinica|clínica|consultorio|consultório|petshop|pet shop|oficina|academia|estudio|estúdio|loja|restaurante|escola|hotel|pousada)\s+(?:do|da|de|dos|das)?\s*((?:\p{L}+)(?:\s+\p{L}+)?)/iu,
+  );
+  if (!m?.[1]) return null;
+  const tokens = m[1].split(" ");
+  if (NAME_STOP.test(tokens[0]!)) return null;
+  const kept = tokens.filter((t) => !NAME_STOP.test(t));
+  if (!kept.length) return null;
+  return titleCase(kept.join(" "));
+}
+
+
+
 function extractAppName(prompt: string): string {
   const m = prompt.match(/(?:chamado|chamada|nome(?:ado)?)[\s:]+["“']?([A-Za-z0-9][\w-]*)/i);
   if (m?.[1]) return m[1].trim();
+  const business = businessNameFromPrompt(prompt);
   const p = norm(prompt);
+  if (business) {
+    if (/barbearia|barbeiro/.test(p)) return `Barbearia ${business}`;
+    if (/salao|cabeleireiro|estetica|manicure/.test(p)) return `Studio ${business}`;
+    if (/clinica|consultorio|dentista|medic/.test(p)) return `Clínica ${business}`;
+    return business;
+  }
   if (/barbearia|barbeiro/.test(p)) return "BarberFlow";
   if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Agenda Studio";
   if (/clinica|consultorio|dentista|medic|fisioterap|psicolog|nutricion/.test(p)) return "Agenda Clínica";
@@ -56,15 +92,40 @@ function extractAppName(prompt: string): string {
   return "Meu Aplicativo";
 }
 
-function applicationDescription(prompt: string): string {
+/** Descrição derivada do prompt: nicho + módulos realmente pedidos. */
+function applicationDescription(prompt: string, extras: string[] = []): string {
   const p = norm(prompt);
-  if (/barbearia|barbeiro/.test(p)) return "Gestão completa da barbearia e agendamento online para clientes.";
-  if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Operação do estúdio, serviços, profissionais e agendamentos em um só lugar.";
-  if (/clinica|consultorio|dentista|medic/.test(p)) return "Agenda, pacientes, profissionais e atendimentos com acesso seguro por perfil.";
-  return "Aplicativo operacional com dados próprios, acesso seguro e fluxos completos.";
+  const base = /barbearia|barbeiro/.test(p)
+    ? "Gestão da barbearia e agendamento online para clientes"
+    : /salao|cabeleireiro|estetica|manicure/.test(p)
+      ? "Operação do estúdio, serviços, profissionais e agendamentos"
+      : /clinica|consultorio|dentista|medic/.test(p)
+        ? "Agenda, pacientes, profissionais e atendimentos com acesso por perfil"
+        : "Aplicativo operacional com dados próprios, acesso seguro e fluxos completos";
+  return extras.length ? `${base}, com ${extras.join(", ")}.` : `${base}.`;
 }
 
+
 const STOP = new Set(["aplicativo", "sistema"]);
+
+type PromptModule = { id: string; label: string; test: RegExp; entities: [string, [string, string][]][] };
+
+/** Módulos opcionais: só entram quando o prompt do usuário pede. */
+const PROMPT_MODULES: PromptModule[] = [
+  { id: "loyalty", label: "programa de fidelidade", test: /fidelidade|pontos|cashback|recompensa/, entities: [["loyalty_points", [["client_name", "text"], ["points", "integer"], ["updated_at", "timestamptz"]]]] },
+  { id: "inventory", label: "controle de estoque", test: /estoque|inventario|produto/, entities: [["products", [["name", "text"], ["sku", "text"], ["price", "numeric"], ["stock", "integer"]]]] },
+  { id: "finance", label: "controle de caixa", test: /caixa|financeiro|faturamento|receita|despesa/, entities: [["cash_entries", [["description", "text"], ["amount", "numeric"], ["kind", "text"], ["occurred_at", "date"]]]] },
+  { id: "commission", label: "comissão de profissionais", test: /comissao|comissoes/, entities: [["commissions", [["professional_name", "text"], ["percentage", "numeric"], ["period", "text"], ["total", "numeric"]]]] },
+  { id: "reviews", label: "avaliações de clientes", test: /avaliac|review|nota do cliente|feedback/, entities: [["reviews", [["client_name", "text"], ["rating", "integer"], ["comment", "text"], ["created_at", "timestamptz"]]]] },
+  { id: "packages", label: "pacotes e planos", test: /pacote|plano mensal|assinatura|mensalidade/, entities: [["packages", [["name", "text"], ["price", "numeric"], ["sessions", "integer"], ["validity_days", "integer"]]]] },
+  { id: "coupons", label: "cupons e promoções", test: /cupom|promoc|desconto/, entities: [["coupons", [["code", "text"], ["discount", "numeric"], ["expires_at", "date"], ["active", "boolean"]]]] },
+  { id: "waitlist", label: "lista de espera", test: /lista de espera|fila de espera|encaixe/, entities: [["waitlist", [["client_name", "text"], ["phone", "text"], ["desired_at", "timestamptz"], ["status", "text"]]]] },
+];
+
+function promptModules(p: string): PromptModule[] {
+  return PROMPT_MODULES.filter((m) => m.test.test(p));
+}
+
 
 /** Deriva entidades reais do prompt (sem inflar com tabelas de SaaS). */
 function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity[] {
@@ -148,7 +209,13 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     add("invoices", [["client_name", "text"], ["amount", "numeric"], ["due_date", "date"], ["status", "text"]]);
   }
 
+  // Módulos extras pedidos explicitamente no prompt (moldam o app além do nicho).
+  for (const mod of promptModules(p)) {
+    for (const [name, fields] of mod.entities) add(name, fields);
+  }
+
   // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
+
   if (out.some((e) => e.name === "appointments")) {
     add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional_id", "ref:professionals"]]);
     add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional_id", "ref:professionals"]]);
@@ -182,6 +249,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
   const multiTenant = /multi[-\s]*tenant|varias?\s+empresas|equipes?\s+separadas|organizac(ao|oes)/.test(p);
   const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);
   const auth = !/sem\s+login|sem\s+autenticacao/.test(p);
+  const mods = promptModules(p);
   const entities = deriveEntities(prompt, multiTenant);
   const hasBooking = entities.some((e) => e.name === "appointments");
   const notifications = /notifica|lembrete|alerta/.test(p) || hasBooking;
@@ -193,7 +261,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
 
   return {
     appName: (hints?.["appName"] as string) || extractAppName(prompt),
-    description: applicationDescription(prompt),
+    description: applicationDescription(prompt, mods.map((m) => m.label)),
     targetUsers: hasBooking ? ["dono", "equipe", "cliente"] : multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
     platform: "web-responsive",
     screens,
@@ -212,6 +280,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
             "lembrete de agendamento para o cliente",
           ]
         : []),
+      ...mods.map((m) => m.label),
       ...(notifications ? ["notificações"] : []),
       ...(analytics ? ["relatórios"] : []),
     ],

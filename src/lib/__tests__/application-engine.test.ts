@@ -108,4 +108,16 @@ describe("Application Engine — suíte de aplicativos", () => {
     expect(pages.every((page) => page.slug && page.sections.length > 0)).toBe(true);
     expect(pages.some((page) => page.entity === "items" && page.sections.some((section: any) => section.kind === "advanced-table"))).toBe(true);
   });
+  it("13. preserva CRUD obrigatório quando o compositor retorna telas genéricas", () => {
+    const spec = buildApplicationSpecification("Crie um aplicativo de barbearia");
+    const baseline = buildApplicationUi(spec);
+    const pages = normalizeApplicationScreens(
+      [{ route: "/", kind: "dashboard" }, { route: "/perfil", kind: "profile" }],
+      baseline.screens,
+      spec.entities,
+    );
+    for (const entity of spec.entities) {
+      expect(pages.some((page) => page.entity === entity.name && page.sections.some((section: any) => section.kind === "advanced-table" || section.kind === "form"))).toBe(true);
+    }
+  });
 });

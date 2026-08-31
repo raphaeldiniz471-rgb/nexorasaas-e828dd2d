@@ -29,7 +29,10 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
 }
 
 export function normalizeApplicationScreens(pages: any[], baseline: any[], entities: ApplicationSpecification["entities"]): any[] {
-  let source = pages.length >= 2 ? pages : baseline;
+  const composedRoutes = new Set(pages.map((page) => page.route || page.slug).filter(Boolean));
+  let source = pages.length >= 2
+    ? [...pages, ...baseline.filter((page) => !composedRoutes.has(page.route || page.slug))]
+    : baseline;
   if (!source.some((page) => (page.route || page.slug) === "/")) source = [baseline[0], ...source].filter(Boolean);
   return source.map((page) => {
     const route = page.route || page.slug || (page.path ? `/${String(page.path).replace(/^\//, "")}` : "/");

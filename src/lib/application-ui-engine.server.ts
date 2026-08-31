@@ -7,7 +7,7 @@ import type { ApplicationSpecification } from "./application-spec.server";
 
 export type ApplicationScreen = {
   route: string;
-  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report";
+  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report" | "calendar";
   entity?: string;
   states: ("loading" | "empty" | "error" | "ready")[];
   components: string[];

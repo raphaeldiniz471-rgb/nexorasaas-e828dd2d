@@ -60,12 +60,16 @@ export async function materializeProjectPages(
   if (missingSlug) {
     return { ok: false, pages: 0, components: 0, reason: "PAGE_SLUG_MISSING" };
   }
-  const intent = String(
-    (manifest as { intent?: string; projectType?: string; category?: string }).intent ??
-      (manifest as { projectType?: string }).projectType ??
-      (manifest as { category?: string }).category ??
-      "",
-  ).toLowerCase();
+  const m = manifest as {
+    intent?: string;
+    projectType?: string;
+    category?: string;
+    systemType?: string;
+    applicationDatabase?: unknown;
+    applicationDb?: unknown;
+  };
+  const intent = String(m.intent ?? m.projectType ?? m.category ?? m.systemType ?? "").toLowerCase();
+
   const isApplication = intent.includes("application") || intent.includes("app");
   const hasLanding = pages.some((p) => (p.type ?? "").toLowerCase() === "landing");
   // Aplicativos não têm landing: a entrada é home/dashboard.

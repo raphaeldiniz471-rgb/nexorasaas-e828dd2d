@@ -610,6 +610,7 @@ export function buildDomainRulesContract(input: {
 
   // ── 10. Dependências entre regras ────────────────────────────────────────
   for (const r of out.rules) {
+    if (r.category === "VALIDATION") continue; // validações são a base: não dependem de ninguém
     const dependsOn = out.rules
       .filter((o) => o.ruleId !== r.ruleId && o.category === "VALIDATION" && o.entities.some((e) => r.entities.includes(e)))
       .map((o) => o.ruleId);

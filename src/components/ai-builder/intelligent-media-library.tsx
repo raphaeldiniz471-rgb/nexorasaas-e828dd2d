@@ -286,6 +286,51 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
           )}
         </TabsContent>
 
+        <TabsContent value="backgrounds" className="flex-1 overflow-y-auto mt-0">
+          <p className="mb-4 text-sm text-muted-foreground">
+            Fundos cinematográficos para o topo do site. A imagem é fixa; o nome, a chamada e os botões
+            são escritos pela Nexora a partir do prompt do usuário.
+          </p>
+          <div className="grid gap-6 md:grid-cols-2">
+            {HERO_BACKGROUNDS.map((bg) => (
+              <div key={bg.id} className="overflow-hidden rounded-2xl border bg-card">
+                <div className="relative aspect-[16/9]">
+                  <img src={bg.url} alt={bg.label} className="absolute inset-0 h-full w-full object-cover" />
+                  <div className="absolute inset-0" style={{ background: bg.overlay }} />
+                  <div className={`absolute inset-0 flex flex-col justify-center gap-2 p-6 ${bg.textSide === "right" ? "items-end text-right" : "items-start text-left"}`}>
+                    <span className="text-[9px] uppercase tracking-[0.3em] text-white/70">nome • do • prompt</span>
+                    <span className="max-w-[60%] text-2xl font-semibold leading-tight text-white">
+                      Título gerado pelo prompt
+                    </span>
+                    <span className="max-w-[55%] text-[11px] leading-snug text-white/70">
+                      Subtítulo com a proposta do negócio, escrito a partir do que o usuário pediu.
+                    </span>
+                    <span className="mt-2 rounded-full bg-white/90 px-3 py-1 text-[10px] font-medium text-black">
+                      Chamada principal
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start justify-between gap-3 p-4">
+                  <div>
+                    <div className="font-medium">{bg.label}</div>
+                    <p className="mt-1 text-xs text-muted-foreground">{bg.description}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {bg.niches.slice(0, 4).map((n) => (
+                        <Badge key={n} variant="secondary" className="text-[10px]">{n}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <Button size="sm" disabled={applyingBg === bg.id} onClick={() => handleApplyBackground(bg)}>
+                    {applyingBg === bg.id ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+                    Usar fundo
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </TabsContent>
+
+
         <TabsContent value="uploads" className="flex-1 overflow-y-auto mt-0">
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
             {(uploads.data?.items ?? []).map((img: any, i: number) => (

@@ -1560,6 +1560,11 @@ function SectionRenderer(p: RendererProps) {
   if (kind === "cta" || kind === "cta-final") return <CTARenderer {...marketing} />;
   if (kind === "footer") return <FooterRenderer {...marketing} />;
   if (kind === "search") return <SearchRenderer {...marketing} />;
+  // Aliases editoriais (papéis de conversão) → renderers reais.
+  if (kind === "contextual-intro" || kind === "statement") return <BannerRenderer {...marketing} />;
+  if (kind === "value") return <BenefitsRenderer {...marketing} />;
+  if (kind === "offer") return <PlansRenderer {...marketing} />;
+  if (kind === "conversion") return <CTARenderer {...marketing} />;
 
   // "Como funciona" — usa Stepper (passos ordenados).
   if (kind === "how-it-works" || kind === "steps" || kind === "process")

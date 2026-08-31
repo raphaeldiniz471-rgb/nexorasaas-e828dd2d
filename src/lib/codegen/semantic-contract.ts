@@ -47,6 +47,8 @@ export const KNOWN_SECTION_KINDS = [
   "cart", "checkout", "dashboard",
   // passos (aliases usados pelo renderer)
   "steps", "process",
+  // aliases editoriais (papéis de conversão vindos da composição semântica)
+  "contextual-intro", "statement", "value", "offer", "conversion",
 ] as const;
 
 export type KnownSectionKind = (typeof KNOWN_SECTION_KINDS)[number];
@@ -91,6 +93,8 @@ export function resolveSemanticRole(kindRaw: string, hasEntity: boolean): Semant
   if (["hero", "banner", "benefits", "features", "testimonials", "faq", "cta", "cta-final", "footer", "store-home", "marketplace-home", "search"].includes(kind))
     return "content";
   if (kind === "how-it-works" || kind === "steps" || kind === "process") return "steps";
+  if (["contextual-intro", "statement", "value", "conversion"].includes(kind)) return "content";
+  if (kind === "offer") return "cards";
   if (kind === "plans" || (kind === "pricing" && !hasEntity)) return "cards";
   if (["product-grid", "category-grid", "sellers", "customer-area", "reviews"].includes(kind)) return "cards";
   if (kind === "tabs") return "tabs";

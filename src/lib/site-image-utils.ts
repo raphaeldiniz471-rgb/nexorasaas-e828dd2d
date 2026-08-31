@@ -97,7 +97,7 @@ function stripBannedSections(html: string) {
   });
 }
 
-export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
+export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = []) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.
@@ -123,8 +123,17 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
     return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
   });
 
-  const heroImage = uniqueEditorialTags[0] ?? null;
-  const pool = heroImage ? uniqueEditorialTags.slice(1) : [];
+  const usedSrc = new Set(
+    uniqueEditorialTags.map((tag) => tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? ""),
+  );
+  // Complemento com o banco de imagens do projeto/nicho para garantir o mínimo
+  // de 3 imagens distintas, sem repetir a mesma foto.
+  const complement = extraImages
+    .filter((url) => url && !usedSrc.has(url) && !isAvatarOrBrandImage(url))
+    .map((url) => `<img src="${url}" alt="" loading="lazy" decoding="async" onerror="${HIDE_ON_ERROR}">`);
+
+  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
+  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
@@ -277,6 +286,6 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/image\.pollinations\.ai\/prompt\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/via\.placeholder\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
-  return organizeSiteHtml(out);
+  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack);
 
 }

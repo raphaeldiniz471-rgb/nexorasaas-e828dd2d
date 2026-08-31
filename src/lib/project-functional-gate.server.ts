@@ -226,7 +226,8 @@ export function runFunctionalGate(spec: unknown): FunctionalReport {
     const entityName = lc(props.entity ?? props.entityName ?? tableSec.entity);
     const rowsProvided = asArr(props.rows ?? props.records ?? props.data).length
       || (entityName ? seededEntities.has(entityName) : false);
-    if (!rowsProvided) {
+    const emptyHandled = Boolean(props.emptyState ?? props.emptyMessage ?? props.empty);
+    if (!rowsProvided && !emptyHandled) {
       push({ code: FUNCTIONAL_CODES.TABLE_EMPTY_UNEXPECTED, page: s(page.slug),
         message: `Tabela em ${s(page.slug)} sem registros nem seed vinculado.`,
         suggestion: "Estado vazio deve ser tratado na UI; nenhum dado sintético é gerado.", autofix: false });

@@ -9,6 +9,24 @@ import { enqueueJob } from "./job-queue.server";
 import type { SaasAgentReport, SaasPipelineOutcome } from "./saas-pipeline.server";
 import type { ProjectIntent } from "./project-intent-classifier";
 
+const CRUD_ACTIONS = [
+  { type: "create", label: "Novo" },
+  { type: "edit", label: "Editar" },
+  { type: "delete", label: "Excluir" },
+];
+
+/** Toda tabela de aplicativo expõe CRUD real e estado vazio tratado. */
+function tableProps(entity: string | undefined, extra: Record<string, unknown> = {}) {
+  return {
+    entity,
+    crud: true,
+    rowActions: CRUD_ACTIONS,
+    toolbar: [{ type: "create", label: "Novo registro" }],
+    emptyState: { title: "Nenhum registro ainda", description: "Cadastre o primeiro registro para começar.", action: { type: "create", label: "Novo registro" } },
+    ...extra,
+  };
+}
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
   if (Array.isArray(page.sections) && page.sections.length) return page.sections;
   const route = String(page.route || page.slug || "/");
@@ -18,9 +36,9 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
     return [
       header,
       { kind: "calendar", entity: entity || "appointments", props: { entity: entity || "appointments", dateField: "scheduled_at", views: ["day", "week", "month"] } },
-      { kind: "advanced-table", entity: entity || "appointments", props: { entity: entity || "appointments", title: "Próximos agendamentos" } },
+      { kind: "advanced-table", entity: entity || "appointments", props: tableProps(entity || "appointments", { title: "Próximos agendamentos" }) },
     ];
-  if (page.kind === "list") return [header, { kind: "advanced-table", entity, props: { entity } }];
+  if (page.kind === "list") return [header, { kind: "advanced-table", entity, props: tableProps(entity) }];
   if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", entity, props: { entity } }];
   if (page.kind === "detail") return [header, { kind: "detail", entity, props: { entity } }];
   if (page.kind === "report") return [header, { kind: "chart-bar", entity, props: { dataSource: entity || "application_metrics" } }];

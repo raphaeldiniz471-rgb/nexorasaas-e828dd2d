@@ -28,7 +28,7 @@ function checkResponsiveness(files: File[]): ModuleCheck {
   };
 }
 
-/** SEO: título/描 metadados por rota (head()) e um único H1 por página. */
+/** SEO: título/descrição por rota por rota (head()) e um único H1 por página. */
 function checkSeo(files: File[]): ModuleCheck {
   const routes = files.filter((f) => f.path.includes("/routes/") && isPage(f) && !f.path.includes("__root"));
   if (!routes.length) return { id: "seo", ok: false, notes: ["sem rotas geradas"] };

@@ -19,9 +19,22 @@ export type RepairInput = {
   stderr?: string;
   diagnostics: ExecutionDiagnostic[];
   failedTest?: string;
+  /** Contexto de Domain Rules (Rule Verification Engine). */
+  ruleId?: string;
+  ruleCategory?: string;
+  attempt?: number;
 };
 
-export type RepairPatch = { path: string; reason: string; before: string; after: string };
+export type RepairPatch = {
+  path: string;
+  reason: string;
+  before: string;
+  after: string;
+  patchId?: string;
+  ruleId?: string;
+  attempt?: number;
+  diagnostic?: string;
+};
 
 export type RepairResult = {
   repaired: boolean;
@@ -60,7 +73,16 @@ export function repairGeneratedProject(input: RepairInput): RepairResult {
     if (!file) return;
     const after = mutate(file.content);
     if (after !== file.content) {
-      patches.push({ path, reason, before: file.content.slice(0, 400), after: after.slice(0, 400) });
+      patches.push({
+        path,
+        reason,
+        before: file.content.slice(0, 400),
+        after: after.slice(0, 400),
+        patchId: `PATCH-${patches.length + 1}`,
+        ruleId: input.ruleId,
+        attempt: input.attempt,
+        diagnostic: input.failedTest ?? classification,
+      });
       file.content = after;
     }
   };

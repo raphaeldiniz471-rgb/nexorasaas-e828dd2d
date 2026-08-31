@@ -117,6 +117,8 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       applicationDatabase: db,
       applicationUi: ui,
       entities: appSpec.entities,
+      states: [],
+      flows: [],
       roles: appSpec.roles.map((name) => ({ name, label: name })),
       permissions: appSpec.permissions,
       navigation: baseline.navigation,

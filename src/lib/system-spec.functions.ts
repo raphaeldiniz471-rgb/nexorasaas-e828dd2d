@@ -250,7 +250,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // entidades
       if (spec.entities.length) {
         const { error } = await context.supabase.from("system_entities").insert(
-          spec.entities.map((e, i) => ({
+          spec.entities.map((e: any, i: number) => ({
             spec_id: specId, user_id: context.userId,
             name: e.name, label: e.label ?? e.name,
             schema: { fields: e.fields } as never,
@@ -262,8 +262,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
 
       // estados
-      const stateRows = spec.states.flatMap((s) =>
-        s.machine.map((st) => ({
+      const stateRows = spec.states.flatMap((s: any) =>
+        s.machine.map((st: any) => ({
           spec_id: specId, user_id: context.userId,
           entity_name: s.entity, name: st.name, label: st.label ?? st.name,
           is_initial: !!st.initial, is_terminal: !!st.terminal,
@@ -278,7 +278,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // flows
       if (spec.flows.length) {
         const { error } = await context.supabase.from("system_flows").insert(
-          spec.flows.map((f) => ({
+          spec.flows.map((f: any) => ({
             spec_id: specId, user_id: context.userId,
             entity_name: f.entity, from_state: f.from, to_state: f.to,
             trigger: f.trigger, action: f.action as never,
@@ -289,7 +289,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
 
       const initialStateByEntity = new Map(
-        spec.states.map((s) => [s.entity, s.machine.find((state) => state.initial)?.name ?? null]),
+        spec.states.map((s: any) => [s.entity, s.machine.find((state: any) => state.initial)?.name ?? null]),
       );
 
       const specSeed = ((spec as unknown as { seed?: Array<{ entity: string; records: Array<Record<string, unknown>> }> }).seed ?? []);

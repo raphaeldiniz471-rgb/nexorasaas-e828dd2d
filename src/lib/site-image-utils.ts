@@ -124,10 +124,14 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
   });
 
   const heroImage = uniqueEditorialTags[0] ?? null;
-  const bodyImages = heroImage ? uniqueEditorialTags.slice(1) : [];
+  const pool = heroImage ? uniqueEditorialTags.slice(1) : [];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
-  const budget = Math.min(Math.max(0, maxEditorialImages - 1), bodyImages.length, eligibleCount);
+  // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
+  const wanted = Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
+  const bodyImages: string[] = [];
+  if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
+  const budget = bodyImages.length;
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
@@ -135,6 +139,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
       : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
     targetIndexes.add(target);
   }
+  const totalImages = (heroImage ? 1 : 0) + budget;
   let sectionIndex = -1;
   let imageIndex = 0;
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
@@ -146,12 +151,16 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4) {
     }
     if (!targetIndexes.has(sectionIndex)) return section;
     const image = bodyImages[imageIndex];
+    const current = imageIndex;
     imageIndex += 1;
     if (!image) return section;
     const organizedImage = image
       .replace(/\sdata-nx-pruned=["'][^"']*["']/i, "")
       .replace(/<img\b/i, '<img data-nx-organized-image="true"');
-    const side = "right";
+    // Hero à direita; corpo alterna esquerda/direita. Com exatamente 3 imagens,
+    // a última fica embaixo (largura total).
+    const isLast = current === budget - 1;
+    const side = totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
     return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {

@@ -27,7 +27,7 @@ import type { ProjectDesignTokens } from "@/lib/design-tokens";
 import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
+import { hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 import { authorizeRoute } from "@/lib/role-route-guard";
 
@@ -733,7 +733,6 @@ function SystemRenderEngineInner({
   // direto no shell do aplicativo (evita mostrar um dashboard vazio como se
   // fosse página de apresentação).
   const explicitLanding = renderPages.find(isExplicitPublicLandingPage);
-  const landingPage = findSaasLandingPage(renderPages);
   const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 
   if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType)) {
@@ -796,7 +795,7 @@ function SystemRenderEngineInner({
       else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
     };
     return (
-      <div onClickCapture={interceptAuthLinks}>
+      <div data-no-translate onClickCapture={interceptAuthLinks}>
 
 
         <SpecDrivenPublicShell
@@ -866,7 +865,7 @@ function SystemRenderEngineInner({
 
 
   return (
-    <div data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
+    <div data-no-translate data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
       <ProjectTokenStyle tokens={projectTokens} />
       {/* Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border md:flex" style={{ background: surfaceMuted }}>

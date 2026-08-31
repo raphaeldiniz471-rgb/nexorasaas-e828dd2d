@@ -125,12 +125,20 @@ const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
 function heroBackgroundStyle(bg: HeroBackground) {
   return `<style id="${HERO_BG_STYLE_ID}">` +
-    `main>section[data-nx-hero-bg="true"]{position:relative;min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center;` +
-    `background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center;color:#f8fafc}` +
-    `main>section[data-nx-hero-bg="true"] h1,main>section[data-nx-hero-bg="true"] h2,main>section[data-nx-hero-bg="true"] h3{color:#fff}` +
-    `main>section[data-nx-hero-bg="true"] p{color:rgba(255,255,255,.88);opacity:1}` +
+    // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
+    // fixa no viewport, com overlay para legibilidade em todas as seções.
+    `html{background:#07090c}` +
+    `body{background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center;background-attachment:fixed;background-repeat:no-repeat;color:#f8fafc}` +
+    `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
+    `main>section{position:relative}` +
+    `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
+    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:#fff}` +
+    `main p,main li,main span{color:rgba(255,255,255,.88);opacity:1}` +
+    `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
+    `@media (max-width:768px){body{background-attachment:scroll}}` +
     `</style>`;
 }
+
 
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;

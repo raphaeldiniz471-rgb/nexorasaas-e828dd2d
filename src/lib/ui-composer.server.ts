@@ -971,6 +971,14 @@ function landingFromIntent(
     }
   }
 
+  // FUNDOS — nicho com fundo cinematográfico no catálogo nasce já com ele.
+  const autoHeroBg = matchHeroBackground(intent.niche, intent.business, intent.name, niche?.slug, niche?.label, category);
+  if (autoHeroBg && !heroProps.backgroundImage) {
+    heroProps.backgroundImage = autoHeroBg.url;
+    heroProps.backgroundOverlay = autoHeroBg.overlay;
+    heroProps.backgroundTextSide = autoHeroBg.textSide;
+  }
+
   const hero = {
     kind: "hero",
     title: (slug === "planos" || slug === "pricing")

@@ -54,7 +54,7 @@ function businessNameFromPrompt(prompt: string): string | null {
   const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);
   if (quoted?.[1]) return titleCase(quoted[1]);
   const m = raw.match(
-    /\b(?:barbearia|barbearia|salao|salão|clinica|clínica|consultorio|consultório|petshop|pet shop|oficina|academia|estudio|estúdio|loja|restaurante|escola|hotel|pousada)\s+(?:do|da|de|dos|das)?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+)?)/u,
+    /\b(?:barbearia|barbearia|salao|salão|clinica|clínica|consultorio|consultório|petshop|pet shop|oficina|academia|estudio|estúdio|loja|restaurante|escola|hotel|pousada)\s+(?:do|da|de|dos|das)?\s*([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+(?:\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\p{L}]+)?)/iu,
   );
   if (m?.[1] && !/^(Com|Para|Que|Onde|Meu|Minha|Nova|Novo)$/i.test(m[1])) return titleCase(m[1]);
   return null;

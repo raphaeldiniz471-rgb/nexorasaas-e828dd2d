@@ -177,7 +177,13 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     add("invoices", [["client_name", "text"], ["amount", "numeric"], ["due_date", "date"], ["status", "text"]]);
   }
 
+  // Módulos extras pedidos explicitamente no prompt (moldam o app além do nicho).
+  for (const mod of promptModules(p)) {
+    for (const [name, fields] of mod.entities) add(name, fields);
+  }
+
   // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
+
   if (out.some((e) => e.name === "appointments")) {
     add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional_id", "ref:professionals"]]);
     add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional_id", "ref:professionals"]]);

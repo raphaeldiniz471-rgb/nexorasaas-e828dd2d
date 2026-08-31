@@ -774,7 +774,24 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
+      // APPLICATION — o app nasce do CÓDIGO: garante a build com todas as
+      // seções e só então mostra o aplicativo criado no preview.
+      if (projectCategory === "application" || overrideCategory === "application") {
+        try {
+          await genCodeFn({ data: { projectId: projectId! } });
+        } catch (e) {
+          console.error("[codegen] falha ao gerar código do aplicativo", e);
+        }
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["project-files", projectId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-status", projectId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-builds", projectId] }),
+          qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
+        ]);
+        setPreviewKey((v) => v + 1);
+      }
       if (cinematic) setBuildStep(BUILD_STEPS.length);
+
 
 
     } catch (e) {

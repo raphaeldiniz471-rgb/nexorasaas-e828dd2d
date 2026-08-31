@@ -201,8 +201,28 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const canExecuteRules =
     Boolean(rulesPipeline) && specIn["executeMigrations"] !== false && projectId !== "unknown" && projectId !== "test";
 
-  const generatedFiles = (specIn["generatedFiles"] as { path: string; content: string }[] | undefined) ?? [];
+  // 7.2 CODEGEN REAL — o código é gerado ANTES da execução, a partir do mesmo
+  // contrato materializado que o Preview consome. Sem arquivos reais não há
+  // execução válida (antes o engine recebia `[]` e validava o vazio).
+  const injectedFiles = (specIn["generatedFiles"] as { path: string; content: string }[] | undefined) ?? [];
+  let generatedFiles = injectedFiles;
+  if (!generatedFiles.length && coreOk) {
+    const { compileApplicationFiles } = await import("./execution/codegen-bridge.server");
+    const compiled = compileApplicationFiles({
+      projectName: appSpec.appName,
+      manifest: coreSpec,
+      pages: (coreSpec.blueprint?.pages ?? []) as Record<string, unknown>[],
+    });
+    generatedFiles = compiled.files;
+    push("codegen", compiled.ok, compiled.ok ? [`files=${compiled.files.length}`, `pages=${compiled.pages}`] : [`${compiled.code}: ${compiled.reason}`]);
+  } else if (generatedFiles.length) {
+    push("codegen", true, [`files=${generatedFiles.length} (injetados)`]);
+  } else {
+    push("codegen", false, ["sem contrato materializado para compilar"]);
+  }
+
   const execution = await runApplicationExecution(contract, generatedFiles, {
+
     userId: (specIn["userId"] as string) ?? null,
     ...(rulesPipeline?.sql?.length ? { ruleSql: rulesPipeline.sql } : {}),
     ...(rulesPipeline
@@ -269,13 +289,17 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     } as any).catch(() => {});
   }
 
+  const codegenStage = stages.find((s) => s.stage === "codegen");
   const errors = [
     ...quality.errors,
     ...staticValidation.errors,
     ...execution.gate.errors,
     ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
+    ...(codegenStage && !codegenStage.ok ? [`CODEGEN_FAILED: ${codegenStage.notes.join(" | ")}`] : []),
+    ...(generatedFiles.length === 0 ? ["NO_GENERATED_FILES"] : []),
   ];
   const ok = errors.length === 0;
+
 
   const reports: SaasAgentReport[] = [
     ...stages.map((s) => ({ agent: "orchestrator" as const, ok: s.ok, notes: [`${s.stage}: ${s.notes.join(" | ")}`] })),

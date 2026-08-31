@@ -880,13 +880,10 @@ export async function enforceProjectQualityGate(
       result = await evaluateProjectQualityGate(prompt, spec, category, securityContext, projectId);
       if (!heal.changed && !result.approved) break;
     }
-    if (!result.approved && result.errorCode !== "SECURITY_VIOLATION") {
-      // Aplicativos nunca são bloqueados por defeito cosmético/estrutural reparável:
-      // entrega com aviso após o escudo ter normalizado o spec.
-      console.warn(`[app-shield] entrega liberada com aviso (${result.errorCode})`);
-      return { ...result, approved: true, blockedBy: null, warnings: result.reasons } as QualityGateResult;
-    }
+    // ZERO BYPASS: aplicativos seguem exatamente o mesmo veredito do gate.
+    // Reprovado após 3 tentativas de auto-heal = bloqueio real.
   }
+
 
   if (!result.approved) {
     console.warn(`[quality-gate] BLOCK_DELIVERY: ${result.errorCode} by ${result.blockedBy}`);

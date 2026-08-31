@@ -198,44 +198,51 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     ? mergeDomainRulesIntoApplicationContract(baseContract, rulesPipeline.contract)
     : baseContract;
 
-  const executeRules = rulesPipeline && specIn["executeMigrations"] !== false && projectId !== "unknown" && projectId !== "test";
-  const ruleReport = rulesPipeline
-    ? await verifyDomainRules({
-        contract: rulesPipeline.contract,
-        tests: rulesPipeline.tests,
-        plans: rulesPipeline.plans,
-        executionId: `${traceId}_rules`,
-        executor: executeRules ? createSupabaseRuleExecutor(baseContract.metadata.schema) : null,
-        supported: Boolean(executeRules),
-      })
-    : null;
-
-  if (rulesPipeline && ruleReport) {
-    const metrics = computeDomainRulesMetrics({
-      contract: rulesPipeline.contract,
-      tests: rulesPipeline.tests,
-      plans: rulesPipeline.plans,
-      report: ruleReport,
-      requirementIds: requirementsContract!.requirements.map((r) => r.id),
-    });
-    push("domain_rules", ruleReport.approved, [
-      `detected=${metrics.domain_rules_detected}`,
-      `explicit=${metrics.domain_rules_explicit}`,
-      `inferred=${metrics.domain_rules_inferred}`,
-      `verified=${metrics.domain_rules_verified}`,
-      `criticalCoverage=${ruleReport.coverage.criticalRuleCoverage}`,
-      ...ruleReport.blocking.slice(0, 10).map((b) => `NOT_VERIFIED:${b}`),
-    ]);
-  }
+  const canExecuteRules =
+    Boolean(rulesPipeline) && specIn["executeMigrations"] !== false && projectId !== "unknown" && projectId !== "test";
 
   const generatedFiles = (specIn["generatedFiles"] as { path: string; content: string }[] | undefined) ?? [];
   const execution = await runApplicationExecution(contract, generatedFiles, {
     userId: (specIn["userId"] as string) ?? null,
-    rules: ruleReport,
+    ...(rulesPipeline?.sql?.length ? { ruleSql: rulesPipeline.sql } : {}),
+    ...(rulesPipeline
+      ? {
+          verifyRules: async ({ migrationApplied }: { migrationApplied: boolean }) => {
+            const supported = canExecuteRules && migrationApplied;
+            return verifyDomainRules({
+              contract: rulesPipeline.contract,
+              tests: rulesPipeline.tests,
+              plans: rulesPipeline.plans,
+              executionId: `${traceId}_rules`,
+              executor: supported ? createSupabaseRuleExecutor(baseContract.metadata.schema) : null,
+              supported,
+            });
+          },
+        }
+      : {}),
     ...(specIn["executeMigrations"] === false ? { executeMigrations: false } : {}),
     ...(specIn["executeSandbox"] === false ? { executeRemote: false } : {}),
     ...(typeof specIn["awaitExecutionMs"] === "number" ? { awaitMs: specIn["awaitExecutionMs"] as number } : {}),
   });
+
+  if (rulesPipeline && execution.rules) {
+    const metrics = computeDomainRulesMetrics({
+      contract: rulesPipeline.contract,
+      tests: rulesPipeline.tests,
+      plans: rulesPipeline.plans,
+      report: execution.rules,
+      requirementIds: requirementsContract!.requirements.map((r) => r.id),
+    });
+    push("domain_rules", execution.rules.approved, [
+      `detected=${metrics.domain_rules_detected}`,
+      `explicit=${metrics.domain_rules_explicit}`,
+      `inferred=${metrics.domain_rules_inferred}`,
+      `verified=${metrics.domain_rules_verified}`,
+      `criticalCoverage=${execution.rules.coverage.criticalRuleCoverage}`,
+      ...execution.rules.blocking.slice(0, 10).map((b) => `NOT_VERIFIED:${b}`),
+    ]);
+  }
+
 
 
   push("execution", execution.executionVerified, [

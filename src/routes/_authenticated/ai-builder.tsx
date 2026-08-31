@@ -860,7 +860,9 @@ export function BuilderPage() {
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["aib-projects"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
-          qc.invalidateQueries({ queryKey: ["project-code", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-files", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-status", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-builds", activeId] }),
         ]);
         toast.success((res as { summary?: string })?.summary || "Código atualizado.");
       } catch (e) {

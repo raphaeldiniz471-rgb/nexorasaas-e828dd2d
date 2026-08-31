@@ -7,6 +7,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
 
 export const Route = createFileRoute("/sys/$projectId")({
   head: () => ({
@@ -98,7 +99,7 @@ function SysView() {
   }
   return (
     <div className="h-screen w-screen overflow-hidden bg-background">
-      <SystemRenderEngine projectId={projectId} initialBundle={bundle as never} readOnly />
+      <PreviewErrorBoundary><SystemRenderEngine projectId={projectId} initialBundle={bundle as never} readOnly /></PreviewErrorBoundary>
     </div>
   );
 }

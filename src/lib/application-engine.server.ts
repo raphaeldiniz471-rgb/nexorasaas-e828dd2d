@@ -170,7 +170,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   // sucesso sem evidência real.
   const projectId = (specIn["projectId"] as string) ?? "unknown";
   const traceId = newTraceId("app");
-  const contract = buildApplicationContract({
+  const baseContract = buildApplicationContract({
     prompt,
     spec: appSpec,
     db,
@@ -181,13 +181,62 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     traceId,
   });
 
+  // 7.1 DOMAIN RULES AGENT V1 — regras estruturadas + verificação real.
+  const { runDomainRulesPipeline, mergeDomainRulesIntoApplicationContract, verifyDomainRules, createSupabaseRuleExecutor, computeDomainRulesMetrics } =
+    await import("./domain-rules");
+  const requirementsContract = appSpec.requirementsContract;
+  const rulesPipeline = requirementsContract
+    ? runDomainRulesPipeline({
+        requirements: requirementsContract,
+        schema: baseContract.metadata.schema,
+        traceId,
+        prompt,
+      })
+    : null;
+
+  const contract = rulesPipeline
+    ? mergeDomainRulesIntoApplicationContract(baseContract, rulesPipeline.contract)
+    : baseContract;
+
+  const executeRules = rulesPipeline && specIn["executeMigrations"] !== false && projectId !== "unknown" && projectId !== "test";
+  const ruleReport = rulesPipeline
+    ? await verifyDomainRules({
+        contract: rulesPipeline.contract,
+        tests: rulesPipeline.tests,
+        plans: rulesPipeline.plans,
+        executionId: `${traceId}_rules`,
+        executor: executeRules ? createSupabaseRuleExecutor(baseContract.metadata.schema) : null,
+        supported: Boolean(executeRules),
+      })
+    : null;
+
+  if (rulesPipeline && ruleReport) {
+    const metrics = computeDomainRulesMetrics({
+      contract: rulesPipeline.contract,
+      tests: rulesPipeline.tests,
+      plans: rulesPipeline.plans,
+      report: ruleReport,
+      requirementIds: requirementsContract!.requirements.map((r) => r.id),
+    });
+    push("domain_rules", ruleReport.approved, [
+      `detected=${metrics.domain_rules_detected}`,
+      `explicit=${metrics.domain_rules_explicit}`,
+      `inferred=${metrics.domain_rules_inferred}`,
+      `verified=${metrics.domain_rules_verified}`,
+      `criticalCoverage=${ruleReport.coverage.criticalRuleCoverage}`,
+      ...ruleReport.blocking.slice(0, 10).map((b) => `NOT_VERIFIED:${b}`),
+    ]);
+  }
+
   const generatedFiles = (specIn["generatedFiles"] as { path: string; content: string }[] | undefined) ?? [];
   const execution = await runApplicationExecution(contract, generatedFiles, {
     userId: (specIn["userId"] as string) ?? null,
+    rules: ruleReport,
     ...(specIn["executeMigrations"] === false ? { executeMigrations: false } : {}),
     ...(specIn["executeSandbox"] === false ? { executeRemote: false } : {}),
     ...(typeof specIn["awaitExecutionMs"] === "number" ? { awaitMs: specIn["awaitExecutionMs"] as number } : {}),
   });
+
 
   push("execution", execution.executionVerified, [
     `trace=${traceId}`,

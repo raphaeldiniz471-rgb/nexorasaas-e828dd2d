@@ -56,33 +56,81 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
   const p = norm(prompt);
   const own: ApplicationEntity["ownership"] = multiTenant ? "tenant" : "user";
   const out: ApplicationEntity[] = [];
-  const add = (name: string, fields: [string, string][]) =>
+  const add = (name: string, fields: [string, string][]) => {
+    if (out.some((e) => e.name === name)) return;
     out.push({ name, ownership: own, fields: fields.map(([n, t]) => ({ name: n, type: t })) });
+  };
+  const drop = (name: string) => {
+    const i = out.findIndex((e) => e.name === name);
+    if (i >= 0) out.splice(i, 1);
+  };
 
   if (/tarefa|task|todo|afazer/.test(p)) add("tasks", [["title", "text"], ["done", "boolean"], ["due_date", "date"], ["priority", "text"]]);
   if (/categoria|category|etiqueta|tag|financ|despesa|receita|gasto/.test(p)) add("categories", [["name", "text"], ["color", "text"]]);
   if (/financ|despesa|receita|gasto/.test(p)) add("transactions", [["description", "text"], ["amount", "numeric"], ["kind", "text"], ["occurred_at", "date"]]);
   if (/nota|anota|note/.test(p)) add("notes", [["title", "text"], ["content", "text"]]);
-  if (/treino|academia|workout/.test(p)) add("workouts", [["name", "text"], ["scheduled_at", "timestamptz"]]);
   if (/agenda|evento|compromisso/.test(p)) add("events", [["title", "text"], ["starts_at", "timestamptz"]]);
   if (/habito|habit/.test(p)) add("habits", [["name", "text"], ["streak", "integer"]]);
 
   // Nichos de serviço (barbearia, salão, clínica, estética, oficina, petshop, estúdio)
-  if (/barbearia|barbeiro|salao|cabelereiro|cabeleireiro|clinica|consultorio|dentista|estetica|spa|petshop|pet shop|oficina|estudio de tatuagem|tatuagem|manicure/.test(p)) {
-    if (!out.some((e) => e.name === "clients")) add("clients", [["name", "text"], ["phone", "text"], ["email", "text"], ["notes", "text"]]);
+  if (/barbearia|barbeiro|salao|cabelereiro|cabeleireiro|clinica|consultorio|dentista|medic|estetica|spa|petshop|pet shop|oficina|mecanic|estudio de tatuagem|tatuagem|manicure|fisioterap|psicolog|nutricion/.test(p)) {
+    add("clients", [["name", "text"], ["phone", "text"], ["email", "text"], ["notes", "text"]]);
     add("services", [["name", "text"], ["price", "numeric"], ["duration_minutes", "integer"]]);
     add("professionals", [["name", "text"], ["role", "text"], ["phone", "text"]]);
-    if (!out.some((e) => e.name === "appointments")) add("appointments", [["client_name", "text"], ["service", "text"], ["professional", "text"], ["scheduled_at", "timestamptz"], ["status", "text"], ["price", "numeric"]]);
+    add("appointments", [["client_name", "text"], ["service", "text"], ["professional", "text"], ["scheduled_at", "timestamptz"], ["status", "text"], ["price", "numeric"]]);
+  }
+  // Academia / estúdio fitness
+  if (/academia|gym|crossfit|personal|treino|workout|pilates/.test(p)) {
+    add("students", [["name", "text"], ["phone", "text"], ["plan", "text"], ["status", "text"]]);
+    add("workouts", [["name", "text"], ["focus", "text"], ["scheduled_at", "timestamptz"]]);
+    add("exercises", [["name", "text"], ["muscle_group", "text"], ["sets", "integer"], ["reps", "integer"]]);
+    add("plans", [["name", "text"], ["price", "numeric"], ["duration_days", "integer"]]);
+    add("checkins", [["student_name", "text"], ["checked_at", "timestamptz"]]);
+  }
+  // Escola / curso
+  if (/escola|colegio|curso|aula|professor|aluno|educac|ensino/.test(p)) {
+    drop("notes");
+    add("students", [["name", "text"], ["guardian", "text"], ["phone", "text"], ["status", "text"]]);
+    add("classes", [["name", "text"], ["teacher", "text"], ["schedule", "text"]]);
+    add("grades", [["student_name", "text"], ["subject", "text"], ["score", "numeric"], ["term", "text"]]);
+    add("attendance", [["student_name", "text"], ["date", "date"], ["present", "boolean"]]);
+  }
+  // Imobiliária
+  if (/imobiliaria|imovel|imoveis|aluguel|locacao|corretor/.test(p)) {
+    add("properties", [["title", "text"], ["address", "text"], ["price", "numeric"], ["bedrooms", "integer"], ["status", "text"]]);
+    add("leads", [["name", "text"], ["phone", "text"], ["interest", "text"], ["status", "text"]]);
+    add("visits", [["property", "text"], ["client_name", "text"], ["scheduled_at", "timestamptz"], ["status", "text"]]);
+    add("contracts", [["property", "text"], ["client_name", "text"], ["value", "numeric"], ["starts_at", "date"], ["ends_at", "date"]]);
+  }
+  // Hotel / pousada
+  if (/hotel|pousada|hostel|hospedagem|reserva de quarto/.test(p)) {
+    add("rooms", [["name", "text"], ["type", "text"], ["price", "numeric"], ["capacity", "integer"]]);
+    add("guests", [["name", "text"], ["document", "text"], ["phone", "text"]]);
+    add("reservations", [["guest_name", "text"], ["room", "text"], ["check_in", "date"], ["check_out", "date"], ["status", "text"]]);
+  }
+  // Eventos
+  if (/evento|festa|casamento|buffet|congresso/.test(p)) {
+    add("events", [["title", "text"], ["starts_at", "timestamptz"], ["location", "text"], ["capacity", "integer"]]);
+    add("guests", [["name", "text"], ["email", "text"], ["confirmed", "boolean"]]);
+    add("tickets", [["event", "text"], ["holder", "text"], ["price", "numeric"], ["status", "text"]]);
   }
   // Restaurante / delivery
-  if (/restaurante|lanchonete|pizzaria|delivery|cardapio|hamburgueria/.test(p)) {
+  if (/restaurante|lanchonete|pizzaria|delivery|cardapio|hamburgueria|marmita/.test(p)) {
     add("menu_items", [["name", "text"], ["description", "text"], ["price", "numeric"], ["category", "text"]]);
     add("orders", [["customer_name", "text"], ["items", "text"], ["total", "numeric"], ["status", "text"], ["created_at", "timestamptz"]]);
+    add("customers", [["name", "text"], ["phone", "text"], ["address", "text"]]);
   }
   // Loja / estoque
-  if (/loja|ecommerce|e-commerce|estoque|produto|vendas/.test(p)) {
+  if (/loja|ecommerce|e-commerce|estoque|produto|vendas|mercad/.test(p)) {
     add("products", [["name", "text"], ["sku", "text"], ["price", "numeric"], ["stock", "integer"]]);
-    if (!out.some((e) => e.name === "orders")) add("orders", [["customer_name", "text"], ["total", "numeric"], ["status", "text"]]);
+    add("orders", [["customer_name", "text"], ["total", "numeric"], ["status", "text"]]);
+    add("customers", [["name", "text"], ["phone", "text"], ["email", "text"]]);
+  }
+  // CRM / serviços profissionais (advocacia, contabilidade, freelancer, agência)
+  if (/advocacia|advogad|juridic|contabil|contador|freelanc|agencia|consultoria|crm/.test(p)) {
+    add("clients", [["name", "text"], ["document", "text"], ["phone", "text"], ["email", "text"]]);
+    add("projects", [["title", "text"], ["client_name", "text"], ["status", "text"], ["value", "numeric"], ["deadline", "date"]]);
+    add("invoices", [["client_name", "text"], ["amount", "numeric"], ["due_date", "date"], ["status", "text"]]);
   }
 
   // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
@@ -91,8 +139,12 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional", "text"]]);
   }
 
-
-  if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
+  // Baseline mínimo quando o prompt é genérico: 3 entidades operáveis reais.
+  if (!out.length) {
+    add("records", [["title", "text"], ["description", "text"], ["status", "text"], ["due_date", "date"]]);
+    add("contacts", [["name", "text"], ["phone", "text"], ["email", "text"]]);
+    add("categories", [["name", "text"], ["color", "text"]]);
+  }
   return out.filter((e) => !STOP.has(e.name));
 }
 

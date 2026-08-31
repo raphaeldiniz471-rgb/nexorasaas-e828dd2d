@@ -277,6 +277,12 @@ export const CONCEPTS: Concept[] = [
     fields: [T("title", "text", { required: true }), T("status"), T("due_date", "date"), T("priority")],
   },
   {
+    canonical: "categories",
+    description: "Categoria usada para classificar registros",
+    terms: /\bcategorias?\b|\bcategor(y|ies)\b|\bmarcadores?\b|\betiquetas?\b|\btags?\b/,
+    fields: [T("name", "text", { required: true }), T("color"), T("description")],
+  },
+
     canonical: "projects",
     description: "Projeto entregue a um cliente",
     terms: /\bprojetos?\b|\bprojects?\b/,

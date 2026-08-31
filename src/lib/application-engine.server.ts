@@ -158,14 +158,45 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
 
   push("quality_gate", quality.ok, [...quality.errors, ...quality.warnings, `checks=${quality.checks.length}`]);
 
-  const build = runApplicationBuild({ ui, db });
-  push("build", build.ok, [...build.errors, ...build.repairs, `routes=${build.routes.length}`]);
+  // 6. STATIC VALIDATION (estrutura do projeto) — não é "build".
+  const staticValidation = runApplicationBuild({ ui, db });
+  push("static_validation", staticValidation.ok, [...staticValidation.errors, ...staticValidation.repairs, `routes=${staticValidation.routes.length}`]);
 
-  const deployment = runApplicationDeployment({ build, quality, version: (specIn["version"] as number) ?? 1 });
-  push("delivery", deployment.status === "DEPLOYED", [deployment.status, deployment.reason ?? "ok"]);
-
-  // 6. BACKGROUND DEEP AUDIT
+  // 7. EXECUTION ENGINE V1 — contrato único + execução real (migration, testes,
+  // sandbox/build/runtime/smoke quando o ambiente permite). Nada aqui declara
+  // sucesso sem evidência real.
   const projectId = (specIn["projectId"] as string) ?? "unknown";
+  const traceId = newTraceId("app");
+  const contract = buildApplicationContract({
+    prompt,
+    spec: appSpec,
+    db,
+    backend,
+    ui,
+    applicationId: (specIn["applicationId"] as string) || projectId || "generated",
+    projectId,
+    traceId,
+  });
+
+  const generatedFiles = (specIn["generatedFiles"] as { path: string; content: string }[] | undefined) ?? [];
+  const execution = await runApplicationExecution(contract, generatedFiles, {
+    userId: (specIn["userId"] as string) ?? null,
+    ...(specIn["executeMigrations"] === false ? { executeMigrations: false } : {}),
+    ...(specIn["executeSandbox"] === false ? { executeSandbox: false } : {}),
+  });
+
+  push("execution", execution.executionVerified, [
+    `trace=${traceId}`,
+    `attempts=${execution.attempts}`,
+    `migration=${execution.migration?.status ?? "NOT_RUN"}`,
+    `tests=${execution.tests ? `${execution.tests.passed}/${execution.tests.total}` : "NOT_RUN"}`,
+    `runtime=${execution.runtime?.status ?? "UNAVAILABLE"}`,
+    `smoke=${execution.smoke?.status ?? "NOT_RUN"}`,
+    ...execution.gate.errors,
+  ]);
+  push("delivery", execution.deployment.state === "DEPLOYED", [execution.deployment.state, execution.deployment.reason]);
+
+  // 8. BACKGROUND DEEP AUDIT
   if (projectId !== "unknown" && projectId !== "test") {
     void enqueueJob({
       tenantId: "system",
@@ -176,7 +207,12 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     } as any).catch(() => {});
   }
 
-  const errors = [...quality.errors, ...build.errors, ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"])];
+  const errors = [
+    ...quality.errors,
+    ...staticValidation.errors,
+    ...execution.gate.errors,
+    ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
+  ];
   const ok = errors.length === 0;
 
   const reports: SaasAgentReport[] = [
@@ -202,13 +238,22 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
       permissions: appSpec.permissions,
       userFlows: appSpec.features,
     },
-    spec: coreSpec,
+    spec: { ...coreSpec, applicationContract: contract },
     reports,
     gate: { ok, errors },
     stages,
-    application: { spec: appSpec, quality, interviewExecuted: false, engine: "ApplicationEngine" },
-    applicationTraceId: "dummy-trace-id"
+    application: {
+      spec: appSpec,
+      quality,
+      contract,
+      execution,
+      executionVerified: execution.executionVerified,
+      interviewExecuted: false,
+      engine: "ApplicationEngine",
+    },
+    applicationTraceId: traceId
   };
 }
+
 
 export const ApplicationEngine = { runApplicationPipeline };

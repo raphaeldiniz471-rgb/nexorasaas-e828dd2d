@@ -160,6 +160,13 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       // snapshot persistido e materializado. Elimina race condition entre
       // pipeline assíncrono, insert em `system_specs` e materialização.
       {
+        // Identidade do criador entregue ao motor (sem isto o engine roda com
+        // projectId="unknown" e nenhuma verificação real é possível).
+        (spec as any).projectId = data.projectId;
+        (spec as any).applicationId = data.projectId;
+        (spec as any).userId = context.userId;
+        (spec as any).category = data.category;
+
         const { dispatchProjectPipeline } = await import("./project-pipeline-dispatcher.server");
         const dispatched = dispatchProjectPipeline(data.prompt, spec, data.category, context.userId);
         const outcome = await dispatched.outcome;

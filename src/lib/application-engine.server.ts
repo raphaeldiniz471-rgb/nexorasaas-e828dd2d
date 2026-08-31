@@ -290,10 +290,24 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   }
 
   const codegenStage = stages.find((s) => s.stage === "codegen");
+
+  // ORQUESTRAÇÃO DO VEREDITO — separa DEFEITO REAL de AUSÊNCIA DE AMBIENTE.
+  // Sem Execution Plane ativo a evidência é UNSUPPORTED: isso não é defeito do
+  // aplicativo e não pode bloquear a criação; entrega segue como NÃO VERIFICADA.
+  const environmentUnavailable =
+    (execution as { executionPlaneAvailable?: boolean }).executionPlaneAvailable === false ||
+    execution.state === "UNSUPPORTED_ENVIRONMENT";
+  const executionErrors = environmentUnavailable
+    ? execution.gate.errors.filter((e) => !/^RULE_NOT_VERIFIED/.test(e))
+    : execution.gate.errors;
+  if (environmentUnavailable) {
+    push("execution_environment", true, ["EXECUTION_PLANE_UNAVAILABLE: entrega marcada como NÃO VERIFICADA (sem bloqueio)"]);
+  }
+
   const errors = [
     ...quality.errors,
     ...staticValidation.errors,
-    ...execution.gate.errors,
+    ...executionErrors,
     ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
     ...(codegenStage && !codegenStage.ok ? [`CODEGEN_FAILED: ${codegenStage.notes.join(" | ")}`] : []),
     ...(generatedFiles.length === 0 ? ["NO_GENERATED_FILES"] : []),

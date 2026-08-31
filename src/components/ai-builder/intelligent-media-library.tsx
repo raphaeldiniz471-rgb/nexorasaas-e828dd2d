@@ -215,6 +215,9 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
             <TabsTrigger value="library" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
               <Star className="h-4 w-4 mr-2" /> Biblioteca Nexora
             </TabsTrigger>
+            <TabsTrigger value="backgrounds" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
+              <Layout className="h-4 w-4 mr-2" /> Fundos
+            </TabsTrigger>
             <TabsTrigger value="uploads" className="data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none px-2">
               <Grid className="h-4 w-4 mr-2" /> Meus Uploads
             </TabsTrigger>

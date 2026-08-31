@@ -7,7 +7,7 @@ import type { ApplicationSpecification } from "./application-spec.server";
 
 export type ApplicationScreen = {
   route: string;
-  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report";
+  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report" | "calendar";
   entity?: string;
   states: ("loading" | "empty" | "error" | "ready")[];
   components: string[];
@@ -70,13 +70,21 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
       });
     }
   }
+  const hasBooking = spec.entities.some((e) => e.name === "appointments");
+  if (hasBooking) {
+    screens.push({ route: "/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda" });
+    screens.push({ route: "/agenda/novo", kind: "form", entity: "appointments", states, components: ["slot-picker", "form", "validation", "conflict-check"], title: "Novo Agendamento" });
+    screens.push({ route: "/disponibilidade", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e Disponibilidade" });
+  }
   screens.push({ route: "/perfil", kind: "profile", states, components: ["profile-form"], title: "Perfil" });
   if (spec.analytics) screens.push({ route: "/relatorios", kind: "report", states, components: ["charts"], title: "Relatórios" });
+
 
   return {
     screens,
     navigation: [
       { label: "Início", route: "/" },
+      ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
       ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
       { label: "Perfil", route: "/perfil" },
     ],

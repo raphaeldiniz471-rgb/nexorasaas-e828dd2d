@@ -14,11 +14,18 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
   const header = { kind: "page-header", title: page.title || "Aplicativo", props: {} };
+  if (page.kind === "calendar")
+    return [
+      header,
+      { kind: "calendar", entity: entity || "appointments", props: { entity: entity || "appointments", dateField: "scheduled_at", views: ["day", "week", "month"] } },
+      { kind: "advanced-table", entity: entity || "appointments", props: { entity: entity || "appointments", title: "Próximos agendamentos" } },
+    ];
   if (page.kind === "list") return [header, { kind: "advanced-table", entity, props: { entity } }];
   if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", entity, props: { entity } }];
   if (page.kind === "detail") return [header, { kind: "detail", entity, props: { entity } }];
   if (page.kind === "report") return [header, { kind: "chart-bar", entity, props: { dataSource: entity || "application_metrics" } }];
   return [header, { kind: "activity-feed", props: {} }];
+
 }
 
 export function normalizeApplicationScreens(pages: any[], baseline: any[], entities: ApplicationSpecification["entities"]): any[] {

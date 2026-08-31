@@ -687,7 +687,7 @@ function SystemRenderEngineInner({
     const target = guardDecision.allowed ? norm(view) : norm(guardDecision.redirectTo ?? "");
     const found = visiblePages.find((p) => norm(p.slug) === target)
       ?? visiblePages.find((p) => target && norm(p.slug) === target.split("/")[0])
-      ?? (target === "" ? findSaasLandingPage(visiblePages) : undefined);
+      ?? (target === "" ? findSaasLandingPage(visiblePages) ?? visiblePages[0] : undefined);
     return found;
   }, [visiblePages, view, guardDecision]);
 

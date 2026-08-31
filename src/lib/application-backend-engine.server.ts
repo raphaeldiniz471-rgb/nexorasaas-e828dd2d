@@ -39,6 +39,50 @@ export function buildApplicationBackend(spec: ApplicationSpecification): Applica
       });
     }
   }
+  if (spec.entities.some((e) => e.name === "appointments")) {
+    fns.push(
+      {
+        name: "listAvailableSlots",
+        method: "GET",
+        entity: "appointments",
+        auth: spec.authentication.required,
+        validation: ["date:date", "professional:text", "service:text"],
+        authorization: authz,
+      },
+      {
+        name: "checkAppointmentConflict",
+        method: "POST",
+        entity: "appointments",
+        auth: spec.authentication.required,
+        validation: ["scheduled_at:timestamptz", "duration_minutes:integer", "professional:text", "ignore_id:uuid?"],
+        authorization: authz,
+      },
+      {
+        name: "bookAppointment",
+        method: "POST",
+        entity: "appointments",
+        auth: spec.authentication.required,
+        validation: ["client_name:text", "service:text", "professional:text", "scheduled_at:timestamptz"],
+        authorization: `${authz} + conflict_check(HORARIO_INDISPONIVEL)`,
+      },
+      {
+        name: "setAppointmentStatus",
+        method: "POST",
+        entity: "appointments",
+        auth: spec.authentication.required,
+        validation: ["id:uuid", "status:text(agendado|confirmado|concluido|cancelado|no_show)"],
+        authorization: authz,
+      },
+      {
+        name: "rescheduleAppointment",
+        method: "POST",
+        entity: "appointments",
+        auth: spec.authentication.required,
+        validation: ["id:uuid", "scheduled_at:timestamptz"],
+        authorization: `${authz} + conflict_check(HORARIO_INDISPONIVEL)`,
+      },
+    );
+  }
   return {
     required: true,
     serverFunctions: fns,
@@ -46,3 +90,4 @@ export function buildApplicationBackend(spec: ApplicationSpecification): Applica
     errorHandling: "typed-result",
   };
 }
+

@@ -84,6 +84,7 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
     screens,
     navigation: [
       { label: "Início", route: "/" },
+      ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
       ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
       { label: "Perfil", route: "/perfil" },
     ],

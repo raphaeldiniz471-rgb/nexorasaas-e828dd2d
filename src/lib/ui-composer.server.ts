@@ -28,6 +28,7 @@ import {
   type WebsitePageContract,
 } from "./website-structural-contract.server";
 
+import { matchHeroBackground } from "./hero-backgrounds";
 import { runHeroIntelligence, type HeroStrategy } from "./ui/hero-intelligence.server";
 import { detectLinkIntent, type LinkIntent } from "./link-intent-contract";
 

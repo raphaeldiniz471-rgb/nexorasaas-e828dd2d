@@ -174,6 +174,7 @@ export type AppRoute = {
   slug: string;
   title: string;
   protected: boolean;
+  landing: boolean;
   roles: string[];
   Component: () => ReactElement;
 };

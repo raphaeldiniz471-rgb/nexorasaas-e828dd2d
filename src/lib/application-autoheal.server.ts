@@ -129,14 +129,16 @@ export function hardenApplicationSpec(spec: Loose): { changed: boolean; notes: s
   let pages = usingBlueprint ? arr(blueprint.pages) : arr(spec.pages);
 
   const pageFor = (name: string) =>
-    pages.find((p) => lc(p.entity) === name || lc(p.slug) === name || lc(p.slug).includes(name));
+    pages.find((p) => lc(p.meta?.role ?? p.role) === "owner" && (lc(p.entity) === name || lc(p.slug).split("/").includes(name)))
+    ?? pages.find((p) => lc(p.entity) === name || lc(p.slug) === name || lc(p.slug).split("/").includes(name));
 
   for (const e of entities) {
     const name = lc(e.name);
     const label = humanize(String(e.name));
     let page = pageFor(name);
     if (!page) {
-      page = { slug: name, route: `/${name}`, title: label, entity: e.name, kind: "list", sections: [] };
+      const roleAware = arr(spec.roles).some((r) => lc(r?.name ?? r) === "owner");
+      page = { slug: roleAware ? `owner/${name}` : name, route: roleAware ? `/owner/${name}` : `/${name}`, title: label, entity: e.name, kind: "list", role: roleAware ? "owner" : undefined, meta: roleAware ? { role: "owner", roleSlug: "owner", origin: "business_runtime", why: `CRUD de ${name} para owner`, evidence: [`entity:${name}`], trace: { origin: "application_autoheal" } } : undefined, sections: [] };
       pages.push(page);
       note(`CRUD_PAGE_CREATED:${name}`);
     }

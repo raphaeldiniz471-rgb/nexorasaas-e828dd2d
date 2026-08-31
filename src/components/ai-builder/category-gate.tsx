@@ -10,6 +10,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { generateAndPersistSystem, SYSTEM_CATEGORIES, type SystemCategory } from "@/lib/system-spec.functions";
 
 const CATS: Array<{ id: SystemCategory; title: string; desc: string }> = [
+  { id: "application", title: "Aplicativo", desc: "Experiência funcional para operação e clientes" },
   { id: "web", title: "Web / Interfaces", desc: "Institucional, landing, blog, portfólio" },
   { id: "ecommerce", title: "E-commerce", desc: "Produtos, carrinho, checkout, pedidos" },
   { id: "saas", title: "SaaS", desc: "Login, módulos do nicho e operação completa" },

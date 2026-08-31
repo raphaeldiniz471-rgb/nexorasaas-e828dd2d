@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
 import { enforceProjectQualityGate } from "./project-quality-gate.server";
+import { detectExplicitApplicationIntent } from "./project-intent-classifier";
 
 
 
@@ -38,11 +39,9 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     // NORMALIZAÇÃO: Converte labels de UI amigáveis para valores do enum oficial
     const normalize = (val: string, prompt: string): SystemCategory => {
       const v = String(val || "").toLowerCase().trim();
-      const p = String(prompt || "").toLowerCase();
-      
       // Regra de Ouro: APPLICATION não é SAAS
       if (v === "application" || v === "aplicativo") return "application";
-      if (p.includes("aplicativo") && !p.includes("saas")) return "application";
+      if (detectExplicitApplicationIntent(prompt)) return "application";
 
       if (v.includes("institucional") || v.includes("landing") || v.includes("web")) return "web";
       if (v.includes("ecommerce") || v.includes("loja") || v.includes("venda")) return "ecommerce";
@@ -99,9 +98,14 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     }
 
     try {
-      const { generateSystemSpec } = await import("./system-spec.server");
       const enrichedPrompt = `CATEGORIA OBRIGATÓRIA: ${data.category}\n\n${data.prompt}`;
-      const spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category);
+      let spec: Record<string, any>;
+      if (data.category === "application") {
+        spec = { systemType: "application", projectIntent: "application", intent: "application", intention: { intent: "application" } };
+      } else {
+        const { generateSystemSpec } = await import("./system-spec.server");
+        spec = await generateSystemSpec(enrichedPrompt, context.userId, data.category) as unknown as Record<string, any>;
+      }
 
       // S7.1 — Versionamento Determinístico e Sincronização.
       // Incrementa a versão da Spec no registry oficial sempre que uma nova
@@ -124,7 +128,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       //    antes desta aprovação. Bloqueio → QualityGateBlockedError.
       // C1.1 — Tenant Auto Provisioning Authority: nenhum SaaS segue no
       // pipeline sem organização principal + owner membership.
-      {
+      if (data.category !== "application") {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { provisionSaaSTenant } = await import("./saas-tenant-provisioning.server");
         const { data: proj } = await supabaseAdmin
@@ -161,7 +165,7 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
         const outcome = await dispatched.outcome;
         const finalSpec = (outcome as { spec?: Record<string, unknown> }).spec;
         if (finalSpec && typeof finalSpec === "object") {
-          Object.assign(spec as unknown as Record<string, unknown>, finalSpec);
+          spec = dispatched.intent === "application" ? { ...finalSpec } : Object.assign(spec, finalSpec);
         }
         if ((outcome as { status?: string }).status === "BLOCK_DELIVERY") {
           const detail = (outcome as { gate?: { errors?: string[] } }).gate?.errors?.join(" | ") || "Sem detalhes";

@@ -27,24 +27,50 @@ export type ApplicationUiManifest = {
 
 const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "crm-dashboard"];
 
-/** Página de apresentação pública (site-like) com Entrar e Criar conta. */
+/** Página de apresentação pública (site-like) derivada do prompt/spec. */
 function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen["states"]): ApplicationScreen {
   const cta = [
     { type: "link", label: "Entrar", href: "/login", variant: "outline" },
     { type: "link", label: "Criar conta", href: "/signup", variant: "primary" },
   ];
+  const hasBooking = spec.entities.some((e) => e.name === "appointments");
+  const entityLabels = spec.entities
+    .filter((e) => !["business_hours", "time_blocks"].includes(e.name))
+    .map((e) => labelFor(e.name));
+
+  const steps = hasBooking
+    ? [
+        { title: "Escolha o serviço", description: "Veja o catálogo real cadastrado no aplicativo." },
+        { title: "Selecione profissional e horário", description: "Só aparecem horários livres, sem conflito de agenda." },
+        { title: "Confirme o agendamento", description: "Você acompanha, reagenda ou cancela pela sua conta." },
+      ]
+    : [
+        { title: "Crie sua conta", description: "Acesso seguro e dados isolados por usuário." },
+        { title: "Cadastre suas informações", description: `Comece por ${entityLabels.slice(0, 2).join(" e ") || "seus registros"}.` },
+        { title: "Opere no dia a dia", description: "Tudo em um painel único, com histórico completo." },
+      ];
+
+  const benefits = entityLabels.slice(0, 6).map((label) => ({
+    title: label,
+    description: `Gestão completa de ${label.toLowerCase()} dentro do aplicativo.`,
+  }));
+
   return {
-    route: "/", kind: "landing", states, components: ["hero", "features", "cta", "footer"],
+    route: "/", kind: "landing", states,
+    components: ["hero", "benefits", "how-it-works", "features", "cta-final", "footer"],
     title: spec.appName, role: "*", roleSlug: "public",
     meta: { type: "landing", role: "*", roleSlug: "public", origin: "application_ui_engine", why: "Apresentação pública do aplicativo com acesso à conta." },
     sections: [
       { kind: "hero", title: spec.appName, data: null, props: { subtitle: spec.description, actions: cta, align: "left", media: "right" } },
-      { kind: "features", title: "O que você faz por aqui", data: null, props: { items: spec.features.slice(0, 6).map((f) => ({ title: f })) } },
-      { kind: "cta", title: "Comece agora", data: null, props: { subtitle: "Crie sua conta e use o aplicativo com os seus próprios dados.", actions: cta } },
+      { kind: "benefits", title: "Tudo o que o aplicativo controla", data: null, props: { items: benefits } },
+      { kind: "how-it-works", title: hasBooking ? "Como agendar" : "Como funciona", data: null, props: { steps, items: steps } },
+      { kind: "features", title: "Recursos incluídos", data: null, props: { items: spec.features.slice(0, 8).map((f) => ({ title: f })) } },
+      { kind: "cta-final", title: "Comece agora", data: null, props: { subtitle: "Crie sua conta e use o aplicativo com os seus próprios dados.", actions: cta } },
       { kind: "footer", title: spec.appName, data: null, props: {} },
     ],
   };
 }
+
 
 export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];

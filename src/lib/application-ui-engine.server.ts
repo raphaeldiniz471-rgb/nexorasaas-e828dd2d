@@ -12,11 +12,15 @@ export type ApplicationScreen = {
   states: ("loading" | "empty" | "error" | "ready")[];
   components: string[];
   title?: string;
+  role?: string;
+  roleSlug?: string;
+  sections?: Array<Record<string, unknown>>;
+  meta?: Record<string, unknown>;
 };
 
 export type ApplicationUiManifest = {
   screens: ApplicationScreen[];
-  navigation: { label: string; route: string }[];
+  navigation: { label: string; route: string; role?: string }[];
   responsive: "mobile-first";
   forbidden: string[];
 };
@@ -25,6 +29,43 @@ const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "
 
 export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];
+  const hasBooking = spec.entities.some((e) => e.name === "appointments");
+  const origin = (role: string, entity?: string) => ({
+    role,
+    roleSlug: role,
+    origin: "business_runtime",
+    why: entity ? `Operação de ${entity} autorizada para ${role}.` : `Experiência principal do perfil ${role}.`,
+    evidence: ["application_spec", `role:${role}`, ...(entity ? [`entity:${entity}`] : [])],
+    trace: { origin: "application_ui_engine", role, entity: entity ?? null },
+  });
+
+  if (hasBooking) {
+    const ownerEntities = spec.entities.map<ApplicationScreen>((e) => ({
+      route: `/owner/${e.name}`, kind: "list", entity: e.name, states,
+      components: ["table", "filters", "empty-state"], title: labelFor(e.name),
+      role: "owner", roleSlug: "owner", meta: origin("owner", e.name),
+    }));
+    const screens: ApplicationScreen[] = [
+      { route: "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
+      { route: "/owner/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda", role: "owner", roleSlug: "owner", meta: origin("owner", "appointments") },
+      ...ownerEntities,
+      { route: "/owner/configuracoes", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e disponibilidade", role: "owner", roleSlug: "owner", meta: origin("owner", "business_hours") },
+      { route: "/client/inicio", kind: "dashboard", states, components: ["cards", "quick-actions"], title: "Agendar horário", role: "client", roleSlug: "client", meta: origin("client") },
+      { route: "/client/servicos", kind: "list", entity: "services", states, components: ["cards", "empty-state"], title: "Serviços", role: "client", roleSlug: "client", meta: origin("client", "services"), sections: [{ kind: "page-header", title: "Escolha um serviço", data: "services", props: { role: "client" } }, { kind: "cards", title: "Serviços disponíveis", data: "services", props: { role: "client" } }] },
+      { route: "/client/agendar", kind: "calendar", entity: "appointments", states, components: ["calendar", "slot-picker", "conflict-check"], title: "Novo agendamento", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
+      { route: "/client/agendamentos", kind: "list", entity: "appointments", states, components: ["table", "empty-state"], title: "Meus agendamentos", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
+      { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar", role: "*", roleSlug: "public", meta: origin("*") },
+      { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar conta", role: "*", roleSlug: "public", meta: origin("*") },
+      { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar senha", role: "*", roleSlug: "public", meta: origin("*") },
+    ];
+    return {
+      screens,
+      navigation: screens.filter((s) => s.role !== "*" && !/\/new|\/$id/.test(s.route)).map((s) => ({ label: s.title ?? labelFor(s.entity ?? "início"), route: s.route, role: s.role })),
+      responsive: "mobile-first",
+      forbidden: FORBIDDEN,
+    };
+  }
+
   const screens: ApplicationScreen[] = [
     { route: "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
     { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
@@ -70,12 +111,6 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
       });
     }
   }
-  const hasBooking = spec.entities.some((e) => e.name === "appointments");
-  if (hasBooking) {
-    screens.push({ route: "/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda" });
-    screens.push({ route: "/agenda/novo", kind: "form", entity: "appointments", states, components: ["slot-picker", "form", "validation", "conflict-check"], title: "Novo Agendamento" });
-    screens.push({ route: "/disponibilidade", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e Disponibilidade" });
-  }
   screens.push({ route: "/perfil", kind: "profile", states, components: ["profile-form"], title: "Perfil" });
   if (spec.analytics) screens.push({ route: "/relatorios", kind: "report", states, components: ["charts"], title: "Relatórios" });
 
@@ -91,4 +126,12 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
     responsive: "mobile-first",
     forbidden: FORBIDDEN,
   };
+}
+
+function labelFor(name: string): string {
+  const labels: Record<string, string> = {
+    clients: "Clientes", services: "Serviços", professionals: "Profissionais",
+    appointments: "Agendamentos", business_hours: "Horários", time_blocks: "Bloqueios",
+  };
+  return labels[name] ?? name.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }

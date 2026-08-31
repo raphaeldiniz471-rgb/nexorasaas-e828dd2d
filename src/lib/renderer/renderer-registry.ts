@@ -83,6 +83,11 @@ export const RENDERER_MAP: Readonly<Record<string, string>> = Object.freeze({
   process: "StepsRenderer",
   wizard: "StepsRenderer",
   stepper: "StepsRenderer",
+  "contextual-intro": "BannerRenderer",
+  statement: "BannerRenderer",
+  value: "BenefitsRenderer",
+  offer: "PlansRenderer",
+  conversion: "CTARenderer",
   // Sistema / dados
   "page-header": "PageHeader",
   pagination: "NoopRenderer",
@@ -117,6 +122,7 @@ export const RENDERER_MAP: Readonly<Record<string, string>> = Object.freeze({
   heatmap: "MapPlaceholder",
   chat: "ChatBlock",
   comments: "ChatBlock",
+  "advanced-table": "TableBlock",
 });
 
 const KPI_RE = /^kpi|^(stats|metrics)$/;

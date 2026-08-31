@@ -1,7 +1,7 @@
 import { runApplicationSpecification, type ApplicationSpecification } from "./application-spec.server";
 import { buildApplicationBackend, type ApplicationBackendManifest } from "./application-backend-engine.server";
 import { ApplicationDatabasePolicy, type ApplicationDatabasePolicyResult } from "./application-database-policy.server";
-import { composeUI } from "./ui-composer.server";
+import { buildApplicationUi } from "./application-ui-engine.server";
 import { runApplicationQualityGate } from "./application-quality-gate.server";
 import { runApplicationBuild } from "./application-build-orchestrator.server";
 import { runApplicationDeployment } from "./application-deployment-pipeline.server";
@@ -31,18 +31,19 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
   if (Array.isArray(page.sections) && page.sections.length) return page.sections;
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
-  const header = { kind: "page-header", title: page.title || "Aplicativo", props: {} };
+  const role = page.role || page.meta?.role;
+  const header = { kind: "page-header", title: page.title || "Aplicativo", data: entity, props: { role } };
   if (page.kind === "calendar")
     return [
       header,
-      { kind: "calendar", entity: entity || "appointments", props: { entity: entity || "appointments", dateField: "scheduled_at", views: ["day", "week", "month"] } },
-      { kind: "advanced-table", entity: entity || "appointments", props: tableProps(entity || "appointments", { title: "Próximos agendamentos" }) },
+       { kind: "calendar", data: entity || "appointments", props: { role, entity: entity || "appointments", dateField: "scheduled_at", views: ["day", "week", "month"] } },
+       { kind: "advanced-table", data: entity || "appointments", props: tableProps(entity || "appointments", { role, title: "Próximos agendamentos" }) },
     ];
-  if (page.kind === "list") return [header, { kind: "advanced-table", entity, props: tableProps(entity) }];
-  if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", entity, props: { entity } }];
-  if (page.kind === "detail") return [header, { kind: "detail", entity, props: { entity } }];
-  if (page.kind === "report") return [header, { kind: "chart-bar", entity, props: { dataSource: entity || "application_metrics" } }];
-  return [header, { kind: "activity-feed", props: {} }];
+  if (page.kind === "list") return [header, { kind: "advanced-table", data: entity, props: tableProps(entity, { role }) }];
+  if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", data: entity, props: { role, entity } }];
+  if (page.kind === "detail") return [header, { kind: "detail", data: entity, props: { role, entity } }];
+  if (page.kind === "report") return [header, { kind: "chart-bar", data: entity, props: { role, dataSource: entity } }];
+  return [header, { kind: "activity-feed", data: entities[0]?.name, props: { role, dataSource: entities[0]?.name } }];
 
 }
 
@@ -58,6 +59,9 @@ export function normalizeApplicationScreens(pages: any[], baseline: any[], entit
       ...page,
       route,
       slug: route === "/" ? "home" : String(route).replace(/^\//, ""),
+      role: page.role || page.meta?.role,
+      roleSlug: page.roleSlug || page.meta?.roleSlug,
+      meta: { ...(page.meta ?? {}), role: page.role || page.meta?.role, roleSlug: page.roleSlug || page.meta?.roleSlug, entity: page.entity },
       sections: applicationSections({ ...page, route }, entities),
     };
   });
@@ -91,65 +95,39 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const backend: ApplicationBackendManifest = buildApplicationBackend(appSpec);
   push("backend_engine", true, [`functions=${backend.serverFunctions.length}`, `api=${backend.apiRoutes.length}`]);
 
-  // 4. UI COMPOSITION (FRONTEND)
+  // 4. UI COMPOSITION (FRONTEND) — APPLICATION nasce diretamente do seu
+  // contrato, sem atravessar o compositor de landing/SaaS.
   let coreSpec: any = {};
   let ui: any = { screens: [], navigation: [] };
   let coreOk = true;
 
   try {
-    const frontendManifest = {
-      appName: appSpec.appName,
-      screens: appSpec.screens,
-      navigation: appSpec.navigation,
-      theme: appSpec.designSystem.theme,
-      meta: { origin: "business_runtime", purity: "high" }
-    };
-
-    const finalSpecForComposition = {
-      ...specIn,
-      appName: appSpec.appName,
-      entities: appSpec.entities,
-      frontend: frontendManifest,
-      projectIntent: "application",
-      intent: "application"
-    };
-
-    // Composição de UI via canal oficial.
-    const composed = await composeUI(finalSpecForComposition as any, "application", undefined, "default");
-    
-    // Baseline nativo determinístico: garante telas, rota raiz e navegação
-    // mesmo quando a composição oficial devolve um manifesto parcial.
-    const { buildApplicationUi } = await import("./application-ui-engine.server");
     const baseline = buildApplicationUi(appSpec);
+    const normalizedScreens = normalizeApplicationScreens(baseline.screens as any[], baseline.screens as any[], appSpec.entities);
+    ui = { ...baseline, screens: normalizedScreens };
 
-    // Normalização rigorosa do contrato de UI para evitar erros de propriedade ausente (ex: route)
-    const rawPages = (composed as any)?.blueprint?.pages || (composed as any)?.screens || [];
-    const composedScreens = rawPages.map((p: any) => ({
-      ...p,
-      route: p.route || p.slug || (p.path ? (p.path.startsWith('/') ? p.path : '/' + p.path) : undefined)
-    })).filter((p: any) => p.route !== undefined);
-    const normalizedScreens = normalizeApplicationScreens(composedScreens, baseline.screens as any[], appSpec.entities);
-
-    const composedNav = (composed as any)?.blueprint?.navigation || (composed as any)?.navigation || [];
-    const navigation = Array.isArray(composedNav) && composedNav.length ? composedNav : baseline.navigation;
-
-    ui = {
-      ...(composed as any),
-      screens: normalizedScreens,
-      navigation,
-    };
-    
-    
-    coreSpec = { 
-      ...finalSpecForComposition, 
-      ...composed,
+    coreSpec = {
+      projectIntent: "application",
+      intent: "application",
+      systemType: "application",
+      appName: appSpec.appName,
+      intention: { intent: "application", goal: appSpec.description, audience: appSpec.targetUsers.join(", "), business: appSpec.appName, summary: appSpec.description },
       applicationBackend: backend,
       applicationDb: db,
       applicationDatabase: db,
+      applicationUi: ui,
       entities: appSpec.entities,
+      states: [],
+      flows: [],
+      roles: appSpec.roles.map((name) => ({ name, label: name })),
+      permissions: appSpec.permissions,
+      navigation: baseline.navigation,
+      pages: normalizedScreens,
+      routes: normalizedScreens.map((page: any) => ({ path: page.route, page: page.slug, auth: page.role !== "*", roles: page.role && page.role !== "*" ? [page.role] : [] })),
+      seed: [],
       blueprint: {
-        ...(composed as any)?.blueprint || {},
-        pages: normalizedScreens
+        pages: normalizedScreens,
+        navigation: baseline.navigation,
       }
     };
     

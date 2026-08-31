@@ -45,8 +45,23 @@ function norm(s: string): string {
 }
 
 function extractAppName(prompt: string): string {
-  const m = prompt.match(/chamado\s+([A-Za-z0-9][\w-]*)/i) || prompt.match(/\b(?:app|aplicativo)\s+([A-Z][\w-]{2,})/);
-  return (m?.[1] || "Aplicativo").trim();
+  const m = prompt.match(/(?:chamado|chamada|nome(?:ado)?)[\s:]+["“']?([A-Za-z0-9][\w-]*)/i);
+  if (m?.[1]) return m[1].trim();
+  const p = norm(prompt);
+  if (/barbearia|barbeiro/.test(p)) return "BarberFlow";
+  if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Agenda Studio";
+  if (/clinica|consultorio|dentista|medic|fisioterap|psicolog|nutricion/.test(p)) return "Agenda Clínica";
+  if (/academia|gym|crossfit|pilates/.test(p)) return "FitControl";
+  if (/escola|colegio|curso/.test(p)) return "EduControl";
+  return "Meu Aplicativo";
+}
+
+function applicationDescription(prompt: string): string {
+  const p = norm(prompt);
+  if (/barbearia|barbeiro/.test(p)) return "Gestão completa da barbearia e agendamento online para clientes.";
+  if (/salao|cabeleireiro|estetica|manicure/.test(p)) return "Operação do estúdio, serviços, profissionais e agendamentos em um só lugar.";
+  if (/clinica|consultorio|dentista|medic/.test(p)) return "Agenda, pacientes, profissionais e atendimentos com acesso seguro por perfil.";
+  return "Aplicativo operacional com dados próprios, acesso seguro e fluxos completos.";
 }
 
 const STOP = new Set(["aplicativo", "sistema"]);
@@ -77,7 +92,7 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     add("clients", [["name", "text"], ["phone", "text"], ["email", "text"], ["notes", "text"]]);
     add("services", [["name", "text"], ["price", "numeric"], ["duration_minutes", "integer"]]);
     add("professionals", [["name", "text"], ["role", "text"], ["phone", "text"]]);
-    add("appointments", [["client_name", "text"], ["service", "text"], ["professional", "text"], ["scheduled_at", "timestamptz"], ["status", "text"], ["price", "numeric"]]);
+    add("appointments", [["client_id", "ref:clients"], ["service_id", "ref:services"], ["professional_id", "ref:professionals"], ["scheduled_at", "timestamptz"], ["duration_minutes", "integer"], ["status", "text"], ["price", "numeric"]]);
   }
   // Academia / estúdio fitness
   if (/academia|gym|crossfit|personal|treino|workout|pilates/.test(p)) {
@@ -135,8 +150,8 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
 
   // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
   if (out.some((e) => e.name === "appointments")) {
-    add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional", "text"]]);
-    add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional", "text"]]);
+    add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional_id", "ref:professionals"]]);
+    add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional_id", "ref:professionals"]]);
   }
 
   // Baseline mínimo quando o prompt é genérico: 3 entidades operáveis reais.
@@ -178,8 +193,8 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
 
   return {
     appName: (hints?.["appName"] as string) || extractAppName(prompt),
-    description: prompt.trim().slice(0, 500),
-    targetUsers: multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
+    description: applicationDescription(prompt),
+    targetUsers: hasBooking ? ["dono", "equipe", "cliente"] : multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
     platform: "web-responsive",
     screens,
     navigation: [...(hasBooking ? ["dashboard", "agenda"] : ["dashboard"]), ...entities.map((e) => e.name), "perfil"],
@@ -203,8 +218,14 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     entities,
     database: { entities: entities.map((e) => e.name), rlsMode: multiTenant ? "tenant_isolation" : "user_isolation" },
     authentication: { required: auth, providers: ["email"] },
-    roles: multiTenant ? ["owner", "member"] : ["user"],
-    permissions: entities.map((e) => `${e.name}:crud:own`),
+    roles: hasBooking ? ["owner", "staff", "client"] : multiTenant ? ["owner", "member"] : ["user"],
+    permissions: hasBooking
+      ? [
+          ...entities.map((e) => `owner:${e.name}:crud`),
+          "staff:appointments:read,update", "staff:clients:read", "staff:services:read", "staff:professionals:read",
+          "client:services:read", "client:professionals:read", "client:appointments:create,read,update",
+        ]
+      : entities.map((e) => `${e.name}:crud:own`),
     businessRules: [
       ...entities.map((e) => `Cada registro de ${e.name} pertence ao usuário autenticado.`),
       ...(hasBooking ? bookingRules() : []),

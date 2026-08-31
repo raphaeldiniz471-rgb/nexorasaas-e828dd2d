@@ -315,7 +315,12 @@ export async function runApplicationExecution(
   steps.push(deployStep);
   await recordExecutionStep(ids(attempts), deployStep);
 
-  const state = waiting ? "WAITING_EXECUTION" : deriveState(lastJob, lastReport, gate.approved);
+  const state: ApplicationExecutionState = !remoteEnabled
+    ? "UNSUPPORTED_ENVIRONMENT"
+    : waiting
+      ? "WAITING_EXECUTION"
+      : deriveState(lastJob, lastReport, gate.approved);
+
 
   return {
     executionId,

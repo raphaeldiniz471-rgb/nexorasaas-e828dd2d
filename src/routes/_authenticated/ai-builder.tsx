@@ -842,6 +842,38 @@ export function BuilderPage() {
       return;
     }
 
+    // APPLICATION — aplicativos trabalham SÓ com o código gerado: toda edição
+    // pelo chat altera os arquivos da build e gera uma nova versão de código.
+    const specIntent = String(
+      ((detail.data?.systemSpec as { projectIntent?: string; intent?: string } | undefined)?.projectIntent ??
+        (detail.data?.systemSpec as { intent?: string } | undefined)?.intent ??
+        ""),
+    ).toLowerCase();
+    if (activeId && specIntent === "application") {
+      setSending(true);
+      setInput("");
+      startLiveTurn(t);
+      try {
+        const res = await editCodeChatFn({ data: { projectId: activeId, prompt: t } });
+        setPreviewKey((v) => v + 1);
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-code", activeId] }),
+        ]);
+        toast.success((res as { summary?: string })?.summary || "Código atualizado.");
+      } catch (e) {
+        setInput(t);
+        toast.error((e as Error).message);
+      } finally {
+        endLiveTurn();
+        setSending(false);
+      }
+      return;
+    }
+
+
     // SITE CHAT EDIT ENGINE — sites em HTML são editados CIRURGICAMENTE pelo
     // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
     // grava nova versão e pede republicação para o link público atualizar.

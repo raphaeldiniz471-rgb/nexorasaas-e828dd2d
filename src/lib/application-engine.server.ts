@@ -225,13 +225,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   // responsividade, SEO, performance e segurança medidos nos artefatos gerados.
   {
     const { runApplicationModuleChecks } = await import("./application-module-checks.server");
-    const moduleChecks = runApplicationModuleChecks({
-      files: generatedFiles,
-      sql: [
-        ...(db.migrations ?? []).map((m: unknown) => (typeof m === "string" ? m : (m as { sql?: string })?.sql ?? "")),
-        ...(rulesPipeline?.sql ?? []),
-      ].filter(Boolean),
-    });
+    const moduleChecks = runApplicationModuleChecks({ files: generatedFiles, tables: db.tables });
     for (const c of moduleChecks) push(c.id, c.ok, c.notes);
   }
 

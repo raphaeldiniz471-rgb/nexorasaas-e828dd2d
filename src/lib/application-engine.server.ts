@@ -185,11 +185,13 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const execution = await runApplicationExecution(contract, generatedFiles, {
     userId: (specIn["userId"] as string) ?? null,
     ...(specIn["executeMigrations"] === false ? { executeMigrations: false } : {}),
-    ...(specIn["executeSandbox"] === false ? { executeSandbox: false } : {}),
+    ...(specIn["executeSandbox"] === false ? { executeRemote: false } : {}),
+    ...(typeof specIn["awaitExecutionMs"] === "number" ? { awaitMs: specIn["awaitExecutionMs"] as number } : {}),
   });
 
   push("execution", execution.executionVerified, [
     `trace=${traceId}`,
+    `state=${execution.state}`,
     `attempts=${execution.attempts}`,
     `migration=${execution.migration?.status ?? "NOT_RUN"}`,
     `tests=${execution.tests ? `${execution.tests.passed}/${execution.tests.total}` : "NOT_RUN"}`,
@@ -197,6 +199,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     `smoke=${execution.smoke?.status ?? "NOT_RUN"}`,
     ...execution.gate.errors,
   ]);
+
   push("delivery", execution.deployment.state === "DEPLOYED", [execution.deployment.state, execution.deployment.reason]);
 
   // 8. BACKGROUND DEEP AUDIT

@@ -107,6 +107,10 @@ import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/a
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
 import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
 import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
+import { Route as ApiPublicExecutionResultRouteImport } from './routes/api/public/execution/result'
+import { Route as ApiPublicExecutionHeartbeatRouteImport } from './routes/api/public/execution/heartbeat'
+import { Route as ApiPublicExecutionEventsRouteImport } from './routes/api/public/execution/events'
+import { Route as ApiPublicExecutionClaimRouteImport } from './routes/api/public/execution/claim'
 import { Route as AuthenticatedProjetoProjectIdConsoleRouteImport } from './routes/_authenticated/projeto.$projectId.console'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
@@ -645,6 +649,29 @@ const ApiPublicHooksBrainArchitectureManagerRoute =
     path: '/api/public/hooks/brain-architecture-manager',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicExecutionResultRoute =
+  ApiPublicExecutionResultRouteImport.update({
+    id: '/api/public/execution/result',
+    path: '/api/public/execution/result',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicExecutionHeartbeatRoute =
+  ApiPublicExecutionHeartbeatRouteImport.update({
+    id: '/api/public/execution/heartbeat',
+    path: '/api/public/execution/heartbeat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicExecutionEventsRoute =
+  ApiPublicExecutionEventsRouteImport.update({
+    id: '/api/public/execution/events',
+    path: '/api/public/execution/events',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicExecutionClaimRoute = ApiPublicExecutionClaimRouteImport.update({
+  id: '/api/public/execution/claim',
+  path: '/api/public/execution/claim',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedProjetoProjectIdConsoleRoute =
   AuthenticatedProjetoProjectIdConsoleRouteImport.update({
     id: '/projeto/$projectId/console',
@@ -801,6 +828,10 @@ export interface FileRoutesByFullPath {
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
+  '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
+  '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
+  '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
+  '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -912,6 +943,10 @@ export interface FileRoutesByTo {
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
+  '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
+  '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
+  '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
+  '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1026,6 +1061,10 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
   '/_authenticated/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
+  '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
+  '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
+  '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
+  '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1140,6 +1179,10 @@ export interface FileRouteTypes {
     | '/whatsapp/'
     | '/crm/$id/editar'
     | '/projeto/$projectId/console'
+    | '/api/public/execution/claim'
+    | '/api/public/execution/events'
+    | '/api/public/execution/heartbeat'
+    | '/api/public/execution/result'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1251,6 +1294,10 @@ export interface FileRouteTypes {
     | '/whatsapp'
     | '/crm/$id/editar'
     | '/projeto/$projectId/console'
+    | '/api/public/execution/claim'
+    | '/api/public/execution/events'
+    | '/api/public/execution/heartbeat'
+    | '/api/public/execution/result'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1364,6 +1411,10 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
     | '/_authenticated/projeto/$projectId/console'
+    | '/api/public/execution/claim'
+    | '/api/public/execution/events'
+    | '/api/public/execution/heartbeat'
+    | '/api/public/execution/result'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1429,6 +1480,10 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
+  ApiPublicExecutionClaimRoute: typeof ApiPublicExecutionClaimRoute
+  ApiPublicExecutionEventsRoute: typeof ApiPublicExecutionEventsRoute
+  ApiPublicExecutionHeartbeatRoute: typeof ApiPublicExecutionHeartbeatRoute
+  ApiPublicExecutionResultRoute: typeof ApiPublicExecutionResultRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
   ApiPublicHooksBrainEvolutionCycleRoute: typeof ApiPublicHooksBrainEvolutionCycleRoute
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -2152,6 +2207,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/execution/result': {
+      id: '/api/public/execution/result'
+      path: '/api/public/execution/result'
+      fullPath: '/api/public/execution/result'
+      preLoaderRoute: typeof ApiPublicExecutionResultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/execution/heartbeat': {
+      id: '/api/public/execution/heartbeat'
+      path: '/api/public/execution/heartbeat'
+      fullPath: '/api/public/execution/heartbeat'
+      preLoaderRoute: typeof ApiPublicExecutionHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/execution/events': {
+      id: '/api/public/execution/events'
+      path: '/api/public/execution/events'
+      fullPath: '/api/public/execution/events'
+      preLoaderRoute: typeof ApiPublicExecutionEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/execution/claim': {
+      id: '/api/public/execution/claim'
+      path: '/api/public/execution/claim'
+      fullPath: '/api/public/execution/claim'
+      preLoaderRoute: typeof ApiPublicExecutionClaimRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/projeto/$projectId/console': {
       id: '/_authenticated/projeto/$projectId/console'
       path: '/projeto/$projectId/console'
@@ -2438,6 +2521,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,
+  ApiPublicExecutionClaimRoute: ApiPublicExecutionClaimRoute,
+  ApiPublicExecutionEventsRoute: ApiPublicExecutionEventsRoute,
+  ApiPublicExecutionHeartbeatRoute: ApiPublicExecutionHeartbeatRoute,
+  ApiPublicExecutionResultRoute: ApiPublicExecutionResultRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:
     ApiPublicHooksBrainArchitectureManagerRoute,
   ApiPublicHooksBrainEvolutionCycleRoute:

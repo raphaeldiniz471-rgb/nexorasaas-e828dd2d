@@ -502,6 +502,102 @@ export type Database = {
         }
         Relationships: []
       }
+      application_execution_events: {
+        Row: {
+          created_at: string
+          event: string
+          execution_id: string
+          id: number
+          level: string
+          message: string | null
+          metadata: Json
+          stage: string
+          trace_id: string
+        }
+        Insert: {
+          created_at?: string
+          event: string
+          execution_id: string
+          id?: number
+          level?: string
+          message?: string | null
+          metadata?: Json
+          stage: string
+          trace_id: string
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          execution_id?: string
+          id?: number
+          level?: string
+          message?: string | null
+          metadata?: Json
+          stage?: string
+          trace_id?: string
+        }
+        Relationships: []
+      }
+      application_execution_jobs: {
+        Row: {
+          application_id: string
+          attempt: number
+          contract: Json
+          created_at: string
+          execution_id: string
+          files: Json
+          finished_at: string | null
+          id: string
+          lease_until: string | null
+          project_id: string
+          result: Json | null
+          started_at: string | null
+          status: string
+          trace_id: string
+          updated_at: string
+          user_id: string | null
+          worker_id: string | null
+        }
+        Insert: {
+          application_id: string
+          attempt?: number
+          contract: Json
+          created_at?: string
+          execution_id: string
+          files?: Json
+          finished_at?: string | null
+          id?: string
+          lease_until?: string | null
+          project_id: string
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          trace_id: string
+          updated_at?: string
+          user_id?: string | null
+          worker_id?: string | null
+        }
+        Update: {
+          application_id?: string
+          attempt?: number
+          contract?: Json
+          created_at?: string
+          execution_id?: string
+          files?: Json
+          finished_at?: string | null
+          id?: string
+          lease_until?: string | null
+          project_id?: string
+          result?: Json | null
+          started_at?: string | null
+          status?: string
+          trace_id?: string
+          updated_at?: string
+          user_id?: string | null
+          worker_id?: string | null
+        }
+        Relationships: []
+      }
       application_executions: {
         Row: {
           application_id: string
@@ -12762,6 +12858,34 @@ export type Database = {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
       }
+      nexora_claim_execution_job: {
+        Args: { _lease_seconds?: number; _worker_id: string }
+        Returns: {
+          application_id: string
+          attempt: number
+          contract: Json
+          created_at: string
+          execution_id: string
+          files: Json
+          finished_at: string | null
+          id: string
+          lease_until: string | null
+          project_id: string
+          result: Json | null
+          started_at: string | null
+          status: string
+          trace_id: string
+          updated_at: string
+          user_id: string | null
+          worker_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "application_execution_jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       nexora_consume_credits: {
         Args: {
           _amount: number
@@ -12881,6 +13005,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      nexora_finish_execution_job: {
+        Args: {
+          _execution_id: string
+          _result: Json
+          _status: string
+          _worker_id: string
+        }
+        Returns: boolean
+      }
       nexora_grant_bonus: {
         Args: { _amount: number; _description: string; _user_id: string }
         Returns: {
@@ -12896,6 +13029,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      nexora_heartbeat_execution_job: {
+        Args: {
+          _execution_id: string
+          _lease_seconds?: number
+          _status: string
+          _worker_id: string
+        }
+        Returns: boolean
       }
       nexora_is_unlimited: { Args: { _user_id: string }; Returns: boolean }
       nexora_lookup_transfer_target: { Args: { _email: string }; Returns: Json }

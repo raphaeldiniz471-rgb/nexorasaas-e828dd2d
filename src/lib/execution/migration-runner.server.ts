@@ -23,11 +23,20 @@ export type MigrationOutcome = {
 export async function runApplicationMigrations(
   contract: ApplicationContract,
   ids: ExecutionContextIds,
-  opts: { execute?: boolean } = {},
+  opts: { execute?: boolean; extraSql?: string[] } = {},
 ): Promise<{ outcome: MigrationOutcome; step: ExecutionStepResult }> {
   const startedAt = new Date().toISOString();
   const schema = contract.metadata.schema;
-  const migration = generateMigration(contract);
+  const generated = generateMigration(contract);
+  // SQL das Domain Rules (emitters conhecidos) entra na MESMA migration.
+  const extras = (opts.extraSql ?? []).filter(Boolean);
+  const migration = extras.length
+    ? {
+        ...generated,
+        sql: `${generated.sql}\n\n-- DOMAIN RULES\n${extras.join("\n")}`,
+        checksum: `${generated.checksum}_rules${extras.length}`,
+      }
+    : generated;
   const validation = validateMigrationSql(migration.sql);
 
   const base: MigrationOutcome = {

@@ -70,7 +70,12 @@ export async function materializeProjectPages(
   };
   const intent = String(m.intent ?? m.projectType ?? m.category ?? m.systemType ?? "").toLowerCase();
 
-  const isApplication = intent.includes("application") || intent.includes("app");
+  const isApplication =
+    intent.includes("application") ||
+    intent === "app" ||
+    !!m.applicationDatabase ||
+    !!m.applicationDb;
+
   const hasLanding = pages.some((p) => (p.type ?? "").toLowerCase() === "landing");
   // Aplicativos não têm landing: a entrada é home/dashboard.
   if (!hasLanding && !isApplication) {

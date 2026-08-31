@@ -96,6 +96,7 @@ import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { editSiteByChat } from "@/lib/site-chat-edit.functions";
+import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
 import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";

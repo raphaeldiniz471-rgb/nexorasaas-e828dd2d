@@ -282,8 +282,7 @@ export const CONCEPTS: Concept[] = [
     terms: /\bcategorias?\b|\bcategor(y|ies)\b|\bmarcadores?\b|\betiquetas?\b|\btags?\b/,
     fields: [T("name", "text", { required: true }), T("color"), T("description")],
   },
-
-    canonical: "projects",
+  {
     description: "Projeto entregue a um cliente",
     terms: /\bprojetos?\b|\bprojects?\b/,
     implies: ["clients"],

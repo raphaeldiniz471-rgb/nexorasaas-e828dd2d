@@ -786,7 +786,7 @@ function SystemRenderEngineInner({
   // SaaS gate — antes do painel autenticado, mostra a landing pública com
   // botões funcionais "Entrar" / "Criar conta". Somente após submissão do
   // AuthDialog o usuário entra no dashboard (view=dashboard).
-  if (isSaasLike && !entered && landingPage) {
+  if (isSaasLike && !entered && explicitLanding) {
     const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
       const a = (e.target as HTMLElement).closest("a");
       if (!a) return;

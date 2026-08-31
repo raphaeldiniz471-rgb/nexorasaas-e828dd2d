@@ -236,6 +236,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
   const multiTenant = /multi[-\s]*tenant|varias?\s+empresas|equipes?\s+separadas|organizac(ao|oes)/.test(p);
   const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);
   const auth = !/sem\s+login|sem\s+autenticacao/.test(p);
+  const mods = promptModules(p);
   const entities = deriveEntities(prompt, multiTenant);
   const hasBooking = entities.some((e) => e.name === "appointments");
   const notifications = /notifica|lembrete|alerta/.test(p) || hasBooking;
@@ -247,7 +248,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
 
   return {
     appName: (hints?.["appName"] as string) || extractAppName(prompt),
-    description: applicationDescription(prompt),
+    description: applicationDescription(prompt, mods.map((m) => m.label)),
     targetUsers: hasBooking ? ["dono", "equipe", "cliente"] : multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
     platform: "web-responsive",
     screens,
@@ -266,6 +267,7 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
             "lembrete de agendamento para o cliente",
           ]
         : []),
+      ...mods.map((m) => m.label),
       ...(notifications ? ["notificações"] : []),
       ...(analytics ? ["relatórios"] : []),
     ],

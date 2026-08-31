@@ -54,6 +54,35 @@ export function repairSaaSLandingVisual(
 
   let repaired = false;
 
+  // 0. Rótulos técnicos → títulos comerciais.
+  const LABEL_FIX: Record<string, string> = {
+    "home": "Bem-vindo",
+    "hero": "Transforme seu negócio hoje",
+    "benefits": "Por que escolher a gente",
+    "benefícios": "Por que escolher a gente",
+    "features": "Tudo o que você precisa em um só lugar",
+    "funcionalidades": "Tudo o que você precisa em um só lugar",
+    "serviços": "O que fazemos por você",
+    "how it works": "Como funciona na prática",
+    "how-it-works": "Como funciona na prática",
+    "pricing": "Planos para cada momento",
+    "preços": "Planos para cada momento",
+    "faq": "Dúvidas frequentes",
+    "perguntas": "Dúvidas frequentes",
+    "cta": "Pronto para começar?",
+  };
+  for (const s of sections) {
+    const key = (s.title ?? "").trim().toLowerCase();
+    if (!key) continue;
+    const fix = LABEL_FIX[key];
+    if (fix) {
+      s.title = fix;
+      notes.push(`TECHNICAL_LABEL_REPAIRED:${key}`);
+      repaired = true;
+    }
+  }
+
+
   // 1. Hero: CTA primário + imagem.
   const hero = sections.find((s) => (s.kind || "").toLowerCase() === "hero");
   if (hero) {

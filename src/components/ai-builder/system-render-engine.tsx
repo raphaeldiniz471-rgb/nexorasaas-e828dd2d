@@ -802,8 +802,8 @@ function SystemRenderEngineInner({
         <SpecDrivenPublicShell
           projectName={projectName}
           niche={niche}
-          pages={[landingPage]}
-          currentPage={landingPage}
+          pages={[explicitLanding]}
+          currentPage={explicitLanding}
           setView={() => { /* landing pública — nav interna desabilitada até login */ }}
           style={themeStyle}
           primary={primary}

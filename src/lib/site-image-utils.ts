@@ -126,16 +126,15 @@ const HERO_BG_STYLE_ID = "nexora-hero-bg";
 function heroBackgroundStyle(bg: HeroBackground) {
   return `<style id="${HERO_BG_STYLE_ID}">` +
     // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
-    // fixa no viewport, com overlay para legibilidade em todas as seções.
+    // centralizada no corpo, com overlay para legibilidade em todas as seções.
     `html{background:#07090c}` +
-    `body{background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center;background-attachment:fixed;background-repeat:no-repeat;color:#f8fafc}` +
+    `body{background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center center;background-attachment:scroll;background-repeat:no-repeat;background-origin:border-box;color:#f8fafc}` +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
     `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
     `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:#fff}` +
     `main p,main li,main span{color:rgba(255,255,255,.88);opacity:1}` +
     `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
-    `@media (max-width:768px){body{background-attachment:scroll}}` +
     `</style>`;
 }
 

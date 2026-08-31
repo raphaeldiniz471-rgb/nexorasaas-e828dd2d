@@ -4,6 +4,9 @@
  * Nunca abre entrevista: quando faltar informação, aplica defaults técnicos seguros.
  */
 
+import type { RequirementsContract } from "./requirements/contract";
+import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
+
 export type ApplicationRlsMode = "user_isolation" | "tenant_isolation" | "public_read";
 
 export type ApplicationEntity = {
@@ -38,6 +41,8 @@ export type ApplicationSpecification = {
   multiTenant: boolean;
   securityRequirements: string[];
   deploymentRequirements: string[];
+  /** Contrato de requisitos que originou esta especificação (SSOT). */
+  requirementsContract?: RequirementsContract;
 };
 
 function norm(s: string): string {
@@ -244,25 +249,55 @@ function bookingRules(): string[] {
   ];
 }
 
+/**
+ * Fonte de verdade: RequirementsContract (Requirements Agent V1).
+ * O léxico de nichos acima permanece apenas como fallback/contexto quando o
+ * agente não identifica nada além do baseline genérico.
+ */
 export function runApplicationSpecification(prompt: string, hints?: Record<string, unknown>): ApplicationSpecification {
   const p = norm(prompt);
-  const multiTenant = /multi[-\s]*tenant|varias?\s+empresas|equipes?\s+separadas|organizac(ao|oes)/.test(p);
-  const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);
-  const auth = !/sem\s+login|sem\s+autenticacao/.test(p);
-  const mods = promptModules(p);
-  const entities = deriveEntities(prompt, multiTenant);
-  const hasBooking = entities.some((e) => e.name === "appointments");
-  const notifications = /notifica|lembrete|alerta/.test(p) || hasBooking;
-  const analytics = /relatorio|analytics|estatistica|grafico/.test(p) || hasBooking;
+  const requirements =
+    (hints?.["requirements"] as RequirementsContract | undefined) ?? runRequirementsAgentSync(prompt, "spec").contract;
 
-  const screens = ["dashboard", ...entities.map((e) => `${e.name}-list`), ...entities.map((e) => `${e.name}-form`), "perfil", "login", "signup", "recover-password"];
+  const multiTenant = requirements.dataRequirements.tenantIsolation === "required";
+  const own: ApplicationEntity["ownership"] = multiTenant ? "tenant" : "user";
+  const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);
+
+  let entities: ApplicationEntity[] = requirements.entities.map((e) => ({
+    name: e.name,
+    ownership: own,
+    fields: e.fields.map((f) => ({ name: f.name, type: f.type })),
+  }));
+
+  // Fallback de contexto: agente não encontrou conceitos → léxico legado.
+  if (entities.length <= 1 && entities[0]?.name === "records") {
+    const legacy = deriveEntities(prompt, multiTenant);
+    if (legacy.length) entities = legacy;
+  }
+
+  const mods = promptModules(p);
+  const hasBooking = entities.some((e) => e.name === "appointments");
+  const notifications = requirements.notifications.length > 0;
+  const analytics = requirements.screens.some((s) => s.screenId === "reports");
+
+  const screens = [
+    "dashboard",
+    ...entities.map((e) => `${e.name}-list`),
+    ...entities.map((e) => `${e.name}-form`),
+    "perfil",
+    "login",
+    "signup",
+    "recover-password",
+  ];
   if (analytics) screens.push("relatorios");
   if (hasBooking) screens.push("agenda", "disponibilidade", "novo-agendamento");
+
+  const roles = requirements.roles.map((r) => r.role);
 
   return {
     appName: (hints?.["appName"] as string) || extractAppName(prompt),
     description: applicationDescription(prompt, mods.map((m) => m.label)),
-    targetUsers: hasBooking ? ["dono", "equipe", "cliente"] : multiTenant ? ["membro da equipe", "administrador"] : ["usuário final"],
+    targetUsers: requirements.product.targetUsers.length ? requirements.product.targetUsers : ["usuário final"],
     platform: "web-responsive",
     screens,
     navigation: [...(hasBooking ? ["dashboard", "agenda"] : ["dashboard"]), ...entities.map((e) => e.name), "perfil"],
@@ -286,33 +321,36 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     ],
     entities,
     database: { entities: entities.map((e) => e.name), rlsMode: multiTenant ? "tenant_isolation" : "user_isolation" },
-    authentication: { required: auth, providers: ["email"] },
-    roles: hasBooking ? ["owner", "staff", "client"] : multiTenant ? ["owner", "member"] : ["user"],
-    permissions: hasBooking
-      ? [
-          ...entities.map((e) => `owner:${e.name}:crud`),
-          "staff:appointments:read,update", "staff:clients:read", "staff:services:read", "staff:professionals:read",
-          "client:services:read", "client:professionals:read", "client:appointments:create,read,update",
-        ]
+    authentication: {
+      required: requirements.authentication.required,
+      providers: requirements.authentication.strategies.filter((s) => s !== "unresolved").length
+        ? requirements.authentication.strategies.filter((s) => s !== "unresolved")
+        : ["email"],
+    },
+    roles: roles.length ? roles : ["user"],
+    permissions: requirements.permissions.length
+      ? requirements.permissions.filter((perm) => perm.roles.length).map((perm) => `${perm.roles.join("|")}:${perm.permission}`)
       : entities.map((e) => `${e.name}:crud:own`),
     businessRules: [
-      ...entities.map((e) => `Cada registro de ${e.name} pertence ao usuário autenticado.`),
+      ...requirements.businessRules.map((r) => r.description),
       ...(hasBooking ? bookingRules() : []),
     ],
-
     notifications,
-    integrations: [],
+    integrations: requirements.integrations.map((i) => i.provider),
     apis: entities.map((e) => `/${e.name}`),
     designSystem: { tokens: true, theme: "system" },
     responsiveBehavior: "mobile-first",
-    offlineRequirements: false,
+    offlineRequirements: requirements.nonFunctionalRequirements.some((n) => n.category === "offline"),
     analytics,
     ai: { enabled: ai },
     multiTenant,
     securityRequirements: [
       "RLS habilitado em todas as tabelas",
       multiTenant ? "isolamento por tenant_id" : "isolamento por auth.uid()",
+      ...requirements.nonFunctionalRequirements.filter((n) => n.category === "security").map((n) => n.statement),
     ],
     deploymentRequirements: ["typecheck", "build", "health check"],
+    requirementsContract: requirements,
   };
 }
+

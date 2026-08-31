@@ -132,7 +132,7 @@ function prettyName(s: string | null | undefined): string {
   return String(s).replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function contentText(value: unknown): string {
+export function normalizeRenderableText(value: unknown): string {
   if (typeof value === "string" || typeof value === "number") return String(value).trim();
   if (!value || typeof value !== "object" || Array.isArray(value)) return "";
   const item = value as Record<string, unknown>;
@@ -1656,7 +1656,7 @@ function EmptyChart({
 }
 
 function KpiGrid({ section, entities, records, primary, accent }: { section: Section; entities: Entity[]; records: Rec[]; primary: string; accent: string }) {
-  const items = Array.isArray(section.props?.items) ? section.props.items.map(contentText).filter(Boolean) : [];
+  const items = Array.isArray(section.props?.items) ? section.props.items.map(normalizeRenderableText).filter(Boolean) : [];
   const base = items.length
     ? items.map((label, i) => {
         const key = label.toLowerCase().split(/\s+/).find((t) => entities.some((e) => e.name.includes(t) || (e.label ?? "").toLowerCase().includes(t)));
@@ -2556,7 +2556,7 @@ type MarketingProps = { section: Section; primary: string; accent: string; meta:
 
 function sectionParts(section: Section) {
   const props = section.props ?? {};
-  const items = Array.isArray(props.items) ? props.items.map(contentText).filter(Boolean) : [];
+  const items = Array.isArray(props.items) ? props.items.map(normalizeRenderableText).filter(Boolean) : [];
   const image = typeof props.image === "string" ? (props.image as string) : "";
   const subtitle = typeof props.subtitle === "string" ? (props.subtitle as string) : "";
   const eyebrow = typeof props.eyebrow === "string" ? (props.eyebrow as string) : "";

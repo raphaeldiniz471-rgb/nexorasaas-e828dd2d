@@ -502,6 +502,111 @@ export type Database = {
         }
         Relationships: []
       }
+      application_executions: {
+        Row: {
+          application_id: string
+          attempt: number
+          command: string | null
+          created_at: string
+          diagnostics: Json
+          exit_code: number | null
+          finished_at: string | null
+          id: string
+          project_id: string
+          stage: string
+          started_at: string
+          status: string
+          stderr: string | null
+          stdout: string | null
+          trace_id: string
+          user_id: string | null
+        }
+        Insert: {
+          application_id: string
+          attempt?: number
+          command?: string | null
+          created_at?: string
+          diagnostics?: Json
+          exit_code?: number | null
+          finished_at?: string | null
+          id?: string
+          project_id: string
+          stage: string
+          started_at?: string
+          status: string
+          stderr?: string | null
+          stdout?: string | null
+          trace_id: string
+          user_id?: string | null
+        }
+        Update: {
+          application_id?: string
+          attempt?: number
+          command?: string | null
+          created_at?: string
+          diagnostics?: Json
+          exit_code?: number | null
+          finished_at?: string | null
+          id?: string
+          project_id?: string
+          stage?: string
+          started_at?: string
+          status?: string
+          stderr?: string | null
+          stdout?: string | null
+          trace_id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      application_migrations: {
+        Row: {
+          application_id: string
+          applied_at: string | null
+          checksum: string
+          created_at: string
+          error: string | null
+          execution_time: number | null
+          id: string
+          migration_name: string
+          project_id: string | null
+          sql_text: string
+          status: string
+          trace_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          application_id: string
+          applied_at?: string | null
+          checksum: string
+          created_at?: string
+          error?: string | null
+          execution_time?: number | null
+          id?: string
+          migration_name: string
+          project_id?: string | null
+          sql_text: string
+          status?: string
+          trace_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          application_id?: string
+          applied_at?: string | null
+          checksum?: string
+          created_at?: string
+          error?: string | null
+          execution_time?: number | null
+          id?: string
+          migration_name?: string
+          project_id?: string | null
+          sql_text?: string
+          status?: string
+          trace_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       appointments: {
         Row: {
           all_day: boolean
@@ -12649,6 +12754,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      nexora_apply_application_migration: {
+        Args: { _schema: string; _sql: string }
+        Returns: Json
+      }
       nexora_can_access_project: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
@@ -12716,6 +12825,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      nexora_describe_application_schema: {
+        Args: { _schema: string }
+        Returns: Json
       }
       nexora_design_top: {
         Args: { _category: string; _limit?: number; _niche?: string }

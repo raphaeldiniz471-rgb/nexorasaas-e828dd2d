@@ -729,6 +729,10 @@ function SystemRenderEngineInner({
     );
   }
 
+  // O gate público só usa uma landing EXPLÍCITA. Sem ela, o preview entra
+  // direto no shell do aplicativo (evita mostrar um dashboard vazio como se
+  // fosse página de apresentação).
+  const explicitLanding = renderPages.find(isExplicitPublicLandingPage);
   const landingPage = findSaasLandingPage(renderPages);
   const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 

@@ -36,3 +36,10 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
 export function findHeroBackground(id: string): HeroBackground | undefined {
   return HERO_BACKGROUNDS.find((b) => b.id === id);
 }
+
+/** Escolhe automaticamente o fundo do catálogo compatível com o nicho do prompt. */
+export function matchHeroBackground(...context: (string | undefined | null)[]): HeroBackground | undefined {
+  const text = context.filter(Boolean).join(" ").toLowerCase();
+  if (!text) return undefined;
+  return HERO_BACKGROUNDS.find((b) => b.niches.some((n) => text.includes(n.toLowerCase())));
+}

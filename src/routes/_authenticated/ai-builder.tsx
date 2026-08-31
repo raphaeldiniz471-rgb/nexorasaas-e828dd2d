@@ -96,6 +96,7 @@ import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { editSiteByChat } from "@/lib/site-chat-edit.functions";
+import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
 import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";
@@ -217,6 +218,7 @@ export function BuilderPage() {
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
+  const editCodeChatFn = useServerFn(editProjectCodeByChat);
   // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
   const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
   const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -839,6 +841,40 @@ export function BuilderPage() {
       setWizardOpen(true);
       return;
     }
+
+    // APPLICATION — aplicativos trabalham SÓ com o código gerado: toda edição
+    // pelo chat altera os arquivos da build e gera uma nova versão de código.
+    const specIntent = String(
+      ((detail.data?.systemSpec as { projectIntent?: string; intent?: string } | undefined)?.projectIntent ??
+        (detail.data?.systemSpec as { intent?: string } | undefined)?.intent ??
+        ""),
+    ).toLowerCase();
+    if (activeId && specIntent === "application") {
+      setSending(true);
+      setInput("");
+      startLiveTurn(t);
+      try {
+        const res = await editCodeChatFn({ data: { projectId: activeId, prompt: t } });
+        setPreviewKey((v) => v + 1);
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-files", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-status", activeId] }),
+          qc.invalidateQueries({ queryKey: ["project-code-builds", activeId] }),
+        ]);
+        toast.success((res as { summary?: string })?.summary || "Código atualizado.");
+      } catch (e) {
+        setInput(t);
+        toast.error((e as Error).message);
+      } finally {
+        endLiveTurn();
+        setSending(false);
+      }
+      return;
+    }
+
 
     // SITE CHAT EDIT ENGINE — sites em HTML são editados CIRURGICAMENTE pelo
     // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,

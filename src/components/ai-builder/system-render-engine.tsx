@@ -729,7 +729,10 @@ function SystemRenderEngineInner({
     );
   }
 
-  const landingPage = findSaasLandingPage(renderPages);
+  // O gate público só usa uma landing EXPLÍCITA. Sem ela, o preview entra
+  // direto no shell do aplicativo (evita mostrar um dashboard vazio como se
+  // fosse página de apresentação).
+  const explicitLanding = renderPages.find(isExplicitPublicLandingPage);
   const isSaasLike = isSaasPreviewExperience(experienceType) || hasSaasPageArchitecture(renderPages);
 
   if (!isSaasLike && ["landing", "institutional", "ecommerce", "marketplace"].includes(experienceType)) {
@@ -782,7 +785,7 @@ function SystemRenderEngineInner({
   // SaaS gate — antes do painel autenticado, mostra a landing pública com
   // botões funcionais "Entrar" / "Criar conta". Somente após submissão do
   // AuthDialog o usuário entra no dashboard (view=dashboard).
-  if (isSaasLike && !entered && landingPage) {
+  if (isSaasLike && !entered && explicitLanding) {
     const interceptAuthLinks = (e: React.MouseEvent<HTMLDivElement>) => {
       const a = (e.target as HTMLElement).closest("a");
       if (!a) return;
@@ -792,14 +795,14 @@ function SystemRenderEngineInner({
       else if (href === "/recuperar-senha" || href === "/recovery" || href === "/reset") { e.preventDefault(); setAuthMode("login"); }
     };
     return (
-      <div onClickCapture={interceptAuthLinks}>
+      <div data-no-translate onClickCapture={interceptAuthLinks}>
 
 
         <SpecDrivenPublicShell
           projectName={projectName}
           niche={niche}
-          pages={[landingPage]}
-          currentPage={landingPage}
+          pages={[explicitLanding]}
+          currentPage={explicitLanding}
           setView={() => { /* landing pública — nav interna desabilitada até login */ }}
           style={themeStyle}
           primary={primary}
@@ -862,7 +865,7 @@ function SystemRenderEngineInner({
 
 
   return (
-    <div data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
+    <div data-no-translate data-nx-tokens-root={projectTokens ? "" : undefined} className="flex h-full overflow-hidden" style={themeStyle}>
       <ProjectTokenStyle tokens={projectTokens} />
       {/* Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border md:flex" style={{ background: surfaceMuted }}>

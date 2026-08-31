@@ -36,7 +36,7 @@ function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen
   return {
     route: "/", kind: "landing", states, components: ["hero", "features", "cta", "footer"],
     title: spec.appName, role: "*", roleSlug: "public",
-    meta: { role: "*", roleSlug: "public", origin: "application_ui_engine", why: "Apresentação pública do aplicativo com acesso à conta." },
+    meta: { type: "landing", role: "*", roleSlug: "public", origin: "application_ui_engine", why: "Apresentação pública do aplicativo com acesso à conta." },
     sections: [
       { kind: "hero", title: spec.appName, data: null, props: { subtitle: spec.description, actions: cta, align: "left", media: "right" } },
       { kind: "features", title: "O que você faz por aqui", data: null, props: { items: spec.features.slice(0, 6).map((f) => ({ title: f })) } },

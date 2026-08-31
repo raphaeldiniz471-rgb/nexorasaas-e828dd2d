@@ -87,7 +87,28 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
 
   if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
 
+  // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
+  if (out.some((e) => e.name === "appointments")) {
+    add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional", "text"]]);
+    add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional", "text"]]);
+  }
+
+  if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
   return out.filter((e) => !STOP.has(e.name));
+}
+
+/** Regras de negócio do módulo de agendamento (conflitos, confirmação, slots). */
+function bookingRules(): string[] {
+  return [
+    "Horários disponíveis são calculados a partir de business_hours (dia da semana, abertura, fechamento e slot_minutes).",
+    "Slots ocupados por appointments com status agendado/confirmado são removidos da lista de horários disponíveis.",
+    "Slots dentro de um time_block (folga, almoço, feriado) são removidos da lista de horários disponíveis.",
+    "Antes de criar ou remarcar um agendamento, o servidor valida conflito: nenhum outro appointment do mesmo profissional pode sobrepor o intervalo [scheduled_at, scheduled_at + duração do serviço).",
+    "Conflito detectado retorna erro 'HORARIO_INDISPONIVEL' e o agendamento não é gravado.",
+    "Agendamento nasce com status 'agendado' e pode ser confirmado, concluído, cancelado ou marcado como falta (no-show).",
+    "Duração do agendamento vem de services.duration_minutes; o preço é copiado do serviço no momento da criação.",
+    "Não é permitido agendar em data/hora no passado.",
+  ];
 }
 
 export function runApplicationSpecification(prompt: string, hints?: Record<string, unknown>): ApplicationSpecification {
@@ -96,8 +117,10 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
   const ai = /\b(ia|inteligencia artificial|ai|gpt|llm|chatbot)\b/.test(p);
   const auth = !/sem\s+login|sem\s+autenticacao/.test(p);
   const entities = deriveEntities(prompt, multiTenant);
-  const notifications = /notifica|lembrete|alerta/.test(p);
-  const analytics = /relatorio|analytics|estatistica|grafico/.test(p);
+  const hasBooking = entities.some((e) => e.name === "appointments");
+  const notifications = /notifica|lembrete|alerta/.test(p) || hasBooking;
+  const analytics = /relatorio|analytics|estatistica|grafico/.test(p) || hasBooking;
+
 
   const screens = ["dashboard", ...entities.map((e) => `${e.name}-list`), ...entities.map((e) => `${e.name}-form`), "perfil", "login", "signup", "recover-password"];
   if (analytics) screens.push("relatorios");

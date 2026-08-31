@@ -227,6 +227,16 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   } else {
     out = out.replace(new RegExp(`<style id=["']${ORGANIZATION_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"), ORGANIZATION_STYLE);
   }
+  // FUNDOS — injeta/atualiza o <style> do hero full-bleed (idempotente).
+  const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
+  if (heroBackground && useHeroBackground) {
+    const heroStyle = heroBackgroundStyle(heroBackground);
+    out = existingHeroBg
+      ? out.replace(existingHeroBg[0], heroStyle)
+      : /<\/head>/i.test(out)
+        ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
+        : `${heroStyle}${out}`;
+  }
   return out;
 }
 

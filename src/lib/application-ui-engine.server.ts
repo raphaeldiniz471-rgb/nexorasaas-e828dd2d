@@ -7,7 +7,7 @@ import type { ApplicationSpecification } from "./application-spec.server";
 
 export type ApplicationScreen = {
   route: string;
-  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report" | "calendar";
+  kind: "dashboard" | "list" | "form" | "detail" | "profile" | "report" | "calendar" | "landing";
   entity?: string;
   states: ("loading" | "empty" | "error" | "ready")[];
   components: string[];
@@ -26,6 +26,25 @@ export type ApplicationUiManifest = {
 };
 
 const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "crm-dashboard"];
+
+/** Página de apresentação pública (site-like) com Entrar e Criar conta. */
+function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen["states"]): ApplicationScreen {
+  const cta = [
+    { type: "link", label: "Entrar", href: "/login", variant: "outline" },
+    { type: "link", label: "Criar conta", href: "/signup", variant: "primary" },
+  ];
+  return {
+    route: "/", kind: "landing", states, components: ["hero", "features", "cta", "footer"],
+    title: spec.appName, role: "*", roleSlug: "public",
+    meta: { role: "*", roleSlug: "public", origin: "application_ui_engine", why: "Apresentação pública do aplicativo com acesso à conta." },
+    sections: [
+      { kind: "hero", title: spec.appName, data: null, props: { subtitle: spec.description, actions: cta, align: "left", media: "right" } },
+      { kind: "features", title: "O que você faz por aqui", data: null, props: { items: spec.features.slice(0, 6).map((f) => ({ title: f })) } },
+      { kind: "cta", title: "Comece agora", data: null, props: { subtitle: "Crie sua conta e use o aplicativo com os seus próprios dados.", actions: cta } },
+      { kind: "footer", title: spec.appName, data: null, props: {} },
+    ],
+  };
+}
 
 export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];
@@ -46,7 +65,8 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
       role: "owner", roleSlug: "owner", meta: origin("owner", e.name),
     }));
     const screens: ApplicationScreen[] = [
-      { route: "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
+      landingScreen(spec, states),
+      { route: "/owner", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
       { route: "/owner/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda", role: "owner", roleSlug: "owner", meta: origin("owner", "appointments") },
       ...ownerEntities,
       { route: "/owner/configuracoes", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e disponibilidade", role: "owner", roleSlug: "owner", meta: origin("owner", "business_hours") },
@@ -67,7 +87,8 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
   }
 
   const screens: ApplicationScreen[] = [
-    { route: "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+    landingScreen(spec, states),
+    { route: "/dashboard", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
     { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
     { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar Conta" },
     { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar Senha" },
@@ -118,7 +139,7 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
   return {
     screens,
     navigation: [
-      { label: "Início", route: "/" },
+      { label: "Início", route: "/dashboard" },
       ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
       ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
       { label: "Perfil", route: "/perfil" },

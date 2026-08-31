@@ -85,13 +85,12 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     if (!out.some((e) => e.name === "orders")) add("orders", [["customer_name", "text"], ["total", "numeric"], ["status", "text"]]);
   }
 
-  if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
-
   // Módulo de agendamento: disponibilidade + bloqueios (necessário p/ checagem de conflitos)
   if (out.some((e) => e.name === "appointments")) {
     add("business_hours", [["weekday", "integer"], ["opens_at", "text"], ["closes_at", "text"], ["slot_minutes", "integer"], ["professional", "text"]]);
     add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional", "text"]]);
   }
+
 
   if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
   return out.filter((e) => !STOP.has(e.name));

@@ -55,20 +55,28 @@ export async function materializeProjectPages(
   // PROBLEMA 5 — materialização NÃO decide nada: não reescreve slug, não
   // reescreve tipo, não infere landing. Apenas persiste o que a cadeia oficial
   // (UI Composer) produziu. Página sem slug = bloqueio.
-  const pages: ManifestPage[] = rawPages;
+  const seenSlugs = new Set<string>();
+  const pages: ManifestPage[] = rawPages.filter((page) => {
+    const slug = String(page?.slug ?? "").trim().toLowerCase().replace(/^\/+|\/+$/g, "") || "home";
+    if (seenSlugs.has(slug)) return false;
+    seenSlugs.add(slug);
+    return true;
+  });
   const missingSlug = pages.some((p) => !String(p?.slug ?? "").trim());
   if (missingSlug) {
     return { ok: false, pages: 0, components: 0, reason: "PAGE_SLUG_MISSING" };
   }
   const m = manifest as {
     intent?: string;
+    projectIntent?: string;
     projectType?: string;
     category?: string;
     systemType?: string;
+    intention?: { intent?: string };
     applicationDatabase?: unknown;
     applicationDb?: unknown;
   };
-  const intent = String(m.intent ?? m.projectType ?? m.category ?? m.systemType ?? "").toLowerCase();
+  const intent = String(m.projectIntent ?? m.intention?.intent ?? m.intent ?? m.projectType ?? m.category ?? m.systemType ?? "").toLowerCase();
 
   const isApplication =
     intent.includes("application") ||

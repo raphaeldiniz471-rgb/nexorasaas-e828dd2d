@@ -240,7 +240,14 @@ async function executeAction(
 
       if (a.op === "update_text") {
         const key = a.property || "title";
-        nextContent = mergeJson(prev.content, { [key]: a.value });
+        const nested = a.value && typeof a.value === "object" && !Array.isArray(a.value)
+          ? (a.value as Record<string, unknown>)
+          : null;
+        const candidate = nested?.[key] ?? nested?.title ?? nested?.label ?? nested?.text ?? a.value;
+        if (typeof candidate !== "string" && typeof candidate !== "number") {
+          return fail("page_components", a.componentId, "INVALID_ACTION", "update_text exige valor textual");
+        }
+        nextContent = mergeJson(prev.content, { [key]: String(candidate) });
       } else if (a.op === "update_style") {
         const key = a.property;
         if (!key) return fail("page_components", a.componentId, "INVALID_ACTION", "property ausente para update_style");

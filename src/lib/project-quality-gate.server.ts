@@ -487,7 +487,13 @@ export async function evaluateProjectQualityGate(
     }
   }
 
-  // B6.7 — Autonomous Visual Refinement Gate (V34).
+  // B6.7 — Autonomous Visual Refinement Gate (V34). Só aplica a páginas de marketing (website/saas),
+  // nunca a aplicativos (não têm narrativa de landing nem CTA de conversão).
+  const isApplicationIntent =
+    (specObj as any).projectIntent === "application" ||
+    !!(specObj as any).applicationDatabase ||
+    !!(specObj as any).applicationDb;
+
   const { VisualRefinementEngine } = await import("./page-refinement-engine.server");
   const { auditVisualRefinement } = await import("./project-refinement-auditor.server");
   
@@ -495,7 +501,7 @@ export async function evaluateProjectQualityGate(
   const refinementReport = await v34.refine(targetProjectId ?? "unknown", specObj, md);
   const refinementAudit = auditVisualRefinement(refinementReport);
 
-  if (refinementAudit.status === "BLOCK_DELIVERY") {
+  if (!isApplicationIntent && refinementAudit.status === "BLOCK_DELIVERY") {
     const errorCode = refinementAudit.findings.find(f => f.severity === "CRITICAL")?.code || "REFINEMENT_BLOCKED";
     return {
       approved: false,

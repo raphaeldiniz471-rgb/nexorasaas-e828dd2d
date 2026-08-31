@@ -346,6 +346,9 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/image\.pollinations\.ai\/prompt\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/via\.placeholder\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
-  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack);
+  // FUNDOS — nicho com fundo cinematográfico (ex.: barbearia) usa o hero de
+  // fundo do catálogo; as palavras continuam vindo do prompt/usuário.
+  const heroBg = matchHeroBackground(context, html.replace(/<[^>]+>/g, " "));
+  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg);
 
 }

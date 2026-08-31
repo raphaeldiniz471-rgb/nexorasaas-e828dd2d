@@ -139,8 +139,8 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
     add("time_blocks", [["reason", "text"], ["starts_at", "timestamptz"], ["ends_at", "timestamptz"], ["professional", "text"]]);
   }
 
-  // Baseline mínimo: todo aplicativo precisa de pelo menos 3 entidades operáveis.
-  if (out.length < 3) {
+  // Baseline mínimo quando o prompt é genérico: 3 entidades operáveis reais.
+  if (!out.length) {
     add("records", [["title", "text"], ["description", "text"], ["status", "text"], ["due_date", "date"]]);
     add("contacts", [["name", "text"], ["phone", "text"], ["email", "text"]]);
     add("categories", [["name", "text"], ["color", "text"]]);

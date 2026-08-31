@@ -106,7 +106,7 @@ describe("Application Engine — suíte de aplicativos", () => {
     const ui = buildApplicationUi(spec);
     const pages = normalizeApplicationScreens(ui.screens, ui.screens, spec.entities);
     expect(pages.every((page) => page.slug && page.sections.length > 0)).toBe(true);
-    expect(pages.some((page) => page.entity === "items" && page.sections.some((section: any) => section.kind === "advanced-table"))).toBe(true);
+    expect(pages.some((page) => page.entity === "records" && page.sections.some((section: any) => section.kind === "advanced-table"))).toBe(true);
   });
   it("13. preserva CRUD obrigatório quando o compositor retorna telas genéricas", () => {
     const spec = buildApplicationSpecification("Crie um aplicativo de barbearia");

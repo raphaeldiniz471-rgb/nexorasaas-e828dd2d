@@ -359,52 +359,6 @@ function SystemRenderEngineInner({
   /* eslint-disable-next-line */
   }, [projectId]);
 
-  // Auto-refinamento e sincronização Realtime.
-  useEffect(() => {
-    if (!projectId || readOnly) return;
-
-    // Subscreve a mudanças nas tabelas de materialização para atualização instantânea do preview.
-    const channel = supabase
-      .channel(`project-updates-${projectId}`)
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'builder_pages', 
-        filter: `project_id=eq.${projectId}` 
-      }, (payload) => {
-        // builder_pages não tem spec_version, mas o reload() vai verificar o bundle final.
-        console.log("[render-engine] builder_pages changed, reloading...", payload.eventType);
-        void reload();
-      })
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'page_components', 
-        filter: `user_id=eq.${bundle?.spec?.user_id || '00000000-0000-0000-0000-000000000000'}` 
-      }, (payload) => {
-        console.log("[render-engine] page_components changed, reloading...", payload.eventType);
-        void reload();
-      })
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'system_specs', 
-        filter: `project_id=eq.${projectId}` 
-      }, (payload) => {
-        const newVer = (payload.new as any)?.spec_version || (payload.new as any)?.version;
-        console.log("[render-engine] system_specs changed, incoming version:", newVer);
-        void reload(newVer);
-      })
-      .subscribe((status) => {
-        console.log(`[render-engine] realtime subscription status: ${status}`);
-      });
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [projectId, bundle?.spec?.user_id, readOnly]);
-
-
   // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
   // oficiais, aplica ao blueprint e zera a flag silenciosamente.
   useEffect(() => {
@@ -506,7 +460,8 @@ function SystemRenderEngineInner({
     const specId = bundle?.spec?.id as string | undefined;
     // Determinístico: canal derivado do projeto/spec, nunca de RNG.
     const suffix = String(projectId ?? "p").slice(-6) || "nospec";
-    const ch = supabase.channel(`sys-${specId ?? "nospec"}-${suffix}`)
+    const channelInstance = crypto.randomUUID();
+    const ch = supabase.channel(`sys-${specId ?? "nospec"}-${suffix}-${channelInstance}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "system_records", filter: specId ? `spec_id=eq.${specId}` : undefined as never }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "system_specs", filter: `project_id=eq.${projectId}` }, () => { void reload(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "builder_pages", filter: `project_id=eq.${projectId}` }, () => { void loadDbPages(); })

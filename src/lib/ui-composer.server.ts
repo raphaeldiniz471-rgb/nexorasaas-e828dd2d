@@ -1332,6 +1332,15 @@ function sectionsForPage(page: BlueprintPage, category: string, entities: string
     const finalImage = rot[2] ?? rot[1] ?? rot[0];
     if (heroImg) heroProps.image = heroImg;
 
+    // FUNDOS — se o nicho do prompt tiver fundo cinematográfico no catálogo,
+    // o hero nasce já com ele (as palavras continuam vindo do prompt).
+    const autoBg = matchHeroBackground(nicheLabel, brief?.name, brief?.goal, brief?.audience, heroHeadline);
+    if (autoBg && !heroProps.backgroundImage) {
+      heroProps.backgroundImage = autoBg.url;
+      heroProps.backgroundOverlay = autoBg.overlay;
+      heroProps.backgroundTextSide = autoBg.textSide;
+    }
+
     // VARIAÇÃO ESTRUTURAL (não só de copy): a narrativa da landing muda por
     // seed. Antes, TODA landing gerada tinha exatamente a mesma ordem de 9
     // seções — principal causa da "cara de template preenchido por prompt".

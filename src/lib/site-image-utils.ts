@@ -167,12 +167,20 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     .filter((url) => url && !usedSrc.has(url) && !isAvatarOrBrandImage(url))
     .map((url) => `<img src="${url}" alt="" loading="lazy" decoding="async" onerror="${HIDE_ON_ERROR}">`);
 
-  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
-  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
+  // FUNDOS — quando o nicho tem fundo cinematográfico no catálogo, o hero vira
+  // full-bleed (foto de fundo + overlay + texto à esquerda) e NÃO usa imagem
+  // editorial ao lado do título: todas as editoriais descem para o corpo.
+  const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
+  const heroImage = useHeroBackground ? null : uniqueEditorialTags[0] ?? complement.shift() ?? null;
+  const pool = useHeroBackground
+    ? [...uniqueEditorialTags, ...complement]
+    : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
-  const wanted = Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
+  const wanted = useHeroBackground
+    ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
+    : Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;

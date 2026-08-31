@@ -28,6 +28,7 @@ import { getProject, saveVisualEdit } from "@/lib/ai-builder.functions";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
 import { IntelligentMediaLibrary } from "@/components/ai-builder/intelligent-media-library";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
 import { SystemCodeTab } from "@/components/ai-builder/system-code-tab";
 
 
@@ -142,7 +143,7 @@ export function SiteWorkspace({
         </div>
         <div className="min-h-0 flex-1 overflow-hidden">
           <div className={systemTab === "preview" ? "h-full" : "hidden h-full"}>
-            <SystemRenderEngine projectId={projectId} />
+            <PreviewErrorBoundary><SystemRenderEngine projectId={projectId} /></PreviewErrorBoundary>
           </div>
           {systemTab === "codigo" ? <SystemCodeTab projectId={projectId} /> : null}
         </div>

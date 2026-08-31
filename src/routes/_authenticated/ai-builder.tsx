@@ -120,6 +120,7 @@ import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/co
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
+import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
@@ -1685,7 +1686,7 @@ export function BuilderPage() {
               <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
-                    <SystemRenderEngine key={previewKey} projectId={activeId} />
+                    <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} /></PreviewErrorBoundary>
                   </div>
                 ) : html ? (
                   <iframe

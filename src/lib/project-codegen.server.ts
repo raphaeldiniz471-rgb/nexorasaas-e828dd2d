@@ -135,7 +135,12 @@ export async function buildAndPersistProjectCode(
   const specId = (spec.id as string | undefined) ?? null;
   const specVersion = (spec.version as number | undefined) ?? null;
 
-  const rawPages = await loadRawPages(supabase, projectId);
+  let rawPages = await loadRawPages(supabase, projectId);
+  if (!rawPages.length) {
+    const { materializeProjectPages } = await import("./materialize-project.server");
+    const recovered = await materializeProjectPages(supabase as never, projectId, owner);
+    if (recovered.ok) rawPages = await loadRawPages(supabase, projectId);
+  }
   if (!rawPages.length) {
     const reason = "NO_MATERIALIZED_PAGES: projeto sem páginas materializadas — Preview e código não têm fonte comum.";
     await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code: "NO_MATERIALIZED_PAGES", reason });

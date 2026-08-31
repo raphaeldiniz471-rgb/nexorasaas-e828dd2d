@@ -218,26 +218,38 @@ export default function App(): ReactElement {
   const visible = routes.filter((r) => r.roles.length === 0 || (session ? r.roles.includes(session.role) : false));
 
   return (
-    <div>
-      <nav className="nx-nav">
-        <strong style={{ marginRight: 12 }}>{PROJECT_NAME}</strong>
-        {visible.map((r) => (
-          <a
-            key={r.path}
-            href={r.path}
-            data-selected={r.path === pathname}
-            onClick={(e) => {
-              e.preventDefault();
-              go(r.path);
-            }}
-          >
-            {r.title}
-          </a>
-        ))}
-      </nav>
-      {route ? <route.Component /> : <main className="nx-page">Rota não encontrada.</main>}
+    <div className="nx-shell">
+      <aside className="nx-side">
+        <div className="nx-brand">
+          <span className="nx-brand-mark">{PROJECT_NAME.slice(0, 1).toUpperCase()}</span>
+          <span>{PROJECT_NAME}</span>
+        </div>
+        <nav className="nx-nav">
+          {visible.map((r) => (
+            <a
+              key={r.path}
+              href={r.path}
+              data-selected={r.path === pathname}
+              onClick={(e) => {
+                e.preventDefault();
+                go(r.path);
+              }}
+            >
+              {r.title}
+            </a>
+          ))}
+        </nav>
+      </aside>
+      <div>
+        <header className="nx-topbar">
+          <h1>{route ? route.title : "Página"}</h1>
+          <span className="nx-badge">{session ? session.role : "visitante"}</span>
+        </header>
+        {route ? <route.Component /> : <main className="nx-page">Rota não encontrada.</main>}
+      </div>
     </div>
   );
+
 }
 `,
   };

@@ -152,14 +152,16 @@ export async function auditProjectContamination(
     }
   }
 
-  // 4. Tokens ambíguos: sinal fraco, jamais bloqueiam sozinhos.
+  // 4. Tokens ambíguos: sinal fraco, jamais bloqueiam sozinhos (limitado e fora do score de bloqueio).
+  const hardScore = score;
   if (isApplication) {
     const allText = JSON.stringify(spec ?? {}).toLowerCase();
     const tokens = AMBIGUOUS_TOKENS.filter((t) => allText.includes(t)).length;
-    score += tokens * 5;
+    score += Math.min(tokens * 5, 20);
   }
 
-  const contaminated = score >= 100 || findings.some((f) => f.level === "CONTAMINATED");
+  // Bloqueio somente com evidência forte: finding CONTAMINATED ou score estrutural >= 100.
+  const contaminated = hardScore >= 100 || findings.some((f) => f.level === "CONTAMINATED");
   const level: ContaminationLevel = contaminated ? "CONTAMINATED" : score >= 40 ? "WARNING" : "SAFE";
 
   return {

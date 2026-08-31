@@ -296,7 +296,9 @@ export async function runApplicationExecution(
 
   // ── DEPLOY: só com aprovação por evidência ───────────────────────────────
   const deployReady = gate.approved && runtime?.status === "RUNNING" && evidence.health.status === "PASS" && evidence.smoke.status === "PASS";
-  const waiting = !lastReport && (lastJob?.status === "QUEUED" || lastJob?.status === "CLAIMED" || lastJob?.status === "RUNNING");
+  const waiting =
+    remoteEnabled && !lastReport && (lastJob?.status === "QUEUED" || lastJob?.status === "CLAIMED" || lastJob?.status === "RUNNING");
+
   const deployment: ApplicationExecutionResult["deployment"] = deployReady
     ? { state: "DEPLOYED", url: runtime!.url, reason: "runtime saudável, health e smoke aprovados" }
     : waiting

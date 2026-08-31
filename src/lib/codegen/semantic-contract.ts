@@ -47,6 +47,8 @@ export const KNOWN_SECTION_KINDS = [
   "cart", "checkout", "dashboard",
   // passos (aliases usados pelo renderer)
   "steps", "process",
+  // aliases editoriais (papéis de conversão vindos da composição semântica)
+  "contextual-intro", "statement", "value", "offer", "conversion",
 ] as const;
 
 export type KnownSectionKind = (typeof KNOWN_SECTION_KINDS)[number];

@@ -1,12 +1,16 @@
 /**
- * NEXORA EXECUTION ENGINE V1 — ORQUESTRADOR.
+ * NEXORA EXECUTION WORKER V2 — CONTROL PLANE (Cloudflare Worker).
  *
- * Contract → Codegen → Validate → Install → Migration → Typecheck → Build →
- * Test → Repair → Runtime → Smoke → Quality Gate V2 → Deploy.
+ * Este módulo NÃO executa processos. Ele apenas:
+ *   createExecution → enqueueExecution → awaitExecution → processResult →
+ *   invokeRepair → retry → finalize.
  *
- * Nenhum estágio pode declarar sucesso sem evidência real. Quando o runtime
- * hospedeiro não permite processos, as etapas de processo ficam
- * UNSUPPORTED_ENVIRONMENT — e o aplicativo NÃO é aprovado por execução.
+ * A execução real (install/typecheck/build/runtime/health/smoke) acontece no
+ * Node Execution Worker (workers/execution-worker). Migrations e testes de
+ * banco continuam no control plane (HTTP/Supabase, sem processos).
+ *
+ * Nada aqui converte limitação de ambiente em sucesso:
+ * UNSUPPORTED_ENVIRONMENT e EXECUTION_UNAVAILABLE nunca aprovam nem fazem deploy.
  */
 import type { ApplicationContract } from "./contract";
 import {
@@ -16,91 +20,118 @@ import {
   type ExecutionContextIds,
   type ExecutionStepResult,
 } from "./execution-record.server";
-import { ExecutionSandbox, parseDiagnostics, sandboxCapability, type GeneratedProjectFile } from "./execution-sandbox.server";
+import type { GeneratedProjectFile } from "./execution-sandbox.server";
 import { runApplicationMigrations, type MigrationOutcome } from "./migration-runner.server";
 import { runContractTests, type TestRunOutcome } from "./test-runner.server";
 import { repairGeneratedProject, type RepairResult } from "./repair-agent.server";
-import { runQualityGateV2, type QualityGateV2Report } from "./quality-gate-v2.server";
-import { startRuntimeHost, runSmokeTests, type RuntimeHandle, type SmokeResult } from "./runtime-host.server";
+import { runQualityGateV3, type QualityGateV3Report } from "./quality-gate-v3";
+import {
+  awaitExecution,
+  emitExecutionEvent,
+  enqueueExecution,
+  executionPlaneEnabled,
+  type ExecutionJob,
+} from "./execution-queue.server";
+import {
+  emptyEvidence,
+  type ApplicationExecutionState,
+  type EvidenceEntry,
+  type ExecutionEvidence,
+  type WorkerExecutionReport,
+} from "./execution-states";
 
 export const MAX_REPAIR_ATTEMPTS = 3;
 
-export type DeploymentState = "DEPLOY_PENDING" | "DEPLOYING" | "DEPLOYED" | "DEPLOY_FAILED";
+export type DeploymentState = "DEPLOY_PENDING" | "DEPLOYING" | "DEPLOYED" | "DEPLOY_FAILED" | "WAITING_EXECUTION";
 
 export type ApplicationExecutionResult = {
   executionId: string;
   traceId: string;
+  state: ApplicationExecutionState;
   attempts: number;
   steps: ExecutionStepResult[];
   repairs: RepairResult[];
   migration: MigrationOutcome | null;
   tests: TestRunOutcome | null;
-  runtime: { runtimeId: string; status: RuntimeHandle["status"]; url: string | null; healthStatus: RuntimeHandle["healthStatus"] } | null;
-  smoke: SmokeResult | null;
-  gate: QualityGateV2Report;
+  evidence: ExecutionEvidence;
+  runtime: { runtimeId: string; status: string; url: string | null; healthStatus: "PASS" | "FAIL" | "UNKNOWN" } | null;
+  smoke: { status: string; checks: unknown } | null;
+  gate: QualityGateV3Report;
   approved: boolean;
   executionVerified: boolean;
   deployment: { state: DeploymentState; url: string | null; reason: string };
   files: GeneratedProjectFile[];
-  sandboxAvailable: boolean;
+  executionPlaneAvailable: boolean;
 };
 
 export type ExecutionOptions = {
-  /** Executa migrations reais no banco (padrão: true quando há projectId real). */
   executeMigrations?: boolean;
-  /** Executa testes reais de banco (padrão: igual a executeMigrations). */
   executeTests?: boolean;
-  /** Executa install/typecheck/build/runtime no sandbox (padrão: auto por capability). */
-  executeSandbox?: boolean;
-  /** Injeta falha controlada para validar o Repair Loop (teste de falha intencional). */
+  /** Envia o job ao Execution Plane (padrão: habilitado quando há worker configurado). */
+  executeRemote?: boolean;
+  /** Tempo máximo de espera pelo Execution Worker (0 = não bloqueia; estado WAITING_EXECUTION). */
+  awaitMs?: number;
   injectFailure?: (files: GeneratedProjectFile[]) => GeneratedProjectFile[];
   userId?: string | null;
-  keepRuntime?: boolean;
 };
 
-async function runSandboxStages(
-  sandbox: ExecutionSandbox,
-  ids: ExecutionContextIds,
-  files: GeneratedProjectFile[],
-): Promise<ExecutionStepResult[]> {
-  const steps: ExecutionStepResult[] = [];
-  await sandbox.writeGeneratedFiles(files);
+const EVIDENCE_STAGE: Record<keyof ExecutionEvidence, ExecutionStepResult["stage"]> = {
+  install: "install",
+  typecheck: "typecheck",
+  build: "build",
+  tests: "test",
+  runtime: "runtime",
+  health: "runtime",
+  smoke: "smoke",
+};
 
-  const install = await sandbox.installDependencies();
-  steps.push(
-    step("install", install.unsupported ? "UNSUPPORTED_ENVIRONMENT" : install.exitCode === 0 ? "PASSED" : "FAILED", {
-      command: install.command,
-      exitCode: install.exitCode,
-      stdout: install.stdout,
-      stderr: install.stderr,
-      diagnostics: install.exitCode === 0 ? [] : parseDiagnostics(`${install.stdout}\n${install.stderr}`, "CONFIG_ERROR"),
-    }),
-  );
-  if (install.unsupported || install.exitCode !== 0) return steps;
+function evidenceToSteps(evidence: ExecutionEvidence): ExecutionStepResult[] {
+  const out: ExecutionStepResult[] = [];
+  for (const key of Object.keys(evidence) as (keyof ExecutionEvidence)[]) {
+    if (key === "health") continue; // health é reportado junto do runtime
+    const e: EvidenceEntry = evidence[key];
+    const status =
+      e.status === "PASS"
+        ? "PASSED"
+        : e.status === "FAIL"
+          ? "FAILED"
+          : e.status === "SKIPPED"
+            ? "SKIPPED"
+            : e.status === "UNSUPPORTED"
+              ? "UNSUPPORTED_ENVIRONMENT"
+              : "PENDING";
+    out.push(
+      step(EVIDENCE_STAGE[key], status as ExecutionStepResult["status"], {
+        command: e.command,
+        exitCode: e.exitCode,
+        stdout: e.logs,
+        stderr: e.status === "FAIL" ? e.logs : "",
+        diagnostics: (e.diagnostics ?? []).map((d) => ({
+          file: d.file,
+          line: d.line,
+          column: d.column,
+          code: d.code,
+          message: d.message,
+          category: key === "typecheck" ? ("TYPE_ERROR" as const) : ("BUILD_ERROR" as const),
+        })),
+      }),
+    );
+  }
+  return out;
+}
 
-  const tc = await sandbox.typecheck();
-  steps.push(
-    step("typecheck", tc.exitCode === 0 ? "PASSED" : "FAILED", {
-      command: tc.command,
-      exitCode: tc.exitCode,
-      stdout: tc.stdout,
-      stderr: tc.stderr,
-      diagnostics: tc.exitCode === 0 ? [] : parseDiagnostics(`${tc.stdout}\n${tc.stderr}`, "TYPE_ERROR"),
-    }),
-  );
-  if (tc.exitCode !== 0) return steps;
-
-  const build = await sandbox.build();
-  steps.push(
-    step("build", build.exitCode === 0 ? "PASSED" : "FAILED", {
-      command: build.command,
-      exitCode: build.exitCode,
-      stdout: build.stdout,
-      stderr: build.stderr,
-      diagnostics: build.exitCode === 0 ? [] : parseDiagnostics(`${build.stdout}\n${build.stderr}`, "BUILD_ERROR"),
-    }),
-  );
-  return steps;
+/** Estado derivado do job + evidências (nunca otimista). */
+function deriveState(job: ExecutionJob | null, report: WorkerExecutionReport | null, approved: boolean): ApplicationExecutionState {
+  if (!job) return "WAITING_EXECUTION";
+  if (!report) {
+    if (job.status === "QUEUED") return "QUEUED";
+    if (job.status === "CLAIMED" || job.status === "RUNNING") return "EXECUTING";
+    if (job.status === "UNSUPPORTED") return "UNSUPPORTED_ENVIRONMENT";
+    return "WAITING_EXECUTION";
+  }
+  if (report.status === "UNSUPPORTED") return "UNSUPPORTED_ENVIRONMENT";
+  if (report.status === "FAILED") return "FAILED";
+  return approved ? "SUCCEEDED" : "FAILED";
 }
 
 export async function runApplicationExecution(
@@ -109,9 +140,9 @@ export async function runApplicationExecution(
   options: ExecutionOptions = {},
 ): Promise<ApplicationExecutionResult> {
   const traceId = contract.metadata.traceId || newTraceId();
-  const executionId = newTraceId("run");
-  const cap = await sandboxCapability();
-  const useSandbox = options.executeSandbox ?? cap.available;
+  const baseExecutionId = newTraceId("run");
+  const remoteEnabled = options.executeRemote ?? executionPlaneEnabled();
+  const awaitMs = options.awaitMs ?? (remoteEnabled ? 15 * 60_000 : 0);
   const isRealProject = contract.metadata.projectId && !["unknown", "test", ""].includes(contract.metadata.projectId);
   const executeMigrations = options.executeMigrations ?? Boolean(isRealProject);
   const executeTests = options.executeTests ?? executeMigrations;
@@ -122,9 +153,11 @@ export async function runApplicationExecution(
   const repairs: RepairResult[] = [];
   let migration: MigrationOutcome | null = null;
   let tests: TestRunOutcome | null = null;
-  let runtime: ApplicationExecutionResult["runtime"] = null;
-  let smoke: SmokeResult | null = null;
+  let evidence: ExecutionEvidence = emptyEvidence(remoteEnabled ? "NOT_RUN" : "UNSUPPORTED");
+  let lastReport: WorkerExecutionReport | null = null;
+  let lastJob: ExecutionJob | null = null;
   let attempts = 0;
+  let executionId = baseExecutionId;
 
   const ids = (attempt: number): ExecutionContextIds => ({
     executionId,
@@ -135,7 +168,7 @@ export async function runApplicationExecution(
     userId: options.userId ?? null,
   });
 
-  // ── Contract + validação estática do projeto gerado ──────────────────────
+  // ── CREATED: contrato + validação estática ───────────────────────────────
   const contractStep = step("contract", "PASSED", {
     stdout: `contract v${contract.version} entities=${contract.entities.length} routes=${contract.routes.length}`,
   });
@@ -152,49 +185,51 @@ export async function runApplicationExecution(
   steps.push(validateStep);
   await recordExecutionStep(ids(1), validateStep);
 
-  // ── Loop real de execução + reparação (máx. 3 tentativas) ────────────────
+  // ── Loop: QUEUE → EXECUTION WORKER → REPAIR (máx. 3 tentativas) ──────────
   for (let attempt = 1; attempt <= MAX_REPAIR_ATTEMPTS; attempt++) {
     attempts = attempt;
+    executionId = `${baseExecutionId}_a${attempt}`;
     const attemptSteps: ExecutionStepResult[] = [];
 
-    if (useSandbox) {
-      const sandbox = new ExecutionSandbox({ executionId, applicationId: contract.metadata.applicationId });
-      const workspace = await sandbox.createWorkspace();
-      if (!workspace) {
-        attemptSteps.push(step("install", "UNSUPPORTED_ENVIRONMENT", { stderr: cap.reason }));
+    if (remoteEnabled) {
+      const job = await enqueueExecution({
+        executionId,
+        contract,
+        files: workingFiles,
+        attempt,
+        userId: options.userId ?? null,
+      });
+      lastJob = job;
+      if (!job) {
+        attemptSteps.push(step("install", "UNSUPPORTED_ENVIRONMENT", { stderr: "EXECUTION_UNAVAILABLE: fila indisponível" }));
+        evidence = emptyEvidence("UNSUPPORTED");
       } else {
-        attemptSteps.push(...(await runSandboxStages(sandbox, ids(attempt), workingFiles)));
-        const buildOk = attemptSteps.find((s) => s.stage === "build")?.status === "PASSED";
-        if (buildOk) {
-          const handle = await startRuntimeHost(contract, sandbox);
-          runtime = { runtimeId: handle.runtimeId, status: handle.status, url: handle.url, healthStatus: handle.healthStatus };
-          attemptSteps.push(
-            step("runtime", handle.status === "RUNNING" ? "PASSED" : handle.status === "UNAVAILABLE" ? "UNSUPPORTED_ENVIRONMENT" : "FAILED", {
-              stdout: handle.logs.slice(-20).join("\n"),
-              stderr: handle.status === "RUNNING" ? "" : `runtime ${handle.status}`,
-            }),
-          );
-          if (handle.status === "RUNNING") {
-            smoke = await runSmokeTests(contract, handle);
-            attemptSteps.push(
-              step("smoke", smoke.status === "PASSED" ? "PASSED" : smoke.status === "UNSUPPORTED_ENVIRONMENT" ? "UNSUPPORTED_ENVIRONMENT" : "FAILED", {
-                stdout: JSON.stringify(smoke.checks),
-                stderr: smoke.applicationIsRunning ? "" : "APPLICATION_IS_RUNNING=false",
-              }),
-            );
-          }
-          if (!options.keepRuntime) await handle.stop();
+        await emitExecutionEvent({ executionId, traceId, stage: "queue", event: "EXECUTION_QUEUED", metadata: { attempt } });
+        const finished = await awaitExecution(executionId, { timeoutMs: awaitMs });
+        lastJob = finished ?? job;
+        lastReport = finished?.result ?? null;
+        if (!finished) {
+          attemptSteps.push(step("install", "PENDING" as ExecutionStepResult["status"], { stderr: "WAITING_EXECUTION" }));
+          evidence = emptyEvidence("NOT_RUN");
+        } else if (finished.status === "UNSUPPORTED" || !lastReport) {
+          attemptSteps.push(step("install", "UNSUPPORTED_ENVIRONMENT", { stderr: "EXECUTION_UNSUPPORTED" }));
+          evidence = emptyEvidence("UNSUPPORTED");
+        } else {
+          evidence = lastReport.evidence;
+          attemptSteps.push(...evidenceToSteps(evidence));
         }
-        await sandbox.destroy();
       }
-      for (const s of attemptSteps) await recordExecutionStep(ids(attempt), s);
     } else {
-      const unsupported = step("install", "UNSUPPORTED_ENVIRONMENT", { stderr: cap.reason });
-      attemptSteps.push(unsupported);
-      await recordExecutionStep(ids(attempt), unsupported);
+      attemptSteps.push(
+        step("install", "UNSUPPORTED_ENVIRONMENT", {
+          stderr: "EXECUTION_PLANE_DISABLED: nenhum Node Execution Worker configurado",
+        }),
+      );
+      evidence = emptyEvidence("UNSUPPORTED");
     }
+    for (const s of attemptSteps) await recordExecutionStep(ids(attempt), s);
 
-    // Banco real: migrations + testes executáveis (independem do sandbox de processo).
+    // Banco real (control plane, sem processos)
     const mig = await runApplicationMigrations(contract, ids(attempt), { execute: executeMigrations });
     migration = mig.outcome;
     attemptSteps.push(mig.step);
@@ -204,17 +239,16 @@ export async function runApplicationExecution(
       tests = testRun.outcome;
       attemptSteps.push(testRun.step);
     } else if (mig.outcome.status === "SKIPPED") {
-      const skipped = step("test", "SKIPPED", { stdout: "testes de banco dependem da migration" });
-      attemptSteps.push(skipped);
+      attemptSteps.push(step("test", "SKIPPED", { stdout: "testes de banco dependem da migration" }));
     }
 
     steps.push(...attemptSteps);
 
     const failing = attemptSteps.filter((s) => s.status === "FAILED");
     if (!failing.length) break;
-
     if (attempt === MAX_REPAIR_ATTEMPTS) break;
 
+    // ── REPAIRING ─────────────────────────────────────────────────────────
     const worst = failing[0]!;
     const repair = repairGeneratedProject({
       contract,
@@ -223,7 +257,7 @@ export async function runApplicationExecution(
       command: worst.command ?? "",
       exitCode: worst.exitCode ?? null,
       stdout: worst.stdout ?? "",
-      stderr: worst.stderr ?? "",
+      stderr: lastReport?.failure?.stderr || worst.stderr || "",
       diagnostics: worst.diagnostics,
     });
     repairs.push(repair);
@@ -238,27 +272,40 @@ export async function runApplicationExecution(
     workingFiles = repair.files;
   }
 
-  // ── Quality Gate V2 (STATIC + EXECUTION) ─────────────────────────────────
-  const gate = runQualityGateV2({ contract, steps, files: workingFiles });
+  // ── QUALITY GATE V3 (estático + evidência real) ──────────────────────────
+  const gate = runQualityGateV3({ contract, steps, files: workingFiles, evidence });
   const gateStep = step("quality_gate", gate.approved ? "PASSED" : "FAILED", {
-    stdout: `static=${gate.staticOk} execution=${gate.executionVerified}`,
+    stdout: `static=${gate.staticOk} evidence=${gate.evidenceOk}`,
     stderr: [...gate.errors, ...gate.unverified.map((u) => `UNVERIFIED:${u}`)].join(" | "),
   });
   steps.push(gateStep);
   await recordExecutionStep(ids(attempts), gateStep);
 
-  // ── Deploy real ──────────────────────────────────────────────────────────
-  const deployReady =
-    gate.approved && runtime?.status === "RUNNING" && runtime.healthStatus === "PASS" && smoke?.status === "PASSED";
+  const runtime = lastReport?.runtime
+    ? {
+        runtimeId: `${executionId}_rt`,
+        status: lastReport.runtime.status,
+        url: lastReport.runtime.url,
+        healthStatus: (evidence.health.status === "PASS" ? "PASS" : evidence.health.status === "FAIL" ? "FAIL" : "UNKNOWN") as
+          | "PASS"
+          | "FAIL"
+          | "UNKNOWN",
+      }
+    : null;
+  const smoke = evidence.smoke.status === "NOT_RUN" ? null : { status: evidence.smoke.status, checks: evidence.smoke.logs };
+
+  // ── DEPLOY: só com aprovação por evidência ───────────────────────────────
+  const deployReady = gate.approved && runtime?.status === "RUNNING" && evidence.health.status === "PASS" && evidence.smoke.status === "PASS";
+  const waiting = !lastReport && (lastJob?.status === "QUEUED" || lastJob?.status === "CLAIMED" || lastJob?.status === "RUNNING");
   const deployment: ApplicationExecutionResult["deployment"] = deployReady
-    ? { state: "DEPLOYED", url: runtime!.url, reason: "runtime saudável e smoke test aprovado" }
-    : {
-        state: gate.approved ? "DEPLOY_PENDING" : "DEPLOY_FAILED",
-        url: null,
-        reason: gate.approved
-          ? "aguardando runtime real com health check e smoke test aprovados"
-          : [...gate.errors, ...gate.unverified.map((u) => `UNVERIFIED:${u}`)].join(" | ") || "execução não verificada",
-      };
+    ? { state: "DEPLOYED", url: runtime!.url, reason: "runtime saudável, health e smoke aprovados" }
+    : waiting
+      ? { state: "WAITING_EXECUTION", url: null, reason: "aplicativo gerado; validação de execução pendente" }
+      : {
+          state: "DEPLOY_FAILED",
+          url: null,
+          reason: [...gate.errors, ...gate.unverified.map((u) => `UNVERIFIED:${u}`)].join(" | ") || "execução não verificada",
+        };
   const deployStep = step("deploy", deployment.state === "DEPLOYED" ? "PASSED" : "FAILED", {
     stdout: deployment.state,
     stderr: deployment.reason,
@@ -266,14 +313,18 @@ export async function runApplicationExecution(
   steps.push(deployStep);
   await recordExecutionStep(ids(attempts), deployStep);
 
+  const state = waiting ? "WAITING_EXECUTION" : deriveState(lastJob, lastReport, gate.approved);
+
   return {
     executionId,
     traceId,
+    state,
     attempts,
     steps,
     repairs,
     migration,
     tests,
+    evidence,
     runtime,
     smoke,
     gate,
@@ -281,6 +332,6 @@ export async function runApplicationExecution(
     executionVerified: gate.executionVerified,
     deployment,
     files: workingFiles,
-    sandboxAvailable: cap.available,
+    executionPlaneAvailable: remoteEnabled,
   };
 }

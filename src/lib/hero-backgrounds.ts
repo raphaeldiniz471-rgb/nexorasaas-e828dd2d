@@ -25,7 +25,7 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
     url: fundoBarbeariaCinematica.url,
     description:
       "Barbeiro em ação sob luz quente, lado direito ocupado e lado esquerdo escuro — feito para título e CTA à esquerda.",
-    niches: ["barbearia", "barbershop", "salão", "estética", "beleza"],
+    niches: ["barbearia", "barbeiro", "barber", "barbershop"],
     textSide: "left",
     overlay:
       "linear-gradient(90deg, rgba(8,7,6,0.94) 0%, rgba(8,7,6,0.82) 38%, rgba(8,7,6,0.18) 68%, rgba(8,7,6,0.05) 100%)",

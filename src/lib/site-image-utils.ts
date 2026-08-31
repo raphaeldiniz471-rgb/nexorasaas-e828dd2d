@@ -1,3 +1,5 @@
+import { matchHeroBackground, type HeroBackground } from "./hero-backgrounds";
+
 const BAD_URL_RE =
   /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com\/.+\.(?:jpe?g|png|webp|gif|svg)/i;
 
@@ -119,7 +121,18 @@ function stripBannedSections(html: string) {
   });
 }
 
-export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = []) {
+const HERO_BG_STYLE_ID = "nexora-hero-bg";
+
+function heroBackgroundStyle(bg: HeroBackground) {
+  return `<style id="${HERO_BG_STYLE_ID}">` +
+    `main>section[data-nx-hero-bg="true"]{position:relative;min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center;` +
+    `background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center;color:#f8fafc}` +
+    `main>section[data-nx-hero-bg="true"] h1,main>section[data-nx-hero-bg="true"] h2,main>section[data-nx-hero-bg="true"] h3{color:#fff}` +
+    `main>section[data-nx-hero-bg="true"] p{color:rgba(255,255,255,.88);opacity:1}` +
+    `</style>`;
+}
+
+export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram pela V41.
@@ -154,12 +167,20 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     .filter((url) => url && !usedSrc.has(url) && !isAvatarOrBrandImage(url))
     .map((url) => `<img src="${url}" alt="" loading="lazy" decoding="async" onerror="${HIDE_ON_ERROR}">`);
 
-  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
-  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
+  // FUNDOS — quando o nicho tem fundo cinematográfico no catálogo, o hero vira
+  // full-bleed (foto de fundo + overlay + texto à esquerda) e NÃO usa imagem
+  // editorial ao lado do título: todas as editoriais descem para o corpo.
+  const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
+  const heroImage = useHeroBackground ? null : uniqueEditorialTags[0] ?? complement.shift() ?? null;
+  const pool = useHeroBackground
+    ? [...uniqueEditorialTags, ...complement]
+    : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
-  const wanted = Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
+  const wanted = useHeroBackground
+    ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
+    : Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;
@@ -176,6 +197,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
     if (sectionIndex === 0) {
+      if (useHeroBackground) {
+        // Marca a primeira seção como hero de fundo; a imagem/overlay vivem no
+        // <style> dedicado (idempotente) para não conflitar com styles inline.
+        return /\sdata-nx-hero-bg=/i.test(section)
+          ? section
+          : section.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
+      }
       if (!heroImage) return section;
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
@@ -198,6 +226,16 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
   } else {
     out = out.replace(new RegExp(`<style id=["']${ORGANIZATION_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"), ORGANIZATION_STYLE);
+  }
+  // FUNDOS — injeta/atualiza o <style> do hero full-bleed (idempotente).
+  const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
+  if (heroBackground && useHeroBackground) {
+    const heroStyle = heroBackgroundStyle(heroBackground);
+    out = existingHeroBg
+      ? out.replace(existingHeroBg[0], heroStyle)
+      : /<\/head>/i.test(out)
+        ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
+        : `${heroStyle}${out}`;
   }
   return out;
 }
@@ -308,6 +346,9 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/image\.pollinations\.ai\/prompt\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/via\.placeholder\.com\/[^"'\s)<>]+/gi, "")
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
-  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack);
+  // FUNDOS — nicho com fundo cinematográfico (ex.: barbearia) usa o hero de
+  // fundo do catálogo; as palavras continuam vindo do prompt/usuário.
+  const heroBg = matchHeroBackground(context, html.replace(/<[^>]+>/g, " "));
+  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg);
 
 }

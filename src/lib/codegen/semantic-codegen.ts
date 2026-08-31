@@ -220,6 +220,65 @@ export default function App(): ReactElement {
   const route = matchRoute(pathname);
   const visible = routes.filter((r) => r.roles.length === 0 || (session ? r.roles.includes(session.role) : false));
 
+  if (route && route.landing) {
+    const links = visible.filter((r) => !r.landing && !r.protected);
+    const entry = routes.find((r) => /login|entrar|auth|conta/i.test(r.slug + r.title));
+    return (
+      <div className="nx-site">
+        <header className="nx-site-header">
+          <a
+            className="nx-brand"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              go("/");
+            }}
+          >
+            <span className="nx-brand-mark">{PROJECT_NAME.slice(0, 1).toUpperCase()}</span>
+            <span>{PROJECT_NAME}</span>
+          </a>
+          <nav className="nx-site-nav">
+            {links.slice(0, 5).map((r) => (
+              <a
+                key={r.path}
+                href={r.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(r.path);
+                }}
+              >
+                {r.title}
+              </a>
+            ))}
+          </nav>
+          <button className="nx-btn" type="button" onClick={() => go(entry ? entry.path : "/login")}>
+            {session ? "Acessar painel" : "Entrar"}
+          </button>
+        </header>
+        <route.Component />
+        <footer className="nx-site-footer">
+          <span>
+            © {new Date().getFullYear()} {PROJECT_NAME}
+          </span>
+          <nav>
+            {links.slice(0, 4).map((r) => (
+              <a
+                key={r.path}
+                href={r.path}
+                onClick={(e) => {
+                  e.preventDefault();
+                  go(r.path);
+                }}
+              >
+                {r.title}
+              </a>
+            ))}
+          </nav>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="nx-shell">
       <aside className="nx-side">

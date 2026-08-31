@@ -39,13 +39,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { listSiteMedia, uploadSiteMedia, deleteSiteMedia } from "@/lib/site-media.functions";
-import { getIntelligentSuggestions, replaceProjectImages, addImageAsSection, type NexoraImage } from "@/lib/intelligent-media.functions";
+import { getIntelligentSuggestions, replaceProjectImages, addImageAsSection, applyHeroBackground, type NexoraImage } from "@/lib/intelligent-media.functions";
+import { HERO_BACKGROUNDS, type HeroBackground } from "@/lib/hero-backgrounds";
 import { auditExternalAiCalls } from "@/lib/forensic-audit";
 
 
 export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
-  const [tab, setTab] = useState<"library" | "uploads" | "history">("library");
+  const [tab, setTab] = useState<"library" | "backgrounds" | "uploads" | "history">("library");
+  const [applyingBg, setApplyingBg] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<string>("All");
   const [selectedImage, setSelectedImage] = useState<NexoraImage | any | null>(null);

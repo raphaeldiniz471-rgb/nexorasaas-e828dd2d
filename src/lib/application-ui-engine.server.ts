@@ -70,8 +70,15 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
       });
     }
   }
+  const hasBooking = spec.entities.some((e) => e.name === "appointments");
+  if (hasBooking) {
+    screens.push({ route: "/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda" });
+    screens.push({ route: "/agenda/novo", kind: "form", entity: "appointments", states, components: ["slot-picker", "form", "validation", "conflict-check"], title: "Novo Agendamento" });
+    screens.push({ route: "/disponibilidade", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e Disponibilidade" });
+  }
   screens.push({ route: "/perfil", kind: "profile", states, components: ["profile-form"], title: "Perfil" });
   if (spec.analytics) screens.push({ route: "/relatorios", kind: "report", states, components: ["charts"], title: "Relatórios" });
+
 
   return {
     screens,

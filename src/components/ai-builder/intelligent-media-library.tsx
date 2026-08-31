@@ -61,6 +61,23 @@ export function IntelligentMediaLibrary({ projectId }: { projectId: string }) {
   const deleteFn = useServerFn(deleteSiteMedia);
   const replaceFn = useServerFn(replaceProjectImages);
   const addAsSectionFn = useServerFn(addImageAsSection);
+  const applyBackgroundFn = useServerFn(applyHeroBackground);
+
+  const handleApplyBackground = async (bg: HeroBackground) => {
+    setApplyingBg(bg.id);
+    const toastId = toast.loading("Aplicando fundo no seu site...");
+    try {
+      await applyBackgroundFn({ data: { projectId, backgroundId: bg.id } });
+      toast.success("Fundo aplicado no topo do site", { id: toastId });
+      await qc.invalidateQueries({ queryKey: ["ai-builder-project", projectId] });
+      await qc.invalidateQueries({ queryKey: ["active-system-spec", projectId] });
+    } catch (e: any) {
+      toast.error(e?.message === "HERO_SECTION_NOT_FOUND" ? "Este projeto ainda não tem um topo (hero) para receber o fundo." : "Não foi possível aplicar o fundo", { id: toastId });
+    } finally {
+      setApplyingBg(null);
+    }
+  };
+
 
 
   const suggestions = useQuery({

@@ -283,6 +283,7 @@ export const CONCEPTS: Concept[] = [
     fields: [T("name", "text", { required: true }), T("color"), T("description")],
   },
   {
+    canonical: "projects",
     description: "Projeto entregue a um cliente",
     terms: /\bprojetos?\b|\bprojects?\b/,
     implies: ["clients"],

@@ -2975,12 +2975,19 @@ function HeroRenderer({ section, primary, accent, meta }: MarketingProps) {
   const stats = Array.isArray(section.props?.stats) ? (section.props!.stats as Array<{ value: string; label: string }>) : [];
   const chips = Array.isArray(section.props?.chips) ? (section.props!.chips as string[]) : items.slice(0, 4);
   const intent = variantFor("hero", meta, items.length);
+  // FUNDOS — fundo cinematográfico escolhido no criador (imagem fixa, palavras do prompt).
+  const backgroundImage = typeof section.props?.backgroundImage === "string" ? (section.props.backgroundImage as string) : "";
+  const backgroundOverlay = (section.props?.backgroundOverlay as string | undefined)
+    || "linear-gradient(90deg, rgba(8,7,6,0.94) 0%, rgba(8,7,6,0.82) 38%, rgba(8,7,6,0.18) 68%, rgba(8,7,6,0.05) 100%)";
+  const backgroundTextSide = section.props?.backgroundTextSide === "right" ? "right" : "left";
   // Variante determinística por seed — jamais aleatória.
   const seed = String(section.props?.variant ?? title).split("").reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const variants = ["split-left", "split-right", "centered-below"] as const;
-  const variant = intent === "statement" ? "centered" : image ? variants[seed % variants.length] : "centered";
-  const twoCol = variant === "split-left" || variant === "split-right";
+  const variant = backgroundImage ? "background" : intent === "statement" ? "centered" : image ? variants[seed % variants.length] : "centered";
+  const twoCol = variant === "split-left" || variant === "split-right" || variant === "background";
   const imageFirst = variant === "split-right";
+
+
 
   const TextBlock = (
     <div className={twoCol ? "text-center md:text-left" : "mx-auto max-w-3xl text-center"}>

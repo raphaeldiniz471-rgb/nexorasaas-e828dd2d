@@ -60,10 +60,28 @@ export async function materializeProjectPages(
   if (missingSlug) {
     return { ok: false, pages: 0, components: 0, reason: "PAGE_SLUG_MISSING" };
   }
+  const m = manifest as {
+    intent?: string;
+    projectType?: string;
+    category?: string;
+    systemType?: string;
+    applicationDatabase?: unknown;
+    applicationDb?: unknown;
+  };
+  const intent = String(m.intent ?? m.projectType ?? m.category ?? m.systemType ?? "").toLowerCase();
+
+  const isApplication =
+    intent.includes("application") ||
+    intent === "app" ||
+    !!m.applicationDatabase ||
+    !!m.applicationDb;
+
   const hasLanding = pages.some((p) => (p.type ?? "").toLowerCase() === "landing");
-  if (!hasLanding) {
+  // Aplicativos não têm landing: a entrada é home/dashboard.
+  if (!hasLanding && !isApplication) {
     return { ok: false, pages: 0, components: 0, reason: "LANDING_NOT_GENERATED" };
   }
+
 
 
   // Inserção em LOTE: 1 insert para todas as páginas + 1 insert para todos os

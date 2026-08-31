@@ -66,7 +66,27 @@ function deriveEntities(prompt: string, multiTenant: boolean): ApplicationEntity
   if (/treino|academia|workout/.test(p)) add("workouts", [["name", "text"], ["scheduled_at", "timestamptz"]]);
   if (/agenda|evento|compromisso/.test(p)) add("events", [["title", "text"], ["starts_at", "timestamptz"]]);
   if (/habito|habit/.test(p)) add("habits", [["name", "text"], ["streak", "integer"]]);
+
+  // Nichos de serviço (barbearia, salão, clínica, estética, oficina, petshop, estúdio)
+  if (/barbearia|barbeiro|salao|cabelereiro|cabeleireiro|clinica|consultorio|dentista|estetica|spa|petshop|pet shop|oficina|estudio de tatuagem|tatuagem|manicure/.test(p)) {
+    if (!out.some((e) => e.name === "clients")) add("clients", [["name", "text"], ["phone", "text"], ["email", "text"], ["notes", "text"]]);
+    add("services", [["name", "text"], ["price", "numeric"], ["duration_minutes", "integer"]]);
+    add("professionals", [["name", "text"], ["role", "text"], ["phone", "text"]]);
+    if (!out.some((e) => e.name === "appointments")) add("appointments", [["client_name", "text"], ["service", "text"], ["professional", "text"], ["scheduled_at", "timestamptz"], ["status", "text"], ["price", "numeric"]]);
+  }
+  // Restaurante / delivery
+  if (/restaurante|lanchonete|pizzaria|delivery|cardapio|hamburgueria/.test(p)) {
+    add("menu_items", [["name", "text"], ["description", "text"], ["price", "numeric"], ["category", "text"]]);
+    add("orders", [["customer_name", "text"], ["items", "text"], ["total", "numeric"], ["status", "text"], ["created_at", "timestamptz"]]);
+  }
+  // Loja / estoque
+  if (/loja|ecommerce|e-commerce|estoque|produto|vendas/.test(p)) {
+    add("products", [["name", "text"], ["sku", "text"], ["price", "numeric"], ["stock", "integer"]]);
+    if (!out.some((e) => e.name === "orders")) add("orders", [["customer_name", "text"], ["total", "numeric"], ["status", "text"]]);
+  }
+
   if (!out.length) add("items", [["title", "text"], ["notes", "text"]]);
+
   return out.filter((e) => !STOP.has(e.name));
 }
 

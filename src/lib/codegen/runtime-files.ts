@@ -573,6 +573,30 @@ a { color: inherit; }
 .nx-topbar h1 { font-size: 16px; font-weight: 600; }
 .nx-page { max-width: 1180px; margin: 0 auto; padding: 28px 28px 72px; display: flex; flex-direction: column; gap: 20px; }
 
+/* ---------- Página de apresentação (site) ---------- */
+.nx-site { min-height: 100vh; display: flex; flex-direction: column; }
+.nx-site-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 24px; padding: 16px clamp(16px, 5vw, 56px); border-bottom: 1px solid var(--line-soft); background: color-mix(in oklab, var(--color-background) 82%, transparent); backdrop-filter: blur(12px); }
+.nx-site-header .nx-brand { text-decoration: none; padding: 0; font-size: 16px; }
+.nx-site-nav { display: flex; gap: 22px; margin-left: auto; }
+.nx-site-nav a { text-decoration: none; font-size: 14.5px; font-weight: 500; color: color-mix(in oklab, var(--color-foreground) 70%, transparent); transition: color .15s ease; }
+.nx-site-nav a:hover { color: var(--color-foreground); }
+.nx-site .nx-page { flex: 1; max-width: 1120px; gap: 72px; padding: clamp(48px, 8vw, 104px) clamp(16px, 5vw, 56px) 96px; }
+.nx-site .nx-page > *:first-child h1, .nx-site .nx-page > *:first-child h2 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; letter-spacing: -.035em; max-width: 16ch; }
+.nx-site .nx-page > *:first-child .nx-muted { font-size: clamp(16px, 2vw, 19px); max-width: 58ch; line-height: 1.6; }
+.nx-site .nx-page > * > h2 { font-size: clamp(24px, 3.2vw, 34px); letter-spacing: -.025em; }
+.nx-site .nx-page .nx-grid { gap: 22px; }
+.nx-site .nx-page .nx-card { padding: 28px; border-radius: calc(var(--radius) + 4px); }
+.nx-site-footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 28px clamp(16px, 5vw, 56px); border-top: 1px solid var(--line-soft); color: var(--color-muted); font-size: 13.5px; }
+.nx-site-footer nav { display: flex; gap: 18px; }
+.nx-site-footer a { text-decoration: none; }
+.nx-site-footer a:hover { color: var(--color-foreground); }
+@media (max-width: 720px) {
+  .nx-site-nav { display: none; }
+  .nx-site .nx-page { gap: 52px; }
+}
+
+
+
 /* ---------- Surfaces ---------- */
 .nx-card { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 14px; }
 .nx-card > .nx-row:first-child h2 { font-size: 17px; font-weight: 650; }

@@ -3161,22 +3161,40 @@ function TabsBlock({ section, entities, records, primary, onEdit, onCreate }: { 
 
 
 function Stepper({ section, primary }: { section: Section; primary: string }) {
-  const steps = (Array.isArray(section.props?.steps) ? section.props!.steps as string[] : ["Iniciar", "Configurar", "Concluir"]);
+  const raw = Array.isArray(section.props?.steps)
+    ? (section.props!.steps as unknown[])
+    : Array.isArray(section.props?.items)
+      ? (section.props!.items as unknown[])
+      : [];
+  const steps = raw
+    .map((s) => {
+      const title = normalizeRenderableText(s);
+      const description =
+        s && typeof s === "object" && !Array.isArray(s) && typeof (s as Record<string, unknown>).description === "string"
+          ? ((s as Record<string, unknown>).description as string)
+          : "";
+      return { title, description };
+    })
+    .filter((s) => s.title);
+  if (!steps.length) return <SectionEmpty label="Passos ainda não definidos para este projeto." />;
   return (
-    <Card className="border-border bg-muted p-4">
-      <div className="mb-3 text-sm font-medium">{section.title || "Assistente"}</div>
-      <ol className="flex items-center gap-3 text-xs">
-        {steps.map((s, i) => (
-          <li key={i} className="flex items-center gap-2">
-            <span className="grid h-6 w-6 place-items-center rounded-full text-[11px] font-semibold text-foreground" style={{ background: primary }}>{i + 1}</span>
-            <span className="text-muted-foreground">{s}</span>
-            {i < steps.length - 1 && <span className="mx-1 h-px w-8 bg-foreground/10" />}
-          </li>
-        ))}
-      </ol>
-    </Card>
+    <section className="py-6 md:py-10" data-kind="how-it-works">
+      <div className="mx-auto max-w-6xl">
+        {section.title && <SectionHead title={section.title} primary={primary} />}
+        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {steps.map((s, i) => (
+            <li key={i} className="rounded-2xl border border-border bg-foreground/[0.03] p-6">
+              <span className="grid h-9 w-9 place-items-center rounded-xl text-sm font-semibold" style={{ background: `${primary}22`, color: primary }}>{i + 1}</span>
+              <div className="mt-4 text-base font-semibold text-foreground">{s.title}</div>
+              {s.description && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.description}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
+
 
 function MapPlaceholder({ section, primary }: { section: Section; primary: string }) {
   return (

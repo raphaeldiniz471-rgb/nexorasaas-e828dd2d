@@ -4,6 +4,7 @@
  * sem landing de marketing, sem pricing/planos/tenant selector.
  */
 import type { ApplicationSpecification } from "./application-spec.server";
+import { pickCachedBankImages } from "./media-bank.server";
 
 export type ApplicationScreen = {
   route: string;
@@ -55,21 +56,30 @@ function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen
     description: `Gestão completa de ${label.toLowerCase()} dentro do aplicativo.`,
   }));
 
+  // Conexão com o motor de sites: mesmo banco de mídia curado por nicho.
+  const bank = pickCachedBankImages({
+    prompt: `${spec.appName} ${spec.description} ${spec.modules.join(" ")}`,
+    seed: spec.appName,
+    limit: 3,
+  });
+  const img = (i: number) => bank.images[i]?.url ?? undefined;
+
   return {
     route: "/", kind: "landing", states,
     components: ["hero", "benefits", "how-it-works", "features", "cta-final", "footer"],
     title: spec.appName, role: "*", roleSlug: "public",
     meta: { type: "landing", role: "*", roleSlug: "public", origin: "application_ui_engine", why: "Apresentação pública do aplicativo com acesso à conta." },
     sections: [
-      { kind: "hero", title: spec.appName, data: null, props: { subtitle: spec.description, actions: cta, align: "left", media: "right" } },
+      { kind: "hero", title: spec.appName, data: null, props: { subtitle: spec.description, actions: cta, align: "left", media: "right", image: img(0) } },
       { kind: "benefits", title: "Tudo o que o aplicativo controla", data: null, props: { items: benefits } },
       { kind: "how-it-works", title: hasBooking ? "Como agendar" : "Como funciona", data: null, props: { steps, items: steps } },
-      { kind: "features", title: "Recursos incluídos", data: null, props: { items: spec.features.slice(0, 8).map((f) => ({ title: f })) } },
+      { kind: "features", title: "Recursos incluídos", data: null, props: { items: spec.features.slice(0, 8).map((f) => ({ title: f })), image: img(1) } },
       { kind: "cta-final", title: "Comece agora", data: null, props: { subtitle: "Crie sua conta e use o aplicativo com os seus próprios dados.", actions: cta } },
       { kind: "footer", title: spec.appName, data: null, props: {} },
     ],
   };
 }
+
 
 
 export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {

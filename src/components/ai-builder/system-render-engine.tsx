@@ -27,7 +27,7 @@ import type { ProjectDesignTokens } from "@/lib/design-tokens";
 import { SURFACE_FALLBACK, CSS_CHART_PALETTE, onColor, INTERACTIVE, TYPE } from "@/lib/design-system/tokens";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
+import { findSaasLandingPage, hasSaasPageArchitecture, isExplicitPublicLandingPage, isSaasPreviewExperience, normalizePreviewIdentifier, resolvePreviewExperienceType } from "@/lib/saas-preview-routing";
 import { PreviewPortalProvider } from "@/components/ui/portal-container";
 import { authorizeRoute } from "@/lib/role-route-guard";
 

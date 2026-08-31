@@ -43,6 +43,12 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
   if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", data: entity, props: { role, entity } }];
   if (page.kind === "detail") return [header, { kind: "detail", data: entity, props: { role, entity } }];
   if (page.kind === "report") return [header, { kind: "chart-bar", data: entity, props: { role, dataSource: entity } }];
+  if (page.kind === "dashboard")
+    return [
+      header,
+      { kind: "kpi-grid", title: "Indicadores", data: entities[0]?.name, props: { role, items: entities.slice(0, 4).map((e) => ({ label: e.name, dataSource: e.name, metric: "count" })) } },
+      { kind: "activity-feed", title: "Atividade recente", data: entities[0]?.name, props: { role, dataSource: entities[0]?.name } },
+    ];
   return [header, { kind: "activity-feed", data: entities[0]?.name, props: { role, dataSource: entities[0]?.name } }];
 
 }
@@ -61,7 +67,8 @@ export function normalizeApplicationScreens(pages: any[], baseline: any[], entit
       slug: route === "/" ? "home" : String(route).replace(/^\//, ""),
       role: page.role || page.meta?.role,
       roleSlug: page.roleSlug || page.meta?.roleSlug,
-      meta: { ...(page.meta ?? {}), role: page.role || page.meta?.role, roleSlug: page.roleSlug || page.meta?.roleSlug, entity: page.entity },
+      type: page.type ?? page.meta?.type ?? (page.kind === "landing" ? "landing" : undefined),
+      meta: { ...(page.meta ?? {}), type: page.type ?? page.meta?.type ?? (page.kind === "landing" ? "landing" : null), role: page.role || page.meta?.role, roleSlug: page.roleSlug || page.meta?.roleSlug, entity: page.entity },
       sections: applicationSections({ ...page, route }, entities),
     };
   });

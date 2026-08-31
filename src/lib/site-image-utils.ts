@@ -1,3 +1,5 @@
+import { matchHeroBackground, type HeroBackground } from "./hero-backgrounds";
+
 const BAD_URL_RE =
   /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com\/.+\.(?:jpe?g|png|webp|gif|svg)/i;
 

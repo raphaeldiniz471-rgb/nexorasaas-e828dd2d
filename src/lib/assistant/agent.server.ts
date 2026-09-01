@@ -4,7 +4,6 @@
  * Agentes especializados são registrados em EXECUTORS e podem crescer sem
  * reescrever o núcleo.
  */
-import { aiGateway } from "@/lib/ai/gateway.server";
 
 export type AssistantActionInput = {
   type:

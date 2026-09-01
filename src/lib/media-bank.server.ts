@@ -6,6 +6,7 @@
  */
 
 import { NICHE_QUERIES } from "./media-bank-queries";
+import { curatedImagesFor } from "./curated-niche-images";
 
 export type BankImage = {
   url: string;
@@ -187,7 +188,16 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const cached = CACHE.get(niche);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
 
+  const curated: BankImage[] = curatedImagesFor(niche).map((c) => ({
+    url: c.url,
+    description: c.description,
+    category: niche,
+    tags: c.tags,
+    niche,
+  }));
+
   try {
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("nexora_media_bank")
@@ -202,8 +212,9 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
         tags: (r.tags ?? []) as string[],
         niche,
       }));
-      CACHE.set(niche, { at: Date.now(), images: stored });
-      return stored;
+      const merged = [...curated, ...stored.filter((s) => !curated.some((c) => c.url === s.url))];
+      CACHE.set(niche, { at: Date.now(), images: merged });
+      return merged;
     }
   } catch {
     // segue para a busca ao vivo
@@ -212,7 +223,8 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
   const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));
   const seen = new Set<string>();
-  const images: BankImage[] = [];
+  const images: BankImage[] = [...curated];
+  for (const img of curated) seen.add(img.url);
   for (const list of results) {
     for (const img of list) {
       if (seen.has(img.url)) continue;

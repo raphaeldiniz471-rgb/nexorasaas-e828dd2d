@@ -35,6 +35,17 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
     tone: "dark",
   },
   {
+    id: "barbearia-classica-escura",
+    label: "Barbearia Clássica Escura",
+    url: fundoBarbeariaClassicaEscura.url,
+    description:
+      "Ambiente clássico de barbearia com luzes pendentes douradas, espelhos e madeira escura — sujeito à direita, texto à esquerda.",
+    niches: ["barbearia", "barbeiro", "barber", "barbershop", "corte masculino", "gentleman's club"],
+    textSide: "left",
+    overlay:
+      "linear-gradient(90deg, rgba(8,7,6,0.96) 0%, rgba(8,7,6,0.84) 40%, rgba(8,7,6,0.28) 70%, rgba(8,7,6,0.08) 100%)",
+  },
+  {
     id: "culinaria-ardosia",
     label: "Culinária Ardósia Escura",
     url: fundoCulinariaArdosia.url,

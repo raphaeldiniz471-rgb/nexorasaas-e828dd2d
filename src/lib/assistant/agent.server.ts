@@ -275,9 +275,11 @@ CONTEXTO (JSON): ${JSON.stringify({
 export function fallbackPlan(message: string, ctx: AssistantContext): AssistantPlan {
   const pending = ctx.tasks.filter((t) => t.status !== "completed");
   const lines = pending.slice(0, 8).map((t) => `- **${t.title}**${t.due_date ? ` · prazo ${t.due_date}` : ""} (${t.priority})`);
+  const head =
+    "O modelo de linguagem está indisponível no momento (créditos da API esgotados), então respondo apenas com seus dados reais.";
   const reply = pending.length
-    ? `Não consegui usar o modelo de linguagem agora, então respondo com seus dados reais.\n\nVocê tem **${pending.length} tarefa(s) em aberto**:\n${lines.join("\n")}`
-    : "Não consegui usar o modelo de linguagem agora e você não tem tarefas em aberto no momento.";
+    ? `${head}\n\nVocê tem **${pending.length} tarefa(s) em aberto**:\n${lines.join("\n")}`
+    : `${head}\n\nVocê não tem tarefas em aberto agora.`;
   return {
     reply,
     intent: "consultar_tarefas",

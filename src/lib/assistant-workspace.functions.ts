@@ -163,9 +163,23 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
       actions: { executed, suggestions: plan.suggestions } as never,
-      metadata: { intent: plan.intent } as never,
+      metadata: { intent: plan.intent, mode: route.mode, sources: researchSources } as never,
     }).select("id,role,content,actions,created_at").single();
     if (amErr) throw amErr;
+
+    // 6.1 observabilidade interna (não exibida ao usuário comum)
+    await supabase.from("assistant_turn_logs").insert({
+      user_id: userId,
+      conversation_id: conversationId,
+      intent: plan.intent,
+      mode: route.mode,
+      researched: researchSources.length > 0,
+      sources: researchSources as never,
+      actions_count: executed.length,
+      duration_ms: Date.now() - startedAt,
+      error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
+    });
+
 
     await supabase.from("assistant_conversations")
       .update({ last_message_at: new Date().toISOString() })

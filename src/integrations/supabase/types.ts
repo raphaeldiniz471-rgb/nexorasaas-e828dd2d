@@ -986,6 +986,51 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_knowledge: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          source: string | null
+          status: string
+          tags: string[]
+          title: string
+          updated_at: string
+          version: number
+          visibility: string
+        }
+        Insert: {
+          category?: string
+          content: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          source?: string | null
+          status?: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+          version?: number
+          visibility?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          source?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          version?: number
+          visibility?: string
+        }
+        Relationships: []
+      }
       assistant_memories: {
         Row: {
           category: string
@@ -1062,6 +1107,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      assistant_turn_logs: {
+        Row: {
+          actions_count: number
+          conversation_id: string | null
+          created_at: string
+          duration_ms: number | null
+          error: string | null
+          id: string
+          intent: string | null
+          mode: string | null
+          researched: boolean
+          sources: Json
+          user_id: string
+        }
+        Insert: {
+          actions_count?: number
+          conversation_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          intent?: string | null
+          mode?: string | null
+          researched?: boolean
+          sources?: Json
+          user_id: string
+        }
+        Update: {
+          actions_count?: number
+          conversation_id?: string | null
+          created_at?: string
+          duration_ms?: number | null
+          error?: string | null
+          id?: string
+          intent?: string | null
+          mode?: string | null
+          researched?: boolean
+          sources?: Json
+          user_id?: string
+        }
+        Relationships: []
       }
       audit_logs: {
         Row: {

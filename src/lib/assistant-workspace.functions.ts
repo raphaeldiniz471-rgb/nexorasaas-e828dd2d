@@ -111,8 +111,42 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     ]);
     const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
 
+    // 3.1 Intelligence Router — decide fontes automaticamente
+    const startedAt = Date.now();
+    const { routeRequest } = await import("@/lib/assistant/router.server");
+    const route = routeRequest(data.message, { hasHistory: historyList.length > 0 });
+
+    const extraBlocks: string[] = [];
+    let researchSources: { title: string; url: string; tier: number }[] = [];
+
+    const [researchOut, kbDocs] = await Promise.all([
+      route.needsResearch
+        ? import("@/lib/assistant/research.server").then((m) =>
+            m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
+          )
+        : Promise.resolve(null),
+      route.needsNexoraKb
+        ? import("@/lib/assistant/knowledge.server").then((m) =>
+            m.loadKnowledge(supabase, data.message).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
+          )
+        : Promise.resolve(null),
+    ]);
+    if (researchOut) {
+      extraBlocks.push(researchOut.block);
+      researchSources = researchOut.r.hits.map((h) => ({ title: h.title, url: h.url, tier: h.tier }));
+    }
+    if (kbDocs?.block) extraBlocks.push(kbDocs.block);
+
     // 4. plano
-    const plan = await agent.planTurn({ userId, message: data.message, history: historyList, context: ctx });
+    const plan = await agent.planTurn({
+      userId,
+      message: data.message,
+      history: historyList,
+      context: ctx,
+      extraBlocks,
+      mode: route.mode,
+    });
+
 
     // 5. execução real + verificação
     const executed = plan.actions.length
@@ -129,9 +163,23 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
       actions: { executed, suggestions: plan.suggestions } as never,
-      metadata: { intent: plan.intent } as never,
+      metadata: { intent: plan.intent, mode: route.mode, sources: researchSources } as never,
     }).select("id,role,content,actions,created_at").single();
     if (amErr) throw amErr;
+
+    // 6.1 observabilidade interna (não exibida ao usuário comum)
+    await supabase.from("assistant_turn_logs").insert({
+      user_id: userId,
+      conversation_id: conversationId,
+      intent: plan.intent,
+      mode: route.mode,
+      researched: researchSources.length > 0,
+      sources: researchSources as never,
+      actions_count: executed.length,
+      duration_ms: Date.now() - startedAt,
+      error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
+    });
+
 
     await supabase.from("assistant_conversations")
       .update({ last_message_at: new Date().toISOString() })

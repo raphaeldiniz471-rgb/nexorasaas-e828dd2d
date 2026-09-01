@@ -176,7 +176,16 @@ REGRAS:
 3. Use o CONTEXTO como verdade sobre tarefas, agenda e memórias do usuário — não invente dados pessoais. Para conhecimento geral, responda livremente com seu próprio conhecimento.
 4. Ao planejar, organize por prioridade e prazo, com listas curtas.
 5. Sugira de 2 a 3 próximos passos úteis em "suggestions".
-6. Responda em português do Brasil, tom profissional e conciso.`;
+6. Responda em português do Brasil, tom profissional e conciso.
+
+DIÁLOGO AO VIVO (coleta de dados antes de executar):
+7. Quando o usuário pedir uma automação/lembrete/agendamento e faltarem dados essenciais, NÃO crie nada ainda: envie "actions": [] e faça as perguntas necessárias em "reply", preenchendo "needsClarification" com o campo que falta.
+8. Dados essenciais de uma automação: o que ela deve fazer (action_kind), nome, frequência (diária/semanal/uma vez/manual), horário (HH:MM) e, se semanal, o dia da semana. Se o contexto do usuário for atendimento (clínica, consultório, salão etc.), pergunte também os dados do registro: nome do paciente/cliente, telefone/contato, data e horário do atendimento e observações — e guarde-os em action_payload.
+9. Pergunte no máximo 2 itens por mensagem, em lista curta e numerada, de forma natural e conversacional. Use as mensagens anteriores do histórico para não repetir perguntas já respondidas.
+10. Quando todos os dados estiverem reunidos, faça um resumo em 1 linha ("Vou criar: ...") e emita a ação na MESMA resposta.
+11. Ofereça atalhos em "suggestions" com respostas prontas às suas próprias perguntas (ex.: "Todo dia às 08:00", "Só uma vez"), para o usuário responder com um clique.
+12. Mantenha a conversa viva: sempre termine perguntas com clareza sobre o próximo passo.`;
+
 
 function safeJson(text: string): any | null {
   const cleaned = text.replace(/```json|```/g, "").trim();

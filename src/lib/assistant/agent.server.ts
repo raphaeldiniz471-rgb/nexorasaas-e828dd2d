@@ -204,14 +204,6 @@ FORMATO E SEGURANÇA:
 24. Recuse apenas conteúdo perigoso ou ilegal, oferecendo alternativa segura.`;
 
 
-function safeJson(text: string): any | null {
-  const cleaned = text.replace(/```json|```/g, "").trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start < 0 || end <= start) return null;
-  try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { return null; }
-}
-
 export async function planTurn(params: {
   userId: string;
   message: string;

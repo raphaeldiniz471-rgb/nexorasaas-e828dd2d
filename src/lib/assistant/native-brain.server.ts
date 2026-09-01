@@ -182,6 +182,23 @@ function solveLinear(eq: string): number | null {
   return b / a;
 }
 
+export async function nativePlan(params: {
+  message: string;
+  context: any;
+  extraBlocks?: string[];
+}): Promise<AssistantPlan> {
+  const msg = params.message.trim();
+  const q = norm(msg);
+  const ctx = params.context;
+  const suggestions = [
+    { label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" },
+    { label: "Minha agenda", prompt: "O que tenho na agenda hoje?" },
+  ];
+  const plan = (reply: string, intent = "conversar"): AssistantPlan => ({ reply, intent, actions: [], suggestions });
+
+  // 1. Matemática em linguagem natural
+  const mathAnswer = solveMath(msg);
+  if (mathAnswer) return plan(mathAnswer, "calcular");
 
   // 2. Data e hora
   if (/(que horas|hora agora|data de hoje|que dia (e|é) hoje|hoje e dia)/.test(q)) {

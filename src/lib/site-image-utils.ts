@@ -128,7 +128,8 @@ function heroBackgroundStyle(bg: HeroBackground) {
     // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
     // centralizada no corpo, com overlay para legibilidade em todas as seções.
     `html{background:#07090c}` +
-    `body{background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover;background-position:center center;background-attachment:scroll;background-repeat:no-repeat;background-origin:border-box;color:#f8fafc}` +
+    `body{background:transparent!important;color:#f8fafc}` +
+    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover;background-position:50% 50%;background-repeat:no-repeat}` +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
     `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +

@@ -907,6 +907,56 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_webhook_events: {
+        Row: {
+          created_at: string
+          error: string | null
+          event_type: string | null
+          id: string
+          payload_safe: Json
+          processed: boolean
+          processed_at: string | null
+          provider: string
+          provider_event_id: string
+          subscription_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          event_type?: string | null
+          id?: string
+          payload_safe?: Json
+          processed?: boolean
+          processed_at?: string | null
+          provider: string
+          provider_event_id: string
+          subscription_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          event_type?: string | null
+          id?: string
+          payload_safe?: Json
+          processed?: boolean
+          processed_at?: string | null
+          provider?: string
+          provider_event_id?: string
+          subscription_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_webhook_events_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       builder_pages: {
         Row: {
           created_at: string
@@ -8466,6 +8516,60 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_methods_safe: {
+        Row: {
+          brand: string | null
+          created_at: string
+          exp_month: number | null
+          exp_year: number | null
+          holder_name_masked: string | null
+          id: string
+          is_default: boolean
+          last4: string | null
+          method_type: string
+          provider: string
+          provider_customer_id: string | null
+          provider_payment_method_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brand?: string | null
+          created_at?: string
+          exp_month?: number | null
+          exp_year?: number | null
+          holder_name_masked?: string | null
+          id?: string
+          is_default?: boolean
+          last4?: string | null
+          method_type?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_payment_method_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand?: string | null
+          created_at?: string
+          exp_month?: number | null
+          exp_year?: number | null
+          holder_name_masked?: string | null
+          id?: string
+          is_default?: boolean
+          last4?: string | null
+          method_type?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_payment_method_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       payment_sales: {
         Row: {
           amount: number
@@ -8586,6 +8690,77 @@ export type Database = {
         }
         Relationships: []
       }
+      payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          description: string | null
+          failed_at: string | null
+          failure_reason_safe: string | null
+          id: string
+          invoice_id: string | null
+          metadata_safe: Json
+          paid_at: string | null
+          payment_type: string
+          provider: string
+          provider_customer_id: string | null
+          provider_payment_id: string | null
+          status: string
+          subscription_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          failed_at?: string | null
+          failure_reason_safe?: string | null
+          id?: string
+          invoice_id?: string | null
+          metadata_safe?: Json
+          paid_at?: string | null
+          payment_type?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_payment_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          description?: string | null
+          failed_at?: string | null
+          failure_reason_safe?: string | null
+          id?: string
+          invoice_id?: string | null
+          metadata_safe?: Json
+          paid_at?: string | null
+          payment_type?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_payment_id?: string | null
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_requests: {
         Row: {
           affiliate_id: string
@@ -8674,6 +8849,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           full_name: string | null
+          has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
           plan: string
@@ -8691,6 +8867,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
+          has_seen_trial_offer?: boolean
           id: string
           last_seen_at?: string | null
           plan?: string
@@ -8708,6 +8885,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
+          has_seen_trial_offer?: boolean
           id?: string
           last_seen_at?: string | null
           plan?: string
@@ -11819,6 +11997,72 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          amount_cents: number
+          cancel_at_period_end: boolean
+          canceled_at: string | null
+          created_at: string
+          currency: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          plan_slug: string
+          provider: string
+          provider_customer_id: string | null
+          provider_subscription_id: string | null
+          status: string
+          terms_accepted_at: string | null
+          terms_version: string | null
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_cents?: number
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_slug?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          status?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          cancel_at_period_end?: boolean
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          plan_slug?: string
+          provider?: string
+          provider_customer_id?: string | null
+          provider_subscription_id?: string | null
+          status?: string
+          terms_accepted_at?: string | null
+          terms_version?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       system_entities: {
         Row: {
           created_at: string
@@ -12283,6 +12527,36 @@ export type Database = {
         }
         Relationships: []
       }
+      terms_acceptances: {
+        Row: {
+          accepted_at: string
+          context: string
+          created_at: string
+          id: string
+          metadata_safe: Json
+          terms_version: string
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string
+          context?: string
+          created_at?: string
+          id?: string
+          metadata_safe?: Json
+          terms_version: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          context?: string
+          created_at?: string
+          id?: string
+          metadata_safe?: Json
+          terms_version?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       time_audit_logs: {
         Row: {
           action: string
@@ -12350,6 +12624,42 @@ export type Database = {
           id?: string
           occurred_at?: string
           type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      trial_eligibility: {
+        Row: {
+          created_at: string
+          eligible: boolean
+          id: string
+          reason: string | null
+          trial_ends_at: string | null
+          trial_started_at: string | null
+          trial_used_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          eligible?: boolean
+          id?: string
+          reason?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          trial_used_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          eligible?: boolean
+          id?: string
+          reason?: string | null
+          trial_ends_at?: string | null
+          trial_started_at?: string | null
+          trial_used_at?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -12804,6 +13114,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      nexora_activate_trial: {
+        Args: { _days?: number; _subscription_id: string; _user_id: string }
+        Returns: Json
+      }
       nexora_admin_adjust: {
         Args: {
           _admin_id: string
@@ -13142,6 +13456,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           full_name: string | null
+          has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
           plan: string

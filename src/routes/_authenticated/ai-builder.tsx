@@ -127,6 +127,7 @@ import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { describeEditIntent } from "@/lib/site-edit-intent";
 
 import { useSettings } from "@/components/settings-provider";
+import { SidebarCredits } from "@/components/sidebar-credits";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -135,7 +136,7 @@ const PUBLIC_SITE_ORIGIN =
 type MenuAction =
   | { type: "share" }
   | { type: "publish" }
-  | { type: "view"; view: "conectores" | "analytics" | "editor" | "midia" | "seo" | "codigo" }
+  | { type: "view"; view: "conectores" | "analytics" | "editor" | "midia" | "seo" | "codigo" | "paginas" | "estilos" | "dominios" }
   | { type: "console"; tab: string }
   | { type: "route"; to: string };
 
@@ -153,6 +154,11 @@ const BUILDER_MENU: MenuEntry[] = [
   { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
   { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
   { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
+  { kind: "item", label: "Páginas", Icon: Files, action: { type: "view", view: "paginas" } },
+  { kind: "item", label: "Estilos", Icon: Wand2, action: { type: "view", view: "estilos" } },
+  { kind: "item", label: "Mídia", Icon: Eye, action: { type: "view", view: "midia" } },
+  { kind: "item", label: "SEO", Icon: Search, action: { type: "view", view: "seo" } },
+  { kind: "item", label: "Domínios", Icon: Globe, action: { type: "view", view: "dominios" } },
 ];
 
 

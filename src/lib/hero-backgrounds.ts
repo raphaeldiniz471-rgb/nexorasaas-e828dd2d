@@ -26,7 +26,63 @@ export type HeroBackground = {
   tone: "dark" | "light";
 };
 
+const BARBER_NICHES = ["barbearia", "barbeiro", "barber", "barbershop", "corte masculino"];
+const BARBER_DARK_OVERLAY =
+  "linear-gradient(90deg, rgba(8,7,6,0.95) 0%, rgba(8,7,6,0.82) 40%, rgba(8,7,6,0.26) 72%, rgba(8,7,6,0.08) 100%)";
+
 export const HERO_BACKGROUNDS: HeroBackground[] = [
+  {
+    id: "barbearia-luxo-dourada",
+    label: "Barbearia Luxo Dourada",
+    url: fundoBarbeariaAmb1.url,
+    description: "Salão escuro com espelhos dourados, poltronas de couro capitonê e luz quente.",
+    niches: BARBER_NICHES,
+    textSide: "left",
+    overlay: BARBER_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "barbearia-industrial-neon",
+    label: "Barbearia Industrial Neon",
+    url: fundoBarbeariaAmb2.url,
+    description: "Ambiente industrial de concreto com neon azul e névoa cinematográfica.",
+    niches: BARBER_NICHES,
+    textSide: "left",
+    overlay:
+      "linear-gradient(90deg, rgba(6,10,16,0.94) 0%, rgba(6,10,16,0.78) 42%, rgba(6,10,16,0.24) 74%, rgba(6,10,16,0.08) 100%)",
+    tone: "dark",
+  },
+  {
+    id: "barbearia-vintage-mogno",
+    label: "Barbearia Vintage Mogno",
+    url: fundoBarbeariaAmb3.url,
+    description: "Barbearia clássica em mogno com cadeiras vermelhas e luminárias de cobre.",
+    niches: BARBER_NICHES,
+    textSide: "left",
+    overlay: BARBER_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "barbearia-nordica-clara",
+    label: "Barbearia Nórdica Clara",
+    url: fundoBarbeariaAmb4.url,
+    description: "Espaço claro em madeira e verde musgo com luz natural — ideal para textos escuros.",
+    niches: BARBER_NICHES,
+    textSide: "right",
+    overlay:
+      "linear-gradient(270deg, rgba(250,249,246,0.95) 0%, rgba(250,249,246,0.8) 42%, rgba(250,249,246,0.24) 74%, rgba(250,249,246,0.06) 100%)",
+    tone: "light",
+  },
+  {
+    id: "barbearia-espelhos-halo",
+    label: "Barbearia Espelhos Halo",
+    url: fundoBarbeariaAmb5.url,
+    description: "Salão amplo e escuro com espelhos circulares iluminados e piso polido.",
+    niches: BARBER_NICHES,
+    textSide: "left",
+    overlay: BARBER_DARK_OVERLAY,
+    tone: "dark",
+  },
   {
     id: "barbearia-cinematica",
     label: "Barbearia Cinematográfica",

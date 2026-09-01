@@ -9,15 +9,6 @@ import { toast } from "sonner";
 
 type Msg = { id: string; role: string; content: string; actions: any; created_at: string };
 
-const HOME_SUGGESTIONS: { label: string; prompt: string }[] = [
-  { label: "Organizar meu dia", prompt: "Organize meu dia: priorize minhas tarefas pendentes e compromissos de hoje." },
-  { label: "Criar uma automação", prompt: "Crie uma automação que todo dia às 8h organize minhas prioridades." },
-  { label: "Planejar minha semana", prompt: "Monte um planejamento da minha semana com base nas minhas tarefas e prazos." },
-  { label: "Revisar minhas tarefas", prompt: "Revise minhas tarefas: o que está atrasado e o que é mais urgente?" },
-  { label: "Estudar um assunto", prompt: "Quero estudar um assunto novo. Crie tarefas e lembretes de estudo para esta semana." },
-  { label: "Organizar prioridades", prompt: "Organize minhas prioridades por impacto e prazo." },
-];
-
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? "Bom dia." : h < 18 ? "Boa tarde." : "Boa noite.";

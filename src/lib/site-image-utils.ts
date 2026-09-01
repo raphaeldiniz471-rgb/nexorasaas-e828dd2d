@@ -105,6 +105,20 @@ function isEditorialImage(tag: string) {
   return !isAvatarOrBrandImage(src) && !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(attrs);
 }
 
+/** Detecta o tipo semântico de uma seção pelo conteúdo/atributos. */
+function detectSectionKind(section: string): string | null {
+  if (/\sdata-kind\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
+  if (/\sdata-nx-tokens\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
+  const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  if (/depoimentos?|testimonials?|avalia(c|ç)(o|õ)es/i.test(id)) return "testimonials";
+  const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
+  const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
+  if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
+    return "testimonials";
+  }
+  return null;
+}
+
 /**
  * Organização final comum a IA e fallback. É deliberadamente idempotente para
  * também corrigir versões antigas no carregamento, sem regravar o conteúdo.

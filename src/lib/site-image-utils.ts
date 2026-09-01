@@ -129,7 +129,7 @@ function heroBackgroundStyle(bg: HeroBackground) {
     // centralizada no corpo, com overlay para legibilidade em todas as seções.
     `html{background:#07090c}` +
     `body{background:transparent!important;color:#f8fafc}` +
-    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover;background-position:50% 50%;background-repeat:no-repeat}` +
+    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:contain,cover;background-position:50% 50%;background-repeat:no-repeat,no-repeat}` + +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
     `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +

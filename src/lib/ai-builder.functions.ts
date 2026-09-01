@@ -310,9 +310,10 @@ function inferFallbackBrand(message: string, projectName: string) {
     /(?:chamad[oa]|nome\s*(?:é|e|:)|marca\s*(?:é|e|:)|empresa\s*(?:é|e|:))\s+([A-ZÀ-Ú][\wÀ-ÿ0-9& .'-]{2,40})/i,
   )?.[1];
   if (explicit) return explicit.replace(/\s+/g, " ").trim().slice(0, 40);
-  if (projectName && !/^novo site$/i.test(projectName)) {
+  if (projectName && !/^(novo\s+(site|projeto)|projeto\s+sem\s+t[íi]tulo|sem\s+nome|untitled|new\s+project)$/i.test(projectName.trim())) {
     return projectName.replace(/\s+/g, " ").trim().slice(0, 40);
   }
+
   // Fallback: pool determinístico por nicho (NUNCA o prompt).
   const niche = detectNicheLocal(message);
   return pickBrandFromPool(niche, message);

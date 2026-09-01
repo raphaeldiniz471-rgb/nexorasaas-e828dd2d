@@ -8,10 +8,12 @@ import type { NicheKey, PromptAnalysis } from "./site-brain.server";
 
 const POOLS: Record<NicheKey, string[]> = {
   barbearia: [
+    "Barbearia", "Barbearia Pro", "Barbearia Premium",
     "Black Crown Barber", "Prime Barber Club", "Elite Barber House",
     "Norte Barbearia", "Rua 13 Barber", "Lobo & Lâmina",
     "Studio Navalha", "Sete Barber Co.", "Caminho dos Barbeiros",
   ],
+
   salao: [
     "Atelier Belle", "Casa Lumière", "Studio Rosé",
     "Maison Belíssima", "Avenida Beauty", "Lirio Studio",

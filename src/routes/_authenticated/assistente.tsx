@@ -1,79 +1,146 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
-import { PageShell } from "@/components/page-shell";
-import { DailySummary } from "@/components/assistant/daily-summary";
-import { AssistantChat } from "@/components/assistant/assistant-chat";
-import { Switch } from "@/components/ui/switch";
-import { Bot, Zap } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import {
+  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ChatView } from "@/components/assistant/workspace/chat-view";
+import { MemoryPanel, AutomationsPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
+import { listConversations, deleteConversation } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 
-export const Route = createFileRoute("/_authenticated/assistente")({ component: AssistentePage });
+export const Route = createFileRoute("/_authenticated/assistente")({
+  component: AssistentePage,
+  head: () => ({
+    meta: [
+      { title: "Assistente Nexora — seu assistente pessoal inteligente" },
+      { name: "description", content: "Converse, organize tarefas, memórias e automações reais com o Assistente Nexora." },
+      { property: "og:title", content: "Assistente Nexora" },
+      { property: "og:description", content: "Assistente pessoal inteligente que entende, planeja e executa dentro da sua conta." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
+});
 
-const SUGGESTIONS = [
-  "Quais tarefas tenho hoje?",
-  "O que está atrasado?",
-  "Quantas páginas criei este mês?",
-  "Qual projeto exige mais atenção?",
-  "O que devo priorizar agora?",
+type View = "chat" | "tasks" | "automations" | "memory" | "activity";
+
+const NAV: { id: View; label: string; icon: any }[] = [
+  { id: "chat", label: "Conversas", icon: MessageSquare },
+  { id: "tasks", label: "Tarefas", icon: ListTodo },
+  { id: "automations", label: "Automações", icon: Zap },
+  { id: "memory", label: "Memória", icon: Brain },
+  { id: "activity", label: "Atividade", icon: Activity },
 ];
 
 function AssistentePage() {
-  const [copilot, setCopilot] = useState(false);
+  const qc = useQueryClient();
+  const [view, setView] = useState<View>("chat");
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [mobileNav, setMobileNav] = useState(false);
+  const convFn = useServerFn(listConversations);
+  const delConv = useServerFn(deleteConversation);
+  const conversations = useQuery<any[]>({ queryKey: ["assistant-conversations"], queryFn: convFn as any, staleTime: 15_000 });
 
-  useEffect(() => {
-    setCopilot(localStorage.getItem("nexora_copilot_active") === "1");
-  }, []);
-
-  useEffect(() => {
-    if (!copilot) return;
-    const id = setInterval(() => {
-      toast("Assistente Nexora", {
-        description: "Revise suas prioridades do dia — você tem entregas próximas.",
-        icon: <Bot className="h-4 w-4 text-violet-400" />,
-      });
-    }, 15 * 60 * 1000);
-    return () => clearInterval(id);
-  }, [copilot]);
-
-  const toggle = (v: boolean) => {
-    setCopilot(v);
-    localStorage.setItem("nexora_copilot_active", v ? "1" : "0");
-    toast(v ? "Modo Copiloto ativado" : "Modo Copiloto desativado");
+  const openChat = (id: string | null) => {
+    setConversationId(id);
+    setView("chat");
+    setMobileNav(false);
   };
 
   return (
-    <PageShell
-      title="Assistente Nexora"
-      description="Seu copiloto executivo. Análise diária, prioridades e chat inteligente sobre o seu negócio."
-    >
-      <div className="grid gap-4 lg:grid-cols-[1fr_440px] max-w-[1600px] mx-auto">
-        <div className="space-y-4">
-          <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-card/60 p-4 flex items-center gap-3">
-            <div className="h-9 w-9 rounded-lg bg-violet-500/20 text-violet-300 grid place-items-center">
-              <Zap className="h-4 w-4" />
-            </div>
-            <div className="flex-1">
-              <div className="font-semibold text-sm">Modo Copiloto Proativo</div>
-              <div className="text-xs text-muted-foreground">A IA envia recomendações automaticamente enquanto você trabalha.</div>
-            </div>
-            <Switch checked={copilot} onCheckedChange={toggle} />
+    <div className="flex h-[calc(100vh-4rem)] min-h-0 overflow-hidden">
+      {/* painel lateral */}
+      <aside
+        className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-72 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}
+      >
+        <div className="flex items-center gap-2 border-b border-border/40 px-4 py-3">
+          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-blue-500">
+            <Bot className="h-4 w-4 text-white" />
           </div>
-
-          <DailySummary />
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold">Assistente Nexora</div>
+            <div className="truncate text-[11px] text-muted-foreground">Entende, planeja e executa</div>
+          </div>
+          <button className="md:hidden" onClick={() => setMobileNav(false)}><X className="h-4 w-4" /></button>
         </div>
 
-        <div className="rounded-2xl border border-border/60 bg-card/60 overflow-hidden flex flex-col h-[640px] lg:sticky lg:top-20">
-          <div className="px-4 py-3 border-b border-border/40 flex items-center gap-2">
-            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
-              <Bot className="h-3.5 w-3.5 text-white" />
-            </div>
-            <div className="font-semibold text-sm">Chat com a Nexora</div>
-          </div>
-          <div className="flex-1 min-h-0">
-            <AssistantChat suggestions={SUGGESTIONS} />
-          </div>
+        <div className="p-3">
+          <Button className="w-full justify-start gap-2" size="sm" onClick={() => openChat(null)}>
+            <Plus className="h-4 w-4" /> Nova conversa
+          </Button>
         </div>
-      </div>
-    </PageShell>
+
+        <nav className="space-y-0.5 px-2">
+          {NAV.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => { setView(n.id); setMobileNav(false); }}
+              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+                view === n.id ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              }`}
+            >
+              <n.icon className="h-4 w-4" /> {n.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+          <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recentes</div>
+          {!conversations.data?.length ? (
+            <p className="px-3 py-2 text-xs text-muted-foreground">Nenhuma conversa ainda.</p>
+          ) : (
+            conversations.data.map((c: any) => (
+              <div
+                key={c.id}
+                className={`group flex items-center gap-1 rounded-lg px-2 ${conversationId === c.id && view === "chat" ? "bg-accent" : "hover:bg-accent/50"}`}
+              >
+                <button onClick={() => openChat(c.id)} className="min-w-0 flex-1 truncate py-2 text-left text-xs">
+                  {c.title || "Conversa"}
+                </button>
+                <button
+                  className="opacity-0 transition group-hover:opacity-100"
+                  onClick={() =>
+                    delConv({ data: { id: c.id } }).then(() => {
+                      if (conversationId === c.id) setConversationId(null);
+                      qc.invalidateQueries({ queryKey: ["assistant-conversations"] });
+                      toast.success("Conversa excluída");
+                    })
+                  }
+                >
+                  <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                </button>
+              </div>
+            ))
+          )}
+        </div>
+      </aside>
+
+      {/* conteúdo */}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center gap-2 border-b border-border/40 px-4 py-2 md:hidden">
+          <button onClick={() => setMobileNav(true)}><Menu className="h-5 w-5" /></button>
+          <span className="text-sm font-medium">Assistente Nexora</span>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {view === "chat" ? (
+            <div className="h-full">
+              <ChatView conversationId={conversationId} onConversationCreated={setConversationId} />
+            </div>
+          ) : view === "tasks" ? (
+            <TasksPanel />
+          ) : view === "automations" ? (
+            <AutomationsPanel />
+          ) : view === "memory" ? (
+            <MemoryPanel />
+          ) : (
+            <ActivityPanel />
+          )}
+        </div>
+      </main>
+    </div>
   );
 }

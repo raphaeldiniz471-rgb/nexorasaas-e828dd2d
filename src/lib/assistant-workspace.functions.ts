@@ -111,8 +111,42 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     ]);
     const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
 
+    // 3.1 Intelligence Router — decide fontes automaticamente
+    const startedAt = Date.now();
+    const { routeRequest } = await import("@/lib/assistant/router.server");
+    const route = routeRequest(data.message, { hasHistory: historyList.length > 0 });
+
+    const extraBlocks: string[] = [];
+    let researchSources: { title: string; url: string; tier: number }[] = [];
+
+    const [researchOut, kbDocs] = await Promise.all([
+      route.needsResearch
+        ? import("@/lib/assistant/research.server").then((m) =>
+            m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
+          )
+        : Promise.resolve(null),
+      route.needsNexoraKb
+        ? import("@/lib/assistant/knowledge.server").then((m) =>
+            m.loadKnowledge(supabase, data.message).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
+          )
+        : Promise.resolve(null),
+    ]);
+    if (researchOut) {
+      extraBlocks.push(researchOut.block);
+      researchSources = researchOut.r.hits.map((h) => ({ title: h.title, url: h.url, tier: h.tier }));
+    }
+    if (kbDocs?.block) extraBlocks.push(kbDocs.block);
+
     // 4. plano
-    const plan = await agent.planTurn({ userId, message: data.message, history: historyList, context: ctx });
+    const plan = await agent.planTurn({
+      userId,
+      message: data.message,
+      history: historyList,
+      context: ctx,
+      extraBlocks,
+      mode: route.mode,
+    });
+
 
     // 5. execução real + verificação
     const executed = plan.actions.length

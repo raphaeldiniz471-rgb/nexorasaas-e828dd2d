@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
+import { SubscriptionPanel } from "@/components/billing/subscription-panel";
+import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,

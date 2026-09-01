@@ -1,0 +1,329 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+// ------------------------------------------------------------- conversas
+
+export const listConversations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("assistant_conversations")
+      .select("id,title,last_message_at,archived")
+      .eq("user_id", context.userId)
+      .eq("archived", false)
+      .order("last_message_at", { ascending: false })
+      .limit(40);
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const createConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ title: z.string().max(120).optional() }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("assistant_conversations")
+      .insert({ user_id: context.userId, title: data.title || "Nova conversa" })
+      .select("id,title,last_message_at")
+      .single();
+    if (error) throw error;
+    return row;
+  });
+
+export const deleteConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("assistant_conversations").delete().eq("id", data.id).eq("user_id", context.userId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const renameConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), title: z.string().min(1).max(120) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("assistant_conversations").update({ title: data.title }).eq("id", data.id).eq("user_id", context.userId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+/** Histórico paginado (mais recentes primeiro, devolvidos em ordem cronológica). */
+export const listMessages = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    conversationId: z.string().uuid(),
+    before: z.string().optional(),
+    limit: z.number().int().min(5).max(60).default(25),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    let q = context.supabase
+      .from("assistant_messages")
+      .select("id,role,content,actions,created_at")
+      .eq("user_id", context.userId)
+      .eq("conversation_id", data.conversationId)
+      .order("created_at", { ascending: false })
+      .limit(data.limit);
+    if (data.before) q = q.lt("created_at", data.before);
+    const { data: rows, error } = await q;
+    if (error) throw error;
+    const list = (rows ?? []).slice().reverse();
+    return { messages: list, hasMore: (rows ?? []).length === data.limit };
+  });
+
+// ------------------------------------------------------------------ turno
+
+export const sendAssistantMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    conversationId: z.string().uuid().nullable().optional(),
+    message: z.string().min(1).max(6000),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const agent = await import("@/lib/assistant/agent.server");
+
+    // 1. conversa (cria quando necessário)
+    let conversationId = data.conversationId ?? null;
+    if (!conversationId) {
+      const { data: conv, error } = await supabase
+        .from("assistant_conversations")
+        .insert({ user_id: userId, title: data.message.slice(0, 60) })
+        .select("id").single();
+      if (error) throw error;
+      conversationId = conv.id;
+    }
+
+    // 2. persiste a mensagem do usuário
+    const { data: userMsg, error: umErr } = await supabase.from("assistant_messages").insert({
+      conversation_id: conversationId, user_id: userId, role: "user", content: data.message,
+    }).select("id,role,content,actions,created_at").single();
+    if (umErr) throw umErr;
+
+    // 3. contexto + histórico
+    const [ctx, history] = await Promise.all([
+      agent.loadContext(supabase, userId),
+      supabase.from("assistant_messages").select("role,content")
+        .eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(15),
+    ]);
+    const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
+
+    // 4. plano
+    const plan = await agent.planTurn({ userId, message: data.message, history: historyList, context: ctx });
+
+    // 5. execução real + verificação
+    const executed = plan.actions.length
+      ? await agent.executeActions(plan.actions, { supabase, userId, conversationId })
+      : [];
+
+    const failed = executed.filter((a) => !a.ok);
+    let reply = plan.reply;
+    if (failed.length) {
+      reply += `\n\n> Não consegui concluir ${failed.length} ação(ões). Você pode tentar novamente.`;
+    }
+
+    // 6. persiste resposta
+    const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
+      conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
+      actions: { executed, suggestions: plan.suggestions } as never,
+      metadata: { intent: plan.intent } as never,
+    }).select("id,role,content,actions,created_at").single();
+    if (amErr) throw amErr;
+
+    await supabase.from("assistant_conversations")
+      .update({ last_message_at: new Date().toISOString() })
+      .eq("id", conversationId).eq("user_id", userId);
+
+    return { conversationId, userMessage: userMsg, message: aiMsg, intent: plan.intent };
+  });
+
+// ----------------------------------------------------------------- memória
+
+export const listMemories = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("assistant_memories").select("id,key,value,category,pinned,updated_at")
+      .eq("user_id", context.userId).order("pinned", { ascending: false }).order("updated_at", { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const saveMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    id: z.string().uuid().optional(),
+    key: z.string().min(1).max(80),
+    value: z.string().min(1).max(2000),
+    category: z.string().max(40).default("geral"),
+    pinned: z.boolean().default(false),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const payload = {
+      user_id: context.userId, key: data.key, value: data.value,
+      category: data.category, pinned: data.pinned, source: "user",
+    };
+    const q = data.id
+      ? context.supabase.from("assistant_memories").update(payload).eq("id", data.id).eq("user_id", context.userId).select("id").single()
+      : context.supabase.from("assistant_memories").upsert(payload, { onConflict: "user_id,key" }).select("id").single();
+    const { data: row, error } = await q;
+    if (error) throw error;
+    return row;
+  });
+
+export const deleteMemory = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("assistant_memories").delete().eq("id", data.id).eq("user_id", context.userId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const clearMemories = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { error } = await context.supabase.from("assistant_memories").delete().eq("user_id", context.userId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+// -------------------------------------------------------------- automações
+
+const automationInput = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().min(1).max(120),
+  description: z.string().max(500).optional(),
+  schedule_kind: z.enum(["daily", "weekly", "once", "manual"]),
+  weekday: z.number().int().min(0).max(6).nullable().optional(),
+  run_time: z.string().regex(/^\d{2}:\d{2}$/).default("08:00"),
+  run_at: z.string().optional(),
+  action_kind: z.enum(["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt"]),
+  action_payload: z.record(z.string(), z.unknown()).default({}),
+});
+
+export const listAutomations = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("assistant_automations").select("*").eq("user_id", context.userId)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data ?? [];
+  });
+
+export const saveAutomation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => automationInput.parse(d))
+  .handler(async ({ data, context }) => {
+    const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const row = {
+      user_id: context.userId,
+      name: data.name,
+      description: data.description ?? null,
+      trigger_type: data.schedule_kind === "manual" ? "manual" : data.schedule_kind === "once" ? "once" : "schedule",
+      schedule_kind: data.schedule_kind,
+      weekday: data.schedule_kind === "weekly" ? (data.weekday ?? 0) : null,
+      run_time: data.run_time,
+      run_at: data.run_at ? new Date(data.run_at).toISOString() : null,
+      timezone: "America/Sao_Paulo",
+      action_kind: data.action_kind,
+      action_payload: data.action_payload as never,
+    };
+    const next_run_at = computeNextRun(row as never);
+    const q = data.id
+      ? context.supabase.from("assistant_automations").update({ ...row, next_run_at }).eq("id", data.id).eq("user_id", context.userId).select("id").single()
+      : context.supabase.from("assistant_automations").insert({ ...row, next_run_at, status: "active" }).select("id").single();
+    const { data: saved, error } = await q;
+    if (error) throw error;
+    await context.supabase.from("assistant_activity").insert({
+      user_id: context.userId, action: data.id ? "update_automation" : "create_automation",
+      entity: "automation", entity_id: saved.id,
+      summary: `${data.id ? "Atualizou" : "Criou"} a automação "${data.name}"`, result: "ok",
+    });
+    return saved;
+  });
+
+export const toggleAutomation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["active", "paused"]) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const { data: row, error } = await context.supabase
+      .from("assistant_automations").update({ status: data.status })
+      .eq("id", data.id).eq("user_id", context.userId)
+      .select("id,schedule_kind,weekday,run_time,run_at,timezone").single();
+    if (error) throw error;
+    await context.supabase.from("assistant_automations")
+      .update({ next_run_at: data.status === "active" ? computeNextRun(row as never) : null })
+      .eq("id", data.id).eq("user_id", context.userId);
+    return { ok: true };
+  });
+
+export const deleteAutomation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("assistant_automations").delete().eq("id", data.id).eq("user_id", context.userId);
+    if (error) throw error;
+    return { ok: true };
+  });
+
+export const runAutomationNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { runAutomation } = await import("@/lib/assistant/agent.server");
+    const { data: row, error } = await context.supabase
+      .from("assistant_automations").select("*").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    if (error) throw error;
+    if (!row) throw new Error("Automação não encontrada");
+    return runAutomation(context.supabase, context.userId, row, "manual");
+  });
+
+export const listAutomationRuns = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ automationId: z.string().uuid().optional() }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    let q = context.supabase.from("assistant_automation_runs")
+      .select("id,automation_id,status,output,error,trigger_source,created_at")
+      .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(30);
+    if (data.automationId) q = q.eq("automation_id", data.automationId);
+    const { data: rows, error } = await q;
+    if (error) throw error;
+    return rows ?? [];
+  });
+
+/** Executa automações vencidas do usuário (agendador lazy, sem worker externo). */
+export const runDueAutomations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { runAutomation } = await import("@/lib/assistant/agent.server");
+    const { data: due } = await context.supabase
+      .from("assistant_automations").select("*")
+      .eq("user_id", context.userId).eq("status", "active")
+      .not("next_run_at", "is", null)
+      .lte("next_run_at", new Date().toISOString())
+      .limit(5);
+    let ran = 0;
+    for (const row of due ?? []) {
+      const res = await runAutomation(context.supabase, context.userId, row, "schedule");
+      if (res.status === "success") ran++;
+    }
+    return { ran, checked: (due ?? []).length };
+  });
+
+// ---------------------------------------------------------------- atividade
+
+export const listActivity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("assistant_activity").select("id,action,entity,summary,result,created_at")
+      .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(60);
+    if (error) throw error;
+    return data ?? [];
+  });

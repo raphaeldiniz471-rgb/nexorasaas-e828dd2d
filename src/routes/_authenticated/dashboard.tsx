@@ -145,6 +145,8 @@ function Dashboard() {
         </p>
       </header>
 
+      <TrialOfferCard />
+
       <TrialBanner />
 
       {projects.length === 0 && <AhaMomentPanel name={profile?.name} />}

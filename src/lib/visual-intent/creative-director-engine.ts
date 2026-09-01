@@ -107,21 +107,24 @@ export function runCreativeDirector(
   say("hierarquia", hierarchy, "imagery", findConstraint(intent, "require", "typography-first") ? "user_explicit" : "nexora_intelligence");
 
   // ── TIPOGRAFIA ──────────────────────────────────────────────────────────
+  // VARIAÇÃO: mesmo prompt/seed nunca repete a mesma família — entropia por geração.
+  const typoSeed = facetSeed(intent, `${seed}|typo-${Math.random().toString(36).slice(2, 10)}`, "typography");
   const family = resolve<string>([
     intent.typography.requested
       ? { value: intent.typography.requested, layer: "user_explicit", why: "fonte pedida no prompt" }
       : null,
     forb("typography", "serif")
       ? {
-          value: pickBySeed(FAMILIES[intent.typography.feel === "editorial" ? "geometric" : intent.typography.feel], facetSeed(intent, seed, "typography"), "font-nonserif"),
+          value: pickBySeed(FAMILIES[intent.typography.feel === "editorial" ? "geometric" : intent.typography.feel], typoSeed, "font-nonserif"),
           layer: "user_explicit" as const,
           why: "usuário proibiu tipografia serifada",
         }
       : reqd("typography", "serif")
-        ? { value: pickBySeed(FAMILIES.editorial, seed, "font-serif"), layer: "user_explicit" as const, why: "usuário exigiu tipografia serifada" }
+        ? { value: pickBySeed(FAMILIES.editorial, typoSeed, "font-serif"), layer: "user_explicit" as const, why: "usuário exigiu tipografia serifada" }
         : null,
     {
-      value: pickBySeed(FAMILIES[intent.typography.feel], facetSeed(intent, seed, "typography"), "font"),
+      value: pickBySeed(FAMILIES[intent.typography.feel], typoSeed, "font"),
+
       layer: "nexora_intelligence",
       why: `família ${intent.typography.feel} coerente com a personalidade lida`,
     },

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X,
+  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X, ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatView } from "@/components/assistant/workspace/chat-view";

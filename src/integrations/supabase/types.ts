@@ -802,6 +802,267 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_activity: {
+        Row: {
+          action: string
+          conversation_id: string | null
+          created_at: string
+          details: Json
+          entity: string | null
+          entity_id: string | null
+          id: string
+          result: string
+          summary: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          conversation_id?: string | null
+          created_at?: string
+          details?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          result?: string
+          summary: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          conversation_id?: string | null
+          created_at?: string
+          details?: Json
+          entity?: string | null
+          entity_id?: string | null
+          id?: string
+          result?: string
+          summary?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_activity_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_automation_runs: {
+        Row: {
+          automation_id: string
+          created_at: string
+          error: string | null
+          id: string
+          output: string | null
+          status: string
+          trigger_source: string
+          user_id: string
+        }
+        Insert: {
+          automation_id: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          output?: string | null
+          status: string
+          trigger_source?: string
+          user_id: string
+        }
+        Update: {
+          automation_id?: string
+          created_at?: string
+          error?: string | null
+          id?: string
+          output?: string | null
+          status?: string
+          trigger_source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_automation_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_automations: {
+        Row: {
+          action_kind: string
+          action_payload: Json
+          created_at: string
+          description: string | null
+          id: string
+          last_error: string | null
+          last_run_at: string | null
+          last_run_status: string | null
+          name: string
+          next_run_at: string | null
+          run_at: string | null
+          run_time: string
+          schedule_kind: string
+          status: string
+          timezone: string
+          trigger_type: string
+          updated_at: string
+          user_id: string
+          weekday: number | null
+        }
+        Insert: {
+          action_kind: string
+          action_payload?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_run_status?: string | null
+          name: string
+          next_run_at?: string | null
+          run_at?: string | null
+          run_time?: string
+          schedule_kind?: string
+          status?: string
+          timezone?: string
+          trigger_type?: string
+          updated_at?: string
+          user_id: string
+          weekday?: number | null
+        }
+        Update: {
+          action_kind?: string
+          action_payload?: Json
+          created_at?: string
+          description?: string | null
+          id?: string
+          last_error?: string | null
+          last_run_at?: string | null
+          last_run_status?: string | null
+          name?: string
+          next_run_at?: string | null
+          run_at?: string | null
+          run_time?: string
+          schedule_kind?: string
+          status?: string
+          timezone?: string
+          trigger_type?: string
+          updated_at?: string
+          user_id?: string
+          weekday?: number | null
+        }
+        Relationships: []
+      }
+      assistant_conversations: {
+        Row: {
+          archived: boolean
+          created_at: string
+          id: string
+          last_message_at: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assistant_memories: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          key: string
+          pinned: boolean
+          source: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          id?: string
+          key: string
+          pinned?: boolean
+          source?: string
+          updated_at?: string
+          user_id: string
+          value: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          key?: string
+          pinned?: boolean
+          source?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      assistant_messages: {
+        Row: {
+          actions: Json
+          content: string
+          conversation_id: string
+          created_at: string
+          id: string
+          metadata: Json
+          role: string
+          user_id: string
+        }
+        Insert: {
+          actions?: Json
+          content?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          role: string
+          user_id: string
+        }
+        Update: {
+          actions?: Json
+          content?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          metadata?: Json
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string

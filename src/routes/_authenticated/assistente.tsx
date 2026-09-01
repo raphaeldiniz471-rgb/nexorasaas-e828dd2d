@@ -54,9 +54,9 @@ function AssistentePage() {
     <div className="flex h-[calc(100vh-4rem)] min-h-0 overflow-hidden">
       {/* painel lateral */}
       <aside
-        className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-72 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}
+        className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-60 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}
       >
-        <div className="flex items-center gap-2 border-b border-border/40 px-4 py-3">
+        <div className="flex items-center gap-2 border-b border-border/40 px-3 py-2.5 md:px-4 md:py-3">
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-blue-500">
             <Bot className="h-4 w-4 text-white" />
           </div>

@@ -130,8 +130,14 @@ export const getMySubscription = createServerFn({ method: "GET" })
     return {
       subscription,
       plan,
-      paymentMethod: method ?? null,
-      payments: payments ?? [],
+      paymentMethod: (method ?? null) as {
+        brand: string | null; last4: string | null; exp_month: number | null;
+        exp_year: number | null; status: string;
+      } | null,
+      payments: (payments ?? []) as unknown as Array<{
+        id: string; description: string | null; amount_cents: number; currency: string;
+        status: string; paid_at: string | null; created_at: string; failure_reason_safe: string | null;
+      }>,
       serverTime: new Date().toISOString(),
     };
   });

@@ -178,8 +178,27 @@ export async function nativePlan(params: {
     return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
   }
 
+  // 6. Conhecimento universal (enciclopédia + web aberta, sem IA externa)
+  const topic = msg.replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é))\s+/i, "").replace(/\?+$/, "").trim();
+  if (topic.length > 2) {
+    const wiki = await encyclopedia(topic);
+    if (wiki) {
+      return plan(`**${wiki.title}**\n\n${wiki.extract}\n\nFonte: [Wikipédia](${wiki.url})`, "conhecimento_geral");
+    }
+    try {
+      const { research, formatResearchBlock } = await import("./research.server");
+      const r = await research([topic], 4);
+      if (r.ok && r.hits.length) {
+        return plan(formatResearchBlock(r), "pesquisa_web");
+      }
+    } catch {
+      /* sem rede: cai no aviso abaixo */
+    }
+  }
+
   return plan(
-    "Não encontrei essa informação na minha base interna. Posso ajudar com: **Nexora** (planos, créditos, AI Builder, publicação), **suas tarefas e agenda**, **automações**, **cálculos** e **data/hora**.",
+    "Não consegui encontrar uma resposta confiável para isso agora. Tente reformular a pergunta ou ser mais específico.",
     "sem_resposta",
   );
 }
+

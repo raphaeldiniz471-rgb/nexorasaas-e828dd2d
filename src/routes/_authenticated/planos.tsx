@@ -118,6 +118,11 @@ function PlanosPage() {
         </p>
       </header>
 
+      <SubscriptionPanel />
+      <TrialOfferCard />
+
+
+
       {billing?.isTrial && (
         <Card className="p-5 border-primary/40 bg-primary/5 flex flex-wrap items-center justify-between gap-3">
           <div>

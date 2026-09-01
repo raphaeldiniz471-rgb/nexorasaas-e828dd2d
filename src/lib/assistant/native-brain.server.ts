@@ -92,33 +92,96 @@ export async function encyclopedia(query: string): Promise<{ title: string; extr
   return null;
 }
 
-const MATH_WORDS =
-  /\b(quanto|quantos|quanta|vale|valem|e|eh|é|igual|da|dá|resultado|calcule|calcular|calcula|soma|somar|mais|menos|vezes|dividido|por|de|o|a)\b/g;
+const NUM_WORDS: Record<string, string> = {
+  zero: "0", um: "1", uma: "1", dois: "2", duas: "2", tres: "3", quatro: "4", cinco: "5",
+  seis: "6", sete: "7", oito: "8", nove: "9", dez: "10", onze: "11", doze: "12", treze: "13",
+  quatorze: "14", catorze: "14", quinze: "15", dezesseis: "16", dezessete: "17", dezoito: "18",
+  dezenove: "19", vinte: "20", trinta: "30", quarenta: "40", cinquenta: "50", sessenta: "60",
+  setenta: "70", oitenta: "80", noventa: "90", cem: "100", cento: "100", mil: "1000",
+};
 
-export async function nativePlan(params: {
-  message: string;
-  context: any;
-  extraBlocks?: string[];
-}): Promise<AssistantPlan> {
-  const msg = params.message.trim();
-  const q = norm(msg);
-  const ctx = params.context;
-  const suggestions = [
-    { label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" },
-    { label: "Minha agenda", prompt: "O que tenho na agenda hoje?" },
-  ];
-  const plan = (reply: string, intent = "conversar"): AssistantPlan => ({ reply, intent, actions: [], suggestions });
+const fmt = (n: number) => {
+  const r = Number(n.toFixed(10));
+  return Number.isInteger(r) ? String(r) : r.toLocaleString("pt-BR", { maximumFractionDigits: 6 });
+};
 
-  // 1. Matemática (aceita frases como "quanto é 2+2")
-  const mathExpr = q
-    .replace(/[?!.]/g, " ")
-    .replace(MATH_WORDS, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const math = calc(mathExpr);
-  if (math !== null && /^[\s\d.,+\-*/()^%x÷=]+$/i.test(mathExpr)) {
-    return plan(`**${Number(math.toFixed(10))}**`, "calcular");
+const fact = (n: number): number => (n <= 1 ? 1 : n * fact(n - 1));
+
+/** Resolve perguntas matemáticas em linguagem natural. Retorna texto ou null. */
+export function solveMath(raw: string): string | null {
+  let s = norm(raw).replace(/[?!]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!/[0-9]/.test(s)) return null;
+
+  // raiz quadrada
+  const sqrtM = s.match(/raiz (?:quadrada )?(?:de )?(-?\d+(?:[.,]\d+)?)/);
+  if (sqrtM) {
+    const n = Number(sqrtM[1].replace(",", "."));
+    if (n < 0) return "Não existe raiz quadrada real de número negativo.";
+    return `**${fmt(Math.sqrt(n))}**`;
   }
+  // fatorial
+  const factM = s.match(/(?:fatorial de |^)(\d{1,3})\s*!|fatorial de (\d{1,3})/);
+  if (factM) {
+    const n = Number(factM[1] ?? factM[2]);
+    if (n <= 170) return `**${fmt(fact(n))}**`;
+  }
+  // porcentagem: "20% de 300" / "quanto é 15 por cento de 80"
+  const pctM = s.match(/(-?\d+(?:[.,]\d+)?)\s*(?:%|por ?cento)\s*(?:de|do|da)\s*(-?\d+(?:[.,]\d+)?)/);
+  if (pctM) {
+    const p = Number(pctM[1].replace(",", ".")), v = Number(pctM[2].replace(",", "."));
+    return `**${fmt((p / 100) * v)}** (${fmt(p)}% de ${fmt(v)})`;
+  }
+  // equação linear simples: 2x + 3 = 11
+  const eqM = s.match(/^[^=]*=[^=]*$/) && /x/.test(s) ? s : null;
+  if (eqM) {
+    const sol = solveLinear(eqM);
+    if (sol !== null) return `**x = ${fmt(sol)}**`;
+  }
+
+  // palavras → operadores
+  s = s
+    .replace(/\bmais\b|\bsomado (?:a|com)\b|\badicionado a\b|\be\b(?=\s*\d)/g, "+")
+    .replace(/\bmenos\b|\bsubtraido de\b|\btirando\b/g, "-")
+    .replace(/\bvezes\b|\bmultiplicado por\b|\bx\b/g, "*")
+    .replace(/\bdividido por\b|\bdividido\b|\bsobre\b/g, "/")
+    .replace(/\belevado (?:a|ao quadrado)\b/g, "^")
+    .replace(/\bao quadrado\b/g, "^2")
+    .replace(/\bao cubo\b/g, "^3");
+  // números por extenso
+  s = s.replace(/[a-z]+/g, (w) => NUM_WORDS[w] ?? ` ${w} `);
+  // remove tudo que não é matemático
+  const expr = s.replace(/[^0-9+\-*/().,%^\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!/[+\-*/^%]/.test(expr)) return null;
+  const value = calc(expr);
+  if (value === null) return null;
+  return `**${fmt(value)}**`;
+}
+
+/** Resolve equações lineares do tipo ax + b = c. */
+function solveLinear(eq: string): number | null {
+  const [lhs, rhs] = eq.split("=");
+  const side = (t: string) => {
+    let a = 0, b = 0;
+    const terms = t.replace(/-/g, "+-").split("+").map((x) => x.trim()).filter(Boolean);
+    for (const term of terms) {
+      if (/x/.test(term)) {
+        const c = term.replace(/\*?x/, "").replace(",", ".").trim();
+        a += c === "" || c === "+" ? 1 : c === "-" ? -1 : Number(c);
+      } else {
+        const n = Number(term.replace(",", "."));
+        if (!Number.isFinite(n)) return null;
+        b += n;
+      }
+    }
+    return { a, b };
+  };
+  const L = side(lhs), R = side(rhs);
+  if (!L || !R) return null;
+  const a = L.a - R.a, b = R.b - L.b;
+  if (!a || !Number.isFinite(a) || !Number.isFinite(b)) return null;
+  return b / a;
+}
+
 
   // 2. Data e hora
   if (/(que horas|hora agora|data de hoje|que dia (e|é) hoje|hoje e dia)/.test(q)) {

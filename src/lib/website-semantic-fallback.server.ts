@@ -546,6 +546,9 @@ function baseStyles(ctx: SiteContext) {
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--nx-body-font);font-size:var(--nx-body-scale);line-height:var(--nx-body-line-height);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 .nx-wrap{width:var(--nx-container);margin:auto}
+.nx-price{font-weight:700;font-size:1.15rem;margin:0 0 .35rem}
+.nx-links a{scroll-behavior:smooth}
+html{scroll-behavior:smooth}
 .nx-nav{position:sticky;top:0;z-index:20;background:color-mix(in oklab,var(--bg) 80%,transparent);backdrop-filter:blur(16px);border-bottom:var(--nx-border-width) solid var(--line)}
 .nx-navin{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .nx-logo{font-family:var(--nx-display-font);font-weight:var(--nx-display-weight);letter-spacing:var(--nx-letter-spacing)}
@@ -622,7 +625,13 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
   const kinds = resolveKinds(planned);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
-  const body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
+  let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
+  // Os botões do topo só existem quando a seção existe — e depoimentos, uma vez
+  // prometidos no menu, são sempre materializados.
+  if (!/id="depoimentos"/i.test(body)) {
+    body = `${body}\n${testimonialsSection(organized, kinds.length)}`;
+  }
+  const hasServices = /id="servicos"/i.test(body);
   const hasCta = true;
 
   const tk = tokensOf(ctx);
@@ -648,7 +657,7 @@ export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageCo
 <style>${baseStyles(ctx)}</style>
 </head>
 <body>
-<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links"><a href="#servicos">Serviços</a><a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a></div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
+<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links">${hasServices ? '<a href="#servicos">Serviços</a>' : ""}<a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a></div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
 <main>
 ${body}
 ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}

@@ -104,7 +104,27 @@ main section+section{border-top:1px solid color-mix(in oklab,currentColor 8%,tra
 main ul li{line-height:1.6}
 main footer{padding-block:clamp(2.5rem,5vw,4rem)}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
+.nx-accent{color:var(--nx-accent,var(--accent,var(--primary,#e0a94a)));font-weight:inherit}
+main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transparent 62%,color-mix(in oklab,var(--nx-accent,var(--accent,var(--primary,#e0a94a))) 26%,transparent) 62%);padding-inline:.08em;border-radius:.15em}
 </style>`;
+
+/** Destaca as últimas palavras dos títulos principais com a cor de acento. */
+const ACCENT_STOPWORDS = /^(de|da|do|das|dos|e|a|o|as|os|em|no|na|para|com|que|um|uma|por|the|and|of|to|for|your|you)$/i;
+function highlightKeyText(html: string) {
+  if (!html || /class=["'][^"']*nx-accent/i.test(html)) return html;
+  return html.replace(/<(h1|h2)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (full, tag, attrs, inner) => {
+    if (/<[a-z]/i.test(inner)) return full;
+    const text = inner.replace(/\s+/g, " ").trim();
+    if (!text) return full;
+    const words = text.split(" ");
+    if (words.length < 3) return full;
+    let take = 1;
+    if (words.length >= 5 && ACCENT_STOPWORDS.test(words[words.length - 2] ?? "")) take = 2;
+    const head = words.slice(0, words.length - take).join(" ");
+    const accent = words.slice(words.length - take).join(" ");
+    return `<${tag}${attrs}>${head} <span class="nx-accent">${accent}</span></${tag}>`;
+  });
+}
 
 function isEditorialImage(tag: string) {
   const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
@@ -279,7 +299,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
         ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
         : `${heroStyle}${out}`;
   }
-  return out;
+  return highlightKeyText(out);
 }
 
 

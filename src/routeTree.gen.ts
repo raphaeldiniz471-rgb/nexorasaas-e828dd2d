@@ -88,6 +88,7 @@ import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as ApiPublicWebhooksNexoraBillingRouteImport } from './routes/api/public/webhooks/nexora-billing'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
@@ -539,6 +540,12 @@ const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   path: '/lovable/email/auth/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksNexoraBillingRoute =
+  ApiPublicWebhooksNexoraBillingRouteImport.update({
+    id: '/api/public/webhooks/nexora-billing',
+    path: '/api/public/webhooks/nexora-billing',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   id: '/api/public/webhooks/mp',
   path: '/api/public/webhooks/mp',
@@ -851,6 +858,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
+  '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -966,6 +974,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
+  '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1084,6 +1093,7 @@ export interface FileRoutesById {
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
+  '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1202,6 +1212,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
+    | '/api/public/webhooks/nexora-billing'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1317,6 +1328,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
+    | '/api/public/webhooks/nexora-billing'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1434,6 +1446,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
+    | '/api/public/webhooks/nexora-billing'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1503,6 +1516,7 @@ export interface RootRouteChildren {
   ApiPublicV1CreativeRoute: typeof ApiPublicV1CreativeRoute
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
+  ApiPublicWebhooksNexoraBillingRoute: typeof ApiPublicWebhooksNexoraBillingRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -2074,6 +2088,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/nexora-billing': {
+      id: '/api/public/webhooks/nexora-billing'
+      path: '/api/public/webhooks/nexora-billing'
+      fullPath: '/api/public/webhooks/nexora-billing'
+      preLoaderRoute: typeof ApiPublicWebhooksNexoraBillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/mp': {
       id: '/api/public/webhooks/mp'
       path: '/api/public/webhooks/mp'
@@ -2549,6 +2570,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1CreativeRoute: ApiPublicV1CreativeRoute,
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
+  ApiPublicWebhooksNexoraBillingRoute: ApiPublicWebhooksNexoraBillingRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

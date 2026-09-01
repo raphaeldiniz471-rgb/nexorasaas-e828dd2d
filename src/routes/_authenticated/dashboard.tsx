@@ -27,6 +27,7 @@ import {
 import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-button";
 import { AhaMomentPanel } from "@/components/onboarding/aha-moment";
 import { TrialBanner } from "@/components/billing/trial-banner";
+import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
@@ -144,6 +145,8 @@ function Dashboard() {
           Sua central de gestão Nexora.
         </p>
       </header>
+
+      <TrialOfferCard />
 
       <TrialBanner />
 

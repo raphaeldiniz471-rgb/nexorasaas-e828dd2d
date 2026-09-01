@@ -11,6 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
 import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
+import { SubscriptionPanel } from "@/components/billing/subscription-panel";
+import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -117,6 +119,11 @@ function PlanosPage() {
           Escolha o plano ideal para criar páginas, organizar projetos e utilizar todo o potencial da Nexora.
         </p>
       </header>
+
+      <SubscriptionPanel />
+      <TrialOfferCard />
+
+
 
       {billing?.isTrial && (
         <Card className="p-5 border-primary/40 bg-primary/5 flex flex-wrap items-center justify-between gap-3">

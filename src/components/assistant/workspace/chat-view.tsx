@@ -115,7 +115,7 @@ export function ChatView({
                     className="group rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-sm transition hover:border-violet-500/40 hover:bg-accent/50"
                   >
                     <span className="font-medium">{s.label}</span>
-                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">{s.prompt}</span>
+
                   </button>
                 ))}
               </div>

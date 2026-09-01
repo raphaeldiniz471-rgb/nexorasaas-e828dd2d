@@ -299,7 +299,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
         ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
         : `${heroStyle}${out}`;
   }
-  return out;
+  return highlightKeyText(out);
 }
 
 

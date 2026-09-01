@@ -15,64 +15,79 @@ const POOLS: Record<NicheKey, string[]> = {
   ],
 
   salao: [
+    "Salão Bella", "Salão de Beleza Premium", "Studio Beleza",
     "Atelier Belle", "Casa Lumière", "Studio Rosé",
     "Maison Belíssima", "Avenida Beauty", "Lirio Studio",
     "Nove e Meia Beauty", "Sala 7 Beleza",
   ],
   restaurante: [
+    "Restaurante Sabor", "Restaurante Premium", "Casa do Sabor",
     "Mesa 9", "Forno & Sal", "Cantina dos Reis",
     "Vermelho Restaurante", "Cozinha de Bairro", "Pátio Norte",
     "Salgada Cozinha", "Casa Tomate",
   ],
   pet: [
+    "Petshop", "Petshop Premium", "Pet Care Vida",
     "Au Au Club", "Patinhas Felizes", "Casa Pelúcia",
     "Rua dos Cães", "Petit Pet", "Toca & Tosa",
   ],
   advogado: [
+    "Advocacia Justa", "Advocacia Premium", "Escritório Jurídico Vida",
     "Aliança Advocacia", "Norte Legal", "Marco & Associados",
     "Diretiva Jurídico", "Mérito Sociedade de Advogados", "Pretório Legal",
   ],
   academia: [
+    "Academia Vida", "Academia Premium", "Studio Fitness",
     "Forge Fit", "Box 27", "Norte Strong",
     "Fábrica do Treino", "União Academia", "Aço & Suor",
   ],
   clinica: [
+    "Clínica Vida", "Clínica Premium", "Dentista Vida",
     "Clínica Vértice", "Núcleo Saúde", "Atrium Clínica",
     "Casa Saúde", "Mente & Corpo", "Vivo Centro Médico",
   ],
   ecommerce: [
+    "Loja Premium", "Loja Vida", "Store Prime",
     "Loja Norte", "Casa Trezze", "Pátio Store",
     "Maré Shop", "Ipê Comércio", "Avenida Treze",
   ],
   mercado: [
+    "Mercado Vida", "Mercado Premium", "Supermercado Bairro",
     "Mercado Norte", "Praça do Bairro", "Feira & Cia",
     "Hortifruti do Zé", "Mercado 7",
   ],
   app: [
+    "App Vida", "App Premium", "Aplicativo Prime",
     "Orbit App", "Lumen", "Nodo",
     "Carta App", "Vetor Mobile", "Praticus",
   ],
   saas: [
+    "Plataforma Vida", "Plataforma Premium", "Sistema Prime",
     "Linear Flow", "Acuity Cloud", "Norte Cloud",
     "Vetor SaaS", "Praxis", "Cortex Stack",
   ],
   agencia: [
+    "Agência Vida", "Agência Premium", "Studio Criativo",
     "Estúdio Norte", "Coletivo Treze", "Marco Agência",
     "Pulso Digital", "Casa Treze", "Linha Criativa",
   ],
   curso: [
+    "Escola Vida", "Curso Premium", "Academia do Saber",
     "Academia Norte", "Método Treze", "Trilha Pro",
     "Escola Pulso", "Curso Vértice",
   ],
   imobiliaria: [
+    "Imobiliária Vida", "Imobiliária Premium", "Casa Prime",
     "Casa Norte Imóveis", "Pátio Imóveis", "Marco Imóveis",
     "Avenida Treze Imóveis", "Lar & Cia",
   ],
   influencer: [
+    "Studio Pessoal", "Marca Premium", "Persona Vida",
     "Estúdio Pessoal", "Marca Norte", "Voz Treze",
     "Persona Studio",
   ],
   landing: [
+    "Estúdio Vida", "Marca Premium", "Prime Studio",
     "Norte", "Vértice", "Linear Studio",
     "Praxis", "Pulso",
   ],
@@ -99,6 +114,22 @@ export function brandLeaksPrompt(brand: string, prompt: string): boolean {
   for (const t of b) if (p.has(t)) overlap++;
   // se >=50% dos tokens significativos da marca vieram do prompt → vazou
   return overlap / b.size >= 0.5;
+}
+
+const GENERIC_BRANDS =
+  /^(novo\s+(site|projeto)|projeto(\s+\d+)?|sem\s+nome|untitled|new\s+project|default|meu\s+site)$/i;
+
+/** Nome genérico de projeto nunca pode virar marca do site. */
+export function isGenericBrand(brand: string | null | undefined): boolean {
+  const b = (brand ?? "").trim();
+  return !b || b.length < 3 || GENERIC_BRANDS.test(b);
+}
+
+/** Garante um nome real por nicho quando a marca recebida é genérica. */
+export function resolveBrandName(brand: string | null | undefined, niche: string, seed: string): string {
+  if (!isGenericBrand(brand)) return (brand as string).trim();
+  const key = (niche in POOLS ? niche : "landing") as NicheKey;
+  return pickBrandFromPool(key, seed || niche);
 }
 
 /** Escolhe um nome do pool de forma determinística (sem LLM). */

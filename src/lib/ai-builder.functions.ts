@@ -302,6 +302,14 @@ function enforceLockedPaletteHtml(html: string, message: string, tokens: Project
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${style}</head>`) : style + html;
 }
 
+const GENERIC_BRAND_TEXT_RE = /\b(novo\s+projeto|novo\s+site|projeto\s+sem\s+t[íi]tulo|untitled\s+project)\b/gi;
+
+/** Remove nomes genéricos do HTML final (logo, título, rodapé, seções). */
+function replaceGenericBrandText(html: string, brand: string): string {
+  if (!html || !brand) return html;
+  return html.replace(GENERIC_BRAND_TEXT_RE, brand);
+}
+
 function inferFallbackBrand(message: string, projectName: string) {
   const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
   if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -1144,7 +1152,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = applyProductLinkToCtas(
+      const repairedHtml = replaceGenericBrandText(applyProductLinkToCtas(
         enforceLockedPaletteHtml(
           injectBriefingTestimonials(
             repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message),
@@ -1155,7 +1163,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           projectTokens,
         ),
         data.message,
-      );
+      ), siteCtx.brand);
 
       // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
       // A estrutura real é medida no HTML, não declarada pela IA.

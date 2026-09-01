@@ -89,6 +89,7 @@ export function createPreapproval(input: {
       payer_email: input.email,
       card_token_id: input.cardTokenId,
       back_url: `${siteOrigin()}/planos`,
+      notification_url: `${siteOrigin()}/api/public/webhooks/nexora-billing`,
       status: "authorized",
       auto_recurring: {
         frequency: 1,

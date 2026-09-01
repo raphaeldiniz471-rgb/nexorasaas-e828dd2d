@@ -332,26 +332,40 @@ async function nativePlanInner(params: {
     return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
   }
 
-  // 6. Conhecimento universal (enciclopédia + web aberta, sem IA externa)
-  const topic = msg.replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é))\s+/i, "").replace(/\?+$/, "").trim();
-  if (topic.length > 2) {
-    const wiki = await encyclopedia(topic);
-    if (wiki) {
-      return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
-    }
-    try {
+  // 6. Roteamento: o que respondo sozinho x o que preciso pesquisar
+  const route = classifyQuestion(msg);
+  const topic = msg
+    .replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é)|pesquise( sobre)?|busque|procure)\s+/i, "")
+    .replace(/\?+$/, "")
+    .trim();
+
+  const webSearch = async () => {
+    const r = await safe(async () => {
       const { research, summarizeResearch } = await import("./research.server");
-      const r = await research([topic], 4);
-      if (r.ok && r.hits.length) {
-        return plan(summarizeResearch(r), "pesquisa_web");
-      }
-    } catch {
-      /* sem rede: cai no aviso abaixo */
+      const out = await research([topic], 4);
+      return out.ok && out.hits.length ? summarizeResearch(out) : null;
+    }, 9000);
+    return r ?? null;
+  };
+
+  if (topic.length > 2) {
+    if (route === "pesquisa") {
+      const web = await webSearch();
+      if (web) return plan(web, "pesquisa_web");
+      const wiki = await safe(() => encyclopedia(topic), 8000);
+      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+    } else {
+      const wiki = await safe(() => encyclopedia(topic), 8000);
+      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+      const web = await webSearch();
+      if (web) return plan(web, "pesquisa_web");
     }
   }
 
   return plan(
-    "Não encontrei uma resposta confiável. Tente reformular ou ser mais específico.",
+    route === "pesquisa"
+      ? "Não consegui confirmar essa informação em fontes confiáveis agora. Tente de novo em instantes ou detalhe melhor."
+      : "Não encontrei uma resposta confiável. Tente reformular ou ser mais específico.",
     "sem_resposta",
   );
 }

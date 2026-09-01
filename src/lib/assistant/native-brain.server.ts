@@ -191,7 +191,13 @@ export async function nativePlan(params: {
   message: string;
   context: any;
   extraBlocks?: string[];
+  history?: { role: string; content: string }[];
 }): Promise<AssistantPlan> {
+  // 0. Diálogo de criação de automação (perguntas antes de criar)
+  const { automationTurn } = await import("./automation-wizard.server");
+  const wizard = automationTurn(params.message, params.history ?? []);
+  if (wizard) return wizard;
+
   const msg = params.message.trim();
   const q = norm(msg);
   const ctx = params.context;

@@ -44,6 +44,7 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
     textSide: "left",
     overlay:
       "linear-gradient(90deg, rgba(8,7,6,0.96) 0%, rgba(8,7,6,0.84) 40%, rgba(8,7,6,0.28) 70%, rgba(8,7,6,0.08) 100%)",
+    tone: "dark",
   },
   {
     id: "culinaria-ardosia",

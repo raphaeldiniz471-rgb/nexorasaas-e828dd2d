@@ -546,6 +546,7 @@ function baseStyles(ctx: SiteContext) {
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:var(--nx-body-font);font-size:var(--nx-body-scale);line-height:var(--nx-body-line-height);-webkit-font-smoothing:antialiased}
 a{color:inherit;text-decoration:none}
 .nx-wrap{width:var(--nx-container);margin:auto}
+section[id],[id]{scroll-margin-top:90px}
 .nx-price{font-weight:700;font-size:1.15rem;margin:0 0 .35rem}
 .nx-links a{scroll-behavior:smooth}
 html{scroll-behavior:smooth}

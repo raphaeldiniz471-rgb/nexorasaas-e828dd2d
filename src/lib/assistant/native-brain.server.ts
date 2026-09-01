@@ -65,6 +65,46 @@ export function docsFromBlocks(blocks: string[]): Doc[] {
     .filter((d) => d.content);
 }
 
+/** Executa uma promessa com limite de tempo; nunca lança. */
+export async function safe<T>(p: () => Promise<T>, ms = 7000): Promise<T | null> {
+  try {
+    return await Promise.race([
+      p(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+    ]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decide o que o Assistente responde sozinho e o que exige pesquisa externa.
+ * Determinístico, testável e sem IA.
+ */
+export type AnswerRoute = "local" | "conhecimento" | "pesquisa" | "conversa";
+
+const FRESH_HINTS = [
+  "hoje", "agora", "atual", "atualmente", "ultima", "ultimas", "ultimo", "recente", "noticia",
+  "noticias", "cotacao", "dolar", "euro", "bitcoin", "clima", "previsao", "placar", "campeonato",
+  "eleicao", "quanto custa", "preco", "lancamento", "quem e o presidente", "este ano", "em 2026",
+];
+const LOCAL_HINTS = [
+  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "memoria",
+  "que horas", "que dia", "data de hoje", "meu plano", "meus creditos", "nexora", "ai builder",
+];
+const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "obrigado", "valeu"];
+
+export function classifyQuestion(message: string): AnswerRoute {
+  const q = norm(message).trim();
+  if (!q) return "conversa";
+  if (CHAT_HINTS.some((w) => q === w || q.startsWith(`${w} `) || q.startsWith(`${w},`))) return "conversa";
+  if (solveMath(message)) return "local";
+  if (LOCAL_HINTS.some((w) => q.includes(w))) return "local";
+  if (FRESH_HINTS.some((w) => q.includes(w))) return "pesquisa";
+  if (/\b(pesquise|pesquisar|busque|procure|fontes|referencias)\b/.test(q)) return "pesquisa";
+  return "conhecimento";
+}
+
 /** Consulta enciclopédica (Wikipédia pt → en). Sem IA externa. */
 export async function encyclopedia(query: string): Promise<{ title: string; extract: string; url: string } | null> {
   for (const lang of ["pt", "en"]) {
@@ -72,7 +112,10 @@ export async function encyclopedia(query: string): Promise<{ title: string; extr
       const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(
         query,
       )}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&redirects=1`;
-      const res = await fetch(url, { headers: { "user-agent": "NexoraAssistant/1.0" } });
+      const res = await fetch(url, {
+        headers: { "user-agent": "NexoraAssistant/1.0" },
+        signal: AbortSignal.timeout(7000),
+      });
       if (!res.ok) continue;
       const json: any = await res.json();
       const pages = json?.query?.pages;
@@ -193,9 +236,29 @@ export async function nativePlan(params: {
   extraBlocks?: string[];
   history?: { role: string; content: string }[];
 }): Promise<AssistantPlan> {
+  try {
+    return await nativePlanInner(params);
+  } catch {
+    return {
+      reply: "Tive um problema ao processar isso agora. Pode repetir de outra forma?",
+      intent: "erro_interno",
+      actions: [],
+      suggestions: [{ label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" }],
+    };
+  }
+}
+
+async function nativePlanInner(params: {
+  message: string;
+  context: any;
+  extraBlocks?: string[];
+  history?: { role: string; content: string }[];
+}): Promise<AssistantPlan> {
   // 0. Diálogo de criação de automação (perguntas antes de criar)
-  const { automationTurn } = await import("./automation-wizard.server");
-  const wizard = automationTurn(params.message, params.history ?? []);
+  const wizard = await safe(async () => {
+    const { automationTurn } = await import("./automation-wizard.server");
+    return automationTurn(params.message, params.history ?? []);
+  }, 3000);
   if (wizard) return wizard;
 
   const msg = params.message.trim();
@@ -269,26 +332,40 @@ export async function nativePlan(params: {
     return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
   }
 
-  // 6. Conhecimento universal (enciclopédia + web aberta, sem IA externa)
-  const topic = msg.replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é))\s+/i, "").replace(/\?+$/, "").trim();
-  if (topic.length > 2) {
-    const wiki = await encyclopedia(topic);
-    if (wiki) {
-      return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
-    }
-    try {
+  // 6. Roteamento: o que respondo sozinho x o que preciso pesquisar
+  const route = classifyQuestion(msg);
+  const topic = msg
+    .replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é)|pesquise( sobre)?|busque|procure)\s+/i, "")
+    .replace(/\?+$/, "")
+    .trim();
+
+  const webSearch = async () => {
+    const r = await safe(async () => {
       const { research, summarizeResearch } = await import("./research.server");
-      const r = await research([topic], 4);
-      if (r.ok && r.hits.length) {
-        return plan(summarizeResearch(r), "pesquisa_web");
-      }
-    } catch {
-      /* sem rede: cai no aviso abaixo */
+      const out = await research([topic], 4);
+      return out.ok && out.hits.length ? summarizeResearch(out) : null;
+    }, 9000);
+    return r ?? null;
+  };
+
+  if (topic.length > 2) {
+    if (route === "pesquisa") {
+      const web = await webSearch();
+      if (web) return plan(web, "pesquisa_web");
+      const wiki = await safe(() => encyclopedia(topic), 8000);
+      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+    } else {
+      const wiki = await safe(() => encyclopedia(topic), 8000);
+      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+      const web = await webSearch();
+      if (web) return plan(web, "pesquisa_web");
     }
   }
 
   return plan(
-    "Não encontrei uma resposta confiável. Tente reformular ou ser mais específico.",
+    route === "pesquisa"
+      ? "Não consegui confirmar essa informação em fontes confiáveis agora. Tente de novo em instantes ou detalhe melhor."
+      : "Não encontrei uma resposta confiável. Tente reformular ou ser mais específico.",
     "sem_resposta",
   );
 }

@@ -2,6 +2,11 @@ import fundoBarbeariaCinematica from "@/assets/fundo-barbearia-cinematica.png.as
 import fundoBarbeariaClassicaEscura from "@/assets/fundo-barbearia-classica-escura.jpg.asset.json";
 import fundoCulinariaArdosia from "@/assets/fundo-culinaria-ardosia.jpeg.asset.json";
 import fundoCulinariaRustica from "@/assets/fundo-culinaria-rustica.jpeg.asset.json";
+import fundoBarbeariaAmb1 from "@/assets/fundo-barbearia-amb-1.jpg.asset.json";
+import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
+import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
+import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
+import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora

@@ -223,53 +223,15 @@ export async function planTurn(params: {
   /** modo escolhido pelo Intelligence Router */
   mode?: string;
 }): Promise<AssistantPlan> {
-  const ctxBlock = `DATA/HORA ATUAL: ${new Date(params.context.now).toLocaleString("pt-BR", { timeZone: params.context.timezone })} (${params.context.timezone})
-MODO SUGERIDO PELO ROTEADOR: ${params.mode ?? "conversa"}
-CONTEXTO (JSON): ${JSON.stringify({
-    tasks: params.context.tasks,
-    appointments: params.context.appointments,
-    automations: params.context.automations,
-    memories: params.context.memories,
-  })}${(params.extraBlocks ?? []).filter(Boolean).map((b) => `\n\n${b}`).join("")}`;
-
-
-  try {
-    const res = await aiGateway.generate({
-      userId: params.userId,
-      taskType: "medium",
-      flow: "assistant",
-      brainName: "Assistente Nexora",
-      request: {
-        system: `${SYSTEM}\n\n${ctxBlock}`,
-        messages: [
-          ...params.history.slice(-14).map((m) => ({
-            role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
-            content: m.content,
-          })),
-          { role: "user" as const, content: params.message },
-        ],
-        temperature: 0.4,
-      },
-    });
-    const parsed = safeJson(res.text);
-    if (parsed?.nativeFallback) return fallbackPlan(params.message, params.context);
-    if (parsed?.reply) {
-      return {
-        reply: String(parsed.reply),
-        intent: String(parsed.intent ?? "conversar"),
-        actions: Array.isArray(parsed.actions) ? parsed.actions.slice(0, 8) : [],
-        suggestions: Array.isArray(parsed.suggestions) ? parsed.suggestions.slice(0, 3) : [],
-        needsClarification: parsed.needsClarification ?? null,
-      };
-    }
-    if (res.text.trim()) {
-      return { reply: res.text.trim(), intent: "conversar", actions: [], suggestions: [] };
-    }
-  } catch (err) {
-    console.error("[assistant] plan failed", err);
-  }
-  return fallbackPlan(params.message, params.context);
+  // Motor 100% nativo: zero chamadas a IA externa.
+  const { nativePlan } = await import("./native-brain.server");
+  return nativePlan({
+    message: params.message,
+    context: params.context,
+    extraBlocks: params.extraBlocks,
+  });
 }
+
 
 /** Plano determinístico quando a IA está indisponível — nunca simula execução. */
 export function fallbackPlan(message: string, ctx: AssistantContext): AssistantPlan {

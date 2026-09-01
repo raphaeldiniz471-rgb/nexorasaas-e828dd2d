@@ -1,0 +1,126 @@
+/**
+ * Research Engine — pesquisa web real para o Assistente IA.
+ * Sem chaves proprietárias: usa o endpoint público do DuckDuckGo (HTML lite)
+ * e classifica as fontes por hierarquia de confiança (Nível 1 a 5).
+ * Nunca fabrica resultados: se a busca falhar, retorna lista vazia.
+ */
+
+export type SourceTier = 1 | 2 | 3 | 4 | 5;
+
+export type ResearchHit = {
+  title: string;
+  url: string;
+  snippet: string;
+  domain: string;
+  tier: SourceTier;
+};
+
+export type ResearchResult = {
+  ok: boolean;
+  queries: string[];
+  hits: ResearchHit[];
+  error?: string;
+};
+
+const TIER1 = [".gov", ".gov.br", "who.int", "un.org", "europa.eu", "bcb.gov.br", "ibge.gov.br", "inpe.br", "planalto.gov.br"];
+const TIER2 = [".edu", ".edu.br", ".ac.uk", "nasa.gov", "nature.com", "science.org", "nih.gov", "fiocruz.br", "usp.br"];
+const TIER3 = ["reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "folha.uol.com.br", "estadao.com.br", "g1.globo.com", "valor.globo.com", "bloomberg.com", "ft.com", "developer.mozilla.org", "docs.python.org", "arxiv.org"];
+const TIER5 = ["reddit.com", "quora.com", "x.com", "twitter.com", "facebook.com", "tiktok.com", "medium.com", "blogspot.", "wordpress.com"];
+
+export function classifySource(domain: string): SourceTier {
+  const d = domain.toLowerCase();
+  if (TIER1.some((s) => d.endsWith(s) || d.includes(s))) return 1;
+  if (TIER2.some((s) => d.endsWith(s) || d.includes(s))) return 2;
+  if (TIER3.some((s) => d.includes(s))) return 3;
+  if (TIER5.some((s) => d.includes(s))) return 5;
+  return 4;
+}
+
+const decode = (s: string) =>
+  s
+    .replace(/<[^>]*>/g, "")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;|&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+function realUrl(href: string): string | null {
+  try {
+    const raw = href.startsWith("//") ? `https:${href}` : href;
+    const u = new URL(raw, "https://duckduckgo.com");
+    const target = u.searchParams.get("uddg");
+    const final = target ? new URL(target) : u;
+    if (!/^https?:$/.test(final.protocol)) return null;
+    if (final.hostname.includes("duckduckgo.com")) return null;
+    return final.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> {
+  const res = await fetch("https://html.duckduckgo.com/html/", {
+    method: "POST",
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      "user-agent": "Mozilla/5.0 (compatible; NexoraAssistant/1.0)",
+      "accept-language": "pt-BR,pt;q=0.9,en;q=0.8",
+    },
+    body: new URLSearchParams({ q: query, kl: "br-pt" }).toString(),
+  });
+  if (!res.ok) throw new Error(`busca indisponível (${res.status})`);
+  const html = await res.text();
+
+  const hits: ResearchHit[] = [];
+  const re = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,900}?)(?=<a[^>]+class="[^"]*result__a|$)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(html)) && hits.length < limit) {
+    const url = realUrl(m[1] ?? "");
+    if (!url) continue;
+    const title = decode(m[2] ?? "");
+    const snipMatch = (m[3] ?? "").match(/class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/);
+    const snippet = decode(snipMatch?.[1] ?? "").slice(0, 400);
+    const domain = new URL(url).hostname.replace(/^www\./, "");
+    if (!title) continue;
+    if (hits.some((h) => h.domain === domain)) continue;
+    hits.push({ title, url, snippet, domain, tier: classifySource(domain) });
+  }
+  return hits;
+}
+
+/** Executa as consultas, deduplica por domínio e ordena por confiança. */
+export async function research(queries: string[], limitPerQuery = 5): Promise<ResearchResult> {
+  const qs = queries.filter(Boolean).slice(0, 2);
+  if (!qs.length) return { ok: false, queries: [], hits: [], error: "sem consulta" };
+  try {
+    const batches = await Promise.all(qs.map((q) => searchOnce(q, limitPerQuery).catch(() => [] as ResearchHit[])));
+    const seen = new Set<string>();
+    const hits: ResearchHit[] = [];
+    for (const b of batches) {
+      for (const h of b) {
+        if (seen.has(h.url)) continue;
+        seen.add(h.url);
+        hits.push(h);
+      }
+    }
+    hits.sort((a, b) => a.tier - b.tier);
+    return { ok: hits.length > 0, queries: qs, hits: hits.slice(0, 8) };
+  } catch (err: unknown) {
+    return { ok: false, queries: qs, hits: [], error: err instanceof Error ? err.message : "falha na pesquisa" };
+  }
+}
+
+/** Bloco textual pronto para o prompt, com data e nível de confiança. */
+export function formatResearchBlock(r: ResearchResult): string {
+  if (!r.ok || !r.hits.length) {
+    return `PESQUISA WEB: nenhuma fonte recuperada${r.error ? ` (${r.error})` : ""}. Não afirme fatos recentes sem evidência; diga que não conseguiu confirmar.`;
+  }
+  const lines = r.hits.map(
+    (h, i) => `[${i + 1}] (nível ${h.tier}) ${h.title} — ${h.domain}\n    ${h.snippet}\n    ${h.url}`,
+  );
+  return `PESQUISA WEB (consultas: ${r.queries.join(" | ")}). Use apenas o que está aqui como fato externo e cite as fontes usadas com o link:\n${lines.join("\n")}`;
+}

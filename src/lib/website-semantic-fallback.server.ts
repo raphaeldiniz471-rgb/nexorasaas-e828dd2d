@@ -71,7 +71,7 @@ type Vocab = {
   eyebrow: string;
   lead: string;
   intro: string;
-  services: Array<{ h: string; p: string }>;
+  services: Array<{ h: string; p: string; price?: string }>;
   benefits: Array<{ h: string; p: string }>;
   process: Array<{ h: string; p: string }>;
   story: string;
@@ -126,11 +126,12 @@ const VOCAB: Record<string, Partial<Vocab>> = {
     intro:
       "Não é só um corte. É leitura de rosto, técnica, acabamento e um tempo dedicado exclusivamente a você. Cada atendimento segue um ritual pensado para entregar resultado e conforto.",
     services: [
-      { h: "Corte masculino", p: "Leitura de rosto, técnica clássica e contemporânea e acabamento na navalha." },
-      { h: "Barba", p: "Toalha quente, modelagem, navalha e finalização com produtos de cuidado." },
-      { h: "Acabamento", p: "Manutenção entre visitas para manter o desenho e o contorno sempre alinhados." },
-      { h: "Sobrancelha", p: "Design masculino discreto, respeitando o traço natural do rosto." },
-      { h: "Cuidados premium", p: "Hidratação, tratamento capilar e produtos selecionados para uso diário." },
+      { h: "Corte social", p: "Corte clássico, alinhado e discreto, com acabamento na navalha.", price: "R$ 25" },
+      { h: "Corte masculino", p: "Leitura de rosto, técnica clássica e contemporânea e acabamento na navalha.", price: "R$ 35" },
+      { h: "Barba", p: "Toalha quente, modelagem, navalha e finalização com produtos de cuidado.", price: "R$ 25" },
+      { h: "Sobrancelha", p: "Design masculino discreto, respeitando o traço natural do rosto.", price: "R$ 15" },
+      { h: "Barba e sobrancelha", p: "Combo de modelagem completa do rosto em um único atendimento.", price: "R$ 35" },
+      { h: "Cuidados premium", p: "Hidratação, tratamento capilar e produtos selecionados para uso diário.", price: "R$ 60" },
     ],
     benefits: [
       { h: "Barbeiros autorais", p: "Profissionais formados em técnica clássica e atualizados em tendências." },
@@ -233,10 +234,10 @@ function img(ctx: SiteContext, i: number, alt: string, cls = "") {
   return `<img class="${cls}" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }
 
-function cardsHtml(items: Array<{ h: string; p: string }>) {
+function cardsHtml(items: Array<{ h: string; p: string; price?: string }>) {
   const cols = balancedColumns(items.length, 3);
   return `<div class="nx-cards" data-count="${items.length}" style="--nx-cols:${cols}">${items
-    .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3><p>${esc(c.p)}</p></article>`)
+    .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3>${c.price ? `<p class="nx-price">${esc(c.price)}</p>` : ""}<p>${esc(c.p)}</p></article>`)
     .join("")}</div>`;
 }
 

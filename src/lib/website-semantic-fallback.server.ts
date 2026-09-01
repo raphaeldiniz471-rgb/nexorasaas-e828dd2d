@@ -16,6 +16,7 @@ import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from 
 import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
+import { resolveBrandName } from "./site-brand-engine.server";
 
 export type Palette = {
   bg: string;
@@ -618,7 +619,9 @@ html{scroll-behavior:smooth}
  * Fallback estruturalmente consciente: reconstrói o site inteiro respeitando o
  * contrato do tipo de página (nunca 3 seções genéricas).
  */
-export function buildSemanticSiteHtml(ctx: SiteContext, contract?: WebsitePageContract): string {
+export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePageContract): string {
+  // Nome genérico ("Novo projeto") nunca chega ao site: vira marca do nicho.
+  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`) };
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
@@ -674,10 +677,11 @@ ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
  */
 export function repairSiteStructure(
   html: string,
-  ctx: SiteContext,
+  rawCtx: SiteContext,
   contract: WebsitePageContract,
   presentKinds: string[],
 ): { html: string; repaired: string[] } {
+  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`) };
   const present = new Set(presentKinds.map(normalizeSectionKind));
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.

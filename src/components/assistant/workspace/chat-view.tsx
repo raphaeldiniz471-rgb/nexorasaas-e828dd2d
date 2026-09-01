@@ -107,18 +107,6 @@ export function ChatView({
             <div className="pt-6 sm:pt-16">
               <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting()}</h1>
               <p className="mt-1 text-muted-foreground">Como posso ajudar você hoje?</p>
-              <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {HOME_SUGGESTIONS.map((s) => (
-                  <button
-                    key={s.label}
-                    onClick={() => submit(s.prompt)}
-                    className="group rounded-xl border border-border/70 bg-card/40 px-4 py-3 text-left text-sm transition hover:border-violet-500/40 hover:bg-accent/50"
-                  >
-                    <span className="font-medium">{s.label}</span>
-
-                  </button>
-                ))}
-              </div>
             </div>
           ) : (
             <>

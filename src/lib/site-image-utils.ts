@@ -68,7 +68,11 @@ main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left
 figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="below"]{display:block!important;width:100%!important;margin:clamp(1rem,3vw,2rem) 0 0!important;overflow:hidden}
 figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,34vw,28rem)!important;object-fit:cover!important}
+/* DEPOIMENTOS: quando a imagem editorial fica abaixo, os cards ocupam a largura total em 2 colunas */
+main section[data-nx-section-kind="testimonials"]:has(figure[data-nx-organized-media="true"][data-nx-media-side="below"])>*:not(figure){grid-column:1/-1!important}
+main section[data-nx-section-kind="testimonials"] [style*="display:grid"],main section[data-nx-section-kind="testimonials"] .nx-testimonial-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
 @media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
+@media(max-width:640px){main section[data-nx-section-kind="testimonials"] [style*="display:grid"],main section[data-nx-section-kind="testimonials"] .nx-testimonial-grid{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:520px){main section:has(figure[data-nx-organized-media="true"]){grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important;grid-row:auto!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"] img{height:clamp(12rem,54vw,20rem)!important;margin-top:1.25rem}}
 
 /* V42: camada de acabamento premium (art direction agnóstica de cor). */
@@ -99,6 +103,20 @@ function isEditorialImage(tag: string) {
   const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   const attrs = `${tag} ${src}`;
   return !isAvatarOrBrandImage(src) && !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(attrs);
+}
+
+/** Detecta o tipo semântico de uma seção pelo conteúdo/atributos. */
+function detectSectionKind(section: string): string | null {
+  if (/\sdata-kind\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
+  if (/\sdata-nx-tokens\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
+  const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  if (/depoimentos?|testimonials?|avalia(c|ç)(o|õ)es/i.test(id)) return "testimonials";
+  const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
+  const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
+  if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
+    return "testimonials";
+  }
+  return null;
 }
 
 /**
@@ -204,31 +222,40 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   let imageIndex = 0;
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
+    const sectionKind = detectSectionKind(section);
+    const sectionWithKind = sectionKind
+      ? /\sdata-nx-section-kind=/i.test(section)
+        ? section
+        : section.replace(/<section\b/i, `<section data-nx-section-kind="${sectionKind}"`)
+      : section;
     if (sectionIndex === 0) {
       if (useHeroBackground) {
         // Marca a primeira seção como hero de fundo; a imagem/overlay vivem no
         // <style> dedicado (idempotente) para não conflitar com styles inline.
-        return /\sdata-nx-hero-bg=/i.test(section)
-          ? section
-          : section.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
+        return /\sdata-nx-hero-bg=/i.test(sectionWithKind)
+          ? sectionWithKind
+          : sectionWithKind.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
       }
-      if (!heroImage) return section;
+      if (!heroImage) return sectionWithKind;
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
-      return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
+      return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
-    if (!targetIndexes.has(sectionIndex)) return section;
+    if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;
     imageIndex += 1;
-    if (!image) return section;
+    if (!image) return sectionWithKind;
     const organizedImage = image
       .replace(/\sdata-nx-pruned=["'][^"']*["']/i, "")
       .replace(/<img\b/i, '<img data-nx-organized-image="true"');
     // Hero à direita; corpo alterna esquerda/direita. Com exatamente 3 imagens,
     // a última fica embaixo (largura total).
+    // DEPOIMENTOS: imagem editorial sempre fica ABAIXO dos cards para evitar
+    // espaço vazio e manter os depoimentos enfileirados um ao lado do outro.
     const isLast = current === budget - 1;
-    const side = totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
-    return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
+    const isTestimonials = sectionKind === "testimonials";
+    const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
+    return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;

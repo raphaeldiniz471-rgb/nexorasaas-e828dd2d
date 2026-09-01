@@ -573,8 +573,9 @@ html{scroll-behavior:smooth}
 .nx-head-numbered{display:flex;align-items:baseline;gap:18px}
 .nx-index{font-family:var(--nx-display-font);font-size:clamp(28px,4vw,56px);line-height:1;color:var(--accent);font-weight:var(--nx-display-weight)}
 .nx-head-statement .nx-title{max-width:18ch;font-size:var(--nx-display-scale)}
-.nx-head-split{display:grid;grid-template-columns:minmax(0,.35fr) minmax(0,1fr);gap:24px;align-items:end}
-.nx-head-split .nx-tag{margin:0}
+.nx-head-split{display:grid;grid-template-columns:minmax(11ch,.35fr) minmax(0,1fr);gap:24px;align-items:end}
+.nx-head-split .nx-tag{margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;max-width:100%}
+.nx-head-split .nx-title{min-width:0;overflow-wrap:anywhere}
 .nx-head-editorial .nx-rule{display:block;width:120px;height:2px;background:var(--accent);margin-top:20px}
 .nx-head-centered{text-align:center}
 .nx-head-centered .nx-title{margin-left:auto;margin-right:auto}
@@ -612,6 +613,8 @@ html{scroll-behavior:smooth}
 .nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
 @media(max-width:1100px){.nx-cards,.nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
+.nx-split .nx-head-split,.nx-grid2 .nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}
+@media(max-width:1024px){.nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}}
 @media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}`;
 }
 

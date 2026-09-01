@@ -124,3 +124,13 @@ export function formatResearchBlock(r: ResearchResult): string {
   );
   return `PESQUISA WEB (consultas: ${r.queries.join(" | ")}). Use apenas o que está aqui como fato externo e cite as fontes usadas com o link:\n${lines.join("\n")}`;
 }
+
+/** Resumo objetivo sem expor fontes — usado nas respostas ao usuário. */
+export function summarizeResearch(r: ResearchResult): string {
+  if (!r.ok || !r.hits.length) {
+    return "Não encontrei informações suficientes para responder com segurança.";
+  }
+  const top = r.hits.slice(0, 3);
+  const lines = top.map((h) => `- ${h.title}: ${h.snippet}`);
+  return lines.join("\n");
+}

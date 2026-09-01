@@ -110,7 +110,7 @@ const fact = (n: number): number => (n <= 1 ? 1 : n * fact(n - 1));
 /** Resolve perguntas matemáticas em linguagem natural. Retorna texto ou null. */
 export function solveMath(raw: string): string | null {
   let s = norm(raw).replace(/[?!]+/g, " ").replace(/\s+/g, " ").trim();
-  if (!/[0-9]/.test(s)) return null;
+  if (!/[0-9]/.test(s) && !/\b(zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quinze|vinte|trinta|cem|mil)\b/.test(s)) return null;
 
   // raiz quadrada
   const sqrtM = s.match(/raiz (?:quadrada )?(?:de )?(-?\d+(?:[.,]\d+)?)/);
@@ -150,7 +150,12 @@ export function solveMath(raw: string): string | null {
   // números por extenso
   s = s.replace(/[a-z]+/g, (w) => NUM_WORDS[w] ?? ` ${w} `);
   // remove tudo que não é matemático
-  const expr = s.replace(/[^0-9+\-*/().,%^\s]/g, " ").replace(/\s+/g, " ").trim();
+  const expr = s
+    .replace(/[^0-9+\-*/().,%^\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[+*/^%\s]+/, "")
+    .replace(/[+\-*/^%\s]+$/, "")
+    .trim();
   if (!/[+\-*/^%]/.test(expr)) return null;
   const value = calc(expr);
   if (value === null) return null;

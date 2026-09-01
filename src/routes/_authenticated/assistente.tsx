@@ -74,6 +74,12 @@ function AssistentePage() {
         </div>
 
         <nav className="space-y-0.5 px-2">
+          <Link
+            to="/dashboard"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-accent/50 hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
+          </Link>
           {NAV.map((n) => (
             <button
               key={n.id}

@@ -218,14 +218,20 @@ export async function planTurn(params: {
   message: string;
   history: { role: string; content: string }[];
   context: AssistantContext;
+  /** blocos extras (pesquisa web, base de conhecimento, arquivos) */
+  extraBlocks?: string[];
+  /** modo escolhido pelo Intelligence Router */
+  mode?: string;
 }): Promise<AssistantPlan> {
   const ctxBlock = `DATA/HORA ATUAL: ${new Date(params.context.now).toLocaleString("pt-BR", { timeZone: params.context.timezone })} (${params.context.timezone})
+MODO SUGERIDO PELO ROTEADOR: ${params.mode ?? "conversa"}
 CONTEXTO (JSON): ${JSON.stringify({
     tasks: params.context.tasks,
     appointments: params.context.appointments,
     automations: params.context.automations,
     memories: params.context.memories,
-  })}`;
+  })}${(params.extraBlocks ?? []).filter(Boolean).map((b) => `\n\n${b}`).join("")}`;
+
 
   try {
     const res = await aiGateway.generate({

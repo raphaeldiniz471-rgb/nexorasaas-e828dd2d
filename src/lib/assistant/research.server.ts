@@ -63,26 +63,26 @@ function realUrl(href: string): string | null {
 }
 
 async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> {
-  const res = await fetch("https://html.duckduckgo.com/html/", {
-    method: "POST",
-    headers: {
-      "content-type": "application/x-www-form-urlencoded",
-      "user-agent": "Mozilla/5.0 (compatible; NexoraAssistant/1.0)",
-      "accept-language": "pt-BR,pt;q=0.9,en;q=0.8",
+  const res = await fetch(
+    `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}&kl=br-pt`,
+    {
+      headers: {
+        "user-agent": "Mozilla/5.0 (compatible; NexoraAssistant/1.0)",
+        "accept-language": "pt-BR,pt;q=0.9,en;q=0.8",
+      },
     },
-    body: new URLSearchParams({ q: query, kl: "br-pt" }).toString(),
-  });
+  );
   if (!res.ok) throw new Error(`busca indisponível (${res.status})`);
   const html = await res.text();
 
   const hits: ResearchHit[] = [];
-  const re = /<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,900}?)(?=<a[^>]+class="[^"]*result__a|$)/g;
+  const re = /<a[^>]+href="([^"]+)"[^>]+class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>([\s\S]{0,1500}?)(?=class=['"]result-link['"]|$)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) && hits.length < limit) {
     const url = realUrl(m[1] ?? "");
     if (!url) continue;
     const title = decode(m[2] ?? "");
-    const snipMatch = (m[3] ?? "").match(/class="[^"]*result__snippet[^"]*"[^>]*>([\s\S]*?)<\/a>/);
+    const snipMatch = (m[3] ?? "").match(/class=['"]result-snippet['"][^>]*>([\s\S]*?)<\/td>/);
     const snippet = decode(snipMatch?.[1] ?? "").slice(0, 400);
     const domain = new URL(url).hostname.replace(/^www\./, "");
     if (!title) continue;

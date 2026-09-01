@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X,
+  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X, ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatView } from "@/components/assistant/workspace/chat-view";
@@ -51,7 +51,7 @@ function AssistentePage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] min-h-0 overflow-hidden">
+    <div className="flex h-dvh min-h-0 overflow-hidden">
       {/* painel lateral */}
       <aside
         className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-60 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}
@@ -74,6 +74,12 @@ function AssistentePage() {
         </div>
 
         <nav className="space-y-0.5 px-2">
+          <Link
+            to="/dashboard"
+            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-accent/50 hover:text-foreground"
+          >
+            <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
+          </Link>
           {NAV.map((n) => (
             <button
               key={n.id}

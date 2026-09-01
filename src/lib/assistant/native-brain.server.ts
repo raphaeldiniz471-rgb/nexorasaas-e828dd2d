@@ -120,6 +120,12 @@ export async function nativePlan(params: {
     return plan(`**${Number(math.toFixed(10))}**`, "calcular");
   }
 
+  // 2. Data e hora
+  if (/(que horas|hora agora|data de hoje|que dia (e|é) hoje|hoje e dia)/.test(q)) {
+    const d = new Date(ctx.now);
+    return plan(`Agora são **${d.toLocaleString("pt-BR", { timeZone: ctx.timezone })}** (${ctx.timezone}).`, "consultar_tempo");
+  }
+
 
   // 3. Dados reais do usuário
   if (/(tarefa|pendencia|to-?do)/.test(q)) {

@@ -236,9 +236,29 @@ export async function nativePlan(params: {
   extraBlocks?: string[];
   history?: { role: string; content: string }[];
 }): Promise<AssistantPlan> {
+  try {
+    return await nativePlanInner(params);
+  } catch {
+    return {
+      reply: "Tive um problema ao processar isso agora. Pode repetir de outra forma?",
+      intent: "erro_interno",
+      actions: [],
+      suggestions: [{ label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" }],
+    };
+  }
+}
+
+async function nativePlanInner(params: {
+  message: string;
+  context: any;
+  extraBlocks?: string[];
+  history?: { role: string; content: string }[];
+}): Promise<AssistantPlan> {
   // 0. Diálogo de criação de automação (perguntas antes de criar)
-  const { automationTurn } = await import("./automation-wizard.server");
-  const wizard = automationTurn(params.message, params.history ?? []);
+  const wizard = await safe(async () => {
+    const { automationTurn } = await import("./automation-wizard.server");
+    return automationTurn(params.message, params.history ?? []);
+  }, 3000);
   if (wizard) return wizard;
 
   const msg = params.message.trim();

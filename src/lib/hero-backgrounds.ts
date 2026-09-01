@@ -1,4 +1,6 @@
 import fundoBarbeariaCinematica from "@/assets/fundo-barbearia-cinematica.png.asset.json";
+import fundoCulinariaArdosia from "@/assets/fundo-culinaria-ardosia.jpeg.asset.json";
+import fundoCulinariaRustica from "@/assets/fundo-culinaria-rustica.jpeg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora

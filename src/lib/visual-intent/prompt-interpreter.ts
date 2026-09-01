@@ -367,9 +367,10 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     ? "editorial"
     : styles.includes("futurista") || styles.includes("brutalista")
       ? "technical"
-      : styles.includes("organico") || styles.includes("acolhimento")
-        ? "humanist"
-        : "geometric";
+    : styles.includes("organico") || styles.includes("acolhimento")
+      ? "humanist"
+      : deriveFeelFromContext(t, positioning, `${business}|${audience}|${prompt}`);
+
 
   const imageryForbidden = constraints.some((c) => c.kind === "forbid" && c.target === "images");
   const imagery = {

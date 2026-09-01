@@ -51,7 +51,7 @@ function AssistentePage() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] min-h-0 overflow-hidden">
+    <div className="flex h-dvh min-h-0 overflow-hidden">
       {/* painel lateral */}
       <aside
         className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-60 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}

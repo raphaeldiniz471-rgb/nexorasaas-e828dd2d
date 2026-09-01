@@ -1,4 +1,5 @@
 import fundoBarbeariaCinematica from "@/assets/fundo-barbearia-cinematica.png.asset.json";
+import fundoBarbeariaClassicaEscura from "@/assets/fundo-barbearia-classica-escura.jpg.asset.json";
 import fundoCulinariaArdosia from "@/assets/fundo-culinaria-ardosia.jpeg.asset.json";
 import fundoCulinariaRustica from "@/assets/fundo-culinaria-rustica.jpeg.asset.json";
 
@@ -31,6 +32,18 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
     textSide: "left",
     overlay:
       "linear-gradient(90deg, rgba(8,7,6,0.94) 0%, rgba(8,7,6,0.82) 38%, rgba(8,7,6,0.18) 68%, rgba(8,7,6,0.05) 100%)",
+    tone: "dark",
+  },
+  {
+    id: "barbearia-classica-escura",
+    label: "Barbearia Clássica Escura",
+    url: fundoBarbeariaClassicaEscura.url,
+    description:
+      "Ambiente clássico de barbearia com luzes pendentes douradas, espelhos e madeira escura — sujeito à direita, texto à esquerda.",
+    niches: ["barbearia", "barbeiro", "barber", "barbershop", "corte masculino", "gentleman's club"],
+    textSide: "left",
+    overlay:
+      "linear-gradient(90deg, rgba(8,7,6,0.96) 0%, rgba(8,7,6,0.84) 40%, rgba(8,7,6,0.28) 70%, rgba(8,7,6,0.08) 100%)",
     tone: "dark",
   },
   {

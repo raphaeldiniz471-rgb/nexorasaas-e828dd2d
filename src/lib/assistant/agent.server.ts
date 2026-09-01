@@ -220,6 +220,7 @@ export async function planTurn(params: {
     message: params.message,
     context: params.context,
     extraBlocks: params.extraBlocks,
+    history: params.history,
   });
 }
 

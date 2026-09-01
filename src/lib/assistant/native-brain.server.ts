@@ -65,11 +65,41 @@ export function docsFromBlocks(blocks: string[]): Doc[] {
     .filter((d) => d.content);
 }
 
-export function nativePlan(params: {
+/** Consulta enciclopédica (Wikipédia pt → en). Sem IA externa. */
+export async function encyclopedia(query: string): Promise<{ title: string; extract: string; url: string } | null> {
+  for (const lang of ["pt", "en"]) {
+    try {
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(
+        query,
+      )}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&redirects=1`;
+      const res = await fetch(url, { headers: { "user-agent": "NexoraAssistant/1.0" } });
+      if (!res.ok) continue;
+      const json: any = await res.json();
+      const pages = json?.query?.pages;
+      const page: any = pages && Object.values(pages)[0];
+      const extract = String(page?.extract ?? "").trim();
+      if (extract.length > 80) {
+        return {
+          title: String(page.title),
+          extract: extract.split("\n").slice(0, 6).join("\n"),
+          url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(String(page.title).replace(/ /g, "_"))}`,
+        };
+      }
+    } catch {
+      /* segue para o próximo idioma */
+    }
+  }
+  return null;
+}
+
+const MATH_WORDS =
+  /\b(quanto|quantos|quanta|vale|valem|e|eh|é|igual|da|dá|resultado|calcule|calcular|calcula|soma|somar|mais|menos|vezes|dividido|por|de|o|a)\b/g;
+
+export async function nativePlan(params: {
   message: string;
   context: any;
   extraBlocks?: string[];
-}): AssistantPlan {
+}): Promise<AssistantPlan> {
   const msg = params.message.trim();
   const q = norm(msg);
   const ctx = params.context;
@@ -79,20 +109,23 @@ export function nativePlan(params: {
   ];
   const plan = (reply: string, intent = "conversar"): AssistantPlan => ({ reply, intent, actions: [], suggestions });
 
-  // 1. Matemática
-  const math = calc(msg);
-  if (math !== null && /^[\s\d.,+\-*/()^%x÷=?quantoéis]+$/i.test(q)) {
+  // 1. Matemática (aceita frases como "quanto é 2+2")
+  const mathExpr = q
+    .replace(/[?!.]/g, " ")
+    .replace(MATH_WORDS, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const math = calc(mathExpr);
+  if (math !== null && /^[\s\d.,+\-*/()^%x÷=]+$/i.test(mathExpr)) {
     return plan(`**${Number(math.toFixed(10))}**`, "calcular");
   }
 
   // 2. Data e hora
   if (/(que horas|hora agora|data de hoje|que dia (e|é) hoje|hoje e dia)/.test(q)) {
     const d = new Date(ctx.now);
-    return plan(
-      `Agora são **${d.toLocaleString("pt-BR", { timeZone: ctx.timezone })}** (${ctx.timezone}).`,
-      "consultar_tempo",
-    );
+    return plan(`Agora são **${d.toLocaleString("pt-BR", { timeZone: ctx.timezone })}** (${ctx.timezone}).`, "consultar_tempo");
   }
+
 
   // 3. Dados reais do usuário
   if (/(tarefa|pendencia|to-?do)/.test(q)) {
@@ -145,8 +178,27 @@ export function nativePlan(params: {
     return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
   }
 
+  // 6. Conhecimento universal (enciclopédia + web aberta, sem IA externa)
+  const topic = msg.replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é))\s+/i, "").replace(/\?+$/, "").trim();
+  if (topic.length > 2) {
+    const wiki = await encyclopedia(topic);
+    if (wiki) {
+      return plan(`**${wiki.title}**\n\n${wiki.extract}\n\nFonte: [Wikipédia](${wiki.url})`, "conhecimento_geral");
+    }
+    try {
+      const { research, formatResearchBlock } = await import("./research.server");
+      const r = await research([topic], 4);
+      if (r.ok && r.hits.length) {
+        return plan(formatResearchBlock(r), "pesquisa_web");
+      }
+    } catch {
+      /* sem rede: cai no aviso abaixo */
+    }
+  }
+
   return plan(
-    "Não encontrei essa informação na minha base interna. Posso ajudar com: **Nexora** (planos, créditos, AI Builder, publicação), **suas tarefas e agenda**, **automações**, **cálculos** e **data/hora**.",
+    "Não consegui encontrar uma resposta confiável para isso agora. Tente reformular a pergunta ou ser mais específico.",
     "sem_resposta",
   );
 }
+

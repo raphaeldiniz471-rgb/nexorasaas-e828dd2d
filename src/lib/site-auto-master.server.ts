@@ -71,11 +71,36 @@ function firstSentence(prompt: string, max = 180): string {
   return (cut || t).slice(0, max);
 }
 
+/**
+ * Nome de marca por nicho quando o prompt não traz um nome próprio.
+ * Determinístico pelo prompt: alterna entre a forma simples e a "Premium".
+ */
+const NICHE_NAME_FALLBACK: [RegExp, [string, string]][] = [
+  [/\bbarbearia|barbeiro|barber(shop)?\b/i, ["Barbearia", "Barbearia Premium"]],
+  [/\bsal[ãa]o|est[ée]tica|beleza\b/i, ["Salão de Beleza", "Studio de Beleza"]],
+  [/\brestaurante|pizzaria|cafeteria|gourmet\b/i, ["Restaurante", "Restaurante Premium"]],
+  [/\bacademia|gym|fitness\b/i, ["Academia", "Studio Fitness"]],
+  [/\bcl[íi]nica|dentista|odontolog|medic\b/i, ["Clínica", "Clínica Premium"]],
+  [/\bpet\s*shop|petshop|veterin\b/i, ["Pet Shop", "Pet Care Premium"]],
+];
+
+function nicheNameFallback(prompt: string): string | null {
+  const text = prompt || "";
+  for (const [rx, options] of NICHE_NAME_FALLBACK) {
+    if (rx.test(text)) {
+      const seed = [...text].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      return options[seed % options.length]!;
+    }
+  }
+  return null;
+}
+
 function inferName(prompt: string, fallback: string): string {
   // Melhoria do motor de extração: identifica nomes naturalmente
   const m = (prompt || "").match(/(?:chamad[ao]|nome[:\s]+|empresa\s+|para\s+a\s+|site\s+para\s+a?\s+|marca\s+|projeto\s+|profissional\s+|produto\s+|serviço\s+)["“]?([A-ZÁÉÍÓÚÂÊÔÃÕÇ][\w\sÁÉÍÓÚÂÊÔÃÕÇáéíóúâêôãõç&.-]{2,40})["”]?/i);
-  return (m?.[1] || "").trim() || fallback;
+  return (m?.[1] || "").trim() || nicheNameFallback(prompt) || fallback;
 }
+
 
 /**
  * Monta as respostas do Documento Mestre para sites, 100% a partir do prompt.

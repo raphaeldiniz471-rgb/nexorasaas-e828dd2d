@@ -183,13 +183,13 @@ export async function nativePlan(params: {
   if (topic.length > 2) {
     const wiki = await encyclopedia(topic);
     if (wiki) {
-      return plan(`**${wiki.title}**\n\n${wiki.extract}\n\nFonte: [Wikipédia](${wiki.url})`, "conhecimento_geral");
+      return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
     }
     try {
-      const { research, formatResearchBlock } = await import("./research.server");
+      const { research, summarizeResearch } = await import("./research.server");
       const r = await research([topic], 4);
       if (r.ok && r.hits.length) {
-        return plan(formatResearchBlock(r), "pesquisa_web");
+        return plan(summarizeResearch(r), "pesquisa_web");
       }
     } catch {
       /* sem rede: cai no aviso abaixo */
@@ -197,7 +197,7 @@ export async function nativePlan(params: {
   }
 
   return plan(
-    "Não consegui encontrar uma resposta confiável para isso agora. Tente reformular a pergunta ou ser mais específico.",
+    "Não encontrei uma resposta confiável. Tente reformular ou ser mais específico.",
     "sem_resposta",
   );
 }

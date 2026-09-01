@@ -12,11 +12,12 @@ import type { CreativeDirection, Evidence, PromptInterpretation } from "./types"
 import { isForbidden, isRequired } from "./visual-constraints";
 
 const FAMILIES = {
-  editorial: ["Playfair Display", "Fraunces", "Instrument Serif", "Newsreader"],
-  geometric: ["Sora", "Space Grotesk", "Outfit", "Manrope"],
-  humanist: ["Nunito Sans", "Karla", "Work Sans", "Figtree"],
-  technical: ["JetBrains Mono", "Archivo", "Chakra Petch", "IBM Plex Sans"],
+  editorial: ["Playfair Display", "Fraunces", "Instrument Serif", "Newsreader", "Cormorant Garamond", "DM Serif Display", "Libre Baskerville", "Lora", "Bodoni Moda", "Marcellus"],
+  geometric: ["Sora", "Space Grotesk", "Outfit", "Manrope", "Syne", "Poppins", "Urbanist", "Bricolage Grotesque", "Clash Display", "Epilogue"],
+  humanist: ["Nunito Sans", "Karla", "Work Sans", "Figtree", "Rubik", "Mulish", "Cabin", "Hind", "Assistant", "Public Sans"],
+  technical: ["JetBrains Mono", "Archivo", "Chakra Petch", "IBM Plex Sans", "Space Mono", "Roboto Mono", "Anton", "Barlow Condensed", "Oxanium", "Michroma"],
 } as const;
+
 
 export function runCreativeDirector(
   intent: PromptInterpretation,

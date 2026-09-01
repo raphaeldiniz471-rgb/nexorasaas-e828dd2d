@@ -1132,16 +1132,32 @@ export function BuilderPage() {
       {(() => {
         const BuilderSidebar = (
           <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
-            <div className="mb-8 flex items-center gap-3 px-2">
+            <div className="mb-4 flex items-center gap-3 px-2">
               <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
               <div className="min-w-0">
-                <div className="text-sm font-extrabold leading-none tracking-wide text-foreground">NEXORA</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Construtor</div>
+                <div className="text-sm font-extrabold leading-none tracking-wide text-foreground">NEXORA STUDIO</div>
+                <div className="mt-1 text-[10px] text-muted-foreground">Projetos, histórico e atalhos do workspace.</div>
               </div>
             </div>
 
-            <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Criação</div>
+            <SidebarCredits />
+
+            <div className="mt-6 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Principal</div>
             <nav className="mt-2 space-y-1">
+              <Link
+                to="/dashboard"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              >
+                <LayoutDashboard className="h-4 w-4 shrink-0" />
+                <span className="truncate">Área de trabalho</span>
+              </Link>
+              <Link
+                to="/assistente"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              >
+                <Bot className="h-4 w-4 shrink-0" />
+                <span className="truncate">Assistente IA</span>
+              </Link>
               <button
                 type="button"
                 onClick={resetToNewSite}
@@ -1150,53 +1166,48 @@ export function BuilderPage() {
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Site</span>
               </button>
-              {([
-                { label: "Chat com IA", Icon: MessageSquare, key: null as null | "editor" | "paginas" | "estilos" | "midia" | "seo" },
-                { label: "Editor do Site", Icon: Pencil, key: "editor" as const },
-                { label: "Páginas", Icon: Files, key: "paginas" as const },
-                { label: "Estilos", Icon: Wand2, key: "estilos" as const },
-                { label: "Mídia", Icon: Eye, key: "midia" as const },
-                { label: "SEO", Icon: Search, key: "seo" as const },
-              ]).map(({ label, Icon, key }) => {
-                const active = key === null ? !!activeId && !internalView : internalView === key;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setInternalView(key)}
-                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </button>
-                );
-              })}
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Gerenciamento</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Meus sites</div>
             <nav className="mt-2 space-y-1">
-              {([
-                { label: "Meus Sites", Icon: Files, key: "projetos" as const },
-                { label: "Conectores", Icon: Workflow, key: "conectores" as const },
-                { label: "Domínios", Icon: Globe, key: "dominios" as const },
-                { label: "Analytics", Icon: Activity, key: "analytics" as const },
-              ]).map(({ label, Icon, key }) => {
-                const active = internalView === key;
-                return (
+              {projects.isLoading ? (
+                <div className="px-3 py-2 text-xs text-muted-foreground">Carregando…</div>
+              ) : !projects.data?.length ? (
+                <div className="space-y-2 rounded-lg border border-dashed border-border/70 px-3 py-3">
+                  <div className="text-xs text-muted-foreground">Nenhum site criado ainda.</div>
+                  <Button size="sm" className="h-8 w-full gap-1 text-xs" onClick={resetToNewSite}>
+                    <Plus className="h-3.5 w-3.5" /> Criar primeiro site
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {projects.data.slice(0, 6).map((p: { id: string; name: string }) => {
+                    const active = activeId === p.id && !internalView;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => { setInternalView(null); setActiveId(p.id); }}
+                        className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                      >
+                        <Monitor className="h-4 w-4 shrink-0" />
+                        <span className="truncate">{p.name}</span>
+                      </button>
+                    );
+                  })}
                   <button
-                    key={label}
                     type="button"
-                    onClick={() => setInternalView(key)}
-                    className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                    onClick={() => setInternalView("projetos")}
+                    className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground"
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{label}</span>
+                    <Plus className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Ver todos os sites</span>
                   </button>
-                );
-              })}
+                </>
+              )}
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Configurações</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Conta</div>
             <nav className="mt-2 space-y-1">
               <Link
                 to="/configuracoes"
@@ -1205,17 +1216,23 @@ export function BuilderPage() {
                 <Settings className="h-4 w-4 shrink-0" />
                 <span className="truncate">Configurações</span>
               </Link>
-            </nav>
-
-
-            <div className="mt-auto space-y-3">
+              <Link
+                to="/perfil"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              >
+                <User className="h-4 w-4 shrink-0" />
+                <span className="truncate">Minha Conta</span>
+              </Link>
               <Link
                 to="/creditos"
-                className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 px-3 py-3 text-sm text-muted-foreground transition hover:bg-accent"
+                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
               >
-                <CreditCard className="h-4 w-4 text-violet-300" />
-                <span>Créditos & plano</span>
+                <CreditCard className="h-4 w-4 shrink-0" />
+                <span className="truncate">Plano e Créditos</span>
               </Link>
+            </nav>
+
+            <div className="mt-auto pt-6">
               <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 hover:bg-accent">
                 <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">

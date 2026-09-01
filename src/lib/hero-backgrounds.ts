@@ -33,6 +33,51 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
       "linear-gradient(90deg, rgba(8,7,6,0.94) 0%, rgba(8,7,6,0.82) 38%, rgba(8,7,6,0.18) 68%, rgba(8,7,6,0.05) 100%)",
     tone: "dark",
   },
+  {
+    id: "culinaria-ardosia",
+    label: "Culinária Ardósia Escura",
+    url: fundoCulinariaArdosia.url,
+    description:
+      "Ingredientes frescos emoldurando uma ardósia escura, com centro livre — ideal para título centralizado ou à esquerda.",
+    niches: [
+      "culinária",
+      "culinaria",
+      "gastronom",
+      "restaurante",
+      "chef",
+      "cozinha",
+      "comida",
+      "food",
+      "bistrô",
+      "bistro",
+      "delivery de comida",
+    ],
+    textSide: "left",
+    overlay:
+      "linear-gradient(90deg, rgba(10,10,10,0.9) 0%, rgba(10,10,10,0.72) 42%, rgba(10,10,10,0.24) 74%, rgba(10,10,10,0.08) 100%)",
+    tone: "dark",
+  },
+  {
+    id: "culinaria-rustica",
+    label: "Culinária Mesa Rústica",
+    url: fundoCulinariaRustica.url,
+    description:
+      "Mesa de madeira rústica com ingredientes nas bordas e centro limpo — luz natural, ideal para títulos escuros.",
+    niches: [
+      "padaria",
+      "confeitaria",
+      "doceria",
+      "bakery",
+      "panificadora",
+      "cafeteria",
+      "receita",
+      "pizzaria",
+    ],
+    textSide: "left",
+    overlay:
+      "linear-gradient(90deg, rgba(255,252,246,0.94) 0%, rgba(255,252,246,0.78) 44%, rgba(255,252,246,0.3) 76%, rgba(255,252,246,0.1) 100%)",
+    tone: "light",
+  },
 ];
 
 export function findHeroBackground(id: string): HeroBackground | undefined {

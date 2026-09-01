@@ -59,9 +59,13 @@ export function collectSlots(userMsgs: string[]): Slots {
       if (k) s.action_kind = k[1];
     }
     if (!s.purpose) {
-      const cleaned = raw.replace(/^(quero |gostaria de |preciso )?(criar|cria|montar|configurar|fazer) (uma )?automacao( para| que| de)?/i, "").trim();
-      if (cleaned.length > 3 && !TRIGGER.test(t)) s.purpose = cleaned;
-      else if (cleaned.length > 3) s.purpose = cleaned;
+      const cleaned = raw
+        .replace(/^(eu )?(quero|gostaria de|preciso|vou|pode|poderia)\s+/i, "")
+        .replace(/^(criar|cria|montar|configurar|fazer|nova)\s+(uma\s+)?automa[cç][aã]o\s*(para|que|de)?\s*/i, "")
+        .replace(/^automatizar\s*/i, "")
+        .trim();
+      const isOnlyAnswer = parseFreq(t) || parseTime(t) || WEEKDAYS.some(([r]) => r.test(t));
+      if (cleaned.length > 3 && !isOnlyAnswer) s.purpose = cleaned;
     }
     const f = parseFreq(t);
     if (f && !s.schedule_kind) s.schedule_kind = f;

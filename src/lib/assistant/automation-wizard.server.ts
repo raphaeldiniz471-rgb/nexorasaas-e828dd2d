@@ -91,7 +91,12 @@ export function collectSlots(userMsgs: string[]): Slots {
     if (nameM && !s.name) s.name = nameM[1].trim();
   }
   if (!s.action_kind && s.purpose) s.action_kind = "custom_prompt";
-  if (!s.name && s.purpose) s.name = s.purpose.slice(0, 60).replace(/[.?!]+$/, "");
+  if (!s.name && s.purpose) {
+    s.name = s.purpose
+      .split(/\s+(?:de\s+)?(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|todo dia|todos os dias|diariamente|das?\s*\d|[aà]s\s*\d)/i)[0]
+      .slice(0, 60)
+      .replace(/[.?!,\s]+$/, "");
+  }
   return s;
 }
 

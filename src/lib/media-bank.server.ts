@@ -187,7 +187,16 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const cached = CACHE.get(niche);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
 
+  const curated: BankImage[] = curatedImagesFor(niche).map((c) => ({
+    url: c.url,
+    description: c.description,
+    category: niche,
+    tags: c.tags,
+    niche,
+  }));
+
   try {
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("nexora_media_bank")

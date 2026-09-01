@@ -573,8 +573,9 @@ html{scroll-behavior:smooth}
 .nx-head-numbered{display:flex;align-items:baseline;gap:18px}
 .nx-index{font-family:var(--nx-display-font);font-size:clamp(28px,4vw,56px);line-height:1;color:var(--accent);font-weight:var(--nx-display-weight)}
 .nx-head-statement .nx-title{max-width:18ch;font-size:var(--nx-display-scale)}
-.nx-head-split{display:grid;grid-template-columns:minmax(0,.35fr) minmax(0,1fr);gap:24px;align-items:end}
-.nx-head-split .nx-tag{margin:0}
+.nx-head-split{display:grid;grid-template-columns:minmax(11ch,.35fr) minmax(0,1fr);gap:24px;align-items:end}
+.nx-head-split .nx-tag{margin:0;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;max-width:100%}
+.nx-head-split .nx-title{min-width:0;overflow-wrap:anywhere}
 .nx-head-editorial .nx-rule{display:block;width:120px;height:2px;background:var(--accent);margin-top:20px}
 .nx-head-centered{text-align:center}
 .nx-head-centered .nx-title{margin-left:auto;margin-right:auto}

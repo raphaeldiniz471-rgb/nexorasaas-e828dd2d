@@ -1,4 +1,5 @@
 import fundoBarbeariaCinematica from "@/assets/fundo-barbearia-cinematica.png.asset.json";
+import fundoBarbeariaClassicaEscura from "@/assets/fundo-barbearia-classica-escura.jpg.asset.json";
 import fundoCulinariaArdosia from "@/assets/fundo-culinaria-ardosia.jpeg.asset.json";
 import fundoCulinariaRustica from "@/assets/fundo-culinaria-rustica.jpeg.asset.json";
 

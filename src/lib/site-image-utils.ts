@@ -68,6 +68,9 @@ main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left
 figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="below"]{display:block!important;width:100%!important;margin:clamp(1rem,3vw,2rem) 0 0!important;overflow:hidden}
 figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,34vw,28rem)!important;object-fit:cover!important}
+/* ANTI-COLISÃO: eyebrow nunca pode atravessar o título da seção. */
+main section header{display:block!important;position:relative!important}
+main section header>span,main section header>p:first-child{display:block!important;position:static!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;white-space:normal!important;margin-bottom:.5rem!important}
 /* DEPOIMENTOS V42.2: cards em 2 colunas (2x2) e imagem editorial abaixo de tudo. */
 main section[data-nx-section-kind="testimonials"]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important;align-items:start!important}
 main section[data-nx-section-kind="testimonials"]>*:not(figure){grid-column:1/-1!important;width:100%!important}

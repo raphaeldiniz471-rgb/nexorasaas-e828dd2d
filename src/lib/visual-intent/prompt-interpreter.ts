@@ -467,3 +467,30 @@ export function interpretPrompt(rawPrompt: string, context?: string): PromptInte
     evidence,
   };
 }
+
+/**
+ * TIPOGRAFIA CONTEXTUAL — quando o prompt não declara estilo, a família não pode
+ * cair sempre em "geometric" (isso fazia todos os sites nascerem com a mesma cara).
+ * O feel passa a nascer do vocabulário real do prompt + posicionamento + hash do texto.
+ */
+function deriveFeelFromContext(
+  text: string,
+  positioning: PositioningLevel,
+): "editorial" | "geometric" | "humanist" | "technical" {
+  const has = (re: RegExp) => re.test(text);
+  if (has(/(barbearia|barbeiro|barber|alfaiat|joalher|vinho|vinhos|bistr|gastronom|restaurante|chef|hotel|boutique|arquitet|advocac|advogad|imobili|luxo|premium|atelier|spa|est[eé]tica|casament)/))
+    return "editorial";
+  if (has(/(saas|software|tecnolog|app|aplicativo|api|dev|startup|cripto|dados|dashboard|automa[cç]|ia\b|intelig[eê]ncia artificial|cyber|seguran[cç]a digital)/))
+    return "technical";
+  if (has(/(pet|petshop|infantil|crian[cç]a|escola|creche|cl[ií]nica|sa[uú]de|psic|terapia|yoga|nutri|padaria|caf[eé]|ong|comunidade|fam[ií]lia|acolh)/))
+    return "humanist";
+  if (positioning === "luxury" || positioning === "premium") return "editorial";
+  if (positioning === "institutional") return "humanist";
+  const pool = ["geometric", "editorial", "humanist", "technical"] as const;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return pool[h % pool.length];
+}

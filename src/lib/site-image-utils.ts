@@ -208,31 +208,40 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   let imageIndex = 0;
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
+    const sectionKind = detectSectionKind(section);
+    const sectionWithKind = sectionKind
+      ? /\sdata-nx-section-kind=/i.test(section)
+        ? section
+        : section.replace(/<section\b/i, `<section data-nx-section-kind="${sectionKind}"`)
+      : section;
     if (sectionIndex === 0) {
       if (useHeroBackground) {
         // Marca a primeira seção como hero de fundo; a imagem/overlay vivem no
         // <style> dedicado (idempotente) para não conflitar com styles inline.
-        return /\sdata-nx-hero-bg=/i.test(section)
-          ? section
-          : section.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
+        return /\sdata-nx-hero-bg=/i.test(sectionWithKind)
+          ? sectionWithKind
+          : sectionWithKind.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
       }
-      if (!heroImage) return section;
+      if (!heroImage) return sectionWithKind;
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
-      return section.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
+      return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
-    if (!targetIndexes.has(sectionIndex)) return section;
+    if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;
     imageIndex += 1;
-    if (!image) return section;
+    if (!image) return sectionWithKind;
     const organizedImage = image
       .replace(/\sdata-nx-pruned=["'][^"']*["']/i, "")
       .replace(/<img\b/i, '<img data-nx-organized-image="true"');
     // Hero à direita; corpo alterna esquerda/direita. Com exatamente 3 imagens,
     // a última fica embaixo (largura total).
+    // DEPOIMENTOS: imagem editorial sempre fica ABAIXO dos cards para evitar
+    // espaço vazio e manter os depoimentos enfileirados um ao lado do outro.
     const isLast = current === budget - 1;
-    const side = totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
-    return section.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
+    const isTestimonials = sectionKind === "testimonials";
+    const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
+    return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;

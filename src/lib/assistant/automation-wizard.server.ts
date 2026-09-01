@@ -33,7 +33,11 @@ export type Slots = {
 };
 
 function parseTime(t: string): string | undefined {
-  const m = t.match(/\b(\d{1,2})\s*[:h]\s*(\d{2})?\b/) || t.match(/\bas (\d{1,2})\b/) || t.match(/\b(\d{1,2}) horas\b/);
+  const m =
+    t.match(/\bdas?\s+(\d{1,2})(?:\s*[:h]\s*(\d{2}))?\b/) ||
+    t.match(/\b(\d{1,2})\s*[:h]\s*(\d{2})?\b/) ||
+    t.match(/\bas (\d{1,2})\b/) ||
+    t.match(/\b(\d{1,2}) horas\b/);
   if (!m) return undefined;
   const h = Number(m[1]);
   const min = Number(m[2] ?? 0);

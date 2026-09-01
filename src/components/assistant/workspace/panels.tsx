@@ -47,7 +47,7 @@ function Section({ title, description, action, children }: any) {
 
 export function MemoryPanel() {
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any });
+  const list = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any });
   const saveFn = useServerFn(saveMemory);
   const delFn = useServerFn(deleteMemory);
   const clearFn = useServerFn(clearMemories);
@@ -127,7 +127,7 @@ const EMPTY_AUTOMATION = {
 
 export function AutomationsPanel() {
   const qc = useQueryClient();
-  const list = useQuery({ queryKey: ["assistant-automations"], queryFn: useServerFn(listAutomations) as any });
+  const list = useQuery<any[]>({ queryKey: ["assistant-automations"], queryFn: useServerFn(listAutomations) as any });
   const runsFn = useServerFn(listAutomationRuns);
   const runs = useQuery({ queryKey: ["assistant-runs"], queryFn: () => runsFn({ data: {} }) });
   const saveFn = useServerFn(saveAutomation);
@@ -285,7 +285,7 @@ export function AutomationsPanel() {
 // ---------------------------------------------------------------- atividade
 
 export function ActivityPanel() {
-  const list = useQuery({ queryKey: ["assistant-activity"], queryFn: useServerFn(listActivity) as any });
+  const list = useQuery<any[]>({ queryKey: ["assistant-activity"], queryFn: useServerFn(listActivity) as any });
   return (
     <Section title="Atividade" description="Tudo o que o assistente executou na sua conta.">
       {!list.data?.length ? <Empty text="Nenhuma ação executada ainda." /> : (

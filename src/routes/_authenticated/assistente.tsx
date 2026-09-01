@@ -42,7 +42,7 @@ function AssistentePage() {
   const [mobileNav, setMobileNav] = useState(false);
   const convFn = useServerFn(listConversations);
   const delConv = useServerFn(deleteConversation);
-  const conversations = useQuery({ queryKey: ["assistant-conversations"], queryFn: convFn as any, staleTime: 15_000 });
+  const conversations = useQuery<any[]>({ queryKey: ["assistant-conversations"], queryFn: convFn as any, staleTime: 15_000 });
 
   const openChat = (id: string | null) => {
     setConversationId(id);

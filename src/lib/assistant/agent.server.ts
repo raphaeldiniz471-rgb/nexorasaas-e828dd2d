@@ -252,6 +252,7 @@ CONTEXTO (JSON): ${JSON.stringify({
       },
     });
     const parsed = safeJson(res.text);
+    if (parsed?.nativeFallback) return fallbackPlan(params.message, params.context);
     if (parsed?.reply) {
       return {
         reply: String(parsed.reply),

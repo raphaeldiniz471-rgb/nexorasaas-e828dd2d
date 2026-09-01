@@ -65,6 +65,46 @@ export function docsFromBlocks(blocks: string[]): Doc[] {
     .filter((d) => d.content);
 }
 
+/** Executa uma promessa com limite de tempo; nunca lança. */
+export async function safe<T>(p: () => Promise<T>, ms = 7000): Promise<T | null> {
+  try {
+    return await Promise.race([
+      p(),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+    ]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decide o que o Assistente responde sozinho e o que exige pesquisa externa.
+ * Determinístico, testável e sem IA.
+ */
+export type AnswerRoute = "local" | "conhecimento" | "pesquisa" | "conversa";
+
+const FRESH_HINTS = [
+  "hoje", "agora", "atual", "atualmente", "ultima", "ultimas", "ultimo", "recente", "noticia",
+  "noticias", "cotacao", "dolar", "euro", "bitcoin", "clima", "previsao", "placar", "campeonato",
+  "eleicao", "quanto custa", "preco", "lancamento", "quem e o presidente", "este ano", "em 2026",
+];
+const LOCAL_HINTS = [
+  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "memoria",
+  "que horas", "que dia", "data de hoje", "meu plano", "meus creditos", "nexora", "ai builder",
+];
+const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "obrigado", "valeu"];
+
+export function classifyQuestion(message: string): AnswerRoute {
+  const q = norm(message).trim();
+  if (!q) return "conversa";
+  if (CHAT_HINTS.some((w) => q === w || q.startsWith(`${w} `) || q.startsWith(`${w},`))) return "conversa";
+  if (solveMath(message)) return "local";
+  if (LOCAL_HINTS.some((w) => q.includes(w))) return "local";
+  if (FRESH_HINTS.some((w) => q.includes(w))) return "pesquisa";
+  if (/\b(pesquise|pesquisar|busque|procure|fontes|referencias)\b/.test(q)) return "pesquisa";
+  return "conhecimento";
+}
+
 /** Consulta enciclopédica (Wikipédia pt → en). Sem IA externa. */
 export async function encyclopedia(query: string): Promise<{ title: string; extract: string; url: string } | null> {
   for (const lang of ["pt", "en"]) {
@@ -72,7 +112,10 @@ export async function encyclopedia(query: string): Promise<{ title: string; extr
       const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(
         query,
       )}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&redirects=1`;
-      const res = await fetch(url, { headers: { "user-agent": "NexoraAssistant/1.0" } });
+      const res = await fetch(url, {
+        headers: { "user-agent": "NexoraAssistant/1.0" },
+        signal: AbortSignal.timeout(7000),
+      });
       if (!res.ok) continue;
       const json: any = await res.json();
       const pages = json?.query?.pages;

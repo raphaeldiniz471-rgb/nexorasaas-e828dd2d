@@ -33,7 +33,11 @@ export type Slots = {
 };
 
 function parseTime(t: string): string | undefined {
-  const m = t.match(/\b(\d{1,2})\s*[:h]\s*(\d{2})?\b/) || t.match(/\bas (\d{1,2})\b/) || t.match(/\b(\d{1,2}) horas\b/);
+  const m =
+    t.match(/\bdas?\s+(\d{1,2})(?:\s*[:h]\s*(\d{2}))?\b/) ||
+    t.match(/\b(\d{1,2})\s*[:h]\s*(\d{2})?\b/) ||
+    t.match(/\bas (\d{1,2})\b/) ||
+    t.match(/\b(\d{1,2}) horas\b/);
   if (!m) return undefined;
   const h = Number(m[1]);
   const min = Number(m[2] ?? 0);
@@ -63,9 +67,19 @@ export function collectSlots(userMsgs: string[]): Slots {
         .replace(/^(eu )?(quero|gostaria de|preciso|vou|pode|poderia)\s+/i, "")
         .replace(/^(criar|cria|montar|configurar|fazer|nova)\s+(uma\s+)?automa[cç][aã]o\s*(para|que|de)?\s*/i, "")
         .replace(/^automatizar\s*/i, "")
+        .replace(/^(ela|ele|isso)\s+(deve|vai|precisa)\s+/i, "")
         .trim();
-      const isOnlyAnswer = parseFreq(t) || parseTime(t) || WEEKDAYS.some(([r]) => r.test(t));
-      if (cleaned.length > 3 && !isOnlyAnswer) s.purpose = cleaned;
+      // remove trechos de agendamento para checar se sobra um objetivo real
+      const rest = cleaned
+        .replace(/\b(de\s+)?(segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)(\s*-?\s*feira)?\b/gi, " ")
+        .replace(/\b(todo dia|todos os dias|diariamente|diario|semanal|toda semana|uma vez|manual|sob demanda)\b/gi, " ")
+        .replace(/\b(das?|[aà]s?|entre|e)\s*\d{1,2}(\s*[:h]\s*\d{2})?\b/gi, " ")
+        .replace(/\b\d{1,2}(\s*[:h]\s*\d{2})?\s*(horas?)?\b/gi, " ")
+        .replace(/[^\p{L}\s]/gu, " ")
+        .trim();
+      if (rest.replace(/\s+/g, " ").split(" ").filter((w) => w.length > 2).length >= 2) {
+        s.purpose = cleaned;
+      }
     }
     const f = parseFreq(t);
     if (f && !s.schedule_kind) s.schedule_kind = f;
@@ -77,7 +91,12 @@ export function collectSlots(userMsgs: string[]): Slots {
     if (nameM && !s.name) s.name = nameM[1].trim();
   }
   if (!s.action_kind && s.purpose) s.action_kind = "custom_prompt";
-  if (!s.name && s.purpose) s.name = s.purpose.slice(0, 60).replace(/[.?!]+$/, "");
+  if (!s.name && s.purpose) {
+    s.name = s.purpose
+      .split(/\s+(?:de\s+)?(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo|todo dia|todos os dias|diariamente|das?\s*\d|[aà]s\s*\d)/i)[0]
+      .slice(0, 60)
+      .replace(/[.?!,\s]+$/, "");
+  }
   return s;
 }
 

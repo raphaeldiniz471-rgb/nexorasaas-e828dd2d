@@ -419,6 +419,112 @@ export function MobileDashboard() {
         />
       </div>
 
+      {/* Finanças do mês */}
+      <Section title="Ganhos e gastos do mês" actionLabel="Relatórios" to="/relatorios">
+        <div className="grid grid-cols-3 gap-2">
+          <FinCell label="Ganhos" value={brl(fin.income)} cls="text-emerald-400" />
+          <FinCell label="Gastos" value={brl(fin.expense)} cls="text-rose-400" />
+          <FinCell label="Sobra" value={brl(fin.profit)} cls={fin.profit >= 0 ? "text-violet-300" : "text-rose-400"} />
+        </div>
+        <div className="mt-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">Meta de ganhos</span>
+            <input
+              type="number"
+              value={goals.monthlyGoal}
+              onChange={(e) => setGoals({ monthlyGoal: Number(e.target.value) })}
+              className="w-28 rounded-lg border border-border bg-background px-2 py-1 text-right text-xs tabular-nums"
+            />
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-violet-500" style={{ width: `${fin.goalPct}%` }} />
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+            <span>{fin.goalPct.toFixed(0)}% atingido</span>
+            <span>Faltam {brl(Math.max(0, goals.monthlyGoal - fin.income))}</span>
+          </div>
+        </div>
+      </Section>
+
+      {/* Automações programadas */}
+      <Section title="Automações programadas" actionLabel="Ver todas" to="/assistente">
+        {automations.length === 0 ? (
+          <Empty title="Nenhuma automação programada." cta="Criar com a IA Nexora" to="/assistente" />
+        ) : (
+          <div className="space-y-2">
+            {automations.map((a) => (
+              <div key={a.id} className="rounded-2xl border border-border/70 bg-card/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold">{a.name}</span>
+                  <span className="shrink-0 rounded-lg bg-violet-500/15 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                    {scheduleLabel(a)}
+                  </span>
+                </div>
+                <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                  {a.description || "Executa automaticamente no horário programado."}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Avaliações financeiras */}
+      <Section title="Avaliações financeiras" actionLabel="Ver todas" to="/financeiro">
+        {analyses.length === 0 ? (
+          <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financeiro" />
+        ) : (
+          <>
+            <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground">Evolução da sobra</span>
+                <span className={`text-[11px] font-semibold ${evoDelta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {evoDelta >= 0 ? "↑" : "↓"} {brl(Math.abs(evoDelta))}
+                </span>
+              </div>
+              <div className="mt-2 h-28">
+                {evolution.length >= 2 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={evolution} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        formatter={(v: any) => brl(Number(v))}
+                        contentStyle={{ background: "#1f1b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11 }}
+                      />
+                      <Line type="monotone" dataKey="Sobra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="grid h-full place-items-center text-[11px] text-muted-foreground">
+                    Faça mais uma avaliação para ver a evolução.
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="mt-2 space-y-2">
+              {[...analyses].reverse().slice(0, 3).map((a) => {
+                const s = a.analysis_result?.summary ?? {};
+                const left = Number(s.totalReceived ?? 0) - Number(s.totalSpent ?? 0);
+                return (
+                  <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium">{a.file_name ?? "Avaliação"}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {a.period ?? ago(a.created_at)}
+                      </span>
+                    </span>
+                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${left >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                      {brl(left)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </Section>
+
+
       {/* Seus projetos */}
       <Section title="Seus projetos" actionLabel="Ver todos" to="/projetos">
         {loading ? (

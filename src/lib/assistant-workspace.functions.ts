@@ -81,18 +81,34 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({
     conversationId: z.string().uuid().nullable().optional(),
-    message: z.string().min(1).max(6000),
-  }).parse(d))
+    message: z.string().max(6000).default(""),
+    attachments: z.array(z.object({
+      name: z.string().max(200),
+      type: z.string().max(100),
+      dataUrl: z.string().max(4_000_000).optional(),
+      text: z.string().max(20_000).optional(),
+    })).max(4).optional(),
+  }).refine((v) => v.message.trim().length > 0 || (v.attachments?.length ?? 0) > 0, "mensagem vazia").parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const agent = await import("@/lib/assistant/agent.server");
+
+    const attachments = data.attachments ?? [];
+    const images = attachments.filter((a) => a.dataUrl);
+    const texts = attachments.filter((a) => a.text);
+    const visibleText = data.message.trim() || (images.length ? "Analise a imagem enviada." : "Analise o arquivo enviado.");
+    const brainMessage = [
+      visibleText,
+      ...texts.map((t) => `\n\n[Arquivo: ${t.name}]\n${t.text}`),
+      images.length ? `\n\n[${images.length} imagem(ns) anexada(s)]` : "",
+    ].join("");
 
     // 1. conversa (cria quando necessário)
     let conversationId = data.conversationId ?? null;
     if (!conversationId) {
       const { data: conv, error } = await supabase
         .from("assistant_conversations")
-        .insert({ user_id: userId, title: data.message.slice(0, 60) })
+        .insert({ user_id: userId, title: visibleText.slice(0, 60) })
         .select("id").single();
       if (error) throw error;
       conversationId = conv.id;
@@ -100,9 +116,11 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     // 2. persiste a mensagem do usuário
     const { data: userMsg, error: umErr } = await supabase.from("assistant_messages").insert({
-      conversation_id: conversationId, user_id: userId, role: "user", content: data.message,
-    }).select("id,role,content,actions,created_at").single();
+      conversation_id: conversationId, user_id: userId, role: "user", content: visibleText,
+      metadata: { attachments: attachments.map((a) => ({ name: a.name, type: a.type, dataUrl: a.dataUrl ?? null })) } as never,
+    }).select("id,role,content,actions,metadata,created_at").single();
     if (umErr) throw umErr;
+
 
     // 3. contexto + histórico
     const [ctx, history] = await Promise.all([

@@ -651,14 +651,16 @@ function StatCard({
   ring: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-      <div className="flex items-center gap-3">
-        <div className={`h-9 w-9 rounded-lg grid place-items-center ${ring} ${color}`}>
+    <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-500/35">
+      <div className={`pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full blur-3xl opacity-40 ${ring}`} />
+      <div className="relative flex items-center gap-3">
+        <div className={`h-10 w-10 rounded-xl grid place-items-center ${ring} ${color}`}>
           <Icon className="h-4 w-4" />
         </div>
         <span className="text-sm text-muted-foreground">{label}</span>
       </div>
-      <div className="mt-4 text-3xl font-bold tracking-tight">{brl(value)}</div>
+      <div className={`relative mt-4 text-3xl font-bold tracking-tight ${color}`}>{brl(value)}</div>
     </div>
   );
+
 }

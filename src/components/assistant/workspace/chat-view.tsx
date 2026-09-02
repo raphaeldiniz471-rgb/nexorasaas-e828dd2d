@@ -2,12 +2,44 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
-import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw } from "lucide-react";
+import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 
-type Msg = { id: string; role: string; content: string; actions: any; created_at: string };
+type Attachment = { name: string; type: string; dataUrl?: string; text?: string };
+type Msg = { id: string; role: string; content: string; actions: any; metadata?: any; created_at: string };
+
+async function readFile(file: File): Promise<Attachment | null> {
+  if (file.type.startsWith("image/")) {
+    const dataUrl = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+    // reduz para no máx. 1000px e comprime
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = dataUrl;
+    });
+    const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return { name: file.name, type: file.type, dataUrl: c.toDataURL("image/jpeg", 0.82) };
+  }
+  if (file.size > 400_000) {
+    toast.error("Arquivo de texto muito grande (máx. 400KB).");
+    return null;
+  }
+  const text = await file.text();
+  return { name: file.name, type: file.type || "text/plain", text: text.slice(0, 20_000) };
+}
+
 
 function greeting() {
   const h = new Date().getHours();

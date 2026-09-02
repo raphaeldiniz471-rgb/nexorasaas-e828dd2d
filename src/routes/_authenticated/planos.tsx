@@ -156,6 +156,23 @@ function PlanosPage() {
       <SubscriptionPanel />
       <TrialOfferCard />
 
+      {trialEligible && !billing?.isPaid && (
+        <Card className="p-6 border-primary/40 bg-gradient-to-br from-primary/10 via-card to-accent/10 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <p className="font-semibold flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" /> Teste grátis de 15 dias do Plano Pro
+            </p>
+            <p className="text-sm text-muted-foreground max-w-xl">
+              Cadastre seu cartão de crédito, aceite os termos e libere todos os recursos Pro na hora.
+              Após os 15 dias, R$ 29,90 será cobrado no cartão para a renovação mensal — cancele quando quiser.
+            </p>
+          </div>
+          <Button size="lg" onClick={() => setTrialOpen(true)} className="bg-gradient-to-r from-primary to-accent">
+            🎁 Fazer teste grátis
+          </Button>
+        </Card>
+      )}
+
 
 
       {billing?.isTrial && (

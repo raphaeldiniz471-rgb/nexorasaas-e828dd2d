@@ -208,7 +208,7 @@ export function CheckoutDialog({
               <Input inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="000.000.000-00" />
             </div>
             <Button className="w-full" onClick={() => cardPay.mutate()} disabled={cardPay.isPending}>
-              {cardPay.isPending ? "Processando pagamento..." : "`Pagar R$ ${price.toFixed(2).replace(".", ",")}`}
+              {cardPay.isPending ? "Processando pagamento..." : `Pagar R$ ${price.toFixed(2).replace(".", ",")}`}
             </Button>
           </TabsContent>
         </Tabs>

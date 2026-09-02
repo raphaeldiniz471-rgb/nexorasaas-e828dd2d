@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
+import { reconcileMpPayments } from "@/lib/mp.functions";
 import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
 import { SubscriptionPanel } from "@/components/billing/subscription-panel";
@@ -59,10 +59,9 @@ const benefits = [
 ];
 
 function PlanosPage() {
-  const checkout = useServerFn(createMpCheckout);
   const reconcile = useServerFn(reconcileMpPayments);
   const loadBilling = useServerFn(getMyBillingState);
-  const [loading, setLoading] = useState(false);
+  const loading = false;
   const [isPro, setIsPro] = useState(false);
   const [billing, setBilling] = useState<BillingState | null>(null);
   const [usage, setUsage] = useState({ pages: 0, projects: 0, tasks: 0, messages: 0 });

@@ -18,10 +18,6 @@ import { useTranslation } from "@/hooks/use-translation";
 export function AppSidebar() {
   const { t } = useTranslation();
   const { state, isMobile, setOpenMobile } = useSidebar();
-  // Recolhe a sidebar automaticamente ao escolher uma aba (mobile).
-  const closeOnNav = (e: React.MouseEvent) => {
-    if (isMobile && (e.target as HTMLElement).closest("a")) setOpenMobile(false);
-  };
 
   const items = [
     { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },
@@ -45,6 +41,10 @@ export function AppSidebar() {
   const pathname = routerState.location.pathname;
   const search = routerState.location.search as { projectId?: string };
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
+  // Recolhe a sidebar sozinha ao trocar de aba (mobile).
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [isAffiliate, setIsAffiliate] = useState(false);
@@ -80,7 +80,7 @@ export function AppSidebar() {
 
 
   return (
-    <Sidebar collapsible="icon" onClick={closeOnNav}>
+    <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-border/40">
         <Link to={affiliateOnly ? "/admin-dashboard" : "/dashboard"} className="flex items-center gap-2 px-2 py-2">
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">

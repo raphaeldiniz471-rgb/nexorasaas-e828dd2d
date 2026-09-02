@@ -21,6 +21,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCreditsState } from "@/lib/credits.functions";
 import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
+import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+
 
 type Project = {
   id: string;
@@ -498,6 +500,10 @@ export function MobileDashboard() {
           <Plus className="h-4 w-4" /> Criar
         </Link>
       </div>
+
+      <TrialOfferCard className="mt-4" />
+
+
 
       {/* Métricas */}
       <div className="mt-4 -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">

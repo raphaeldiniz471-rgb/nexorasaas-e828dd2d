@@ -8,11 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { createMpCheckout, reconcileMpPayments } from "@/lib/mp.functions";
+import { reconcileMpPayments } from "@/lib/mp.functions";
 import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
 import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -58,10 +59,9 @@ const benefits = [
 ];
 
 function PlanosPage() {
-  const checkout = useServerFn(createMpCheckout);
   const reconcile = useServerFn(reconcileMpPayments);
   const loadBilling = useServerFn(getMyBillingState);
-  const [loading, setLoading] = useState(false);
+  const loading = false;
   const [isPro, setIsPro] = useState(false);
   const [billing, setBilling] = useState<BillingState | null>(null);
   const [usage, setUsage] = useState({ pages: 0, projects: 0, tasks: 0, messages: 0 });
@@ -93,17 +93,8 @@ function PlanosPage() {
   }, []);
 
 
-  const handleUpgrade = async () => {
-    setLoading(true);
-    try {
-      const { init_point } = await checkout();
-      window.location.href = init_point;
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const handleUpgrade = () => setCheckoutOpen(true);
 
   const nearLimit = !isPro && (
     usage.pages / FREE_LIMITS.pages >= 0.8 ||
@@ -119,6 +110,12 @@ function PlanosPage() {
           Escolha o plano ideal para criar páginas, organizar projetos e utilizar todo o potencial da Nexora.
         </p>
       </header>
+
+      <CheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        onPaid={async () => { const st = (await loadBilling()) as BillingState; setBilling(st); setIsPro(st.isPro); }}
+      />
 
       <SubscriptionPanel />
       <TrialOfferCard />

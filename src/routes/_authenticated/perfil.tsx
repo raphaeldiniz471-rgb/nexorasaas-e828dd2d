@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { User, Lock, CreditCard } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { getMySubscription } from "@/lib/billing-subscription.functions";
+import { CardDialog } from "@/components/billing/card-dialog";
 
 export const Route = createFileRoute("/_authenticated/perfil")({ component: Perfil });
 
@@ -37,6 +37,7 @@ function Perfil() {
     retry: false,
   });
 
+  const [cardOpen, setCardOpen] = useState(false);
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
   const changePwd = useMutation({

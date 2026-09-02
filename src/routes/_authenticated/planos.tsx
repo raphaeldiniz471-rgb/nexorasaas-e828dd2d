@@ -58,13 +58,20 @@ const compareRows: Array<[string, string, string]> = [
   ["Agenda", "Básica", "Completa"],
   ["Central de pagamentos", "x", "Completa"],
   ["Prioridade em atualizações", "x", "✓"],
+  ["Automações inteligentes", "x", "Ilimitadas"],
+  ["Rotina de estudos automatizada", "x", "✓"],
+  ["Análise de imagens e documentos", "x", "✓"],
+  ["Memória pessoal do assistente", "x", "✓"],
+  ["Análises financeiras com gráficos", "Básicas", "Completas"],
 ];
 const benefits = [
-  { icon: Rocket, title: "Crie páginas ilimitadas" },
+  { icon: Rocket, title: "Crie páginas e apps ilimitados" },
   { icon: Bot, title: "Assistente Nexora sem limites" },
+  { icon: Calendar, title: "Automações de estudo e rotina no seu horário" },
   { icon: FolderKanban, title: "Organize todos os seus projetos" },
-  { icon: CreditCard, title: "Gerencie pagamentos com facilidade" },
+  { icon: CreditCard, title: "Gerencie pagamentos e finanças" },
   { icon: Globe, title: "Use seu próprio domínio" },
+  { icon: Sparkles, title: "Analise imagens, documentos e dados" },
   { icon: Trophy, title: "Trabalhe de forma profissional" },
 ];
 

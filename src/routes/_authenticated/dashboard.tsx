@@ -600,7 +600,7 @@ function MiniCard({
         </div>
         <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-violet-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
-      <div className="mt-3 text-3xl font-bold tracking-tight">{value}</div>
+      <div className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );

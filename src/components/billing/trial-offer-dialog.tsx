@@ -352,7 +352,8 @@ export function TrialOfferCard({ className = "" }: { className?: string }) {
       .catch(() => undefined);
   }, [loadOffer]);
 
-  if (!offer || hidden || !offer.eligibility.eligible || offer.hasSeenOffer) return null;
+  // Convite visível em toda conta sem teste grátis e sem Pro (elegível).
+  if (!offer || hidden || !offer.eligibility.eligible) return null;
 
   return (
     <>

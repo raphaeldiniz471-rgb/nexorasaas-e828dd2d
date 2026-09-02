@@ -12,7 +12,8 @@ import { reconcileMpPayments } from "@/lib/mp.functions";
 import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
 import { SubscriptionPanel } from "@/components/billing/subscription-panel";
-import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+import { TrialOfferCard, TrialOfferDialog } from "@/components/billing/trial-offer-dialog";
+import { getTrialOffer } from "@/lib/billing-subscription.functions";
 import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 export const Route = createFileRoute("/_authenticated/planos")({
@@ -94,6 +95,14 @@ function PlanosPage() {
 
 
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [trialOpen, setTrialOpen] = useState(false);
+  const [trialEligible, setTrialEligible] = useState(false);
+  const loadOffer = useServerFn(getTrialOffer);
+  useEffect(() => {
+    loadOffer()
+      .then((o) => setTrialEligible(o.eligibility.eligible === true))
+      .catch(() => undefined);
+  }, [loadOffer]);
   const handleUpgrade = () => setCheckoutOpen(true);
 
   const nearLimit = !isPro && (
@@ -115,6 +124,17 @@ function PlanosPage() {
         open={checkoutOpen}
         onOpenChange={setCheckoutOpen}
         onPaid={async () => { const st = (await loadBilling()) as BillingState; setBilling(st); setIsPro(st.isPro); }}
+      />
+
+      <TrialOfferDialog
+        open={trialOpen}
+        onOpenChange={setTrialOpen}
+        onActivated={async () => {
+          setTrialEligible(false);
+          const st = (await loadBilling()) as BillingState;
+          setBilling(st);
+          setIsPro(st.isPro);
+        }}
       />
 
       <SubscriptionPanel />
@@ -184,17 +204,17 @@ function PlanosPage() {
             </p>
           )}
           <Button
-            onClick={handleUpgrade}
+            onClick={trialEligible && !billing?.isPaid ? () => setTrialOpen(true) : handleUpgrade}
             disabled={loading || billing?.isPaid === true}
             className="bg-gradient-to-r from-primary to-accent"
           >
             {billing?.isPaid
               ? "Plano Ativo"
-              : loading
-                ? "Redirecionando..."
+              : trialEligible
+                ? "🎁 Fazer teste grátis"
                 : billing?.isTrial
-                  ? "🎁 Teste grátis ativo — Assinar agora"
-                  : "🚀 Assinar Plano Pro"}
+                  ? "🎁 Teste grátis ativo — Adquirir Plano Pro"
+                  : "🚀 Adquirir Plano Pro"}
           </Button>
         </Card>
       </div>

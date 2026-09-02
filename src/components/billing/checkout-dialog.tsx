@@ -45,6 +45,7 @@ export function CheckoutDialog({
   const deviceId = useDeviceId();
 
   const [pixData, setPixData] = useState<{ paymentId: string; qrCodeBase64: string | null; qrCode: string | null } | null>(null);
+  const [watchId, setWatchId] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -54,12 +55,13 @@ export function CheckoutDialog({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // Confirma automaticamente o pagamento Pix
+  // Confirma automaticamente o pagamento (Pix ou cartão em autenticação 3DS)
   useEffect(() => {
-    if (!pixData?.paymentId || paid) return;
+    const id = pixData?.paymentId ?? watchId;
+    if (!id || paid) return;
     pollRef.current = setInterval(async () => {
       try {
-        const r = await check({ data: { paymentId: pixData.paymentId } });
+        const r = await check({ data: { paymentId: id } });
         if (r.status === "approved") {
           setPaid(true);
           toast.success(successMsg);
@@ -69,7 +71,8 @@ export function CheckoutDialog({
       } catch { /* segue tentando */ }
     }, 5000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [pixData?.paymentId, paid]);
+  }, [pixData?.paymentId, watchId, paid]);
+
 
   useEffect(() => { if (!open) { setPixData(null); setPaid(false); } }, [open]);
 

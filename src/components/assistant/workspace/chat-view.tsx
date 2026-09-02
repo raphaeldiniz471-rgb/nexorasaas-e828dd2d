@@ -184,11 +184,39 @@ export function ChatView({
 
       <div className="border-t border-border/50 bg-background/80 px-4 py-3 backdrop-blur sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
+          {files.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {files.map((f, i) => (
+                <div key={i} className="group relative flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/60 py-1 pl-1.5 pr-6 text-xs">
+                  {f.dataUrl ? (
+                    <img src={f.dataUrl} alt={f.name} className="h-8 w-8 rounded object-cover" />
+                  ) : (
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="max-w-[9rem] truncate">{f.name}</span>
+                  <button
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
+                  >
+                    <XIcon className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-2 rounded-2xl border border-border bg-card/70 px-3 py-2 focus-within:border-violet-500/50">
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept="image/*,.txt,.md,.csv,.json,text/*"
+              className="hidden"
+              onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }}
+            />
             <button
               type="button"
-              title="Anexar arquivo (em breve)"
-              onClick={() => toast.message("Anexos", { description: "Envie o conteúdo no texto por enquanto." })}
+              title="Anexar imagem ou texto"
+              onClick={() => fileRef.current?.click()}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
               <Paperclip className="h-4 w-4" />
@@ -202,6 +230,10 @@ export function ChatView({
                 e.target.style.height = "auto";
                 e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
               }}
+              onPaste={(e) => {
+                const imgs = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+                if (imgs.length) { e.preventDefault(); pickFiles(e.clipboardData.files); }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input); }
               }}
@@ -211,12 +243,13 @@ export function ChatView({
             <Button
               size="icon"
               className="h-8 w-8 shrink-0 rounded-lg"
-              disabled={!input.trim() || send.isPending}
+              disabled={(!input.trim() && files.length === 0) || send.isPending}
               onClick={() => submit(input)}
             >
               {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
             </Button>
           </div>
+
           <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
             O assistente executa ações reais na sua conta: tarefas, memória e automações.
           </p>

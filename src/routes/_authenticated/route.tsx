@@ -4,18 +4,28 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
 
+// Revalidação remota no máximo a cada 5 min: troca de abas usa a sessão local (instantânea).
+let lastRemoteCheck = 0;
+
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
     // Sessão local é a fonte de verdade no refresh: só desloga se realmente não houver sessão.
     const { data: sessionData } = await supabase.auth.getSession();
     if (!sessionData.session) throw redirect({ to: "/auth" });
-    const { data, error } = await supabase.auth.getUser();
-    // Falha de rede/refresh temporária não deve derrubar a sessão persistida.
-    if (!data?.user && error?.message?.match(/invalid|expired|jwt|not found/i)) {
-      throw redirect({ to: "/auth" });
+
+    const now = Date.now();
+    if (now - lastRemoteCheck > 5 * 60_000) {
+      lastRemoteCheck = now;
+      // Não bloqueia a navegação: valida em segundo plano.
+      void supabase.auth.getUser().then(({ data, error }) => {
+        if (!data?.user && error?.message?.match(/invalid|expired|jwt|not found/i)) {
+          window.location.href = "/auth";
+        }
+      }).catch(() => {});
     }
-    return { user: data?.user ?? sessionData.session.user };
+
+    return { user: sessionData.session.user };
   },
   component: AuthedLayout,
 });

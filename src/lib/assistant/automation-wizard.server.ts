@@ -5,6 +5,9 @@
 import type { AssistantPlan, AssistantActionInput } from "./agent.server";
 
 export const WIZARD_MARK = "**Nova automação**";
+/** Resposta final do wizard (automação criada) — encerra o fluxo. */
+const DONE_RE = /^Automação \*\*.+\*\* criada —/;
+
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -117,20 +120,32 @@ export function automationTurn(
   history: { role: string; content: string }[],
 ): AssistantPlan | null {
   const t = norm(message);
-  const inFlow = history.some((h) => h.role === "assistant" && h.content.includes(WIZARD_MARK));
   const starting = TRIGGER.test(t);
+
+  // janela do diálogo: mensagens do usuário desde o início do fluxo
+  let start = 0;
+  let hasTrigger = false;
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (history[i].role === "user" && TRIGGER.test(norm(history[i].content))) { start = i; hasTrigger = true; break; }
+  }
+
+  // fluxo já concluído (ou cancelado) depois do último gatilho → não reabrir
+  const finished = history
+    .slice(hasTrigger ? start : 0)
+    .some((h) => h.role === "assistant" && (DONE_RE.test(h.content) || h.content.startsWith("Ok, cancelei a criação")));
+
+  const inFlow =
+    !finished &&
+    history.slice(hasTrigger ? start : 0).some((h) => h.role === "assistant" && h.content.includes(WIZARD_MARK));
+
   if (!starting && !inFlow) return null;
   if (inFlow && /(cancelar|deixa pra la|esquece)/.test(t)) {
     return { reply: "Ok, cancelei a criação da automação.", intent: "cancelar_automacao", actions: [], suggestions: [] };
   }
 
-  // janela do diálogo: mensagens do usuário desde o início do fluxo
-  let start = 0;
-  for (let i = history.length - 1; i >= 0; i--) {
-    if (history[i].role === "user" && TRIGGER.test(norm(history[i].content))) { start = i; break; }
-  }
-  const userMsgs = history.slice(start).filter((h) => h.role === "user").map((h) => h.content);
+  const userMsgs = (starting && !inFlow ? [] : history.slice(start).filter((h) => h.role === "user").map((h) => h.content));
   userMsgs.push(message);
+
 
   const s = collectSlots(userMsgs);
 

@@ -1,17 +1,16 @@
 /**
  * NEXORA — POLÍTICA DE CONTAS POR IP (núcleo puro, testável).
  *
- * Regra ABSOLUTA: um endereço IP pode possuir no máximo 2 contas Nexora.
- *   1ª conta → permitida
- *   2ª conta → permitida
- *   3ª conta → BLOQUEADA
+ * Regra ABSOLUTA: um endereço IP pode possuir no máximo 5 contas Nexora.
+ *   contas 1..5 → permitidas
+ *   6ª conta → BLOQUEADA
  *
  * Este módulo não acessa banco nem rede: contém apenas normalização de IP,
  * extração confiável do IP a partir de headers de proxy confiáveis e a
  * decisão do limite. A execução transacional fica no banco (advisory lock).
  */
 
-export const MAX_ACCOUNTS_PER_IP = 2;
+export const MAX_ACCOUNTS_PER_IP = 5;
 
 export const IP_LIMIT_CODE = "IP_ACCOUNT_LIMIT" as const;
 export const DEVICE_LIMIT_CODE = "DEVICE_ACCOUNT_LIMIT" as const;

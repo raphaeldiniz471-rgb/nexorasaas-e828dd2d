@@ -32,7 +32,7 @@ describe("limite absoluto de contas por IP", () => {
   });
 
   it("bloqueia a 3ª conta com a mensagem obrigatória", () => {
-    const decision = decideSignup({ accountCount: 2 });
+    const decision = decideSignup({ accountCount: 5 });
     expect(decision).toEqual({
       allowed: false,
       code: IP_LIMIT_CODE,
@@ -42,16 +42,16 @@ describe("limite absoluto de contas por IP", () => {
   });
 
   it("mantém o limite em 2", () => {
-    expect(MAX_ACCOUNTS_PER_IP).toBe(2);
+    expect(MAX_ACCOUNTS_PER_IP).toBe(5);
   });
 
   it("concorrência: reserva pendente conta como conta ocupada", () => {
     // 1 conta criada + 1 reserva simultânea → a 2ª requisição paralela é bloqueada
-    expect(decideSignup({ accountCount: 1, pendingClaims: 1 }).allowed).toBe(false);
+    expect(decideSignup({ accountCount: 4, pendingClaims: 1 }).allowed).toBe(false);
   });
 
   it("dispositivo: camada complementar bloqueia troca de navegador no mesmo aparelho", () => {
-    const decision = decideSignup({ accountCount: 0, deviceAccountCount: 2 });
+    const decision = decideSignup({ accountCount: 0, deviceAccountCount: 5 });
     expect(decision.allowed).toBe(false);
     if (!decision.allowed) expect(decision.code).toBe(DEVICE_LIMIT_CODE);
   });
@@ -104,6 +104,6 @@ describe("origem do IP (não confia no cliente)", () => {
   it("cookies/localStorage não participam da decisão", () => {
     // A decisão só depende de dados do servidor: nenhum campo de cliente é aceito.
     expect(extractClientIp(headers({ cookie: "nexora_ip=1.1.1.1" }))).toBeNull();
-    expect(decideSignup({ accountCount: 2 }).allowed).toBe(false);
+    expect(decideSignup({ accountCount: 5 }).allowed).toBe(false);
   });
 });

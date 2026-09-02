@@ -234,7 +234,7 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
  * da Nexora. Usa a mesma chave MP_ACCESS_TOKEN já conectada.
  * ------------------------------------------------------------------ */
 
-async function mpPay(body: unknown) {
+async function mpPay(body: unknown, deviceId?: string) {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) throw new Error("Pagamentos indisponíveis no momento.");
   const res = await fetch("https://api.mercadopago.com/v1/payments", {
@@ -243,6 +243,8 @@ async function mpPay(body: unknown) {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "X-Idempotency-Key": crypto.randomUUID(),
+      // Device fingerprint melhora muito a aprovação antifraude do provedor.
+      ...(deviceId ? { "X-meta-request-id": deviceId, "X-Device-Session-Id": deviceId } : {}),
     },
     body: JSON.stringify(body),
   });
@@ -308,11 +310,14 @@ export const payProWithCard = createServerFn({ method: "POST" })
     installments?: number;
     docNumber: string;
     issuerId?: string;
+    deviceId?: string;
+    holderName?: string;
   }) => d)
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
     const json = await mpPay({
       transaction_amount: PRICE,
       description: PLAN_NAME,
@@ -322,11 +327,13 @@ export const payProWithCard = createServerFn({ method: "POST" })
       installments: data.installments ?? 1,
       external_reference: `plan_pro:${userId}`,
       notification_url: `${origin}/api/public/webhooks/mp`,
+      ...(data.deviceId ? { metadata: { device_id: data.deviceId } } : {}),
       payer: {
         email,
+        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
         identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
       },
-    });
+    }, data.deviceId);
     const status = String(json["status"] ?? "");
     if (status === "approved") await activatePro(userId);
     return {
@@ -438,6 +445,8 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     installments?: number;
     docNumber: string;
     issuerId?: string;
+    deviceId?: string;
+    holderName?: string;
   }) => d)
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
@@ -445,6 +454,7 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
     const pkg = await loadPack(data.packageId);
     const purchaseId = await openPurchase(userId, pkg);
+    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
     const json = await mpPay({
       transaction_amount: Number(pkg.price_brl),
       description: `${pkg.name} — ${pkg.credits} créditos Nexora`,
@@ -454,8 +464,13 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
       installments: data.installments ?? 1,
       external_reference: `credits:${purchaseId}`,
       notification_url: `${origin}/api/public/webhooks/mp`,
-      payer: { email, identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") } },
-    });
+      ...(data.deviceId ? { metadata: { device_id: data.deviceId } } : {}),
+      payer: {
+        email,
+        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
+        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
+      },
+    }, data.deviceId);
     const status = String(json["status"] ?? "");
     if (status === "approved") {
       await settleCreditPurchase(purchaseId, String(json["id"]), String(json["payment_method_id"] ?? "card"));

@@ -7,8 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { getCardFormConfig, updateMyCard } from "@/lib/billing-subscription.functions";
-
-const onlyDigits = (v: string) => v.replace(/\D/g, "");
+import {
+  onlyDigits, maskCardNumber, maskExpiry, maskCpf,
+  luhnValid, cpfValid, expiryValid,
+} from "@/lib/card-format";
 
 export function CardDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const qc = useQueryClient();

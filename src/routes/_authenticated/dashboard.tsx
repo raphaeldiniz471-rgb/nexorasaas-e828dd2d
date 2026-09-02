@@ -39,8 +39,13 @@ import { TrialBanner } from "@/components/billing/trial-banner";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  component: Dashboard,
+  component: DashboardRoot,
 });
+
+function DashboardRoot() {
+  const isMobile = useIsMobile();
+  return isMobile ? <MobileDashboard /> : <Dashboard />;
+}
 
 function brl(v: number) {
   return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;

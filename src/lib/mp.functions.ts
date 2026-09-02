@@ -322,13 +322,23 @@ export const payProWithCard = createServerFn({ method: "POST" })
     const json = await mpPay({
       transaction_amount: PRICE,
       description: PLAN_NAME,
+      statement_descriptor: "NEXORA",
       token: data.cardTokenId,
       payment_method_id: data.paymentMethodId,
       ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
       installments: data.installments ?? 1,
       external_reference: `plan_pro:${userId}`,
       notification_url: `${origin}/api/public/webhooks/mp`,
-      ...(data.deviceId ? { metadata: { device_id: data.deviceId } } : {}),
+      capture: true,
+      // Em vez de recusar por risco, o provedor pede autenticação do banco (3DS).
+      three_d_secure_mode: "optional",
+      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId },
+      additional_info: {
+        items: [{ id: "plan_pro", title: PLAN_NAME, quantity: 1, unit_price: PRICE, category_id: "services" }],
+        payer: parts.length
+          ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] }
+          : undefined,
+      },
       payer: {
         email,
         ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
@@ -341,8 +351,10 @@ export const payProWithCard = createServerFn({ method: "POST" })
       paymentId: String(json["id"]),
       status,
       detail: String(json["status_detail"] ?? ""),
+      threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
     };
   });
+
 
 /** Consulta o status do pagamento e libera o Pro quando aprovado. */
 export const checkProPayment = createServerFn({ method: "POST" })

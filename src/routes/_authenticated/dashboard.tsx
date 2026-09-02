@@ -17,6 +17,8 @@ import {
   FileBarChart,
   Target,
   ArrowUpRight,
+  Sparkles,
+
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -189,15 +191,25 @@ function Dashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          Sua visão geral na Nexora ·{" "}
-          {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-        </p>
+      <header className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-600/20 via-card/60 to-emerald-500/10 p-6 sm:p-8">
+        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="relative">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200">
+            <Sparkles className="h-3 w-3" /> Painel Nexora
+          </span>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight">
+            Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5">
+            Sua visão geral na Nexora ·{" "}
+            <span className="capitalize">
+              {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+            </span>
+          </p>
+        </div>
       </header>
+
 
       <TrialOfferCard />
       <TrialBanner />
@@ -566,16 +578,22 @@ function MiniCard({
   return (
     <Link
       to={to}
-      className="rounded-2xl border border-border/60 bg-card/60 p-4 hover:border-violet-500/40 transition-colors"
+      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-[0_12px_40px_-12px_rgba(139,92,246,0.45)]"
     >
-      <div className={`h-8 w-8 rounded-lg grid place-items-center ${accent}`}>
-        <Icon className="h-4 w-4" />
+      <div className="flex items-start justify-between">
+        <div
+          className={`h-9 w-9 rounded-xl grid place-items-center transition-transform duration-300 group-hover:scale-110 ${accent}`}
+        >
+          <Icon className="h-4 w-4" />
+        </div>
+        <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-violet-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
-      <div className="mt-3 text-2xl font-bold tracking-tight">{value}</div>
+      <div className="mt-3 text-3xl font-bold tracking-tight">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );
 }
+
 
 function Panel({
   title,
@@ -589,15 +607,21 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`rounded-2xl border border-border/60 bg-card/60 p-5 ${className}`}>
+    <div
+      className={`rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-violet-500/25 ${className}`}
+    >
       <div className="flex justify-between items-center mb-4 gap-2">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="font-semibold flex items-center gap-2">
+          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-violet-400 to-emerald-400" />
+          {title}
+        </h3>
         {action}
       </div>
       {children}
     </div>
   );
 }
+
 
 function EmptyState({ text, to, cta }: { text: string; to: string; cta: string }) {
   return (
@@ -627,14 +651,16 @@ function StatCard({
   ring: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-      <div className="flex items-center gap-3">
-        <div className={`h-9 w-9 rounded-lg grid place-items-center ${ring} ${color}`}>
+    <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-500/35">
+      <div className={`pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full blur-3xl opacity-40 ${ring}`} />
+      <div className="relative flex items-center gap-3">
+        <div className={`h-10 w-10 rounded-xl grid place-items-center ${ring} ${color}`}>
           <Icon className="h-4 w-4" />
         </div>
         <span className="text-sm text-muted-foreground">{label}</span>
       </div>
-      <div className="mt-4 text-3xl font-bold tracking-tight">{brl(value)}</div>
+      <div className={`relative mt-4 text-3xl font-bold tracking-tight ${color}`}>{brl(value)}</div>
     </div>
   );
+
 }

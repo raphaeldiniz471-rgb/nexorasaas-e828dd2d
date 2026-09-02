@@ -282,14 +282,15 @@ function Dashboard() {
       </div>
 
       {/* Meta de faturamento */}
-      <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-card/60 p-5">
+      <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-violet-500/15 text-violet-300 grid place-items-center">
+            <div className="h-8 w-8 rounded-lg bg-violet-500/10 text-violet-300 grid place-items-center">
               <Target className="h-4 w-4" />
             </div>
             <h3 className="font-semibold">Meta de faturamento</h3>
           </div>
+
           <Button size="sm" variant="ghost" onClick={() => setEditGoal((v) => !v)}>
             {editGoal ? "Fechar" : "Editar"}
           </Button>

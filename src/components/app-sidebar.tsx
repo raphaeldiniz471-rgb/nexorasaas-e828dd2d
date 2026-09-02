@@ -80,7 +80,7 @@ export function AppSidebar() {
 
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" onClick={closeOnNav}>
       <SidebarHeader className="border-b border-border/40">
         <Link to={affiliateOnly ? "/admin-dashboard" : "/dashboard"} className="flex items-center gap-2 px-2 py-2">
           <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-primary to-accent grid place-items-center">

@@ -45,6 +45,7 @@ export function CheckoutDialog({
   const deviceId = useDeviceId();
 
   const [pixData, setPixData] = useState<{ paymentId: string; qrCodeBase64: string | null; qrCode: string | null } | null>(null);
+  const [watchId, setWatchId] = useState<string | null>(null);
   const [paid, setPaid] = useState(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -54,12 +55,13 @@ export function CheckoutDialog({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  // Confirma automaticamente o pagamento Pix
+  // Confirma automaticamente o pagamento (Pix ou cartão em autenticação 3DS)
   useEffect(() => {
-    if (!pixData?.paymentId || paid) return;
+    const id = pixData?.paymentId ?? watchId;
+    if (!id || paid) return;
     pollRef.current = setInterval(async () => {
       try {
-        const r = await check({ data: { paymentId: pixData.paymentId } });
+        const r = await check({ data: { paymentId: id } });
         if (r.status === "approved") {
           setPaid(true);
           toast.success(successMsg);
@@ -69,9 +71,10 @@ export function CheckoutDialog({
       } catch { /* segue tentando */ }
     }, 5000);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
-  }, [pixData?.paymentId, paid]);
+  }, [pixData?.paymentId, watchId, paid]);
 
-  useEffect(() => { if (!open) { setPixData(null); setPaid(false); } }, [open]);
+
+  useEffect(() => { if (!open) { setPixData(null); setPaid(false); setWatchId(null); } }, [open]);
 
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");
@@ -135,12 +138,25 @@ export function CheckoutDialog({
         toast.success(pack ? `Pagamento aprovado! +${pack.credits} créditos.` : "Pagamento aprovado! Plano Pro liberado.");
         onPaid();
         onOpenChange(false);
-      } else if (r.status === "in_process" || r.status === "pending") {
+        return;
+      }
+      const threeDs = (r as { threeDsUrl?: string | null }).threeDsUrl;
+      if (threeDs) {
+        setWatchId(r.paymentId);
+        window.open(threeDs, "_blank", "noopener,width=480,height=640");
+        toast.info("Confirme o pagamento no app/site do seu banco. Aguardando aprovação...");
+        return;
+      }
+      if (r.status === "in_process" || r.status === "pending") {
+        setWatchId(r.paymentId);
         toast.info("Pagamento em análise. Liberamos assim que for aprovado.");
+      } else if (r.detail === "cc_rejected_high_risk") {
+        toast.error("O banco recusou por segurança. Tente outro cartão, use o Pix ou fale com seu banco para liberar a compra.");
       } else {
         toast.error(`Pagamento recusado (${r.detail || r.status}).`);
       }
     },
+
     onError: (e: Error) => toast.error(e.message),
   });
 

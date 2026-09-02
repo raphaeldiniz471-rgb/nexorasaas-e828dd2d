@@ -13,6 +13,7 @@ import { getMyBillingState } from "@/lib/billing.functions";
 import type { BillingState } from "@/lib/billing-trial";
 import { SubscriptionPanel } from "@/components/billing/subscription-panel";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 export const Route = createFileRoute("/_authenticated/planos")({
   component: PlanosPage,
@@ -93,17 +94,8 @@ function PlanosPage() {
   }, []);
 
 
-  const handleUpgrade = async () => {
-    setLoading(true);
-    try {
-      const { init_point } = await checkout();
-      window.location.href = init_point;
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const handleUpgrade = () => setCheckoutOpen(true);
 
   const nearLimit = !isPro && (
     usage.pages / FREE_LIMITS.pages >= 0.8 ||
@@ -119,6 +111,12 @@ function PlanosPage() {
           Escolha o plano ideal para criar páginas, organizar projetos e utilizar todo o potencial da Nexora.
         </p>
       </header>
+
+      <CheckoutDialog
+        open={checkoutOpen}
+        onOpenChange={setCheckoutOpen}
+        onPaid={async () => { const st = (await loadBilling()) as BillingState; setBilling(st); setIsPro(st.isPro); }}
+      />
 
       <SubscriptionPanel />
       <TrialOfferCard />

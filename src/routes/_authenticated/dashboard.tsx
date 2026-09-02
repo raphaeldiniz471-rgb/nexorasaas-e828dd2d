@@ -191,24 +191,32 @@ function Dashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-600/20 via-card/60 to-emerald-500/10 p-6 sm:p-8">
-        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="relative">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200">
-            <Sparkles className="h-3 w-3" /> Painel Nexora
-          </span>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight">
-            Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1.5">
-            Sua visão geral na Nexora ·{" "}
-            <span className="capitalize">
-              {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+      <header className="relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-6 sm:p-8">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent" />
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              Painel executivo
             </span>
-          </p>
+            <h1 className="mt-2 truncate text-2xl sm:text-3xl font-semibold tracking-tight">
+              {profile?.name ? profile.name : "Bem-vindo"}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Visão consolidada da sua operação ·{" "}
+              <span className="capitalize">
+                {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+              </span>
+            </p>
+          </div>
+          <div className="hidden sm:block shrink-0 rounded-xl border border-border/60 bg-background/40 px-4 py-3 text-right">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              Resultado do mês
+            </div>
+            <div className="text-xl font-semibold tabular-nums">{brl(profit)}</div>
+          </div>
         </div>
       </header>
+
 
 
       <TrialOfferCard />
@@ -274,14 +282,15 @@ function Dashboard() {
       </div>
 
       {/* Meta de faturamento */}
-      <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-card/60 p-5">
+      <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-violet-500/15 text-violet-300 grid place-items-center">
+            <div className="h-8 w-8 rounded-lg bg-violet-500/10 text-violet-300 grid place-items-center">
               <Target className="h-4 w-4" />
             </div>
             <h3 className="font-semibold">Meta de faturamento</h3>
           </div>
+
           <Button size="sm" variant="ghost" onClick={() => setEditGoal((v) => !v)}>
             {editGoal ? "Fechar" : "Editar"}
           </Button>
@@ -308,28 +317,31 @@ function Dashboard() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="grid grid-cols-3 gap-4">
           <div>
-            <div className="text-xs text-muted-foreground">Ganhou</div>
-            <div className="text-2xl font-bold">{brl(income)}</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Realizado</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums">{brl(income)}</div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Quer ganhar</div>
-            <div className="text-2xl font-bold text-violet-300">{brl(goals.monthlyGoal)}</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Meta</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-violet-300">
+              {brl(goals.monthlyGoal)}
+            </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Falta</div>
-            <div className="text-2xl font-bold text-amber-300">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Restante</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-amber-300">
               {brl(Math.max(0, goals.monthlyGoal - income))}
             </div>
           </div>
         </div>
-        <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
+        <div className="mt-4 h-1.5 rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all"
+            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-700"
             style={{ width: `${goalPct}%` }}
           />
         </div>
+
         <div className="text-[11px] text-muted-foreground mt-1">
           {goalPct.toFixed(0)}% da meta deste mês · zera automaticamente no dia 1º
         </div>
@@ -588,7 +600,7 @@ function MiniCard({
         </div>
         <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-violet-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
-      <div className="mt-3 text-3xl font-bold tracking-tight">{value}</div>
+      <div className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );
@@ -659,7 +671,10 @@ function StatCard({
         </div>
         <span className="text-sm text-muted-foreground">{label}</span>
       </div>
-      <div className={`relative mt-4 text-3xl font-bold tracking-tight ${color}`}>{brl(value)}</div>
+      <div className={`relative mt-4 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${color}`}>
+        {brl(value)}
+      </div>
+
     </div>
   );
 

@@ -903,3 +903,12 @@ function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
     </div>
   );
 }
+
+function FinCell({ label, value, cls }: { label: string; value: string; cls: string }) {
+  return (
+    <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
+      <div className="truncate text-[10px] text-muted-foreground">{label}</div>
+      <div className={`mt-1 truncate text-sm font-bold tabular-nums ${cls}`}>{value}</div>
+    </div>
+  );
+}

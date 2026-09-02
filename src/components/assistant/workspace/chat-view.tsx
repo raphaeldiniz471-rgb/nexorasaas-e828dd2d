@@ -264,15 +264,31 @@ function MessageBubble({ message, onAction }: { message: Msg; onAction: (t: stri
   const executed: any[] = message.actions?.executed ?? [];
   const suggestions: any[] = message.actions?.suggestions ?? [];
 
+  const atts: Attachment[] = message.metadata?.attachments ?? [];
+
   if (isUser) {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1.5">
+        {atts.length > 0 && (
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-2">
+            {atts.map((a, i) =>
+              a.dataUrl ? (
+                <img key={i} src={a.dataUrl} alt={a.name} className="max-h-56 rounded-xl border border-border/50 object-cover" />
+              ) : (
+                <div key={i} className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-card/60 px-2 py-1 text-xs">
+                  <FileText className="h-3.5 w-3.5 text-muted-foreground" /> {a.name}
+                </div>
+              ),
+            )}
+          </div>
+        )}
         <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
           {message.content}
         </div>
       </div>
     );
   }
+
 
   return (
     <div className="space-y-3">

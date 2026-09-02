@@ -133,7 +133,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 3.1 Intelligence Router — decide fontes automaticamente
     const startedAt = Date.now();
     const { routeRequest } = await import("@/lib/assistant/router.server");
-    const route = routeRequest(data.message, { hasHistory: historyList.length > 0 });
+    const route = routeRequest(brainMessage, { hasHistory: historyList.length > 0 });
 
     const extraBlocks: string[] = [];
     let researchSources: { title: string; url: string; tier: number }[] = [];
@@ -146,7 +146,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         : Promise.resolve(null),
       route.needsNexoraKb
         ? import("@/lib/assistant/knowledge.server").then((m) =>
-            m.loadKnowledge(supabase, data.message).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
+            m.loadKnowledge(supabase, brainMessage).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
           )
         : Promise.resolve(null),
     ]);
@@ -159,7 +159,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 4. plano
     const plan = await agent.planTurn({
       userId,
-      message: data.message,
+      message: brainMessage,
       history: historyList,
       context: ctx,
       extraBlocks,
@@ -183,7 +183,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
       actions: { executed, suggestions: plan.suggestions } as never,
       metadata: { intent: plan.intent, mode: route.mode, sources: researchSources } as never,
-    }).select("id,role,content,actions,created_at").single();
+    }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;
 
     // 6.1 observabilidade interna (não exibida ao usuário comum)

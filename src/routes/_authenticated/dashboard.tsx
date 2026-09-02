@@ -189,15 +189,25 @@ function Dashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-          Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
-        </h1>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          Sua visão geral na Nexora ·{" "}
-          {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
-        </p>
+      <header className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-600/20 via-card/60 to-emerald-500/10 p-6 sm:p-8">
+        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
+        <div className="relative">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200">
+            <Sparkles className="h-3 w-3" /> Painel Nexora
+          </span>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight">
+            Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5">
+            Sua visão geral na Nexora ·{" "}
+            <span className="capitalize">
+              {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+            </span>
+          </p>
+        </div>
       </header>
+
 
       <TrialOfferCard />
       <TrialBanner />

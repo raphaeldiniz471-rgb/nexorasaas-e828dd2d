@@ -166,3 +166,11 @@ export const updateMyCard = createServerFn({ method: "POST" })
     const { updateCard } = await import("@/lib/billing/subscription.server");
     return updateCard(context.userId, data.cardTokenId, data.brand ?? null);
   });
+
+/** Chave pública do provedor para tokenizar o cartão no navegador. */
+export const getCardFormConfig = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async () => {
+    const { providerPublicKey } = await import("@/lib/billing/mercadopago.server");
+    return { publicKey: providerPublicKey() };
+  });

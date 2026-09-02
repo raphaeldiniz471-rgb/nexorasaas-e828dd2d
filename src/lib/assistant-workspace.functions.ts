@@ -156,8 +156,20 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     }
     if (kbDocs?.block) extraBlocks.push(kbDocs.block);
 
-    // 4. plano
-    const plan = await agent.planTurn({
+    // 4. plano (imagens → análise visual real)
+    let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
+    if (images.length) {
+      const { analyzeImages } = await import("@/lib/assistant/vision.server");
+      const vision = await analyzeImages({
+        message: data.message.trim(),
+        images,
+        extraText: texts.map((t) => `[Arquivo: ${t.name}]\n${t.text}`).join("\n\n"),
+      });
+      if (vision) {
+        plan = { reply: vision, intent: "analisar_imagem", actions: [], suggestions: [] };
+      }
+    }
+    plan ??= await agent.planTurn({
       userId,
       message: brainMessage,
       history: historyList,

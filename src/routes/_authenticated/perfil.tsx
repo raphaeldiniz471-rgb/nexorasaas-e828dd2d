@@ -30,6 +30,26 @@ function Perfil() {
   const [avatar, setAvatar] = useState("");
   useEffect(() => { if (profile) { setName(profile.full_name ?? ""); setAvatar(profile.avatar_url ?? ""); } }, [profile]);
 
+  const fetchSub = useServerFn(getMySubscription);
+  const { data: billing } = useQuery({
+    queryKey: ["profile-billing"],
+    queryFn: () => fetchSub(),
+    retry: false,
+  });
+
+  const [pwd, setPwd] = useState("");
+  const [pwd2, setPwd2] = useState("");
+  const changePwd = useMutation({
+    mutationFn: async () => {
+      if (pwd.length < 8) throw new Error("A senha deve ter ao menos 8 caracteres");
+      if (pwd !== pwd2) throw new Error("As senhas não conferem");
+      const { error } = await supabase.auth.updateUser({ password: pwd });
+      if (error) throw error;
+    },
+    onSuccess: () => { setPwd(""); setPwd2(""); toast.success("Senha atualizada"); },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   const save = useMutation({
     mutationFn: async () => {
       if (!profile) return;

@@ -28,6 +28,11 @@ export function CardDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     mutationFn: async () => {
       const publicKey = cfg?.publicKey;
       if (!publicKey) throw new Error("Pagamentos indisponíveis no momento.");
+      if (!luhnValid(number)) throw new Error("Número do cartão inválido.");
+      if (!expiryValid(exp)) throw new Error("Validade inválida ou vencida (MM/AA).");
+      if (onlyDigits(cvv).length < 3) throw new Error("CVV inválido.");
+      if (!cpfValid(doc)) throw new Error("CPF inválido.");
+      if (name.trim().split(/\s+/).length < 2) throw new Error("Informe o nome completo como está no cartão.");
       const [mm, yy] = exp.split("/").map((s) => s.trim());
       if (!mm || !yy) throw new Error("Validade inválida (MM/AA).");
       const res = await fetch(`https://api.mercadopago.com/v1/card_tokens?public_key=${encodeURIComponent(publicKey)}`, {

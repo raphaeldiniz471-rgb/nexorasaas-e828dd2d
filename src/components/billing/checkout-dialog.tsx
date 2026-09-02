@@ -138,12 +138,25 @@ export function CheckoutDialog({
         toast.success(pack ? `Pagamento aprovado! +${pack.credits} créditos.` : "Pagamento aprovado! Plano Pro liberado.");
         onPaid();
         onOpenChange(false);
-      } else if (r.status === "in_process" || r.status === "pending") {
+        return;
+      }
+      const threeDs = (r as { threeDsUrl?: string | null }).threeDsUrl;
+      if (threeDs) {
+        setWatchId(r.paymentId);
+        window.open(threeDs, "_blank", "noopener,width=480,height=640");
+        toast.info("Confirme o pagamento no app/site do seu banco. Aguardando aprovação...");
+        return;
+      }
+      if (r.status === "in_process" || r.status === "pending") {
+        setWatchId(r.paymentId);
         toast.info("Pagamento em análise. Liberamos assim que for aprovado.");
+      } else if (r.detail === "cc_rejected_high_risk") {
+        toast.error("O banco recusou por segurança. Tente outro cartão, use o Pix ou fale com seu banco para liberar a compra.");
       } else {
         toast.error(`Pagamento recusado (${r.detail || r.status}).`);
       }
     },
+
     onError: (e: Error) => toast.error(e.message),
   });
 

@@ -120,7 +120,7 @@ function statusLabel(p: Project) {
 
 export function MobileDashboard() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
+  const [goals, setGoals] = useGoals();
   const creditsFn = useServerFn(getCreditsState);
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("30D");
 

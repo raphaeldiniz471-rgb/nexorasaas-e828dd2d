@@ -1,23 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { useGoals } from "@/lib/finance-ai";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   TrendingUp,
   TrendingDown,
   Wallet,
-  Sparkles,
-  ArrowRight,
   Globe,
-  FileText,
-  ShoppingCart,
-  PenSquare,
+  Rocket,
   Calendar as CalIcon,
+  FileBarChart,
+  Target,
+  ArrowUpRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
   Line,
+  AreaChart,
+  Area,
   XAxis,
   YAxis,
   Tooltip,
@@ -33,31 +39,16 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
-const ICONS: Record<string, any> = {
-  globe: Globe,
-  file: FileText,
-  cart: ShoppingCart,
-  pen: PenSquare,
-};
-const COLORS: Record<string, string> = {
-  blue: "bg-blue-500/15 text-blue-400",
-  violet: "bg-violet-500/15 text-violet-400",
-  emerald: "bg-emerald-500/15 text-emerald-400",
-  amber: "bg-amber-500/15 text-amber-400",
-  rose: "bg-rose-500/15 text-rose-400",
-};
-
 function brl(v: number) {
-  return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+  return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+const currentMonth = () => new Date().toISOString().slice(0, 7);
+
 function Dashboard() {
-  // Dashboard único para todos (inclusive o dono e administradores afiliados).
-  // O Owner Core e o painel de admin são acessados pelo menu lateral — sem
-  // redirecionamento automático.
-
-
-
+  const [goals, setGoals] = useGoals();
+  const [editGoal, setEditGoal] = useState(false);
+  const ym = currentMonth();
 
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],
@@ -73,6 +64,7 @@ function Dashboard() {
     },
     staleTime: 5 * 60 * 1000,
   });
+
   const { data: txs = [] } = useQuery({
     queryKey: ["transactions"],
     queryFn: async () => {
@@ -84,25 +76,37 @@ function Dashboard() {
       return data as Array<{ id: string; type: string; amount: number; occurred_at: string }>;
     },
   });
-  const { data: projects = [] } = useQuery({
-    queryKey: ["projects"],
+
+  const { data: sites = [] } = useQuery({
+    queryKey: ["dashboard-published-sites"],
     queryFn: async () => {
       const { data, error } = await supabase
-        .from("projects")
-        .select("*")
+        .from("generated_sites")
+        .select("id,brand,published_slug,created_at")
+        .not("published_slug", "is", null)
         .order("created_at", { ascending: false })
-        .limit(4);
+        .limit(6);
       if (error) throw error;
       return data as Array<{
         id: string;
-        title: string;
-        status: string;
-        progress: number;
-        icon: string;
-        color: string;
+        brand: string | null;
+        published_slug: string;
+        created_at: string;
       }>;
     },
   });
+
+  const { data: projectCount = 0 } = useQuery({
+    queryKey: ["dashboard-project-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("ai_builder_projects")
+        .select("id", { count: "exact", head: true });
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
   const { data: appointments = [] } = useQuery({
     queryKey: ["appointments-upcoming"],
     queryFn: async () => {
@@ -122,18 +126,66 @@ function Dashboard() {
     },
   });
 
-  const income = txs.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
-  const expense = txs.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+  const { data: analyses = [] } = useQuery({
+    queryKey: ["dashboard-finance-analyses"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("finance_analyses")
+        .select("id,file_name,period,created_at,analysis_result")
+        .order("created_at", { ascending: true })
+        .limit(24);
+      if (error) throw error;
+      return data as Array<{
+        id: string;
+        file_name: string | null;
+        period: string | null;
+        created_at: string;
+        analysis_result: any;
+      }>;
+    },
+  });
+
+  // Faturamento do mês corrente (zera automaticamente a cada novo mês)
+  const monthTxs = txs.filter((t) => (t.occurred_at ?? "").startsWith(ym));
+  const income = monthTxs
+    .filter((t) => t.type === "income")
+    .reduce((s, t) => s + Number(t.amount), 0);
+  const expense = monthTxs
+    .filter((t) => t.type === "expense")
+    .reduce((s, t) => s + Number(t.amount), 0);
   const profit = income - expense;
+  const goalPct = goals.monthlyGoal > 0 ? Math.min(100, (income / goals.monthlyGoal) * 100) : 0;
 
   const byDate = new Map<string, { d: string; Receitas: number; Gastos: number }>();
-  txs.forEach((t) => {
-    const cur = byDate.get(t.occurred_at) ?? { d: t.occurred_at, Receitas: 0, Gastos: 0 };
+  monthTxs.forEach((t) => {
+    const d = t.occurred_at.slice(8, 10);
+    const cur = byDate.get(d) ?? { d, Receitas: 0, Gastos: 0 };
     if (t.type === "income") cur.Receitas += Number(t.amount);
     else cur.Gastos += Number(t.amount);
-    byDate.set(t.occurred_at, cur);
+    byDate.set(d, cur);
   });
-  const chartData = Array.from(byDate.values());
+  const chartData = Array.from(byDate.values()).sort((a, b) => a.d.localeCompare(b.d));
+
+  // Evolução das avaliações financeiras
+  const evolution = analyses
+    .map((a) => {
+      const s = a.analysis_result?.summary ?? {};
+      const received = Number(s.totalReceived ?? 0);
+      const spent = Number(s.totalSpent ?? 0);
+      if (!received && !spent) return null;
+      return {
+        label: new Date(a.created_at).toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+        }),
+        Sobra: Number((received - spent).toFixed(2)),
+      };
+    })
+    .filter(Boolean) as Array<{ label: string; Sobra: number }>;
+
+  const lastAnalyses = [...analyses].reverse().slice(0, 4);
+  const delta =
+    evolution.length >= 2 ? evolution[evolution.length - 1].Sobra - evolution[0].Sobra : 0;
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
@@ -142,33 +194,66 @@ function Dashboard() {
           Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          Sua central de gestão Nexora.
+          Sua visão geral na Nexora ·{" "}
+          {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
         </p>
       </header>
 
       <TrialOfferCard />
-
       <TrialBanner />
 
-      {projects.length === 0 && <AhaMomentPanel name={profile?.name} />}
+      {projectCount === 0 && sites.length === 0 && <AhaMomentPanel name={profile?.name} />}
 
+      {/* Visão geral do uso */}
+      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+        <MiniCard
+          icon={Globe}
+          label="Sites publicados"
+          value={String(sites.length)}
+          accent="text-emerald-400 bg-emerald-500/10"
+          to="/meus-sites"
+        />
+        <MiniCard
+          icon={Rocket}
+          label="Projetos criados"
+          value={String(projectCount)}
+          accent="text-violet-400 bg-violet-500/10"
+          to="/projetos"
+        />
+        <MiniCard
+          icon={CalIcon}
+          label="Compromissos"
+          value={String(appointments.length)}
+          accent="text-sky-400 bg-sky-500/10"
+          to="/agendamentos"
+        />
+        <MiniCard
+          icon={FileBarChart}
+          label="Avaliações financeiras"
+          value={String(analyses.length)}
+          accent="text-amber-400 bg-amber-500/10"
+          to="/financas"
+        />
+      </div>
+
+      {/* Faturamento do mês */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
-          label="Receita total"
+          label="Receita do mês"
           value={income}
           icon={TrendingUp}
           color="text-emerald-400"
           ring="bg-emerald-500/10"
         />
         <StatCard
-          label="Gastos totais"
+          label="Gastos do mês"
           value={expense}
           icon={TrendingDown}
           color="text-rose-400"
           ring="bg-rose-500/10"
         />
         <StatCard
-          label="Lucro líquido"
+          label="Quanto sobra"
           value={profit}
           icon={Wallet}
           color="text-violet-400"
@@ -176,27 +261,85 @@ function Dashboard() {
         />
       </div>
 
+      {/* Meta de faturamento */}
+      <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-card/60 p-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-violet-500/15 text-violet-300 grid place-items-center">
+              <Target className="h-4 w-4" />
+            </div>
+            <h3 className="font-semibold">Meta de faturamento</h3>
+          </div>
+          <Button size="sm" variant="ghost" onClick={() => setEditGoal((v) => !v)}>
+            {editGoal ? "Fechar" : "Editar"}
+          </Button>
+        </div>
+
+        {editGoal && (
+          <div className="grid gap-3 sm:grid-cols-2 mb-4 p-3 rounded-lg bg-background/40 border border-border/40">
+            <div>
+              <Label className="text-xs">Quanto quer ganhar por mês (R$)</Label>
+              <Input
+                type="number"
+                value={goals.monthlyGoal}
+                onChange={(e) => setGoals({ monthlyGoal: Number(e.target.value) })}
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Reserva atual (R$)</Label>
+              <Input
+                type="number"
+                value={goals.reserveCurrent}
+                onChange={(e) => setGoals({ reserveCurrent: Number(e.target.value) })}
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+          <div>
+            <div className="text-xs text-muted-foreground">Ganhou</div>
+            <div className="text-2xl font-bold">{brl(income)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Quer ganhar</div>
+            <div className="text-2xl font-bold text-violet-300">{brl(goals.monthlyGoal)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Falta</div>
+            <div className="text-2xl font-bold text-amber-300">
+              {brl(Math.max(0, goals.monthlyGoal - income))}
+            </div>
+          </div>
+        </div>
+        <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
+          <div
+            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all"
+            style={{ width: `${goalPct}%` }}
+          />
+        </div>
+        <div className="text-[11px] text-muted-foreground mt-1">
+          {goalPct.toFixed(0)}% da meta deste mês · zera automaticamente no dia 1º
+        </div>
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border/60 bg-card/60 p-5 lg:col-span-2">
-          <h3 className="font-semibold mb-4">Resumo financeiro</h3>
+        <Panel title="Resumo financeiro do mês" className="lg:col-span-2">
           <div className="h-[260px]">
             {chartData.length === 0 ? (
-              <div className="h-full grid place-items-center text-sm text-muted-foreground text-center">
-                Sem dados ainda. <br />
-                <Link to="/financas" className="text-violet-400 hover:underline mt-2">
-                  Adicionar lançamento →
-                </Link>
-              </div>
+              <EmptyState
+                text="Sem lançamentos neste mês."
+                to="/financas"
+                cta="Adicionar lançamento"
+              />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
                   <XAxis dataKey="d" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                  <YAxis
-                    tick={{ fontSize: 10, fill: "#9ca3af" }}
-                    tickFormatter={(v) => `R$ ${v}`}
-                  />
+                  <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} />
                   <Tooltip
+                    formatter={(v: any) => brl(Number(v))}
                     contentStyle={{
                       background: "#1f1b2e",
                       border: "1px solid rgba(255,255,255,0.1)",
@@ -223,15 +366,16 @@ function Dashboard() {
               </ResponsiveContainer>
             )}
           </div>
-        </div>
+        </Panel>
 
-        <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-semibold">Próximos agendamentos</h3>
+        <Panel
+          title="Próximos agendamentos"
+          action={
             <Link to="/agendamentos" className="text-xs text-violet-400">
               Ver todos
             </Link>
-          </div>
+          }
+        >
           {appointments.length === 0 ? (
             <div className="text-sm text-muted-foreground text-center py-6">
               <CalIcon className="h-6 w-6 mx-auto mb-2 opacity-50" />
@@ -263,72 +407,208 @@ function Dashboard() {
               })}
             </div>
           )}
-        </div>
+        </Panel>
       </div>
 
-      <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
-        <div className="flex justify-between items-center mb-4">
-          <h3 className="font-semibold">Projetos ativos</h3>
-          <Link to="/projetos" className="text-xs text-violet-400">
-            Ver todos
-          </Link>
+      {/* Evolução das avaliações financeiras */}
+      <Panel
+        title="Evolução das avaliações financeiras"
+        action={
+          evolution.length >= 2 ? (
+            <span
+              className={`text-xs font-medium ${delta >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+            >
+              {delta >= 0 ? "Melhora" : "Queda"} de {brl(Math.abs(delta))}
+            </span>
+          ) : null
+        }
+      >
+        <div className="h-[240px]">
+          {evolution.length === 0 ? (
+            <EmptyState
+              text="Envie um extrato em Finanças para ver sua evolução."
+              to="/financas"
+              cta="Analisar extrato"
+            />
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={evolution} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="sobra" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                <Tooltip
+                  formatter={(v: any) => brl(Number(v))}
+                  contentStyle={{
+                    background: "#1f1b2e",
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    borderRadius: 8,
+                    fontSize: 12,
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="Sobra"
+                  stroke="#8b5cf6"
+                  strokeWidth={2.5}
+                  fill="url(#sobra)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          )}
         </div>
-        {projects.length === 0 ? (
-          <p className="text-sm text-muted-foreground text-center py-6">
-            Nenhum projeto.{" "}
-            <Link to="/projetos" className="text-violet-400 hover:underline">
-              Criar primeiro →
+      </Panel>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel
+          title="Últimos sites publicados"
+          action={
+            <Link to="/meus-sites" className="text-xs text-violet-400">
+              Ver todos
             </Link>
-          </p>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {projects.map((p) => {
-              const Icon = ICONS[p.icon] ?? Globe;
-              return (
-                <div
-                  key={p.id}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-border/40"
+          }
+        >
+          {sites.length === 0 ? (
+            <EmptyState text="Nenhum site publicado ainda." to="/ai-builder" cta="Criar site" />
+          ) : (
+            <div className="space-y-2">
+              {sites.map((s) => (
+                <Link
+                  key={s.id}
+                  to="/s/$slug"
+                  params={{ slug: s.published_slug }}
+                  className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/30 p-3 hover:border-violet-500/40 transition-colors"
                 >
-                  <div
-                    className={`h-10 w-10 rounded-lg grid place-items-center ${COLORS[p.color] ?? COLORS.blue}`}
-                  >
-                    <Icon className="h-4 w-4" />
+                  <div className="h-9 w-9 rounded-lg grid place-items-center bg-emerald-500/10 text-emerald-400">
+                    <Globe className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex justify-between text-sm">
-                      <span className="truncate font-medium">{p.title}</span>
-                      <span className="text-muted-foreground ml-2">{p.progress}%</span>
-                    </div>
-                    <div className="mt-1.5 h-1 rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-violet-500 to-blue-500"
-                        style={{ width: `${p.progress}%` }}
-                      />
+                    <div className="text-sm font-medium truncate">{s.brand ?? s.published_slug}</div>
+                    <div className="text-xs text-muted-foreground truncate">
+                      /{s.published_slug} ·{" "}
+                      {new Date(s.created_at).toLocaleDateString("pt-BR")}
                     </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                  <ArrowUpRight className="h-4 w-4 text-muted-foreground" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </Panel>
+
+        <Panel
+          title="Últimas avaliações financeiras"
+          action={
+            <Link to="/financas" className="text-xs text-violet-400">
+              Ver todas
+            </Link>
+          }
+        >
+          {lastAnalyses.length === 0 ? (
+            <EmptyState text="Nenhuma avaliação ainda." to="/financas" cta="Analisar extrato" />
+          ) : (
+            <div className="space-y-2">
+              {lastAnalyses.map((a) => {
+                const s = a.analysis_result?.summary ?? {};
+                const saldo = Number(s.totalReceived ?? 0) - Number(s.totalSpent ?? 0);
+                return (
+                  <div
+                    key={a.id}
+                    className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/30 p-3"
+                  >
+                    <div className="h-9 w-9 rounded-lg grid place-items-center bg-amber-500/10 text-amber-400">
+                      <FileBarChart className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">
+                        {a.file_name ?? "Extrato"}
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate">
+                        {a.period ?? new Date(a.created_at).toLocaleDateString("pt-BR")}
+                      </div>
+                    </div>
+                    <div
+                      className={`text-sm font-semibold ${saldo >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+                    >
+                      {brl(saldo)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
       </div>
 
-      <div className="rounded-2xl border border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-card/60 to-card/60 p-4 flex flex-wrap items-center gap-3">
-        <div className="h-8 w-8 rounded-lg grid place-items-center bg-violet-500/20 text-violet-300">
-          <Sparkles className="h-4 w-4" />
-        </div>
-        <span className="font-semibold text-sm">Dica da IA Nexora</span>
-        <p className="text-sm text-muted-foreground flex-1 min-w-0 sm:min-w-[200px]">
-          Conecte sua conta bancária em Finanças → Conexões para sincronizar saldos automaticamente.
-        </p>
-        <Link
-          to="/financas"
-          className="text-xs px-3 py-1.5 rounded-md border border-violet-500/40 text-violet-300 hover:bg-violet-500/10 inline-flex items-center gap-1"
-        >
-          Conectar <ArrowRight className="h-3 w-3" />
+      <NexoraAssistantButton />
+    </div>
+  );
+}
+
+function MiniCard({
+  icon: Icon,
+  label,
+  value,
+  accent,
+  to,
+}: {
+  icon: any;
+  label: string;
+  value: string;
+  accent: string;
+  to: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="rounded-2xl border border-border/60 bg-card/60 p-4 hover:border-violet-500/40 transition-colors"
+    >
+      <div className={`h-8 w-8 rounded-lg grid place-items-center ${accent}`}>
+        <Icon className="h-4 w-4" />
+      </div>
+      <div className="mt-3 text-2xl font-bold tracking-tight">{value}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+    </Link>
+  );
+}
+
+function Panel({
+  title,
+  action,
+  className = "",
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`rounded-2xl border border-border/60 bg-card/60 p-5 ${className}`}>
+      <div className="flex justify-between items-center mb-4 gap-2">
+        <h3 className="font-semibold">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function EmptyState({ text, to, cta }: { text: string; to: string; cta: string }) {
+  return (
+    <div className="h-full min-h-[120px] grid place-items-center text-sm text-muted-foreground text-center">
+      <div>
+        {text}
+        <br />
+        <Link to={to} className="text-violet-400 hover:underline mt-2 inline-block">
+          {cta} →
         </Link>
       </div>
-      <NexoraAssistantButton />
     </div>
   );
 }

@@ -62,7 +62,8 @@ export const listMessages = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     let q = context.supabase
       .from("assistant_messages")
-      .select("id,role,content,actions,created_at")
+      .select("id,role,content,actions,metadata,created_at")
+
       .eq("user_id", context.userId)
       .eq("conversation_id", data.conversationId)
       .order("created_at", { ascending: false })

@@ -671,7 +671,10 @@ function StatCard({
         </div>
         <span className="text-sm text-muted-foreground">{label}</span>
       </div>
-      <div className={`relative mt-4 text-3xl font-bold tracking-tight ${color}`}>{brl(value)}</div>
+      <div className={`relative mt-4 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${color}`}>
+        {brl(value)}
+      </div>
+
     </div>
   );
 

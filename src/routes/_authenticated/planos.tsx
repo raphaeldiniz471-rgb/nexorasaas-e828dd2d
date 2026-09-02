@@ -31,7 +31,16 @@ const freeFeatures = [
 const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Páginas ilimitadas", "Projetos ilimitados", "Assistente Nexora ilimitada", "20 Créditos Nexora/dia"];
 const proFeatures = [
   "Páginas ilimitadas", "Projetos ilimitados", "Tarefas ilimitadas",
-  "Assistente Nexora ilimitada", "20 Créditos Nexora/dia",
+  "Assistente Nexora ilimitada (texto e imagens)",
+  "Automações inteligentes do dia a dia (rotina de estudo, revisões, lembretes)",
+  "Automações programadas por dia e horário com objetivo definido",
+  "Assistente que resolve matemática, ciências, redação e pesquisa",
+  "Análise de imagens e documentos enviados no chat",
+  "Memória pessoal do assistente (preferências e contexto)",
+  "Análises financeiras com gráficos de evolução",
+  "Dashboard em tempo real: ganhos, gastos, sobra e metas",
+  "Criação de sites e aplicativos com IA (AI Builder)",
+  "20 Créditos Nexora/dia",
   "200 Créditos Nexora bônus de boas-vindas",
   "Templates premium", "Domínio personalizado",
   "Remoção da marca Nexora", "Agenda completa", "Central de pagamentos completa",
@@ -49,13 +58,20 @@ const compareRows: Array<[string, string, string]> = [
   ["Agenda", "Básica", "Completa"],
   ["Central de pagamentos", "x", "Completa"],
   ["Prioridade em atualizações", "x", "✓"],
+  ["Automações inteligentes", "x", "Ilimitadas"],
+  ["Rotina de estudos automatizada", "x", "✓"],
+  ["Análise de imagens e documentos", "x", "✓"],
+  ["Memória pessoal do assistente", "x", "✓"],
+  ["Análises financeiras com gráficos", "Básicas", "Completas"],
 ];
 const benefits = [
-  { icon: Rocket, title: "Crie páginas ilimitadas" },
+  { icon: Rocket, title: "Crie páginas e apps ilimitados" },
   { icon: Bot, title: "Assistente Nexora sem limites" },
+  { icon: Calendar, title: "Automações de estudo e rotina no seu horário" },
   { icon: FolderKanban, title: "Organize todos os seus projetos" },
-  { icon: CreditCard, title: "Gerencie pagamentos com facilidade" },
+  { icon: CreditCard, title: "Gerencie pagamentos e finanças" },
   { icon: Globe, title: "Use seu próprio domínio" },
+  { icon: Sparkles, title: "Analise imagens, documentos e dados" },
   { icon: Trophy, title: "Trabalhe de forma profissional" },
 ];
 
@@ -139,6 +155,23 @@ function PlanosPage() {
 
       <SubscriptionPanel />
       <TrialOfferCard />
+
+      {trialEligible && !billing?.isPaid && (
+        <Card className="p-6 border-primary/40 bg-gradient-to-br from-primary/10 via-card to-accent/10 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <p className="font-semibold flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" /> Teste grátis de 15 dias do Plano Pro
+            </p>
+            <p className="text-sm text-muted-foreground max-w-xl">
+              Cadastre seu cartão de crédito, aceite os termos e libere todos os recursos Pro na hora.
+              Após os 15 dias, R$ 29,90 será cobrado no cartão para a renovação mensal — cancele quando quiser.
+            </p>
+          </div>
+          <Button size="lg" onClick={() => setTrialOpen(true)} className="bg-gradient-to-r from-primary to-accent">
+            🎁 Fazer teste grátis
+          </Button>
+        </Card>
+      )}
 
 
 

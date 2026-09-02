@@ -263,6 +263,41 @@ export function MobileDashboard() {
   const sites = sitesQ.data ?? [];
   const ledger = ledgerQ.data ?? [];
   const domains = domainsQ.data ?? [];
+  const automations = autoQ.data ?? [];
+  const analyses = analysesQ.data ?? [];
+
+  const ym = new Date().toISOString().slice(0, 7);
+  const fin = useMemo(() => {
+    const txs = (txQ.data ?? []).filter((t) => (t.occurred_at ?? "").startsWith(ym));
+    const income = txs.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+    const expense = txs.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+    const goal = goals.monthlyGoal;
+    return {
+      income,
+      expense,
+      profit: income - expense,
+      goalPct: goal > 0 ? Math.min(100, (income / goal) * 100) : 0,
+    };
+  }, [txQ.data, ym, goals.monthlyGoal]);
+
+  const evolution = useMemo(
+    () =>
+      analyses
+        .map((a) => {
+          const s = a.analysis_result?.summary ?? {};
+          const received = Number(s.totalReceived ?? 0);
+          const spent = Number(s.totalSpent ?? 0);
+          if (!received && !spent) return null;
+          return {
+            label: new Date(a.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+            Sobra: Number((received - spent).toFixed(2)),
+          };
+        })
+        .filter(Boolean) as Array<{ label: string; Sobra: number }>,
+    [analyses],
+  );
+  const evoDelta = evolution.length >= 2 ? evolution[evolution.length - 1].Sobra - evolution[0].Sobra : 0;
+
   const loading = projectsQ.isLoading || sitesQ.isLoading || creditsQ.isLoading;
   const error = projectsQ.error || sitesQ.error || ledgerQ.error;
 

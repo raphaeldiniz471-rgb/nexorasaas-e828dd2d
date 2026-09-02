@@ -2,12 +2,44 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
-import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw } from "lucide-react";
+import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 
-type Msg = { id: string; role: string; content: string; actions: any; created_at: string };
+type Attachment = { name: string; type: string; dataUrl?: string; text?: string };
+type Msg = { id: string; role: string; content: string; actions: any; metadata?: any; created_at: string };
+
+async function readFile(file: File): Promise<Attachment | null> {
+  if (file.type.startsWith("image/")) {
+    const dataUrl = await new Promise<string>((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+    // reduz para no máx. 1000px e comprime
+    const img = await new Promise<HTMLImageElement>((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = rej;
+      i.src = dataUrl;
+    });
+    const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return { name: file.name, type: file.type, dataUrl: c.toDataURL("image/jpeg", 0.82) };
+  }
+  if (file.size > 400_000) {
+    toast.error("Arquivo de texto muito grande (máx. 400KB).");
+    return null;
+  }
+  const text = await file.text();
+  return { name: file.name, type: file.type || "text/plain", text: text.slice(0, 20_000) };
+}
+
 
 function greeting() {
   const h = new Date().getHours();
@@ -25,10 +57,12 @@ export function ChatView({
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendAssistantMessage);
   const [input, setInput] = useState("");
+  const [files, setFiles] = useState<Attachment[]>([]);
   const [phase, setPhase] = useState<null | string>(null);
   const [lastFailed, setLastFailed] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const history = useQuery({
     queryKey: ["assistant-messages", conversationId],
@@ -46,11 +80,11 @@ export function ChatView({
   }, [messages.length, phase]);
 
   const send = useMutation({
-    mutationFn: async (text: string) => {
+    mutationFn: async ({ text, attachments }: { text: string; attachments: Attachment[] }) => {
       setPhase("Analisando…");
       const t = setTimeout(() => setPhase("Executando…"), 1500);
       try {
-        return await sendFn({ data: { conversationId, message: text } });
+        return await sendFn({ data: { conversationId, message: text, attachments } });
       } finally {
         clearTimeout(t);
       }
@@ -69,10 +103,10 @@ export function ChatView({
         qc.invalidateQueries({ queryKey: ["tasks"] }),
       ]);
     },
-    onError: (e: any, text) => {
+    onError: (e: any, vars) => {
       setPhase(null);
-      setPending((p) => p.filter((m) => m.role !== "user" || m.content !== text));
-      setLastFailed(text);
+      setPending([]);
+      setLastFailed(vars.text);
       toast.error("Não consegui concluir essa ação.", {
         description: "Verifique sua conexão e tente novamente.",
         action: { label: "Ver detalhes", onClick: () => toast.message(String(e?.message ?? e)) },
@@ -80,13 +114,24 @@ export function ChatView({
     },
   });
 
-  const submit = (text: string) => {
+  const submit = (text: string, attachments: Attachment[] = files) => {
     const t = text.trim();
-    if (!t || send.isPending) return;
+    if ((!t && attachments.length === 0) || send.isPending) return;
     setInput("");
-    setPending([{ id: `tmp-${Date.now()}`, role: "user", content: t, actions: null, created_at: new Date().toISOString() }]);
-    send.mutate(t);
+    setFiles([]);
+    setPending([{
+      id: `tmp-${Date.now()}`, role: "user", content: t || "(anexo)", actions: null,
+      metadata: { attachments }, created_at: new Date().toISOString(),
+    }]);
+    send.mutate({ text: t, attachments });
   };
+
+  const pickFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const picked = (await Promise.all(Array.from(list).slice(0, 4).map(readFile))).filter(Boolean) as Attachment[];
+    setFiles((f) => [...f, ...picked].slice(0, 4));
+  };
+
 
   const empty = !conversationId || (!history.isLoading && messages.length === 0);
 
@@ -139,11 +184,39 @@ export function ChatView({
 
       <div className="border-t border-border/50 bg-background/80 px-4 py-3 backdrop-blur sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
+          {files.length > 0 && (
+            <div className="mb-2 flex flex-wrap gap-2">
+              {files.map((f, i) => (
+                <div key={i} className="group relative flex items-center gap-1.5 rounded-lg border border-border/70 bg-card/60 py-1 pl-1.5 pr-6 text-xs">
+                  {f.dataUrl ? (
+                    <img src={f.dataUrl} alt={f.name} className="h-8 w-8 rounded object-cover" />
+                  ) : (
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="max-w-[9rem] truncate">{f.name}</span>
+                  <button
+                    className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
+                  >
+                    <XIcon className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="flex items-end gap-2 rounded-2xl border border-border bg-card/70 px-3 py-2 focus-within:border-violet-500/50">
+            <input
+              ref={fileRef}
+              type="file"
+              multiple
+              accept="image/*,.txt,.md,.csv,.json,text/*"
+              className="hidden"
+              onChange={(e) => { pickFiles(e.target.files); e.target.value = ""; }}
+            />
             <button
               type="button"
-              title="Anexar arquivo (em breve)"
-              onClick={() => toast.message("Anexos", { description: "Envie o conteúdo no texto por enquanto." })}
+              title="Anexar imagem ou texto"
+              onClick={() => fileRef.current?.click()}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted-foreground transition hover:bg-accent hover:text-foreground"
             >
               <Paperclip className="h-4 w-4" />
@@ -157,6 +230,10 @@ export function ChatView({
                 e.target.style.height = "auto";
                 e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
               }}
+              onPaste={(e) => {
+                const imgs = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
+                if (imgs.length) { e.preventDefault(); pickFiles(e.clipboardData.files); }
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input); }
               }}
@@ -166,12 +243,13 @@ export function ChatView({
             <Button
               size="icon"
               className="h-8 w-8 shrink-0 rounded-lg"
-              disabled={!input.trim() || send.isPending}
+              disabled={(!input.trim() && files.length === 0) || send.isPending}
               onClick={() => submit(input)}
             >
               {send.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
             </Button>
           </div>
+
           <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
             O assistente executa ações reais na sua conta: tarefas, memória e automações.
           </p>
@@ -186,15 +264,31 @@ function MessageBubble({ message, onAction }: { message: Msg; onAction: (t: stri
   const executed: any[] = message.actions?.executed ?? [];
   const suggestions: any[] = message.actions?.suggestions ?? [];
 
+  const atts: Attachment[] = message.metadata?.attachments ?? [];
+
   if (isUser) {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1.5">
+        {atts.length > 0 && (
+          <div className="flex max-w-[85%] flex-wrap justify-end gap-2">
+            {atts.map((a, i) =>
+              a.dataUrl ? (
+                <img key={i} src={a.dataUrl} alt={a.name} className="max-h-56 rounded-xl border border-border/50 object-cover" />
+              ) : (
+                <div key={i} className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-card/60 px-2 py-1 text-xs">
+                  <FileText className="h-3.5 w-3.5 text-muted-foreground" /> {a.name}
+                </div>
+              ),
+            )}
+          </div>
+        )}
         <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl bg-primary px-4 py-2.5 text-sm text-primary-foreground">
           {message.content}
         </div>
       </div>
     );
   }
+
 
   return (
     <div className="space-y-3">

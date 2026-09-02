@@ -57,10 +57,12 @@ export function ChatView({
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendAssistantMessage);
   const [input, setInput] = useState("");
+  const [files, setFiles] = useState<Attachment[]>([]);
   const [phase, setPhase] = useState<null | string>(null);
   const [lastFailed, setLastFailed] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const history = useQuery({
     queryKey: ["assistant-messages", conversationId],
@@ -78,11 +80,11 @@ export function ChatView({
   }, [messages.length, phase]);
 
   const send = useMutation({
-    mutationFn: async (text: string) => {
+    mutationFn: async ({ text, attachments }: { text: string; attachments: Attachment[] }) => {
       setPhase("Analisando…");
       const t = setTimeout(() => setPhase("Executando…"), 1500);
       try {
-        return await sendFn({ data: { conversationId, message: text } });
+        return await sendFn({ data: { conversationId, message: text, attachments } });
       } finally {
         clearTimeout(t);
       }
@@ -101,10 +103,10 @@ export function ChatView({
         qc.invalidateQueries({ queryKey: ["tasks"] }),
       ]);
     },
-    onError: (e: any, text) => {
+    onError: (e: any, vars) => {
       setPhase(null);
-      setPending((p) => p.filter((m) => m.role !== "user" || m.content !== text));
-      setLastFailed(text);
+      setPending([]);
+      setLastFailed(vars.text);
       toast.error("Não consegui concluir essa ação.", {
         description: "Verifique sua conexão e tente novamente.",
         action: { label: "Ver detalhes", onClick: () => toast.message(String(e?.message ?? e)) },
@@ -112,13 +114,24 @@ export function ChatView({
     },
   });
 
-  const submit = (text: string) => {
+  const submit = (text: string, attachments: Attachment[] = files) => {
     const t = text.trim();
-    if (!t || send.isPending) return;
+    if ((!t && attachments.length === 0) || send.isPending) return;
     setInput("");
-    setPending([{ id: `tmp-${Date.now()}`, role: "user", content: t, actions: null, created_at: new Date().toISOString() }]);
-    send.mutate(t);
+    setFiles([]);
+    setPending([{
+      id: `tmp-${Date.now()}`, role: "user", content: t || "(anexo)", actions: null,
+      metadata: { attachments }, created_at: new Date().toISOString(),
+    }]);
+    send.mutate({ text: t, attachments });
   };
+
+  const pickFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const picked = (await Promise.all(Array.from(list).slice(0, 4).map(readFile))).filter(Boolean) as Attachment[];
+    setFiles((f) => [...f, ...picked].slice(0, 4));
+  };
+
 
   const empty = !conversationId || (!history.isLoading && messages.length === 0);
 

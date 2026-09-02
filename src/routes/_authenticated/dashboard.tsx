@@ -578,16 +578,22 @@ function MiniCard({
   return (
     <Link
       to={to}
-      className="rounded-2xl border border-border/60 bg-card/60 p-4 hover:border-violet-500/40 transition-colors"
+      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-[0_12px_40px_-12px_rgba(139,92,246,0.45)]"
     >
-      <div className={`h-8 w-8 rounded-lg grid place-items-center ${accent}`}>
-        <Icon className="h-4 w-4" />
+      <div className="flex items-start justify-between">
+        <div
+          className={`h-9 w-9 rounded-xl grid place-items-center transition-transform duration-300 group-hover:scale-110 ${accent}`}
+        >
+          <Icon className="h-4 w-4" />
+        </div>
+        <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-violet-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
-      <div className="mt-3 text-2xl font-bold tracking-tight">{value}</div>
+      <div className="mt-3 text-3xl font-bold tracking-tight">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );
 }
+
 
 function Panel({
   title,

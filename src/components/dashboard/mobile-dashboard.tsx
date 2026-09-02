@@ -499,6 +499,10 @@ export function MobileDashboard() {
         </Link>
       </div>
 
+      <TrialOfferCard className="mt-4" />
+
+
+
       {/* Métricas */}
       <div className="mt-4 -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
         <Metric

@@ -31,7 +31,16 @@ const freeFeatures = [
 const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Páginas ilimitadas", "Projetos ilimitados", "Assistente Nexora ilimitada", "20 Créditos Nexora/dia"];
 const proFeatures = [
   "Páginas ilimitadas", "Projetos ilimitados", "Tarefas ilimitadas",
-  "Assistente Nexora ilimitada", "20 Créditos Nexora/dia",
+  "Assistente Nexora ilimitada (texto e imagens)",
+  "Automações inteligentes do dia a dia (rotina de estudo, revisões, lembretes)",
+  "Automações programadas por dia e horário com objetivo definido",
+  "Assistente que resolve matemática, ciências, redação e pesquisa",
+  "Análise de imagens e documentos enviados no chat",
+  "Memória pessoal do assistente (preferências e contexto)",
+  "Análises financeiras com gráficos de evolução",
+  "Dashboard em tempo real: ganhos, gastos, sobra e metas",
+  "Criação de sites e aplicativos com IA (AI Builder)",
+  "20 Créditos Nexora/dia",
   "200 Créditos Nexora bônus de boas-vindas",
   "Templates premium", "Domínio personalizado",
   "Remoção da marca Nexora", "Agenda completa", "Central de pagamentos completa",

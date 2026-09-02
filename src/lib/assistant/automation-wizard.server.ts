@@ -5,6 +5,9 @@
 import type { AssistantPlan, AssistantActionInput } from "./agent.server";
 
 export const WIZARD_MARK = "**Nova automação**";
+/** Resposta final do wizard (automação criada) — encerra o fluxo. */
+const DONE_RE = /^Automação \*\*.+\*\* criada —/;
+
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

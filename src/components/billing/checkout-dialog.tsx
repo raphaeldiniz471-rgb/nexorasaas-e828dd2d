@@ -1,0 +1,202 @@
+import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
+import { Copy, QrCode, CreditCard, Loader2 } from "lucide-react";
+import { createProPix, payProWithCard, checkProPayment } from "@/lib/mp.functions";
+import { getCardFormConfig } from "@/lib/billing-subscription.functions";
+
+const digits = (v: string) => v.replace(/\D/g, "");
+
+export function CheckoutDialog({
+  open,
+  onOpenChange,
+  onPaid,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onPaid: () => void;
+}) {
+  const pix = useServerFn(createProPix);
+  const payCard = useServerFn(payProWithCard);
+  const check = useServerFn(checkProPayment);
+  const fetchCfg = useServerFn(getCardFormConfig);
+  const { data: cfg } = useQuery({ queryKey: ["card-form-config"], queryFn: () => fetchCfg(), enabled: open, retry: false });
+
+  const [pixData, setPixData] = useState<{ paymentId: string; qrCodeBase64: string | null; qrCode: string | null } | null>(null);
+  const [paid, setPaid] = useState(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const genPix = useMutation({
+    mutationFn: () => pix(),
+    onSuccess: (d) => setPixData(d),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  // Confirma automaticamente o pagamento Pix
+  useEffect(() => {
+    if (!pixData?.paymentId || paid) return;
+    pollRef.current = setInterval(async () => {
+      try {
+        const r = await check({ data: { paymentId: pixData.paymentId } });
+        if (r.status === "approved") {
+          setPaid(true);
+          toast.success("Pagamento confirmado! Plano Pro liberado.");
+          onPaid();
+          onOpenChange(false);
+        }
+      } catch { /* segue tentando */ }
+    }, 5000);
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, [pixData?.paymentId, paid]);
+
+  useEffect(() => { if (!open) { setPixData(null); setPaid(false); } }, [open]);
+
+  const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  const [exp, setExp] = useState("");
+  const [cvv, setCvv] = useState("");
+  const [doc, setDoc] = useState("");
+
+  const cardPay = useMutation({
+    mutationFn: async () => {
+      const publicKey = cfg?.publicKey;
+      if (!publicKey) throw new Error("Pagamentos indisponíveis no momento.");
+      const [mm, yy] = exp.split("/").map((s) => s.trim());
+      if (!mm || !yy) throw new Error("Validade inválida (MM/AA).");
+      const bin = digits(number).slice(0, 6);
+      const pmRes = await fetch(
+        `https://api.mercadopago.com/v1/payment_methods/search?public_key=${encodeURIComponent(publicKey)}&bins=${bin}`,
+      );
+      const pmJson = await pmRes.json();
+      const pm = pmJson?.results?.[0];
+      if (!pm?.id) throw new Error("Cartão não reconhecido. Confira o número.");
+
+      const tokRes = await fetch(
+        `https://api.mercadopago.com/v1/card_tokens?public_key=${encodeURIComponent(publicKey)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            card_number: digits(number),
+            expiration_month: Number(mm),
+            expiration_year: Number(yy.length === 2 ? `20${yy}` : yy),
+            security_code: digits(cvv),
+            cardholder: { name: name.trim(), identification: { type: "CPF", number: digits(doc) } },
+          }),
+        },
+      );
+      const tok = await tokRes.json();
+      if (!tokRes.ok || !tok?.id) throw new Error(tok?.message ?? "Dados do cartão inválidos.");
+
+      return payCard({
+        data: {
+          cardTokenId: tok.id as string,
+          paymentMethodId: pm.id as string,
+          issuerId: pm.issuer?.id ? String(pm.issuer.id) : undefined,
+          installments: 1,
+          docNumber: doc,
+        },
+      });
+    },
+    onSuccess: (r) => {
+      if (r.status === "approved") {
+        toast.success("Pagamento aprovado! Plano Pro liberado.");
+        onPaid();
+        onOpenChange(false);
+      } else if (r.status === "in_process" || r.status === "pending") {
+        toast.info("Pagamento em análise. Liberamos assim que for aprovado.");
+      } else {
+        toast.error(`Pagamento recusado (${r.detail || r.status}).`);
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Assinar Plano Pro</DialogTitle>
+          <DialogDescription>Pague com Pix ou cartão sem sair da Nexora.</DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="pix">
+          <TabsList className="grid grid-cols-2 w-full">
+            <TabsTrigger value="pix"><QrCode className="h-4 w-4 mr-1" /> Pix</TabsTrigger>
+            <TabsTrigger value="card"><CreditCard className="h-4 w-4 mr-1" /> Cartão</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="pix" className="space-y-3 pt-3">
+            {!pixData ? (
+              <Button className="w-full" onClick={() => genPix.mutate()} disabled={genPix.isPending}>
+                {genPix.isPending ? "Gerando QR Code..." : "Gerar QR Code Pix"}
+              </Button>
+            ) : (
+              <div className="space-y-3 text-center">
+                {pixData.qrCodeBase64 && (
+                  <img
+                    src={`data:image/png;base64,${pixData.qrCodeBase64}`}
+                    alt="QR Code Pix do Plano Pro"
+                    className="mx-auto h-56 w-56 rounded-xl border border-border bg-background p-2"
+                  />
+                )}
+                {pixData.qrCode && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-muted-foreground">Ou copie o código Pix:</p>
+                    <div className="flex gap-2">
+                      <Input readOnly value={pixData.qrCode} className="text-xs" />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => { navigator.clipboard.writeText(pixData.qrCode!); toast.success("Código copiado"); }}
+                      >
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <p className="text-xs text-muted-foreground flex items-center justify-center gap-2">
+                  <Loader2 className="h-3 w-3 animate-spin" /> Aguardando confirmação do pagamento...
+                </p>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="card" className="space-y-3 pt-3">
+            <div className="grid gap-1.5">
+              <Label>Número do cartão</Label>
+              <Input inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="0000 0000 0000 0000" />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>Nome impresso</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="NOME COMO NO CARTÃO" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="grid gap-1.5">
+                <Label>Validade</Label>
+                <Input value={exp} onChange={(e) => setExp(e.target.value)} placeholder="MM/AA" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label>CVV</Label>
+                <Input inputMode="numeric" value={cvv} onChange={(e) => setCvv(e.target.value)} placeholder="123" />
+              </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>CPF do titular</Label>
+              <Input inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="000.000.000-00" />
+            </div>
+            <Button className="w-full" onClick={() => cardPay.mutate()} disabled={cardPay.isPending}>
+              {cardPay.isPending ? "Processando pagamento..." : "Pagar R$ 29,90"}
+            </Button>
+          </TabsContent>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
+  );
+}

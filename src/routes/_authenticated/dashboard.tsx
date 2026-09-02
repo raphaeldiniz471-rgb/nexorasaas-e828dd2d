@@ -17,6 +17,8 @@ import {
   FileBarChart,
   Target,
   ArrowUpRight,
+  Sparkles,
+
 } from "lucide-react";
 import {
   ResponsiveContainer,

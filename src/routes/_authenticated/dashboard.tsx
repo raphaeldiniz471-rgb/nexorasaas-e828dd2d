@@ -317,28 +317,31 @@ function Dashboard() {
           </div>
         )}
 
-        <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+        <div className="grid grid-cols-3 gap-4">
           <div>
-            <div className="text-xs text-muted-foreground">Ganhou</div>
-            <div className="text-2xl font-bold">{brl(income)}</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Realizado</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums">{brl(income)}</div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Quer ganhar</div>
-            <div className="text-2xl font-bold text-violet-300">{brl(goals.monthlyGoal)}</div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Meta</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-violet-300">
+              {brl(goals.monthlyGoal)}
+            </div>
           </div>
           <div>
-            <div className="text-xs text-muted-foreground">Falta</div>
-            <div className="text-2xl font-bold text-amber-300">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Restante</div>
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-amber-300">
               {brl(Math.max(0, goals.monthlyGoal - income))}
             </div>
           </div>
         </div>
-        <div className="mt-3 h-2 rounded-full bg-muted overflow-hidden">
+        <div className="mt-4 h-1.5 rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all"
+            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-700"
             style={{ width: `${goalPct}%` }}
           />
         </div>
+
         <div className="text-[11px] text-muted-foreground mt-1">
           {goalPct.toFixed(0)}% da meta deste mês · zera automaticamente no dia 1º
         </div>

@@ -50,6 +50,8 @@ function AuthedLayout() {
       router.location.pathname.startsWith("/owner-core/"),
   });
 
+  if (!user) return null;
+
   if (isFullscreen) {
     return (
       <div className="h-dvh w-screen overflow-auto bg-background">

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
 
 import { supabase } from "@/integrations/supabase/client";
 import { useGoals } from "@/lib/finance-ai";
@@ -47,10 +48,54 @@ function brl(v: number) {
 
 const currentMonth = () => new Date().toISOString().slice(0, 7);
 
+const LIVE_KEYS = [
+  "transactions",
+  "dashboard-published-sites",
+  "dashboard-project-count",
+  "appointments-upcoming",
+  "dashboard-finance-analyses",
+];
+
+const LIVE_TABLES = [
+  "appointments",
+  "transactions",
+  "generated_sites",
+  "ai_builder_projects",
+  "finance_analyses",
+];
+
 function Dashboard() {
+  const qc = useQueryClient();
   const [goals, setGoals] = useGoals();
   const [editGoal, setEditGoal] = useState(false);
   const ym = currentMonth();
+
+  // Dashboard sempre atualizado com tudo que o usuário faz na Nexora
+  useEffect(() => {
+    const invalidate = () => {
+      LIVE_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
+    };
+    invalidate();
+    const channel = supabase.channel("dashboard-live");
+
+    LIVE_TABLES.forEach((table) => {
+      channel.on("postgres_changes", { event: "*", schema: "public", table }, invalidate);
+    });
+    channel.subscribe();
+
+    const onFocus = () => invalidate();
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    const timer = window.setInterval(invalidate, 30000);
+
+    return () => {
+      supabase.removeChannel(channel);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+      window.clearInterval(timer);
+    };
+  }, [qc]);
+
 
   const { data: profile } = useQuery({
     queryKey: ["profile-greeting"],

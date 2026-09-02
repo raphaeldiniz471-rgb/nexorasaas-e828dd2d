@@ -191,24 +191,32 @@ function Dashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header className="relative overflow-hidden rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-600/20 via-card/60 to-emerald-500/10 p-6 sm:p-8">
-        <div className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-violet-500/25 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="relative">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-3 py-1 text-[11px] font-medium text-violet-200">
-            <Sparkles className="h-3 w-3" /> Painel Nexora
-          </span>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-bold tracking-tight">
-            Olá{profile?.name ? `, ${profile.name}` : ""}! 👋
-          </h1>
-          <p className="text-sm sm:text-base text-muted-foreground mt-1.5">
-            Sua visão geral na Nexora ·{" "}
-            <span className="capitalize">
-              {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+      <header className="relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-6 sm:p-8">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent" />
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
+          <div className="min-w-0">
+            <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
+              Painel executivo
             </span>
-          </p>
+            <h1 className="mt-2 truncate text-2xl sm:text-3xl font-semibold tracking-tight">
+              {profile?.name ? profile.name : "Bem-vindo"}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Visão consolidada da sua operação ·{" "}
+              <span className="capitalize">
+                {new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+              </span>
+            </p>
+          </div>
+          <div className="hidden sm:block shrink-0 rounded-xl border border-border/60 bg-background/40 px-4 py-3 text-right">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              Resultado do mês
+            </div>
+            <div className="text-xl font-semibold tabular-nums">{brl(profit)}</div>
+          </div>
         </div>
       </header>
+
 
 
       <TrialOfferCard />

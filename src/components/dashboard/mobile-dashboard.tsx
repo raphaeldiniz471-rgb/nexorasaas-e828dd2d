@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Bell,
   Plus,
-  LayoutGrid,
   Folder,
   Sparkles,
-  User as UserIcon,
   Globe,
   Database,
   Activity,
@@ -18,9 +16,10 @@ import {
   Rocket,
   RefreshCw,
 } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { getCreditsState } from "@/lib/credits.functions";
+import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 
 type Project = {
@@ -44,12 +43,44 @@ type Site = {
 
 type Ledger = { id: string; delta: number; kind: string; description: string | null; created_at: string };
 
+type Automation = {
+  id: string;
+  name: string;
+  description: string | null;
+  schedule_kind: string | null;
+  weekday: number | null;
+  run_time: string | null;
+  run_at: string | null;
+  next_run_at: string | null;
+  status: string | null;
+};
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+
+function scheduleLabel(a: Automation) {
+  const time = (a.run_time ?? "").slice(0, 5);
+  if (a.schedule_kind === "daily") return time ? `Todo dia ${time}` : "Diária";
+  if (a.schedule_kind === "weekly")
+    return `${WEEKDAYS[a.weekday ?? 0]}${time ? ` ${time}` : ""}`;
+  if (a.run_at || a.next_run_at)
+    return new Date((a.run_at ?? a.next_run_at)!).toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  return time || "Programada";
+}
+
 const PERIODS = [
   { key: "7D", days: 7 },
   { key: "30D", days: 30 },
   { key: "90D", days: 90 },
   { key: "12M", days: 365 },
 ] as const;
+
 
 function greeting() {
   const h = new Date().getHours();
@@ -89,7 +120,7 @@ function statusLabel(p: Project) {
 
 export function MobileDashboard() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
+  const [goals, setGoals] = useGoals();
   const creditsFn = useServerFn(getCreditsState);
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("30D");
 
@@ -185,6 +216,57 @@ export function MobileDashboard() {
     staleTime: 15_000,
   });
 
+  const txQ = useQuery({
+    queryKey: ["mobile-dash-tx", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("id,type,amount,occurred_at")
+        .order("occurred_at", { ascending: false })
+        .limit(400);
+      if (error) throw error;
+      return (data ?? []) as Array<{ id: string; type: string; amount: number; occurred_at: string }>;
+    },
+  });
+
+  const autoQ = useQuery({
+    queryKey: ["mobile-dash-automations", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("assistant_automations")
+        .select("id,name,description,schedule_kind,weekday,run_time,run_at,next_run_at,status")
+        .eq("user_id", uid!)
+        .eq("status", "active")
+        .order("next_run_at", { ascending: true, nullsFirst: false })
+        .limit(4);
+      if (error) throw error;
+      return (data ?? []) as Automation[];
+    },
+  });
+
+  const analysesQ = useQuery({
+    queryKey: ["mobile-dash-analyses", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("finance_analyses")
+        .select("id,file_name,period,created_at,analysis_result")
+        .order("created_at", { ascending: true })
+        .limit(24);
+      if (error) throw error;
+      return (data ?? []) as Array<{
+        id: string;
+        file_name: string | null;
+        period: string | null;
+        created_at: string;
+        analysis_result: any;
+      }>;
+    },
+  });
+
+
   // Realtime — mantém tudo sincronizado com o resto da Nexora
   useEffect(() => {
     if (!uid) return;
@@ -212,6 +294,41 @@ export function MobileDashboard() {
   const sites = sitesQ.data ?? [];
   const ledger = ledgerQ.data ?? [];
   const domains = domainsQ.data ?? [];
+  const automations = autoQ.data ?? [];
+  const analyses = analysesQ.data ?? [];
+
+  const ym = new Date().toISOString().slice(0, 7);
+  const fin = useMemo(() => {
+    const txs = (txQ.data ?? []).filter((t) => (t.occurred_at ?? "").startsWith(ym));
+    const income = txs.filter((t) => t.type === "income").reduce((s, t) => s + Number(t.amount), 0);
+    const expense = txs.filter((t) => t.type === "expense").reduce((s, t) => s + Number(t.amount), 0);
+    const goal = goals.monthlyGoal;
+    return {
+      income,
+      expense,
+      profit: income - expense,
+      goalPct: goal > 0 ? Math.min(100, (income / goal) * 100) : 0,
+    };
+  }, [txQ.data, ym, goals.monthlyGoal]);
+
+  const evolution = useMemo(
+    () =>
+      analyses
+        .map((a) => {
+          const s = a.analysis_result?.summary ?? {};
+          const received = Number(s.totalReceived ?? 0);
+          const spent = Number(s.totalSpent ?? 0);
+          if (!received && !spent) return null;
+          return {
+            label: new Date(a.created_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }),
+            Sobra: Number((received - spent).toFixed(2)),
+          };
+        })
+        .filter(Boolean) as Array<{ label: string; Sobra: number }>,
+    [analyses],
+  );
+  const evoDelta = evolution.length >= 2 ? evolution[evolution.length - 1].Sobra - evolution[0].Sobra : 0;
+
   const loading = projectsQ.isLoading || sitesQ.isLoading || creditsQ.isLoading;
   const error = projectsQ.error || sitesQ.error || ledgerQ.error;
 
@@ -338,7 +455,7 @@ export function MobileDashboard() {
   }
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden pb-28">
+    <div className="w-full max-w-full overflow-x-hidden pb-10">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -418,6 +535,112 @@ export function MobileDashboard() {
           to="/relatorios"
         />
       </div>
+
+      {/* Finanças do mês */}
+      <Section title="Ganhos e gastos do mês" actionLabel="Relatórios" to="/relatorios">
+        <div className="grid grid-cols-3 gap-2">
+          <FinCell label="Ganhos" value={brl(fin.income)} cls="text-emerald-400" />
+          <FinCell label="Gastos" value={brl(fin.expense)} cls="text-rose-400" />
+          <FinCell label="Sobra" value={brl(fin.profit)} cls={fin.profit >= 0 ? "text-violet-300" : "text-rose-400"} />
+        </div>
+        <div className="mt-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] text-muted-foreground">Meta de ganhos</span>
+            <input
+              type="number"
+              value={goals.monthlyGoal}
+              onChange={(e) => setGoals({ monthlyGoal: Number(e.target.value) })}
+              className="w-28 rounded-lg border border-border bg-background px-2 py-1 text-right text-xs tabular-nums"
+            />
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full rounded-full bg-violet-500" style={{ width: `${fin.goalPct}%` }} />
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
+            <span>{fin.goalPct.toFixed(0)}% atingido</span>
+            <span>Faltam {brl(Math.max(0, goals.monthlyGoal - fin.income))}</span>
+          </div>
+        </div>
+      </Section>
+
+      {/* Automações programadas */}
+      <Section title="Automações programadas" actionLabel="Ver todas" to="/assistente">
+        {automations.length === 0 ? (
+          <Empty title="Nenhuma automação programada." cta="Criar com a IA Nexora" to="/assistente" />
+        ) : (
+          <div className="space-y-2">
+            {automations.map((a) => (
+              <div key={a.id} className="rounded-2xl border border-border/70 bg-card/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-semibold">{a.name}</span>
+                  <span className="shrink-0 rounded-lg bg-violet-500/15 px-2 py-0.5 text-[10px] font-medium text-violet-300">
+                    {scheduleLabel(a)}
+                  </span>
+                </div>
+                <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+                  {a.description || "Executa automaticamente no horário programado."}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Avaliações financeiras */}
+      <Section title="Avaliações financeiras" actionLabel="Ver todas" to="/financeiro">
+        {analyses.length === 0 ? (
+          <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financeiro" />
+        ) : (
+          <>
+            <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-muted-foreground">Evolução da sobra</span>
+                <span className={`text-[11px] font-semibold ${evoDelta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                  {evoDelta >= 0 ? "↑" : "↓"} {brl(Math.abs(evoDelta))}
+                </span>
+              </div>
+              <div className="mt-2 h-28">
+                {evolution.length >= 2 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={evolution} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <Tooltip
+                        formatter={(v: any) => brl(Number(v))}
+                        contentStyle={{ background: "#1f1b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11 }}
+                      />
+                      <Line type="monotone" dataKey="Sobra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="grid h-full place-items-center text-[11px] text-muted-foreground">
+                    Faça mais uma avaliação para ver a evolução.
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="mt-2 space-y-2">
+              {[...analyses].reverse().slice(0, 3).map((a) => {
+                const s = a.analysis_result?.summary ?? {};
+                const left = Number(s.totalReceived ?? 0) - Number(s.totalSpent ?? 0);
+                return (
+                  <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium">{a.file_name ?? "Avaliação"}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {a.period ?? ago(a.created_at)}
+                      </span>
+                    </span>
+                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${left >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                      {brl(left)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </Section>
+
 
       {/* Seus projetos */}
       <Section title="Seus projetos" actionLabel="Ver todos" to="/projetos">
@@ -593,37 +816,10 @@ export function MobileDashboard() {
         )}
       </Section>
 
-      {/* Navegação inferior */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="relative mx-auto flex max-w-md items-center justify-between px-6 py-2">
-          <NavItem icon={LayoutGrid} label="Dashboard" to="/dashboard" active />
-          <NavItem icon={Folder} label="Projetos" to="/projetos" />
-          <button
-            onClick={() => void navigate({ to: "/ai-builder" })}
-            aria-label="Criar projeto"
-            className="-mt-8 grid h-14 w-14 place-items-center rounded-full bg-violet-600 text-white shadow-[0_12px_30px_-8px_rgba(139,92,246,0.9)] active:scale-95"
-          >
-            <Plus className="h-6 w-6" />
-          </button>
-          <NavItem icon={Sparkles} label="IA Nexora" to="/assistente" />
-          <NavItem icon={UserIcon} label="Perfil" to="/perfil" />
-        </div>
-      </nav>
     </div>
   );
 }
 
-function NavItem({ icon: Icon, label, to, active }: { icon: any; label: string; to: string; active?: boolean }) {
-  return (
-    <Link
-      to={to}
-      className={`flex w-14 flex-col items-center gap-1 ${active ? "text-violet-400" : "text-muted-foreground"}`}
-    >
-      <Icon className="h-5 w-5" />
-      <span className="text-[10px] leading-none">{label}</span>
-    </Link>
-  );
-}
 
 function Metric({
   icon: Icon,
@@ -704,6 +900,15 @@ function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
       <Link to={to} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-violet-400">
         {cta} <ArrowRight className="h-4 w-4" />
       </Link>
+    </div>
+  );
+}
+
+function FinCell({ label, value, cls }: { label: string; value: string; cls: string }) {
+  return (
+    <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
+      <div className="truncate text-[10px] text-muted-foreground">{label}</div>
+      <div className={`mt-1 truncate text-sm font-bold tabular-nums ${cls}`}>{value}</div>
     </div>
   );
 }

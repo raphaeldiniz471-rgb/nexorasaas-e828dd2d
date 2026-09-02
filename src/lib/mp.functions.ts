@@ -228,3 +228,130 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
     return { updated };
   });
 
+
+/* ------------------------------------------------------------------ *
+ * Pagamento nativo do Plano Pro (Pix com QR Code + cartão) — sem sair
+ * da Nexora. Usa a mesma chave MP_ACCESS_TOKEN já conectada.
+ * ------------------------------------------------------------------ */
+
+async function mpPay(body: unknown) {
+  const token = process.env.MP_ACCESS_TOKEN;
+  if (!token) throw new Error("Pagamentos indisponíveis no momento.");
+  const res = await fetch("https://api.mercadopago.com/v1/payments", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": crypto.randomUUID(),
+    },
+    body: JSON.stringify(body),
+  });
+  const json = (await res.json()) as Record<string, any>;
+  if (!res.ok) throw new Error(json?.message || "Falha ao processar pagamento");
+  return json;
+}
+
+/** Libera o Plano Pro (idempotente) após pagamento aprovado. */
+async function activatePro(userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { markSubscriptionActive } = await import("@/lib/entitlements.server");
+  await markSubscriptionActive(userId);
+  const { data: prof } = await supabaseAdmin
+    .from("profiles")
+    .select("pro_bonus_granted_at")
+    .eq("id", userId)
+    .maybeSingle();
+  const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
+  if (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000) {
+    await supabaseAdmin.rpc(
+      "nexora_grant_bonus" as never,
+      { _user_id: userId, _amount: 200, _description: "Bônus Plano Pro" } as never,
+    );
+    await supabaseAdmin
+      .from("profiles")
+      .update({ pro_bonus_granted_at: new Date().toISOString() })
+      .eq("id", userId);
+  }
+}
+
+/** Cria a cobrança Pix e devolve QR Code + código copia e cola. */
+export const createProPix = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    const { userId, claims } = context;
+    const email = (claims as { email?: string })?.email ?? "";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const json = await mpPay({
+      transaction_amount: PRICE,
+      description: PLAN_NAME,
+      payment_method_id: "pix",
+      external_reference: `plan_pro:${userId}`,
+      notification_url: `${origin}/api/public/webhooks/mp`,
+      payer: { email },
+    });
+    const tx = json["point_of_interaction"]?.transaction_data ?? {};
+    return {
+      paymentId: String(json["id"]),
+      status: String(json["status"] ?? "pending"),
+      qrCodeBase64: (tx.qr_code_base64 as string | undefined) ?? null,
+      qrCode: (tx.qr_code as string | undefined) ?? null,
+      amount: PRICE,
+    };
+  });
+
+/** Cobra no cartão de crédito/débito com o token gerado no navegador. */
+export const payProWithCard = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: {
+    cardTokenId: string;
+    paymentMethodId: string;
+    installments?: number;
+    docNumber: string;
+    issuerId?: string;
+  }) => d)
+  .handler(async ({ data, context }) => {
+    const { userId, claims } = context;
+    const email = (claims as { email?: string })?.email ?? "";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const json = await mpPay({
+      transaction_amount: PRICE,
+      description: PLAN_NAME,
+      token: data.cardTokenId,
+      payment_method_id: data.paymentMethodId,
+      ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
+      installments: data.installments ?? 1,
+      external_reference: `plan_pro:${userId}`,
+      notification_url: `${origin}/api/public/webhooks/mp`,
+      payer: {
+        email,
+        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
+      },
+    });
+    const status = String(json["status"] ?? "");
+    if (status === "approved") await activatePro(userId);
+    return {
+      paymentId: String(json["id"]),
+      status,
+      detail: String(json["status_detail"] ?? ""),
+    };
+  });
+
+/** Consulta o status do pagamento e libera o Pro quando aprovado. */
+export const checkProPayment = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { paymentId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const token = process.env.MP_ACCESS_TOKEN;
+    if (!token) return { status: "unknown", pro: false };
+    const res = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(data.paymentId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = (await res.json()) as Record<string, any>;
+    const status = String(json["status"] ?? "unknown");
+    const ref = String(json["external_reference"] ?? "");
+    if (status === "approved" && ref === `plan_pro:${context.userId}`) {
+      await activatePro(context.userId);
+      return { status, pro: true };
+    }
+    return { status, pro: false };
+  });

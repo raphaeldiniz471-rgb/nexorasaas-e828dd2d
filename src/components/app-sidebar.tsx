@@ -18,10 +18,6 @@ import { useTranslation } from "@/hooks/use-translation";
 export function AppSidebar() {
   const { t } = useTranslation();
   const { state, isMobile, setOpenMobile } = useSidebar();
-  // Recolhe a sidebar automaticamente ao escolher uma aba (mobile).
-  const closeOnNav = (e: React.MouseEvent) => {
-    if (isMobile && (e.target as HTMLElement).closest("a")) setOpenMobile(false);
-  };
 
   const items = [
     { title: t("sidebar.dashboard") || "Dashboard", url: "/dashboard", icon: LayoutDashboard },

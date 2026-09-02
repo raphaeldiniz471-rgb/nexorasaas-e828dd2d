@@ -243,8 +243,9 @@ async function mpPay(body: unknown, deviceId?: string) {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
       "X-Idempotency-Key": crypto.randomUUID(),
-      // Device fingerprint melhora muito a aprovação antifraude do provedor.
-      ...(deviceId ? { "X-meta-request-id": deviceId, "X-Device-Session-Id": deviceId } : {}),
+      // Device fingerprint do provedor: reduz recusa antifraude (high risk).
+      ...(deviceId ? { "X-Device-Session-Id": deviceId } : {}),
+
     },
     body: JSON.stringify(body),
   });

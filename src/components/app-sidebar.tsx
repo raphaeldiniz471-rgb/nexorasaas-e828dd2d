@@ -41,6 +41,10 @@ export function AppSidebar() {
   const pathname = routerState.location.pathname;
   const search = routerState.location.search as { projectId?: string };
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
+  // Recolhe a sidebar sozinha ao trocar de aba (mobile).
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [pathname, isMobile, setOpenMobile]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [isAffiliate, setIsAffiliate] = useState(false);

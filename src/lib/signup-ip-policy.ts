@@ -2,9 +2,8 @@
  * NEXORA — POLÍTICA DE CONTAS POR IP (núcleo puro, testável).
  *
  * Regra ABSOLUTA: um endereço IP pode possuir no máximo 5 contas Nexora.
- *   1ª conta → permitida
- *   2ª conta → permitida
- *   3ª conta → BLOQUEADA
+ *   contas 1..5 → permitidas
+ *   6ª conta → BLOQUEADA
  *
  * Este módulo não acessa banco nem rede: contém apenas normalização de IP,
  * extração confiável do IP a partir de headers de proxy confiáveis e a

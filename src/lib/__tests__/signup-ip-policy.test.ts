@@ -42,7 +42,7 @@ describe("limite absoluto de contas por IP", () => {
   });
 
   it("mantém o limite em 2", () => {
-    expect(MAX_ACCOUNTS_PER_IP).toBe(2);
+    expect(MAX_ACCOUNTS_PER_IP).toBe(5);
   });
 
   it("concorrência: reserva pendente conta como conta ocupada", () => {

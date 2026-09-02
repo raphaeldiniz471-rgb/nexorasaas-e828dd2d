@@ -75,7 +75,9 @@ function Dashboard() {
     const invalidate = () => {
       LIVE_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     };
+    invalidate();
     const channel = supabase.channel("dashboard-live");
+
     LIVE_TABLES.forEach((table) => {
       channel.on("postgres_changes", { event: "*", schema: "public", table }, invalidate);
     });

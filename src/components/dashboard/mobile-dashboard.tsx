@@ -21,6 +21,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCreditsState } from "@/lib/credits.functions";
 import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
+import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+
 
 type Project = {
   id: string;

@@ -185,6 +185,57 @@ export function MobileDashboard() {
     staleTime: 15_000,
   });
 
+  const txQ = useQuery({
+    queryKey: ["mobile-dash-tx", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("transactions")
+        .select("id,type,amount,occurred_at")
+        .order("occurred_at", { ascending: false })
+        .limit(400);
+      if (error) throw error;
+      return (data ?? []) as Array<{ id: string; type: string; amount: number; occurred_at: string }>;
+    },
+  });
+
+  const autoQ = useQuery({
+    queryKey: ["mobile-dash-automations", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("assistant_automations")
+        .select("id,name,description,schedule_kind,weekday,run_time,run_at,next_run_at,status")
+        .eq("user_id", uid!)
+        .eq("status", "active")
+        .order("next_run_at", { ascending: true, nullsFirst: false })
+        .limit(4);
+      if (error) throw error;
+      return (data ?? []) as Automation[];
+    },
+  });
+
+  const analysesQ = useQuery({
+    queryKey: ["mobile-dash-analyses", uid],
+    enabled: !!uid,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("finance_analyses")
+        .select("id,file_name,period,created_at,analysis_result")
+        .order("created_at", { ascending: true })
+        .limit(24);
+      if (error) throw error;
+      return (data ?? []) as Array<{
+        id: string;
+        file_name: string | null;
+        period: string | null;
+        created_at: string;
+        analysis_result: any;
+      }>;
+    },
+  });
+
+
   // Realtime — mantém tudo sincronizado com o resto da Nexora
   useEffect(() => {
     if (!uid) return;

@@ -74,7 +74,7 @@ export function CheckoutDialog({
   }, [pixData?.paymentId, watchId, paid]);
 
 
-  useEffect(() => { if (!open) { setPixData(null); setPaid(false); } }, [open]);
+  useEffect(() => { if (!open) { setPixData(null); setPaid(false); setWatchId(null); } }, [open]);
 
   const [number, setNumber] = useState("");
   const [name, setName] = useState("");

@@ -113,15 +113,16 @@ function Perfil() {
                 {billing.subscription?.status ? ` · Plano ${billing.subscription.status}` : ""}
               </div>
             </div>
-            <Button asChild variant="outline"><Link to="/planos">Trocar cartão</Link></Button>
+            <Button variant="outline" onClick={() => setCardOpen(true)}>Trocar cartão</Button>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="text-sm text-muted-foreground">Nenhum cartão cadastrado.</div>
-            <Button asChild><Link to="/planos">Cadastrar cartão</Link></Button>
+            <Button onClick={() => setCardOpen(true)}>Cadastrar cartão</Button>
           </div>
         )}
       </div>
+      <CardDialog open={cardOpen} onOpenChange={setCardOpen} />
     </PageShell>
   );
 }

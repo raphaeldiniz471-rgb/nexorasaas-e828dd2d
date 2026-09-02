@@ -347,7 +347,7 @@ async function nativePlanInner(params: {
 
   // 5. Saudações
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem)\b/.test(q)) {
-    return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
+    return plan(`Olá${preferredName ? `, ${preferredName}` : ""}! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.`);
   }
 
   // 6. Roteamento: o que respondo sozinho x o que preciso pesquisar

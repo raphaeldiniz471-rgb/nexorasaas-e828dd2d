@@ -607,15 +607,21 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`rounded-2xl border border-border/60 bg-card/60 p-5 ${className}`}>
+    <div
+      className={`rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-violet-500/25 ${className}`}
+    >
       <div className="flex justify-between items-center mb-4 gap-2">
-        <h3 className="font-semibold">{title}</h3>
+        <h3 className="font-semibold flex items-center gap-2">
+          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-violet-400 to-emerald-400" />
+          {title}
+        </h3>
         {action}
       </div>
       {children}
     </div>
   );
 }
+
 
 function EmptyState({ text, to, cta }: { text: string; to: string; cta: string }) {
   return (

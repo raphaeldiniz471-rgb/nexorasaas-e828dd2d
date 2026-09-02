@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   Bell,
   Plus,
-  LayoutGrid,
   Folder,
   Sparkles,
-  User as UserIcon,
   Globe,
   Database,
   Activity,
@@ -18,9 +16,10 @@ import {
   Rocket,
   RefreshCw,
 } from "lucide-react";
-import { ResponsiveContainer, AreaChart, Area } from "recharts";
+import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
 import { getCreditsState } from "@/lib/credits.functions";
+import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
 
 type Project = {
@@ -44,12 +43,44 @@ type Site = {
 
 type Ledger = { id: string; delta: number; kind: string; description: string | null; created_at: string };
 
+type Automation = {
+  id: string;
+  name: string;
+  description: string | null;
+  schedule_kind: string | null;
+  weekday: number | null;
+  run_time: string | null;
+  run_at: string | null;
+  next_run_at: string | null;
+  status: string | null;
+};
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`;
+
+function scheduleLabel(a: Automation) {
+  const time = (a.run_time ?? "").slice(0, 5);
+  if (a.schedule_kind === "daily") return time ? `Todo dia ${time}` : "Diária";
+  if (a.schedule_kind === "weekly")
+    return `${WEEKDAYS[a.weekday ?? 0]}${time ? ` ${time}` : ""}`;
+  if (a.run_at || a.next_run_at)
+    return new Date((a.run_at ?? a.next_run_at)!).toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  return time || "Programada";
+}
+
 const PERIODS = [
   { key: "7D", days: 7 },
   { key: "30D", days: 30 },
   { key: "90D", days: 90 },
   { key: "12M", days: 365 },
 ] as const;
+
 
 function greeting() {
   const h = new Date().getHours();

@@ -37,6 +37,8 @@ import { NexoraAssistantButton } from "@/components/assistant/nexora-assistant-b
 import { AhaMomentPanel } from "@/components/onboarding/aha-moment";
 import { TrialBanner } from "@/components/billing/trial-banner";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileDashboard } from "@/components/dashboard/mobile-dashboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: DashboardRoot,

@@ -270,6 +270,24 @@ async function nativePlanInner(params: {
   ];
   const plan = (reply: string, intent = "conversar"): AssistantPlan => ({ reply, intent, actions: [], suggestions });
 
+  // 0.1 Nome preferido do usuário (memória permanente)
+  const nameM = msg.match(
+    /(?:me chame de|me chama de|pode me chamar de|quero ser chamado de|quero ser chamada de|meu nome (?:e|é)|prefiro ser chamado de|prefiro ser chamada de)\s+([\p{L}][\p{L}\s.'-]{1,40})/iu,
+  );
+  if (nameM) {
+    const nome = nameM[1].trim().replace(/[.,!?]+$/, "");
+    return {
+      reply: `Combinado, **${nome}**. Vou te chamar assim daqui pra frente.`,
+      intent: "salvar_memoria",
+      actions: [{ type: "save_memory", key: "nome_preferido", value: nome, category: "identidade" }],
+      suggestions,
+    };
+  }
+  const preferredName = (ctx?.memories ?? []).find((m: any) => m.key === "nome_preferido")?.value as string | undefined;
+  if (preferredName && /(como (voce |vc )?me chama|qual (e|é) o meu nome|meu nome)/.test(q)) {
+    return plan(`Você é **${preferredName}**.`, "consultar_memoria");
+  }
+
   // 1. Matemática em linguagem natural
   const mathAnswer = solveMath(msg);
   if (mathAnswer) return plan(mathAnswer, "calcular");
@@ -329,7 +347,7 @@ async function nativePlanInner(params: {
 
   // 5. Saudações
   if (/^(oi|ola|bom dia|boa tarde|boa noite|e ai|tudo bem)\b/.test(q)) {
-    return plan("Olá! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.");
+    return plan(`Olá${preferredName ? `, ${preferredName}` : ""}! Sou o Assistente Nexora. Posso responder sobre a plataforma, suas tarefas, agenda, automações e fazer cálculos.`);
   }
 
   // 6. Roteamento: o que respondo sozinho x o que preciso pesquisar

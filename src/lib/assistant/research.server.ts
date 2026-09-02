@@ -130,7 +130,11 @@ export function summarizeResearch(r: ResearchResult): string {
   if (!r.ok || !r.hits.length) {
     return "Não encontrei informações suficientes para responder com segurança.";
   }
-  const top = r.hits.slice(0, 3);
-  const lines = top.map((h) => `- ${h.title}: ${h.snippet}`);
+  const lines = r.hits
+    .slice(0, 3)
+    .map((h) => h.snippet.trim())
+    .filter((s) => s.length > 30)
+    .map((s) => `- ${s}`);
+  if (!lines.length) return "Não encontrei informações suficientes para responder com segurança.";
   return lines.join("\n");
 }

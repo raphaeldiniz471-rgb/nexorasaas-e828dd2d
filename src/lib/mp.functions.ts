@@ -471,13 +471,25 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     const json = await mpPay({
       transaction_amount: Number(pkg.price_brl),
       description: `${pkg.name} — ${pkg.credits} créditos Nexora`,
+      statement_descriptor: "NEXORA",
       token: data.cardTokenId,
       payment_method_id: data.paymentMethodId,
       ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
       installments: data.installments ?? 1,
       external_reference: `credits:${purchaseId}`,
       notification_url: `${origin}/api/public/webhooks/mp`,
-      ...(data.deviceId ? { metadata: { device_id: data.deviceId } } : {}),
+      capture: true,
+      three_d_secure_mode: "optional",
+      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId },
+      additional_info: {
+        items: [{
+          id: String(pkg.id), title: `${pkg.credits} créditos Nexora`, quantity: 1,
+          unit_price: Number(pkg.price_brl), category_id: "services",
+        }],
+        payer: parts.length
+          ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] }
+          : undefined,
+      },
       payer: {
         email,
         ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
@@ -488,7 +500,13 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     if (status === "approved") {
       await settleCreditPurchase(purchaseId, String(json["id"]), String(json["payment_method_id"] ?? "card"));
     }
-    return { paymentId: String(json["id"]), status, detail: String(json["status_detail"] ?? "") };
+    return {
+      paymentId: String(json["id"]),
+      status,
+      detail: String(json["status_detail"] ?? ""),
+      threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
+    };
+
   });
 
 export const checkCreditPayment = createServerFn({ method: "POST" })

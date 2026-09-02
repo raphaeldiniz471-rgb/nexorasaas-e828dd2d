@@ -355,3 +355,139 @@ export const checkProPayment = createServerFn({ method: "POST" })
     }
     return { status, pro: false };
   });
+
+/* ------------------------------------------------------------------ *
+ * Pagamento nativo de pacotes de crédito (Pix + cartão) — sem sair da
+ * Nexora. Reutiliza a mesma chave MP_ACCESS_TOKEN.
+ * ------------------------------------------------------------------ */
+
+async function loadPack(packageId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: pkg } = await supabaseAdmin
+    .from("nexora_credit_packages")
+    .select("id,name,credits,price_brl")
+    .eq("id", packageId)
+    .eq("active", true)
+    .maybeSingle();
+  if (!pkg) throw new Error("Pacote não encontrado");
+  return pkg as { id: string; name: string; credits: number; price_brl: number };
+}
+
+async function openPurchase(userId: string, pkg: { id: string; credits: number; price_brl: number }) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
+    .from("nexora_credit_purchases")
+    .insert({ user_id: userId, package_id: pkg.id, credits: pkg.credits, amount: pkg.price_brl, status: "pending" })
+    .select("id")
+    .single();
+  if (error) throw new Error(error.message);
+  return data.id as string;
+}
+
+/** Credita o pacote comprado (idempotente). */
+async function settleCreditPurchase(purchaseId: string, paymentId: string, method: string | null) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: upd } = await supabaseAdmin
+    .from("nexora_credit_purchases")
+    .update({ status: "paid", mp_payment_id: String(paymentId), method, paid_at: new Date().toISOString() })
+    .eq("id", purchaseId)
+    .neq("status", "paid")
+    .select("user_id,credits")
+    .maybeSingle();
+  if (!upd) return false;
+  await supabaseAdmin.rpc(
+    "nexora_grant_bonus" as never,
+    { _user_id: upd.user_id, _amount: upd.credits, _description: `Compra de ${upd.credits} créditos` } as never,
+  );
+  return true;
+}
+
+export const createCreditPix = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { packageId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const { userId, claims } = context;
+    const email = (claims as { email?: string })?.email ?? "";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const pkg = await loadPack(data.packageId);
+    const purchaseId = await openPurchase(userId, pkg);
+    const json = await mpPay({
+      transaction_amount: Number(pkg.price_brl),
+      description: `${pkg.name} — ${pkg.credits} créditos Nexora`,
+      payment_method_id: "pix",
+      external_reference: `credits:${purchaseId}`,
+      notification_url: `${origin}/api/public/webhooks/mp`,
+      payer: { email },
+    });
+    const tx = json["point_of_interaction"]?.transaction_data ?? {};
+    return {
+      paymentId: String(json["id"]),
+      status: String(json["status"] ?? "pending"),
+      qrCodeBase64: (tx.qr_code_base64 as string | undefined) ?? null,
+      qrCode: (tx.qr_code as string | undefined) ?? null,
+      amount: Number(pkg.price_brl),
+    };
+  });
+
+export const payCreditWithCard = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: {
+    packageId: string;
+    cardTokenId: string;
+    paymentMethodId: string;
+    installments?: number;
+    docNumber: string;
+    issuerId?: string;
+  }) => d)
+  .handler(async ({ data, context }) => {
+    const { userId, claims } = context;
+    const email = (claims as { email?: string })?.email ?? "";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const pkg = await loadPack(data.packageId);
+    const purchaseId = await openPurchase(userId, pkg);
+    const json = await mpPay({
+      transaction_amount: Number(pkg.price_brl),
+      description: `${pkg.name} — ${pkg.credits} créditos Nexora`,
+      token: data.cardTokenId,
+      payment_method_id: data.paymentMethodId,
+      ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
+      installments: data.installments ?? 1,
+      external_reference: `credits:${purchaseId}`,
+      notification_url: `${origin}/api/public/webhooks/mp`,
+      payer: { email, identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") } },
+    });
+    const status = String(json["status"] ?? "");
+    if (status === "approved") {
+      await settleCreditPurchase(purchaseId, String(json["id"]), String(json["payment_method_id"] ?? "card"));
+    }
+    return { paymentId: String(json["id"]), status, detail: String(json["status_detail"] ?? "") };
+  });
+
+export const checkCreditPayment = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { paymentId: string }) => d)
+  .handler(async ({ data, context }) => {
+    const token = process.env.MP_ACCESS_TOKEN;
+    if (!token) return { status: "unknown", credited: false };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const res = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(data.paymentId)}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = (await res.json()) as Record<string, any>;
+    const status = String(json["status"] ?? "unknown");
+    const ref = String(json["external_reference"] ?? "");
+    if (status !== "approved" || !ref.startsWith("credits:")) return { status, credited: false };
+    const purchaseId = ref.slice("credits:".length);
+    const { data: own } = await supabaseAdmin
+      .from("nexora_credit_purchases")
+      .select("user_id")
+      .eq("id", purchaseId)
+      .maybeSingle();
+    if (!own || own.user_id !== context.userId) return { status, credited: false };
+    const credited = await settleCreditPurchase(
+      purchaseId,
+      String(json["id"]),
+      String(json["payment_method_id"] ?? "pix"),
+    );
+    return { status, credited };
+  });

@@ -8,7 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Copy, QrCode, CreditCard, Loader2 } from "lucide-react";
-import { createProPix, payProWithCard, checkProPayment } from "@/lib/mp.functions";
+import {
+  createProPix, payProWithCard, checkProPayment,
+  createCreditPix, payCreditWithCard, checkCreditPayment,
+} from "@/lib/mp.functions";
 import { getCardFormConfig } from "@/lib/billing-subscription.functions";
 
 const digits = (v: string) => v.replace(/\D/g, "");
@@ -17,14 +20,24 @@ export function CheckoutDialog({
   open,
   onOpenChange,
   onPaid,
+  pack,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onPaid: () => void;
+  /** Quando informado, o checkout compra um pacote de créditos. */
+  pack?: { id: string; name: string; credits: number; price: number };
 }) {
-  const pix = useServerFn(createProPix);
-  const payCard = useServerFn(payProWithCard);
-  const check = useServerFn(checkProPayment);
+  const proPix = useServerFn(createProPix);
+  const proCard = useServerFn(payProWithCard);
+  const proCheck = useServerFn(checkProPayment);
+  const credPix = useServerFn(createCreditPix);
+  const credCard = useServerFn(payCreditWithCard);
+  const credCheck = useServerFn(checkCreditPayment);
+  const price = pack ? pack.price : 29.9;
+  const successMsg = pack ? `Pagamento confirmado! +${pack.credits} créditos.` : "Pagamento confirmado! Plano Pro liberado.";
+  const pix = () => (pack ? credPix({ data: { packageId: pack.id } }) : proPix());
+  const check = (args: { data: { paymentId: string } }) => (pack ? credCheck(args) : proCheck(args));
   const fetchCfg = useServerFn(getCardFormConfig);
   const { data: cfg } = useQuery({ queryKey: ["card-form-config"], queryFn: () => fetchCfg(), enabled: open, retry: false });
 
@@ -46,7 +59,7 @@ export function CheckoutDialog({
         const r = await check({ data: { paymentId: pixData.paymentId } });
         if (r.status === "approved") {
           setPaid(true);
-          toast.success("Pagamento confirmado! Plano Pro liberado.");
+          toast.success(successMsg);
           onPaid();
           onOpenChange(false);
         }
@@ -94,7 +107,7 @@ export function CheckoutDialog({
       const tok = await tokRes.json();
       if (!tokRes.ok || !tok?.id) throw new Error(tok?.message ?? "Dados do cartão inválidos.");
 
-      return payCard({
+      const cardArgs = {
         data: {
           cardTokenId: tok.id as string,
           paymentMethodId: pm.id as string,
@@ -102,11 +115,14 @@ export function CheckoutDialog({
           installments: 1,
           docNumber: doc,
         },
-      });
+      };
+      return pack
+        ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
+        : proCard(cardArgs);
     },
     onSuccess: (r) => {
       if (r.status === "approved") {
-        toast.success("Pagamento aprovado! Plano Pro liberado.");
+        toast.success(pack ? `Pagamento aprovado! +${pack.credits} créditos.` : "Pagamento aprovado! Plano Pro liberado.");
         onPaid();
         onOpenChange(false);
       } else if (r.status === "in_process" || r.status === "pending") {
@@ -122,7 +138,7 @@ export function CheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Assinar Plano Pro</DialogTitle>
+          <DialogTitle>{pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
           <DialogDescription>Pague com Pix ou cartão sem sair da Nexora.</DialogDescription>
         </DialogHeader>
 
@@ -142,7 +158,7 @@ export function CheckoutDialog({
                 {pixData.qrCodeBase64 && (
                   <img
                     src={`data:image/png;base64,${pixData.qrCodeBase64}`}
-                    alt="QR Code Pix do Plano Pro"
+                    alt="QR Code Pix do pagamento"
                     className="mx-auto h-56 w-56 rounded-xl border border-border bg-background p-2"
                   />
                 )}
@@ -192,7 +208,7 @@ export function CheckoutDialog({
               <Input inputMode="numeric" value={doc} onChange={(e) => setDoc(e.target.value)} placeholder="000.000.000-00" />
             </div>
             <Button className="w-full" onClick={() => cardPay.mutate()} disabled={cardPay.isPending}>
-              {cardPay.isPending ? "Processando pagamento..." : "Pagar R$ 29,90"}
+              {cardPay.isPending ? "Processando pagamento..." : `Pagar R$ ${price.toFixed(2).replace(".", ",")}`}
             </Button>
           </TabsContent>
         </Tabs>

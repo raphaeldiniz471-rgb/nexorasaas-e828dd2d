@@ -8,7 +8,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCreditsState, listPackages, listPurchases, listLedger } from "@/lib/credits.functions";
-import { createCreditCheckout, reconcileMpPayments } from "@/lib/mp.functions";
+import { reconcileMpPayments } from "@/lib/mp.functions";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 export const Route = createFileRoute("/_authenticated/creditos")({
   component: CreditosPage,
@@ -29,7 +30,6 @@ function CreditosPage() {
   const pkgFn = useServerFn(listPackages);
   const purFn = useServerFn(listPurchases);
   const ledFn = useServerFn(listLedger);
-  const checkoutFn = useServerFn(createCreditCheckout);
   const reconcileFn = useServerFn(reconcileMpPayments);
 
   const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
@@ -55,17 +55,7 @@ function CreditosPage() {
   }, []);
 
 
-  const [loadingId, setLoadingId] = useState<string | null>(null);
-  const buy = async (id: string) => {
-    setLoadingId(id);
-    try {
-      const { init_point } = await checkoutFn({ data: { packageId: id } });
-      window.location.href = init_point;
-    } catch (e) {
-      toast.error((e as Error).message);
-      setLoadingId(null);
-    }
-  };
+  const [pack, setPack] = useState<{ id: string; name: string; credits: number; price: number } | null>(null);
 
   const s = state.data;
 
@@ -104,13 +94,22 @@ function CreditosPage() {
               <div className="text-sm text-muted-foreground">{p.name}</div>
               <div className="text-2xl font-bold">⚡ {p.credits}</div>
               <div className="text-lg">R$ {Number(p.price_brl).toFixed(2).replace(".", ",")}</div>
-              <Button onClick={() => buy(p.id)} disabled={loadingId === p.id} className="bg-gradient-to-r from-violet-500 to-blue-500">
-                {loadingId === p.id ? "Abrindo…" : "Comprar"}
+              <Button
+                onClick={() => setPack({ id: p.id, name: p.name, credits: p.credits, price: Number(p.price_brl) })}
+                className="bg-gradient-to-r from-violet-500 to-blue-500"
+              >
+                Comprar
               </Button>
             </Card>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground">Métodos: PIX, Cartão de Crédito e Débito. Pagamento processado pelo Mercado Pago.</p>
+        <p className="text-xs text-muted-foreground">Métodos: Pix (QR Code + copia e cola) e cartão de crédito/débito, sem sair da Nexora.</p>
+        <CheckoutDialog
+          open={!!pack}
+          onOpenChange={(v) => { if (!v) setPack(null); }}
+          pack={pack ?? undefined}
+          onPaid={() => { state.refetch(); purchases.refetch(); ledger.refetch(); }}
+        />
       </section>
 
       <div className="grid lg:grid-cols-2 gap-4">

@@ -455,7 +455,7 @@ export function MobileDashboard() {
   }
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden pb-28">
+    <div className="w-full max-w-full overflow-x-hidden pb-10">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">

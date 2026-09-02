@@ -593,37 +593,10 @@ export function MobileDashboard() {
         )}
       </Section>
 
-      {/* Navegação inferior */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border/70 bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="relative mx-auto flex max-w-md items-center justify-between px-6 py-2">
-          <NavItem icon={LayoutGrid} label="Dashboard" to="/dashboard" active />
-          <NavItem icon={Folder} label="Projetos" to="/projetos" />
-          <button
-            onClick={() => void navigate({ to: "/ai-builder" })}
-            aria-label="Criar projeto"
-            className="-mt-8 grid h-14 w-14 place-items-center rounded-full bg-violet-600 text-white shadow-[0_12px_30px_-8px_rgba(139,92,246,0.9)] active:scale-95"
-          >
-            <Plus className="h-6 w-6" />
-          </button>
-          <NavItem icon={Sparkles} label="IA Nexora" to="/assistente" />
-          <NavItem icon={UserIcon} label="Perfil" to="/perfil" />
-        </div>
-      </nav>
     </div>
   );
 }
 
-function NavItem({ icon: Icon, label, to, active }: { icon: any; label: string; to: string; active?: boolean }) {
-  return (
-    <Link
-      to={to}
-      className={`flex w-14 flex-col items-center gap-1 ${active ? "text-violet-400" : "text-muted-foreground"}`}
-    >
-      <Icon className="h-5 w-5" />
-      <span className="text-[10px] leading-none">{label}</span>
-    </Link>
-  );
-}
 
 function Metric({
   icon: Icon,

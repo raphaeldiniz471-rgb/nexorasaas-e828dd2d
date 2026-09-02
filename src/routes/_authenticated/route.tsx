@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet, redirect, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,25 +13,35 @@ export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async () => {
     // Sessão local é a fonte de verdade no refresh: só desloga se realmente não houver sessão.
     const { data: sessionData } = await supabase.auth.getSession();
-    if (!sessionData.session) throw redirect({ to: "/auth" });
 
-    const now = Date.now();
-    if (now - lastRemoteCheck > 5 * 60_000) {
-      lastRemoteCheck = now;
-      // Não bloqueia a navegação: valida em segundo plano.
-      void supabase.auth.getUser().then(({ data, error }) => {
-        if (!data?.user && error?.message?.match(/invalid|expired|jwt|not found/i)) {
-          window.location.href = "/auth";
-        }
-      }).catch(() => {});
+    if (sessionData.session) {
+      const now = Date.now();
+      if (now - lastRemoteCheck > 5 * 60_000) {
+        lastRemoteCheck = now;
+        // Não bloqueia a navegação: valida em segundo plano.
+        void supabase.auth.getUser().then(({ data, error }) => {
+          if (!data?.user && error?.message?.match(/invalid|expired|jwt|not found/i)) {
+            window.location.href = "/auth";
+          }
+        }).catch(() => {});
+      }
     }
 
-    return { user: sessionData.session.user };
+    // O redirect é feito no componente (após hidratação) para evitar
+    // "Could not find match" e tela branca em rotas ssr:false.
+    return { user: sessionData.session?.user ?? null };
   },
   component: AuthedLayout,
 });
 
 function AuthedLayout() {
+  const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!user) void navigate({ to: "/auth", replace: true });
+  }, [user, navigate]);
+
   const isFullscreen = useRouterState({
     select: (router) =>
       router.location.pathname === "/ai-builder" ||

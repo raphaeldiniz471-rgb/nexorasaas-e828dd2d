@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { User } from "lucide-react";
+import { User, Lock, CreditCard } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { getMySubscription } from "@/lib/billing-subscription.functions";
 
 export const Route = createFileRoute("/_authenticated/perfil")({ component: Perfil });
 

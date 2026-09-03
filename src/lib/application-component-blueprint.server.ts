@@ -83,7 +83,15 @@ export function buildMobileNav(
   const { minNavItems, maxNavItems } = APPLICATION_COMPONENT_BLUEPRINT.shell;
   const profile = navigation.find((n) => /perfil|profile/i.test(n.route));
   const rest = navigation.filter((n) => n !== profile);
-  const primary = rest.slice(0, maxNavItems - (profile ? 1 : 0));
+  // Prioridade de uso real: início, agenda e catálogo antes de cadastros de apoio.
+  const rank = (route: string) =>
+    /^\/(dashboard)?$/.test(route) ? 0
+    : /agenda|appointment|calendar/i.test(route) ? 1
+    : /service|servico|produto|product|pacote|plano/i.test(route) ? 2
+    : 3;
+  const ordered = [...rest].sort((a, b) => rank(a.route) - rank(b.route));
+  const primary = ordered.slice(0, maxNavItems - (profile ? 1 : 0));
   const nav = profile ? [...primary, profile] : primary;
+
   return nav.length >= minNavItems ? nav : navigation.slice(0, maxNavItems);
 }

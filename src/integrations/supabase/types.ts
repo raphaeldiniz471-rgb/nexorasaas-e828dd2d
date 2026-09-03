@@ -1825,51 +1825,75 @@ export type Database = {
       }
       custom_domains: {
         Row: {
+          auto_renew: boolean
           created_at: string
+          dns_mode: string
           domain: string
+          expires_at: string | null
           health: Json
           id: string
           is_primary: boolean
           kind: string
           last_checked_at: string | null
+          nameservers: Json
           project_id: string | null
+          provider: string
           redirect_to: string | null
+          registered_at: string | null
+          registrant: Json
           ssl_status: string
           status: string
+          transfer_status: string | null
           updated_at: string
           user_id: string
           verification_token: string
           verified_at: string | null
         }
         Insert: {
+          auto_renew?: boolean
           created_at?: string
+          dns_mode?: string
           domain: string
+          expires_at?: string | null
           health?: Json
           id?: string
           is_primary?: boolean
           kind?: string
           last_checked_at?: string | null
+          nameservers?: Json
           project_id?: string | null
+          provider?: string
           redirect_to?: string | null
+          registered_at?: string | null
+          registrant?: Json
           ssl_status?: string
           status?: string
+          transfer_status?: string | null
           updated_at?: string
           user_id: string
           verification_token?: string
           verified_at?: string | null
         }
         Update: {
+          auto_renew?: boolean
           created_at?: string
+          dns_mode?: string
           domain?: string
+          expires_at?: string | null
           health?: Json
           id?: string
           is_primary?: boolean
           kind?: string
           last_checked_at?: string | null
+          nameservers?: Json
           project_id?: string | null
+          provider?: string
           redirect_to?: string | null
+          registered_at?: string | null
+          registrant?: Json
           ssl_status?: string
           status?: string
+          transfer_status?: string | null
           updated_at?: string
           user_id?: string
           verification_token?: string
@@ -1959,6 +1983,124 @@ export type Database = {
           weight?: number
         }
         Relationships: []
+      }
+      domain_dns_records: {
+        Row: {
+          created_at: string
+          domain_id: string
+          id: string
+          managed: boolean
+          name: string
+          priority: number | null
+          ttl: number
+          type: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          domain_id: string
+          id?: string
+          managed?: boolean
+          name?: string
+          priority?: number | null
+          ttl?: number
+          type: string
+          updated_at?: string
+          user_id: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          domain_id?: string
+          id?: string
+          managed?: boolean
+          name?: string
+          priority?: number | null
+          ttl?: number
+          type?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_dns_records_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "custom_domains"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_orders: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          currency: string
+          domain: string
+          domain_id: string | null
+          error_code: string | null
+          id: string
+          idempotency_key: string
+          kind: string
+          provider: string
+          provider_reference: string | null
+          registrant: Json
+          status: string
+          tld: string
+          updated_at: string
+          user_id: string
+          years: number
+        }
+        Insert: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          domain: string
+          domain_id?: string | null
+          error_code?: string | null
+          id?: string
+          idempotency_key: string
+          kind?: string
+          provider?: string
+          provider_reference?: string | null
+          registrant?: Json
+          status?: string
+          tld: string
+          updated_at?: string
+          user_id: string
+          years?: number
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          currency?: string
+          domain?: string
+          domain_id?: string | null
+          error_code?: string | null
+          id?: string
+          idempotency_key?: string
+          kind?: string
+          provider?: string
+          provider_reference?: string | null
+          registrant?: Json
+          status?: string
+          tld?: string
+          updated_at?: string
+          user_id?: string
+          years?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_orders_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "custom_domains"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       editor_pending_edits: {
         Row: {

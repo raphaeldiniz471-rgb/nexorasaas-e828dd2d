@@ -83,8 +83,10 @@ export function stripNegativeClauses(prompt: string): string {
     for (const clause of line.split(/[;,.]+/)) {
       const c = clause.trim();
       if (!c) continue;
-      if (NEGATIVE_CLAUSE_RX.test(normalizeText(c))) continue;
-      kept.push(c);
+      // POLARIDADE PARCIAL: "Crie um aplicativo sem landing page" mantém o
+      // pedido positivo ("Crie um aplicativo") e descarta só o trecho negativo.
+      const positivePart = cutAtNegativeMarker(c);
+      if (positivePart) kept.push(positivePart);
     }
   }
   return kept.join(". ");

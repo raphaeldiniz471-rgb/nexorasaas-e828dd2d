@@ -124,43 +124,27 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
     trace: { origin: "application_ui_engine", role, entity: entity ?? null },
   });
 
-  if (hasBooking) {
-    const ownerEntities = spec.entities.map<ApplicationScreen>((e) => ({
-      route: `/owner/${e.name}`, kind: "list", entity: e.name, states,
-      components: ["table", "filters", "empty-state"], title: labelFor(e.name),
-      role: "owner", roleSlug: "owner", meta: origin("owner", e.name),
-    }));
-    const screens: ApplicationScreen[] = [
-      ...(withLanding ? [landingScreen(spec, states)] : []),
-
-      { route: "/owner", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
-      { route: "/owner/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda", role: "owner", roleSlug: "owner", meta: origin("owner", "appointments") },
-      ...ownerEntities,
-      { route: "/owner/configuracoes", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e disponibilidade", role: "owner", roleSlug: "owner", meta: origin("owner", "business_hours") },
-      { route: withLanding ? "/client/inicio" : "/", kind: "dashboard", states, components: ["cards", "quick-actions"], title: "Agendar horário", role: "client", roleSlug: "client", meta: origin("client") },
-      { route: "/client/servicos", kind: "list", entity: "services", states, components: ["cards", "empty-state"], title: "Serviços", role: "client", roleSlug: "client", meta: origin("client", "services"), sections: [{ kind: "page-header", title: "Escolha um serviço", data: "services", props: { role: "client" } }, { kind: "cards", title: "Serviços disponíveis", data: "services", props: { role: "client" } }] },
-      { route: "/client/agendar", kind: "calendar", entity: "appointments", states, components: ["calendar", "slot-picker", "conflict-check"], title: "Novo agendamento", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
-      { route: "/client/agendamentos", kind: "list", entity: "appointments", states, components: ["table", "empty-state"], title: "Meus agendamentos", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
-      { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar", role: "*", roleSlug: "public", meta: origin("*") },
-      { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar conta", role: "*", roleSlug: "public", meta: origin("*") },
-      { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar senha", role: "*", roleSlug: "public", meta: origin("*") },
-    ];
-    return withBlueprint({
-      screens,
-      navigation: screens.filter((s) => s.role !== "*" && !/\/new|\/$id/.test(s.route)).map((s) => ({ label: s.title ?? labelFor(s.entity ?? "início"), route: s.route, role: s.role })),
-      responsive: "mobile-first",
-      forbidden: FORBIDDEN,
-    });
-  }
-
   const screens: ApplicationScreen[] = [
     ...(withLanding ? [landingScreen(spec, states)] : []),
-    { route: withLanding ? "/dashboard" : "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+    { route: withLanding ? "/dashboard" : "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Início", meta: origin("app") },
 
     { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
     { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar Conta" },
     { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar Senha" },
   ];
+
+  if (hasBooking) {
+    screens.push({
+      route: "/agenda",
+      kind: "calendar",
+      entity: "appointments",
+      states,
+      components: ["calendar", "day-view", "slot-picker", "conflict-check"],
+      title: "Agenda",
+      meta: origin("app", "appointments"),
+    });
+  }
+
 
   for (const e of spec.entities) {
     const isConfig = e.name === "settings" || e.name === "configuracoes" || e.name === "config";

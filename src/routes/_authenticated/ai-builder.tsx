@@ -768,9 +768,30 @@ export function BuilderPage() {
       }
     }
     try {
-      const attachmentContext = attachments.length
-        ? `\n\nReferências anexadas: ${attachments.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
-        : "";
+      // ANEXOS — imagens sobem para o storage e viram URLs reais usadas na geração.
+      const uploadedAssets: string[] = [];
+      for (const att of attachments) {
+        if (!att.file || !att.type.startsWith("image/")) continue;
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const r = new FileReader();
+            r.onload = () => resolve((r.result as string).split(",")[1] ?? "");
+            r.onerror = () => reject(new Error("Falha ao ler arquivo"));
+            r.readAsDataURL(att.file!);
+          });
+          const up = await uploadFn({
+            data: { name: att.file.name, folder: `prompt/${projectId}`, contentType: att.type, base64 },
+          });
+          if (up?.url) uploadedAssets.push(up.url);
+        } catch (err) {
+          console.error("[ai-builder] falha ao enviar anexo", err);
+        }
+      }
+      const others = attachments.filter((f) => !f.type.startsWith("image/"));
+      const attachmentContext =
+        (others.length
+          ? `\n\nReferências anexadas: ${others.map((file) => `${file.name} (${file.type || "arquivo"})`).join(", ")}. Considere esses materiais como contexto do projeto.`
+          : "") + formatUserAssetsBlock(uploadedAssets);
       const message = `${t}${attachmentContext}`;
       const finalProjectId = projectId!;
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);

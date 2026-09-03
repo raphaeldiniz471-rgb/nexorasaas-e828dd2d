@@ -2260,46 +2260,54 @@ export function BuilderPage() {
             <Eye className="h-4 w-4 shrink-0 text-sky-300" />
             <div className="text-sm font-semibold text-foreground">Pré-visualização</div>
             <Badge variant="outline" className="hidden border-emerald-400/40 text-emerald-300 text-[10px] sm:inline-flex">Sem publicar</Badge>
-            <div className="ml-4 flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
-              {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
-                const V = VIEWPORTS[k];
-                const Icon = V.icon;
-                return (
-                  <button
-                    key={k}
-                    onClick={() => setPreviewDevice(k)}
-                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-muted/40 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    <Icon className="h-3.5 w-3.5" /> {V.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
+              {([
+                { k: "mobile" as DeviceKey, Icon: Smartphone, label: "Celular" },
+                { k: "desktop" as DeviceKey, Icon: Monitor, label: "Computador" },
+              ]).map(({ k, Icon, label }) => (
+                <button
+                  key={k}
+                  onClick={() => setPreviewDevice(k)}
+                  className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs transition ${previewDevice === k ? "bg-primary/20 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <Icon className="h-3.5 w-3.5" /> {label}
+                </button>
+              ))}
             </div>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-1.5">
               <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setPreviewKey((v) => v + 1)}>
-                <RefreshCw className="h-3.5 w-3.5 mr-1" /> Atualizar
+                <RefreshCw className="h-3.5 w-3.5 sm:mr-1" /> <span className="hidden sm:inline">Atualizar</span>
               </Button>
               {publishedSlug && (
-                <Button size="sm" variant="outline" asChild className="border-emerald-400/40 text-emerald-300">
+                <Button size="sm" variant="outline" asChild className="hidden border-emerald-400/40 text-emerald-300 sm:inline-flex">
                   <a href={publicUrl} target="_blank" rel="noopener">
                     <ExternalLink className="h-3.5 w-3.5 mr-1" /> Versão publicada
                   </a>
                 </Button>
               )}
-              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setPreviewOpen(false)}>
-                <X className="h-4 w-4" />
-              </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-hidden bg-card">
-            <iframe
-              key={previewKey}
-              title="Pré-visualização completa"
-              srcDoc={previewHtml}
-              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, height: "100%", minHeight: "calc(100vh - 58px)", maxWidth: "100%" }}
-              className="mx-auto block border-0 bg-white transition-all"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            />
+          <div className="min-h-0 flex-1 overflow-auto bg-card">
+            <div
+              className="mx-auto h-full transition-all"
+              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, maxWidth: "100%" }}
+            >
+              {html ? (
+                <iframe
+                  key={previewKey}
+                  title="Pré-visualização completa"
+                  srcDoc={previewHtml}
+                  className="block h-full w-full border-0 bg-white"
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                />
+              ) : (
+                <div className="h-full w-full overflow-auto bg-background text-left">
+                  <PreviewErrorBoundary key={previewKey}>
+                    <SystemRenderEngine projectId={activeId!} />
+                  </PreviewErrorBoundary>
+                </div>
+              )}
+            </div>
           </div>
           <button
             type="button"

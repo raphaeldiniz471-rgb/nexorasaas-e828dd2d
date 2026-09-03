@@ -71,22 +71,151 @@ export const getDomainsOverview = createServerFn({ method: "POST" })
     };
   });
 
-/** Busca de disponibilidade REAL, multi-TLD, via Provider Adapter. */
+async function userPlan(supabase: any, userId: string): Promise<"free" | "pro" | "enterprise"> {
+  const { data } = await supabase.from("profiles").select("plan,trial_status").eq("id", userId).maybeSingle();
+  const p = (data ?? {}) as { plan?: string; trial_status?: string };
+  if (p.plan === "enterprise") return "enterprise";
+  return p.plan === "pro" || p.trial_status === "active" ? "pro" : "free";
+}
+
+/**
+ * Busca de disponibilidade REAL + preço ANUAL calculado pelo Pricing Engine.
+ * Nenhum preço vem do frontend; ordenação usa prioridade comercial.
+ */
 export const searchDomainAvailability = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ query: z.string().trim().min(1).max(80) }).parse(d))
+  .inputValidator((d: unknown) =>
+    z.object({ query: z.string().trim().min(1).max(80), category: z.string().trim().max(40).optional() }).parse(d),
+  )
   .handler(async ({ data, context }) => {
-    const { parseDomainQuery, suggestedTlds } = await import("./domains/tld-catalog");
+    const { supabase, userId } = context as any;
+    const { parseDomainQuery } = await import("./domains/tld-catalog");
     const { checkMany } = await import("./domains/provider-adapter.server");
+    const engine = await import("./domains/pricing-engine.server");
     const { consumeRateLimit, rateSubject } = await import("./security/rate-limit.server");
-    const rl = await consumeRateLimit("api:public", rateSubject((context as any).userId), { max: 40, windowSeconds: 60 });
+    const rl = await consumeRateLimit("api:public", rateSubject(userId), { max: 40, windowSeconds: 60 });
     if (!rl.allowed) throw new Error("Muitas buscas seguidas. Aguarde alguns segundos e tente novamente.");
 
     const { sld, tld } = parseDomainQuery(data.query);
-    if (!sld || sld.length < 2) return { sld: "", results: [] };
-    const tlds = tld ? [tld, ...suggestedTlds(6).map((t) => t.tld).filter((t) => t !== tld)] : suggestedTlds(6).map((t) => t.tld);
-    return { sld, results: await checkMany(sld, tlds.slice(0, 7)) };
+    if (!sld || sld.length < 2) return { sld: "", plan: "free", results: [] as any[] };
+
+    const catalog = await engine.loadPricingCatalog("BRL");
+    const promotions = await engine.loadActivePromotions("BRL");
+    const plan = await userPlan(supabase, userId);
+
+    const pool = data.category ? catalog.filter((t) => t.category === data.category).map((t) => t.tld) : engine.defaultSearchTlds(catalog, 12);
+    const tlds = tld ? [tld, ...pool.filter((t) => t !== tld)] : pool;
+    const availability = await checkMany(sld, tlds.slice(0, 12));
+
+    const results = availability.map((a) => {
+      const price = engine.calculateDomainPrice({
+        domain: a.domain,
+        tld: a.tld,
+        plan,
+        kind: "registration",
+        years: 1,
+        available: a.available,
+        catalog,
+        promotions,
+      });
+      const rec = engine.findTldRecord(catalog, a.tld);
+      return {
+        domain: a.domain,
+        tld: a.tld,
+        available: a.available,
+        category: rec?.category ?? null,
+        priority: rec?.priority ?? "NORMAL",
+        featured: rec?.featured ?? false,
+        requiresDocument: rec?.requiresDocument ?? false,
+        transferable: rec?.supportsTransfer ?? false,
+        note: rec?.note ?? a.note ?? null,
+        currency: price.currency,
+        priceCents: price.status === "OK" || price.status === "SUBSIDIZED" ? price.finalPrice : null,
+        basePriceCents: price.basePrice || null,
+        discountCents: price.discount,
+        renewalCents: price.renewalPrice || null,
+        promotion: price.promotionName,
+        perYearLabel: price.perYearLabel,
+        status: price.status,
+      };
+    });
+
+    return {
+      sld,
+      plan,
+      results: engine.sortByCommercialPriority(
+        results.map((r) => ({ ...r, price: r.priceCents })),
+        catalog,
+      ),
+    };
   });
+
+/** Catálogo comercial (categorias + extensões) para a UI — sem preço hardcoded. */
+export const getDomainCatalog = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    const engine = await import("./domains/pricing-engine.server");
+    const plan = await userPlan((context as any).supabase, (context as any).userId);
+    const catalog = await engine.loadPricingCatalog("BRL");
+    const promotions = await engine.loadActivePromotions("BRL");
+    const items = catalog.map((t) => {
+      const p = engine.calculateDomainPrice({ tld: t.tld, plan, kind: "registration", catalog, promotions });
+      return {
+        tld: t.tld,
+        category: t.category,
+        priority: t.priority,
+        featured: t.featured,
+        requiresDocument: t.requiresDocument,
+        transferable: t.supportsTransfer,
+        minYears: t.minYears,
+        maxYears: t.maxYears,
+        currency: p.currency,
+        priceCents: p.status === "UNPRICED" ? null : p.finalPrice,
+        renewalCents: p.renewalPrice || null,
+        perYearLabel: p.perYearLabel,
+        promotion: p.promotionName,
+      };
+    });
+    const categories = [...new Set(items.map((i) => i.category))];
+    return { plan, categories, items };
+  });
+
+/** Cotação recalculada — obrigatória imediatamente antes do checkout/cobrança. */
+export const quoteDomainPrice = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        domain: z.string().trim().toLowerCase().min(4).max(253),
+        years: z.number().int().min(1).max(10).default(1),
+        kind: z.enum(["registration", "renewal"]).default("registration"),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as any;
+    const { parseDomainQuery } = await import("./domains/tld-catalog");
+    const { checkAvailability } = await import("./domains/provider-adapter.server");
+    const engine = await import("./domains/pricing-engine.server");
+    const { sld, tld } = parseDomainQuery(data.domain);
+    if (!sld || !tld) throw new Error("Informe um domínio válido.");
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const promotions = await engine.loadActivePromotions("BRL");
+    const plan = await userPlan(supabase, userId);
+    const availability = data.kind === "registration" ? await checkAvailability(sld, tld) : null;
+    const quote = engine.calculateDomainPrice({
+      domain: `${sld}.${tld}`,
+      tld,
+      plan,
+      kind: data.kind,
+      years: data.years,
+      available: availability?.available ?? true,
+      catalog,
+      promotions,
+    });
+    return quote;
+  });
+
 
 /** Pedido de registro — idempotente: clique duplo nunca gera duas operações. */
 export const createDomainOrder = createServerFn({ method: "POST" })
@@ -118,13 +247,16 @@ export const createDomainOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
     await assertPro(supabase, userId);
-    const { parseDomainQuery, findTld } = await import("./domains/tld-catalog");
+    const { parseDomainQuery } = await import("./domains/tld-catalog");
     const { checkAvailability, providerRegister, friendlyError } = await import("./domains/provider-adapter.server");
     const { logSecurityAudit } = await import("./security/audit-log.server");
+    const engine = await import("./domains/pricing-engine.server");
 
     const { sld, tld } = parseDomainQuery(data.domain);
-    const entry = tld ? findTld(tld) : undefined;
-    if (!sld || !entry) throw new Error("Extensão não disponível para registro pela Nexora.");
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const entry = tld ? engine.findTldRecord(catalog, tld) : undefined;
+    if (!sld || !entry || !entry.supportsRegistration) throw new Error("Extensão não disponível para registro pela Nexora.");
+    if (data.years < entry.minYears) throw new Error(`Esta extensão exige registro mínimo de ${entry.minYears} ano(s).`);
 
     // Idempotência: mesma chave → mesmo pedido.
     const { data: existing } = await supabase
@@ -138,6 +270,21 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     const availability = await checkAvailability(sld, entry.tld);
     if (availability.available === false) throw new Error("Esse domínio acabou de ficar indisponível. Escolha outro.");
 
+    // Preço SEMPRE recalculado pelo Pricing Engine imediatamente antes da cobrança.
+    const promotions = await engine.loadActivePromotions("BRL");
+    const plan = await userPlan(supabase, userId);
+    const price = engine.calculateDomainPrice({
+      domain: availability.domain,
+      tld: entry.tld,
+      plan,
+      kind: "registration",
+      years: data.years,
+      available: availability.available,
+      catalog,
+      promotions,
+    });
+    await engine.assertPriceIsSafe(price);
+
     const { data: order, error } = await supabase
       .from("domain_orders")
       .insert({
@@ -146,7 +293,15 @@ export const createDomainOrder = createServerFn({ method: "POST" })
         tld: entry.tld,
         kind: "registration",
         years: data.years,
-        amount_cents: entry.registerCents * data.years,
+        amount_cents: price.totalPrice,
+        currency: price.currency,
+        plan,
+        provider_cost_cents: price.providerCost,
+        discount_cents: price.discount,
+        subsidy_cents: price.subsidy,
+        renewal_price_cents: price.renewalPrice,
+        promotion_id: price.promotionId,
+        pricing: price,
         status: "PENDING_REGISTRATION",
         provider: entry.provider,
         idempotency_key: data.idempotencyKey,
@@ -154,6 +309,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
+
     if (error) {
       if ((error as { code?: string }).code === "23505") {
         const { data: dup } = await supabase.from("domain_orders").select("*").eq("user_id", userId).eq("idempotency_key", data.idempotencyKey).maybeSingle();
@@ -162,7 +318,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
       throw new Error("Não foi possível iniciar o registro. Nenhuma cobrança foi realizada.");
     }
 
-    const op = await providerRegister({ domain: availability.domain, provider: entry.provider, years: data.years, idempotencyKey: data.idempotencyKey });
+    const op = await providerRegister({ domain: availability.domain, provider: entry.provider as "generic" | "br", years: data.years, idempotencyKey: data.idempotencyKey });
 
     const { data: domainRow } = await supabase
       .from("custom_domains")
@@ -273,7 +429,7 @@ export const renewDomain = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: uuid, years: z.number().int().min(1).max(5).default(1), idempotencyKey: z.string().trim().min(8).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    const { findTld } = await import("./domains/tld-catalog");
+    const engine = await import("./domains/pricing-engine.server");
     const { providerRenew, friendlyError } = await import("./domains/provider-adapter.server");
     const { data: row } = await supabase.from("custom_domains").select("*").eq("id", data.id).eq("user_id", userId).maybeSingle();
     if (!row) throw new Error("Domínio não encontrado.");
@@ -282,7 +438,21 @@ export const renewDomain = createServerFn({ method: "POST" })
     if (dup) return { order: dup, reused: true, message: null as string | null };
 
     const tld = row.domain.split(".").slice(1).join(".");
-    const entry = findTld(tld);
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const entry = engine.findTldRecord(catalog, tld);
+    const plan = await userPlan(supabase, userId);
+    // Renovação usa o preço de renovação — nunca o promocional do 1º ano.
+    const price = engine.calculateDomainPrice({
+      domain: row.domain,
+      tld,
+      plan,
+      kind: "renewal",
+      years: data.years,
+      catalog,
+      promotions: await engine.loadActivePromotions("BRL"),
+    });
+    await engine.assertPriceIsSafe(price);
+
     const { data: order } = await supabase
       .from("domain_orders")
       .insert({
@@ -291,7 +461,14 @@ export const renewDomain = createServerFn({ method: "POST" })
         tld,
         kind: "renewal",
         years: data.years,
-        amount_cents: (entry?.renewCents ?? 0) * data.years,
+        amount_cents: price.renewalPrice * data.years,
+        currency: price.currency,
+        plan,
+        provider_cost_cents: price.providerCost,
+        discount_cents: price.discount,
+        subsidy_cents: price.subsidy,
+        renewal_price_cents: price.renewalPrice,
+        pricing: price,
         status: "PENDING_REGISTRATION",
         provider: entry?.provider ?? "generic",
         idempotency_key: data.idempotencyKey,
@@ -300,7 +477,8 @@ export const renewDomain = createServerFn({ method: "POST" })
       .select("*")
       .single();
 
-    const op = await providerRenew({ domain: row.domain, provider: entry?.provider ?? "generic", years: data.years });
+
+    const op = await providerRenew({ domain: row.domain, provider: (entry?.provider ?? "generic") as "generic" | "br", years: data.years });
     if (op.state === "ACTIVE") {
       const base = row.expires_at ? new Date(row.expires_at) : new Date();
       base.setFullYear(base.getFullYear() + data.years);

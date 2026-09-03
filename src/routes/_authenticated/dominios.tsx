@@ -30,7 +30,7 @@ import { brl } from "@/lib/domains/tld-catalog";
 import {
   connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
-  upsertDnsRecord, verifyDomainNow,
+  upsertDnsRecord, verifyDomainNow, quoteDomainPrice,
 } from "@/lib/domains.functions";
 
 export const Route = createFileRoute("/_authenticated/dominios")({
@@ -427,7 +427,11 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
       {results.map((r) => (
         <Card key={r.domain} className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
-            <div className="font-medium">{r.domain}</div>
+            <div className="font-medium">
+              {r.domain}
+              {r.priority === "CRITICAL" && <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">mais procurado</span>}
+              {r.promotion && <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500">{r.promotion}</span>}
+            </div>
             <div className="text-xs text-muted-foreground">
               {r.available === null ? "Não foi possível confirmar agora" : r.available ? "Disponível" : "Indisponível"}
               {r.note ? ` · ${r.note}` : ""}
@@ -435,13 +439,23 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right text-xs">
-              <div className="font-medium">{brl(r.registerCents)}<span className="text-muted-foreground">/1º ano</span></div>
-              <div className="text-muted-foreground">renova por {brl(r.renewCents)}/ano</div>
+              {r.available === false || r.priceCents === null ? (
+                <div className="text-muted-foreground">{r.available === false ? "Indisponível" : "Preço sob consulta"}</div>
+              ) : (
+                <>
+                  <div className="font-medium">
+                    {r.discountCents > 0 && r.basePriceCents ? <span className="mr-1 text-muted-foreground line-through">{brl(r.basePriceCents)}</span> : null}
+                    {brl(r.priceCents)}<span className="text-muted-foreground"> / ano</span>
+                  </div>
+                  {r.renewalCents ? <div className="text-muted-foreground">renova por {brl(r.renewalCents)}/ano</div> : null}
+                </>
+              )}
             </div>
-            <Button size="sm" disabled={r.available !== true} onClick={() => setTarget(r)}>Registrar</Button>
+            <Button size="sm" disabled={r.available !== true || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
           </div>
         </Card>
       ))}
+
 
       {target && <RegisterDialog target={target} onClose={() => setTarget(null)} onChanged={onChanged} />}
     </div>
@@ -450,11 +464,19 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
 
 function RegisterDialog({ target, onClose, onChanged }: { target: any; onClose: () => void; onChanged: () => void }) {
   const orderFn = useServerFn(createDomainOrder);
+  const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
   const [years, setYears] = useState(1);
   const [accepted, setAccepted] = useState(false);
-  const total = useMemo(() => target.registerCents * years, [target, years]);
+  // Preço SEMPRE recalculado pelo Pricing Engine antes do checkout.
+  const quote = useQuery({
+    queryKey: ["domain-quote", target.domain, years],
+    queryFn: () => quoteFn({ data: { domain: target.domain, years, kind: "registration" } }) as Promise<any>,
+  });
+  const price = quote.data;
+  const total = price?.totalPrice ?? (target.priceCents ?? 0) * years;
+
 
   const create = useMutation({
     mutationFn: () =>
@@ -530,7 +552,12 @@ function RegisterDialog({ target, onClose, onChanged }: { target: any; onClose: 
           </div>
 
           <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs">
-            Total: <strong>{brl(total)}</strong> · renovação anual de {brl(target.renewCents)}. A renovação automática vem ativada e pode ser desligada quando quiser.
+            <div>Seu domínio: <strong>{target.domain}</strong> · {years} ano(s)</div>
+            <div>Registro: {price ? brl(price.finalPrice) : "—"} / ano</div>
+            {price?.discount ? <div className="text-emerald-500">Desconto: -{brl(price.discount)}{price.promotionName ? ` (${price.promotionName})` : ""}</div> : null}
+            <div>Total: <strong>{brl(total)}</strong></div>
+            <div>Renovação: {price ? brl(price.renewalPrice) : "—"} / ano. A renovação automática vem ativada e pode ser desligada quando quiser.</div>
+
           </div>
           <label className="flex items-start gap-2 text-xs">
             <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />

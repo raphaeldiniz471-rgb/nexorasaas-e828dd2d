@@ -9,6 +9,8 @@
  * composição e entrega contexto explícito para as camadas seguintes.
  */
 
+import { identitySegment, looksLikeRequirement } from "./prompt-segmentation";
+
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 
 export type IntentAnalysis = {

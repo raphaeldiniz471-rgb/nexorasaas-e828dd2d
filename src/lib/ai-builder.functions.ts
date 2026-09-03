@@ -796,7 +796,16 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     let visualContext = "";
     let availableImages: string[] = [];
-    const needsImages =
+    // ANEXOS DO USUÁRIO — prioridade absoluta sobre qualquer banco de imagens.
+    const userAssets = extractUserAssetUrls(data.message);
+    setActiveUserAssets(userAssets);
+    if (userAssets.length) {
+      availableImages = [...userAssets];
+      visualContext = `\n\nIMAGENS ENVIADAS PELO USUÁRIO (USO OBRIGATÓRIO, nesta ordem):\n${userAssets
+        .map((url, i) => `${i + 1}. ${url}`)
+        .join("\n")}\nUse estas imagens nos elementos <img> (hero, galeria, destaques) antes de qualquer outra. Nunca as substitua por fotos de banco.`;
+    }
+    const needsImages = userAssets.length === 0 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,

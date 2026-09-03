@@ -189,7 +189,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
   return {
     screens,
     navigation: [
-      { label: "Início", route: "/dashboard" },
+      { label: "Início", route: withLanding ? "/dashboard" : "/" },
       ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
       ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
       { label: "Perfil", route: "/perfil" },

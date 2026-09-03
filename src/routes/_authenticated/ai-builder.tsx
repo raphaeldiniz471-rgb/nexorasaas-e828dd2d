@@ -1663,7 +1663,11 @@ export function BuilderPage() {
                         const files = Array.from(event.target.files ?? []);
                         setAttachments((current) => [
                           ...current,
-                          ...files.map((file) => ({ name: file.name, type: file.type })),
+                          ...files.map((file) => ({
+                            name: file.name,
+                            type: file.type,
+                            url: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+                          })),
                         ]);
                         event.target.value = "";
                       }}

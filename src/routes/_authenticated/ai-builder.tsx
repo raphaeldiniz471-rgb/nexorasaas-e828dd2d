@@ -1951,7 +1951,15 @@ export function BuilderPage() {
                     </Button>
                   ))}
                 </nav>
-                <div className="min-h-0 flex-1">{BuilderSidebar}</div>
+                <div
+                  className="min-h-0 flex-1"
+                  onClickCapture={(e) => {
+                    const el = (e.target as HTMLElement).closest("a,button");
+                    if (el) setMenuOpen(false);
+                  }}
+                >
+                  {BuilderSidebar}
+                </div>
               </SheetContent>
             </Sheet>
           </>

@@ -30,7 +30,7 @@ import { brl } from "@/lib/domains/tld-catalog";
 import {
   connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
-  upsertDnsRecord, verifyDomainNow,
+  upsertDnsRecord, verifyDomainNow, quoteDomainPrice,
 } from "@/lib/domains.functions";
 
 export const Route = createFileRoute("/_authenticated/dominios")({

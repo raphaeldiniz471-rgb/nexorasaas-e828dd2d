@@ -48,7 +48,7 @@ function normalizeText(input: string): string {
 }
 
 const APPLICATION_KEYWORD_RX =
-  /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?)\b/;
+  /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?|sistema\s+com\s+login|painel\s+(para|pra)\s+(eu\s+)?(gerenciar|controlar)|ferramenta\s+interna|controle\s+de\s+\w+|gerenciador\s+de\s+\w+)\b/;
 
 /**
  * POLARIDADE DE CLÁUSULA (V39.3).

@@ -486,11 +486,20 @@ function DnsDialog({ open, onOpenChange, domain }: { open: boolean; onOpenChange
 
 /* ── Registrar ─────────────────────────────────────────────────────────── */
 
-function RegisterTab({ sites, onChanged }: { sites: Array<{ id: string; name: string }>; onChanged: () => void }) {
+function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [target, setTarget] = useState<any>(null);
+  const suffix = prefill ? `.${prefill.replace(/^\./, "")}` : "";
+  useEffect(() => {
+    if (!suffix) return;
+    setQuery((q) => {
+      const base = q.replace(/\.[a-z.]+$/i, "").trim();
+      return base ? `${base}${suffix}` : suffix;
+    });
+  }, [suffix]);
+
   const searching = useMutation({
     mutationFn: (q: string) => searchFn({ data: { query: q } }) as Promise<any>,
     onSuccess: (r) => setResults(r.results ?? []),

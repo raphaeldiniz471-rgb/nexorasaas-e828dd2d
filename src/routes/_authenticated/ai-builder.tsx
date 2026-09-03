@@ -328,6 +328,17 @@ export function BuilderPage() {
   const [previewKey, setPreviewKey] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const [previewStageWidth, setPreviewStageWidth] = useState(0);
+  useEffect(() => {
+    const el = previewStageRef.current;
+    if (!el) return;
+    const update = () => setPreviewStageWidth(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [previewOpen, previewDevice]);
   const [fixRunning, setFixRunning] = useState(false);
   const [fixProgress, setFixProgress] = useState(0);
   const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);

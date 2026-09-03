@@ -344,7 +344,7 @@ export function BuilderPage() {
   const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
-  const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
+  const [attachments, setAttachments] = useState<Array<{ name: string; type: string; url?: string }>>([]);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo">(null);
   const [consoleTab, setConsoleTab] = useState<string>("overview");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -1508,25 +1508,33 @@ export function BuilderPage() {
               })()}
             </div>
             {attachments.length > 0 && (
-              <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-1.5">
+              <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-2">
                 {attachments.map((file) => (
-                  <Badge
+                  <div
                     key={`${file.name}-${file.type}`}
-                    variant="secondary"
-                    className="gap-1 text-[10px]"
+                    className="group relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-muted/40"
+                    title={file.name}
                   >
-                    <Paperclip className="h-3 w-3" />
-                    {file.name}
+                    {file.url ? (
+                      <img src={file.url} alt={file.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center px-1 text-center">
+                        <Paperclip className="h-4 w-4 text-muted-foreground" />
+                        <span className="w-full truncate text-[8px] text-muted-foreground">{file.name}</span>
+                      </div>
+                    )}
                     <button
                       type="button"
                       aria-label={`Remover ${file.name}`}
-                      onClick={() =>
-                        setAttachments((current) => current.filter((item) => item !== file))
-                      }
+                      onClick={() => {
+                        if (file.url) URL.revokeObjectURL(file.url);
+                        setAttachments((current) => current.filter((item) => item !== file));
+                      }}
+                      className="absolute right-0.5 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-background/80 text-foreground ring-1 ring-border"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-2.5 w-2.5" />
                     </button>
-                  </Badge>
+                  </div>
                 ))}
               </div>
             )}
@@ -1663,7 +1671,11 @@ export function BuilderPage() {
                         const files = Array.from(event.target.files ?? []);
                         setAttachments((current) => [
                           ...current,
-                          ...files.map((file) => ({ name: file.name, type: file.type })),
+                          ...files.map((file) => ({
+                            name: file.name,
+                            type: file.type,
+                            url: file.type.startsWith("image/") ? URL.createObjectURL(file) : undefined,
+                          })),
                         ]);
                         event.target.value = "";
                       }}

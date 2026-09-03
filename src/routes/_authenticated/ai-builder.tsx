@@ -120,7 +120,6 @@ import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
-import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { describeEditIntent } from "@/lib/site-edit-intent";

@@ -2039,16 +2039,24 @@ export type Database = {
           amount_cents: number
           created_at: string
           currency: string
+          discount_cents: number
           domain: string
           domain_id: string | null
           error_code: string | null
           id: string
           idempotency_key: string
           kind: string
+          plan: string | null
+          premium: boolean
+          pricing: Json
+          promotion_id: string | null
           provider: string
+          provider_cost_cents: number | null
           provider_reference: string | null
           registrant: Json
+          renewal_price_cents: number | null
           status: string
+          subsidy_cents: number
           tld: string
           updated_at: string
           user_id: string
@@ -2058,16 +2066,24 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string
+          discount_cents?: number
           domain: string
           domain_id?: string | null
           error_code?: string | null
           id?: string
           idempotency_key: string
           kind?: string
+          plan?: string | null
+          premium?: boolean
+          pricing?: Json
+          promotion_id?: string | null
           provider?: string
+          provider_cost_cents?: number | null
           provider_reference?: string | null
           registrant?: Json
+          renewal_price_cents?: number | null
           status?: string
+          subsidy_cents?: number
           tld: string
           updated_at?: string
           user_id: string
@@ -2077,16 +2093,24 @@ export type Database = {
           amount_cents?: number
           created_at?: string
           currency?: string
+          discount_cents?: number
           domain?: string
           domain_id?: string | null
           error_code?: string | null
           id?: string
           idempotency_key?: string
           kind?: string
+          plan?: string | null
+          premium?: boolean
+          pricing?: Json
+          promotion_id?: string | null
           provider?: string
+          provider_cost_cents?: number | null
           provider_reference?: string | null
           registrant?: Json
+          renewal_price_cents?: number | null
           status?: string
+          subsidy_cents?: number
           tld?: string
           updated_at?: string
           user_id?: string
@@ -2101,6 +2125,312 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      domain_price_audit: {
+        Row: {
+          changed_by: string | null
+          created_at: string
+          currency: string
+          field: string
+          id: string
+          new_value: number | null
+          previous_value: number | null
+          reason: string | null
+          tld: string | null
+          tld_id: string | null
+        }
+        Insert: {
+          changed_by?: string | null
+          created_at?: string
+          currency?: string
+          field: string
+          id?: string
+          new_value?: number | null
+          previous_value?: number | null
+          reason?: string | null
+          tld?: string | null
+          tld_id?: string | null
+        }
+        Update: {
+          changed_by?: string | null
+          created_at?: string
+          currency?: string
+          field?: string
+          id?: string
+          new_value?: number | null
+          previous_value?: number | null
+          reason?: string | null
+          tld?: string | null
+          tld_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_price_audit_tld_id_fkey"
+            columns: ["tld_id"]
+            isOneToOne: false
+            referencedRelation: "domain_tlds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_prices: {
+        Row: {
+          active: boolean
+          created_at: string
+          currency: string
+          enterprise_registration_price: number | null
+          enterprise_renewal_price: number | null
+          id: string
+          max_subsidy: number
+          minimum_margin: number
+          nexora_registration_price: number | null
+          nexora_renewal_price: number | null
+          pro_registration_price: number | null
+          pro_renewal_price: number | null
+          promotion_active: boolean
+          promotion_ends_at: string | null
+          promotion_starts_at: string | null
+          promotional_price: number | null
+          provider: string
+          provider_registration_cost: number | null
+          provider_renewal_cost: number | null
+          subsidized: boolean
+          tld_id: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          enterprise_registration_price?: number | null
+          enterprise_renewal_price?: number | null
+          id?: string
+          max_subsidy?: number
+          minimum_margin?: number
+          nexora_registration_price?: number | null
+          nexora_renewal_price?: number | null
+          pro_registration_price?: number | null
+          pro_renewal_price?: number | null
+          promotion_active?: boolean
+          promotion_ends_at?: string | null
+          promotion_starts_at?: string | null
+          promotional_price?: number | null
+          provider?: string
+          provider_registration_cost?: number | null
+          provider_renewal_cost?: number | null
+          subsidized?: boolean
+          tld_id: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          enterprise_registration_price?: number | null
+          enterprise_renewal_price?: number | null
+          id?: string
+          max_subsidy?: number
+          minimum_margin?: number
+          nexora_registration_price?: number | null
+          nexora_renewal_price?: number | null
+          pro_registration_price?: number | null
+          pro_renewal_price?: number | null
+          promotion_active?: boolean
+          promotion_ends_at?: string | null
+          promotion_starts_at?: string | null
+          promotional_price?: number | null
+          provider?: string
+          provider_registration_cost?: number | null
+          provider_renewal_cost?: number | null
+          subsidized?: boolean
+          tld_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_prices_tld_id_fkey"
+            columns: ["tld_id"]
+            isOneToOne: false
+            referencedRelation: "domain_tlds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_pricing_alerts: {
+        Row: {
+          created_at: string
+          detail: Json
+          id: string
+          kind: string
+          message: string
+          resolved: boolean
+          severity: string
+          tld: string | null
+        }
+        Insert: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind: string
+          message: string
+          resolved?: boolean
+          severity?: string
+          tld?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: Json
+          id?: string
+          kind?: string
+          message?: string
+          resolved?: boolean
+          severity?: string
+          tld?: string | null
+        }
+        Relationships: []
+      }
+      domain_promotions: {
+        Row: {
+          active: boolean
+          created_at: string
+          currency: string
+          discount_type: string
+          discount_value: number
+          ends_at: string | null
+          first_year_only: boolean
+          fixed_price: number | null
+          id: string
+          max_domains_per_user: number | null
+          name: string
+          plan: string | null
+          renewal_price: number | null
+          starts_at: string | null
+          tld_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          discount_type?: string
+          discount_value?: number
+          ends_at?: string | null
+          first_year_only?: boolean
+          fixed_price?: number | null
+          id?: string
+          max_domains_per_user?: number | null
+          name: string
+          plan?: string | null
+          renewal_price?: number | null
+          starts_at?: string | null
+          tld_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          currency?: string
+          discount_type?: string
+          discount_value?: number
+          ends_at?: string | null
+          first_year_only?: boolean
+          fixed_price?: number | null
+          id?: string
+          max_domains_per_user?: number | null
+          name?: string
+          plan?: string | null
+          renewal_price?: number | null
+          starts_at?: string | null
+          tld_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "domain_promotions_tld_id_fkey"
+            columns: ["tld_id"]
+            isOneToOne: false
+            referencedRelation: "domain_tlds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      domain_tlds: {
+        Row: {
+          available: boolean
+          category: string
+          country_code: string | null
+          created_at: string
+          featured_tld: boolean
+          id: string
+          maximum_registration_years: number
+          minimum_registration_years: number
+          normalized_tld: string
+          note: string | null
+          priority: string
+          provider: string
+          registry: string | null
+          requires_document: boolean
+          requires_local_presence: boolean
+          supports_dns: boolean
+          supports_dnssec: boolean
+          supports_privacy: boolean
+          supports_registration: boolean
+          supports_renewal: boolean
+          supports_transfer: boolean
+          tld: string
+          updated_at: string
+        }
+        Insert: {
+          available?: boolean
+          category?: string
+          country_code?: string | null
+          created_at?: string
+          featured_tld?: boolean
+          id?: string
+          maximum_registration_years?: number
+          minimum_registration_years?: number
+          normalized_tld: string
+          note?: string | null
+          priority?: string
+          provider?: string
+          registry?: string | null
+          requires_document?: boolean
+          requires_local_presence?: boolean
+          supports_dns?: boolean
+          supports_dnssec?: boolean
+          supports_privacy?: boolean
+          supports_registration?: boolean
+          supports_renewal?: boolean
+          supports_transfer?: boolean
+          tld: string
+          updated_at?: string
+        }
+        Update: {
+          available?: boolean
+          category?: string
+          country_code?: string | null
+          created_at?: string
+          featured_tld?: boolean
+          id?: string
+          maximum_registration_years?: number
+          minimum_registration_years?: number
+          normalized_tld?: string
+          note?: string | null
+          priority?: string
+          provider?: string
+          registry?: string | null
+          requires_document?: boolean
+          requires_local_presence?: boolean
+          supports_dns?: boolean
+          supports_dnssec?: boolean
+          supports_privacy?: boolean
+          supports_registration?: boolean
+          supports_renewal?: boolean
+          supports_transfer?: boolean
+          tld?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       editor_pending_edits: {
         Row: {
@@ -13535,6 +13865,31 @@ export type Database = {
         Returns: undefined
       }
       current_affiliate_id: { Args: never; Returns: string }
+      domain_catalog_public: {
+        Args: { _currency?: string }
+        Returns: {
+          available: boolean
+          category: string
+          country_code: string
+          currency: string
+          featured_tld: boolean
+          maximum_registration_years: number
+          minimum_registration_years: number
+          note: string
+          priority: string
+          pro_registration_price: number
+          pro_renewal_price: number
+          promotion_active: boolean
+          promotional_price: number
+          provider: string
+          registration_price: number
+          renewal_price: number
+          requires_document: boolean
+          supports_registration: boolean
+          supports_transfer: boolean
+          tld: string
+        }[]
+      }
       ensure_account_identity: { Args: never; Returns: Json }
       expire_due_trials: { Args: never; Returns: number }
       has_role: {

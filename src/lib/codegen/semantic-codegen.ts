@@ -309,7 +309,24 @@ export default function App(): ReactElement {
         </header>
         {route ? <route.Component /> : <main className="nx-page">Rota não encontrada.</main>}
       </div>
+      <nav className="nx-tabbar" aria-label="Navegação principal">
+        {tabs.map((r) => (
+          <a
+            key={r.path}
+            href={r.path}
+            data-selected={r.path === pathname}
+            onClick={(e) => {
+              e.preventDefault();
+              go(r.path);
+            }}
+          >
+            <span data-mark="">{r.title.slice(0, 1).toUpperCase()}</span>
+            {r.title}
+          </a>
+        ))}
+      </nav>
     </div>
+
   );
 
 }

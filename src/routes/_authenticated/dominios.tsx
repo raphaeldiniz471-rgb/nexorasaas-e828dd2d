@@ -75,13 +75,20 @@ function DomainsPage() {
 
   const data = overview.data as any;
   const summary = data?.summary ?? { active: 0, expiring: 0, pending: 0, ssl: 0 };
+  const [tab, setTab] = useState("catalogo");
+  const [prefill, setPrefill] = useState("");
+
+  const pickTld = (tld: string) => {
+    setPrefill(tld);
+    setTab("registrar");
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Meus Domínios</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Domínios</h1>
         <p className="text-sm text-muted-foreground">
-          Registre, conecte e gerencie todos os domínios da sua conta — DNS, SSL, renovação e transferência.
+          Todos os domínios que a Nexora oferece, com preço final de registro e renovação — compre e conecte ao seu site.
         </p>
       </header>
 
@@ -99,14 +106,19 @@ function DomainsPage() {
         </Card>
       )}
 
-      <Tabs defaultValue="meus">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex w-full flex-wrap justify-start">
+          <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
           <TabsTrigger value="meus">Meus domínios</TabsTrigger>
           <TabsTrigger value="registrar">Registrar novo</TabsTrigger>
           <TabsTrigger value="conectar">Conectar existente</TabsTrigger>
           <TabsTrigger value="transferir">Transferir</TabsTrigger>
           <TabsTrigger value="atividade">Atividade</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="catalogo" className="mt-4">
+          <CatalogTab onPick={pickTld} />
+        </TabsContent>
 
         <TabsContent value="meus" className="mt-4">
           {overview.isLoading ? (
@@ -127,8 +139,9 @@ function DomainsPage() {
         </TabsContent>
 
         <TabsContent value="registrar" className="mt-4">
-          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} />
+          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} />
         </TabsContent>
+
 
         <TabsContent value="conectar" className="mt-4">
           <ConnectTab sites={data?.sites ?? []} onChanged={refresh} />

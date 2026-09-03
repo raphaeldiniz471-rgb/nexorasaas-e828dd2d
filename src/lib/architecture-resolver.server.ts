@@ -334,6 +334,8 @@ function sanitizeBrand(candidate: string): string | null {
   const name = kept.join(" ").trim();
   if (!name || name.length < 2 || name.length > 48) return null;
   if (STOP_BRAND.has(deaccent(kept[0]!))) return null;
+  // Exigência nunca vira nome ("Site Moderno", "Agendamento Online").
+  if (looksLikeRequirement(name)) return null;
   return titleCase(name);
 }
 

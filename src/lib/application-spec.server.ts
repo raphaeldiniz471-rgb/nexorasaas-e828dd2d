@@ -285,7 +285,15 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     if (legacy.length) entities = legacy;
   }
 
-  const mods = promptModules(p);
+  // FIDELIDADE AO PROMPT: nada que o usuário negou sobrevive, venha do agente
+  // de requisitos ou do léxico legado.
+  const denied = negatedNames(prompt);
+  if (denied.size) {
+    const kept = entities.filter((e) => !denied.has(e.name));
+    if (kept.length) entities = kept;
+  }
+
+  const mods = promptModules(p).filter((m) => m.entities.every(([name]) => !denied.has(name)));
   const hasBooking = entities.some((e) => e.name === "appointments");
   const notifications = requirements.notifications.length > 0;
   const analytics = requirements.screens.some((s) => s.screenId === "reports");

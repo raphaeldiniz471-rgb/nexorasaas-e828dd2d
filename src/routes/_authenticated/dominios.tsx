@@ -286,7 +286,10 @@ function CatalogTab({
           </Card>
         ))}
       </div>
+      </>
+      )}
     </div>
+
   );
 }
 

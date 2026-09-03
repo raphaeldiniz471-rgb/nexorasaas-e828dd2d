@@ -47,8 +47,8 @@ const ALL_IMAGES_RE =
 /** Descobre como o usuário quer que os anexos sejam usados. */
 export function detectUserAssetRole(prompt: string): UserAssetRole {
   const p = String(prompt || "");
-  if (ALL_IMAGES_RE.test(p)) return "all-images";
   if (BACKGROUND_RE.test(p)) return "background";
+  if (ALL_IMAGES_RE.test(p)) return "all-images";
   return "gallery";
 }
 

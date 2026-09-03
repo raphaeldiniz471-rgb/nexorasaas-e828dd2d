@@ -8,7 +8,7 @@ import type { RequirementsContract } from "./requirements/contract";
 import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
 import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
 import { CONCEPTS } from "./requirements/concept-lexicon";
-import { identitySegment, looksLikeRequirement, stripRequirementWords } from "./prompt-segmentation";
+import { identitySegment, looksLikePromptSentence, looksLikeRequirement, stripRequirementWords } from "./prompt-segmentation";
 
 /** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
 function negatedNames(prompt: string): Set<string> {
@@ -90,6 +90,7 @@ function businessNameFromPrompt(prompt: string): string | null {
   const candidate = kept.join(" ");
   if (looksLikeRequirement(candidate)) return null;
   const cleaned = stripRequirementWords(candidate) || candidate;
+  if (looksLikePromptSentence(cleaned)) return null;
   return titleCase(cleaned);
 }
 

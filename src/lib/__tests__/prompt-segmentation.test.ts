@@ -57,3 +57,27 @@ describe("intenção dos anexos", () => {
     expect(html).not.toContain("banco/a.jpg");
   });
 });
+
+describe("frase do prompt nunca vira nome", () => {
+  it("rejeita o prompt inteiro como marca", async () => {
+    const { looksLikePromptSentence } = await import("../prompt-segmentation");
+    const { isGenericBrand, resolveBrandName } = await import("../site-brand-engine.server");
+    const frase = "corte dos crias usa a imagem anexada com";
+    expect(looksLikePromptSentence(frase)).toBe(true);
+    expect(isGenericBrand(frase)).toBe(true);
+    const brand = resolveBrandName(frase, "barbearia", "seed");
+    expect(brand).not.toContain("imagem");
+    expect(brand.length).toBeLessThan(40);
+  });
+
+  it("aceita nome real curto", async () => {
+    const { isGenericBrand } = await import("../site-brand-engine.server");
+    expect(isGenericBrand("Barbearia Bella Vista")).toBe(false);
+  });
+
+  it("entende as frases reais do usuário", async () => {
+    const { detectUserAssetRole } = await import("../user-assets");
+    expect(detectUserAssetRole("usa a imagem anexada como fundo")).toBe("background");
+    expect(detectUserAssetRole("use essa imagem como as imagens que ficarão no site")).toBe("all-images");
+  });
+});

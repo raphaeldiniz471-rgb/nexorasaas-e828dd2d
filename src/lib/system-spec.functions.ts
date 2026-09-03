@@ -5,6 +5,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
+import { looksLikePromptSentence } from "./prompt-segmentation";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
@@ -343,7 +344,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
       }
 
 
-      const safeName = spec.intention.business?.trim();
+      const rawName = spec.intention.business?.trim();
+      const safeName = rawName && !looksLikePromptSentence(rawName) ? rawName : null;
       if (safeName) {
         await context.supabase
           .from("ai_builder_projects")

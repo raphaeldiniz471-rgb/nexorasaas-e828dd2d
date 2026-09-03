@@ -79,7 +79,8 @@ export const searchDomainAvailability = createServerFn({ method: "POST" })
     const { parseDomainQuery, suggestedTlds } = await import("./domains/tld-catalog");
     const { checkMany } = await import("./domains/provider-adapter.server");
     const { consumeRateLimit, rateSubject } = await import("./security/rate-limit.server");
-    await consumeRateLimit({ subject: rateSubject("domain-search", (context as any).userId), bucket: "domain-search", max: 30, windowSeconds: 60 });
+    const rl = await consumeRateLimit("api:public", rateSubject((context as any).userId), { max: 40, windowSeconds: 60 });
+    if (!rl.allowed) throw new Error("Muitas buscas seguidas. Aguarde alguns segundos e tente novamente.");
 
     const { sld, tld } = parseDomainQuery(data.query);
     if (!sld || sld.length < 2) return { sld: "", results: [] };

@@ -22,9 +22,19 @@ export type ApplicationScreen = {
 export type ApplicationUiManifest = {
   screens: ApplicationScreen[];
   navigation: { label: string; route: string; role?: string }[];
+  mobileNav?: { label: string; route: string; role?: string }[];
   responsive: "mobile-first";
   forbidden: string[];
 };
+
+/** Aplica o blueprint oficial de componentes/shell sobre o manifesto. */
+function withBlueprint(manifest: ApplicationUiManifest): ApplicationUiManifest {
+  return {
+    ...manifest,
+    screens: applyComponentBlueprint(manifest.screens),
+    mobileNav: buildMobileNav(manifest.navigation),
+  };
+}
 
 const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "crm-dashboard"];
 

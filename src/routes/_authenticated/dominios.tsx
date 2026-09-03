@@ -203,6 +203,8 @@ function CatalogTab({
   const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
   const [filter, setFilter] = useState("");
   const [category, setCategory] = useState("all");
+  const [compose, setCompose] = useState<any>(null);
+
 
   const items = (catalog.data?.items ?? []) as any[];
   const categories = (catalog.data?.categories ?? []) as string[];

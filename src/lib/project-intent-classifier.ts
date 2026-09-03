@@ -48,7 +48,7 @@ function normalizeText(input: string): string {
 }
 
 const APPLICATION_KEYWORD_RX =
-  /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?)\b/;
+  /\b(aplicativos?|apps?|aplicacoes?|aplicacao|web\s*apps?|mobile\s*apps?|sistema\s+com\s+login|painel\s+(para|pra)\s+(eu\s+)?(gerenciar|controlar)|ferramenta\s+interna|controle\s+de\s+\w+|gerenciador\s+de\s+\w+)\b/;
 
 /**
  * POLARIDADE DE CLÁUSULA (V39.3).
@@ -57,6 +57,16 @@ const APPLICATION_KEYWORD_RX =
  */
 const NEGATIVE_CLAUSE_RX =
   /(^|\b)(nao|n[ãa]o|sem|evite|evitar|evitando|nada de|jamais|nunca|proibido|fuja de|longe de|no |avoid|without|never|don t|do not|dont|sin |evita|evitar)\b/;
+
+const NEGATIVE_MARKER_WORD_RX =
+  /\b(nao|não|sem|evite|evitar|evitando|jamais|nunca|proibido|avoid|without|never|dont|sin)\b/i;
+
+/** Mantém apenas o trecho POSITIVO da cláusula (antes do marcador negativo). */
+function cutAtNegativeMarker(clause: string): string {
+  const match = NEGATIVE_MARKER_WORD_RX.exec(clause);
+  if (!match) return clause.trim();
+  return clause.slice(0, match.index).trim();
+}
 
 export function stripNegativeClauses(prompt: string): string {
   const lines = (prompt || "").split(/\r?\n/);
@@ -83,8 +93,10 @@ export function stripNegativeClauses(prompt: string): string {
     for (const clause of line.split(/[;,.]+/)) {
       const c = clause.trim();
       if (!c) continue;
-      if (NEGATIVE_CLAUSE_RX.test(normalizeText(c))) continue;
-      kept.push(c);
+      // POLARIDADE PARCIAL: "Crie um aplicativo sem landing page" mantém o
+      // pedido positivo ("Crie um aplicativo") e descarta só o trecho negativo.
+      const positivePart = cutAtNegativeMarker(c);
+      if (positivePart) kept.push(positivePart);
     }
   }
   return kept.join(". ");

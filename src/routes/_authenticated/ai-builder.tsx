@@ -648,7 +648,12 @@ export function BuilderPage() {
   };
 
 
-  const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
+  const runSend = async (
+    text: string,
+    overrideCategory?: string | null,
+    autoMaster = false,
+    forceNewProject = false,
+  ) => {
     const t = text.trim();
     if (!t || sending) return;
 
@@ -712,8 +717,10 @@ export function BuilderPage() {
     setSending(true);
     if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
 
-    let projectId = activeId;
-    const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    let projectId = forceNewProject ? null : activeId;
+    const savedProjectCategory = forceNewProject
+      ? null
+      : (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
@@ -875,7 +882,23 @@ export function BuilderPage() {
         (detail.data?.systemSpec as { intent?: string } | undefined)?.intent ??
         ""),
     ).toLowerCase();
-    if (activeId && specIntent === "application") {
+    const savedCategory = String(
+      (detail.data?.project as { category?: string | null } | undefined)?.category ?? "",
+    ).toLowerCase();
+    const isApplicationProject = specIntent === "application" || savedCategory === "application";
+
+    // INTENT RE-EVALUATION — a intenção é reavaliada em TODA mensagem. Se o
+    // usuário pede um aplicativo dentro de um projeto de site, o pedido cria um
+    // NOVO projeto de aplicativo em vez de editar o site existente.
+    if (!isApplicationProject && detectExplicitApplicationIntent(t)) {
+      setWizardOpen(false);
+      setWizardPrompt("");
+      toast.info("Detectei um pedido de aplicativo — criando um novo projeto.");
+      await runSend(t, "application", true, true);
+      return;
+    }
+
+    if (activeId && isApplicationProject) {
       setSending(true);
       setInput("");
       startLiveTurn(t);

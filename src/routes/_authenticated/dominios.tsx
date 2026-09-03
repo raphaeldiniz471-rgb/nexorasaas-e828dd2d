@@ -552,7 +552,12 @@ function RegisterDialog({ target, onClose, onChanged }: { target: any; onClose: 
           </div>
 
           <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs">
-            Total: <strong>{brl(total)}</strong> · renovação anual de {brl(target.renewCents)}. A renovação automática vem ativada e pode ser desligada quando quiser.
+            <div>Seu domínio: <strong>{target.domain}</strong> · {years} ano(s)</div>
+            <div>Registro: {price ? brl(price.finalPrice) : "—"} / ano</div>
+            {price?.discount ? <div className="text-emerald-500">Desconto: -{brl(price.discount)}{price.promotionName ? ` (${price.promotionName})` : ""}</div> : null}
+            <div>Total: <strong>{brl(total)}</strong></div>
+            <div>Renovação: {price ? brl(price.renewalPrice) : "—"} / ano. A renovação automática vem ativada e pode ser desligada quando quiser.</div>
+
           </div>
           <label className="flex items-start gap-2 text-xs">
             <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />

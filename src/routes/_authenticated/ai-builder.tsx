@@ -344,7 +344,7 @@ export function BuilderPage() {
   const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
-  const [attachments, setAttachments] = useState<Array<{ name: string; type: string }>>([]);
+  const [attachments, setAttachments] = useState<Array<{ name: string; type: string; url?: string }>>([]);
   const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo">(null);
   const [consoleTab, setConsoleTab] = useState<string>("overview");
   const [moreOpen, setMoreOpen] = useState(false);

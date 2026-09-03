@@ -32,6 +32,7 @@ import {
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
   upsertDnsRecord, verifyDomainNow, quoteDomainPrice,
 } from "@/lib/domains.functions";
+import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
 export const Route = createFileRoute("/_authenticated/dominios")({
   component: DomainsPage,

@@ -338,7 +338,10 @@ function sanitizeBrand(candidate: string): string | null {
 }
 
 export function extractBrandName(prompt: string): string | null {
-  const raw = String(prompt || "");
+  // Só o segmento de IDENTIDADE pode virar nome: exigências ("com agendamento",
+  // "que tenha loja") nunca são interpretadas como nome do site.
+  const raw = identitySegment(String(prompt || "")) || String(prompt || "");
+
 
   // 1) Rótulo do negócio (case-insensitive) + nome próprio (case-sensitive).
   const label = raw.match(LABEL_FINDER);

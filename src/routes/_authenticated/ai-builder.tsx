@@ -717,8 +717,10 @@ export function BuilderPage() {
     setSending(true);
     if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
 
-    let projectId = activeId;
-    const savedProjectCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
+    let projectId = forceNewProject ? null : activeId;
+    const savedProjectCategory = forceNewProject
+      ? null
+      : (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     const inferredCategory = inferPipelineCategory(t);
     let projectCategory: string | null =
       overrideCategory ?? inferredCategory ?? savedProjectCategory;

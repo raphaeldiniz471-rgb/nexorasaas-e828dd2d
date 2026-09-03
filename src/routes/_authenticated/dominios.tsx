@@ -464,11 +464,19 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
 
 function RegisterDialog({ target, onClose, onChanged }: { target: any; onClose: () => void; onChanged: () => void }) {
   const orderFn = useServerFn(createDomainOrder);
+  const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
   const [years, setYears] = useState(1);
   const [accepted, setAccepted] = useState(false);
-  const total = useMemo(() => target.registerCents * years, [target, years]);
+  // Preço SEMPRE recalculado pelo Pricing Engine antes do checkout.
+  const quote = useQuery({
+    queryKey: ["domain-quote", target.domain, years],
+    queryFn: () => quoteFn({ data: { domain: target.domain, years, kind: "registration" } }) as Promise<any>,
+  });
+  const price = quote.data;
+  const total = price?.totalPrice ?? (target.priceCents ?? 0) * years;
+
 
   const create = useMutation({
     mutationFn: () =>

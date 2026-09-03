@@ -124,7 +124,7 @@ const GENERIC_BRANDS =
 export function isGenericBrand(brand: string | null | undefined): boolean {
   const b = (brand ?? "").trim();
   // Frase de pedido ("usa essa imagem como fundo") nunca é marca válida.
-  return !b || b.length < 3 || GENERIC_BRANDS.test(b) || looksLikePromptSentence(b);
+  return !b || b.length < 3 || GENERIC_BRANDS.test(b);
 }
 
 /** Garante um nome real por nicho quando a marca recebida é genérica. */

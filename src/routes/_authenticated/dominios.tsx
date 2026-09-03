@@ -77,7 +77,7 @@ function DomainsPage() {
   const summary = data?.summary ?? { active: 0, expiring: 0, pending: 0, ssl: 0 };
   const [tab, setTab] = useState("catalogo");
   const [prefill, setPrefill] = useState("");
-  const [siteId, setSiteId] = useState("none");
+  const [siteId, setSiteId] = useState("");
 
   const pickTld = (tld: string) => {
     setPrefill(tld);
@@ -238,12 +238,12 @@ function CatalogTab({
     <div className="space-y-4">
       {picker}
 
-      {siteId === "none" && sites.length > 0 ? (
+      {!siteId && sites.length > 0 ? (
         <Card className="p-6 text-sm text-muted-foreground">
           Escolha um site acima para ver os domínios disponíveis — ou selecione “Decidir depois” para navegar sem conectar agora.
         </Card>
-      ) : null}
-
+      ) : (
+      <>
       <Card className="flex flex-col gap-2 p-4 md:flex-row">
         <Input placeholder="Filtrar extensão (.com, .br, .app…)" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Select value={category} onValueChange={setCategory}>
@@ -523,7 +523,7 @@ function DnsDialog({ open, onOpenChange, domain }: { open: boolean; onOpenChange
 
 /* ── Registrar ─────────────────────────────────────────────────────────── */
 
-function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string }) {
+function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string; defaultProjectId?: string }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
@@ -590,19 +590,19 @@ function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string;
       ))}
 
 
-      {target && <RegisterDialog target={target} sites={sites} onClose={() => setTarget(null)} onChanged={onChanged} />}
+      {target && <RegisterDialog target={target} sites={sites} defaultProjectId={defaultProjectId} onClose={() => setTarget(null)} onChanged={onChanged} />}
     </div>
   );
 }
 
-function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void }) {
+function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void; defaultProjectId?: string }) {
   const orderFn = useServerFn(createDomainOrder);
   const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
   const [years, setYears] = useState(1);
   const [accepted, setAccepted] = useState(false);
-  const [projectId, setProjectId] = useState("none");
+  const [projectId, setProjectId] = useState(defaultProjectId && defaultProjectId !== "none" ? defaultProjectId : "none");
   const [checkout, setCheckout] = useState<{ orderId: string; domain: string; amount: number } | null>(null);
 
   // Preço SEMPRE recalculado pelo Pricing Engine antes do checkout.

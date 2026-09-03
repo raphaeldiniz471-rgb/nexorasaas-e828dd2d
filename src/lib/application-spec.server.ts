@@ -72,7 +72,10 @@ const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos
 
 /** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
 function businessNameFromPrompt(prompt: string): string | null {
-  const raw = (prompt || "").replace(/\s+/g, " ").trim();
+  const quotedAnywhere = (prompt || "").match(/["“'']([^"”'']{2,40})["”'']/)?.[1]?.trim();
+  if (quotedAnywhere && !looksLikeRequirement(quotedAnywhere)) return titleCase(quotedAnywhere);
+  // Exigências ("com agendamento", "que tenha estoque") nunca viram nome.
+  const raw = identitySegment(prompt || "") || (prompt || "").replace(/\s+/g, " ").trim();
   const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);
   if (quoted?.[1]) return titleCase(quoted[1]);
   const m = raw.match(

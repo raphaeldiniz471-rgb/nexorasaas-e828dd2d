@@ -123,6 +123,7 @@ export function normalizeApplicationScreens(pages: any[], baseline: any[], entit
   if (!source.some((page) => (page.route || page.slug) === "/")) source = [baseline[0], ...source].filter(Boolean);
   return source.map((page) => {
     const route = page.route || page.slug || (page.path ? `/${String(page.path).replace(/^\//, "")}` : "/");
+    const prevMeta = (page.meta ?? {}) as Record<string, unknown>;
     return {
       ...page,
       route,
@@ -130,9 +131,25 @@ export function normalizeApplicationScreens(pages: any[], baseline: any[], entit
       role: page.role || page.meta?.role,
       roleSlug: page.roleSlug || page.meta?.roleSlug,
       type: page.type ?? page.meta?.type ?? (page.kind === "landing" ? "landing" : undefined),
-      meta: { ...(page.meta ?? {}), type: page.type ?? page.meta?.type ?? (page.kind === "landing" ? "landing" : null), role: page.role || page.meta?.role, roleSlug: page.roleSlug || page.meta?.roleSlug, entity: page.entity },
+      meta: {
+        ...prevMeta,
+        type: page.type ?? page.meta?.type ?? (page.kind === "landing" ? "landing" : null),
+        role: page.role || page.meta?.role,
+        roleSlug: page.roleSlug || page.meta?.roleSlug,
+        entity: page.entity,
+        // Origem obrigatória (RENDER_PAGE_WITHOUT_ORIGIN)
+        origin: (prevMeta["origin"] as string) || "business_runtime",
+        why: (prevMeta["why"] as string) || `Tela "${page.title ?? route}" derivada do contrato do aplicativo.`,
+        evidence: Array.isArray(prevMeta["evidence"]) && (prevMeta["evidence"] as unknown[]).length
+          ? prevMeta["evidence"]
+          : ["application_spec", `route:${route}`, ...(page.entity ? [`entity:${page.entity}`] : [])],
+        trace: (prevMeta["trace"] && typeof prevMeta["trace"] === "object")
+          ? prevMeta["trace"]
+          : { origin: "application_ui_engine", route, kind: page.kind ?? null, entity: page.entity ?? null },
+      },
       sections: applicationSections({ ...page, route }, entities),
     };
+
   });
 }
 

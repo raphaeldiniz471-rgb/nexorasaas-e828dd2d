@@ -520,15 +520,36 @@ function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; si
 
   const valid = f.name.trim().length > 2 && f.document.replace(/\D/g, "").length >= 11 && /.+@.+\..+/.test(f.email) && f.phone.trim().length >= 8 && accepted;
 
+  if (checkout) {
+    return (
+      <CheckoutDialog
+        open
+        onOpenChange={(v) => { if (!v) { setCheckout(null); onChanged(); onClose(); } }}
+        onPaid={() => { onChanged(); onClose(); }}
+        domainOrder={checkout}
+      />
+    );
+  }
+
   return (
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Registrar {target.domain}</DialogTitle>
-          <DialogDescription>Os dados do titular são exigidos pelo registrador e ficam vinculados ao domínio.</DialogDescription>
+          <DialogTitle>Comprar {target.domain}</DialogTitle>
+          <DialogDescription>Escolha o site, confirme os dados do titular e pague. O domínio é conectado automaticamente após a confirmação.</DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3">
+          <div>
+            <Label className="text-xs">Site que vai usar este domínio</Label>
+            <Select value={projectId} onValueChange={setProjectId}>
+              <SelectTrigger><SelectValue placeholder="Escolher site" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Decidir depois</SelectItem>
+                {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs">Titular</Label>
@@ -566,7 +587,11 @@ function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; si
             {price?.discount ? <div className="text-emerald-500">Desconto: -{brl(price.discount)}{price.promotionName ? ` (${price.promotionName})` : ""}</div> : null}
             <div>Total: <strong>{brl(total)}</strong></div>
             <div>Renovação: {price ? brl(price.renewalPrice) : "—"} / ano. A renovação automática vem ativada e pode ser desligada quando quiser.</div>
-
+            <div className="mt-1 text-muted-foreground">
+              {projectId === "none"
+                ? "Você poderá conectar o domínio a um site depois da compra."
+                : `Após o pagamento confirmado, o domínio será conectado a "${sites.find((s) => s.id === projectId)?.name ?? "seu site"}" automaticamente.`}
+            </div>
           </div>
           <label className="flex items-start gap-2 text-xs">
             <Checkbox checked={accepted} onCheckedChange={(v) => setAccepted(v === true)} />
@@ -577,13 +602,14 @@ function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; si
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button disabled={!valid || create.isPending} onClick={() => create.mutate()} className="gap-1">
-            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar registro
+            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Ir para o pagamento
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
+
 
 /* ── Conectar / Transferir ─────────────────────────────────────────────── */
 

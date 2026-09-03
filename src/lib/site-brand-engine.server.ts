@@ -3,6 +3,7 @@
  * NUNCA usa palavras do prompt do usuário.
  */
 import { aiGateway } from "./ai/gateway.server";
+import { looksLikePromptSentence } from "./prompt-segmentation";
 import { runWithQualityGate, QualityGateFailure, evaluateBrand, logQualityFallback } from "./quality-gate.server";
 import type { NicheKey, PromptAnalysis } from "./site-brain.server";
 
@@ -122,7 +123,8 @@ const GENERIC_BRANDS =
 /** Nome genérico de projeto nunca pode virar marca do site. */
 export function isGenericBrand(brand: string | null | undefined): boolean {
   const b = (brand ?? "").trim();
-  return !b || b.length < 3 || GENERIC_BRANDS.test(b);
+  // Frase de pedido ("usa essa imagem como fundo") nunca é marca válida.
+  return !b || b.length < 3 || GENERIC_BRANDS.test(b) || looksLikePromptSentence(b);
 }
 
 /** Garante um nome real por nicho quando a marca recebida é genérica. */

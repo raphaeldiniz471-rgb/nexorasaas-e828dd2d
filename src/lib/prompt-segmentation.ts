@@ -88,3 +88,22 @@ export function stripRequirementWords(candidate: string): string {
     .join(" ")
     .trim();
 }
+
+/**
+ * Detecta texto que é claramente um PEDIDO (frase do prompt) e nunca um nome
+ * de marca — evita que o site nasça com o prompt inteiro como título.
+ */
+const SENTENCE_VERB =
+  /\b(usa|use|usar|faz|faça|faca|fazer|cria|crie|criar|quero|queria|preciso|coloca|coloque|colocar|deixa|deixe|muda|mude|mudar|troca|troque|adiciona|adicione|adicionar|remove|remova|gera|gere|gerar|monta|monte|anexad[ao]s?|imagem|imagens|foto|fotos|fundo|background|site|website|aplicativo|app|p[áa]gina|landing)\b/i;
+
+export function looksLikePromptSentence(text: string): boolean {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return true;
+  if (t.length > 40) return true;
+  if (/https?:\/\//i.test(t)) return true;
+  const words = t.split(/\s+/);
+  if (words.length > 4) return true;
+  if (SENTENCE_VERB.test(t)) return true;
+  if (looksLikeRequirement(t)) return true;
+  return false;
+}

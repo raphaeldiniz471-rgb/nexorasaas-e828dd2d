@@ -86,7 +86,10 @@ function businessNameFromPrompt(prompt: string): string | null {
   if (NAME_STOP.test(tokens[0]!)) return null;
   const kept = tokens.filter((t) => !NAME_STOP.test(t));
   if (!kept.length) return null;
-  return titleCase(kept.join(" "));
+  const candidate = kept.join(" ");
+  if (looksLikeRequirement(candidate)) return null;
+  const cleaned = stripRequirementWords(candidate) || candidate;
+  return titleCase(cleaned);
 }
 
 

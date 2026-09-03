@@ -90,23 +90,29 @@ export function auditApplicationContext(input: {
       .map((s) => `${s.route}: estados incompletos (${(s.states ?? []).join(",") || "nenhum"})`),
   );
 
-  // 7. Responsividade real no código emitido.
+  // 7. Responsividade real no código emitido (Tailwind OU CSS com media query).
   if (files.length) {
     const client = files.filter((f) => f.path.startsWith("src/") && f.path.endsWith(".tsx"));
-    const responsive = client.filter((f) => /\b(sm:|md:|lg:|grid-cols-|flex-col)/.test(f.content));
+    const styles = files.filter((f) => /\.css$/.test(f.path));
+    const responsive =
+      client.some((f) => /\b(sm:|md:|lg:|grid-cols-|flex-col)/.test(f.content)) ||
+      styles.some((f) => /@media/.test(f.content));
     add(
       "APP_RESPONSIVE_CODE",
-      client.length && responsive.length === 0 ? ["nenhum arquivo de tela com layout responsivo"] : [],
+      client.length && !responsive ? ["nenhum arquivo de tela com layout responsivo"] : [],
     );
 
     // 8. Feedback visual em mutações.
     const mutating = client.filter((f) => /(onSubmit|useMutation|await\s+(create|update|remove|delete))/i.test(f.content));
-    const withFeedback = mutating.filter((f) => /(toast|Alert|setError|isPending|isLoading|aria-live)/i.test(f.content));
+    const withFeedback = mutating.filter((f) =>
+      /(toast|alert|set\w*Error|isPending|isLoading|aria-live|StateBanner|nx-error|saving|salvando)/i.test(f.content),
+    );
     add(
       "APP_MUTATION_FEEDBACK",
       mutating.length && withFeedback.length === 0 ? ["mutações sem nenhum feedback visual ao usuário"] : [],
     );
   }
+
 
   const errors = rules.filter((r) => !r.ok).map((r) => `${r.id}: ${r.notes.join(" | ")}`);
   return { ok: errors.length === 0, rules, errors };

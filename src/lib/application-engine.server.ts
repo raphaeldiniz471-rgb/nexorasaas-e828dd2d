@@ -237,7 +237,10 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     const { wantsPresentationPage } = await import("./application-ui-engine.server");
     const report = auditApplicationContext({
       screens: (ui.screens ?? []) as any[],
-      navigation: (ui.navigation ?? []) as any[],
+      // A navegação principal auditada é a enxuta (bottom nav / abas), não a
+      // lista completa de rotas por papel.
+      navigation: ((ui as any).mobileNav?.length ? (ui as any).mobileNav : (ui.navigation ?? [])) as any[],
+
       files: generatedFiles,
       presentationRequested: wantsPresentationPage(appSpec, prompt),
     });

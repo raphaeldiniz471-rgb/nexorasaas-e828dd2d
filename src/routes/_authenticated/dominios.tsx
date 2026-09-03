@@ -457,18 +457,21 @@ function RegisterTab({ sites, onChanged }: { sites: Array<{ id: string; name: st
       ))}
 
 
-      {target && <RegisterDialog target={target} onClose={() => setTarget(null)} onChanged={onChanged} />}
+      {target && <RegisterDialog target={target} sites={sites} onClose={() => setTarget(null)} onChanged={onChanged} />}
     </div>
   );
 }
 
-function RegisterDialog({ target, onClose, onChanged }: { target: any; onClose: () => void; onChanged: () => void }) {
+function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void }) {
   const orderFn = useServerFn(createDomainOrder);
   const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
   const [years, setYears] = useState(1);
   const [accepted, setAccepted] = useState(false);
+  const [projectId, setProjectId] = useState("none");
+  const [checkout, setCheckout] = useState<{ orderId: string; domain: string; amount: number } | null>(null);
+
   // Preço SEMPRE recalculado pelo Pricing Engine antes do checkout.
   const quote = useQuery({
     queryKey: ["domain-quote", target.domain, years],

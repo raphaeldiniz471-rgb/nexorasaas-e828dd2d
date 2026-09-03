@@ -368,8 +368,25 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
-  
-  // B6.4 — Motion & Interaction Quality Gate (V31).
+
+  // ── APPLICATION FAST LANE ────────────────────────────────────────────────
+  // Aplicativo não tem landing, narrativa visual, motion de marketing nem
+  // composição de seções: as auditorias de website/SaaS não se aplicam e são
+  // as responsáveis pelo custo (walk no filesystem, refinamento, criativo).
+  // Aqui roda apenas o que é verificável no artefato do aplicativo — tudo
+  // determinístico, sem nenhuma chamada de IA externa.
+  const isApplicationProject =
+    (specObj as any).projectIntent === "application" ||
+    (specObj as any).systemType === "application" ||
+    String(category ?? "").toLowerCase() === "application" ||
+    !!(specObj as any).applicationDatabase ||
+    !!(specObj as any).applicationDb;
+
+  if (isApplicationProject) {
+    return await evaluateApplicationFastLane(prompt, specObj, category, securityContext);
+  }
+
+
   const { auditMotionQuality } = await import("./project-motion-auditor.server");
   const motionStrategy = (specObj.blueprint as any)?.motionStrategy;
   if (motionStrategy) {

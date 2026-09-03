@@ -31,3 +31,29 @@ describe("anexos do usuário", () => {
     expect(urls).toEqual(["https://cdn.test/a.png", "https://cdn.test/b.jpg"]);
   });
 });
+
+describe("intenção dos anexos", () => {
+  it("usa a imagem como fundo do hero", async () => {
+    const { applyUserAssetsToHtml, detectUserAssetRole } = await import("../user-assets");
+    expect(detectUserAssetRole("usa essa imagem como fundo")).toBe("background");
+    const html = applyUserAssetsToHtml(
+      "<html><head></head><body><main><section><h1>Oi</h1></section></main></body></html>",
+      "usa essa imagem como fundo",
+      ["https://cdn.test/bg.jpg"],
+    );
+    expect(html).toContain("nexora-user-background");
+    expect(html).toContain("https://cdn.test/bg.jpg");
+  });
+
+  it("usa os anexos como as imagens do site", async () => {
+    const { applyUserAssetsToHtml } = await import("../user-assets");
+    const html = applyUserAssetsToHtml(
+      '<main><img src="https://banco/a.jpg"><img src="https://banco/b.jpg"></main>',
+      "use essas imagens como as imagens que ficarão no site",
+      ["https://cdn.test/1.jpg", "https://cdn.test/2.jpg"],
+    );
+    expect(html).toContain("cdn.test/1.jpg");
+    expect(html).toContain("cdn.test/2.jpg");
+    expect(html).not.toContain("banco/a.jpg");
+  });
+});

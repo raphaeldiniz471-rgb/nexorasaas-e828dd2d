@@ -648,7 +648,12 @@ export function BuilderPage() {
   };
 
 
-  const runSend = async (text: string, overrideCategory?: string | null, autoMaster = false) => {
+  const runSend = async (
+    text: string,
+    overrideCategory?: string | null,
+    autoMaster = false,
+    forceNewProject = false,
+  ) => {
     const t = text.trim();
     if (!t || sending) return;
 

@@ -44,7 +44,17 @@ async function rdapExists(domain: string, base: string, timeoutMs = 7000): Promi
       redirect: "follow",
     });
     if (res.status === 404) return false; // não registrado → disponível
-    if (res.ok) return true; // existe → indisponível
+    if (res.ok) {
+      // Só considera registrado quando o corpo é mesmo um objeto RDAP de domínio.
+      try {
+        const json = (await res.json()) as { objectClassName?: string; ldhName?: string; errorCode?: number };
+        if (json.errorCode === 404) return false;
+        if (json.objectClassName === "domain" || json.ldhName) return true;
+        return null;
+      } catch {
+        return null;
+      }
+    }
     return null;
   } catch {
     return null;

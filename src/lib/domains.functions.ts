@@ -429,7 +429,7 @@ export const renewDomain = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: uuid, years: z.number().int().min(1).max(5).default(1), idempotencyKey: z.string().trim().min(8).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    const { findTld } = await import("./domains/tld-catalog");
+    const engine = await import("./domains/pricing-engine.server");
     const { providerRenew, friendlyError } = await import("./domains/provider-adapter.server");
     const { data: row } = await supabase.from("custom_domains").select("*").eq("id", data.id).eq("user_id", userId).maybeSingle();
     if (!row) throw new Error("Domínio não encontrado.");
@@ -438,7 +438,21 @@ export const renewDomain = createServerFn({ method: "POST" })
     if (dup) return { order: dup, reused: true, message: null as string | null };
 
     const tld = row.domain.split(".").slice(1).join(".");
-    const entry = findTld(tld);
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const entry = engine.findTldRecord(catalog, tld);
+    const plan = await userPlan(supabase, userId);
+    // Renovação usa o preço de renovação — nunca o promocional do 1º ano.
+    const price = engine.calculateDomainPrice({
+      domain: row.domain,
+      tld,
+      plan,
+      kind: "renewal",
+      years: data.years,
+      catalog,
+      promotions: await engine.loadActivePromotions("BRL"),
+    });
+    await engine.assertPriceIsSafe(price);
+
     const { data: order } = await supabase
       .from("domain_orders")
       .insert({
@@ -447,7 +461,14 @@ export const renewDomain = createServerFn({ method: "POST" })
         tld,
         kind: "renewal",
         years: data.years,
-        amount_cents: (entry?.renewCents ?? 0) * data.years,
+        amount_cents: price.renewalPrice * data.years,
+        currency: price.currency,
+        plan,
+        provider_cost_cents: price.providerCost,
+        discount_cents: price.discount,
+        subsidy_cents: price.subsidy,
+        renewal_price_cents: price.renewalPrice,
+        pricing: price,
         status: "PENDING_REGISTRATION",
         provider: entry?.provider ?? "generic",
         idempotency_key: data.idempotencyKey,
@@ -455,6 +476,7 @@ export const renewDomain = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
+
 
     const op = await providerRenew({ domain: row.domain, provider: entry?.provider ?? "generic", years: data.years });
     if (op.state === "ACTIVE") {

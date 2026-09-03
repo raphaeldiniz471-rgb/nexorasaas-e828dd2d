@@ -112,7 +112,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   let coreOk = true;
 
   try {
-    const baseline = buildApplicationUi(appSpec);
+    const baseline = buildApplicationUi(appSpec, { prompt });
     const normalizedScreens = normalizeApplicationScreens(baseline.screens as any[], baseline.screens as any[], appSpec.entities);
     ui = { ...baseline, screens: normalizedScreens };
 

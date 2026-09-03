@@ -2254,12 +2254,12 @@ export function BuilderPage() {
         </div>
       )}
 
-      {previewOpen && html && (
+      {previewOpen && (html || (hasSystemSpec && activeId)) && (
         <div className="fixed inset-0 z-[60] bg-background backdrop-blur-md flex flex-col">
-          <div className="flex items-center gap-2 border-b border-border bg-card px-4 py-2.5">
-            <Eye className="h-4 w-4 text-sky-300" />
-            <div className="text-sm font-semibold text-foreground">Pré-visualização do site</div>
-            <Badge variant="outline" className="border-emerald-400/40 text-emerald-300 text-[10px]">Sem publicar</Badge>
+          <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2 pr-14 sm:px-4 sm:py-2.5">
+            <Eye className="h-4 w-4 shrink-0 text-sky-300" />
+            <div className="text-sm font-semibold text-foreground">Pré-visualização</div>
+            <Badge variant="outline" className="hidden border-emerald-400/40 text-emerald-300 text-[10px] sm:inline-flex">Sem publicar</Badge>
             <div className="ml-4 flex items-center gap-1 rounded-lg border border-border bg-muted/40 p-0.5">
               {(Object.keys(VIEWPORTS) as DeviceKey[]).map((k) => {
                 const V = VIEWPORTS[k];

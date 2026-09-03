@@ -221,13 +221,23 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     push("codegen", false, ["sem contrato materializado para compilar"]);
   }
 
-  // 7.3 MÓDULOS DE ENTREGA — checagens reais (antes só existiam na animação):
+  // 7.3 GATE FUNCIONAL — auditoria do CÓDIGO EMITIDO (não da spec): botão sem
+  // ação, link morto, formulário sem submit, tela sem bloco, entidade sem
+  // tabela e CRUD incompleto. FAIL aqui bloqueia a entrega.
+  const functional = (await import("./application-functional-gate.server")).runApplicationFunctionalGate({
+    files: generatedFiles,
+    entities: appSpec.entities.map((e) => e.name),
+  });
+  push("functional_gate", functional.ok, functional.ok ? ["código emitido funcional"] : functional.errors);
+
+  // 7.4 MÓDULOS DE ENTREGA — checagens reais (antes só existiam na animação):
   // responsividade, SEO, performance e segurança medidos nos artefatos gerados.
   {
     const { runApplicationModuleChecks } = await import("./application-module-checks.server");
     const moduleChecks = runApplicationModuleChecks({ files: generatedFiles, tables: db.tables });
     for (const c of moduleChecks) push(c.id, c.ok, c.notes);
   }
+
 
   const execution = await runApplicationExecution(contract, generatedFiles, {
 

@@ -112,6 +112,36 @@ async function recordFailure(
 }
 
 
+/**
+ * Reaplica, sobre o código recém-compilado, as operações que o usuário fez
+ * pelo Chat Edit. Mutação in-place nos arquivos; retorna o log do que voltou.
+ */
+async function replayChatEdits(
+  supabase: Supa,
+  projectId: string,
+  files: GeneratedFile[],
+): Promise<string[]> {
+  const { data: current } = await supabase
+    .from("project_code_builds")
+    .select("summary")
+    .eq("project_id", projectId)
+    .in("status", ["success", "superseded"])
+    .order("build_version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const summary = (current?.summary as Record<string, unknown> | null) ?? null;
+  const ops = Array.isArray(summary?.["chatEditOps"]) ? (summary!["chatEditOps"] as unknown[]) : [];
+  if (!ops.length) return [];
+
+  const { applyCodeEdit } = await import("./code-chat-edit.server");
+  const outcome = applyCodeEdit(files, ops as never);
+  outcome.files.forEach((f, i) => {
+    if (files[i]) files[i].content = f.content;
+  });
+  return outcome.changes;
+}
+
 /** Gera e persiste uma nova build de código real para o projeto. */
 export async function buildAndPersistProjectCode(
   supabase: Supa,
@@ -165,6 +195,16 @@ export async function buildAndPersistProjectCode(
     await recordFailure(supabase, { projectId, userId: owner, specId, specVersion, code, reason: err.message });
     return { ok: false, code, reason: err.message, ...EMPTY };
   }
+
+  // REGERAÇÃO NÃO APAGA EDIÇÃO — as operações aplicadas via Chat Edit ficam
+  // registradas na build corrente e são reaplicadas sobre o código recém
+  // compilado. Sem isso, recompilar sobrescreveria o trabalho do usuário.
+  const replay = await replayChatEdits(supabase, projectId, result.files);
+  if (replay.length) {
+    (result.stats as unknown as Record<string, unknown>)["chatEditsReplayed"] = replay;
+  }
+
+
 
 
   // Versionamento com retry: o número é reservado pelo RPC e o INSERT confirma.

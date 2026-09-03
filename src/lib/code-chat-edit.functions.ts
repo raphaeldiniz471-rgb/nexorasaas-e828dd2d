@@ -31,7 +31,7 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
 
     const { data: build } = await db
       .from("project_code_builds")
-      .select("id,build_version,spec_id,spec_version,generator_version")
+      .select("id,build_version,spec_id,spec_version,generator_version,summary")
       .eq("project_id", data.projectId)
       .in("status", ["success", "superseded"])
       .order("build_version", { ascending: false })
@@ -81,6 +81,13 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
     const buildVersion = typeof next === "number" ? next : Number(build.build_version) + 1;
     const totalBytes = outcome.files.reduce((acc, f) => acc + f.content.length, 0);
 
+    // Operações acumuladas: garantem que uma REGERAÇÃO futura reaplique todas
+    // as edições de chat em vez de sobrescrevê-las silenciosamente.
+    const previousOps = Array.isArray((build.summary as Record<string, unknown> | null)?.["chatEditOps"])
+      ? ((build.summary as Record<string, unknown>)["chatEditOps"] as unknown[])
+      : [];
+    const chatEditOps = [...previousOps, ...ops];
+
     const { data: newBuild, error: buildErr } = await db
       .from("project_code_builds")
       .insert({
@@ -93,7 +100,7 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
         file_count: outcome.files.length,
         total_bytes: totalBytes,
         generator_version: String(build.generator_version ?? "nexora-semantic-codegen-v2"),
-        summary: { source: "chat-edit", prompt: data.prompt.slice(0, 500), changes: outcome.changes },
+        summary: { source: "chat-edit", prompt: data.prompt.slice(0, 500), changes: outcome.changes, chatEditOps },
       })
       .select("id")
       .single();
@@ -127,6 +134,12 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
       .eq("status", "success")
       .neq("id", newBuild.id);
 
+    // PROJEÇÃO NO CONTRATO — o Preview lê `builder_pages`/`page_components`/
+    // `system_specs`. Sem esta etapa a edição existiria apenas no código e a
+    // tela continuaria antiga. Com ela, código e Preview convergem sempre.
+    const { projectCodeEditToContract } = await import("./code-chat-edit-projection.server");
+    const projection = await projectCodeEditToContract(db, data.projectId, ops);
+
     // Histórico visível no chat do projeto.
     await db.from("ai_builder_messages").insert([
       { project_id: data.projectId, user_id: context.userId, role: "user", content: data.prompt },
@@ -134,7 +147,9 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
         project_id: data.projectId,
         user_id: context.userId,
         role: "assistant",
-        content: `✅ Código atualizado (build ${buildVersion}):\n${outcome.changes.map((c) => `• ${c}`).join("\n")}`,
+        content: `✅ Código atualizado (build ${buildVersion}):\n${outcome.changes.map((c) => `• ${c}`).join("\n")}${
+          projection.misses.length ? `\n⚠️ Não refletido no preview: ${projection.misses.join("; ")}` : ""
+        }`,
       },
     ]);
 
@@ -143,6 +158,9 @@ export const editProjectCodeByChat = createServerFn({ method: "POST" })
       message: `Código atualizado na build ${buildVersion}.`,
       changes: outcome.changes,
       rejected: outcome.rejected,
+      previewSynced: projection.misses.length === 0,
+      previewChanges: projection.details,
+      previewMisses: projection.misses,
       buildVersion,
     };
   });

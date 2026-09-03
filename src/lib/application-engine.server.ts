@@ -35,6 +35,13 @@ function labelize(name: string): string {
   return name.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
+/** Forma singular simples para rótulos de ação ("agendamentos" → "agendamento"). */
+function singular(name: string): string {
+  const label = labelize(name).toLowerCase();
+  return label.replace(/(oes)$/, "ão").replace(/s$/, "");
+}
+
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
 
   if (Array.isArray(page.sections) && page.sections.length) return page.sections;

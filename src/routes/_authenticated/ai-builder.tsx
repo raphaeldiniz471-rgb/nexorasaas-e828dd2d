@@ -329,11 +329,11 @@ export function BuilderPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
   const previewStageRef = useRef<HTMLDivElement | null>(null);
-  const [previewStageWidth, setPreviewStageWidth] = useState(0);
+  const [previewStage, setPreviewStage] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = previewStageRef.current;
     if (!el) return;
-    const update = () => setPreviewStageWidth(el.clientWidth);
+    const update = () => setPreviewStage({ w: el.clientWidth, h: el.clientHeight });
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);

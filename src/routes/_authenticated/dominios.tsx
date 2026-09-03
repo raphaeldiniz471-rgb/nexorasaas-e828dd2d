@@ -186,6 +186,74 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
   );
 }
 
+/* ── Catálogo de domínios oferecidos ───────────────────────────────────── */
+
+function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
+  const catalogFn = useServerFn(getDomainCatalog);
+  const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
+  const [filter, setFilter] = useState("");
+  const [category, setCategory] = useState("all");
+
+  const items = (catalog.data?.items ?? []) as any[];
+  const categories = (catalog.data?.categories ?? []) as string[];
+
+  const visible = useMemo(() => {
+    const q = filter.trim().toLowerCase().replace(/^\./, "");
+    return items
+      .filter((i) => (category === "all" ? true : i.category === category))
+      .filter((i) => (q ? String(i.tld).toLowerCase().includes(q) : true))
+      .sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || String(a.tld).localeCompare(String(b.tld)));
+  }, [items, filter, category]);
+
+  if (catalog.isLoading) return <Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card>;
+  if (catalog.isError) return <Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card>;
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-col gap-2 p-4 md:flex-row">
+        <Input placeholder="Filtrar extensão (.com, .br, .app…)" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger className="md:w-56"><SelectValue placeholder="Categoria" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as categorias</SelectItem>
+            {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Card>
+
+      <p className="text-xs text-muted-foreground">{visible.length} extensões disponíveis para compra na Nexora.</p>
+
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {visible.map((i) => (
+          <Card key={i.tld} className="flex flex-col gap-2 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-lg font-semibold">.{String(i.tld).replace(/^\./, "")}</span>
+              {i.featured ? <Badge variant="secondary" className="text-[10px]">destaque</Badge> : null}
+            </div>
+            <div className="text-xs text-muted-foreground">{i.category}{i.requiresDocument ? " · exige documento" : ""}</div>
+            <div className="text-sm">
+              {i.priceCents === null ? (
+                <span className="text-muted-foreground">Preço sob consulta</span>
+              ) : (
+                <>
+                  <span className="font-medium">{brl(i.priceCents)}</span>
+                  <span className="text-muted-foreground"> / ano</span>
+                  {i.renewalCents ? <div className="text-xs text-muted-foreground">renova por {brl(i.renewalCents)}/ano</div> : null}
+                </>
+              )}
+            </div>
+            {i.promotion ? <div className="text-xs text-emerald-500">{i.promotion}</div> : null}
+            <Button size="sm" variant="secondary" className="mt-auto gap-1" onClick={() => onPick(String(i.tld))}>
+              <Search className="h-4 w-4" /> Verificar e comprar
+            </Button>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+
 /* ── Meus domínios ─────────────────────────────────────────────────────── */
 
 function DomainCard({ domain: d, sites, onChanged }: { domain: any; sites: Array<{ id: string; name: string }>; onChanged: () => void }) {

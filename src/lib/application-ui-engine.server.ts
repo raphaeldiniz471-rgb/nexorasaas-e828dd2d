@@ -164,7 +164,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
         entity: e.name, 
         states, 
         components: ["table", "filters", "empty-state"], 
-        title: e.name.charAt(0).toUpperCase() + e.name.slice(1) 
+        title: labelFor(e.name)
       });
       screens.push({ 
         route: `/${e.name}/new`, 
@@ -172,7 +172,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
         entity: e.name, 
         states, 
         components: ["form", "validation"], 
-        title: `Novo ${e.name}` 
+        title: `Novo ${labelFor(e.name)}`
       });
       screens.push({ 
         route: `/${e.name}/$id`, 
@@ -180,7 +180,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
         entity: e.name, 
         states, 
         components: ["detail", "edit-form", "delete-dialog"], 
-        title: `Detalhes ${e.name}` 
+        title: `Detalhes ${labelFor(e.name)}`
       });
     }
   }
@@ -193,7 +193,8 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
     navigation: [
       { label: "Início", route: withLanding ? "/dashboard" : "/" },
       ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
-      ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
+      ...spec.entities.map((e) => ({ label: labelFor(e.name), route: `/${e.name}` })),
+
       { label: "Perfil", route: "/perfil" },
     ],
     responsive: "mobile-first",

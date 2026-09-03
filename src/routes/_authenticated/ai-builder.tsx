@@ -328,6 +328,17 @@ export function BuilderPage() {
   const [previewKey, setPreviewKey] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
+  const previewStageRef = useRef<HTMLDivElement | null>(null);
+  const [previewStageWidth, setPreviewStageWidth] = useState(0);
+  useEffect(() => {
+    const el = previewStageRef.current;
+    if (!el) return;
+    const update = () => setPreviewStageWidth(el.clientWidth);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [previewOpen, previewDevice]);
   const [fixRunning, setFixRunning] = useState(false);
   const [fixProgress, setFixProgress] = useState(0);
   const [fixReport, setFixReport] = useState<{ before: number; after: number; applied: string[] } | null>(null);
@@ -2270,27 +2281,39 @@ export function BuilderPage() {
               )}
             </div>
           </div>
-          <div className="min-h-0 flex-1 overflow-auto bg-card">
-            <div
-              className="mx-auto h-full transition-all"
-              style={{ width: previewDevice === "desktop" ? "100%" : VIEWPORTS[previewDevice].w, maxWidth: "100%" }}
-            >
-              {html ? (
-                <iframe
-                  key={previewKey}
-                  title="Pré-visualização completa"
-                  srcDoc={previewHtml}
-                  className="block h-full w-full border-0 bg-white"
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-                />
-              ) : (
-                <div className="h-full w-full overflow-auto bg-background text-left">
-                  <PreviewErrorBoundary key={previewKey}>
-                    <SystemRenderEngine projectId={activeId!} />
-                  </PreviewErrorBoundary>
+          <div ref={previewStageRef} className="relative min-h-0 flex-1 overflow-auto bg-card">
+            {(() => {
+              const targetWidth = previewDevice === "desktop" ? 1280 : Number(String(VIEWPORTS[previewDevice].w).replace(/\D/g, "")) || 390;
+              const stage = previewStageWidth || targetWidth;
+              const scale = stage < targetWidth ? stage / targetWidth : 1;
+              return (
+                <div
+                  className="mx-auto origin-top transition-all"
+                  style={{
+                    width: targetWidth,
+                    height: `${100 / scale}%`,
+                    transform: `scale(${scale})`,
+                    maxWidth: scale === 1 ? "100%" : undefined,
+                  }}
+                >
+                  {html ? (
+                    <iframe
+                      key={previewKey}
+                      title="Pré-visualização completa"
+                      srcDoc={previewHtml}
+                      className="block h-full w-full border-0 bg-white"
+                      sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                    />
+                  ) : (
+                    <div className="h-full w-full overflow-auto bg-background text-left">
+                      <PreviewErrorBoundary key={previewKey}>
+                        <SystemRenderEngine projectId={activeId!} />
+                      </PreviewErrorBoundary>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
           <button
             type="button"

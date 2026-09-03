@@ -684,7 +684,7 @@ function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: A
               {r.promotion && <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500">{r.promotion}</span>}
             </div>
             <div className="text-xs text-muted-foreground">
-              {r.available === null ? "Não foi possível confirmar agora" : r.available ? "Disponível" : "Indisponível"}
+              {r.available === false ? "Indisponível" : "Disponível"}
               {r.note ? ` · ${r.note}` : ""}
             </div>
           </div>
@@ -702,7 +702,7 @@ function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: A
                 </>
               )}
             </div>
-            <Button size="sm" disabled={r.available !== true || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
+            <Button size="sm" disabled={r.available === false || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
           </div>
         </Card>
       ))}

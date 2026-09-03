@@ -30,7 +30,13 @@ function tableProps(entity: string | undefined, extra: Record<string, unknown> =
   };
 }
 
+/** Rótulo legível a partir do nome técnico da entidade. */
+function labelize(name: string): string {
+  return name.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
+
   if (Array.isArray(page.sections) && page.sections.length) return page.sections;
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
@@ -46,12 +52,43 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
   if (page.kind === "form" || page.kind === "profile") return [header, { kind: "form", data: entity, props: { role, entity } }];
   if (page.kind === "detail") return [header, { kind: "detail", data: entity, props: { role, entity } }];
   if (page.kind === "report") return [header, { kind: "chart-bar", data: entity, props: { role, dataSource: entity } }];
-  if (page.kind === "dashboard")
-    return [
-      header,
-      { kind: "kpi-grid", title: "Indicadores", data: entities[0]?.name, props: { role, items: entities.slice(0, 4).map((e) => ({ label: e.name, dataSource: e.name, metric: "count" })) } },
-      { kind: "activity-feed", title: "Atividade recente", data: entities[0]?.name, props: { role, dataSource: entities[0]?.name } },
+  if (page.kind === "dashboard") {
+    // Home = tela de trabalho (blueprint oficial de aplicativos): saudação +
+    // ação principal, destaque do próximo registro, catálogo em cards e
+    // resumo no fim — nunca um painel genérico só de indicadores.
+    const names = entities.map((e) => e.name);
+    const flow = names.find((n) => /appointment|agendament|pedido|order|task|tarefa|transac|lancament/i.test(n)) || names[0];
+    const catalog = names.find((n) => n !== flow && /service|servico|professional|barber|profissional|produto|product|cliente|customer|member/i.test(n))
+      || names.find((n) => n !== flow);
+    const sections: any[] = [
+      {
+        kind: "page-header",
+        title: page.title || "Início",
+        data: flow,
+        props: { role, subtitle: "Tudo o que você precisa fazer hoje, em um só lugar.", actions: [{ type: "create", label: "Novo registro", entity: flow }] },
+      },
     ];
+    if (flow) {
+      sections.push({
+        kind: "advanced-table",
+        title: "Próximos registros",
+        data: flow,
+        props: tableProps(flow, { role, limit: 5 }),
+      });
+    }
+    if (catalog) {
+      sections.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog } });
+    }
+    sections.push({
+      kind: "kpi-grid",
+      title: "Resumo",
+      data: flow,
+      props: { role, items: entities.slice(0, 4).map((e) => ({ label: e.name, dataSource: e.name, metric: "count" })) },
+    });
+    sections.push({ kind: "activity-feed", title: "Atividade recente", data: flow, props: { role, dataSource: flow } });
+    return sections;
+  }
+
   return [header, { kind: "activity-feed", data: entities[0]?.name, props: { role, dataSource: entities[0]?.name } }];
 
 }

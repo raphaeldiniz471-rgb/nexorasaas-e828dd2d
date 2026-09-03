@@ -638,15 +638,20 @@ label.nx-col > span { font-size: 12.5px; font-weight: 600; letter-spacing: .01em
 .nx-modal-body { background: var(--color-background); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; max-width: 560px; width: 100%; box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 14px; }
 .nx-denied { color: var(--color-muted); font-size: 13.5px; }
 
-/* ---------- Responsivo ---------- */
+/* ---------- Barra de abas (mobile) ---------- */
+.nx-tabbar { display: none; }
 @media (max-width: 900px) {
   .nx-shell { grid-template-columns: 1fr; }
-  .nx-side { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line); }
-  .nx-side .nx-nav { flex-direction: row; }
-  .nx-page { padding: 20px 16px 56px; }
+  .nx-side { display: none; }
+  .nx-page { padding: 16px 16px calc(84px + env(safe-area-inset-bottom)); }
   .nx-topbar { padding: 12px 16px; }
   .nx-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .nx-tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: color-mix(in oklab, var(--color-background) 94%, transparent); backdrop-filter: blur(12px); }
+  .nx-tabbar a { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 4px; border-radius: var(--radius-sm); text-decoration: none; font-size: 11.5px; font-weight: 600; text-align: center; color: color-mix(in oklab, var(--color-foreground) 60%, transparent); }
+  .nx-tabbar a[data-selected="true"] { color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 14%, transparent); }
+  .nx-tabbar a span[data-mark] { width: 22px; height: 22px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in oklab, var(--color-primary) 18%, transparent); font-size: 11px; font-weight: 800; }
 }
+
 `,
 
   };

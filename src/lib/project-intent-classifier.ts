@@ -58,6 +58,16 @@ const APPLICATION_KEYWORD_RX =
 const NEGATIVE_CLAUSE_RX =
   /(^|\b)(nao|n[ãa]o|sem|evite|evitar|evitando|nada de|jamais|nunca|proibido|fuja de|longe de|no |avoid|without|never|don t|do not|dont|sin |evita|evitar)\b/;
 
+const NEGATIVE_MARKER_WORD_RX =
+  /\b(nao|não|sem|evite|evitar|evitando|jamais|nunca|proibido|avoid|without|never|dont|sin)\b/i;
+
+/** Mantém apenas o trecho POSITIVO da cláusula (antes do marcador negativo). */
+function cutAtNegativeMarker(clause: string): string {
+  const match = NEGATIVE_MARKER_WORD_RX.exec(clause);
+  if (!match) return clause.trim();
+  return clause.slice(0, match.index).trim();
+}
+
 export function stripNegativeClauses(prompt: string): string {
   const lines = (prompt || "").split(/\r?\n/);
   const kept: string[] = [];

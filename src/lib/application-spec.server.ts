@@ -6,6 +6,16 @@
 
 import type { RequirementsContract } from "./requirements/contract";
 import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
+import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
+import { CONCEPTS } from "./requirements/concept-lexicon";
+
+/** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
+function negatedNames(prompt: string): Set<string> {
+  const terms = extractNegations(prompt).map((t) => normalizeText(t));
+  const out = new Set<string>();
+  for (const c of CONCEPTS) if (terms.some((t) => c.terms.test(t))) out.add(c.canonical);
+  return out;
+}
 
 export type ApplicationRlsMode = "user_isolation" | "tenant_isolation" | "public_read";
 
@@ -275,7 +285,15 @@ export function runApplicationSpecification(prompt: string, hints?: Record<strin
     if (legacy.length) entities = legacy;
   }
 
-  const mods = promptModules(p);
+  // FIDELIDADE AO PROMPT: nada que o usuário negou sobrevive, venha do agente
+  // de requisitos ou do léxico legado.
+  const denied = negatedNames(prompt);
+  if (denied.size) {
+    const kept = entities.filter((e) => !denied.has(e.name));
+    if (kept.length) entities = kept;
+  }
+
+  const mods = promptModules(p).filter((m) => m.entities.every(([name]) => !denied.has(name)));
   const hasBooking = entities.some((e) => e.name === "appointments");
   const notifications = requirements.notifications.length > 0;
   const analytics = requirements.screens.some((s) => s.screenId === "reports");

@@ -14,6 +14,8 @@ export type Availability = {
   domain: string;
   tld: string;
   available: boolean | null; // null = indeterminado (provider indisponível)
+  /** Origem do resultado: `rdap` é autoritativo; `dns` é apenas heurístico. */
+  source?: "rdap" | "dns" | "none";
   registerCents: number;
   renewCents: number;
   provider: TldProvider;
@@ -44,7 +46,17 @@ async function rdapExists(domain: string, base: string, timeoutMs = 7000): Promi
       redirect: "follow",
     });
     if (res.status === 404) return false; // não registrado → disponível
-    if (res.ok) return true; // existe → indisponível
+    if (res.ok) {
+      // Só considera registrado quando o corpo é mesmo um objeto RDAP de domínio.
+      try {
+        const json = (await res.json()) as { objectClassName?: string; ldhName?: string; errorCode?: number };
+        if (json.errorCode === 404) return false;
+        if (json.objectClassName === "domain" || json.ldhName) return true;
+        return null;
+      } catch {
+        return null;
+      }
+    }
     return null;
   } catch {
     return null;
@@ -83,12 +95,17 @@ export async function checkAvailability(sld: string, tldRaw: string): Promise<Av
   if (exists === null && provider !== "br" && (tld === "com" || tld === "net")) {
     exists = await rdapExists(domain, RDAP_VERISIGN);
   }
-  if (exists === null) exists = await dnsRegistered(domain);
+  let source: "rdap" | "dns" | "none" = exists === null ? "none" : "rdap";
+  if (exists === null) {
+    exists = await dnsRegistered(domain);
+    if (exists !== null) source = "dns";
+  }
 
   return {
     domain,
     tld,
     available: exists === null ? null : !exists,
+    source,
     registerCents: entry?.registerCents ?? 0,
     renewCents: entry?.renewCents ?? 0,
     provider,

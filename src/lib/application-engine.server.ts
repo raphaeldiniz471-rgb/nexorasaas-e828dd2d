@@ -106,11 +106,19 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
         kind: "agenda",
         title: `Próximos ${labelize(flow).toLowerCase()}`,
         data: flow,
-        props: { role, entity: flow, dateField, views: ["day", "week"] },
+        props: {
+          role, entity: flow, dateField, views: ["day", "week"],
+          emptyState: { title: `Nenhum ${singular(flow)} por aqui`, description: "Crie o primeiro registro para começar a operar.", action: { type: "create", label: `Novo ${singular(flow)}`, entity: flow } },
+        },
       });
     }
-    if (catalog) sections.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog } });
-    if (people) sections.push({ kind: "cards", title: labelize(people), data: people, props: { role, entity: people } });
+    const cardEmpty = (name: string) => ({
+      title: `Nenhum registro em ${labelize(name).toLowerCase()}`,
+      description: "Cadastre o primeiro item para ver tudo aqui.",
+      action: { type: "create", label: `Novo ${singular(name)}`, entity: name },
+    });
+    if (catalog) sections.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog, emptyState: cardEmpty(catalog) } });
+    if (people) sections.push({ kind: "cards", title: labelize(people), data: people, props: { role, entity: people, emptyState: cardEmpty(people) } });
     if (flow) {
       sections.push({
         kind: "advanced-table",
@@ -427,7 +435,21 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     ...execution.gate.errors,
   ]);
 
-  push("delivery", execution.deployment.state === "DEPLOYED", [execution.deployment.state, execution.deployment.reason]);
+  // Transparência do plano de execução: quando não há runtime real disponível,
+  // a entrega é declarada como verificada estaticamente — nunca como executada.
+  const runtimeUnavailable =
+    !execution.runtime || execution.runtime.status === "UNAVAILABLE" || execution.smoke?.status === "UNSUPPORTED_ENVIRONMENT";
+  push("execution_plane", !runtimeUnavailable, [
+    runtimeUnavailable
+      ? "EXECUTION_PLANE_UNAVAILABLE: sem runtime remoto; validação estática + banco reais, sem smoke de runtime"
+      : "runtime real validado",
+  ]);
+
+  push("delivery", execution.deployment.state === "DEPLOYED", [
+    execution.deployment.state,
+    execution.deployment.reason,
+    ...(runtimeUnavailable ? ["runtime_verification=UNAVAILABLE"] : []),
+  ]);
 
   // 8. BACKGROUND DEEP AUDIT
   if (projectId !== "unknown" && projectId !== "test") {

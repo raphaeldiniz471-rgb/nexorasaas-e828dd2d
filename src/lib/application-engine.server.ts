@@ -398,6 +398,24 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     return report;
   })();
 
+  // 7.3.2 FIDELIDADE AO PROMPT — o app entregue precisa atender exatamente o
+  // que o usuário escreveu no chat: nada pedido pode faltar, nada negado pode
+  // aparecer. Falha aqui bloqueia a entrega.
+  const fidelity = await (async () => {
+    const { auditPromptFidelity } = await import("./application-prompt-fidelity.server");
+    const report = auditPromptFidelity({
+      prompt,
+      entities: appSpec.entities,
+      screens: (ui.screens ?? []) as any[],
+      modules: appSpec.modules,
+    });
+    push("prompt_fidelity", report.ok, report.ok
+      ? [`pedido=${report.requested.length}`, `entregue=${report.delivered.length}`, ...report.warnings]
+      : [...report.errors, ...report.warnings]);
+    return report;
+  })();
+
+
 
 
   // 7.4 MÓDULOS DE ENTREGA — checagens reais (antes só existiam na animação):

@@ -42,9 +42,28 @@ function singular(name: string): string {
 }
 
 
+/**
+ * Seções antigas só sobrevivem quando provam ligação com o prompt/entidades
+ * (edição do usuário ou composição rastreada). Composições genéricas de
+ * gerações anteriores são recompostas a partir do contrato atual.
+ */
+function sectionsAreAuthoritative(page: any, entities: ApplicationSpecification["entities"]): boolean {
+  const sections = page.sections as any[];
+  if (!Array.isArray(sections) || !sections.length) return false;
+  const meta = (page.meta ?? {}) as Record<string, unknown>;
+  if (meta["userEdited"] === true || meta["chatEdited"] === true) return true;
+  const names = new Set(entities.map((e) => e.name));
+  // Toda seção precisa apontar para uma entidade real do contrato atual.
+  return sections.every((s) => {
+    const bound = s?.data ?? s?.props?.entity ?? s?.props?.dataSource;
+    return typeof bound === "string" && names.has(bound);
+  });
+}
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
 
-  if (Array.isArray(page.sections) && page.sections.length) return page.sections;
+  if (sectionsAreAuthoritative(page, entities)) return page.sections;
+
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
   const role = page.role || page.meta?.role;
@@ -87,11 +106,19 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
         kind: "agenda",
         title: `Próximos ${labelize(flow).toLowerCase()}`,
         data: flow,
-        props: { role, entity: flow, dateField, views: ["day", "week"] },
+        props: {
+          role, entity: flow, dateField, views: ["day", "week"],
+          emptyState: { title: `Nenhum ${singular(flow)} por aqui`, description: "Crie o primeiro registro para começar a operar.", action: { type: "create", label: `Novo ${singular(flow)}`, entity: flow } },
+        },
       });
     }
-    if (catalog) sections.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog } });
-    if (people) sections.push({ kind: "cards", title: labelize(people), data: people, props: { role, entity: people } });
+    const cardEmpty = (name: string) => ({
+      title: `Nenhum registro em ${labelize(name).toLowerCase()}`,
+      description: "Cadastre o primeiro item para ver tudo aqui.",
+      action: { type: "create", label: `Novo ${singular(name)}`, entity: name },
+    });
+    if (catalog) sections.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog, emptyState: cardEmpty(catalog) } });
+    if (people) sections.push({ kind: "cards", title: labelize(people), data: people, props: { role, entity: people, emptyState: cardEmpty(people) } });
     if (flow) {
       sections.push({
         kind: "advanced-table",
@@ -408,7 +435,21 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     ...execution.gate.errors,
   ]);
 
-  push("delivery", execution.deployment.state === "DEPLOYED", [execution.deployment.state, execution.deployment.reason]);
+  // Transparência do plano de execução: quando não há runtime real disponível,
+  // a entrega é declarada como verificada estaticamente — nunca como executada.
+  const runtimeUnavailable =
+    !execution.runtime || execution.runtime.status === "UNAVAILABLE" || execution.smoke?.status === "UNSUPPORTED_ENVIRONMENT";
+  push("execution_plane", !runtimeUnavailable, [
+    runtimeUnavailable
+      ? "EXECUTION_PLANE_UNAVAILABLE: sem runtime remoto; validação estática + banco reais, sem smoke de runtime"
+      : "runtime real validado",
+  ]);
+
+  push("delivery", execution.deployment.state === "DEPLOYED", [
+    execution.deployment.state,
+    execution.deployment.reason,
+    ...(runtimeUnavailable ? ["runtime_verification=UNAVAILABLE"] : []),
+  ]);
 
   // 8. BACKGROUND DEEP AUDIT
   if (projectId !== "unknown" && projectId !== "test") {

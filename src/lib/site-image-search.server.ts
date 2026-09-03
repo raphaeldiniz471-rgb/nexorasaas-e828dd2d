@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { pickBankImages, pickCachedBankImages } from "./media-bank.server";
+import { getActiveUserAssets } from "./user-assets";
 
 
 type SearchImage = {

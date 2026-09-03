@@ -5,6 +5,7 @@
  */
 import type { ApplicationSpecification } from "./application-spec.server";
 import { pickCachedBankImages } from "./media-bank.server";
+import { applyComponentBlueprint, buildMobileNav } from "./application-component-blueprint.server";
 
 export type ApplicationScreen = {
   route: string;
@@ -22,9 +23,19 @@ export type ApplicationScreen = {
 export type ApplicationUiManifest = {
   screens: ApplicationScreen[];
   navigation: { label: string; route: string; role?: string }[];
+  mobileNav?: { label: string; route: string; role?: string }[];
   responsive: "mobile-first";
   forbidden: string[];
 };
+
+/** Aplica o blueprint oficial de componentes/shell sobre o manifesto. */
+function withBlueprint(manifest: ApplicationUiManifest): ApplicationUiManifest {
+  return {
+    ...manifest,
+    screens: applyComponentBlueprint(manifest.screens),
+    mobileNav: buildMobileNav(manifest.navigation),
+  };
+}
 
 const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "crm-dashboard"];
 
@@ -127,12 +138,12 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
       { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar conta", role: "*", roleSlug: "public", meta: origin("*") },
       { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar senha", role: "*", roleSlug: "public", meta: origin("*") },
     ];
-    return {
+    return withBlueprint({
       screens,
       navigation: screens.filter((s) => s.role !== "*" && !/\/new|\/$id/.test(s.route)).map((s) => ({ label: s.title ?? labelFor(s.entity ?? "início"), route: s.route, role: s.role })),
       responsive: "mobile-first",
       forbidden: FORBIDDEN,
-    };
+    });
   }
 
   const screens: ApplicationScreen[] = [
@@ -186,7 +197,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
   if (spec.analytics) screens.push({ route: "/relatorios", kind: "report", states, components: ["charts"], title: "Relatórios" });
 
 
-  return {
+  return withBlueprint({
     screens,
     navigation: [
       { label: "Início", route: withLanding ? "/dashboard" : "/" },
@@ -196,7 +207,7 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
     ],
     responsive: "mobile-first",
     forbidden: FORBIDDEN,
-  };
+  });
 }
 
 function labelFor(name: string): string {

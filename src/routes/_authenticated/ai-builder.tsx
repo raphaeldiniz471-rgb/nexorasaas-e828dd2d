@@ -1896,7 +1896,7 @@ export function BuilderPage() {
                   <Button
                     size="sm"
                     disabled={!hasContent}
-                    onClick={() => { if (hasContent) openPreview("user_click_visualize"); }}
+                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); setPreviewDevice("mobile"); setPreviewOpen(true); } }}
                     className="pointer-events-auto rounded-full shadow-lg gap-1.5"
                   >
                     <Eye className="h-4 w-4" /> Ver preview

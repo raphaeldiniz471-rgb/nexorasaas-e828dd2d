@@ -20,6 +20,9 @@ const isPage = (f: File) => /\.(tsx|jsx)$/.test(f.path);
 function checkResponsiveness(files: File[]): ModuleCheck {
   const pages = files.filter(isPage);
   if (!pages.length) return { id: "responsiveness", ok: false, notes: ["sem páginas geradas"] };
+  // Projetos com CSS próprio: breakpoints reais vivem no stylesheet emitido.
+  const cssResponsive = files.some((f) => /\.css$/.test(f.path) && /@media[^{]*\((min|max)-width/.test(f.content));
+  if (cssResponsive) return { id: "responsiveness", ok: true, notes: [`${pages.length} página(s) com CSS responsivo real`] };
   const bad = pages.filter((f) => !/(sm:|md:|lg:|xl:|grid-cols-|flex-col)/.test(f.content));
   return {
     id: "responsiveness",
@@ -30,9 +33,12 @@ function checkResponsiveness(files: File[]): ModuleCheck {
 
 /** SEO: título/descrição por rota por rota (head()) e um único H1 por página. */
 function checkSeo(files: File[]): ModuleCheck {
-  const routes = files.filter((f) => f.path.includes("/routes/") && isPage(f) && !f.path.includes("__root"));
+  const routes = files.filter(
+    (f) => (f.path.includes("/routes/") || f.path.includes("/pages/")) && isPage(f) && !f.path.includes("__root"),
+  );
   if (!routes.length) return { id: "seo", ok: false, notes: ["sem rotas geradas"] };
-  const noHead = routes.filter((f) => !/head\s*:\s*\(/.test(f.content));
+  // Aplicativos SPA declaram título por página no PageSpec; sites usam head().
+  const noHead = routes.filter((f) => !/head\s*:\s*\(/.test(f.content) && !/"title":\s*"[^"]+"/.test(f.content));
   const multiH1 = routes.filter((f) => (f.content.match(/<h1/g) ?? []).length > 1);
   const notes: string[] = [];
   if (noHead.length) notes.push(`sem head(): ${noHead.slice(0, 5).map((f) => f.path).join(", ")}`);

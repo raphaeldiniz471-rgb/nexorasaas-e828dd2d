@@ -630,7 +630,8 @@ export function normalizeSemanticSystem(input: NormalizerInput): SemanticSystem 
     const page: SemanticPage = {
       slug: rp.slug,
       title: rp.title || rp.slug,
-      route: isLanding ? "/" : `/${rp.slug}`,
+      // Raiz funcional: landing (site) ou home do aplicativo ocupam "/".
+      route: isLanding || rp.slug === "home" || rp.slug === "index" ? "/" : `/${rp.slug}`,
       protected: auth.enabled && !isLanding && !isPublicAuth,
       roles: pageRoles,
       sections,

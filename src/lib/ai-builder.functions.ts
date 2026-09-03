@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
+import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
@@ -1162,7 +1162,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = replaceGenericBrandText(applyProductLinkToCtas(
+      const repairedHtml = applyUserAssetsToHtml(replaceGenericBrandText(applyProductLinkToCtas(
         enforceLockedPaletteHtml(
           injectBriefingTestimonials(
             repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message),
@@ -1173,7 +1173,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           projectTokens,
         ),
         data.message,
-      ), siteCtx.brand);
+      ), siteCtx.brand), data.message, userAssets);
 
       // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
       // A estrutura real é medida no HTML, não declarada pela IA.

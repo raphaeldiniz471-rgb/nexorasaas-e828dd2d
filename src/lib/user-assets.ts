@@ -36,3 +36,59 @@ export function setActiveUserAssets(urls: string[]): void {
 export function getActiveUserAssets(): string[] {
   return activeUserAssets;
 }
+
+// ── Intenção declarada pelo usuário para os anexos ───────────────────────────
+export type UserAssetRole = "background" | "all-images" | "gallery";
+
+const BACKGROUND_RE = /\b(de\s+)?(fundo|background|plano de fundo|papel de parede|wallpaper|capa do hero|imagem de topo)\b/i;
+const ALL_IMAGES_RE =
+  /\b(todas as imagens|as imagens do site|imagens que (vao|vão|ficam|ficarão|ficarao) no site|usar? (essas|estas) imagens (no|do) site|em todas as (imagens|fotos)|substitu\w* (todas )?as imagens)\b/i;
+
+/** Descobre como o usuário quer que os anexos sejam usados. */
+export function detectUserAssetRole(prompt: string): UserAssetRole {
+  const p = String(prompt || "");
+  if (ALL_IMAGES_RE.test(p)) return "all-images";
+  if (BACKGROUND_RE.test(p)) return "background";
+  return "gallery";
+}
+
+const esc = (u: string) => u.replace(/"/g, "&quot;");
+
+/**
+ * Aplica os anexos no HTML final conforme a intenção:
+ * - background: primeira seção (hero) recebe a imagem como fundo real;
+ * - all-images / gallery: todos os <img> passam a usar os anexos em ciclo.
+ */
+export function applyUserAssetsToHtml(html: string, prompt: string, assets?: string[]): string {
+  const urls = (assets && assets.length ? assets : getActiveUserAssets()).filter((u) =>
+    /^https?:\/\//i.test(u),
+  );
+  if (!html || !urls.length) return html;
+  const role = detectUserAssetRole(prompt);
+  let out = html;
+
+  if (role === "background") {
+    const bg = esc(urls[0]!);
+    const style = `<style id="nexora-user-background">
+main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
+main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{color:#fff!important}
+main>section:first-of-type h1,header.hero h1,section.hero h1{color:#fff!important}
+</style>`;
+    out = out.includes('id="nexora-user-background"')
+      ? out
+      : out.includes("</head>")
+        ? out.replace("</head>", `${style}</head>`)
+        : `${style}${out}`;
+    if (urls.length === 1) return out;
+  }
+
+  // Substitui as fontes das <img> pelos anexos, em ciclo.
+  let i = 0;
+  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
+    const url = urls[i++ % urls.length]!;
+    return /\bsrc\s*=\s*("[^"]*"|'[^']*')/i.test(tag)
+      ? tag.replace(/\bsrc\s*=\s*("[^"]*"|'[^']*')/i, `src="${esc(url)}"`)
+      : tag.replace(/<img\b/i, `<img src="${esc(url)}"`);
+  });
+  return out;
+}

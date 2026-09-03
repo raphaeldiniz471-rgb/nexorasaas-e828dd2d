@@ -282,18 +282,134 @@ function CatalogTab({
               )}
             </div>
             {i.promotion ? <div className="text-xs text-emerald-500">{i.promotion}</div> : null}
-            <Button size="sm" variant="secondary" className="mt-auto gap-1" onClick={() => onPick(String(i.tld))}>
-              <Search className="h-4 w-4" /> Verificar e comprar
-            </Button>
+            <div className="mt-auto flex gap-2">
+              <Button size="sm" className="flex-1 gap-1" onClick={() => setCompose(i)}>
+                <Search className="h-4 w-4" /> Verificar e comprar
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => onPick(String(i.tld))}>Buscar</Button>
+            </div>
           </Card>
         ))}
       </div>
       </>
       )}
+
+      {compose && (
+        <ComposeDomainDialog
+          entry={compose}
+          sites={sites}
+          defaultProjectId={siteId}
+          onClose={() => setCompose(null)}
+        />
+      )}
     </div>
 
   );
 }
+
+/* ── Painel de composição do domínio ───────────────────────────────────── */
+
+function ComposeDomainDialog({
+  entry,
+  sites,
+  defaultProjectId,
+  onClose,
+}: {
+  entry: any;
+  sites: Array<{ id: string; name: string }>;
+  defaultProjectId?: string;
+  onClose: () => void;
+}) {
+  const searchFn = useServerFn(searchDomainAvailability);
+  const tld = String(entry.tld).replace(/^\./, "");
+  const [label, setLabel] = useState("");
+  const [target, setTarget] = useState<any>(null);
+
+  const clean = label.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+  const fullDomain = `${clean || "seunome"}.${tld}`;
+
+  const check = useMutation({
+    mutationFn: () => searchFn({ data: { query: `${clean}.${tld}` } }) as Promise<any>,
+    onError: (e: Error) => toast.error(e.message || "Não foi possível verificar agora."),
+  });
+  const result = (check.data?.results ?? []).find((r: any) => r.domain === `${clean}.${tld}`) ?? check.data?.results?.[0];
+
+  if (target) {
+    return (
+      <RegisterDialog
+        target={target}
+        sites={sites}
+        defaultProjectId={defaultProjectId}
+        onClose={() => { setTarget(null); onClose(); }}
+        onChanged={() => {}}
+      />
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Como vai ficar seu domínio</DialogTitle>
+          <DialogDescription>Edite o nome como quiser — a extensão .{tld} escolhida permanece a mesma.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="rounded-lg border border-border/60 bg-muted/20 p-4 text-center">
+            <div className="text-xs text-muted-foreground">Seu domínio ficará assim</div>
+            <div className="mt-1 break-all text-xl font-semibold">
+              <span className="text-primary">{clean || "seunome"}</span>
+              <span className="text-muted-foreground">.{tld}</span>
+            </div>
+          </div>
+
+          <div>
+            <Label className="text-xs">Nome do domínio</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                autoFocus
+                placeholder="minhaempresa"
+                value={label}
+                onChange={(e) => { setLabel(e.target.value); check.reset(); }}
+              />
+              <span className="shrink-0 rounded-md border border-border/60 bg-muted/30 px-2 py-2 text-sm text-muted-foreground">.{tld}</span>
+            </div>
+          </div>
+
+          <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs">
+            <div>Registro: {entry.priceCents === null ? "sob consulta" : `${brl(entry.priceCents)} / ano`}</div>
+            {entry.renewalCents ? <div className="text-muted-foreground">Renova por {brl(entry.renewalCents)}/ano</div> : null}
+            {entry.requiresDocument ? <div className="text-muted-foreground">Exige CPF/CNPJ válido.</div> : null}
+          </div>
+
+          {check.isSuccess && result && (
+            <div className={`rounded-md border p-3 text-xs ${result.available === true ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-400" : "border-amber-500/30 bg-amber-500/5 text-amber-300"}`}>
+              {result.available === true
+                ? `${result.domain} está disponível.`
+                : result.available === false
+                  ? `${result.domain} já está registrado. Tente outro nome.`
+                  : "Não foi possível confirmar a disponibilidade agora."}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          {check.isSuccess && result?.available === true ? (
+            <Button className="w-full gap-1" onClick={() => setTarget(result)}>
+              <Copy className="h-4 w-4" /> Confirmar e gerar QR Code Pix
+            </Button>
+          ) : (
+            <Button className="w-full gap-1" disabled={clean.length < 2 || check.isPending} onClick={() => check.mutate()}>
+              {check.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Confirmar domínio
+            </Button>
+          )}
+          <Button variant="ghost" className="w-full" onClick={onClose}>Cancelar</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 
 /* ── Meus domínios ─────────────────────────────────────────────────────── */

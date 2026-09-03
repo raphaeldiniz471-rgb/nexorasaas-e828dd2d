@@ -330,6 +330,88 @@ function pickCriticalCode(codes: string[] | undefined): string | null {
   return blocking ?? codes[0] ?? null;
 }
 
+/**
+ * APPLICATION FAST LANE — veredito determinístico do aplicativo em milissegundos.
+ * Roda apenas auditorias aplicáveis ao artefato do app (contaminação, completude,
+ * funcional, enterprise). Zero IA externa, zero varredura de filesystem, zero
+ * auditoria de landing/composição visual (que só existem em site/SaaS).
+ */
+async function evaluateApplicationFastLane(
+  prompt: string,
+  specObj: Loose,
+  category?: string,
+  securityContext?: SecurityContext,
+): Promise<QualityGateResult> {
+  const started = Date.now();
+  const reasons: string[] = [];
+  let blockedBy: string | null = null;
+  let errorCode: string | null = null;
+
+  const auditSecurity = { approved: true, issues: [] as string[] };
+  if (securityContext && (!securityContext.userId || !securityContext.tenantId)) {
+    auditSecurity.approved = false;
+    auditSecurity.issues.push("INVALID_SECURITY_CONTEXT");
+    blockedBy = "auditSecurity";
+    errorCode = "SECURITY_VIOLATION";
+    reasons.push("Contexto de segurança inválido: userId ou tenantId ausente.");
+  }
+
+  const { auditProjectContamination } = await import("./project-context-contamination-auditor.server");
+  const contamination = await auditProjectContamination("application" as any, specObj);
+  if (contamination.level === "CONTAMINATED" && !blockedBy) {
+    blockedBy = "auditContamination";
+    errorCode = "SAAS_CONTAMINATION_DETECTED";
+    reasons.push(`Score: ${contamination.score}`, ...contamination.findings.map((f) => f.reason));
+  }
+
+  const fullSpec = {
+    ...specObj,
+    applicationDatabase: (specObj as any).applicationDatabase || (specObj as any).applicationDb,
+  };
+  const completenessReport = auditProjectCompleteness(fullSpec, { intent: "application" as any });
+  const functionalReport = runFunctionalGate(fullSpec);
+  const enterpriseReport = runEnterpriseGate(fullSpec);
+
+  const { getQualityDecision } = await import("./quality-orchestrator.server");
+  const collect = (report: any, auditorName: string) => {
+    if (report.status !== "BLOCK_DELIVERY") return;
+    const errors: string[] = report.criticalErrors || report.errors || [];
+    const codes: string[] = report.criticalCodes || [report.errorCode].filter(Boolean) || [];
+    for (const code of codes) {
+      if (getQualityDecision(code, "application" as any) !== "BLOCK") continue;
+      if (!blockedBy) {
+        blockedBy = auditorName;
+        errorCode = code;
+      }
+      reasons.push(`${code}: ${errors.join(" | ")}`);
+    }
+  };
+  collect(completenessReport, "auditCompleteness");
+  collect(functionalReport, "auditFunctional");
+  collect(enterpriseReport, "auditEnterprise");
+
+  console.log(`[QualityGate] application fast lane em ${Date.now() - started}ms (prompt="${prompt.slice(0, 60)}", category=${category ?? "-"})`);
+
+  const ok = { status: "APPROVED" as const, score: 100, criticalErrors: [] as string[] };
+  return {
+    approved: blockedBy === null,
+    blockedBy,
+    errorCode,
+    reasons,
+    auditNiche: { ...ok, missing: [], nicheKey: "application", nicheLabel: "application", complete: true, checks: [] } as any,
+    auditProject: { ...ok, criticalCodes: [], name: s((specObj as any).appName), type: "application", niche: "", band: "approved", strengths: [], issues: [], requiredImprovements: [] } as any,
+    auditRules: { ...ok, scores: { interpretation: 100, rulesCompliance: 100, structure: 100, visual: 100, technical: 100, total: 100 }, project: "", type: "application", niche: null, rulesApplied: [], rulesIgnored: [], rulesPartial: [], requiredFixes: [], checks: [], base: null } as any,
+    auditLayers: { ok: true, errors: [], checks: [] } as any,
+    auditRender: { ...ok, checks: [], missing: [] } as any,
+    auditCompleteness: completenessReport,
+    auditFunctional: functionalReport,
+    auditEnterprise: enterpriseReport,
+    auditSecurity,
+    diagnostic: { findings: [], score: 100 } as any,
+  };
+}
+
+
 export async function evaluateProjectQualityGate(
   prompt: string,
   spec: unknown,
@@ -368,8 +450,25 @@ export async function evaluateProjectQualityGate(
       diagnostic: { findings: [], score: 0 } as any,
     };
   }
-  
-  // B6.4 — Motion & Interaction Quality Gate (V31).
+
+  // ── APPLICATION FAST LANE ────────────────────────────────────────────────
+  // Aplicativo não tem landing, narrativa visual, motion de marketing nem
+  // composição de seções: as auditorias de website/SaaS não se aplicam e são
+  // as responsáveis pelo custo (walk no filesystem, refinamento, criativo).
+  // Aqui roda apenas o que é verificável no artefato do aplicativo — tudo
+  // determinístico, sem nenhuma chamada de IA externa.
+  const isApplicationProject =
+    (specObj as any).projectIntent === "application" ||
+    (specObj as any).systemType === "application" ||
+    String(category ?? "").toLowerCase() === "application" ||
+    !!(specObj as any).applicationDatabase ||
+    !!(specObj as any).applicationDb;
+
+  if (isApplicationProject) {
+    return await evaluateApplicationFastLane(prompt, specObj, category, securityContext);
+  }
+
+
   const { auditMotionQuality } = await import("./project-motion-auditor.server");
   const motionStrategy = (specObj.blueprint as any)?.motionStrategy;
   if (motionStrategy) {

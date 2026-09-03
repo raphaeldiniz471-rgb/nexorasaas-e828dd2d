@@ -97,7 +97,6 @@ import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { editSiteByChat } from "@/lib/site-chat-edit.functions";
 import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
-import { generateProjectCode } from "@/lib/project-codegen.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
 import { buildSiteMasterAnswers } from "@/lib/site-auto-master.server";
@@ -227,7 +226,6 @@ export function BuilderPage() {
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
   const editCodeChatFn = useServerFn(editProjectCodeByChat);
-  const genCodeFn = useServerFn(generateProjectCode);
   // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
   const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
   const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -790,14 +788,10 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
-      // APPLICATION — o app nasce do CÓDIGO: garante a build com todas as
-      // seções e só então mostra o aplicativo criado no preview.
+      // APPLICATION — o código já foi compilado e versionado pelo servidor
+      // durante a geração (buildAndPersistProjectCode). Aqui apenas
+      // sincronizamos o preview: nenhuma segunda build redundante.
       if (projectCategory === "application" || overrideCategory === "application") {
-        try {
-          await genCodeFn({ data: { projectId: projectId! } });
-        } catch (e) {
-          console.error("[codegen] falha ao gerar código do aplicativo", e);
-        }
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["project-files", projectId] }),
           qc.invalidateQueries({ queryKey: ["project-code-status", projectId] }),
@@ -806,6 +800,7 @@ export function BuilderPage() {
         ]);
         setPreviewKey((v) => v + 1);
       }
+
       if (cinematic) setBuildStep(BUILD_STEPS.length);
 
 

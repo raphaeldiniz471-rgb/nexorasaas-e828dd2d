@@ -47,6 +47,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 
 - [Application Pipeline Verified](mem://features/application-pipeline-verified) — Lock de intenção e bypass de entrevista para aplicativos.
 - [Application Engine Validation](mem://features/application-engine-validation-protocol) — Protocolo de auditoria pós-correção (Fase 10).
+- [Application Fast Lane](mem://features/application-fast-lane) — Gate rápido determinístico do app (<20s, sem IA externa) e fim da build duplicada.
 - [Stress Test Results](mem://features/stress-test-360-results.md) — Resultados do Stress Test 360 de 1.000 projetos.
 - [Grand Master Audit Verdict](mem://features/grand-master-audit-verdict) — Final competitive audit vs Lovable (Level 5 verified).
 - [Product OS](mem://features/product-os-phase-8) — Orquestração integrada N5, Governança, Qualidade e Segurança.

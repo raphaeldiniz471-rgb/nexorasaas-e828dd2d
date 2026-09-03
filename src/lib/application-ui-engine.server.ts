@@ -22,20 +22,27 @@ export type ApplicationScreen = {
 
 export type ApplicationUiManifest = {
   screens: ApplicationScreen[];
-  navigation: { label: string; route: string; role?: string }[];
-  mobileNav?: { label: string; route: string; role?: string }[];
+  navigation: { label: string; route: string; href?: string; role?: string }[];
+  mobileNav?: { label: string; route: string; href?: string; role?: string }[];
   responsive: "mobile-first";
   forbidden: string[];
 };
+
+/** Todo item de navegação nasce com destino real (`href` = rota da tela). */
+function withHref<T extends { route: string; href?: string }>(items: T[]): T[] {
+  return items.map((item) => ({ ...item, href: item.href || item.route }));
+}
 
 /** Aplica o blueprint oficial de componentes/shell sobre o manifesto. */
 function withBlueprint(manifest: ApplicationUiManifest): ApplicationUiManifest {
   return {
     ...manifest,
     screens: applyComponentBlueprint(manifest.screens),
-    mobileNav: buildMobileNav(manifest.navigation),
+    navigation: withHref(manifest.navigation),
+    mobileNav: withHref(buildMobileNav(manifest.navigation)),
   };
 }
+
 
 const FORBIDDEN = ["pricing", "plans", "marketing-landing", "tenant-selector", "crm-dashboard"];
 

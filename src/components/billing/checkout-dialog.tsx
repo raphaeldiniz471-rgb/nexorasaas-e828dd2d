@@ -12,6 +12,7 @@ import {
   createProPix, payProWithCard, checkProPayment,
   createCreditPix, payCreditWithCard, checkCreditPayment,
 } from "@/lib/mp.functions";
+import { createDomainPix, payDomainWithCard, checkDomainPayment } from "@/lib/domains-checkout.functions";
 import { getCardFormConfig } from "@/lib/billing-subscription.functions";
 import {
   onlyDigits as digits, maskCardNumber, maskExpiry, maskCpf,
@@ -23,12 +24,15 @@ export function CheckoutDialog({
   onOpenChange,
   onPaid,
   pack,
+  domainOrder,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onPaid: () => void;
   /** Quando informado, o checkout compra um pacote de créditos. */
   pack?: { id: string; name: string; credits: number; price: number };
+  /** Quando informado, o checkout paga o registro de um domínio. */
+  domainOrder?: { orderId: string; domain: string; amount: number };
 }) {
   const proPix = useServerFn(createProPix);
   const proCard = useServerFn(payProWithCard);
@@ -36,10 +40,24 @@ export function CheckoutDialog({
   const credPix = useServerFn(createCreditPix);
   const credCard = useServerFn(payCreditWithCard);
   const credCheck = useServerFn(checkCreditPayment);
-  const price = pack ? pack.price : 29.9;
-  const successMsg = pack ? `Pagamento confirmado! +${pack.credits} créditos.` : "Pagamento confirmado! Plano Pro liberado.";
-  const pix = () => (pack ? credPix({ data: { packageId: pack.id } }) : proPix());
-  const check = (args: { data: { paymentId: string } }) => (pack ? credCheck(args) : proCheck(args));
+  const domPix = useServerFn(createDomainPix);
+  const domCard = useServerFn(payDomainWithCard);
+  const domCheck = useServerFn(checkDomainPayment);
+  const price = domainOrder ? domainOrder.amount : pack ? pack.price : 29.9;
+  const successMsg = domainOrder
+    ? `Pagamento confirmado! ${domainOrder.domain} foi registrado e conectado ao seu site.`
+    : pack
+      ? `Pagamento confirmado! +${pack.credits} créditos.`
+      : "Pagamento confirmado! Plano Pro liberado.";
+  const pix = () =>
+    domainOrder
+      ? domPix({ data: { orderId: domainOrder.orderId } })
+      : pack
+        ? credPix({ data: { packageId: pack.id } })
+        : proPix();
+  const check = (args: { data: { paymentId: string } }) =>
+    domainOrder ? domCheck(args) : pack ? credCheck(args) : proCheck(args);
+
   const fetchCfg = useServerFn(getCardFormConfig);
   const { data: cfg } = useQuery({ queryKey: ["card-form-config"], queryFn: () => fetchCfg(), enabled: open, retry: false });
   const deviceId = useDeviceId();
@@ -129,13 +147,16 @@ export function CheckoutDialog({
           holderName: name.trim(),
         },
       };
-      return pack
-        ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
-        : proCard(cardArgs);
+      return domainOrder
+        ? domCard({ data: { ...cardArgs.data, orderId: domainOrder.orderId } })
+        : pack
+          ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
+          : proCard(cardArgs);
     },
     onSuccess: (r) => {
       if (r.status === "approved") {
-        toast.success(pack ? `Pagamento aprovado! +${pack.credits} créditos.` : "Pagamento aprovado! Plano Pro liberado.");
+        toast.success(successMsg);
+
         onPaid();
         onOpenChange(false);
         return;
@@ -164,8 +185,13 @@ export function CheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
-          <DialogDescription>Pague com Pix ou cartão sem sair da Nexora.</DialogDescription>
+          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
+          <DialogDescription>
+            {domainOrder
+              ? "Pague com Pix ou cartão. Assim que o pagamento for confirmado, o domínio é registrado e conectado ao site escolhido."
+              : "Pague com Pix ou cartão sem sair da Nexora."}
+          </DialogDescription>
+
         </DialogHeader>
 
         <Tabs defaultValue="pix">

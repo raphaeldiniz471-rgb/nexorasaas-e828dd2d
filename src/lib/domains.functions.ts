@@ -217,7 +217,11 @@ export const quoteDomainPrice = createServerFn({ method: "POST" })
   });
 
 
-/** Pedido de registro — idempotente: clique duplo nunca gera duas operações. */
+/**
+ * Pedido de registro — idempotente e SEM cobrança implícita.
+ * O domínio só é registrado e conectado ao site depois do pagamento confirmado
+ * (ver `settleDomainOrder` em `domains/order-settlement.server`).
+ */
 export const createDomainOrder = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
@@ -226,6 +230,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
         domain: z.string().trim().toLowerCase().min(4).max(253),
         years: z.number().int().min(1).max(5).default(1),
         idempotencyKey: z.string().trim().min(8).max(80),
+        projectId: uuid.nullable().optional(),
         registrant: z
           .object({
             type: z.enum(["pf", "pj"]),
@@ -248,8 +253,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     const { supabase, userId } = context as any;
     await assertPro(supabase, userId);
     const { parseDomainQuery } = await import("./domains/tld-catalog");
-    const { checkAvailability, providerRegister, friendlyError } = await import("./domains/provider-adapter.server");
-    const { logSecurityAudit } = await import("./security/audit-log.server");
+    const { checkAvailability } = await import("./domains/provider-adapter.server");
     const engine = await import("./domains/pricing-engine.server");
 
     const { sld, tld } = parseDomainQuery(data.domain);
@@ -257,6 +261,13 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     const entry = tld ? engine.findTldRecord(catalog, tld) : undefined;
     if (!sld || !entry || !entry.supportsRegistration) throw new Error("Extensão não disponível para registro pela Nexora.");
     if (data.years < entry.minYears) throw new Error(`Esta extensão exige registro mínimo de ${entry.minYears} ano(s).`);
+
+    // Site escolhido precisa pertencer ao usuário.
+    let projectId: string | null = data.projectId ?? null;
+    if (projectId) {
+      const { data: proj } = await supabase.from("ai_builder_projects").select("id").eq("id", projectId).eq("user_id", userId).maybeSingle();
+      if (!proj) throw new Error("Site não encontrado na sua conta.");
+    }
 
     // Idempotência: mesma chave → mesmo pedido.
     const { data: existing } = await supabase
@@ -296,13 +307,15 @@ export const createDomainOrder = createServerFn({ method: "POST" })
         amount_cents: price.totalPrice,
         currency: price.currency,
         plan,
+        project_id: projectId,
         provider_cost_cents: price.providerCost,
         discount_cents: price.discount,
         subsidy_cents: price.subsidy,
         renewal_price_cents: price.renewalPrice,
         promotion_id: price.promotionId,
         pricing: price,
-        status: "PENDING_REGISTRATION",
+        status: "PENDING_PAYMENT",
+        payment_status: "pending",
         provider: entry.provider,
         idempotency_key: data.idempotencyKey,
         registrant: data.registrant,
@@ -315,36 +328,17 @@ export const createDomainOrder = createServerFn({ method: "POST" })
         const { data: dup } = await supabase.from("domain_orders").select("*").eq("user_id", userId).eq("idempotency_key", data.idempotencyKey).maybeSingle();
         if (dup) return { order: dup, reused: true, message: null };
       }
-      throw new Error("Não foi possível iniciar o registro. Nenhuma cobrança foi realizada.");
+      throw new Error("Não foi possível iniciar o pedido. Nenhuma cobrança foi realizada.");
     }
 
-    const op = await providerRegister({ domain: availability.domain, provider: entry.provider as "generic" | "br", years: data.years, idempotencyKey: data.idempotencyKey });
+    await logEvent(supabase, userId, { domain: availability.domain, projectId }, "order_created", "PENDING_PAYMENT", {
+      years: data.years,
+      amount_cents: price.totalPrice,
+    });
 
-    const { data: domainRow } = await supabase
-      .from("custom_domains")
-      .insert({
-        user_id: userId,
-        domain: availability.domain,
-        status: op.state === "ACTIVE" ? "active" : "pending",
-        kind: "custom",
-        provider: entry.provider,
-        dns_mode: "nexora",
-        auto_renew: true,
-        registrant: data.registrant,
-      })
-      .select("*")
-      .single();
-
-    await supabase
-      .from("domain_orders")
-      .update({ status: op.state, provider_reference: op.reference ?? null, error_code: op.errorCode ?? null, domain_id: domainRow?.id ?? null, updated_at: new Date().toISOString() })
-      .eq("id", order.id);
-
-    await logEvent(supabase, userId, { id: domainRow?.id ?? null, domain: availability.domain }, "registration_requested", op.state, { years: data.years });
-    await logSecurityAudit({ actorId: userId, event: "domain.register", resource: "custom_domains", resourceId: domainRow?.id ?? null, details: { domain: availability.domain, state: op.state, code: op.errorCode } });
-
-    return { order: { ...order, status: op.state }, reused: false, message: op.errorCode ? friendlyError(op.errorCode) : null };
+    return { order, reused: false, message: null as string | null };
   });
+
 
 /** Conectar domínio externo já existente. */
 export const connectExternalDomain = createServerFn({ method: "POST" })

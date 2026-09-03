@@ -191,7 +191,14 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
 
 /* ── Catálogo de domínios oferecidos ───────────────────────────────────── */
 
-function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
+function CatalogTab({
+  onPick, sites, siteId, onSiteChange,
+}: {
+  onPick: (tld: string) => void;
+  sites: Array<{ id: string; name: string }>;
+  siteId: string;
+  onSiteChange: (v: string) => void;
+}) {
   const catalogFn = useServerFn(getDomainCatalog);
   const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
   const [filter, setFilter] = useState("");
@@ -208,11 +215,35 @@ function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
       .sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || String(a.tld).localeCompare(String(b.tld)));
   }, [items, filter, category]);
 
-  if (catalog.isLoading) return <Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card>;
-  if (catalog.isError) return <Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card>;
+  const chosen = sites.find((s) => s.id === siteId);
+
+  const picker = (
+    <Card className="space-y-2 p-4">
+      <div className="flex items-center gap-2 text-sm font-medium"><Globe className="h-4 w-4" /> Escolher o site</div>
+      <p className="text-xs text-muted-foreground">Escolha o site que vai usar o domínio. As opções de domínio aparecem logo abaixo.</p>
+      <Select value={siteId} onValueChange={onSiteChange}>
+        <SelectTrigger className="md:w-80"><SelectValue placeholder="Escolher site" /></SelectTrigger>
+        <SelectContent>
+          {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+          <SelectItem value="none">Decidir depois</SelectItem>
+        </SelectContent>
+      </Select>
+    </Card>
+  );
+
+  if (catalog.isLoading) return <div className="space-y-4">{picker}<Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card></div>;
+  if (catalog.isError) return <div className="space-y-4">{picker}<Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card></div>;
 
   return (
     <div className="space-y-4">
+      {picker}
+
+      {siteId === "none" && sites.length > 0 ? (
+        <Card className="p-6 text-sm text-muted-foreground">
+          Escolha um site acima para ver os domínios disponíveis — ou selecione “Decidir depois” para navegar sem conectar agora.
+        </Card>
+      ) : null}
+
       <Card className="flex flex-col gap-2 p-4 md:flex-row">
         <Input placeholder="Filtrar extensão (.com, .br, .app…)" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Select value={category} onValueChange={setCategory}>
@@ -224,7 +255,10 @@ function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
         </Select>
       </Card>
 
-      <p className="text-xs text-muted-foreground">{visible.length} extensões disponíveis para compra na Nexora.</p>
+      <p className="text-xs text-muted-foreground">
+        {visible.length} extensões disponíveis para compra na Nexora{chosen ? ` · conectando a “${chosen.name}”` : ""}.
+      </p>
+
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((i) => (

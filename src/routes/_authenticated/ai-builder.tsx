@@ -1508,25 +1508,33 @@ export function BuilderPage() {
               })()}
             </div>
             {attachments.length > 0 && (
-              <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-1.5">
+              <div className="relative border-t border-border px-4 pt-2 flex flex-wrap gap-2">
                 {attachments.map((file) => (
-                  <Badge
+                  <div
                     key={`${file.name}-${file.type}`}
-                    variant="secondary"
-                    className="gap-1 text-[10px]"
+                    className="group relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-muted/40"
+                    title={file.name}
                   >
-                    <Paperclip className="h-3 w-3" />
-                    {file.name}
+                    {file.url ? (
+                      <img src={file.url} alt={file.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="grid h-full w-full place-items-center px-1 text-center">
+                        <Paperclip className="h-4 w-4 text-muted-foreground" />
+                        <span className="w-full truncate text-[8px] text-muted-foreground">{file.name}</span>
+                      </div>
+                    )}
                     <button
                       type="button"
                       aria-label={`Remover ${file.name}`}
-                      onClick={() =>
-                        setAttachments((current) => current.filter((item) => item !== file))
-                      }
+                      onClick={() => {
+                        if (file.url) URL.revokeObjectURL(file.url);
+                        setAttachments((current) => current.filter((item) => item !== file));
+                      }}
+                      className="absolute right-0.5 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-background/80 text-foreground ring-1 ring-border"
                     >
-                      <X className="h-3 w-3" />
+                      <X className="h-2.5 w-2.5" />
                     </button>
-                  </Badge>
+                  </div>
                 ))}
               </div>
             )}

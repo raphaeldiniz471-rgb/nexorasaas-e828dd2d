@@ -30,7 +30,7 @@ import { brl } from "@/lib/domains/tld-catalog";
 import {
   connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
-  upsertDnsRecord, verifyDomainNow, quoteDomainPrice,
+  upsertDnsRecord, verifyDomainNow, quoteDomainPrice, getDomainCatalog,
 } from "@/lib/domains.functions";
 import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
@@ -38,11 +38,16 @@ export const Route = createFileRoute("/_authenticated/dominios")({
   component: DomainsPage,
   head: () => ({
     meta: [
-      { title: "Meus Domínios · Nexora" },
-      { name: "description", content: "Registre, conecte e gerencie os domínios da sua conta Nexora: DNS, SSL, renovação e transferência em um só lugar." },
+      { title: "Domínios · Nexora" },
+      { name: "description", content: "Veja todos os domínios que a Nexora oferece, registre com preço final e conecte ao seu site." },
+      { property: "og:title", content: "Domínios · Nexora" },
+      { property: "og:description", content: "Catálogo completo de domínios da Nexora com preços de registro e renovação." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
+
 
 const NEXORA_A = "185.158.133.1";
 

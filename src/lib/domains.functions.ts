@@ -318,7 +318,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
       throw new Error("Não foi possível iniciar o registro. Nenhuma cobrança foi realizada.");
     }
 
-    const op = await providerRegister({ domain: availability.domain, provider: entry.provider, years: data.years, idempotencyKey: data.idempotencyKey });
+    const op = await providerRegister({ domain: availability.domain, provider: entry.provider as "generic" | "br", years: data.years, idempotencyKey: data.idempotencyKey });
 
     const { data: domainRow } = await supabase
       .from("custom_domains")
@@ -478,7 +478,7 @@ export const renewDomain = createServerFn({ method: "POST" })
       .single();
 
 
-    const op = await providerRenew({ domain: row.domain, provider: entry?.provider ?? "generic", years: data.years });
+    const op = await providerRenew({ domain: row.domain, provider: (entry?.provider ?? "generic") as "generic" | "br", years: data.years });
     if (op.state === "ACTIVE") {
       const base = row.expires_at ? new Date(row.expires_at) : new Date();
       base.setFullYear(base.getFullYear() + data.years);

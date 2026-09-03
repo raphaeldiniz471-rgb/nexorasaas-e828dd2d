@@ -42,13 +42,13 @@ export type UserAssetRole = "background" | "all-images" | "gallery";
 
 const BACKGROUND_RE = /\b(de\s+)?(fundo|background|plano de fundo|papel de parede|wallpaper|capa do hero|imagem de topo)\b/i;
 const ALL_IMAGES_RE =
-  /\b(todas as imagens|as imagens do site|imagens que (vao|vão|ficam|ficarão|ficarao) no site|usar? (essas|estas) imagens (no|do) site|em todas as (imagens|fotos)|substitu\w* (todas )?as imagens)\b/i;
+  /\b(todas as imagens|as imagens do site|imagens que (vao|vão|ficam|ficarão|ficarao) no site|usar? (essas|estas|essa|esta) imagens? (no|do|em todo o) site|usa essa imagem|em todas as (imagens|fotos)|substitu\w* (todas )?as imagens)\b/i;
 
 /** Descobre como o usuário quer que os anexos sejam usados. */
 export function detectUserAssetRole(prompt: string): UserAssetRole {
   const p = String(prompt || "");
-  if (ALL_IMAGES_RE.test(p)) return "all-images";
   if (BACKGROUND_RE.test(p)) return "background";
+  if (ALL_IMAGES_RE.test(p)) return "all-images";
   return "gallery";
 }
 
@@ -70,8 +70,9 @@ export function applyUserAssetsToHtml(html: string, prompt: string, assets?: str
   if (role === "background") {
     const bg = esc(urls[0]!);
     const style = `<style id="nexora-user-background">
-main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
-main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{color:#fff!important}
+html,body{min-height:100%}
+body{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+main,main>section,header.hero,section.hero,[data-nx-hero]{background:transparent!important}
 main>section:first-of-type h1,header.hero h1,section.hero h1{color:#fff!important}
 </style>`;
     out = out.includes('id="nexora-user-background"')

@@ -329,11 +329,11 @@ export function BuilderPage() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewDevice, setPreviewDevice] = useState<DeviceKey>("desktop");
   const previewStageRef = useRef<HTMLDivElement | null>(null);
-  const [previewStageWidth, setPreviewStageWidth] = useState(0);
+  const [previewStage, setPreviewStage] = useState({ w: 0, h: 0 });
   useEffect(() => {
     const el = previewStageRef.current;
     if (!el) return;
-    const update = () => setPreviewStageWidth(el.clientWidth);
+    const update = () => setPreviewStage({ w: el.clientWidth, h: el.clientHeight });
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -2281,19 +2281,20 @@ export function BuilderPage() {
               )}
             </div>
           </div>
-          <div ref={previewStageRef} className="relative min-h-0 flex-1 overflow-auto bg-card">
+          <div ref={previewStageRef} className="relative min-h-0 flex-1 overflow-hidden bg-card">
             {(() => {
               const targetWidth = previewDevice === "desktop" ? 1280 : Number(String(VIEWPORTS[previewDevice].w).replace(/\D/g, "")) || 390;
-              const stage = previewStageWidth || targetWidth;
-              const scale = stage < targetWidth ? stage / targetWidth : 1;
+              const stageW = previewStage.w || targetWidth;
+              const stageH = previewStage.h || 720;
+              const scale = stageW < targetWidth ? stageW / targetWidth : 1;
+              const offsetX = scale === 1 ? Math.max(0, (stageW - targetWidth) / 2) : 0;
               return (
                 <div
-                  className="mx-auto origin-top transition-all"
+                  className="absolute top-0 left-0 origin-top-left transition-all"
                   style={{
                     width: targetWidth,
-                    height: `${100 / scale}%`,
-                    transform: `scale(${scale})`,
-                    maxWidth: scale === 1 ? "100%" : undefined,
+                    height: stageH / scale,
+                    transform: `translateX(${offsetX}px) scale(${scale})`,
                   }}
                 >
                   {html ? (

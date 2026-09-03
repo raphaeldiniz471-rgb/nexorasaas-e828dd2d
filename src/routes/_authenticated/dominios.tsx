@@ -77,11 +77,13 @@ function DomainsPage() {
   const summary = data?.summary ?? { active: 0, expiring: 0, pending: 0, ssl: 0 };
   const [tab, setTab] = useState("catalogo");
   const [prefill, setPrefill] = useState("");
+  const [siteId, setSiteId] = useState("");
 
   const pickTld = (tld: string) => {
     setPrefill(tld);
     setTab("registrar");
   };
+
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
@@ -117,8 +119,9 @@ function DomainsPage() {
         </TabsList>
 
         <TabsContent value="catalogo" className="mt-4">
-          <CatalogTab onPick={pickTld} />
+          <CatalogTab onPick={pickTld} sites={data?.sites ?? []} siteId={siteId} onSiteChange={setSiteId} />
         </TabsContent>
+
 
         <TabsContent value="meus" className="mt-4">
           {overview.isLoading ? (
@@ -139,7 +142,7 @@ function DomainsPage() {
         </TabsContent>
 
         <TabsContent value="registrar" className="mt-4">
-          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} />
+          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} defaultProjectId={siteId} />
         </TabsContent>
 
 
@@ -188,7 +191,14 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
 
 /* ── Catálogo de domínios oferecidos ───────────────────────────────────── */
 
-function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
+function CatalogTab({
+  onPick, sites, siteId, onSiteChange,
+}: {
+  onPick: (tld: string) => void;
+  sites: Array<{ id: string; name: string }>;
+  siteId: string;
+  onSiteChange: (v: string) => void;
+}) {
   const catalogFn = useServerFn(getDomainCatalog);
   const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
   const [filter, setFilter] = useState("");
@@ -205,11 +215,35 @@ function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
       .sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || String(a.tld).localeCompare(String(b.tld)));
   }, [items, filter, category]);
 
-  if (catalog.isLoading) return <Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card>;
-  if (catalog.isError) return <Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card>;
+  const chosen = sites.find((s) => s.id === siteId);
+
+  const picker = (
+    <Card className="space-y-2 p-4">
+      <div className="flex items-center gap-2 text-sm font-medium"><Globe className="h-4 w-4" /> Escolher o site</div>
+      <p className="text-xs text-muted-foreground">Escolha o site que vai usar o domínio. As opções de domínio aparecem logo abaixo.</p>
+      <Select value={siteId} onValueChange={onSiteChange}>
+        <SelectTrigger className="md:w-80"><SelectValue placeholder="Escolher site" /></SelectTrigger>
+        <SelectContent>
+          {sites.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+          <SelectItem value="none">Decidir depois</SelectItem>
+        </SelectContent>
+      </Select>
+    </Card>
+  );
+
+  if (catalog.isLoading) return <div className="space-y-4">{picker}<Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card></div>;
+  if (catalog.isError) return <div className="space-y-4">{picker}<Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card></div>;
 
   return (
     <div className="space-y-4">
+      {picker}
+
+      {!siteId && sites.length > 0 ? (
+        <Card className="p-6 text-sm text-muted-foreground">
+          Escolha um site acima para ver os domínios disponíveis — ou selecione “Decidir depois” para navegar sem conectar agora.
+        </Card>
+      ) : (
+      <>
       <Card className="flex flex-col gap-2 p-4 md:flex-row">
         <Input placeholder="Filtrar extensão (.com, .br, .app…)" value={filter} onChange={(e) => setFilter(e.target.value)} />
         <Select value={category} onValueChange={setCategory}>
@@ -221,7 +255,10 @@ function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
         </Select>
       </Card>
 
-      <p className="text-xs text-muted-foreground">{visible.length} extensões disponíveis para compra na Nexora.</p>
+      <p className="text-xs text-muted-foreground">
+        {visible.length} extensões disponíveis para compra na Nexora{chosen ? ` · conectando a “${chosen.name}”` : ""}.
+      </p>
+
 
       <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {visible.map((i) => (
@@ -249,7 +286,10 @@ function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
           </Card>
         ))}
       </div>
+      </>
+      )}
     </div>
+
   );
 }
 
@@ -486,7 +526,7 @@ function DnsDialog({ open, onOpenChange, domain }: { open: boolean; onOpenChange
 
 /* ── Registrar ─────────────────────────────────────────────────────────── */
 
-function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string }) {
+function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string; defaultProjectId?: string }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
@@ -553,19 +593,19 @@ function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string;
       ))}
 
 
-      {target && <RegisterDialog target={target} sites={sites} onClose={() => setTarget(null)} onChanged={onChanged} />}
+      {target && <RegisterDialog target={target} sites={sites} defaultProjectId={defaultProjectId} onClose={() => setTarget(null)} onChanged={onChanged} />}
     </div>
   );
 }
 
-function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void }) {
+function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void; defaultProjectId?: string }) {
   const orderFn = useServerFn(createDomainOrder);
   const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
   const [years, setYears] = useState(1);
   const [accepted, setAccepted] = useState(false);
-  const [projectId, setProjectId] = useState("none");
+  const [projectId, setProjectId] = useState(defaultProjectId && defaultProjectId !== "none" ? defaultProjectId : "none");
   const [checkout, setCheckout] = useState<{ orderId: string; domain: string; amount: number } | null>(null);
 
   // Preço SEMPRE recalculado pelo Pricing Engine antes do checkout.

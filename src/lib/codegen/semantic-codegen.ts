@@ -219,6 +219,9 @@ export default function App(): ReactElement {
 
   const route = matchRoute(pathname);
   const visible = routes.filter((r) => r.roles.length === 0 || (session ? r.roles.includes(session.role) : false));
+  // Abas do aplicativo (mobile): 3 a 5 destinos reais, sem landing nem auth.
+  const tabs = visible.filter((r) => !r.landing && !/login|signup|recover|senha|auth/i.test(r.slug)).slice(0, 5);
+
 
   if (route && route.landing) {
     const links = visible.filter((r) => !r.landing && !r.protected);

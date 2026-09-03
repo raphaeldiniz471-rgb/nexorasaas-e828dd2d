@@ -276,8 +276,14 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
         }
       : {}),
     ...(specIn["executeMigrations"] === false ? { executeMigrations: false } : {}),
-    ...(specIn["executeSandbox"] === false ? { executeRemote: false } : {}),
-    ...(typeof specIn["awaitExecutionMs"] === "number" ? { awaitMs: specIn["awaitExecutionMs"] as number } : {}),
+    // A criação interativa não pode depender do Execution Worker. O código,
+    // banco e gates determinísticos são concluídos nesta requisição; a
+    // validação remota só roda quando um chamador interno a habilita
+    // explicitamente. Isso evita manter a tela de produção aberta por até
+    // 15 minutos quando existe configuração de worker, mas nenhum worker
+    // disponível para consumir a fila.
+    executeRemote: specIn["executeSandbox"] === true,
+    awaitMs: typeof specIn["awaitExecutionMs"] === "number" ? (specIn["awaitExecutionMs"] as number) : 0,
   });
 
   if (rulesPipeline && execution.rules) {

@@ -42,9 +42,28 @@ function singular(name: string): string {
 }
 
 
+/**
+ * Seções antigas só sobrevivem quando provam ligação com o prompt/entidades
+ * (edição do usuário ou composição rastreada). Composições genéricas de
+ * gerações anteriores são recompostas a partir do contrato atual.
+ */
+function sectionsAreAuthoritative(page: any, entities: ApplicationSpecification["entities"]): boolean {
+  const sections = page.sections as any[];
+  if (!Array.isArray(sections) || !sections.length) return false;
+  const meta = (page.meta ?? {}) as Record<string, unknown>;
+  if (meta["userEdited"] === true || meta["chatEdited"] === true) return true;
+  const names = new Set(entities.map((e) => e.name));
+  // Toda seção precisa apontar para uma entidade real do contrato atual.
+  return sections.every((s) => {
+    const bound = s?.data ?? s?.props?.entity ?? s?.props?.dataSource;
+    return typeof bound === "string" && names.has(bound);
+  });
+}
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
 
-  if (Array.isArray(page.sections) && page.sections.length) return page.sections;
+  if (sectionsAreAuthoritative(page, entities)) return page.sections;
+
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;
   const role = page.role || page.meta?.role;

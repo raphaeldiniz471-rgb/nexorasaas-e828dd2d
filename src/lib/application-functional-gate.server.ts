@@ -17,18 +17,40 @@ type FileLike = { path: string; content: string };
 const isClientFile = (f: FileLike) => f.path.startsWith("src/") && /\.tsx$/.test(f.path);
 const isPageFile = (f: FileLike) => f.path.startsWith("src/pages/") && /\.tsx$/.test(f.path);
 
-/** Tags `<button ...>` sem `onClick`, `type="submit"` ou `disabled` puro decorativo. */
+/**
+ * Extrai a tag `<button ...>` completa respeitando `>` dentro de expressões JSX
+ * (`disabled={a >= b}`, `onClick={() => ...}`). O regex ingênuo cortava a tag
+ * no primeiro `>` e acusava botões funcionais como mortos.
+ */
+function buttonTags(content: string): string[] {
+  const out: string[] = [];
+  for (let i = content.indexOf("<button"); i >= 0; i = content.indexOf("<button", i + 7)) {
+    let depth = 0;
+    for (let j = i; j < content.length; j++) {
+      const ch = content[j];
+      if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      else if (ch === ">" && depth === 0) {
+        out.push(content.slice(i, j + 1));
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** Tags `<button ...>` sem `onClick`, `type="submit"` ou spread de props. */
 function deadButtons(files: FileLike[]): string[] {
   const out: string[] = [];
   for (const f of files.filter(isClientFile)) {
-    const tags = f.content.match(/<button\b[\s\S]{0,400}?>/g) ?? [];
-    for (const tag of tags) {
-      if (/onClick|type=\{?["']submit["']\}?|\{\.\.\./.test(tag)) continue;
+    for (const tag of buttonTags(f.content)) {
+      if (/onClick|onPointerDown|type=\{?["']submit["']\}?|\{\.\.\./.test(tag)) continue;
       out.push(`${f.path}: ${tag.replace(/\s+/g, " ").slice(0, 80)}`);
     }
   }
   return out;
 }
+
 
 /** Âncoras sem destino real (`#`, vazio ou `javascript:`). */
 function deadLinks(files: FileLike[]): string[] {

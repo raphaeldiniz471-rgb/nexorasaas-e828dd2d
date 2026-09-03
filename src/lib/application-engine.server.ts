@@ -237,7 +237,10 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     const { wantsPresentationPage } = await import("./application-ui-engine.server");
     const report = auditApplicationContext({
       screens: (ui.screens ?? []) as any[],
-      navigation: (ui.navigation ?? []) as any[],
+      // A navegação principal auditada é a enxuta (bottom nav / abas), não a
+      // lista completa de rotas por papel.
+      navigation: ((ui as any).mobileNav?.length ? (ui as any).mobileNav : (ui.navigation ?? [])) as any[],
+
       files: generatedFiles,
       presentationRequested: wantsPresentationPage(appSpec, prompt),
     });
@@ -259,7 +262,19 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const execution = await runApplicationExecution(contract, generatedFiles, {
 
     userId: (specIn["userId"] as string) ?? null,
-    ...(rulesPipeline?.sql?.length ? { ruleSql: rulesPipeline.sql } : {}),
+    // Só entra na migration o SQL de regras cujas tabelas existem no contrato:
+    // regras inferidas sobre entidades genéricas (ex.: `records`) quebravam o DDL.
+    ...(() => {
+      const known = new Set(contract.entities.map((e) => e.name.toLowerCase()));
+      const safe = (rulesPipeline?.sql ?? []).filter((sql) => {
+        const refs = [...String(sql).matchAll(/(?:TABLE|ON|FROM|UPDATE|INTO)\s+(?:[a-z0-9_]+\.)?([a-z0-9_]+)/gi)]
+          .map((m) => (m[1] ?? "").toLowerCase())
+          .filter((t) => t && !["if", "only", "each", "row", "conflict"].includes(t));
+        return refs.length === 0 || refs.every((t) => known.has(t) || !/^[a-z0-9_]+$/.test(t));
+      });
+      return safe.length ? { ruleSql: safe } : {};
+    })(),
+
     ...(rulesPipeline
       ? {
           verifyRules: async ({ migrationApplied }: { migrationApplied: boolean }) => {

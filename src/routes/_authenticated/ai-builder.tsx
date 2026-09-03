@@ -1177,7 +1177,7 @@ export function BuilderPage() {
                 className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
               >
                 <Globe className="h-4 w-4 shrink-0" />
-                <span className="truncate">Meus domínios</span>
+                <span className="truncate">Domínios</span>
               </Link>
             </nav>
 

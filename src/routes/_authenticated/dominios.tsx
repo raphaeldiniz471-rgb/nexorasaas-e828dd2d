@@ -6,7 +6,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Activity, AlertTriangle, ArrowLeftRight, CheckCircle2, Clock, Copy, Globe, Link2, Loader2,
@@ -30,7 +30,7 @@ import { brl } from "@/lib/domains/tld-catalog";
 import {
   connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
-  upsertDnsRecord, verifyDomainNow, quoteDomainPrice,
+  upsertDnsRecord, verifyDomainNow, quoteDomainPrice, getDomainCatalog,
 } from "@/lib/domains.functions";
 import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
@@ -38,11 +38,16 @@ export const Route = createFileRoute("/_authenticated/dominios")({
   component: DomainsPage,
   head: () => ({
     meta: [
-      { title: "Meus Domínios · Nexora" },
-      { name: "description", content: "Registre, conecte e gerencie os domínios da sua conta Nexora: DNS, SSL, renovação e transferência em um só lugar." },
+      { title: "Domínios · Nexora" },
+      { name: "description", content: "Veja todos os domínios que a Nexora oferece, registre com preço final e conecte ao seu site." },
+      { property: "og:title", content: "Domínios · Nexora" },
+      { property: "og:description", content: "Catálogo completo de domínios da Nexora com preços de registro e renovação." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
+
 
 const NEXORA_A = "185.158.133.1";
 
@@ -70,13 +75,20 @@ function DomainsPage() {
 
   const data = overview.data as any;
   const summary = data?.summary ?? { active: 0, expiring: 0, pending: 0, ssl: 0 };
+  const [tab, setTab] = useState("catalogo");
+  const [prefill, setPrefill] = useState("");
+
+  const pickTld = (tld: string) => {
+    setPrefill(tld);
+    setTab("registrar");
+  };
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Meus Domínios</h1>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">Domínios</h1>
         <p className="text-sm text-muted-foreground">
-          Registre, conecte e gerencie todos os domínios da sua conta — DNS, SSL, renovação e transferência.
+          Todos os domínios que a Nexora oferece, com preço final de registro e renovação — compre e conecte ao seu site.
         </p>
       </header>
 
@@ -94,14 +106,19 @@ function DomainsPage() {
         </Card>
       )}
 
-      <Tabs defaultValue="meus">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex w-full flex-wrap justify-start">
+          <TabsTrigger value="catalogo">Catálogo</TabsTrigger>
           <TabsTrigger value="meus">Meus domínios</TabsTrigger>
           <TabsTrigger value="registrar">Registrar novo</TabsTrigger>
           <TabsTrigger value="conectar">Conectar existente</TabsTrigger>
           <TabsTrigger value="transferir">Transferir</TabsTrigger>
           <TabsTrigger value="atividade">Atividade</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="catalogo" className="mt-4">
+          <CatalogTab onPick={pickTld} />
+        </TabsContent>
 
         <TabsContent value="meus" className="mt-4">
           {overview.isLoading ? (
@@ -122,8 +139,9 @@ function DomainsPage() {
         </TabsContent>
 
         <TabsContent value="registrar" className="mt-4">
-          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} />
+          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} />
         </TabsContent>
+
 
         <TabsContent value="conectar" className="mt-4">
           <ConnectTab sites={data?.sites ?? []} onChanged={refresh} />
@@ -167,6 +185,74 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
     </Card>
   );
 }
+
+/* ── Catálogo de domínios oferecidos ───────────────────────────────────── */
+
+function CatalogTab({ onPick }: { onPick: (tld: string) => void }) {
+  const catalogFn = useServerFn(getDomainCatalog);
+  const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
+  const [filter, setFilter] = useState("");
+  const [category, setCategory] = useState("all");
+
+  const items = (catalog.data?.items ?? []) as any[];
+  const categories = (catalog.data?.categories ?? []) as string[];
+
+  const visible = useMemo(() => {
+    const q = filter.trim().toLowerCase().replace(/^\./, "");
+    return items
+      .filter((i) => (category === "all" ? true : i.category === category))
+      .filter((i) => (q ? String(i.tld).toLowerCase().includes(q) : true))
+      .sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || String(a.tld).localeCompare(String(b.tld)));
+  }, [items, filter, category]);
+
+  if (catalog.isLoading) return <Card className="p-6 text-sm text-muted-foreground">Carregando catálogo de domínios…</Card>;
+  if (catalog.isError) return <Card className="p-6 text-sm text-muted-foreground">Não foi possível carregar o catálogo agora.</Card>;
+
+  return (
+    <div className="space-y-4">
+      <Card className="flex flex-col gap-2 p-4 md:flex-row">
+        <Input placeholder="Filtrar extensão (.com, .br, .app…)" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <Select value={category} onValueChange={setCategory}>
+          <SelectTrigger className="md:w-56"><SelectValue placeholder="Categoria" /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todas as categorias</SelectItem>
+            {categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </Card>
+
+      <p className="text-xs text-muted-foreground">{visible.length} extensões disponíveis para compra na Nexora.</p>
+
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        {visible.map((i) => (
+          <Card key={i.tld} className="flex flex-col gap-2 p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-lg font-semibold">.{String(i.tld).replace(/^\./, "")}</span>
+              {i.featured ? <Badge variant="secondary" className="text-[10px]">destaque</Badge> : null}
+            </div>
+            <div className="text-xs text-muted-foreground">{i.category}{i.requiresDocument ? " · exige documento" : ""}</div>
+            <div className="text-sm">
+              {i.priceCents === null ? (
+                <span className="text-muted-foreground">Preço sob consulta</span>
+              ) : (
+                <>
+                  <span className="font-medium">{brl(i.priceCents)}</span>
+                  <span className="text-muted-foreground"> / ano</span>
+                  {i.renewalCents ? <div className="text-xs text-muted-foreground">renova por {brl(i.renewalCents)}/ano</div> : null}
+                </>
+              )}
+            </div>
+            {i.promotion ? <div className="text-xs text-emerald-500">{i.promotion}</div> : null}
+            <Button size="sm" variant="secondary" className="mt-auto gap-1" onClick={() => onPick(String(i.tld))}>
+              <Search className="h-4 w-4" /> Verificar e comprar
+            </Button>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 
 /* ── Meus domínios ─────────────────────────────────────────────────────── */
 
@@ -400,11 +486,20 @@ function DnsDialog({ open, onOpenChange, domain }: { open: boolean; onOpenChange
 
 /* ── Registrar ─────────────────────────────────────────────────────────── */
 
-function RegisterTab({ sites, onChanged }: { sites: Array<{ id: string; name: string }>; onChanged: () => void }) {
+function RegisterTab({ sites, onChanged, prefill }: { sites: Array<{ id: string; name: string }>; onChanged: () => void; prefill?: string }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);
   const [target, setTarget] = useState<any>(null);
+  const suffix = prefill ? `.${prefill.replace(/^\./, "")}` : "";
+  useEffect(() => {
+    if (!suffix) return;
+    setQuery((q) => {
+      const base = q.replace(/\.[a-z.]+$/i, "").trim();
+      return base ? `${base}${suffix}` : suffix;
+    });
+  }, [suffix]);
+
   const searching = useMutation({
     mutationFn: (q: string) => searchFn({ data: { query: q } }) as Promise<any>,
     onSuccess: (r) => setResults(r.results ?? []),

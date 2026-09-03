@@ -247,13 +247,16 @@ export const createDomainOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
     await assertPro(supabase, userId);
-    const { parseDomainQuery, findTld } = await import("./domains/tld-catalog");
+    const { parseDomainQuery } = await import("./domains/tld-catalog");
     const { checkAvailability, providerRegister, friendlyError } = await import("./domains/provider-adapter.server");
     const { logSecurityAudit } = await import("./security/audit-log.server");
+    const engine = await import("./domains/pricing-engine.server");
 
     const { sld, tld } = parseDomainQuery(data.domain);
-    const entry = tld ? findTld(tld) : undefined;
-    if (!sld || !entry) throw new Error("Extensão não disponível para registro pela Nexora.");
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const entry = tld ? engine.findTldRecord(catalog, tld) : undefined;
+    if (!sld || !entry || !entry.supportsRegistration) throw new Error("Extensão não disponível para registro pela Nexora.");
+    if (data.years < entry.minYears) throw new Error(`Esta extensão exige registro mínimo de ${entry.minYears} ano(s).`);
 
     // Idempotência: mesma chave → mesmo pedido.
     const { data: existing } = await supabase
@@ -267,6 +270,21 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     const availability = await checkAvailability(sld, entry.tld);
     if (availability.available === false) throw new Error("Esse domínio acabou de ficar indisponível. Escolha outro.");
 
+    // Preço SEMPRE recalculado pelo Pricing Engine imediatamente antes da cobrança.
+    const promotions = await engine.loadActivePromotions("BRL");
+    const plan = await userPlan(supabase, userId);
+    const price = engine.calculateDomainPrice({
+      domain: availability.domain,
+      tld: entry.tld,
+      plan,
+      kind: "registration",
+      years: data.years,
+      available: availability.available,
+      catalog,
+      promotions,
+    });
+    await engine.assertPriceIsSafe(price);
+
     const { data: order, error } = await supabase
       .from("domain_orders")
       .insert({
@@ -275,7 +293,15 @@ export const createDomainOrder = createServerFn({ method: "POST" })
         tld: entry.tld,
         kind: "registration",
         years: data.years,
-        amount_cents: entry.registerCents * data.years,
+        amount_cents: price.totalPrice,
+        currency: price.currency,
+        plan,
+        provider_cost_cents: price.providerCost,
+        discount_cents: price.discount,
+        subsidy_cents: price.subsidy,
+        renewal_price_cents: price.renewalPrice,
+        promotion_id: price.promotionId,
+        pricing: price,
         status: "PENDING_REGISTRATION",
         provider: entry.provider,
         idempotency_key: data.idempotencyKey,
@@ -283,6 +309,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
+
     if (error) {
       if ((error as { code?: string }).code === "23505") {
         const { data: dup } = await supabase.from("domain_orders").select("*").eq("user_id", userId).eq("idempotency_key", data.idempotencyKey).maybeSingle();

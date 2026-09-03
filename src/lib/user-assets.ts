@@ -70,8 +70,9 @@ export function applyUserAssetsToHtml(html: string, prompt: string, assets?: str
   if (role === "background") {
     const bg = esc(urls[0]!);
     const style = `<style id="nexora-user-background">
-main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}
-main>section:first-of-type,header.hero,section.hero,[data-nx-hero]{color:#fff!important}
+html,body{min-height:100%}
+body{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg}")!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+main,main>section,header.hero,section.hero,[data-nx-hero]{background:transparent!important}
 main>section:first-of-type h1,header.hero h1,section.hero h1{color:#fff!important}
 </style>`;
     out = out.includes('id="nexora-user-background"')

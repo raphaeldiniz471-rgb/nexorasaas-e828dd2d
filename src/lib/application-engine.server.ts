@@ -230,6 +230,21 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   });
   push("functional_gate", functional.ok, functional.ok ? ["código emitido funcional"] : functional.errors);
 
+  // 7.3.1 CONTEXTO OFICIAL DE APLICATIVOS — regras verificáveis (raiz funcional,
+  // sem landing/onboarding não pedidos, navegação enxuta, estados, feedback).
+  {
+    const { auditApplicationContext } = await import("./application-context-rules.server");
+    const { wantsPresentationPage } = await import("./application-ui-engine.server");
+    const contextReport = auditApplicationContext({
+      screens: (ui.screens ?? []) as any[],
+      navigation: (ui.navigation ?? []) as any[],
+      files: generatedFiles,
+      presentationRequested: wantsPresentationPage(appSpec, prompt),
+    });
+    push("application_context_rules", contextReport.ok, contextReport.ok ? ["contexto de aplicativo respeitado"] : contextReport.errors);
+  }
+
+
   // 7.4 MÓDULOS DE ENTREGA — checagens reais (antes só existiam na animação):
   // responsividade, SEO, performance e segurança medidos nos artefatos gerados.
   {

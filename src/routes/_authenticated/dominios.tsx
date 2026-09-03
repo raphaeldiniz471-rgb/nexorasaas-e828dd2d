@@ -119,8 +119,9 @@ function DomainsPage() {
         </TabsList>
 
         <TabsContent value="catalogo" className="mt-4">
-          <CatalogTab onPick={pickTld} />
+          <CatalogTab onPick={pickTld} sites={data?.sites ?? []} siteId={siteId} onSiteChange={setSiteId} />
         </TabsContent>
+
 
         <TabsContent value="meus" className="mt-4">
           {overview.isLoading ? (

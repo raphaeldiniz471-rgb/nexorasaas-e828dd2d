@@ -142,7 +142,7 @@ function DomainsPage() {
         </TabsContent>
 
         <TabsContent value="registrar" className="mt-4">
-          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} />
+          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} prefill={prefill} defaultProjectId={siteId} />
         </TabsContent>
 
 

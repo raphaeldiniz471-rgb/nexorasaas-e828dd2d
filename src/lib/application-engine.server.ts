@@ -30,7 +30,13 @@ function tableProps(entity: string | undefined, extra: Record<string, unknown> =
   };
 }
 
+/** Rótulo legível a partir do nome técnico da entidade. */
+function labelize(name: string): string {
+  return name.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
+
   if (Array.isArray(page.sections) && page.sections.length) return page.sections;
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;

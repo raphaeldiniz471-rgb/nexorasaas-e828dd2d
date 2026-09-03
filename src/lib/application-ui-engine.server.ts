@@ -113,7 +113,8 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
       role: "owner", roleSlug: "owner", meta: origin("owner", e.name),
     }));
     const screens: ApplicationScreen[] = [
-      landingScreen(spec, states),
+      ...(withLanding ? [landingScreen(spec, states)] : []),
+
       { route: "/owner", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
       { route: "/owner/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda", role: "owner", roleSlug: "owner", meta: origin("owner", "appointments") },
       ...ownerEntities,

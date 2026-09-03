@@ -89,7 +89,54 @@ function applicationSections(page: any, entities: ApplicationSpecification["enti
     const people = names.find((n) => n !== flow && n !== catalog && /professional|barber|profissional|cliente|customer|member|equipe|staff|paciente|aluno/i.test(n))
       || names.find((n) => n !== flow && n !== catalog);
     const dateField = flowEntity?.fields.find((f) => /date|timestamptz|timestamp/i.test(f.type))?.name;
+
+    // ESTRUTURA DE APLICATIVO DE AGENDAMENTO (barbearia, salão, clínica, estúdio):
+    // saudação → CTA principal → próximo compromisso → serviços → profissionais
+    // → horários rápidos → avaliações → fidelidade. Só entra o que existe no contrato.
+    const isBooking = /appointment|agendament|reserva/i.test(flow ?? "") && Boolean(dateField);
+    if (isBooking && flow) {
+      const has = (re: RegExp) => names.find((n) => re.test(n));
+      const slots = has(/business_hours|horario|hours|slot/i);
+      const reviews = has(/review|avalia|feedback/i);
+      const loyalty = has(/loyalt|fidelidad|point|credit/i);
+      const booking: any[] = [
+        {
+          kind: "page-header",
+          title: page.title || "Início",
+          data: flow,
+          props: {
+            role,
+            variant: "greeting",
+            subtitle: "Seu próximo atendimento e tudo o que você pode fazer agora.",
+            actions: [{ type: "create", label: `Agendar ${singular(flow)}`, entity: flow, variant: "primary" }],
+          },
+        },
+        {
+          kind: "cards",
+          title: `Próximo ${singular(flow)}`,
+          data: flow,
+          props: {
+            role, entity: flow, variant: "highlight", limit: 1, orderBy: dateField, order: "asc",
+            emptyState: { title: `Nenhum ${singular(flow)} marcado`, description: "Escolha um horário para começar.", action: { type: "create", label: `Agendar ${singular(flow)}`, entity: flow } },
+          },
+        },
+      ];
+      if (catalog) booking.push({ kind: "cards", title: labelize(catalog), data: catalog, props: { role, entity: catalog, variant: "carousel", emptyState: { title: `Nenhum item em ${labelize(catalog).toLowerCase()}`, description: "Cadastre o primeiro para exibir aqui.", action: { type: "create", label: `Novo ${singular(catalog)}`, entity: catalog } } } });
+      if (people) booking.push({ kind: "cards", title: labelize(people), data: people, props: { role, entity: people, variant: "avatar-carousel", emptyState: { title: `Nenhum registro em ${labelize(people).toLowerCase()}`, description: "Cadastre o primeiro para exibir aqui.", action: { type: "create", label: `Novo ${singular(people)}`, entity: people } } } });
+      if (slots) booking.push({ kind: "cards", title: "Horários rápidos", data: slots, props: { role, entity: slots, variant: "chips", emptyState: { title: "Nenhum horário configurado", description: "Defina os horários de atendimento.", action: { type: "create", label: "Novo horário", entity: slots } } } });
+      booking.push({
+        kind: "agenda",
+        title: `Sua agenda`,
+        data: flow,
+        props: { role, entity: flow, dateField, views: ["day", "week"], emptyState: { title: "Agenda livre", description: "Nada marcado neste período.", action: { type: "create", label: `Agendar ${singular(flow)}`, entity: flow } } },
+      });
+      if (reviews) booking.push({ kind: "cards", title: "Avaliações", data: reviews, props: { role, entity: reviews, variant: "review", limit: 3, emptyState: { title: "Sem avaliações ainda", description: "As avaliações aparecem aqui após os atendimentos." } } });
+      if (loyalty) booking.push({ kind: "kpi-grid", title: "Fidelidade", data: loyalty, props: { role, items: [{ label: labelize(loyalty), dataSource: loyalty, metric: "sum" }] } });
+      return booking;
+    }
+
     const sections: any[] = [
+
       {
         kind: "page-header",
         title: page.title || "Início",

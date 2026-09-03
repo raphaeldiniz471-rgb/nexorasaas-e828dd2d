@@ -427,7 +427,11 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
       {results.map((r) => (
         <Card key={r.domain} className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div>
-            <div className="font-medium">{r.domain}</div>
+            <div className="font-medium">
+              {r.domain}
+              {r.priority === "CRITICAL" && <span className="ml-2 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">mais procurado</span>}
+              {r.promotion && <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500">{r.promotion}</span>}
+            </div>
             <div className="text-xs text-muted-foreground">
               {r.available === null ? "Não foi possível confirmar agora" : r.available ? "Disponível" : "Indisponível"}
               {r.note ? ` · ${r.note}` : ""}
@@ -435,13 +439,23 @@ function RegisterTab({ onChanged }: { onChanged: () => void }) {
           </div>
           <div className="flex items-center gap-3">
             <div className="text-right text-xs">
-              <div className="font-medium">{brl(r.registerCents)}<span className="text-muted-foreground">/1º ano</span></div>
-              <div className="text-muted-foreground">renova por {brl(r.renewCents)}/ano</div>
+              {r.available === false || r.priceCents === null ? (
+                <div className="text-muted-foreground">{r.available === false ? "Indisponível" : "Preço sob consulta"}</div>
+              ) : (
+                <>
+                  <div className="font-medium">
+                    {r.discountCents > 0 && r.basePriceCents ? <span className="mr-1 text-muted-foreground line-through">{brl(r.basePriceCents)}</span> : null}
+                    {brl(r.priceCents)}<span className="text-muted-foreground"> / ano</span>
+                  </div>
+                  {r.renewalCents ? <div className="text-muted-foreground">renova por {brl(r.renewalCents)}/ano</div> : null}
+                </>
+              )}
             </div>
-            <Button size="sm" disabled={r.available !== true} onClick={() => setTarget(r)}>Registrar</Button>
+            <Button size="sm" disabled={r.available !== true || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
           </div>
         </Card>
       ))}
+
 
       {target && <RegisterDialog target={target} onClose={() => setTarget(null)} onChanged={onChanged} />}
     </div>

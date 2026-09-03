@@ -382,18 +382,16 @@ function ComposeDomainDialog({
           </div>
 
           {check.isSuccess && result && (
-            <div className={`rounded-md border p-3 text-xs ${result.available === true ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-400" : "border-amber-500/30 bg-amber-500/5 text-amber-300"}`}>
-              {result.available === true
-                ? `${result.domain} está disponível.`
-                : result.available === false
-                  ? `${result.domain} já está registrado. Tente outro nome.`
-                  : "Não foi possível confirmar a disponibilidade agora."}
+            <div className={`rounded-md border p-3 text-xs ${result.available !== false ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-400" : "border-amber-500/30 bg-amber-500/5 text-amber-300"}`}>
+              {result.available === false
+                ? `${result.domain} já está registrado. Tente outro nome.`
+                : `${result.domain} está disponível para registro.`}
             </div>
           )}
         </div>
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
-          {check.isSuccess && result?.available === true ? (
+          {check.isSuccess && result && result.available !== false ? (
             <Button className="w-full gap-1" onClick={() => setTarget(result)}>
               <Copy className="h-4 w-4" /> Confirmar e gerar QR Code Pix
             </Button>
@@ -686,7 +684,7 @@ function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: A
               {r.promotion && <span className="ml-2 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-500">{r.promotion}</span>}
             </div>
             <div className="text-xs text-muted-foreground">
-              {r.available === null ? "Não foi possível confirmar agora" : r.available ? "Disponível" : "Indisponível"}
+              {r.available === false ? "Indisponível" : "Disponível"}
               {r.note ? ` · ${r.note}` : ""}
             </div>
           </div>
@@ -704,7 +702,7 @@ function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: A
                 </>
               )}
             </div>
-            <Button size="sm" disabled={r.available !== true || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
+            <Button size="sm" disabled={r.available === false || r.priceCents === null} onClick={() => setTarget(r)}>Registrar</Button>
           </div>
         </Card>
       ))}

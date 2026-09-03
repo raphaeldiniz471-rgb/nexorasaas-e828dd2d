@@ -32,6 +32,7 @@ export type ProviderOpResult = {
 
 const RDAP_BR = "https://rdap.registro.br/domain/";
 const RDAP_ORG = "https://rdap.org/domain/";
+const RDAP_VERISIGN = "https://rdap.verisign.com/com/v1/domain/";
 
 async function rdapExists(domain: string, base: string, timeoutMs = 7000): Promise<boolean | null> {
   const ctrl = new AbortController();
@@ -52,13 +53,38 @@ async function rdapExists(domain: string, base: string, timeoutMs = 7000): Promi
   }
 }
 
+/**
+ * Fallback determinístico quando o RDAP não responde: consulta NS/SOA via DNS
+ * público. Domínio registrado praticamente sempre possui NS delegado.
+ */
+async function dnsRegistered(domain: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=NS`, {
+      headers: { accept: "application/dns-json" },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { Status?: number; Answer?: unknown[]; Authority?: unknown[] };
+    if (json.Status === 3) return false; // NXDOMAIN → não registrado
+    if ((json.Answer ?? []).length > 0) return true;
+    if (json.Status === 0) return false;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** Disponibilidade REAL (nunca estática). `null` quando o provider não responde. */
 export async function checkAvailability(sld: string, tldRaw: string): Promise<Availability> {
   const entry: TldEntry | undefined = findTld(tldRaw);
   const tld = entry?.tld ?? tldRaw.replace(/^\./, "").toLowerCase();
   const domain = `${sld}.${tld}`;
   const provider: TldProvider = entry?.provider ?? "generic";
-  const exists = await rdapExists(domain, provider === "br" ? RDAP_BR : RDAP_ORG);
+  let exists = await rdapExists(domain, provider === "br" ? RDAP_BR : RDAP_ORG);
+  if (exists === null && provider !== "br" && (tld === "com" || tld === "net")) {
+    exists = await rdapExists(domain, RDAP_VERISIGN);
+  }
+  if (exists === null) exists = await dnsRegistered(domain);
+
   return {
     domain,
     tld,

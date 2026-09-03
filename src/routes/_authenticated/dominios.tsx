@@ -121,7 +121,7 @@ function DomainsPage() {
         </TabsContent>
 
         <TabsContent value="registrar" className="mt-4">
-          <RegisterTab onChanged={refresh} />
+          <RegisterTab sites={data?.sites ?? []} onChanged={refresh} />
         </TabsContent>
 
         <TabsContent value="conectar" className="mt-4">
@@ -399,7 +399,7 @@ function DnsDialog({ open, onOpenChange, domain }: { open: boolean; onOpenChange
 
 /* ── Registrar ─────────────────────────────────────────────────────────── */
 
-function RegisterTab({ onChanged }: { onChanged: () => void }) {
+function RegisterTab({ sites, onChanged }: { sites: Array<{ id: string; name: string }>; onChanged: () => void }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<any[]>([]);

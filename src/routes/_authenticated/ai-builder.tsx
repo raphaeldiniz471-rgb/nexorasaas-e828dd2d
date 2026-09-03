@@ -882,7 +882,23 @@ export function BuilderPage() {
         (detail.data?.systemSpec as { intent?: string } | undefined)?.intent ??
         ""),
     ).toLowerCase();
-    if (activeId && specIntent === "application") {
+    const savedCategory = String(
+      (detail.data?.project as { category?: string | null } | undefined)?.category ?? "",
+    ).toLowerCase();
+    const isApplicationProject = specIntent === "application" || savedCategory === "application";
+
+    // INTENT RE-EVALUATION — a intenção é reavaliada em TODA mensagem. Se o
+    // usuário pede um aplicativo dentro de um projeto de site, o pedido cria um
+    // NOVO projeto de aplicativo em vez de editar o site existente.
+    if (!isApplicationProject && detectExplicitApplicationIntent(t)) {
+      setWizardOpen(false);
+      setWizardPrompt("");
+      toast.info("Detectei um pedido de aplicativo — criando um novo projeto.");
+      await runSend(t, "application", true, true);
+      return;
+    }
+
+    if (activeId && isApplicationProject) {
       setSending(true);
       setInput("");
       startLiveTurn(t);

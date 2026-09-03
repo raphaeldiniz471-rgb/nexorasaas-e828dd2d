@@ -6,6 +6,16 @@
 
 import type { RequirementsContract } from "./requirements/contract";
 import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
+import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
+import { CONCEPTS } from "./requirements/concept-lexicon";
+
+/** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
+function negatedNames(prompt: string): Set<string> {
+  const terms = extractNegations(prompt).map((t) => normalizeText(t));
+  const out = new Set<string>();
+  for (const c of CONCEPTS) if (terms.some((t) => c.terms.test(t))) out.add(c.canonical);
+  return out;
+}
 
 export type ApplicationRlsMode = "user_isolation" | "tenant_isolation" | "public_read";
 

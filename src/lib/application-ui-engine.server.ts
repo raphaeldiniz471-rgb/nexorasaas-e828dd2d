@@ -136,8 +136,9 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
   }
 
   const screens: ApplicationScreen[] = [
-    landingScreen(spec, states),
-    { route: "/dashboard", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+    ...(withLanding ? [landingScreen(spec, states)] : []),
+    { route: withLanding ? "/dashboard" : "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+
     { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
     { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar Conta" },
     { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar Senha" },

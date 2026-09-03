@@ -22,7 +22,8 @@ export function extractUserAssetUrls(prompt: string): string[] {
   if (idx < 0) return [];
   const block = raw.slice(idx);
   const urls = block.match(/https?:\/\/\S+/gi) ?? [];
-  return [...new Set(urls.map((u) => u.replace(/[),.;]+$/, "")))].slice(0, 12);
+  const cleaned = urls.map((u) => u.replace(/[),.;]+$/, ""));
+  return [...new Set(cleaned)].slice(0, 12);
 }
 
 // ── Registro ativo (mesmo padrão do creative blueprint) ──────────────────────

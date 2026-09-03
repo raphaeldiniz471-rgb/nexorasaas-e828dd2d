@@ -326,7 +326,6 @@ function ComposeDomainDialog({
   const [target, setTarget] = useState<any>(null);
 
   const clean = label.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
-  const fullDomain = `${clean || "seunome"}.${tld}`;
 
   const check = useMutation({
     mutationFn: () => searchFn({ data: { query: `${clean}.${tld}` } }) as Promise<any>,
@@ -856,7 +855,7 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
           <Button disabled={!valid || create.isPending} onClick={() => create.mutate()} className="gap-1">
-            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Ir para o pagamento
+            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Gerar QR Code Pix
           </Button>
         </DialogFooter>
       </DialogContent>

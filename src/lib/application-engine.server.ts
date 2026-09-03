@@ -547,6 +547,7 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
     ...staticValidation.errors,
     ...functional.errors,
     ...contextReport.errors,
+    ...fidelity.errors,
     ...executionErrors,
     ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
     ...(codegenStage && !codegenStage.ok ? [`CODEGEN_FAILED: ${codegenStage.notes.join(" | ")}`] : []),

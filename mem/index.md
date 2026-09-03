@@ -42,6 +42,8 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Application Knowledge Core](mem://knowledge/application-knowledge-core) — Princípios, arquitetura e regras de decisão para APPLICATIONS.
 - [Project Type Classification](mem://features/project-intent-classification) — Separação formal entre Website, SaaS e Application.
 - [Application Frontend Reference](mem://knowledge/application-frontend-reference) — Referência visual/conceitual exclusiva para Application Engine.
+- [Contexto Completo para Criador de Aplicativos](mem://knowledge/application-builder-context.md) — Diretrizes oficiais de UX, arquitetura, fluxo e anti-patterns para aplicações.
+
 
 - [Application Pipeline Verified](mem://features/application-pipeline-verified) — Lock de intenção e bypass de entrevista para aplicativos.
 - [Application Engine Validation](mem://features/application-engine-validation-protocol) — Protocolo de auditoria pós-correção (Fase 10).

@@ -77,11 +77,13 @@ function DomainsPage() {
   const summary = data?.summary ?? { active: 0, expiring: 0, pending: 0, ssl: 0 };
   const [tab, setTab] = useState("catalogo");
   const [prefill, setPrefill] = useState("");
+  const [siteId, setSiteId] = useState("none");
 
   const pickTld = (tld: string) => {
     setPrefill(tld);
     setTab("registrar");
   };
+
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-8">

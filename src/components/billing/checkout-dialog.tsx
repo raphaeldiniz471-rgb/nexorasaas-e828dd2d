@@ -147,13 +147,16 @@ export function CheckoutDialog({
           holderName: name.trim(),
         },
       };
-      return pack
-        ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
-        : proCard(cardArgs);
+      return domainOrder
+        ? domCard({ data: { ...cardArgs.data, orderId: domainOrder.orderId } })
+        : pack
+          ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
+          : proCard(cardArgs);
     },
     onSuccess: (r) => {
       if (r.status === "approved") {
-        toast.success(pack ? `Pagamento aprovado! +${pack.credits} créditos.` : "Pagamento aprovado! Plano Pro liberado.");
+        toast.success(successMsg);
+
         onPaid();
         onOpenChange(false);
         return;

@@ -342,11 +342,14 @@ export async function runApplicationPipeline(prompt: string, specIn: Record<stri
   const errors = [
     ...quality.errors,
     ...staticValidation.errors,
+    ...functional.errors,
+    ...contextReport.errors,
     ...executionErrors,
     ...(coreOk ? [] : ["CORE_COMPOSITION_FAILED"]),
     ...(codegenStage && !codegenStage.ok ? [`CODEGEN_FAILED: ${codegenStage.notes.join(" | ")}`] : []),
     ...(generatedFiles.length === 0 ? ["NO_GENERATED_FILES"] : []),
   ];
+
   const ok = errors.length === 0;
 
 

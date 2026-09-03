@@ -790,14 +790,10 @@ export function BuilderPage() {
         qc.invalidateQueries({ queryKey: ["aib-projects"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
-      // APPLICATION — o app nasce do CÓDIGO: garante a build com todas as
-      // seções e só então mostra o aplicativo criado no preview.
+      // APPLICATION — o código já foi compilado e versionado pelo servidor
+      // durante a geração (buildAndPersistProjectCode). Aqui apenas
+      // sincronizamos o preview: nenhuma segunda build redundante.
       if (projectCategory === "application" || overrideCategory === "application") {
-        try {
-          await genCodeFn({ data: { projectId: projectId! } });
-        } catch (e) {
-          console.error("[codegen] falha ao gerar código do aplicativo", e);
-        }
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["project-files", projectId] }),
           qc.invalidateQueries({ queryKey: ["project-code-status", projectId] }),
@@ -806,6 +802,7 @@ export function BuilderPage() {
         ]);
         setPreviewKey((v) => v + 1);
       }
+
       if (cinematic) setBuildStep(BUILD_STEPS.length);
 
 

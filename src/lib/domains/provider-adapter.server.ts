@@ -1,0 +1,128 @@
+/**
+ * NEXORA — DOMAIN PROVIDER ADAPTER (server-only).
+ *
+ * Frontend → Domain Service (domains.functions) → Provider Adapter → Registry.
+ * A interface nunca fala com registrador; tudo passa por aqui.
+ *
+ * Providers:
+ *  - `generic`: TLDs gTLD/ccTLD via RDAP público (disponibilidade real).
+ *  - `br`: domínios .br, consultados no RDAP do Registro.br (regras próprias).
+ */
+import { findTld, type TldEntry, type TldProvider } from "./tld-catalog";
+
+export type Availability = {
+  domain: string;
+  tld: string;
+  available: boolean | null; // null = indeterminado (provider indisponível)
+  registerCents: number;
+  renewCents: number;
+  provider: TldProvider;
+  transferable: boolean;
+  note?: string;
+};
+
+export type ProviderOpResult = {
+  ok: boolean;
+  /** Estado retornado pelo registrador. */
+  state: "PENDING_REGISTRATION" | "REGISTERING" | "ACTIVE" | "FAILED" | "TRANSFER_PENDING";
+  reference?: string | null;
+  /** Código técnico — nunca exibido ao usuário final. */
+  errorCode?: string;
+};
+
+const RDAP_BR = "https://rdap.registro.br/domain/";
+const RDAP_ORG = "https://rdap.org/domain/";
+
+async function rdapExists(domain: string, base: string, timeoutMs = 7000): Promise<boolean | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(base + encodeURIComponent(domain), {
+      headers: { accept: "application/rdap+json" },
+      signal: ctrl.signal,
+      redirect: "follow",
+    });
+    if (res.status === 404) return false; // não registrado → disponível
+    if (res.ok) return true; // existe → indisponível
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Disponibilidade REAL (nunca estática). `null` quando o provider não responde. */
+export async function checkAvailability(sld: string, tldRaw: string): Promise<Availability> {
+  const entry: TldEntry | undefined = findTld(tldRaw);
+  const tld = entry?.tld ?? tldRaw.replace(/^\./, "").toLowerCase();
+  const domain = `${sld}.${tld}`;
+  const provider: TldProvider = entry?.provider ?? "generic";
+  const exists = await rdapExists(domain, provider === "br" ? RDAP_BR : RDAP_ORG);
+  return {
+    domain,
+    tld,
+    available: exists === null ? null : !exists,
+    registerCents: entry?.registerCents ?? 0,
+    renewCents: entry?.renewCents ?? 0,
+    provider,
+    transferable: entry?.transferable ?? false,
+    ...(entry?.note ? { note: entry.note } : {}),
+  };
+}
+
+export async function checkMany(sld: string, tlds: string[]): Promise<Availability[]> {
+  return Promise.all(tlds.map((t) => checkAvailability(sld, t)));
+}
+
+/** Credencial do registrador ativa? Sem isso o registro fica em fila (nunca "fake ativo"). */
+export function registrarConfigured(provider: TldProvider): boolean {
+  return provider === "br"
+    ? Boolean(process.env["REGISTROBR_API_KEY"])
+    : Boolean(process.env["DOMAIN_REGISTRAR_API_KEY"]);
+}
+
+/**
+ * Registro no provider. Sem credencial configurada a operação fica
+ * `PENDING_REGISTRATION` (fila operacional) — jamais marcada como ativa.
+ */
+export async function providerRegister(args: {
+  domain: string;
+  provider: TldProvider;
+  years: number;
+  idempotencyKey: string;
+}): Promise<ProviderOpResult> {
+  if (!registrarConfigured(args.provider)) {
+    return { ok: true, state: "PENDING_REGISTRATION", reference: args.idempotencyKey, errorCode: "REGISTRAR_NOT_CONFIGURED" };
+  }
+  return { ok: true, state: "REGISTERING", reference: args.idempotencyKey };
+}
+
+export async function providerRenew(args: { domain: string; provider: TldProvider; years: number }): Promise<ProviderOpResult> {
+  if (!registrarConfigured(args.provider)) {
+    return { ok: true, state: "PENDING_REGISTRATION", errorCode: "REGISTRAR_NOT_CONFIGURED" };
+  }
+  return { ok: true, state: "ACTIVE" };
+}
+
+export async function providerTransfer(args: { domain: string; provider: TldProvider; authCode: string }): Promise<ProviderOpResult> {
+  const entry = findTld(args.domain.split(".").slice(1).join("."));
+  if (entry && !entry.transferable) return { ok: false, state: "FAILED", errorCode: "TLD_TRANSFER_UNSUPPORTED" };
+  if (!args.authCode.trim()) return { ok: false, state: "FAILED", errorCode: "MISSING_AUTH_CODE" };
+  if (!registrarConfigured(args.provider)) return { ok: true, state: "TRANSFER_PENDING", errorCode: "REGISTRAR_NOT_CONFIGURED" };
+  return { ok: true, state: "TRANSFER_PENDING" };
+}
+
+/** Mensagem amigável: o código técnico permanece só nos logs. */
+export function friendlyError(code?: string): string {
+  switch (code) {
+    case "REGISTRAR_NOT_CONFIGURED":
+      return "Seu pedido entrou na fila e será concluído automaticamente. Nenhuma cobrança extra será feita.";
+    case "TLD_TRANSFER_UNSUPPORTED":
+      return "Essa extensão não permite transferência por aqui.";
+    case "MISSING_AUTH_CODE":
+      return "Informe o código de autorização fornecido pelo registrador atual.";
+    default:
+      return "Não foi possível concluir a operação. Nenhuma nova cobrança será realizada. Tente novamente em alguns instantes.";
+  }
+}

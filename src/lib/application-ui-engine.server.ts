@@ -188,8 +188,27 @@ export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prom
   if (spec.analytics) screens.push({ route: "/relatorios", kind: "report", states, components: ["charts"], title: "Relatórios" });
 
 
+  // PROTEÇÃO DE ORIGEM: toda tela precisa de meta.origin/why/evidence/trace,
+  // senão o renderer bloqueia com RENDER_PAGE_WITHOUT_ORIGIN.
+  const withOrigin = screens.map((screen) => {
+    const base = origin("app", screen.entity);
+    const meta = (screen.meta ?? {}) as Record<string, unknown>;
+    return {
+      ...screen,
+      meta: {
+        ...base,
+        ...meta,
+        origin: (meta["origin"] as string) ?? base.origin,
+        why: (meta["why"] as string) ?? `Tela "${screen.title ?? screen.route}" derivada do contrato do aplicativo.`,
+        evidence: (meta["evidence"] as string[]) ?? [...base.evidence, `route:${screen.route}`, `kind:${screen.kind}`],
+        trace: (meta["trace"] as Record<string, unknown>) ?? { ...base.trace, route: screen.route, kind: screen.kind },
+      },
+    };
+  });
+
   return withBlueprint({
-    screens,
+    screens: withOrigin,
+
     navigation: [
       { label: "Início", route: withLanding ? "/dashboard" : "/" },
       ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),

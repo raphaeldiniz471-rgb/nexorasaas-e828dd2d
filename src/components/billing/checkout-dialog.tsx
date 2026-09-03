@@ -185,8 +185,13 @@ export function CheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
-          <DialogDescription>Pague com Pix ou cartão sem sair da Nexora.</DialogDescription>
+          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
+          <DialogDescription>
+            {domainOrder
+              ? "Pague com Pix ou cartão. Assim que o pagamento for confirmado, o domínio é registrado e conectado ao site escolhido."
+              : "Pague com Pix ou cartão sem sair da Nexora."}
+          </DialogDescription>
+
         </DialogHeader>
 
         <Tabs defaultValue="pix">

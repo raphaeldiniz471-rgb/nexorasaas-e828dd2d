@@ -2046,9 +2046,14 @@ export type Database = {
           id: string
           idempotency_key: string
           kind: string
+          paid_at: string | null
+          payment_id: string | null
+          payment_method: string | null
+          payment_status: string
           plan: string | null
           premium: boolean
           pricing: Json
+          project_id: string | null
           promotion_id: string | null
           provider: string
           provider_cost_cents: number | null
@@ -2073,9 +2078,14 @@ export type Database = {
           id?: string
           idempotency_key: string
           kind?: string
+          paid_at?: string | null
+          payment_id?: string | null
+          payment_method?: string | null
+          payment_status?: string
           plan?: string | null
           premium?: boolean
           pricing?: Json
+          project_id?: string | null
           promotion_id?: string | null
           provider?: string
           provider_cost_cents?: number | null
@@ -2100,9 +2110,14 @@ export type Database = {
           id?: string
           idempotency_key?: string
           kind?: string
+          paid_at?: string | null
+          payment_id?: string | null
+          payment_method?: string | null
+          payment_status?: string
           plan?: string | null
           premium?: boolean
           pricing?: Json
+          project_id?: string | null
           promotion_id?: string | null
           provider?: string
           provider_cost_cents?: number | null

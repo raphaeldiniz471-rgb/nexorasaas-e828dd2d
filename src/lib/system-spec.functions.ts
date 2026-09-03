@@ -4,6 +4,7 @@
  * e expõem CRUD de registros + transição de estado.
  */
 import { createServerFn } from "@tanstack/react-start";
+import { extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { incrementSystemSpecVersion } from "./system-spec-version-registry.server";
@@ -64,6 +65,8 @@ export const generateAndPersistSystem = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data, context }) => {
+    // Anexos do usuário têm prioridade absoluta sobre bancos de imagem.
+    setActiveUserAssets(extractUserAssetUrls(data.prompt));
     await safeInsertBuilderMessage(context.supabase as never, {
       projectId: data.projectId,
       userId: context.userId,

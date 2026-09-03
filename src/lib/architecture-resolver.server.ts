@@ -360,9 +360,10 @@ export function extractBrandName(prompt: string): string | null {
     }
   }
 
-  // 2) Nome entre aspas / "chamado X".
+  // 2) Nome entre aspas / "chamado X" — válido em qualquer ponto do prompt.
+  const full = String(prompt || "");
   for (const rx of QUOTED_PATTERNS) {
-    const cand = raw.match(rx)?.[1]?.trim();
+    const cand = full.match(rx)?.[1]?.trim();
     if (!cand) continue;
     const brand = sanitizeBrand(cand);
     if (brand) return brand;

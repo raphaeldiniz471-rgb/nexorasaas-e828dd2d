@@ -279,7 +279,10 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     if (existing) return { order: existing, reused: true, message: null as string | null };
 
     const availability = await checkAvailability(sld, entry.tld);
-    if (availability.available === false) throw new Error("Esse domínio acabou de ficar indisponível. Escolha outro.");
+    // Só bloqueia com evidência autoritativa (RDAP). Heurística de DNS não impede a compra.
+    if (availability.available === false && availability.source === "rdap") {
+      throw new Error("Esse domínio acabou de ficar indisponível. Escolha outro.");
+    }
 
     // Preço SEMPRE recalculado pelo Pricing Engine imediatamente antes da cobrança.
     const promotions = await engine.loadActivePromotions("BRL");

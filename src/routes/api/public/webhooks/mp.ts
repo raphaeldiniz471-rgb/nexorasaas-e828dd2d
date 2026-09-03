@@ -232,6 +232,26 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             return new Response("ok");
           }
 
+          // === Compra de domínio ===
+          if (ref.startsWith("domain:")) {
+            const orderId = ref.slice("domain:".length);
+            if (pay.status !== "approved") {
+              await supabaseAdmin
+                .from("domain_orders")
+                .update({ payment_status: pay.status ?? "pending" } as never)
+                .eq("id", orderId)
+                .neq("payment_status", "paid");
+              return new Response("ok");
+            }
+            const { settleDomainOrder } = await import("@/lib/domains/order-settlement.server");
+            await settleDomainOrder({
+              orderId,
+              paymentId: String(pay.id ?? dataId),
+              method: pay.payment_method_id ?? pay.payment_type_id ?? null,
+            });
+            return new Response("ok");
+          }
+
           if (!ref.startsWith("credits:")) return new Response("ok");
           const purchaseId = ref.slice("credits:".length);
 

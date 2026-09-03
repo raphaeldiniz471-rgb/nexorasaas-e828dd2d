@@ -488,6 +488,7 @@ function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; si
           domain: target.domain,
           years,
           idempotencyKey: idem.current,
+          projectId: projectId === "none" ? null : projectId,
           registrant: {
             type: f.type as "pf" | "pj",
             name: f.name.trim(),
@@ -504,13 +505,18 @@ function RegisterDialog({ target, sites, onClose, onChanged }: { target: any; si
         },
       }) as Promise<any>,
     onSuccess: (res) => {
-      toast.success(res.reused ? "Pedido já registrado — nada foi cobrado duas vezes." : "Registro solicitado com sucesso.");
-      if (res.message) toast.info(res.message);
-      onChanged();
-      onClose();
+      const order = res.order;
+      if (order?.payment_status === "paid") {
+        toast.success("Este pedido já foi pago.");
+        onChanged();
+        onClose();
+        return;
+      }
+      setCheckout({ orderId: order.id, domain: order.domain, amount: Number(order.amount_cents) / 100 });
     },
-    onError: (e: Error) => toast.error(e.message || "Não foi possível concluir o registro. Nenhuma cobrança foi feita."),
+    onError: (e: Error) => toast.error(e.message || "Não foi possível iniciar a compra. Nenhuma cobrança foi feita."),
   });
+
 
   const valid = f.name.trim().length > 2 && f.document.replace(/\D/g, "").length >= 11 && /.+@.+\..+/.test(f.email) && f.phone.trim().length >= 8 && accepted;
 

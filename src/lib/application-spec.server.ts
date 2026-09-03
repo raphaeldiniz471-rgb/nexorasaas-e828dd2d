@@ -8,6 +8,7 @@ import type { RequirementsContract } from "./requirements/contract";
 import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
 import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
 import { CONCEPTS } from "./requirements/concept-lexicon";
+import { identitySegment, looksLikeRequirement, stripRequirementWords } from "./prompt-segmentation";
 
 /** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
 function negatedNames(prompt: string): Set<string> {
@@ -72,7 +73,10 @@ const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos
 
 /** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
 function businessNameFromPrompt(prompt: string): string | null {
-  const raw = (prompt || "").replace(/\s+/g, " ").trim();
+  const quotedAnywhere = (prompt || "").match(/["“'']([^"”'']{2,40})["”'']/)?.[1]?.trim();
+  if (quotedAnywhere && !looksLikeRequirement(quotedAnywhere)) return titleCase(quotedAnywhere);
+  // Exigências ("com agendamento", "que tenha estoque") nunca viram nome.
+  const raw = identitySegment(prompt || "") || (prompt || "").replace(/\s+/g, " ").trim();
   const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);
   if (quoted?.[1]) return titleCase(quoted[1]);
   const m = raw.match(
@@ -83,7 +87,10 @@ function businessNameFromPrompt(prompt: string): string | null {
   if (NAME_STOP.test(tokens[0]!)) return null;
   const kept = tokens.filter((t) => !NAME_STOP.test(t));
   if (!kept.length) return null;
-  return titleCase(kept.join(" "));
+  const candidate = kept.join(" ");
+  if (looksLikeRequirement(candidate)) return null;
+  const cleaned = stripRequirementWords(candidate) || candidate;
+  return titleCase(cleaned);
 }
 
 

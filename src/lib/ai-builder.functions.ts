@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
@@ -796,7 +797,16 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     let visualContext = "";
     let availableImages: string[] = [];
-    const needsImages =
+    // ANEXOS DO USUÁRIO — prioridade absoluta sobre qualquer banco de imagens.
+    const userAssets = extractUserAssetUrls(data.message);
+    setActiveUserAssets(userAssets);
+    if (userAssets.length) {
+      availableImages = [...userAssets];
+      visualContext = `\n\nIMAGENS ENVIADAS PELO USUÁRIO (USO OBRIGATÓRIO, nesta ordem):\n${userAssets
+        .map((url, i) => `${i + 1}. ${url}`)
+        .join("\n")}\nUse estas imagens nos elementos <img> (hero, galeria, destaques) antes de qualquer outra. Nunca as substitua por fotos de banco.`;
+    }
+    const needsImages = userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
@@ -812,11 +822,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
           supabaseAdmin,
           10,
         );
-        availableImages = searchedImages;
+        availableImages = [...availableImages, ...searchedImages];
         if (searchedImages.length < 4) {
           throw new Error("A pesquisa não retornou fotos relevantes suficientes.");
         }
-        visualContext = `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
+        visualContext += `\n\nFOTOS REAIS PESQUISADAS PARA ESTE NICHO E SALVAS NO PROJETO:\n${searchedImages
           .map(
             (url, index) =>
               `${["Hero principal", "Ambiente", "Serviço em ação", "Público-alvo", "Produto ou detalhe", "Equipe", "Destaque 1", "Destaque 2", "Destaque 3", "Destaque 4"][index] ?? `Destaque ${index}`}: ${url}`,

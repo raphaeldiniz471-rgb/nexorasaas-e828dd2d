@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { pickBankImages, pickCachedBankImages } from "./media-bank.server";
+import { getActiveUserAssets } from "./user-assets";
 
 
 type SearchImage = {
@@ -472,6 +473,12 @@ export function validateImageForNiche(
 export function pickNicheImages(nicheHint?: string | null, variant?: string | number): {
   hero?: string; benefits?: string; features?: string;
 } {
+  // ANEXOS DO USUÁRIO — prioridade absoluta sobre banco/curadoria.
+  const userAssets = getActiveUserAssets();
+  if (userAssets.length) {
+    const pick = (i: number) => userAssets[i % userAssets.length]!;
+    return { hero: pick(0), benefits: pick(1), features: pick(2) };
+  }
   if (!nicheHint) return {};
   const key = nicheHint.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const slug =

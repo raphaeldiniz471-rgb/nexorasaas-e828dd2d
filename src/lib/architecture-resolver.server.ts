@@ -9,6 +9,8 @@
  * composição e entrega contexto explícito para as camadas seguintes.
  */
 
+import { identitySegment, looksLikeRequirement } from "./prompt-segmentation";
+
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 
 export type IntentAnalysis = {
@@ -334,11 +336,16 @@ function sanitizeBrand(candidate: string): string | null {
   const name = kept.join(" ").trim();
   if (!name || name.length < 2 || name.length > 48) return null;
   if (STOP_BRAND.has(deaccent(kept[0]!))) return null;
+  // Exigência nunca vira nome ("Site Moderno", "Agendamento Online").
+  if (looksLikeRequirement(name)) return null;
   return titleCase(name);
 }
 
 export function extractBrandName(prompt: string): string | null {
-  const raw = String(prompt || "");
+  // Só o segmento de IDENTIDADE pode virar nome: exigências ("com agendamento",
+  // "que tenha loja") nunca são interpretadas como nome do site.
+  const raw = identitySegment(String(prompt || "")) || String(prompt || "");
+
 
   // 1) Rótulo do negócio (case-insensitive) + nome próprio (case-sensitive).
   const label = raw.match(LABEL_FINDER);
@@ -355,9 +362,10 @@ export function extractBrandName(prompt: string): string | null {
     }
   }
 
-  // 2) Nome entre aspas / "chamado X".
+  // 2) Nome entre aspas / "chamado X" — válido em qualquer ponto do prompt.
+  const full = String(prompt || "");
   for (const rx of QUOTED_PATTERNS) {
-    const cand = raw.match(rx)?.[1]?.trim();
+    const cand = full.match(rx)?.[1]?.trim();
     if (!cand) continue;
     const brand = sanitizeBrand(cand);
     if (brand) return brand;

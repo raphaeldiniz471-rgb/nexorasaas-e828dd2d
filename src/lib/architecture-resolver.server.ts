@@ -9,7 +9,7 @@
  * composição e entrega contexto explícito para as camadas seguintes.
  */
 
-import { identitySegment, looksLikeRequirement } from "./prompt-segmentation";
+import { identitySegment, looksLikePromptSentence, looksLikeRequirement } from "./prompt-segmentation";
 
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 
@@ -391,7 +391,7 @@ export function resolveProjectIdentity(
   const explicit = intent.brand_context || extractBrandName(prompt);
   if (explicit) return { project_name: explicit.slice(0, 60), project_name_source: "explicit_user" };
 
-  if (!isGenericProjectName(currentName)) {
+  if (!isGenericProjectName(currentName) && !looksLikePromptSentence(String(currentName ?? ""))) {
     return { project_name: String(currentName).slice(0, 60), project_name_source: "explicit_user" };
   }
 

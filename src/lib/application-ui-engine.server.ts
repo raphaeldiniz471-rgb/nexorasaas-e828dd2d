@@ -82,9 +82,21 @@ function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen
 
 
 
-export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {
+
+/**
+ * Página de apresentação só existe quando o usuário PEDIU (contexto oficial de
+ * aplicativos: app abre direto na tela funcional, nunca em landing/boas-vindas).
+ */
+export function wantsPresentationPage(spec: ApplicationSpecification, prompt?: string): boolean {
+  const text = `${prompt ?? ""} ${spec.description} ${spec.features.join(" ")}`.toLowerCase();
+  return /(landing|p[áa]gina de apresenta|p[áa]gina inicial p[úu]blica|site institucional|p[áa]gina de vendas|home p[úu]blica|vitrine)/.test(text);
+}
+
+export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prompt?: string }): ApplicationUiManifest {
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];
+  const withLanding = wantsPresentationPage(spec, opts?.prompt);
   const hasBooking = spec.entities.some((e) => e.name === "appointments");
+
   const origin = (role: string, entity?: string) => ({
     role,
     roleSlug: role,
@@ -101,12 +113,13 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
       role: "owner", roleSlug: "owner", meta: origin("owner", e.name),
     }));
     const screens: ApplicationScreen[] = [
-      landingScreen(spec, states),
+      ...(withLanding ? [landingScreen(spec, states)] : []),
+
       { route: "/owner", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Visão geral", role: "owner", roleSlug: "owner", meta: origin("owner") },
       { route: "/owner/agenda", kind: "calendar", entity: "appointments", states, components: ["calendar", "day-view", "slot-picker", "conflict-check"], title: "Agenda", role: "owner", roleSlug: "owner", meta: origin("owner", "appointments") },
       ...ownerEntities,
       { route: "/owner/configuracoes", kind: "form", entity: "business_hours", states, components: ["settings-form", "validation"], title: "Horários e disponibilidade", role: "owner", roleSlug: "owner", meta: origin("owner", "business_hours") },
-      { route: "/client/inicio", kind: "dashboard", states, components: ["cards", "quick-actions"], title: "Agendar horário", role: "client", roleSlug: "client", meta: origin("client") },
+      { route: withLanding ? "/client/inicio" : "/", kind: "dashboard", states, components: ["cards", "quick-actions"], title: "Agendar horário", role: "client", roleSlug: "client", meta: origin("client") },
       { route: "/client/servicos", kind: "list", entity: "services", states, components: ["cards", "empty-state"], title: "Serviços", role: "client", roleSlug: "client", meta: origin("client", "services"), sections: [{ kind: "page-header", title: "Escolha um serviço", data: "services", props: { role: "client" } }, { kind: "cards", title: "Serviços disponíveis", data: "services", props: { role: "client" } }] },
       { route: "/client/agendar", kind: "calendar", entity: "appointments", states, components: ["calendar", "slot-picker", "conflict-check"], title: "Novo agendamento", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
       { route: "/client/agendamentos", kind: "list", entity: "appointments", states, components: ["table", "empty-state"], title: "Meus agendamentos", role: "client", roleSlug: "client", meta: origin("client", "appointments") },
@@ -123,8 +136,9 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
   }
 
   const screens: ApplicationScreen[] = [
-    landingScreen(spec, states),
-    { route: "/dashboard", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+    ...(withLanding ? [landingScreen(spec, states)] : []),
+    { route: withLanding ? "/dashboard" : "/", kind: "dashboard", states, components: ["stat-cards", "recent-list"], title: "Dashboard" },
+
     { route: "/login", kind: "form", states, components: ["auth-form"], title: "Entrar" },
     { route: "/signup", kind: "form", states, components: ["auth-form"], title: "Criar Conta" },
     { route: "/recover-password", kind: "form", states, components: ["auth-form"], title: "Recuperar Senha" },
@@ -175,7 +189,7 @@ export function buildApplicationUi(spec: ApplicationSpecification): ApplicationU
   return {
     screens,
     navigation: [
-      { label: "Início", route: "/dashboard" },
+      { label: "Início", route: withLanding ? "/dashboard" : "/" },
       ...(hasBooking ? [{ label: "Agenda", route: "/agenda" }] : []),
       ...spec.entities.map((e) => ({ label: e.name, route: `/${e.name}` })),
       { label: "Perfil", route: "/perfil" },

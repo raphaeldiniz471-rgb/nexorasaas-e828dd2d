@@ -82,9 +82,21 @@ function landingScreen(spec: ApplicationSpecification, states: ApplicationScreen
 
 
 
-export function buildApplicationUi(spec: ApplicationSpecification): ApplicationUiManifest {
+
+/**
+ * Página de apresentação só existe quando o usuário PEDIU (contexto oficial de
+ * aplicativos: app abre direto na tela funcional, nunca em landing/boas-vindas).
+ */
+export function wantsPresentationPage(spec: ApplicationSpecification, prompt?: string): boolean {
+  const text = `${prompt ?? ""} ${spec.description} ${spec.features.join(" ")}`.toLowerCase();
+  return /(landing|p[áa]gina de apresenta|p[áa]gina inicial p[úu]blica|site institucional|p[áa]gina de vendas|home p[úu]blica|vitrine)/.test(text);
+}
+
+export function buildApplicationUi(spec: ApplicationSpecification, opts?: { prompt?: string }): ApplicationUiManifest {
   const states: ApplicationScreen["states"] = ["loading", "empty", "error", "ready"];
+  const withLanding = wantsPresentationPage(spec, opts?.prompt);
   const hasBooking = spec.entities.some((e) => e.name === "appointments");
+
   const origin = (role: string, entity?: string) => ({
     role,
     roleSlug: role,

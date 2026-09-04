@@ -3045,7 +3045,7 @@ function HeroRenderer({ section, primary, accent, meta }: MarketingProps) {
     return (
       <section className="relative isolate overflow-hidden" data-kind="hero" data-variant="background" data-conversion-role={meta.conversionRole || undefined}>
         <img src={backgroundImage} alt="" aria-hidden onError={hideBrokenImage} loading="eager"
-             className="absolute inset-0 -z-10 h-full w-full object-cover object-center" />
+             className="absolute inset-0 -z-10 h-full w-full object-cover object-bottom" />
         <div aria-hidden className="absolute inset-0 -z-10" style={{ background: backgroundOverlay }} />
         <div className="relative mx-auto grid min-h-[78vh] max-w-6xl items-center px-6 py-20 md:grid-cols-2">
           <div className={backgroundTextSide === "right" ? "md:col-start-2" : "md:col-start-1"}>{TextBlock}</div>

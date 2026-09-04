@@ -7,6 +7,12 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
+import fundoPetshopGaleria1 from "@/assets/petshop/petshop-galeria-1.jpg.asset.json";
+import fundoPetshopGaleria2 from "@/assets/petshop/petshop-galeria-2.jpg.asset.json";
+import fundoPetshopGaleria3 from "@/assets/petshop/petshop-galeria-3.jpg.asset.json";
+import fundoPetshopGaleria4 from "@/assets/petshop/petshop-galeria-4.jpg.asset.json";
+import fundoPetshopGaleria5 from "@/assets/petshop/petshop-galeria-5.jpg.asset.json";
+import fundoPetshopBoutique from "@/assets/petshop/petshop-boutique.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora
@@ -29,6 +35,27 @@ export type HeroBackground = {
 const BARBER_NICHES = ["barbearia", "barbeiro", "barber", "barbershop", "corte masculino"];
 const BARBER_DARK_OVERLAY =
   "linear-gradient(90deg, rgba(8,7,6,0.95) 0%, rgba(8,7,6,0.82) 40%, rgba(8,7,6,0.26) 72%, rgba(8,7,6,0.08) 100%)";
+
+const PET_NICHES = [
+  "petshop",
+  "pet shop",
+  "pet",
+  "pets",
+  "veterinária",
+  "veterinario",
+  "veterinário",
+  "clínica veterinária",
+  "banho e tosa",
+  "tosa",
+  "cachorro",
+  "gato",
+  "ração",
+  "racao",
+  "animais",
+  "pet care",
+];
+const PET_DARK_OVERLAY =
+  "linear-gradient(90deg, rgba(7,8,10,0.94) 0%, rgba(7,8,10,0.78) 42%, rgba(7,8,10,0.26) 74%, rgba(7,8,10,0.08) 100%)";
 
 export const HERO_BACKGROUNDS: HeroBackground[] = [
 

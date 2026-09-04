@@ -359,7 +359,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const lastAllowed = testimonialsIndex >= 0 ? testimonialsIndex : sectionKinds.length;
   const eligibleIndexes = sectionKinds
     .map((kind, i) => ({ kind, i }))
-    .filter(({ kind, i }) => i > 0 && i <= lastAllowed && kind !== "contact" && kind !== "benefits")
+    .filter(({ kind, i }) => i > 0 && i <= lastAllowed && kind !== "contact" && kind !== "benefits" && kind !== "services")
     .map(({ i }) => i);
   const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.

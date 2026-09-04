@@ -635,9 +635,12 @@ export function buildCopyPack(input: CopyInput): CopyPack {
     quote: make(slots),
   }));
 
+  // Prompt soberano: com público explícito, a headline usa esse público.
+  const leadPool = audienceRaw ? LEAD_T.filter((make) => make(slots).toLowerCase().includes(slots.audience)) : LEAD_T;
+
   return {
     eyebrow: pick(rnd, lex.labels),
-    lead: pick(rnd, LEAD_T)(slots),
+    lead: pick(rnd, leadPool.length > 0 ? leadPool : LEAD_T)(slots),
     intro: pick(rnd, INTRO_T)(slots),
     services,
     benefits: benefits.length > 0 ? benefits : [{ h: "Padrão consistente", p: "O mesmo nível de execução em todo atendimento." }],

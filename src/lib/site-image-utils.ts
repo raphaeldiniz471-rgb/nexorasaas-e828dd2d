@@ -85,8 +85,13 @@ main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media
 /* V42: camada de acabamento premium (art direction agnóstica de cor). */
 main>section{padding-block:clamp(3.5rem,8vw,7rem)}
 main>section:first-child{padding-block:clamp(4rem,10vw,8.5rem)}
-main>section:not(:has(figure[data-nx-hero-media="true"])):not(:has(figure[data-nx-organized-media="true"]))>*{max-width:min(1200px,92vw);margin-inline:auto}
-main>section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:min(1200px,92vw);margin-inline:auto}
+/* TRILHO ÚNICO: todas as seções compartilham exatamente a mesma coluna, do topo
+   ao rodapé — nada full-bleed, nada colado na borda, tudo no mesmo eixo. */
+main>section{--nx-rail:min(1200px,92vw);padding-inline:max(1.25rem,calc((100% - var(--nx-rail))/2))!important;box-sizing:border-box!important;max-width:100%!important;margin-inline:0!important}
+main>section>*{max-width:100%!important;margin-inline:0!important;min-width:0!important;box-sizing:border-box}
+main>header>*,main>footer>*,body>header>*,body>footer>*{max-width:min(1200px,92vw)!important;margin-inline:auto!important}
+/* Ritmo vertical idêntico entre blocos de uma mesma seção (só nas empilhadas). */
+main>section:not(:has(figure[data-nx-hero-media="true"])):not(:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))):not([data-nx-section-kind="testimonials"])>*+*{margin-block-start:clamp(1rem,2.4vw,1.75rem)!important}
 main section:has(figure[data-nx-hero-media="true"])>*:not(figure),main section:has(figure[data-nx-organized-media="true"])>*:not(figure){width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
 main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
 main h2{letter-spacing:-.02em;font-weight:750}

@@ -214,6 +214,12 @@ function detectSectionKind(section: string): string | null {
   if (/faq|d[úu]vidas?|perguntas?\s+frequentes?/i.test(id) || /faq|perguntas?\s+frequentes?|d[úu]vidas?\s+(frequentes?|comuns)/i.test(headingText)) {
     return "faq";
   }
+  if (/contato|localiza|horario|hor[áa]rio|endere[cç]o|onde\s+estamos/i.test(id) || /localiza[cç][aã]o|hor[áa]rios?|onde\s+estamos|como\s+chegar|contato|endere[cç]o/i.test(headingText)) {
+    return "contact";
+  }
+  if (/benefic|vantagen/i.test(id) || /benef[íi]cios?|vantagens|por\s+que\s+(escolher|nos)|o\s+que\s+voc[êe]\s+(ganha|recebe)/i.test(headingText)) {
+    return "benefits";
+  }
   return null;
 }
 

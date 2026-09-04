@@ -61,8 +61,10 @@ main section *:has(>h2:first-child),main section *:has(>h3:first-child){width:10
 main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1rem,3vw,4rem)!important;align-items:center!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;gap:clamp(.85rem,1.8vw,2rem)!important;align-items:center!important}
 main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) :is(div,header,article):not(figure){max-width:none!important;width:100%!important;margin-inline:0!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) :is(p,li,h2,h3){max-width:none!important;width:auto!important;text-wrap:initial!important;overflow-wrap:break-word}
 figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
 main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}

@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Robustez de linguagem do prompt](mem://features/prompt-language-robustness.md) — plural/acento na detecção de cor e fundo do site inteiro na edição por chat.
 - [Execution Engine V1](mem://features/execution-engine-v1.md) — Execução real de aplicativos: contrato único, migration runner, sandbox, runtime host, smoke test, repair loop e Quality Gate V2.
 - [Visual Architecture Engine V42](mem://features/visual-architecture-engine-v42.md) — PAGE_ARCHITECTURE: propósito por seção, narrativa por nicho, ritmo, mídia com função, validação e reparo local.
 - [Visual Sovereignty V8](mem://features/visual-sovereignty-v8.md) — Compliance canônica, migração legada, remoção do legacy visual e métricas reais de diversidade.

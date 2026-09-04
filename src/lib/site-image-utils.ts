@@ -106,6 +106,41 @@ main footer{padding-block:clamp(2.5rem,5vw,4rem)}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
 .nx-accent{color:var(--nx-accent,var(--accent,var(--primary,#e0a94a)));font-weight:inherit}
 main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transparent 62%,color-mix(in oklab,var(--nx-accent,var(--accent,var(--primary,#e0a94a))) 26%,transparent) 62%);padding-inline:.08em;border-radius:.15em}
+
+/* V43 MOBILE ORGANIZATION: mesma organização do desktop, adaptada a uma tela estreita. */
+@media(max-width:768px){
+  html,body{overflow-x:hidden!important;max-width:100vw!important}
+  body{background-attachment:scroll!important}
+  main,header,footer,section{max-width:100vw!important}
+  main>section,header>*,footer>*{padding-inline:1.25rem!important}
+  main>section{padding-block:clamp(2.25rem,9vw,3.5rem)!important}
+  main>section:first-child{padding-block:clamp(2.5rem,11vw,4rem)!important}
+  main>section>*,main section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:100%!important;margin-inline:0!important}
+  main section [class*="grid"],main section [style*="display:grid"],main section [style*="display: grid"],.nx-cards,.nx-gallery,.nx-testimonial-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
+  main section [style*="display:flex"],main section [style*="display: flex"]{flex-wrap:wrap!important}
+  main section [style*="display:flex"]:not([class*="btn"]):not([class*="cta"]):not(nav):not(ul){flex-direction:column!important;align-items:stretch!important}
+  main section>*,main section [class*="card"],main section [class*="grid"]>*{min-width:0!important;max-width:100%!important}
+  main h1{font-size:clamp(1.9rem,8.4vw,2.6rem)!important;line-height:1.12!important;letter-spacing:-.02em!important}
+  main section h2{font-size:clamp(1.35rem,6.4vw,1.9rem)!important;line-height:1.15!important}
+  main section h3{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
+  main section h1+p,main section h2+p,main section>p,main section li{font-size:1rem!important;line-height:1.6!important;max-width:100%!important}
+  main section header>span,main section header>p:first-child{font-size:.8rem!important;letter-spacing:.08em!important}
+  main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){width:100%!important;max-width:22rem!important;justify-content:center!important;padding:.95rem 1.35rem!important;white-space:normal!important;text-align:center!important}
+  main section [class*="card"],.nx-cards>*{padding:1.1rem!important;border-radius:1rem!important}
+  main section [class*="card"]:hover,.nx-cards>*:hover,figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:none!important}
+  figure[data-nx-hero-media="true"] img{height:clamp(12rem,52vw,18rem)!important}
+  figure[data-nx-organized-media="true"] img{height:clamp(11rem,46vw,16rem)!important}
+  main table{display:block!important;width:100%!important;overflow-x:auto!important}
+  header nav,header nav ul,footer nav,footer ul{display:flex!important;flex-wrap:wrap!important;gap:.6rem 1rem!important;padding-inline:0!important}
+  main [style*="position:absolute"],main [style*="position: absolute"]{max-width:100vw!important}
+  main [style*="width:50%"],main [style*="width: 50%"]{width:100%!important}
+}
+@media(max-width:480px){
+  main>section,header>*,footer>*{padding-inline:1rem!important}
+  main h1{font-size:clamp(1.75rem,9vw,2.2rem)!important}
+  main section [class*="card"],.nx-cards>*{padding:1rem!important}
+  main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important}
+}
 </style>`;
 
 /** Destaca as últimas palavras dos títulos principais com a cor de acento. */

@@ -216,6 +216,18 @@ function stripBannedSections(html: string) {
 
 const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
+/**
+ * FUNDOS — as imagens do sistema vivem em `/__l5e/assets-v1/...` (caminho
+ * relativo). Dentro do preview (iframe srcdoc) e no site publicado esse
+ * caminho não resolve, e o site nascia sem fundo. Absolutizamos sempre.
+ */
+const ASSET_ORIGIN = "https://mynexora.org";
+export function absolutizeAssetUrls(html: string) {
+  if (!html) return html;
+  return html.replace(/(["'(])\/__l5e\//g, `$1${ASSET_ORIGIN}/__l5e/`);
+}
+
+
 function heroBackgroundStyle(bg: HeroBackground) {
   return `<style id="${HERO_BG_STYLE_ID}">` +
     // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),

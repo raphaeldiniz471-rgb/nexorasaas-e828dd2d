@@ -25,27 +25,52 @@ export type ColorIntent = {
 
 type Hue = { name: string; hex: string; light: string; rx: RegExp };
 
-/** Dicionário de cores em PT/EN → hex de acento. */
-const HUES: Hue[] = [
-  { name: "azul", hex: "#2563EB", light: "#60A5FA", rx: /\b(azul(?:ado|ada)?|blue|navy|marinho|anil)\b/i },
-  { name: "ciano", hex: "#06B6D4", light: "#67E8F9", rx: /\b(ciano|cyan|turquesa|teal|água|agua marinha)\b/i },
-  { name: "verde", hex: "#16A34A", light: "#4ADE80", rx: /\b(verde|green|esmeralda|emerald|menta|oliva)\b/i },
-  { name: "lima", hex: "#84CC16", light: "#BEF264", rx: /\b(lima|lime|neon verde|verde lim[ãa]o)\b/i },
-  { name: "amarelo", hex: "#EAB308", light: "#FDE047", rx: /\b(amarelo|amarela|yellow)\b/i },
-  { name: "dourado", hex: "#C9A44A", light: "#E0C068", rx: /\b(dourad[oa]|ouro|gold|golden|champanhe)\b/i },
-  { name: "laranja", hex: "#F97316", light: "#FDBA74", rx: /\b(laranja|orange|coral|[âa]mbar|amber)\b/i },
-  { name: "vermelho", hex: "#DC2626", light: "#F87171", rx: /\b(vermelh[oa]|red|escarlate|carmim)\b/i },
-  { name: "rosa", hex: "#EC4899", light: "#F9A8D4", rx: /\b(ros[ae]|pink|magenta|fúcsia|fucsia)\b/i },
-  { name: "roxo", hex: "#7C3AED", light: "#C4B5FD", rx: /\b(roxo|roxa|violeta|violet|purple|lil[áa]s|l[íi]lac|[íi]ndigo|indigo)\b/i },
-  { name: "marrom", hex: "#8B5E3C", light: "#C89F7B", rx: /\b(marrom|brown|caf[ée]|chocolate|terroso|terracota)\b/i },
-  { name: "bege", hex: "#C4A484", light: "#E7D7C3", rx: /\b(bege|beige|areia|creme|nude)\b/i },
-  { name: "prata", hex: "#94A3B8", light: "#CBD5E1", rx: /\b(prata|prateado|silver|grafite|cinza|gray|grey)\b/i },
+/**
+ * Dicionário de cores em PT/EN → hex de acento.
+ * Os tokens são compilados com tolerância a plural ("verdes"), acentuação
+ * ("âmbar"/"ambar") e variação de gênero — o usuário escreve como fala.
+ */
+type HueSeed = { name: string; hex: string; light: string; tokens: string[] };
+
+const HUE_SEEDS: HueSeed[] = [
+  { name: "azul", hex: "#2563EB", light: "#60A5FA", tokens: ["azul", "azulado", "azulada", "blue", "navy", "marinho", "anil"] },
+  { name: "ciano", hex: "#06B6D4", light: "#67E8F9", tokens: ["ciano", "cyan", "turquesa", "teal", "agua marinha", "aqua"] },
+  { name: "verde", hex: "#16A34A", light: "#4ADE80", tokens: ["verde", "green", "esmeralda", "emerald", "menta", "oliva", "musgo"] },
+  { name: "lima", hex: "#84CC16", light: "#BEF264", tokens: ["lima", "lime", "verde limao", "neon verde"] },
+  { name: "amarelo", hex: "#EAB308", light: "#FDE047", tokens: ["amarelo", "amarela", "yellow", "mostarda"] },
+  { name: "dourado", hex: "#C9A44A", light: "#E0C068", tokens: ["dourado", "dourada", "ouro", "gold", "golden", "champanhe"] },
+  { name: "laranja", hex: "#F97316", light: "#FDBA74", tokens: ["laranja", "orange", "coral", "ambar", "amber", "tangerina"] },
+  { name: "vermelho", hex: "#DC2626", light: "#F87171", tokens: ["vermelho", "vermelha", "red", "escarlate", "carmim", "bordo"] },
+  { name: "rosa", hex: "#EC4899", light: "#F9A8D4", tokens: ["rosa", "rose", "pink", "magenta", "fucsia", "salmao"] },
+  { name: "roxo", hex: "#7C3AED", light: "#C4B5FD", tokens: ["roxo", "roxa", "violeta", "violet", "purple", "lilas", "lilac", "indigo", "uva"] },
+  { name: "marrom", hex: "#8B5E3C", light: "#C89F7B", tokens: ["marrom", "brown", "cafe", "chocolate", "terroso", "terracota", "caramelo"] },
+  { name: "bege", hex: "#C4A484", light: "#E7D7C3", tokens: ["bege", "beige", "areia", "creme", "nude", "off white"] },
+  { name: "prata", hex: "#94A3B8", light: "#CBD5E1", tokens: ["prata", "prateado", "silver", "grafite", "cinza", "chumbo", "gray", "grey"] },
 ];
+
+/** Remove acentos para casar "âmbar" com "ambar" e "lilás" com "lilas". */
+function deburr(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+const HUES: Hue[] = HUE_SEEDS.map((seed) => ({
+  name: seed.name,
+  hex: seed.hex,
+  light: seed.light,
+  // plural e concordância: verde/verdes, dourado/dourados, azul/azuis.
+  rx: new RegExp(
+    `\\b(?:${seed.tokens
+      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+"))
+      .map((t) => `${t}(?:s|es|is)?`)
+      .join("|")})\\b`,
+    "i",
+  ),
+}));
 
 const HEX_RX = /#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b/g;
 
-const DARK_RX = /\b(escur[oa]s?|dark|preto|preta|black|noturn[oa]|dark\s*mode|fundo\s+escuro|sombri[oa])\b/i;
-const LIGHT_RX = /\b(clar[oa]s?|light|branc[oa]|white|clean|minimalista\s+clar[oa]|fundo\s+branco|light\s*mode)\b/i;
+const DARK_RX = /\b(escur[oa]s?|dark|pret[oa]s?|black|noturn[oa]s?|dark\s*mode|fundo\s+escuro|sombri[oa]s?)\b/i;
+const LIGHT_RX = /\b(clar[oa]s?|light|branc[oa]s?|white|clean|minimalista\s+clar[oa]|fundo\s+branco|light\s*mode)\b/i;
 
 function normHex(h: string): string {
   const v = h.replace("#", "");

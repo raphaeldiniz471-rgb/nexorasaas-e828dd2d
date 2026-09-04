@@ -73,8 +73,12 @@ const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos
 
 /** Nome do negócio dito no prompt ("barbearia do Zé", "salão Bella Vita"). */
 function businessNameFromPrompt(prompt: string): string | null {
+  // Nome declarado pelo usuário ("deve se chamar X") vence tudo.
+  const declared = extractExplicitBrandName(prompt || "");
+  if (declared) return titleCase(declared);
   const quotedAnywhere = (prompt || "").match(/["“'']([^"”'']{2,40})["”'']/)?.[1]?.trim();
   if (quotedAnywhere && !looksLikeRequirement(quotedAnywhere)) return titleCase(quotedAnywhere);
+
   // Exigências ("com agendamento", "que tenha estoque") nunca viram nome.
   const raw = identitySegment(prompt || "") || (prompt || "").replace(/\s+/g, " ").trim();
   const quoted = raw.match(/["“'']([^"”'']{2,40})["”'']/);

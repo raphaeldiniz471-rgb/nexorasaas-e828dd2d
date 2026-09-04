@@ -151,9 +151,11 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
 
   const accents = [...hexes, ...named.map(toneOf)];
   const accent = accents[0] ?? (mood === "dark" ? "#C9A44A" : "#2563EB");
+  const secondary = accents[1] ?? (named[0] ? named[0].light : null);
   const accent2 =
-    accents[1] ??
-    (named[0] ? named[0].light : mix(accent, mood === "dark" ? "#FFFFFF" : "#0B1020", 0.28));
+    secondary && normHex(secondary) !== normHex(accent)
+      ? secondary
+      : mix(accent, mood === "dark" ? "#FFFFFF" : "#0B1020", 0.28);
 
   const requested = [
     ...named.map((n) => n.name),

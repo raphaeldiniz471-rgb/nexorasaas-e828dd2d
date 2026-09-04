@@ -525,7 +525,8 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
   const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
-  const kinds = resolveKinds(planned);
+  const allowLocation = promptHasLocationInfo(ctx.prompt);
+  const kinds = resolveKinds(planned, allowLocation).filter((k) => !LOCATION_KINDS.has(k));
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
@@ -534,6 +535,11 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   if (!/id="depoimentos"/i.test(body)) {
     body = `${body}\n${testimonialsSection(organized, kinds.length)}`;
   }
+  // Endereço/horários: última área do site e apenas com dado real do prompt.
+  if (allowLocation) {
+    body = `${body}\n${buildSectionHtml("location", organized, kinds.length + 1)}`;
+  }
+
   const hasServices = /id="servicos"/i.test(body);
   const hasCta = true;
 

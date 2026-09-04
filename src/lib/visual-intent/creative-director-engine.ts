@@ -151,7 +151,7 @@ export function runCreativeDirector(
       value:
         s.includes("futurista") || s.includes("cinematografico") || intent.positioning === "luxury"
           ? "dark"
-          : pickBySeed(["light", "dark", "light", "dark"] as const, facetSeed(intent, seed, "color-mode"), "mode"),
+          : pickBySeed(["light", "dark", "light", "dark"] as const, facetSeed(intent, `${seed}|color-mode`, "language"), "mode"),
       layer: "nexora_intelligence",
       why: "modo coerente com estilo e posicionamento",
     },

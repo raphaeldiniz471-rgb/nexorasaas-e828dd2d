@@ -111,7 +111,7 @@ main>section:first-child{padding-block:clamp(4rem,10vw,8.5rem)}
 main>section:not(:has(figure[data-nx-hero-media="true"])):not(:has(figure[data-nx-organized-media="true"]))>*{max-width:min(1200px,92vw);margin-inline:auto}
 main>section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:min(1200px,92vw);margin-inline:auto}
 main section:has(figure[data-nx-hero-media="true"])>*:not(figure),main section:has(figure[data-nx-organized-media="true"])>*:not(figure){width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
-main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
+main h1{font-size:clamp(1.6rem,2.9vw,2.4rem);line-height:1.12;letter-spacing:-.01em;font-weight:750}
 main h2{letter-spacing:-.02em;font-weight:750}
 main h3{letter-spacing:-.01em;font-weight:650}
 main section h1+p,main section h2+p,main section>p{max-width:100%!important;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6;opacity:.86;text-wrap:initial}

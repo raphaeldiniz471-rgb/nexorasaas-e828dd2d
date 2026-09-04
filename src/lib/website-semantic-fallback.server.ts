@@ -50,6 +50,10 @@ export type SiteContext = {
    * de ser template: ele renderiza a arquitetura COM os tokens do projeto.
    */
   tokens?: ProjectDesignTokens;
+  /** Prompt original do usuário — fonte de verdade da copy (V44). */
+  prompt?: string;
+  /** Seed de variação da copy, por criação. */
+  copySeed?: string;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
   /**
@@ -273,7 +277,7 @@ function resolveKinds(kinds: string[]): string[] {
 
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
-  const v = vocabFor(ctx.niche);
+  const v = vocabFor(ctx);
   const flip = position % 2 === 1;
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
@@ -519,7 +523,7 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   const fontHref = `https://fonts.googleapis.com/css2?${families
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
     .join("&")}&display=swap`;
-  const v = vocabFor(ctx.niche);
+  const v = vocabFor(ctx);
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>

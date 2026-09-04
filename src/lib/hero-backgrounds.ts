@@ -7,10 +7,12 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
-import fundoPetshopAmb1 from "@/assets/fundo-petshop-amb-1.jpg.asset.json";
-import fundoPetshopAmb2 from "@/assets/fundo-petshop-amb-2.jpg.asset.json";
-import fundoPetshopAmb3 from "@/assets/fundo-petshop-amb-3.jpg.asset.json";
-import fundoPetshopAmb4 from "@/assets/fundo-petshop-amb-4.jpg.asset.json";
+import fundoPetshopNoite1 from "@/assets/fundo-petshop-noite-1.jpg.asset.json";
+import fundoPetshopNoite2 from "@/assets/fundo-petshop-noite-2.jpg.asset.json";
+import fundoPetshopNoite3 from "@/assets/fundo-petshop-noite-3.jpg.asset.json";
+import fundoPetshopNoite4 from "@/assets/fundo-petshop-noite-4.jpg.asset.json";
+import fundoPetshopNoite5 from "@/assets/fundo-petshop-noite-5.jpg.asset.json";
+import fundoPetshopNoite6 from "@/assets/fundo-petshop-noite-6.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora
@@ -49,8 +51,8 @@ const PET_NICHES = [
   "hotel pet",
   "grooming",
 ];
-const PET_LIGHT_OVERLAY =
-  "linear-gradient(90deg, rgba(252,250,246,0.94) 0%, rgba(252,250,246,0.78) 42%, rgba(252,250,246,0.22) 74%, rgba(252,250,246,0.06) 100%)";
+const PET_DARK_OVERLAY =
+  "linear-gradient(90deg, rgba(8,8,10,0.95) 0%, rgba(8,8,10,0.82) 40%, rgba(8,8,10,0.28) 72%, rgba(8,8,10,0.1) 100%)";
 
 export const HERO_BACKGROUNDS: HeroBackground[] = [
   {

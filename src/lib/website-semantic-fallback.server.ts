@@ -621,8 +621,10 @@ export function repairSiteStructure(
   };
   const injected = missing
     .filter((k) => k !== "hero")
+    .sort((a, b) => Number(LOCATION_KINDS.has(a)) - Number(LOCATION_KINDS.has(b)))
     .map((k, i) => buildSectionHtml(k, repairCtx, presentKinds.length + i))
     .join("\n");
+
   if (!injected) return { html, repaired: [] };
 
   const styleTag = /nexora-semantic-repair/.test(html)

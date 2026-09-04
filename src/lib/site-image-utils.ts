@@ -111,7 +111,7 @@ main>section:first-child{padding-block:clamp(4rem,10vw,8.5rem)}
 main>section:not(:has(figure[data-nx-hero-media="true"])):not(:has(figure[data-nx-organized-media="true"]))>*{max-width:min(1200px,92vw);margin-inline:auto}
 main>section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:min(1200px,92vw);margin-inline:auto}
 main section:has(figure[data-nx-hero-media="true"])>*:not(figure),main section:has(figure[data-nx-organized-media="true"])>*:not(figure){width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
-main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
+main h1{font-size:clamp(1.6rem,2.9vw,2.4rem);line-height:1.12;letter-spacing:-.01em;font-weight:750}
 main h2{letter-spacing:-.02em;font-weight:750}
 main h3{letter-spacing:-.01em;font-weight:650}
 main section h1+p,main section h2+p,main section>p{max-width:100%!important;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6;opacity:.86;text-wrap:initial}
@@ -146,7 +146,7 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
   main section [style*="display:flex"],main section [style*="display: flex"]{flex-wrap:wrap!important}
   main section [style*="display:flex"]:not([class*="btn"]):not([class*="cta"]):not(nav):not(ul):not(.nx-person):not(.nx-actions){flex-direction:column!important;align-items:stretch!important}
   main section>*,main section [class*="card"],main section [class*="grid"]>*{min-width:0!important;max-width:100%!important}
-  main h1{font-size:clamp(1.9rem,8.4vw,2.6rem)!important;line-height:1.12!important;letter-spacing:-.02em!important}
+  main h1{font-size:clamp(1.5rem,6vw,2rem)!important;line-height:1.15!important;letter-spacing:-.01em!important}
   main section h2{font-size:clamp(1.35rem,6.4vw,1.9rem)!important;line-height:1.15!important}
   main section h3{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
   main section h1+p,main section h2+p,main section>p,main section li{font-size:1rem!important;line-height:1.6!important;max-width:100%!important}
@@ -170,7 +170,7 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
 }
 @media(max-width:480px){
   main>section,body>header>*,body>footer>*{padding-inline:1rem!important}
-  main h1{font-size:clamp(1.75rem,9vw,2.2rem)!important}
+  main h1{font-size:clamp(1.4rem,6.4vw,1.8rem)!important}
   main section [class*="card"],.nx-cards>*{padding:1rem!important}
   main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important}
   main section[data-nx-section-kind="testimonials"] .nx-person,main section[data-nx-section-kind="testimonials"] [class*="author"]{display:grid!important;grid-template-columns:3rem minmax(0,1fr)!important;align-items:center!important;gap:.75rem!important}
@@ -185,7 +185,8 @@ main section[data-nx-section-kind="faq"] figure,main section[data-nx-section-kin
 main section[data-nx-section-kind="faq"] [class*="grid"],main section[data-nx-section-kind="faq"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
 main section[data-nx-section-kind="faq"] [class*="card"]{background:transparent!important;border:0!important;border-top:1px solid color-mix(in oklab,currentColor 14%,transparent)!important;border-radius:0!important;padding:1rem 0!important;box-shadow:none!important}
 main section[data-nx-section-kind="faq"] [class*="card"]:hover{transform:none!important;box-shadow:none!important}
-main section:not([data-nx-section-kind]) header,main section:not([data-nx-section-kind])>h2{margin-bottom:clamp(1rem,2.2vw,1.75rem)!important}
+main section header,main section>h2{margin-bottom:clamp(1.25rem,2.4vw,2rem)!important}
+main section h2+p,main section header p{margin-top:.6rem!important}
 main section>h2+*,main section>header+*{margin-top:clamp(1rem,2.2vw,1.75rem)!important}
 </style>`;
 

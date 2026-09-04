@@ -344,6 +344,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
+  out = enableTestimonialsPage(out);
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
   } else {

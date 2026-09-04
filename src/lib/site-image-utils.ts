@@ -219,6 +219,31 @@ function heroBackgroundStyle(bg: HeroBackground) {
     `</style>`;
 }
 
+/**
+ * DEPOIMENTOS COMO PÁGINA — clicar em "Depoimentos" no menu abre uma vista
+ * isolada (só os depoimentos + voltar), sem o resto do site. Idempotente.
+ */
+const TESTIMONIALS_VIEW_ID = "nexora-testimonials-view";
+
+const TESTIMONIALS_VIEW = `<style id="${TESTIMONIALS_VIEW_ID}-style">` +
+  `body.nx-view-depoimentos section:not([data-nx-section-kind="testimonials"]),` +
+  `body.nx-view-depoimentos main>*:not(section):not([data-nx-section-kind="testimonials"]),` +
+  `body.nx-view-depoimentos footer{display:none!important}` +
+  `body.nx-view-depoimentos section[data-nx-section-kind="testimonials"]{min-height:70vh}` +
+  `.nx-back-home{display:inline-flex;align-items:center;gap:.5rem;margin:0 0 1.5rem;font-weight:600;text-decoration:none;color:inherit;opacity:.85;cursor:pointer}` +
+  `.nx-back-home:hover{opacity:1;text-decoration:underline}` +
+  `body:not(.nx-view-depoimentos) .nx-back-home{display:none!important}` +
+  `</style>` +
+  `<script id="${TESTIMONIALS_VIEW_ID}">(function(){` +
+  `var HASH=/^#(depoimentos|testimonials|avaliacoes|avalia\\u00e7\\u00f5es)/i;` +
+  `function sec(){return document.querySelector('[data-nx-section-kind="testimonials"]')||document.getElementById('depoimentos');}` +
+  `function back(s){if(!s||s.querySelector('.nx-back-home'))return;var a=document.createElement('a');a.className='nx-back-home';a.href='#';a.textContent='\\u2190 Voltar ao site';` +
+  `a.addEventListener('click',function(e){e.preventDefault();history.pushState(null,'',location.pathname+location.search);apply();window.scrollTo(0,0);});` +
+  `var host=s.firstElementChild&&s.firstElementChild.children.length?s.firstElementChild:s;host.insertBefore(a,host.firstChild);}` +
+  `function apply(){var s=sec();var on=HASH.test(location.hash||'')&&!!s;document.body.classList.toggle('nx-view-depoimentos',on);if(on){back(s);window.scrollTo(0,0);}}` +
+  `window.addEventListener('hashchange',apply);window.addEventListener('popstate',apply);` +
+  `if(document.readyState!=='loading')apply();else document.addEventListener('DOMContentLoaded',apply);` +
+  `})();</script>`;
 
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
@@ -319,6 +344,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
+  out = enableTestimonialsPage(out);
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
   } else {
@@ -336,6 +362,51 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   }
   return highlightKeyText(out);
 }
+
+/**
+ * Garante que o link "Depoimentos" do menu abra a vista isolada:
+ * id canônico `depoimentos` na seção, âncoras reescritas e runtime injetado.
+ */
+export function enableTestimonialsPage(html: string) {
+  if (!html) return html;
+  let out = html;
+  const section = out.match(/<section\b[^>]*data-nx-section-kind=["']testimonials["'][^>]*>/i)?.[0];
+  if (!section) return out;
+  const currentId = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  if (currentId !== "depoimentos") {
+    const fixed = currentId
+      ? section.replace(/\sid\s*=\s*["'][^"']*["']/i, ' id="depoimentos"')
+      : section.replace(/<section\b/i, '<section id="depoimentos"');
+    out = out.replace(section, fixed);
+    if (currentId) {
+      out = out.split(`href="#${currentId}"`).join('href="#depoimentos"');
+      out = out.split(`href='#${currentId}'`).join('href="#depoimentos"');
+    }
+  }
+  // Link de menu escrito como "Depoimentos" sempre aponta para a vista isolada.
+  out = out.replace(
+    /<a\b([^>]*)>(\s*(?:depoimentos|testimonials|avalia(?:c|ç)(?:o|õ)es)\s*)<\/a>/gi,
+    (full, attrs: string, label: string) => {
+      if (/\shref\s*=\s*["']#depoimentos["']/i.test(attrs)) return full;
+      const nextAttrs = /\shref\s*=/i.test(attrs)
+        ? attrs.replace(/\shref\s*=\s*["'][^"']*["']/i, ' href="#depoimentos"')
+        : `${attrs} href="#depoimentos"`;
+      return `<a${nextAttrs}>${label}</a>`;
+    },
+  );
+  if (out.includes(`id="${TESTIMONIALS_VIEW_ID}"`)) {
+    out = out.replace(
+      new RegExp(`<style id=["']${TESTIMONIALS_VIEW_ID}-style["']>[\\s\\S]*?<\\/style>\\s*<script id=["']${TESTIMONIALS_VIEW_ID}["']>[\\s\\S]*?<\\/script>`, "i"),
+      TESTIMONIALS_VIEW,
+    );
+    return out;
+  }
+  return /<\/body>/i.test(out)
+    ? out.replace(/<\/body>/i, `${TESTIMONIALS_VIEW}</body>`)
+    : `${out}${TESTIMONIALS_VIEW}`;
+}
+
+
 
 
 export function sanitizeImageUrl(url: string) {

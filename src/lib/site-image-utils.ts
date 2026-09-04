@@ -333,9 +333,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const sectionKinds = sections.map((s) => detectSectionKind(s));
   // A seção de serviços/oferecemos NÃO recebe imagem lateral: ela vira um
   // grid quadrado puro de cards (mais leve no mobile e sem ocupar espaço).
+  // FAQ também nunca recebe imagem, e nada depois de depoimentos recebe imagem
+  // (fecho do site mais limpo).
+  const testimonialsIndex = sectionKinds.lastIndexOf("testimonials");
+  const lastAllowed = testimonialsIndex >= 0 ? testimonialsIndex : sectionKinds.length;
   const eligibleIndexes = sectionKinds
     .map((kind, i) => ({ kind, i }))
-    .filter(({ kind, i }) => i > 0 && kind !== "services")
+    .filter(({ kind, i }) => i > 0 && kind !== "services" && kind !== "faq" && i <= lastAllowed)
     .map(({ i }) => i);
   const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.

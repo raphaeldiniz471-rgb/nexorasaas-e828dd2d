@@ -213,7 +213,7 @@ function highlightKeyText(html: string) {
  * A versão publicada e visível do site é SEMPRE a de computador: o celular
  * renderiza a mesma largura (1280px) e encolhe proporcionalmente.
  */
-const DESKTOP_VIEWPORT = '<meta name="viewport" content="width=1280, initial-scale=0.27, minimum-scale=0.1, maximum-scale=5, user-scalable=yes">';
+const DESKTOP_VIEWPORT = '<meta name="viewport" content="width=1280, user-scalable=yes">';
 export function forceDesktopViewport(html: string) {
   if (!html) return html;
   if (/<meta[^>]+name=["']viewport["'][^>]*>/i.test(html)) {

@@ -259,9 +259,11 @@ export function findHeroBackground(id: string): HeroBackground | undefined {
  */
 export function matchHeroBackground(...context: (string | undefined | null)[]): HeroBackground | undefined {
   const text = context.filter(Boolean).join(" ").toLowerCase();
-  if (!text) return undefined;
   const matches = HERO_BACKGROUNDS.filter((b) => b.niches.some((n) => text.includes(n.toLowerCase())));
-  if (!matches.length) return undefined;
-  return matches[Math.floor(Math.random() * matches.length)];
+  // FUNDO SEMPRE: sem nicho compatível, o site ainda recebe um fundo do
+  // catálogo — independentemente do prompt, nenhum site nasce sem fundo.
+  const pool = matches.length ? matches : HERO_BACKGROUNDS;
+  if (!pool.length) return undefined;
+  return pool[Math.floor(Math.random() * pool.length)];
 }
 

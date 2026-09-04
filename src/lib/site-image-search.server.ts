@@ -479,8 +479,7 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
     const pick = (i: number) => userAssets[i % userAssets.length]!;
     return { hero: pick(0), benefits: pick(1), features: pick(2) };
   }
-  if (!nicheHint) return {};
-  const key = nicheHint.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const key = (nicheHint ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const slug =
     /veterin/.test(key) ? "veterinaria" :
     /petshop|pet\s?shop|banho e tosa/.test(key) ? "pet" :
@@ -500,7 +499,12 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
   // dois sites do mesmo nicho recebem imagens diferentes.
   const bank = pickCachedBankImages({ niche: nicheHint, seed: String(variant ?? nicheHint), limit: 24 });
   const fb = [...(pack?.fallbacks ?? []), ...(bank.niche ? bank.images.map((i) => i.url) : [])];
-  if (fb.length === 0) return {};
+  // IMAGENS SEMPRE DO SISTEMA: sem pack/banco compatível, usa o acervo interno
+  // completo — nenhum site é entregue sem imagens do sistema.
+  if (fb.length === 0) {
+    fb.push(...Object.values(NICHE_PACKS).flatMap((p) => p.fallbacks ?? []));
+    if (fb.length === 0) return {};
+  }
   let off = 0;
   if (variant != null) {
     const s = String(variant);

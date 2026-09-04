@@ -67,6 +67,10 @@ export function isPrivatePath(pathname: string): boolean {
   return PRIVATE_PREFIXES.some((p) => pathname === p || pathname.startsWith(p));
 }
 
+function isPublicPreviewPath(pathname: string): boolean {
+  return pathname.startsWith("/api/public/preview/") || pathname.startsWith("/sys/");
+}
+
 /** Aplica headers de segurança sem sobrescrever headers já definidos pela rota. */
 export function withSecurityHeaders(response: Response, request: Request, isProd: boolean): Response {
   const headers = new Headers(response.headers);
@@ -85,6 +89,17 @@ export function withSecurityHeaders(response: Response, request: Request, isProd
     pathname = new URL(request.url).pathname;
   } catch {
     /* url inválida: mantém default */
+  }
+
+  // Pré-visualizações são abertas por navegadores móveis que podem envolvê-las
+  // em uma aba incorporada. O token continua protegendo o conteúdo; permitir o
+  // enquadramento evita ERR_BLOCKED_BY_RESPONSE nesses visualizadores.
+  if (isPublicPreviewPath(pathname)) {
+    headers.delete("x-frame-options");
+    const csp = headers.get("content-security-policy");
+    if (csp) {
+      headers.set("content-security-policy", csp.replace(/frame-ancestors [^;]+/, "frame-ancestors *"));
+    }
   }
 
   if (isPrivatePath(pathname)) {

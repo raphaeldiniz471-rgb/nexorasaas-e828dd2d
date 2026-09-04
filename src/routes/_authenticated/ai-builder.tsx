@@ -1095,17 +1095,15 @@ export function BuilderPage() {
     tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
     if (!externalPreviewUrl) { openInlinePreview(); return; }
     tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
-    let opened: Window | null = null;
-    try {
-      opened = window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
-    } catch {
-      opened = null;
-    }
-    if (!opened || opened.closed) {
-      // Popup bloqueado (iframe de preview / mobile): abre a visualização interna.
-      tracePreview("window.open:blocked_fallback_inline", { projectId: activeId, category });
-      openInlinePreview();
-    }
+    // Um link real evita o visualizador intermediário do Chrome/Samsung que pode
+    // recusar respostas dinâmicas com ERR_BLOCKED_BY_RESPONSE em novas janelas.
+    const anchor = document.createElement("a");
+    anchor.href = externalPreviewUrl;
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
   };
 
   const handleSaveEdit = async () => {
@@ -1498,7 +1496,7 @@ export function BuilderPage() {
                       <div className="grid grid-cols-2 gap-2 border-t border-border bg-muted/40 p-4 sm:grid-cols-3">
                         <button
                           type="button"
-                          onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                          onClick={openExternalPreview}
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
                         >
                           <Eye className="h-3.5 w-3.5" /> Visualizar Projeto
@@ -1506,7 +1504,7 @@ export function BuilderPage() {
                         {isSaaS && (
                           <button
                             type="button"
-                            onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
+                            onClick={openExternalPreview}
                             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/15 px-3 text-[12px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
                           >
                             <LayoutDashboard className="h-3.5 w-3.5" /> Entrar no Dashboard
@@ -1721,7 +1719,7 @@ export function BuilderPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); openExternalPreview(); } }}
+                    onClick={() => { if (hasContent) openExternalPreview(); }}
                     disabled={!hasContent}
                     title="Visualizar site"
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
@@ -2166,7 +2164,7 @@ export function BuilderPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { setPublishOpen(false); openPreview("user_click_publish_preview"); openExternalPreview(); }}
+                onClick={() => { setPublishOpen(false); openExternalPreview(); }}
                 className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
               >
                 <Eye className="h-3.5 w-3.5" /> Visualizar

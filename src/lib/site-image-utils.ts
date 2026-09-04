@@ -91,7 +91,9 @@ main section:has(figure[data-nx-hero-media="true"])>*:not(figure),main section:h
 main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
 main h2{letter-spacing:-.02em;font-weight:750}
 main h3{letter-spacing:-.01em;font-weight:650}
-main section h1+p,main section h2+p,main section>p{max-width:60ch;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.65;opacity:.86}
+main section h1+p,main section h2+p,main section>p{max-width:100%!important;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6;opacity:.86;text-wrap:initial}
+main section p,main section li{max-width:100%!important;text-wrap:initial}
+
 main section>p+p{margin-top:.85rem}
 figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{border-radius:clamp(.9rem,1.6vw,1.5rem);box-shadow:0 24px 60px -28px rgb(0 0 0/.45);transition:transform .5s cubic-bezier(.2,.7,.3,1)}
 figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:translateY(-4px) scale(1.012)}

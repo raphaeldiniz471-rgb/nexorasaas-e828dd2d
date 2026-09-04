@@ -1861,15 +1861,18 @@ export function BuilderPage() {
                     <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} /></PreviewErrorBoundary>
                   </div>
                 ) : html ? (
-                  <iframe
-                    key={previewKey}
-                    ref={iframeRef}
-                    title="site"
-                    srcDoc={previewHtml}
-                    style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
-                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
-                    sandbox="allow-scripts allow-same-origin"
+                  <ScaledDesktopPreview
+                    previewKey={previewKey}
+                    frameRef={iframeRef}
+                    html={previewHtml}
+                    editMode={editMode}
+                    frameWidth={
+                      device === "desktop"
+                        ? DESKTOP_PREVIEW_WIDTH
+                        : Number(String(vps.w).replace(/\D/g, "")) || DESKTOP_PREVIEW_WIDTH
+                    }
                   />
+
                 ) : (
                   <div className="px-4">
                     <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">

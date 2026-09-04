@@ -487,6 +487,7 @@ function isAvatarOrBrandImage(src: string) {
 }
 
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
+  html = absolutizeAssetUrls(html);
   const { pool } = imagePool(allowedImages, context, html);
   const fbPack = fallbackPack(context, html);
   const replacements = pool.length ? pool : fbPack;

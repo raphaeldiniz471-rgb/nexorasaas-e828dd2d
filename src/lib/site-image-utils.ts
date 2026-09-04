@@ -176,7 +176,20 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
   main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important}
   main section[data-nx-section-kind="testimonials"] .nx-person,main section[data-nx-section-kind="testimonials"] [class*="author"]{display:grid!important;grid-template-columns:3rem minmax(0,1fr)!important;align-items:center!important;gap:.75rem!important}
 }
+/* V44 ORGANIZAÇÃO DE COMPONENTES: ritmo único de seções, cards alinhados e FAQ legível. */
+main section [class*="grid"]>*,main .nx-cards>*{height:100%!important;display:flex!important;flex-direction:column!important;gap:.55rem!important}
+main section[data-nx-section-kind="services"] [class*="grid"]>*,main section[data-nx-section-kind="benefits"] [class*="grid"]>*{height:auto!important}
+main section [class*="grid"]>* :is(h3,h4){margin:0!important}
+main section [class*="grid"]>* p{margin:0!important;opacity:.82}
+main section[data-nx-section-kind="faq"]{display:block!important}
+main section[data-nx-section-kind="faq"] figure,main section[data-nx-section-kind="faq"] img,main section[data-nx-section-kind="faq"] picture{display:none!important}
+main section[data-nx-section-kind="faq"] [class*="grid"],main section[data-nx-section-kind="faq"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
+main section[data-nx-section-kind="faq"] [class*="card"]{background:transparent!important;border:0!important;border-top:1px solid color-mix(in oklab,currentColor 14%,transparent)!important;border-radius:0!important;padding:1rem 0!important;box-shadow:none!important}
+main section[data-nx-section-kind="faq"] [class*="card"]:hover{transform:none!important;box-shadow:none!important}
+main section:not([data-nx-section-kind]) header,main section:not([data-nx-section-kind])>h2{margin-bottom:clamp(1rem,2.2vw,1.75rem)!important}
+main section>h2+*,main section>header+*{margin-top:clamp(1rem,2.2vw,1.75rem)!important}
 </style>`;
+
 
 /** Destaca as últimas palavras dos títulos principais com a cor de acento. */
 const ACCENT_STOPWORDS = /^(de|da|do|das|dos|e|a|o|as|os|em|no|na|para|com|que|um|uma|por|the|and|of|to|for|your|you)$/i;

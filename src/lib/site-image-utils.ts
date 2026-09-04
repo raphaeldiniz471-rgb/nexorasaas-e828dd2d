@@ -201,6 +201,9 @@ function detectSectionKind(section: string): string | null {
   if (/o\s+que\s+(oferecemos|fazemos)|nossos\s+servi[cç]os|servi[cç]os|o\s+que\s+temos|o\s+que\s+oferecer|o\s+que\s+fazemos|nossas\s+solu[cç][oõ]es/i.test(headingText)) {
     return "services";
   }
+  if (/faq|d[úu]vidas?|perguntas?\s+frequentes?/i.test(id) || /faq|perguntas?\s+frequentes?|d[úu]vidas?\s+(frequentes?|comuns)/i.test(headingText)) {
+    return "faq";
+  }
   return null;
 }
 

@@ -2021,10 +2021,13 @@ export function BuilderPage() {
 
       {publishOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4"
           onClick={() => setPublishOpen(false)}
         >
-          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <Card
+            className="w-full max-w-md min-w-0 overflow-hidden p-4 sm:p-5 space-y-4 my-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
                 <Globe className="h-4 w-4 text-foreground" />

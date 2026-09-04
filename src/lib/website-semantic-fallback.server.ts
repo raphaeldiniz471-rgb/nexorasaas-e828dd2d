@@ -251,16 +251,32 @@ export function normalizeSectionKind(kind: string): string {
   return BLUEPRINT_KIND_MAP[k] ?? k;
 }
 
+/** Papéis que representam a área de localização/horários. */
+const LOCATION_KINDS = new Set(["location", "hours", "map", "channels"]);
+
+/**
+ * LOCALIZAÇÃO SÓ COM DADO REAL: a área de endereço/horários só existe quando o
+ * usuário informou esses dados no prompt. Nunca é inventada nem placeholder.
+ */
+export function promptHasLocationInfo(prompt?: string): boolean {
+  const p = String(prompt ?? "").toLowerCase();
+  if (!p.trim()) return false;
+  const address = /\b(rua|avenida|av\.|alameda|travessa|rodovia|estrada|pra[çc]a|cep|bairro|endere[çc]o)\b/.test(p);
+  const hours = /(hor[áa]rio|funcionamos|aberto|atendemos)\b/.test(p) || /\b\d{1,2}\s*(h|:\d{2})\s*(às|as|a|-|até)\s*\d{1,2}\s*(h|:\d{2})/.test(p) || /\b(seg|segunda)[^.\n]{0,20}(sex|sábado|sabado|dom)/.test(p);
+  return address || hours;
+}
+
 /**
  * Traduz o blueprint para papéis renderizáveis, remove duplicatas (nunca duas
  * seções idênticas seguidas) e garante uma abertura + um único fechamento.
  */
-function resolveKinds(kinds: string[]): string[] {
+function resolveKinds(kinds: string[], allowLocation = false): string[] {
   const normalized = kinds.map(normalizeSectionKind).filter(Boolean);
   const seen = new Set<string>();
   const body: string[] = [];
   for (const k of normalized) {
     if (k === "cta") continue;
+    if (LOCATION_KINDS.has(k)) continue; // renderizada por último, só com dado real
     if (seen.has(k)) continue;
     seen.add(k);
     body.push(k);
@@ -272,7 +288,8 @@ function resolveKinds(kinds: string[]): string[] {
   }
   // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
   if (body.length === 1) body.push("intro", "services", "benefits");
-  return [...body, "cta"];
+  const tail = allowLocation ? ["cta", "location"] : ["cta"];
+  return [...body, ...tail];
 }
 
 /** Construtor de seção por papel narrativo do contrato estrutural. */
@@ -282,13 +299,15 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
 
-    // ABERTURA TIPOGRÁFICA: o título principal nunca divide espaço com imagem.
+    // ABERTURA TIPOGRÁFICA: o nome da marca vive apenas no topo (nav). O hero
+    // abre com o título sobre o site e, logo abaixo, a descrição.
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
-      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+      )}</span><h1 class="nx-h1">${esc(v.lead)}</h1><p class="nx-lead">${esc(v.intro)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
       )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div></section>`;
+
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);

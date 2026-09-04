@@ -10,8 +10,10 @@ Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowin
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
 Idioma: português. Respostas compactas. Editar mínimo.
+Barbearia: organização aprovada (hero, sobre lado a lado, serviços em grade, CTA, depoimentos 2 col, fundo full-site).
 
 ## Memories
+- [Baseline de layout de barbearia](mem://design/barbearia-layout-baseline.md) — Estrutura aprovada de sites de barbearia e regras de organização por seção.
 - [Robustez de linguagem do prompt](mem://features/prompt-language-robustness.md) — plural/acento na detecção de cor e fundo do site inteiro na edição por chat.
 - [Execution Engine V1](mem://features/execution-engine-v1.md) — Execução real de aplicativos: contrato único, migration runner, sandbox, runtime host, smoke test, repair loop e Quality Gate V2.
 - [Visual Architecture Engine V42](mem://features/visual-architecture-engine-v42.md) — PAGE_ARCHITECTURE: propósito por seção, narrativa por nicho, ritmo, mídia com função, validação e reparo local.

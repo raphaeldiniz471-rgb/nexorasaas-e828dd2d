@@ -7,6 +7,12 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
+import fundoPetshopGaleria1 from "@/assets/petshop/petshop-galeria-1.jpg.asset.json";
+import fundoPetshopGaleria2 from "@/assets/petshop/petshop-galeria-2.jpg.asset.json";
+import fundoPetshopGaleria3 from "@/assets/petshop/petshop-galeria-3.jpg.asset.json";
+import fundoPetshopGaleria4 from "@/assets/petshop/petshop-galeria-4.jpg.asset.json";
+import fundoPetshopGaleria5 from "@/assets/petshop/petshop-galeria-5.jpg.asset.json";
+import fundoPetshopBoutique from "@/assets/petshop/petshop-boutique.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora
@@ -29,6 +35,27 @@ export type HeroBackground = {
 const BARBER_NICHES = ["barbearia", "barbeiro", "barber", "barbershop", "corte masculino"];
 const BARBER_DARK_OVERLAY =
   "linear-gradient(90deg, rgba(8,7,6,0.95) 0%, rgba(8,7,6,0.82) 40%, rgba(8,7,6,0.26) 72%, rgba(8,7,6,0.08) 100%)";
+
+const PET_NICHES = [
+  "petshop",
+  "pet shop",
+  "pet",
+  "pets",
+  "veterinária",
+  "veterinario",
+  "veterinário",
+  "clínica veterinária",
+  "banho e tosa",
+  "tosa",
+  "cachorro",
+  "gato",
+  "ração",
+  "racao",
+  "animais",
+  "pet care",
+];
+const PET_DARK_OVERLAY =
+  "linear-gradient(90deg, rgba(7,8,10,0.94) 0%, rgba(7,8,10,0.78) 42%, rgba(7,8,10,0.26) 74%, rgba(7,8,10,0.08) 100%)";
 
 export const HERO_BACKGROUNDS: HeroBackground[] = [
 
@@ -152,6 +179,72 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
     overlay:
       "linear-gradient(90deg, rgba(255,252,246,0.94) 0%, rgba(255,252,246,0.78) 44%, rgba(255,252,246,0.3) 76%, rgba(255,252,246,0.1) 100%)",
     tone: "light",
+  },
+  {
+    id: "petshop-galeria-1",
+    label: "Petshop Galeria & Galgo",
+    url: fundoPetshopGaleria1.url,
+    description:
+      "Parede de coleções e prateleiras iluminadas com produtos pet, um gato siamês e um galgo afegão — ambiente premium escuro.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-2",
+    label: "Petshop Sala de Estar",
+    url: fundoPetshopGaleria2.url,
+    description:
+      "Lounge aconchegante em tons de azul profundo com golden retriever e corgi descansando entre caminhas e plantas.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-3",
+    label: "Petshop Recepção Noturna",
+    url: fundoPetshopGaleria3.url,
+    description:
+      "Recepção moderna com prateleiras de produtos em luz âmbar e beagle ao lado da caixa de transporte — clima de clínica premium.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-4",
+    label: "Petshop Estação de Banho",
+    url: fundoPetshopGaleria4.url,
+    description:
+      "Estação de banho e tosa em inox com poodle sob pendente dourado — visual profissional e cinematográfico.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-5",
+    label: "Petshop Noite na Cidade",
+    url: fundoPetshopGaleria5.url,
+    description:
+      "Cães (bulldog, vizsla e border collie) em sala com janela panorâmica noturna e brinquedos interativos no piso de madeira.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-boutique-madeira",
+    label: "Petshop Boutique Madeira",
+    url: fundoPetshopBoutique.url,
+    description:
+      "Boutique pet com piso de madeira clara, prateleiras de petiscos e acessórios, gato britânico em destaque à direita.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
   },
 ];
 

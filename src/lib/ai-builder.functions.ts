@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { looksLikePromptSentence } from "./prompt-segmentation";
+import { looksLikePromptSentence, extractExplicitBrandName } from "./prompt-segmentation";
 import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from "./user-assets";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";

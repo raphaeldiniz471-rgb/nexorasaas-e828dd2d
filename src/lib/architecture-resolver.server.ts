@@ -9,7 +9,7 @@
  * composição e entrega contexto explícito para as camadas seguintes.
  */
 
-import { identitySegment, looksLikePromptSentence, looksLikeRequirement } from "./prompt-segmentation";
+import { identitySegment, looksLikePromptSentence, looksLikeRequirement, extractExplicitBrandName } from "./prompt-segmentation";
 
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 

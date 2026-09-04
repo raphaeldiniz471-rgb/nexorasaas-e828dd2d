@@ -1095,6 +1095,17 @@ export function BuilderPage() {
     tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
     if (!externalPreviewUrl) { openInlinePreview(); return; }
     tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
+    const isMobileViewport = window.matchMedia("(max-width: 1023px)").matches;
+    if (isMobileViewport) {
+      // No celular, uma nova aba criada de dentro do editor pode herdar o
+      // sandbox e ser recusada. A navegação principal escapa desse contexto.
+      try {
+        window.top?.location.assign(externalPreviewUrl);
+      } catch {
+        window.location.assign(externalPreviewUrl);
+      }
+      return;
+    }
     // Um link real evita o visualizador intermediário do Chrome/Samsung que pode
     // recusar respostas dinâmicas com ERR_BLOCKED_BY_RESPONSE em novas janelas.
     const anchor = document.createElement("a");

@@ -394,6 +394,42 @@ function findColor(prompt: string, flat: string): string | null {
   return key ? NAMED_COLORS[key]! : null;
 }
 
+/** Luminância relativa aproximada (0 = preto, 1 = branco). */
+function luminance(color: string): number {
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim());
+  let r = 255, g = 255, b = 255;
+  if (hex) {
+    const v = hex[1]!.length === 3 ? hex[1]!.split("").map((c) => c + c).join("") : hex[1]!;
+    r = parseInt(v.slice(0, 2), 16); g = parseInt(v.slice(2, 4), 16); b = parseInt(v.slice(4, 6), 16);
+  } else {
+    const m = /rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(color);
+    if (m) { r = +m[1]!; g = +m[2]!; b = +m[3]!; }
+  }
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+/**
+ * Fundo do SITE INTEIRO. Trocar só `body` não muda nada visualmente porque
+ * header/main/section/footer/cards têm background próprio: aqui o fundo é
+ * aplicado na página, os blocos ficam transparentes e o texto ganha contraste.
+ */
+export function pageBackgroundCss(color: string): string {
+  const dark = luminance(color) < 0.5;
+  const fg = dark ? "#F8FAFC" : "#0F172A";
+  const muted = dark ? "rgba(248,250,252,.72)" : "rgba(15,23,42,.72)";
+  const surface = dark ? "rgba(255,255,255,.06)" : "rgba(15,23,42,.04)";
+  const border = dark ? "rgba(255,255,255,.14)" : "rgba(15,23,42,.12)";
+  return [
+    `html,body{background:${color} !important;background-image:none !important;color:${fg} !important;}`,
+    `body header,body main,body footer,body nav,body section,body article,body aside,body [class*="section"],body [class*="container"],body [class*="wrapper"],body [class*="hero"]{background-color:transparent !important;background-image:none !important;}`,
+    `body h1,body h2,body h3,body h4,body h5,body h6,body li,body strong,body label,body th,body td{color:${fg} !important;}`,
+    `body p,body small,body figcaption,body [class*="muted"],body [class*="subtitle"]{color:${muted} !important;}`,
+    `body .card,body [class*="card"],body [class*="panel"],body [class*="box"]{background-color:${surface} !important;border-color:${border} !important;}`,
+    `body a:not([class*="btn"]):not([class*="button"]){color:${fg} !important;}`,
+  ].join("");
+}
+
+
 function findTarget(flat: string): { key: string; selector: string; tags?: string[] } | null {
   const keys = Object.keys(TARGETS).sort((a, b) => b.length - a.length);
   const key = keys.find((k) => new RegExp(`(^|[^a-z])${k}([^a-z]|$)`).test(flat));

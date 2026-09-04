@@ -9,7 +9,7 @@
  * composição e entrega contexto explícito para as camadas seguintes.
  */
 
-import { identitySegment, looksLikePromptSentence, looksLikeRequirement } from "./prompt-segmentation";
+import { identitySegment, looksLikePromptSentence, looksLikeRequirement, extractExplicitBrandName } from "./prompt-segmentation";
 
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 
@@ -342,9 +342,15 @@ function sanitizeBrand(candidate: string): string | null {
 }
 
 export function extractBrandName(prompt: string): string | null {
+  // 0) NOME EXPLÍCITO: "deve se chamar X", "o nome do site é X", "chamado X".
+  const explicitName = extractExplicitBrandName(String(prompt || ""));
+  if (explicitName) return titleCase(explicitName);
+
   // Só o segmento de IDENTIDADE pode virar nome: exigências ("com agendamento",
   // "que tenha loja") nunca são interpretadas como nome do site.
   const raw = identitySegment(String(prompt || "")) || String(prompt || "");
+
+
 
 
   // 1) Rótulo do negócio (case-insensitive) + nome próprio (case-sensitive).

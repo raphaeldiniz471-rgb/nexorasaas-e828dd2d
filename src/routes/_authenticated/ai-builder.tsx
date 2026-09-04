@@ -175,6 +175,61 @@ const VIEWPORTS = {
 } as const;
 type DeviceKey = keyof typeof VIEWPORTS;
 
+const DESKTOP_PREVIEW_WIDTH = 1280;
+
+/** Renderiza sempre na largura de computador e encolhe proporcionalmente para caber. */
+function ScaledDesktopPreview({
+  html,
+  frameRef,
+  previewKey,
+  editMode,
+  frameWidth,
+}: {
+  html: string;
+  frameRef: React.RefObject<HTMLIFrameElement | null>;
+  previewKey: string | number;
+  editMode: boolean;
+  frameWidth: number;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      if (w > 0) setScale(Math.min(1, w / frameWidth));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [frameWidth]);
+
+  return (
+    <div ref={wrapRef} className="w-full overflow-hidden">
+      <div style={{ height: `${1400 * scale}px` }} className="relative w-full">
+        <iframe
+          key={previewKey}
+          ref={frameRef as React.RefObject<HTMLIFrameElement>}
+          title="site"
+          srcDoc={html}
+          style={{
+            width: `${frameWidth}px`,
+            height: "1400px",
+            transform: `scale(${scale})`,
+            transformOrigin: "top left",
+          }}
+          className={`block border-0 bg-white ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+          sandbox="allow-scripts allow-same-origin"
+        />
+      </div>
+    </div>
+  );
+}
+
+
 function slugifySiteName(value?: string | null): string {
   return (value ?? "")
     .toLowerCase()

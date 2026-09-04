@@ -1093,6 +1093,14 @@ export function BuilderPage() {
   const openExternalPreview = () => {
     const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
+    const isMobileViewport = window.matchMedia("(max-width: 1023px)").matches;
+    if (isMobileViewport) {
+      // Navegadores móveis e Custom Tabs podem aceitar window.open() e só depois
+      // bloquear a resposta externa. O preview interno evita essa falsa abertura.
+      tracePreview("window.open:mobile_inline", { projectId: activeId, category });
+      openInlinePreview();
+      return;
+    }
     if (!externalPreviewUrl) { openInlinePreview(); return; }
     tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
     let opened: Window | null = null;

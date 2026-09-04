@@ -552,11 +552,20 @@ const CTA_LEAD_T: ReadonlyArray<(s: Slots) => string> = [
   (s) => `Um contato é suficiente para começar com ${s.edgeB}.`,
 ];
 
+/** Título curto do benefício: nunca termina em preposição/artigo solto. */
+const DANGLING = new Set(["a", "o", "as", "os", "de", "da", "do", "das", "dos", "em", "no", "na", "nos", "nas", "com", "sem", "por", "para", "e", "ou", "que", "cada", "um", "uma", "sobre", "ao", "à"]);
+
+function headline(edge: string, maxWords: number): string {
+  const words = edge.split(/\s+/).filter(Boolean).slice(0, maxWords);
+  while (words.length > 1 && DANGLING.has((words[words.length - 1] as string).toLowerCase())) words.pop();
+  return titleCase(words.join(" "));
+}
+
 const BENEFIT_T: ReadonlyArray<(edge: string) => CopyPair> = [
-  (edge) => ({ h: titleCase(edge.split(" ").slice(0, 3).join(" ")), p: `${capitalize(edge)} — combinado antes e cumprido depois.` }),
-  (edge) => ({ h: titleCase(edge.split(" ").slice(0, 4).join(" ")), p: `Na prática: ${edge}, em todo atendimento.` }),
-  (edge) => ({ h: titleCase(edge.split(" ").slice(0, 3).join(" ")), p: `Você conta com ${edge}, sem precisar pedir.` }),
-  (edge) => ({ h: titleCase(edge.split(" ").slice(0, 4).join(" ")), p: `${capitalize(edge)}: é o padrão da casa, não um extra.` }),
+  (edge) => ({ h: headline(edge, 3), p: `${capitalize(edge)} — combinado antes e cumprido depois.` }),
+  (edge) => ({ h: headline(edge, 4), p: `Na prática: ${edge}, em todo atendimento.` }),
+  (edge) => ({ h: headline(edge, 3), p: `Você conta com ${edge}, sem precisar pedir.` }),
+  (edge) => ({ h: headline(edge, 4), p: `${capitalize(edge)}: é o padrão da casa, não um extra.` }),
 ];
 
 const STEP_T: ReadonlyArray<(step: string, index: number) => CopyPair> = [
@@ -585,14 +594,24 @@ export function buildCopyPack(input: CopyInput): CopyPack {
   const rnd = mulberry32(hashSeed(`${normalizeNiche(input.niche)}::${brand}::${input.prompt ?? ""}::${input.seed ?? ""}`));
 
   const edges = [...(signals.differentials.length > 0 ? signals.differentials : []), ...lex.edges];
-  const chosenEdges = sample(rnd, edges, Math.min(4, edges.length));
-  const place = signals.city ? ` em ${signals.city}` : "";
+  // Sem diferenciais duplicados: um mesmo tema não vira dois cards.
+  const uniqueEdges: string[] = [];
+  for (const edge of edges) {
+    const key = edge.toLowerCase().split(/\s+/).slice(0, 2).join(" ");
+    if (uniqueEdges.some((existing) => existing.toLowerCase().split(/\s+/).slice(0, 2).join(" ") === key)) continue;
+    uniqueEdges.push(edge);
+  }
+  const chosenEdges = sample(rnd, uniqueEdges, Math.min(4, uniqueEdges.length));
+  const audienceRaw = signals.audience ? signals.audience.toLowerCase() : "";
+  // A cidade aparece uma vez só: se já está no público, não repete no lead.
+  const cityInAudience = Boolean(signals.city && audienceRaw.includes(signals.city.toLowerCase()));
+  const place = signals.city && !cityInAudience ? ` em ${signals.city}` : "";
 
   const slots: Slots = {
     brand,
     craft: signals.offer ? signals.offer.toLowerCase() : pick(rnd, lex.crafts),
     outcome: pick(rnd, lex.outcomes),
-    audience: signals.audience ? signals.audience.toLowerCase() : pick(rnd, lex.audiences),
+    audience: audienceRaw || pick(rnd, lex.audiences),
     edgeA: (chosenEdges[0] ?? lex.edges[0]) as string,
     edgeB: (chosenEdges[1] ?? chosenEdges[0] ?? lex.edges[1]) as string,
     place,

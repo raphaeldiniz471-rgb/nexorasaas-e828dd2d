@@ -209,7 +209,22 @@ function highlightKeyText(html: string) {
   });
 }
 
+/**
+ * A versão publicada e visível do site é SEMPRE a de computador: o celular
+ * renderiza a mesma largura (1280px) e encolhe proporcionalmente.
+ */
+const DESKTOP_VIEWPORT = '<meta name="viewport" content="width=1280, initial-scale=0.27, minimum-scale=0.1, maximum-scale=5, user-scalable=yes">';
+export function forceDesktopViewport(html: string) {
+  if (!html) return html;
+  if (/<meta[^>]+name=["']viewport["'][^>]*>/i.test(html)) {
+    return html.replace(/<meta[^>]+name=["']viewport["'][^>]*>/gi, DESKTOP_VIEWPORT);
+  }
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => `${m}${DESKTOP_VIEWPORT}`);
+  return html;
+}
+
 function isEditorialImage(tag: string) {
+
   const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   const attrs = `${tag} ${src}`;
   return !isAvatarOrBrandImage(src) && !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(attrs);

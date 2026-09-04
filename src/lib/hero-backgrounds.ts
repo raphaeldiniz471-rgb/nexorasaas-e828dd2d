@@ -7,10 +7,12 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
-import fundoPetshopAmb1 from "@/assets/fundo-petshop-amb-1.jpg.asset.json";
-import fundoPetshopAmb2 from "@/assets/fundo-petshop-amb-2.jpg.asset.json";
-import fundoPetshopAmb3 from "@/assets/fundo-petshop-amb-3.jpg.asset.json";
-import fundoPetshopAmb4 from "@/assets/fundo-petshop-amb-4.jpg.asset.json";
+import fundoPetshopNoite1 from "@/assets/fundo-petshop-noite-1.jpg.asset.json";
+import fundoPetshopNoite2 from "@/assets/fundo-petshop-noite-2.jpg.asset.json";
+import fundoPetshopNoite3 from "@/assets/fundo-petshop-noite-3.jpg.asset.json";
+import fundoPetshopNoite4 from "@/assets/fundo-petshop-noite-4.jpg.asset.json";
+import fundoPetshopNoite5 from "@/assets/fundo-petshop-noite-5.jpg.asset.json";
+import fundoPetshopNoite6 from "@/assets/fundo-petshop-noite-6.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora
@@ -49,53 +51,75 @@ const PET_NICHES = [
   "hotel pet",
   "grooming",
 ];
-const PET_LIGHT_OVERLAY =
-  "linear-gradient(90deg, rgba(252,250,246,0.94) 0%, rgba(252,250,246,0.78) 42%, rgba(252,250,246,0.22) 74%, rgba(252,250,246,0.06) 100%)";
+const PET_DARK_OVERLAY =
+  "linear-gradient(90deg, rgba(8,8,10,0.95) 0%, rgba(8,8,10,0.82) 40%, rgba(8,8,10,0.28) 72%, rgba(8,8,10,0.1) 100%)";
 
 export const HERO_BACKGROUNDS: HeroBackground[] = [
   {
-    id: "petshop-galeria-aconchego",
-    label: "Petshop Galeria Aconchego",
-    url: fundoPetshopAmb1.url,
+    id: "petshop-noite-boutique",
+    label: "Petshop Noite Boutique",
+    url: fundoPetshopNoite1.url,
     description:
-      "Galeria de ambientes do petshop: loja de rações, lounge aconchegante, creche, estúdio e spa — tons claros e quentes.",
+      "Parede de boutique pet à noite: coleiras, petiscos em potes iluminados e um galgo afegão descansando — clima escuro e sofisticado.",
     niches: PET_NICHES,
     textSide: "left",
-    overlay: PET_LIGHT_OVERLAY,
-    tone: "light",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
   },
   {
-    id: "petshop-galeria-cuidado",
-    label: "Petshop Galeria Cuidado",
-    url: fundoPetshopAmb2.url,
+    id: "petshop-noite-banho",
+    label: "Petshop Noite Banho Premium",
+    url: fundoPetshopNoite2.url,
     description:
-      "Sequência de cenas de cuidado pet: recepção, banho, loja de acessórios, clínica e adestramento — ambiente claro e limpo.",
+      "Estação de banho premium em aço com poodle na mesa de tosa, pendente industrial e parede de pedra escura.",
     niches: PET_NICHES,
     textSide: "left",
-    overlay: PET_LIGHT_OVERLAY,
-    tone: "light",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
   },
   {
-    id: "petshop-galeria-bem-estar",
-    label: "Petshop Galeria Bem-Estar",
-    url: fundoPetshopAmb3.url,
+    id: "petshop-noite-lounge",
+    label: "Petshop Noite Lounge",
+    url: fundoPetshopNoite3.url,
     description:
-      "Ambientes de bem-estar animal: espaço de descanso, sala de tosa, loja completa, lounge e área de agility — luz natural.",
+      "Lounge pet noturno com poltronas, gatos na janela, golden retriever e corgi relaxando sob luz quente de abajur.",
     niches: PET_NICHES,
     textSide: "left",
-    overlay: PET_LIGHT_OVERLAY,
-    tone: "light",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
   },
   {
-    id: "petshop-galeria-clinica",
-    label: "Petshop Galeria Clínica",
-    url: fundoPetshopAmb4.url,
+    id: "petshop-noite-clinica",
+    label: "Petshop Noite Clínica Wellness",
+    url: fundoPetshopNoite4.url,
     description:
-      "Mosaico de clínica e petshop: consultório veterinário, banho, boutique de acessórios e área de recreação — tons pastel.",
+      "Recepção de clínica wellness pet com balcão iluminado em verde-azulado, prateleiras de produtos e beagle ao lado da caixa transporte.",
     niches: PET_NICHES,
     textSide: "left",
-    overlay: PET_LIGHT_OVERLAY,
-    tone: "light",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-noite-apartamento",
+    label: "Petshop Noite Apartamento",
+    url: fundoPetshopNoite5.url,
+    description:
+      "Sala noturna com vista para a cidade: border collie, vizsla e buldogue francês entre brinquedos — piso de madeira e vidro.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-noite-loja",
+    label: "Petshop Noite Loja Completa",
+    url: fundoPetshopNoite6.url,
+    description:
+      "Loja pet de luxo em madeira escura: prateleiras iluminadas, sofá de couro, gato cinza em destaque e cão dormindo na caminha.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
   },
   {
     id: "barbearia-luxo-dourada",

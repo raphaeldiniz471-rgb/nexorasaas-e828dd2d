@@ -466,14 +466,27 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
     else if (sel) ops.push({ op: "add_css", css: `${sel}{display:none !important;}` });
   }
 
-  /* 4) Cor / cor de fundo — basta uma cor nomeada/hex + um alvo ou verbo de mudança. */
+  /* 4) Cor / cor de fundo — basta uma cor nomeada/hex + um alvo ou verbo de mudança.
+   *    "fundo escuro"/"fundo claro" (sem cor nomeada) também vale como pedido. */
+  const moodOnly = !color && /\bfundo\s+(escur[oa]|clar[oa])\b/.test(flat)
+    ? (/\bfundo\s+escur[oa]\b/.test(flat) ? "#0b0b0d" : "#ffffff")
+    : null;
+  const effectiveColor = color ?? moodOnly;
   const wantsColor =
-    !!color && (/\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat) || !!sel || CHANGE_VERB.test(flat));
-  if (wantsColor && color) {
+    !!effectiveColor &&
+    (/\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat) || !!sel || CHANGE_VERB.test(flat) || !!moodOnly);
+  if (wantsColor && effectiveColor) {
     const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
-    const selector = isBg && (!sel || sel === "body") ? "body" : (sel ?? "body, h1, h2, h3, p, a, li, span");
-    const prop = isBg || selector === "body" ? "background-color" : "color";
-    ops.push({ op: "add_css", css: `${selector}{${prop}:${color} !important;}` });
+    const wholeSite = isBg && (!sel || sel === "body");
+    if (wholeSite) {
+      // Fundo do SITE INTEIRO: body sozinho não aparece porque header/section/footer
+      // trazem o próprio background. Neutralizamos os blocos e ajustamos o contraste.
+      ops.push({ op: "add_css", css: pageBackgroundCss(effectiveColor) });
+    } else {
+      const selector = sel ?? "body, h1, h2, h3, p, a, li, span";
+      const prop = isBg ? "background-color" : "color";
+      ops.push({ op: "add_css", css: `${selector}{${prop}:${effectiveColor} !important;}` });
+    }
   }
 
   /* 5) Tamanho de fonte */

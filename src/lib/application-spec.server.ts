@@ -8,7 +8,7 @@ import type { RequirementsContract } from "./requirements/contract";
 import { runRequirementsAgentSync } from "./requirements/requirements-agent.server";
 import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
 import { CONCEPTS } from "./requirements/concept-lexicon";
-import { identitySegment, looksLikePromptSentence, looksLikeRequirement, stripRequirementWords } from "./prompt-segmentation";
+import { identitySegment, looksLikePromptSentence, looksLikeRequirement, stripRequirementWords, extractExplicitBrandName } from "./prompt-segmentation";
 
 /** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
 function negatedNames(prompt: string): Set<string> {
@@ -101,6 +101,8 @@ function businessNameFromPrompt(prompt: string): string | null {
 
 
 function extractAppName(prompt: string): string {
+  const declared = extractExplicitBrandName(prompt);
+  if (declared) return declared;
   const m = prompt.match(/(?:chamado|chamada|nome(?:ado)?)[\s:]+["“']?([A-Za-z0-9][\w-]*)/i);
   if (m?.[1]) return m[1].trim();
   const business = businessNameFromPrompt(prompt);

@@ -84,9 +84,11 @@ main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media
 main section[data-nx-section-kind="services"]{display:block!important}
 main section[data-nx-section-kind="services"] figure[data-nx-organized-media="true"]{display:none!important}
 main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
-main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] .nx-cards>*{aspect-ratio:1/1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:clamp(1rem,2.2vw,1.5rem)!important}
+main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] .nx-cards>*{aspect-ratio:1/1!important;width:100%!important;max-width:15rem!important;margin-inline:auto!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:clamp(.75rem,1.6vw,1.1rem)!important;font-size:.92em!important}
+main section[data-nx-section-kind="faq"] figure[data-nx-organized-media="true"],main section[data-nx-section-kind="faq"] img{display:none!important}
+main section[data-nx-section-kind="faq"]{display:block!important}
 @media(min-width:768px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-@media(min-width:1024px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1024px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(1rem,3.5vw,2rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(12rem,46vw,20rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
 @media(max-width:640px){main section[data-nx-section-kind="testimonials"],main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:520px){main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(.65rem,3vw,1rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{height:clamp(7rem,38vw,12rem)!important}}
@@ -200,6 +202,9 @@ function detectSectionKind(section: string): string | null {
   }
   if (/o\s+que\s+(oferecemos|fazemos)|nossos\s+servi[cç]os|servi[cç]os|o\s+que\s+temos|o\s+que\s+oferecer|o\s+que\s+fazemos|nossas\s+solu[cç][oõ]es/i.test(headingText)) {
     return "services";
+  }
+  if (/faq|d[úu]vidas?|perguntas?\s+frequentes?/i.test(id) || /faq|perguntas?\s+frequentes?|d[úu]vidas?\s+(frequentes?|comuns)/i.test(headingText)) {
+    return "faq";
   }
   return null;
 }
@@ -330,9 +335,13 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const sectionKinds = sections.map((s) => detectSectionKind(s));
   // A seção de serviços/oferecemos NÃO recebe imagem lateral: ela vira um
   // grid quadrado puro de cards (mais leve no mobile e sem ocupar espaço).
+  // FAQ também nunca recebe imagem, e nada depois de depoimentos recebe imagem
+  // (fecho do site mais limpo).
+  const testimonialsIndex = sectionKinds.lastIndexOf("testimonials");
+  const lastAllowed = testimonialsIndex >= 0 ? testimonialsIndex : sectionKinds.length;
   const eligibleIndexes = sectionKinds
     .map((kind, i) => ({ kind, i }))
-    .filter(({ kind, i }) => i > 0 && kind !== "services")
+    .filter(({ kind, i }) => i > 0 && kind !== "services" && kind !== "faq" && i <= lastAllowed)
     .map(({ i }) => i);
   const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.

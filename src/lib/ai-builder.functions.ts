@@ -313,6 +313,9 @@ function replaceGenericBrandText(html: string, brand: string): string {
 }
 
 function inferFallbackBrand(message: string, projectName: string) {
+  // 0) Nome declarado pelo usuário ("deve se chamar X") é soberano.
+  const declared = extractExplicitBrandName(message);
+  if (declared) return declared.slice(0, 40);
   const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
   if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
   // SOMENTE captura nome quando o usuário disser explicitamente "chamada/chamado/nome é/marca é X".
@@ -320,6 +323,7 @@ function inferFallbackBrand(message: string, projectName: string) {
     /(?:chamad[oa]|nome\s*(?:é|e|:)|marca\s*(?:é|e|:)|empresa\s*(?:é|e|:))\s+([A-ZÀ-Ú][\wÀ-ÿ0-9& .'-]{2,40})/i,
   )?.[1];
   if (explicit) return explicit.replace(/\s+/g, " ").trim().slice(0, 40);
+
   if (
     projectName &&
     !looksLikePromptSentence(projectName) &&

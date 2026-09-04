@@ -180,6 +180,72 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
       "linear-gradient(90deg, rgba(255,252,246,0.94) 0%, rgba(255,252,246,0.78) 44%, rgba(255,252,246,0.3) 76%, rgba(255,252,246,0.1) 100%)",
     tone: "light",
   },
+  {
+    id: "petshop-galeria-1",
+    label: "Petshop Galeria & Galgo",
+    url: fundoPetshopGaleria1.url,
+    description:
+      "Parede de coleções e prateleiras iluminadas com produtos pet, um gato siamês e um galgo afegão — ambiente premium escuro.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-2",
+    label: "Petshop Sala de Estar",
+    url: fundoPetshopGaleria2.url,
+    description:
+      "Lounge aconchegante em tons de azul profundo com golden retriever e corgi descansando entre caminhas e plantas.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-3",
+    label: "Petshop Recepção Noturna",
+    url: fundoPetshopGaleria3.url,
+    description:
+      "Recepção moderna com prateleiras de produtos em luz âmbar e beagle ao lado da caixa de transporte — clima de clínica premium.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-4",
+    label: "Petshop Estação de Banho",
+    url: fundoPetshopGaleria4.url,
+    description:
+      "Estação de banho e tosa em inox com poodle sob pendente dourado — visual profissional e cinematográfico.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-galeria-5",
+    label: "Petshop Noite na Cidade",
+    url: fundoPetshopGaleria5.url,
+    description:
+      "Cães (bulldog, vizsla e border collie) em sala com janela panorâmica noturna e brinquedos interativos no piso de madeira.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
+  {
+    id: "petshop-boutique-madeira",
+    label: "Petshop Boutique Madeira",
+    url: fundoPetshopBoutique.url,
+    description:
+      "Boutique pet com piso de madeira clara, prateleiras de petiscos e acessórios, gato britânico em destaque à direita.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_DARK_OVERLAY,
+    tone: "dark",
+  },
 ];
 
 export function findHeroBackground(id: string): HeroBackground | undefined {

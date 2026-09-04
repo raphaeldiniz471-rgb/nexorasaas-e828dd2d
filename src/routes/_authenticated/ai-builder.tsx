@@ -175,61 +175,6 @@ const VIEWPORTS = {
 } as const;
 type DeviceKey = keyof typeof VIEWPORTS;
 
-const DESKTOP_PREVIEW_WIDTH = 1280;
-
-/** Renderiza sempre na largura de computador e encolhe proporcionalmente para caber. */
-function ScaledDesktopPreview({
-  html,
-  frameRef,
-  previewKey,
-  editMode,
-  frameWidth,
-}: {
-  html: string;
-  frameRef: React.RefObject<HTMLIFrameElement | null>;
-  previewKey: string | number;
-  editMode: boolean;
-  frameWidth: number;
-}) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = el.clientWidth;
-      if (w > 0) setScale(Math.min(1, w / frameWidth));
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [frameWidth]);
-
-  return (
-    <div ref={wrapRef} className="w-full overflow-hidden">
-      <div style={{ height: `${1400 * scale}px` }} className="relative w-full">
-        <iframe
-          key={previewKey}
-          ref={frameRef as React.RefObject<HTMLIFrameElement>}
-          title="site"
-          srcDoc={html}
-          style={{
-            width: `${frameWidth}px`,
-            height: "1400px",
-            transform: `scale(${scale})`,
-            transformOrigin: "top left",
-          }}
-          className={`block border-0 bg-white ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
-          sandbox="allow-scripts allow-same-origin"
-        />
-      </div>
-    </div>
-  );
-}
-
-
 function slugifySiteName(value?: string | null): string {
   return (value ?? "")
     .toLowerCase()
@@ -1148,28 +1093,27 @@ export function BuilderPage() {
   const openExternalPreview = () => {
     const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
-    if (!externalPreviewUrl) { openInlinePreview(); return; }
-    tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
     const isMobileViewport = window.matchMedia("(max-width: 1023px)").matches;
     if (isMobileViewport) {
-      // No celular, uma nova aba criada de dentro do editor pode herdar o
-      // sandbox e ser recusada. A navegação principal escapa desse contexto.
-      try {
-        window.top?.location.assign(externalPreviewUrl);
-      } catch {
-        window.location.assign(externalPreviewUrl);
-      }
+      // Navegadores móveis e Custom Tabs podem aceitar window.open() e só depois
+      // bloquear a resposta externa. O preview interno evita essa falsa abertura.
+      tracePreview("window.open:mobile_inline", { projectId: activeId, category });
+      openInlinePreview();
       return;
     }
-    // Um link real evita o visualizador intermediário do Chrome/Samsung que pode
-    // recusar respostas dinâmicas com ERR_BLOCKED_BY_RESPONSE em novas janelas.
-    const anchor = document.createElement("a");
-    anchor.href = externalPreviewUrl;
-    anchor.target = "_blank";
-    anchor.rel = "noopener";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+    if (!externalPreviewUrl) { openInlinePreview(); return; }
+    tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
+    let opened: Window | null = null;
+    try {
+      opened = window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      opened = null;
+    }
+    if (!opened || opened.closed) {
+      // Popup bloqueado (iframe de preview / mobile): abre a visualização interna.
+      tracePreview("window.open:blocked_fallback_inline", { projectId: activeId, category });
+      openInlinePreview();
+    }
   };
 
   const handleSaveEdit = async () => {
@@ -1562,7 +1506,7 @@ export function BuilderPage() {
                       <div className="grid grid-cols-2 gap-2 border-t border-border bg-muted/40 p-4 sm:grid-cols-3">
                         <button
                           type="button"
-                          onClick={openExternalPreview}
+                          onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
                           className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
                         >
                           <Eye className="h-3.5 w-3.5" /> Visualizar Projeto
@@ -1570,7 +1514,7 @@ export function BuilderPage() {
                         {isSaaS && (
                           <button
                             type="button"
-                            onClick={openExternalPreview}
+                            onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
                             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-sky-400/30 bg-sky-500/15 px-3 text-[12px] font-semibold text-sky-100 transition hover:bg-sky-500/25"
                           >
                             <LayoutDashboard className="h-3.5 w-3.5" /> Entrar no Dashboard
@@ -1785,7 +1729,7 @@ export function BuilderPage() {
                   </label>
                   <button
                     type="button"
-                    onClick={() => { if (hasContent) openExternalPreview(); }}
+                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); openExternalPreview(); } }}
                     disabled={!hasContent}
                     title="Visualizar site"
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
@@ -1861,18 +1805,15 @@ export function BuilderPage() {
                     <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} /></PreviewErrorBoundary>
                   </div>
                 ) : html ? (
-                  <ScaledDesktopPreview
-                    previewKey={previewKey}
-                    frameRef={iframeRef}
-                    html={previewHtml}
-                    editMode={editMode}
-                    frameWidth={
-                      device === "desktop"
-                        ? DESKTOP_PREVIEW_WIDTH
-                        : Number(String(vps.w).replace(/\D/g, "")) || DESKTOP_PREVIEW_WIDTH
-                    }
+                  <iframe
+                    key={previewKey}
+                    ref={iframeRef}
+                    title="site"
+                    srcDoc={previewHtml}
+                    style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
+                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    sandbox="allow-scripts allow-same-origin"
                   />
-
                 ) : (
                   <div className="px-4">
                     <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
@@ -2079,13 +2020,10 @@ export function BuilderPage() {
 
       {publishOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
           onClick={() => setPublishOpen(false)}
         >
-          <Card
-            className="w-full max-w-md min-w-0 overflow-hidden p-4 sm:p-5 space-y-4 my-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
                 <Globe className="h-4 w-4 text-foreground" />
@@ -2214,7 +2152,7 @@ export function BuilderPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex gap-2 pt-1">
               {publishedSlug && (
                 <Button
                   variant="outline"
@@ -2236,7 +2174,7 @@ export function BuilderPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { setPublishOpen(false); openExternalPreview(); }}
+                onClick={() => { setPublishOpen(false); openPreview("user_click_publish_preview"); openExternalPreview(); }}
                 className="gap-1 border-sky-400/40 text-sky-300 hover:bg-sky-500/10"
               >
                 <Eye className="h-3.5 w-3.5" /> Visualizar

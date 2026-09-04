@@ -1207,9 +1207,8 @@ function SpecDrivenPublicShell({
 }) {
   const sectionLabels = pages.map((p) => p.title).filter(Boolean);
   return (
-    <div data-nx-public-site data-nx-tokens-root={tokens ? "" : undefined} className="min-h-full w-full" style={style}>
+    <div data-nx-tokens-root={tokens ? "" : undefined} className="min-h-full w-full" style={style}>
       <ProjectTokenStyle tokens={tokens} />
-      <PublicSiteOrganizationStyle />
       <header className="sticky top-0 z-50 min-h-14 border-b border-border bg-background px-3 py-3 shadow-md backdrop-blur-2xl sm:px-5">
 
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -1242,7 +1241,7 @@ function SpecDrivenPublicShell({
 
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl px-5 pb-12 md:pb-20">
+      <main className="mx-auto w-full max-w-7xl space-y-16 px-5 pb-12 md:space-y-24 md:pb-20">
         {(currentPage?.sections ?? []).map((sec, i) => (
           <div key={`${currentPage?.slug}-${i}`} className="mx-auto w-full animate-fade-in" style={{ animationDelay: `${Math.min(i, 6) * 60}ms`, animationFillMode: "both" }}>
             <SectionRenderer {...rendererProps} section={sec} />
@@ -2617,29 +2616,6 @@ function ProjectTokenStyle({ tokens }: { tokens?: ProjectDesignTokens }) {
 [data-nx-tokens-root] section[data-kind] .text-3xl,[data-nx-tokens-root] section[data-kind] .text-4xl,[data-nx-tokens-root] section[data-kind] .text-5xl{font-family:var(--nx-display-font);font-size:var(--nx-heading-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing)}
 [data-nx-tokens-root] section[data-kind] [class*="duration-"]{transition-duration:var(--nx-motion-duration)}
 ${tokens.motion.profile === "none" ? '[data-nx-tokens-root] *{animation:none!important;transition:none!important}' : ""}
-    `}</style>
-  );
-}
-
-/** Organização comum dos sites SYSTEM-FIRST — preview e publicação usam este mesmo shell. */
-function PublicSiteOrganizationStyle() {
-  return (
-    <style>{`
-      [data-nx-public-site] main{display:flex;flex-direction:column;gap:0}
-      [data-nx-public-site] main>div{margin:0;width:100%}
-      [data-nx-public-site] section[data-kind]{padding-block:clamp(3.5rem,8vw,7rem)}
-      [data-nx-public-site] section[data-kind="hero"]{padding-block:clamp(4rem,9vw,8rem)}
-      [data-nx-public-site] section[data-kind] h1{font-size:clamp(1.6rem,2.9vw,2.4rem);line-height:1.12}
-      [data-nx-public-site] section[data-kind] h2{font-size:clamp(1.5rem,3.4vw,2.6rem);line-height:1.12}
-      [data-nx-public-site] section[data-kind] p,[data-nx-public-site] section[data-kind] li{max-width:100%;overflow-wrap:break-word}
-      [data-nx-public-site] section[data-kind="benefits"] li{background:transparent;border:0;box-shadow:none;padding:.45rem 0}
-      [data-nx-public-site] section[data-kind="faq"] img{display:none}
-      [data-nx-public-site] section[data-kind="faq"] dl>div{background:transparent;border-width:1px 0 0;border-radius:0;padding:1rem 0}
-      @media(max-width:768px){
-        [data-nx-public-site] section[data-kind]{padding-block:clamp(2.5rem,9vw,4rem)}
-        [data-nx-public-site] section[data-kind] h1{font-size:clamp(1.45rem,6vw,1.9rem)}
-        [data-nx-public-site] section[data-kind] h2{font-size:clamp(1.35rem,6.2vw,1.85rem)}
-      }
     `}</style>
   );
 }

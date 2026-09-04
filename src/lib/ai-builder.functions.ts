@@ -994,9 +994,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
     const siteCtx: SiteContext = {
       brand: inferFallbackBrand(data.message, project.name),
-      // COPY V44: prompt do usuário é a fonte de verdade da copy do site.
-      prompt: data.message,
-      copySeed: `${project.id}|${Date.now().toString(36)}`,
       niche: detectNicheLocal(`${data.message}\n${project.name}`),
       businessType: detectNicheLocal(data.message),
       pageType: "home",
@@ -1260,26 +1257,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       if (gateAttempts.length) console.log("[ai-builder][visual-gate-repair]", { projectId: data.projectId, gateAttempts });
       if (!gateReport.ok) {
         // Divergência visual real não é silenciosa: bloqueia publicação.
-        publishBlocked = true;
-        qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
-      }
-
-      // O acabamento global precisa ser a ÚLTIMA transformação estrutural.
-      // Reparos de contrato e do gate visual podem recriar seções depois da
-      // primeira sanitização; uma passagem final garante que toda nova versão
-      // seja persistida com a organização vigente do criador de sites.
-      structuredHtml = repairSiteHtmlImages(
-        sanitizeSiteHtmlImages(structuredHtml, availableImages, data.message),
-        availableImages,
-        data.message,
-      );
-
-      const finalOrganizationGate = auditDesignTokenFidelity(
-        structuredHtml,
-        projectTokens,
-        visualConstraintsForGate,
-      );
-      if (!finalOrganizationGate.ok) {
         publishBlocked = true;
         qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
       }

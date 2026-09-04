@@ -38,15 +38,4 @@ describe("organização final comum do site", () => {
     expect(twice.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(twice.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
   });
-
-  it("organiza o celular sem cortar imagens de depoimentos", () => {
-    const html = `<!doctype html><html><head></head><body><header><nav><a href="#depoimentos">Depoimentos</a></nav></header><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section id="depoimentos"><h2>Depoimentos</h2><div class="testimonial-grid"><article><img class="avatar" src="https://cdn.test/pessoa.jpg" alt="Cliente"><p>Excelente atendimento.</p></article></div><img src="https://cdn.test/clientes.jpg" alt="Clientes"></section></main></body></html>`;
-    const organized = organizeSiteHtml(html, 3);
-
-    expect(organized).toContain('data-nx-section-kind="testimonials"');
-    expect(organized).toContain('main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"] img{width:100%!important;height:auto!important');
-    expect(organized).toContain('object-fit:contain!important');
-    expect(organized).toContain(':not(.nx-person):not(.nx-actions)');
-    expect(organized).toContain('grid-template-columns:3rem minmax(0,1fr)!important');
-  });
 });

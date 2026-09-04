@@ -17,7 +17,6 @@ import { generateNicheTestimonials, creationVariationSeed } from "./testimonials
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import { resolveBrandName } from "./site-brand-engine.server";
-import { buildCopyPack } from "./copy-engine.server";
 
 export type Palette = {
   bg: string;
@@ -50,10 +49,6 @@ export type SiteContext = {
    * de ser template: ele renderiza a arquitetura COM os tokens do projeto.
    */
   tokens?: ProjectDesignTokens;
-  /** Prompt original do usuário — fonte de verdade da copy (V44). */
-  prompt?: string;
-  /** Seed de variação da copy, por criação. */
-  copySeed?: string;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
   /**
@@ -88,13 +83,141 @@ type Vocab = {
   demoTestimonials: Array<{ name: string; role: string; quote: string }>;
 };
 
-/**
- * COPY V44: o vocabulário deixa de ser um template fixo por nicho.
- * A copy nasce do prompt do usuário e, quando falta contexto, é composta pelo
- * Copy Engine (milhares de combinações determinísticas por nicho).
- */
-function vocabFor(ctx: Pick<SiteContext, "niche" | "brand" | "prompt" | "copySeed">): Vocab {
-  return buildCopyPack({ niche: ctx.niche, brand: ctx.brand, prompt: ctx.prompt, seed: ctx.copySeed }) as Vocab;
+const GENERIC: Vocab = {
+  eyebrow: "EXPERIÊNCIA PROFISSIONAL",
+  lead: "Uma marca construída sobre consistência, cuidado com o detalhe e resultado percebido em cada entrega.",
+  intro:
+    "Cada projeto começa com escuta: entender o objetivo, o contexto e o padrão esperado antes de executar. É esse método que sustenta a experiência que você encontra aqui.",
+  services: [
+    { h: "Atendimento consultivo", p: "Diagnóstico do objetivo antes da execução, com recomendação clara do melhor caminho." },
+    { h: "Execução especializada", p: "Processo padronizado, revisão de qualidade e acompanhamento do início ao fim." },
+    { h: "Acompanhamento contínuo", p: "Suporte após a entrega para garantir que o resultado se mantenha ao longo do tempo." },
+  ],
+  benefits: [
+    { h: "Padrão consistente", p: "O mesmo nível de execução em todos os atendimentos, independentemente do profissional." },
+    { h: "Comunicação direta", p: "Você sabe exatamente o que será feito, em quanto tempo e com qual resultado esperado." },
+    { h: "Ambiente cuidado", p: "Cada detalhe da experiência é pensado para transmitir confiança e conforto." },
+  ],
+  process: [
+    { h: "1. Entendimento", p: "Conversa inicial para alinhar objetivo, preferências e expectativas." },
+    { h: "2. Execução", p: "Trabalho realizado com método próprio e checagem de qualidade em cada etapa." },
+    { h: "3. Entrega e cuidado", p: "Orientações finais e acompanhamento para preservar o resultado." },
+  ],
+  story:
+    "A marca nasceu da vontade de elevar o padrão de um mercado acostumado ao improviso. Desde o primeiro dia, a decisão foi simples: fazer menos, com muito mais cuidado.",
+  faq: [
+    { q: "Como faço para iniciar?", a: "Entre em contato pelo canal disponível nesta página e retornaremos com as próximas etapas." },
+    { q: "Preciso agendar com antecedência?", a: "Recomendamos agendar previamente para garantir horário e atendimento dedicado." },
+    { q: "Quais formas de contato existem?", a: "Utilize o formulário ou os canais indicados na seção de contato desta página." },
+  ],
+  ctaTitle: "Vamos conversar sobre o seu próximo passo.",
+  ctaLead: "Fale com a equipe e receba uma recomendação clara para o seu objetivo.",
+  ctaLabel: "Entrar em contato",
+  demoTestimonials: [
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "A experiência superou o que eu esperava — do primeiro contato à entrega final." },
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Atendimento atencioso, processo claro e resultado exatamente como combinado." },
+    { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Voltei porque encontrei consistência: o padrão se mantém em todas as vezes." },
+  ],
+};
+
+const VOCAB: Record<string, Partial<Vocab>> = {
+  barbearia: {
+    eyebrow: "BARBEARIA PREMIUM",
+    lead: "Cortes autorais, barba trabalhada e um ritual completo de cuidado masculino em ambiente reservado.",
+    intro:
+      "Não é só um corte. É leitura de rosto, técnica, acabamento e um tempo dedicado exclusivamente a você. Cada atendimento segue um ritual pensado para entregar resultado e conforto.",
+    services: [
+      { h: "Corte social", p: "Corte clássico, alinhado e discreto, com acabamento na navalha.", price: "R$ 25" },
+      { h: "Corte masculino", p: "Leitura de rosto, técnica clássica e contemporânea e acabamento na navalha.", price: "R$ 35" },
+      { h: "Barba", p: "Toalha quente, modelagem, navalha e finalização com produtos de cuidado.", price: "R$ 25" },
+      { h: "Sobrancelha", p: "Design masculino discreto, respeitando o traço natural do rosto.", price: "R$ 15" },
+      { h: "Barba e sobrancelha", p: "Combo de modelagem completa do rosto em um único atendimento.", price: "R$ 35" },
+      { h: "Cuidados premium", p: "Hidratação, tratamento capilar e produtos selecionados para uso diário.", price: "R$ 60" },
+    ],
+    benefits: [
+      { h: "Barbeiros autorais", p: "Profissionais formados em técnica clássica e atualizados em tendências." },
+      { h: "Ambiente reservado", p: "Espaço pensado para o cliente relaxar, sem pressa e sem fila." },
+      { h: "Produtos selecionados", p: "Linha profissional de cuidado masculino usada e indicada em cada serviço." },
+      { h: "Padrão consistente", p: "O mesmo nível de acabamento em toda visita, com qualquer profissional." },
+    ],
+    process: [
+      { h: "1. Consulta rápida", p: "Entendimento do estilo, rotina e resultado desejado antes de começar." },
+      { h: "2. Ritual completo", p: "Corte, barba, toalha quente e finalização com técnica e tempo adequados." },
+      { h: "3. Cuidado em casa", p: "Orientação de manutenção e produtos para preservar o resultado." },
+    ],
+    story:
+      "A casa nasceu de uma ideia simples: devolver ao cuidado masculino o tempo e a técnica que ele merece. Um espaço onde o cliente entra para ser atendido, não para ser mais um da fila.",
+    faq: [
+      { q: "Preciso agendar?", a: "Sim, o agendamento garante horário exclusivo e atendimento sem espera." },
+      { q: "Quanto tempo dura o atendimento?", a: "O ritual completo costuma levar entre 45 e 90 minutos, conforme os serviços escolhidos." },
+      { q: "Atendem por ordem de chegada?", a: "A prioridade é sempre de quem agendou previamente." },
+    ],
+    ctaTitle: "Reserve o seu horário.",
+    ctaLead: "Escolha o serviço e o melhor horário para viver a experiência completa.",
+    ctaLabel: "Agendar horário",
+    demoTestimonials: [
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Acabamento impecável e um atendimento que respeita o tempo do cliente." },
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "O ritual da barba com toalha quente virou parte da minha rotina." },
+      { name: "Cliente demonstrativo", role: "Depoimento ilustrativo", quote: "Encontrei consistência: o corte sai do jeito certo todas as vezes." },
+    ],
+  },
+  restaurante: {
+    eyebrow: "GASTRONOMIA AUTORAL",
+    lead: "Cozinha autoral, ingredientes selecionados e um serviço que transforma a refeição em experiência.",
+    services: [
+      { h: "Menu autoral", p: "Pratos criados pela cozinha com combinações sazonais e ingredientes selecionados." },
+      { h: "Serviço de salão", p: "Atendimento atento ao ritmo da mesa, do couvert à sobremesa." },
+      { h: "Eventos privados", p: "Espaço e menu adaptados para celebrações e encontros corporativos." },
+    ],
+    ctaTitle: "Reserve a sua mesa.",
+    ctaLabel: "Reservar mesa",
+  },
+  salao: {
+    eyebrow: "BELEZA E CUIDADO",
+    lead: "Cabelo, estética e cuidado com técnica, produtos profissionais e leitura individual de cada cliente.",
+    ctaTitle: "Agende o seu atendimento.",
+    ctaLabel: "Agendar",
+  },
+  clinica: {
+    eyebrow: "CUIDADO CLÍNICO",
+    lead: "Atendimento profissional, protocolos claros e acompanhamento responsável em cada etapa.",
+    ctaTitle: "Marque a sua avaliação.",
+    ctaLabel: "Agendar avaliação",
+  },
+  academia: {
+    eyebrow: "TREINO E PERFORMANCE",
+    lead: "Treinos orientados, acompanhamento profissional e estrutura pensada para evolução real.",
+    ctaTitle: "Comece a treinar.",
+    ctaLabel: "Fazer matrícula",
+  },
+  advogado: {
+    eyebrow: "ADVOCACIA",
+    lead: "Atuação técnica, comunicação transparente e acompanhamento próximo de cada caso.",
+    ctaTitle: "Fale com o escritório.",
+    ctaLabel: "Solicitar contato",
+  },
+  saas: {
+    eyebrow: "PLATAFORMA",
+    lead: "Uma plataforma para organizar a operação, reduzir trabalho manual e acompanhar resultados em tempo real.",
+    ctaTitle: "Comece agora.",
+    ctaLabel: "Criar conta",
+  },
+  curso: {
+    eyebrow: "FORMAÇÃO",
+    lead: "Conteúdo estruturado, aplicação prática e acompanhamento para gerar resultado real.",
+    ctaTitle: "Garanta a sua vaga.",
+    ctaLabel: "Quero participar",
+  },
+  imobiliaria: {
+    eyebrow: "IMÓVEIS",
+    lead: "Curadoria de imóveis, assessoria completa e acompanhamento em toda a negociação.",
+    ctaTitle: "Encontre o seu imóvel.",
+    ctaLabel: "Falar com corretor",
+  },
+};
+
+function vocabFor(niche: string): Vocab {
+  return { ...GENERIC, ...(VOCAB[niche] ?? {}) } as Vocab;
 }
 
 function esc(v: string) {
@@ -251,32 +374,16 @@ export function normalizeSectionKind(kind: string): string {
   return BLUEPRINT_KIND_MAP[k] ?? k;
 }
 
-/** Papéis que representam a área de localização/horários. */
-const LOCATION_KINDS = new Set(["location", "hours", "map", "channels"]);
-
-/**
- * LOCALIZAÇÃO SÓ COM DADO REAL: a área de endereço/horários só existe quando o
- * usuário informou esses dados no prompt. Nunca é inventada nem placeholder.
- */
-export function promptHasLocationInfo(prompt?: string): boolean {
-  const p = String(prompt ?? "").toLowerCase();
-  if (!p.trim()) return false;
-  const address = /\b(rua|avenida|av\.|alameda|travessa|rodovia|estrada|pra[çc]a|cep|bairro|endere[çc]o)\b/.test(p);
-  const hours = /(hor[áa]rio|funcionamos|aberto|atendemos)\b/.test(p) || /\b\d{1,2}\s*(h|:\d{2})\s*(às|as|a|-|até)\s*\d{1,2}\s*(h|:\d{2})/.test(p) || /\b(seg|segunda)[^.\n]{0,20}(sex|sábado|sabado|dom)/.test(p);
-  return address || hours;
-}
-
 /**
  * Traduz o blueprint para papéis renderizáveis, remove duplicatas (nunca duas
  * seções idênticas seguidas) e garante uma abertura + um único fechamento.
  */
-function resolveKinds(kinds: string[], allowLocation = false): string[] {
+function resolveKinds(kinds: string[]): string[] {
   const normalized = kinds.map(normalizeSectionKind).filter(Boolean);
   const seen = new Set<string>();
   const body: string[] = [];
   for (const k of normalized) {
     if (k === "cta") continue;
-    if (LOCATION_KINDS.has(k)) continue; // renderizada por último, só com dado real
     if (seen.has(k)) continue;
     seen.add(k);
     body.push(k);
@@ -288,26 +395,23 @@ function resolveKinds(kinds: string[], allowLocation = false): string[] {
   }
   // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
   if (body.length === 1) body.push("intro", "services", "benefits");
-  const tail = allowLocation ? ["cta", "location"] : ["cta"];
-  return [...body, ...tail];
+  return [...body, "cta"];
 }
 
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
-  const v = vocabFor(ctx);
+  const v = vocabFor(ctx.niche);
   const flip = position % 2 === 1;
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
 
-    // ABERTURA TIPOGRÁFICA: o nome da marca vive apenas no topo (nav). O hero
-    // abre com o título sobre o site e, logo abaixo, a descrição.
+    // ABERTURA TIPOGRÁFICA: o título principal nunca divide espaço com imagem.
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
-      )}</span><h1 class="nx-h1">${esc(v.lead)}</h1><p class="nx-lead">${esc(v.intro)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
       )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div></section>`;
-
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
@@ -525,8 +629,7 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
   const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
-  const allowLocation = promptHasLocationInfo(ctx.prompt);
-  const kinds = resolveKinds(planned, allowLocation).filter((k) => !LOCATION_KINDS.has(k));
+  const kinds = resolveKinds(planned);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
@@ -535,11 +638,6 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   if (!/id="depoimentos"/i.test(body)) {
     body = `${body}\n${testimonialsSection(organized, kinds.length)}`;
   }
-  // Endereço/horários: última área do site e apenas com dado real do prompt.
-  if (allowLocation) {
-    body = `${body}\n${buildSectionHtml("location", organized, kinds.length + 1)}`;
-  }
-
   const hasServices = /id="servicos"/i.test(body);
   const hasCta = true;
 
@@ -548,7 +646,7 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   const fontHref = `https://fonts.googleapis.com/css2?${families
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
     .join("&")}&display=swap`;
-  const v = vocabFor(ctx);
+  const v = vocabFor(ctx.niche);
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -591,12 +689,8 @@ export function repairSiteStructure(
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.
   const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean).map(normalizeSectionKind) as string[];
-  const allowLocation = promptHasLocationInfo(ctx.prompt);
-  const rawPlanned = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
-  // Endereço/horários nunca é reparado sem dado real informado pelo usuário.
-  const plannedKinds = rawPlanned.filter((k) => allowLocation || !LOCATION_KINDS.has(normalizeSectionKind(k)));
+  const plannedKinds = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
   const minSections = blueprintKinds.length ? plannedKinds.length : contract.minSections;
-
 
   for (const kind of plannedKinds) {
     if (present.size + missing.length >= Math.max(minSections, presentKinds.length + 1) && missing.length) {
@@ -621,10 +715,8 @@ export function repairSiteStructure(
   };
   const injected = missing
     .filter((k) => k !== "hero")
-    .sort((a, b) => Number(LOCATION_KINDS.has(a)) - Number(LOCATION_KINDS.has(b)))
     .map((k, i) => buildSectionHtml(k, repairCtx, presentKinds.length + i))
     .join("\n");
-
   if (!injected) return { html, repaired: [] };
 
   const styleTag = /nexora-semantic-repair/.test(html)

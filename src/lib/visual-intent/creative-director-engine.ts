@@ -149,13 +149,10 @@ export function runCreativeDirector(
       : null,
     {
       value:
-        s.includes("futurista") || s.includes("cinematografico") || intent.positioning === "luxury"
-          ? "dark"
-          : pickBySeed(["light", "dark", "light", "dark"] as const, facetSeed(intent, `${seed}|color-mode`, "language"), "mode"),
+        s.includes("futurista") || s.includes("cinematografico") || intent.positioning === "luxury" ? "dark" : "light",
       layer: "nexora_intelligence",
       why: "modo coerente com estilo e posicionamento",
     },
-
   ]);
   const accents = intent.colors.requested.length
     ? intent.colors.requested

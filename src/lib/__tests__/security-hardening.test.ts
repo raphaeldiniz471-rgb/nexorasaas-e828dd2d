@@ -61,14 +61,6 @@ describe("headers de segurança", () => {
     const res = withSecurityHeaders(new Response("ok"), new Request("https://mynexora.org/"), true);
     expect(res.headers.get("x-robots-tag")).toBeNull();
   });
-
-  it("permite abrir a pré-visualização em abas móveis incorporadas", () => {
-    for (const path of ["/api/public/preview/project-id?t=token", "/sys/project-id?t=token"]) {
-      const res = withSecurityHeaders(new Response("ok"), new Request(`https://mynexora.org${path}`), true);
-      expect(res.headers.get("x-frame-options")).toBeNull();
-      expect(res.headers.get("content-security-policy")).toContain("frame-ancestors *");
-    }
-  });
 });
 
 describe("indexação", () => {

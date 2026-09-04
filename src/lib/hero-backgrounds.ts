@@ -7,12 +7,10 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
-import fundoPetshopGaleria1 from "@/assets/petshop/petshop-galeria-1.jpg.asset.json";
-import fundoPetshopGaleria2 from "@/assets/petshop/petshop-galeria-2.jpg.asset.json";
-import fundoPetshopGaleria3 from "@/assets/petshop/petshop-galeria-3.jpg.asset.json";
-import fundoPetshopGaleria4 from "@/assets/petshop/petshop-galeria-4.jpg.asset.json";
-import fundoPetshopGaleria5 from "@/assets/petshop/petshop-galeria-5.jpg.asset.json";
-import fundoPetshopBoutique from "@/assets/petshop/petshop-boutique.jpg.asset.json";
+import fundoPetshopAmb1 from "@/assets/fundo-petshop-amb-1.jpg.asset.json";
+import fundoPetshopAmb2 from "@/assets/fundo-petshop-amb-2.jpg.asset.json";
+import fundoPetshopAmb3 from "@/assets/fundo-petshop-amb-3.jpg.asset.json";
+import fundoPetshopAmb4 from "@/assets/fundo-petshop-amb-4.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora
@@ -39,26 +37,66 @@ const BARBER_DARK_OVERLAY =
 const PET_NICHES = [
   "petshop",
   "pet shop",
+  "pet-shop",
   "pet",
   "pets",
   "veterinária",
-  "veterinario",
+  "veterinaria",
   "veterinário",
-  "clínica veterinária",
   "banho e tosa",
-  "tosa",
-  "cachorro",
-  "gato",
-  "ração",
-  "racao",
-  "animais",
-  "pet care",
+  "banhoetosa",
+  "creche pet",
+  "hotel pet",
+  "grooming",
 ];
-const PET_DARK_OVERLAY =
-  "linear-gradient(90deg, rgba(7,8,10,0.94) 0%, rgba(7,8,10,0.78) 42%, rgba(7,8,10,0.26) 74%, rgba(7,8,10,0.08) 100%)";
+const PET_LIGHT_OVERLAY =
+  "linear-gradient(90deg, rgba(252,250,246,0.94) 0%, rgba(252,250,246,0.78) 42%, rgba(252,250,246,0.22) 74%, rgba(252,250,246,0.06) 100%)";
 
 export const HERO_BACKGROUNDS: HeroBackground[] = [
-
+  {
+    id: "petshop-galeria-aconchego",
+    label: "Petshop Galeria Aconchego",
+    url: fundoPetshopAmb1.url,
+    description:
+      "Galeria de ambientes do petshop: loja de rações, lounge aconchegante, creche, estúdio e spa — tons claros e quentes.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-cuidado",
+    label: "Petshop Galeria Cuidado",
+    url: fundoPetshopAmb2.url,
+    description:
+      "Sequência de cenas de cuidado pet: recepção, banho, loja de acessórios, clínica e adestramento — ambiente claro e limpo.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-bem-estar",
+    label: "Petshop Galeria Bem-Estar",
+    url: fundoPetshopAmb3.url,
+    description:
+      "Ambientes de bem-estar animal: espaço de descanso, sala de tosa, loja completa, lounge e área de agility — luz natural.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-clinica",
+    label: "Petshop Galeria Clínica",
+    url: fundoPetshopAmb4.url,
+    description:
+      "Mosaico de clínica e petshop: consultório veterinário, banho, boutique de acessórios e área de recreação — tons pastel.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
   {
     id: "barbearia-luxo-dourada",
     label: "Barbearia Luxo Dourada",
@@ -180,72 +218,6 @@ export const HERO_BACKGROUNDS: HeroBackground[] = [
       "linear-gradient(90deg, rgba(255,252,246,0.94) 0%, rgba(255,252,246,0.78) 44%, rgba(255,252,246,0.3) 76%, rgba(255,252,246,0.1) 100%)",
     tone: "light",
   },
-  {
-    id: "petshop-galeria-1",
-    label: "Petshop Galeria & Galgo",
-    url: fundoPetshopGaleria1.url,
-    description:
-      "Parede de coleções e prateleiras iluminadas com produtos pet, um gato siamês e um galgo afegão — ambiente premium escuro.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
-  {
-    id: "petshop-galeria-2",
-    label: "Petshop Sala de Estar",
-    url: fundoPetshopGaleria2.url,
-    description:
-      "Lounge aconchegante em tons de azul profundo com golden retriever e corgi descansando entre caminhas e plantas.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
-  {
-    id: "petshop-galeria-3",
-    label: "Petshop Recepção Noturna",
-    url: fundoPetshopGaleria3.url,
-    description:
-      "Recepção moderna com prateleiras de produtos em luz âmbar e beagle ao lado da caixa de transporte — clima de clínica premium.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
-  {
-    id: "petshop-galeria-4",
-    label: "Petshop Estação de Banho",
-    url: fundoPetshopGaleria4.url,
-    description:
-      "Estação de banho e tosa em inox com poodle sob pendente dourado — visual profissional e cinematográfico.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
-  {
-    id: "petshop-galeria-5",
-    label: "Petshop Noite na Cidade",
-    url: fundoPetshopGaleria5.url,
-    description:
-      "Cães (bulldog, vizsla e border collie) em sala com janela panorâmica noturna e brinquedos interativos no piso de madeira.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
-  {
-    id: "petshop-boutique-madeira",
-    label: "Petshop Boutique Madeira",
-    url: fundoPetshopBoutique.url,
-    description:
-      "Boutique pet com piso de madeira clara, prateleiras de petiscos e acessórios, gato britânico em destaque à direita.",
-    niches: PET_NICHES,
-    textSide: "left",
-    overlay: PET_DARK_OVERLAY,
-    tone: "dark",
-  },
 ];
 
 export function findHeroBackground(id: string): HeroBackground | undefined {
@@ -259,11 +231,9 @@ export function findHeroBackground(id: string): HeroBackground | undefined {
  */
 export function matchHeroBackground(...context: (string | undefined | null)[]): HeroBackground | undefined {
   const text = context.filter(Boolean).join(" ").toLowerCase();
+  if (!text) return undefined;
   const matches = HERO_BACKGROUNDS.filter((b) => b.niches.some((n) => text.includes(n.toLowerCase())));
-  // FUNDO SEMPRE: sem nicho compatível, o site ainda recebe um fundo do
-  // catálogo — independentemente do prompt, nenhum site nasce sem fundo.
-  const pool = matches.length ? matches : HERO_BACKGROUNDS;
-  if (!pool.length) return undefined;
-  return pool[Math.floor(Math.random() * pool.length)];
+  if (!matches.length) return undefined;
+  return matches[Math.floor(Math.random() * matches.length)];
 }
 

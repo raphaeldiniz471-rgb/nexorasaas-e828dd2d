@@ -61,10 +61,8 @@ main section *:has(>h2:first-child),main section *:has(>h3:first-child){width:10
 main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)!important;gap:clamp(.85rem,1.8vw,2rem)!important;align-items:center!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1rem,3vw,4rem)!important;align-items:center!important}
 main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) :is(div,header,article):not(figure){max-width:none!important;width:100%!important;margin-inline:0!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) :is(p,li,h2,h3){max-width:none!important;width:auto!important;text-wrap:initial!important;overflow-wrap:break-word}
 figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
 main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}
@@ -80,30 +78,9 @@ main section[data-nx-section-kind="testimonials"]>[data-nx-head],main section[da
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>*:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>*:nth-child(n+5){display:none!important}
 main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"][data-nx-media-side="below"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;margin:clamp(1.5rem,3vw,2.5rem) 0 0!important}
-/* SERVIÇOS: cartões completos em grade, sem imagem lateral. */
-main section[data-nx-section-kind="services"]{display:block!important}
-main section[data-nx-section-kind="services"] figure,main section[data-nx-section-kind="services"] img,main section[data-nx-section-kind="services"] picture{display:none!important}
-main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(.75rem,2vw,1.25rem)!important;align-items:stretch!important;max-width:100%!important}
-main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] [class*="grid"]>*{aspect-ratio:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:.4rem!important;text-align:left!important;padding:clamp(.9rem,1.8vw,1.35rem)!important;height:100%!important}
-main section[data-nx-section-kind="services"] [class*="card"] :is(h3,h4),main section[data-nx-section-kind="services"] [class*="grid"]>* :is(h3,h4){font-size:clamp(.95rem,1.6vw,1.15rem)!important;font-weight:700!important;line-height:1.2!important;text-align:left!important;margin:0!important}
-main section[data-nx-section-kind="services"] [class*="card"] p,main section[data-nx-section-kind="services"] [class*="grid"]>* p,main section[data-nx-section-kind="services"] [class*="card"] li,main section[data-nx-section-kind="services"] [class*="grid"]>* li{display:block!important;font-size:clamp(.8rem,1.3vw,.92rem)!important;line-height:1.45!important;margin:0!important}
-@media(max-width:768px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.7rem!important}}
-/* CONTATO/LOCALIZAÇÃO: sem imagem, título à esquerda e cards em uma única linha. */
-main section[data-nx-section-kind="contact"]{display:block!important;text-align:left!important}
-main section[data-nx-section-kind="contact"] figure,main section[data-nx-section-kind="contact"] img,main section[data-nx-section-kind="contact"] picture{display:none!important}
-main section[data-nx-section-kind="contact"] :is(h2,h3,p,header,div){text-align:left!important;margin-inline:0!important}
-main section[data-nx-section-kind="contact"] [class*="grid"],main section[data-nx-section-kind="contact"] .nx-cards,main section[data-nx-section-kind="contact"] [style*="display:grid"]{display:grid!important;grid-auto-flow:column!important;grid-auto-columns:minmax(0,1fr)!important;grid-template-columns:none!important;gap:clamp(.75rem,1.6vw,1.25rem)!important;align-items:stretch!important}
-/* BENEFÍCIOS: em vez de retângulos, uma lista de texto transparente sobre o fundo. */
-main section[data-nx-section-kind="benefits"] figure,main section[data-nx-section-kind="benefits"] img,main section[data-nx-section-kind="benefits"] picture{display:none!important}
-main section[data-nx-section-kind="benefits"]{display:block!important}
-main section[data-nx-section-kind="benefits"] [class*="grid"],main section[data-nx-section-kind="benefits"] .nx-cards,main section[data-nx-section-kind="benefits"] [style*="display:grid"]{display:block!important;grid-template-columns:none!important}
-main section[data-nx-section-kind="benefits"] [class*="card"],main section[data-nx-section-kind="benefits"] [class*="grid"]>*,main section[data-nx-section-kind="benefits"] .nx-cards>*{background:transparent!important;border:0!important;box-shadow:none!important;padding:.35rem 0 .35rem 1.75rem!important;position:relative!important;transform:none!important;display:block!important}
-main section[data-nx-section-kind="benefits"] [class*="card"]::before,main section[data-nx-section-kind="benefits"] [class*="grid"]>*::before,main section[data-nx-section-kind="benefits"] .nx-cards>*::before{content:"✓";position:absolute!important;left:0;top:.4rem;color:var(--nx-accent,var(--accent,var(--primary,#e0a94a)));font-weight:700}
-main section[data-nx-section-kind="benefits"] [class*="card"] :is(h3,h4){font-size:1.05rem!important;font-weight:600!important;margin:0!important}
-main section[data-nx-section-kind="benefits"] [class*="card"] p,main section[data-nx-section-kind="benefits"] [class*="grid"]>* p{display:none!important}
-@media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(1rem,3.5vw,2rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(12rem,46vw,20rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
+@media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
 @media(max-width:640px){main section[data-nx-section-kind="testimonials"],main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){grid-template-columns:minmax(0,1fr)!important}}
-@media(max-width:520px){main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(.65rem,3vw,1rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{height:clamp(7rem,38vw,12rem)!important}}
+@media(max-width:520px){main section:has(figure[data-nx-organized-media="true"]){grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important;grid-row:auto!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"] img{height:clamp(12rem,54vw,20rem)!important;margin-top:1.25rem}}
 
 /* V42: camada de acabamento premium (art direction agnóstica de cor). */
 main>section{padding-block:clamp(3.5rem,8vw,7rem)}
@@ -111,12 +88,10 @@ main>section:first-child{padding-block:clamp(4rem,10vw,8.5rem)}
 main>section:not(:has(figure[data-nx-hero-media="true"])):not(:has(figure[data-nx-organized-media="true"]))>*{max-width:min(1200px,92vw);margin-inline:auto}
 main>section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:min(1200px,92vw);margin-inline:auto}
 main section:has(figure[data-nx-hero-media="true"])>*:not(figure),main section:has(figure[data-nx-organized-media="true"])>*:not(figure){width:100%!important;max-width:100%!important;margin-inline:0!important;justify-self:stretch!important}
-main h1{font-size:clamp(1.6rem,2.9vw,2.4rem);line-height:1.12;letter-spacing:-.01em;font-weight:750}
+main h1{font-size:clamp(2.25rem,6.2vw,4.25rem);line-height:1.04;letter-spacing:-.03em;font-weight:800}
 main h2{letter-spacing:-.02em;font-weight:750}
 main h3{letter-spacing:-.01em;font-weight:650}
-main section h1+p,main section h2+p,main section>p{max-width:100%!important;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6;opacity:.86;text-wrap:initial}
-main section p,main section li{max-width:100%!important;text-wrap:initial}
-
+main section h1+p,main section h2+p,main section>p{max-width:60ch;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.65;opacity:.86}
 main section>p+p{margin-top:.85rem}
 figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{border-radius:clamp(.9rem,1.6vw,1.5rem);box-shadow:0 24px 60px -28px rgb(0 0 0/.45);transition:transform .5s cubic-bezier(.2,.7,.3,1)}
 figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:translateY(-4px) scale(1.012)}
@@ -131,65 +106,7 @@ main footer{padding-block:clamp(2.5rem,5vw,4rem)}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
 .nx-accent{color:var(--nx-accent,var(--accent,var(--primary,#e0a94a)));font-weight:inherit}
 main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transparent 62%,color-mix(in oklab,var(--nx-accent,var(--accent,var(--primary,#e0a94a))) 26%,transparent) 62%);padding-inline:.08em;border-radius:.15em}
-
-/* V43 MOBILE ORGANIZATION: mesma organização do desktop, adaptada a uma tela estreita. */
-@media(max-width:768px){
-  html,body{overflow-x:hidden!important;max-width:100vw!important}
-  body{background-attachment:scroll!important}
-  main,header,footer,section{max-width:100vw!important}
-  main>section{padding-inline:1.25rem!important}
-  body>header>*,body>footer>*{padding-inline:1.25rem!important}
-  main>section{padding-block:clamp(2.25rem,9vw,3.5rem)!important}
-  main>section:first-child{padding-block:clamp(2.5rem,11vw,4rem)!important}
-  main>section>*,main section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:100%!important;margin-inline:0!important}
-  main section [class~="grid"],main section [class$="-grid"],main section [class*="-grid "],main section [style*="display:grid"],main section [style*="display: grid"],.nx-cards,.nx-gallery,.nx-testimonial-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
-  main section [style*="display:flex"],main section [style*="display: flex"]{flex-wrap:wrap!important}
-  main section [style*="display:flex"]:not([class*="btn"]):not([class*="cta"]):not(nav):not(ul):not(.nx-person):not(.nx-actions){flex-direction:column!important;align-items:stretch!important}
-  main section>*,main section [class*="card"],main section [class*="grid"]>*{min-width:0!important;max-width:100%!important}
-  main h1{font-size:clamp(1.5rem,6vw,2rem)!important;line-height:1.15!important;letter-spacing:-.01em!important}
-  main section h2{font-size:clamp(1.35rem,6.4vw,1.9rem)!important;line-height:1.15!important}
-  main section h3{font-size:clamp(1.05rem,4.8vw,1.3rem)!important}
-  main section h1+p,main section h2+p,main section>p,main section li{font-size:1rem!important;line-height:1.6!important;max-width:100%!important}
-  main section header>span,main section header>p:first-child{font-size:.8rem!important;letter-spacing:.08em!important}
-  main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){width:100%!important;max-width:22rem!important;justify-content:center!important;padding:.95rem 1.35rem!important;white-space:normal!important;text-align:center!important}
-  main section [class*="card"],.nx-cards>*{padding:1.1rem!important;border-radius:1rem!important}
-  main section [class*="card"]:hover,.nx-cards>*:hover,figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:none!important}
-  figure[data-nx-hero-media="true"] img{height:clamp(12rem,52vw,18rem)!important}
-  figure[data-nx-organized-media="true"] img{height:clamp(11rem,46vw,16rem)!important}
-  main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"]{height:auto!important;aspect-ratio:auto!important;overflow:visible!important;background:transparent!important;border:0!important}
-  main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"] img{width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important}
-  main section[data-nx-section-kind="testimonials"] img[class*="avatar"],main section[data-nx-section-kind="testimonials"] img[class*="author"],main section[data-nx-section-kind="testimonials"] img[class*="person"]{width:3rem!important;height:3rem!important;min-width:3rem!important;flex:0 0 3rem!important;object-fit:contain!important;object-position:center!important;background:color-mix(in oklab,currentColor 6%,transparent);border-radius:50%!important}
-  main section[data-nx-section-kind="testimonials"] [class*="person"],main section[data-nx-section-kind="testimonials"] [class*="author"]{min-width:0!important}
-  main table{display:block!important;width:100%!important;overflow-x:auto!important}
-  body>header{min-height:auto!important;height:auto!important}
-  body>header>*,body>header nav{min-width:0!important;max-width:100%!important}
-  header nav,header nav ul,footer nav,footer ul{display:flex!important;flex-wrap:wrap!important;gap:.6rem 1rem!important;padding-inline:0!important}
-  header nav a,footer nav a{min-height:2.75rem;display:inline-flex;align-items:center}
-  main [style*="position:absolute"],main [style*="position: absolute"]{max-width:100vw!important}
-  main [style*="width:50%"],main [style*="width: 50%"]{width:100%!important}
-}
-@media(max-width:480px){
-  main>section,body>header>*,body>footer>*{padding-inline:1rem!important}
-  main h1{font-size:clamp(1.4rem,6.4vw,1.8rem)!important}
-  main section [class*="card"],.nx-cards>*{padding:1rem!important}
-  main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important}
-  main section[data-nx-section-kind="testimonials"] .nx-person,main section[data-nx-section-kind="testimonials"] [class*="author"]{display:grid!important;grid-template-columns:3rem minmax(0,1fr)!important;align-items:center!important;gap:.75rem!important}
-}
-/* V44 ORGANIZAÇÃO DE COMPONENTES: ritmo único de seções, cards alinhados e FAQ legível. */
-main section [class*="grid"]>*,main .nx-cards>*{height:100%!important;display:flex!important;flex-direction:column!important;gap:.55rem!important}
-main section[data-nx-section-kind="services"] [class*="grid"]>*,main section[data-nx-section-kind="benefits"] [class*="grid"]>*{height:auto!important}
-main section [class*="grid"]>* :is(h3,h4){margin:0!important}
-main section [class*="grid"]>* p{margin:0!important;opacity:.82}
-main section[data-nx-section-kind="faq"]{display:block!important}
-main section[data-nx-section-kind="faq"] figure,main section[data-nx-section-kind="faq"] img,main section[data-nx-section-kind="faq"] picture{display:none!important}
-main section[data-nx-section-kind="faq"] [class*="grid"],main section[data-nx-section-kind="faq"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important}
-main section[data-nx-section-kind="faq"] [class*="card"]{background:transparent!important;border:0!important;border-top:1px solid color-mix(in oklab,currentColor 14%,transparent)!important;border-radius:0!important;padding:1rem 0!important;box-shadow:none!important}
-main section[data-nx-section-kind="faq"] [class*="card"]:hover{transform:none!important;box-shadow:none!important}
-main section header,main section>h2{margin-bottom:clamp(1.25rem,2.4vw,2rem)!important}
-main section h2+p,main section header p{margin-top:.6rem!important}
-main section>h2+*,main section>header+*{margin-top:clamp(1rem,2.2vw,1.75rem)!important}
 </style>`;
-
 
 /** Destaca as últimas palavras dos títulos principais com a cor de acento. */
 const ACCENT_STOPWORDS = /^(de|da|do|das|dos|e|a|o|as|os|em|no|na|para|com|que|um|uma|por|the|and|of|to|for|your|you)$/i;
@@ -209,22 +126,7 @@ function highlightKeyText(html: string) {
   });
 }
 
-/**
- * A versão publicada e visível do site é SEMPRE a de computador: o celular
- * renderiza a mesma largura (1280px) e encolhe proporcionalmente.
- */
-const DESKTOP_VIEWPORT = '<meta name="viewport" content="width=1280, user-scalable=yes">';
-export function forceDesktopViewport(html: string) {
-  if (!html) return html;
-  if (/<meta[^>]+name=["']viewport["'][^>]*>/i.test(html)) {
-    return html.replace(/<meta[^>]+name=["']viewport["'][^>]*>/gi, DESKTOP_VIEWPORT);
-  }
-  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => `${m}${DESKTOP_VIEWPORT}`);
-  return html;
-}
-
 function isEditorialImage(tag: string) {
-
   const src = tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   const attrs = `${tag} ${src}`;
   return !isAvatarOrBrandImage(src) && !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(attrs);
@@ -240,18 +142,6 @@ function detectSectionKind(section: string): string | null {
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
   if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
     return "testimonials";
-  }
-  if (/o\s+que\s+(oferecemos|fazemos)|nossos\s+servi[cç]os|servi[cç]os|o\s+que\s+temos|o\s+que\s+oferecer|o\s+que\s+fazemos|nossas\s+solu[cç][oõ]es/i.test(headingText)) {
-    return "services";
-  }
-  if (/faq|d[úu]vidas?|perguntas?\s+frequentes?/i.test(id) || /faq|perguntas?\s+frequentes?|d[úu]vidas?\s+(frequentes?|comuns)/i.test(headingText)) {
-    return "faq";
-  }
-  if (/contato|localiza|horario|hor[áa]rio|endere[cç]o|onde\s+estamos/i.test(id) || /localiza[cç][aã]o|hor[áa]rios?|onde\s+estamos|como\s+chegar|contato|endere[cç]o/i.test(headingText)) {
-    return "contact";
-  }
-  if (/benefic|vantagen/i.test(id) || /benef[íi]cios?|vantagens|por\s+que\s+(escolher|nos)|o\s+que\s+voc[êe]\s+(ganha|recebe)/i.test(headingText)) {
-    return "benefits";
   }
   return null;
 }
@@ -278,62 +168,22 @@ function stripBannedSections(html: string) {
 
 const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
-/**
- * FUNDOS — as imagens do sistema vivem em `/__l5e/assets-v1/...` (caminho
- * relativo). Dentro do preview (iframe srcdoc) e no site publicado esse
- * caminho não resolve, e o site nascia sem fundo. Absolutizamos sempre.
- */
-const ASSET_ORIGIN = "https://mynexora.org";
-export function absolutizeAssetUrls(html: string) {
-  if (!html) return html;
-  return html.replace(/(["'(])\/__l5e\//g, `$1${ASSET_ORIGIN}/__l5e/`);
-}
-
-
 function heroBackgroundStyle(bg: HeroBackground) {
-  // FUNDOS — a cena cinematográfica cobre o site inteiro. Os seletores usam
-  // `html body` (especificidade maior que `body`) porque os tokens de design do
-  // projeto são injetados DEPOIS e declaram `body{background:var(--nx-bg)!important}`,
-  // que apagava o fundo (um fundo opaco no body esconde o ::before z-index:-1).
   return `<style id="${HERO_BG_STYLE_ID}">` +
-    `html{background:#07090c!important;background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover,cover!important;background-position:50% 50%,50% 50%!important;background-repeat:no-repeat,no-repeat!important;background-attachment:scroll,scroll!important}` +
-    `html body{background:transparent!important;background-image:none!important;color:#f8fafc!important}` +
-    `html body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover,cover;background-position:50% 50%;background-repeat:no-repeat,no-repeat}` +
-    `html body>*,html body main,html body main>section,html body header,html body footer{background-color:transparent!important;background-image:none!important}` +
-    `html body main>section{position:relative}` +
-    `html body main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
-    `html body main h1,html body main h2,html body main h3,html body main h4,html body header a,html body footer a,html body footer p,html body footer h3{color:#fff!important}` +
-    `html body main p,html body main li,html body main span{color:rgba(255,255,255,.88)!important;opacity:1}` +
-    `html body main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
+    // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
+    // centralizada no corpo, com overlay para legibilidade em todas as seções.
+    `html{background:#07090c}` +
+    `body{background:transparent!important;color:#f8fafc}` +
+    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover,cover;background-position:50% 100%;background-repeat:no-repeat,no-repeat}` +
+    `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
+    `main>section{position:relative}` +
+    `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
+    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:#fff}` +
+    `main p,main li,main span{color:rgba(255,255,255,.88);opacity:1}` +
+    `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
     `</style>`;
 }
 
-
-/**
- * DEPOIMENTOS COMO PÁGINA — clicar em "Depoimentos" no menu abre uma vista
- * isolada (só os depoimentos + voltar), sem o resto do site. Idempotente.
- */
-const TESTIMONIALS_VIEW_ID = "nexora-testimonials-view";
-
-const TESTIMONIALS_VIEW = `<style id="${TESTIMONIALS_VIEW_ID}-style">` +
-  `body.nx-view-depoimentos section:not([data-nx-section-kind="testimonials"]),` +
-  `body.nx-view-depoimentos main>*:not(section):not([data-nx-section-kind="testimonials"]),` +
-  `body.nx-view-depoimentos footer{display:none!important}` +
-  `body.nx-view-depoimentos section[data-nx-section-kind="testimonials"]{min-height:70vh}` +
-  `.nx-back-home{display:inline-flex;align-items:center;gap:.5rem;margin:0 0 1.5rem;font-weight:600;text-decoration:none;color:inherit;opacity:.85;cursor:pointer}` +
-  `.nx-back-home:hover{opacity:1;text-decoration:underline}` +
-  `body:not(.nx-view-depoimentos) .nx-back-home{display:none!important}` +
-  `</style>` +
-  `<script id="${TESTIMONIALS_VIEW_ID}">(function(){` +
-  `var HASH=/^#(depoimentos|testimonials|avaliacoes|avalia\\u00e7\\u00f5es)/i;` +
-  `function sec(){return document.querySelector('[data-nx-section-kind="testimonials"]')||document.getElementById('depoimentos');}` +
-  `function back(s){if(!s||s.querySelector('.nx-back-home'))return;var a=document.createElement('a');a.className='nx-back-home';a.href='#';a.textContent='\\u2190 Voltar ao site';` +
-  `a.addEventListener('click',function(e){e.preventDefault();history.pushState(null,'',location.pathname+location.search);apply();window.scrollTo(0,0);});` +
-  `var host=s.firstElementChild&&s.firstElementChild.children.length?s.firstElementChild:s;host.insertBefore(a,host.firstChild);}` +
-  `function apply(){var s=sec();var on=HASH.test(location.hash||'')&&!!s;document.body.classList.toggle('nx-view-depoimentos',on);if(on){back(s);window.scrollTo(0,0);}}` +
-  `window.addEventListener('hashchange',apply);window.addEventListener('popstate',apply);` +
-  `if(document.readyState!=='loading')apply();else document.addEventListener('DOMContentLoaded',apply);` +
-  `})();</script>`;
 
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
@@ -379,17 +229,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     ? [...uniqueEditorialTags, ...complement]
     : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
-  const sectionKinds = sections.map((s) => detectSectionKind(s));
-  // Organização única para todos os nichos: as imagens são distribuídas de
-  // forma equilibrada até a seção de depoimentos (fecho do site mais limpo),
-  // incluindo serviços e FAQ quando houver espaço.
-  const testimonialsIndex = sectionKinds.lastIndexOf("testimonials");
-  const lastAllowed = testimonialsIndex >= 0 ? testimonialsIndex : sectionKinds.length;
-  const eligibleIndexes = sectionKinds
-    .map((kind, i) => ({ kind, i }))
-    .filter(({ kind, i }) => i > 0 && i <= lastAllowed && kind !== "contact" && kind !== "benefits" && kind !== "services")
-    .map(({ i }) => i);
-  const eligibleCount = eligibleIndexes.length;
+  const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
   const wanted = useHeroBackground
     ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
@@ -400,8 +240,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
-      ? eligibleIndexes[Math.floor((eligibleCount - 1) / 2)] ?? 1
-      : eligibleIndexes[Math.round((k * (eligibleCount - 1)) / Math.max(1, budget - 1))] ?? 1;
+      ? 1 + Math.floor((eligibleCount - 1) / 2)
+      : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
     targetIndexes.add(target);
   }
   const totalImages = (heroImage ? 1 : 0) + budget;
@@ -444,9 +284,6 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
-  out = enableTestimonialsPage(out);
-  out = forceDesktopViewport(out);
-
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
     out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
   } else {
@@ -462,53 +299,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
         ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
         : `${heroStyle}${out}`;
   }
-  return absolutizeAssetUrls(highlightKeyText(out));
+  return highlightKeyText(out);
 }
-
-/**
- * Garante que o link "Depoimentos" do menu abra a vista isolada:
- * id canônico `depoimentos` na seção, âncoras reescritas e runtime injetado.
- */
-export function enableTestimonialsPage(html: string) {
-  if (!html) return html;
-  let out = html;
-  const section = out.match(/<section\b[^>]*data-nx-section-kind=["']testimonials["'][^>]*>/i)?.[0];
-  if (!section) return out;
-  const currentId = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
-  if (currentId !== "depoimentos") {
-    const fixed = currentId
-      ? section.replace(/\sid\s*=\s*["'][^"']*["']/i, ' id="depoimentos"')
-      : section.replace(/<section\b/i, '<section id="depoimentos"');
-    out = out.replace(section, fixed);
-    if (currentId) {
-      out = out.split(`href="#${currentId}"`).join('href="#depoimentos"');
-      out = out.split(`href='#${currentId}'`).join('href="#depoimentos"');
-    }
-  }
-  // Link de menu escrito como "Depoimentos" sempre aponta para a vista isolada.
-  out = out.replace(
-    /<a\b([^>]*)>(\s*(?:depoimentos|testimonials|avalia(?:c|ç)(?:o|õ)es)\s*)<\/a>/gi,
-    (full, attrs: string, label: string) => {
-      if (/\shref\s*=\s*["']#depoimentos["']/i.test(attrs)) return full;
-      const nextAttrs = /\shref\s*=/i.test(attrs)
-        ? attrs.replace(/\shref\s*=\s*["'][^"']*["']/i, ' href="#depoimentos"')
-        : `${attrs} href="#depoimentos"`;
-      return `<a${nextAttrs}>${label}</a>`;
-    },
-  );
-  if (out.includes(`id="${TESTIMONIALS_VIEW_ID}"`)) {
-    out = out.replace(
-      new RegExp(`<style id=["']${TESTIMONIALS_VIEW_ID}-style["']>[\\s\\S]*?<\\/style>\\s*<script id=["']${TESTIMONIALS_VIEW_ID}["']>[\\s\\S]*?<\\/script>`, "i"),
-      TESTIMONIALS_VIEW,
-    );
-    return out;
-  }
-  return /<\/body>/i.test(out)
-    ? out.replace(/<\/body>/i, `${TESTIMONIALS_VIEW}</body>`)
-    : `${out}${TESTIMONIALS_VIEW}`;
-}
-
-
 
 
 export function sanitizeImageUrl(url: string) {
@@ -564,7 +356,6 @@ function isAvatarOrBrandImage(src: string) {
 }
 
 export function repairSiteHtmlImages(html: string, allowedImages: string[] = [], context = "") {
-  html = absolutizeAssetUrls(html);
   const { pool } = imagePool(allowedImages, context, html);
   const fbPack = fallbackPack(context, html);
   const replacements = pool.length ? pool : fbPack;

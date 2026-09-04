@@ -363,6 +363,51 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   return highlightKeyText(out);
 }
 
+/**
+ * Garante que o link "Depoimentos" do menu abra a vista isolada:
+ * id canônico `depoimentos` na seção, âncoras reescritas e runtime injetado.
+ */
+export function enableTestimonialsPage(html: string) {
+  if (!html) return html;
+  let out = html;
+  const section = out.match(/<section\b[^>]*data-nx-section-kind=["']testimonials["'][^>]*>/i)?.[0];
+  if (!section) return out;
+  const currentId = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  if (currentId !== "depoimentos") {
+    const fixed = currentId
+      ? section.replace(/\sid\s*=\s*["'][^"']*["']/i, ' id="depoimentos"')
+      : section.replace(/<section\b/i, '<section id="depoimentos"');
+    out = out.replace(section, fixed);
+    if (currentId) {
+      out = out.split(`href="#${currentId}"`).join('href="#depoimentos"');
+      out = out.split(`href='#${currentId}'`).join('href="#depoimentos"');
+    }
+  }
+  // Link de menu escrito como "Depoimentos" sempre aponta para a vista isolada.
+  out = out.replace(
+    /<a\b([^>]*)>(\s*(?:depoimentos|testimonials|avalia(?:c|ç)(?:o|õ)es)\s*)<\/a>/gi,
+    (full, attrs: string, label: string) => {
+      if (/\shref\s*=\s*["']#depoimentos["']/i.test(attrs)) return full;
+      const nextAttrs = /\shref\s*=/i.test(attrs)
+        ? attrs.replace(/\shref\s*=\s*["'][^"']*["']/i, ' href="#depoimentos"')
+        : `${attrs} href="#depoimentos"`;
+      return `<a${nextAttrs}>${label}</a>`;
+    },
+  );
+  if (out.includes(`id="${TESTIMONIALS_VIEW_ID}"`)) {
+    out = out.replace(
+      new RegExp(`<style id=["']${TESTIMONIALS_VIEW_ID}-style["']>[\\s\\S]*?<\\/style>\\s*<script id=["']${TESTIMONIALS_VIEW_ID}["']>[\\s\\S]*?<\\/script>`, "i"),
+      TESTIMONIALS_VIEW,
+    );
+    return out;
+  }
+  return /<\/body>/i.test(out)
+    ? out.replace(/<\/body>/i, `${TESTIMONIALS_VIEW}</body>`)
+    : `${out}${TESTIMONIALS_VIEW}`;
+}
+
+
+
 
 export function sanitizeImageUrl(url: string) {
   if (!url) return FALLBACK_IMAGE;

@@ -591,8 +591,12 @@ export function repairSiteStructure(
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.
   const blueprintKinds = (ctx.plannedSections ?? []).filter(Boolean).map(normalizeSectionKind) as string[];
-  const plannedKinds = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
+  const allowLocation = promptHasLocationInfo(ctx.prompt);
+  const rawPlanned = blueprintKinds.length ? [...new Set(blueprintKinds)] : contract.plannedKinds;
+  // Endereço/horários nunca é reparado sem dado real informado pelo usuário.
+  const plannedKinds = rawPlanned.filter((k) => allowLocation || !LOCATION_KINDS.has(normalizeSectionKind(k)));
   const minSections = blueprintKinds.length ? plannedKinds.length : contract.minSections;
+
 
   for (const kind of plannedKinds) {
     if (present.size + missing.length >= Math.max(minSections, presentKinds.length + 1) && missing.length) {

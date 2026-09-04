@@ -7,6 +7,10 @@ import fundoBarbeariaAmb2 from "@/assets/fundo-barbearia-amb-2.jpg.asset.json";
 import fundoBarbeariaAmb3 from "@/assets/fundo-barbearia-amb-3.jpg.asset.json";
 import fundoBarbeariaAmb4 from "@/assets/fundo-barbearia-amb-4.jpg.asset.json";
 import fundoBarbeariaAmb5 from "@/assets/fundo-barbearia-amb-5.jpg.asset.json";
+import fundoPetshopAmb1 from "@/assets/fundo-petshop-amb-1.jpg.asset.json";
+import fundoPetshopAmb2 from "@/assets/fundo-petshop-amb-2.jpg.asset.json";
+import fundoPetshopAmb3 from "@/assets/fundo-petshop-amb-3.jpg.asset.json";
+import fundoPetshopAmb4 from "@/assets/fundo-petshop-amb-4.jpg.asset.json";
 
 /**
  * FUNDOS — catálogo de fundos cinematográficos que o criador de sites da Nexora

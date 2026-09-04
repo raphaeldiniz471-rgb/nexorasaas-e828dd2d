@@ -114,13 +114,14 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
   html,body{overflow-x:hidden!important;max-width:100vw!important}
   body{background-attachment:scroll!important}
   main,header,footer,section{max-width:100vw!important}
-  main>section,header>*,footer>*{padding-inline:1.25rem!important}
+  main>section{padding-inline:1.25rem!important}
+  body>header>*,body>footer>*{padding-inline:1.25rem!important}
   main>section{padding-block:clamp(2.25rem,9vw,3.5rem)!important}
   main>section:first-child{padding-block:clamp(2.5rem,11vw,4rem)!important}
   main>section>*,main section:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){max-width:100%!important;margin-inline:0!important}
-  main section [class*="grid"],main section [style*="display:grid"],main section [style*="display: grid"],.nx-cards,.nx-gallery,.nx-testimonial-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
+  main section [class~="grid"],main section [class$="-grid"],main section [class*="-grid "],main section [style*="display:grid"],main section [style*="display: grid"],.nx-cards,.nx-gallery,.nx-testimonial-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important}
   main section [style*="display:flex"],main section [style*="display: flex"]{flex-wrap:wrap!important}
-  main section [style*="display:flex"]:not([class*="btn"]):not([class*="cta"]):not(nav):not(ul){flex-direction:column!important;align-items:stretch!important}
+  main section [style*="display:flex"]:not([class*="btn"]):not([class*="cta"]):not(nav):not(ul):not(.nx-person):not(.nx-actions){flex-direction:column!important;align-items:stretch!important}
   main section>*,main section [class*="card"],main section [class*="grid"]>*{min-width:0!important;max-width:100%!important}
   main h1{font-size:clamp(1.9rem,8.4vw,2.6rem)!important;line-height:1.12!important;letter-spacing:-.02em!important}
   main section h2{font-size:clamp(1.35rem,6.4vw,1.9rem)!important;line-height:1.15!important}
@@ -132,16 +133,24 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
   main section [class*="card"]:hover,.nx-cards>*:hover,figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true"]:hover img{transform:none!important}
   figure[data-nx-hero-media="true"] img{height:clamp(12rem,52vw,18rem)!important}
   figure[data-nx-organized-media="true"] img{height:clamp(11rem,46vw,16rem)!important}
+  main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"]{height:auto!important;aspect-ratio:auto!important;overflow:visible!important;background:transparent!important;border:0!important}
+  main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"] img{width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:auto!important;object-fit:contain!important;object-position:center!important}
+  main section[data-nx-section-kind="testimonials"] img[class*="avatar"],main section[data-nx-section-kind="testimonials"] img[class*="author"],main section[data-nx-section-kind="testimonials"] img[class*="person"]{width:3rem!important;height:3rem!important;min-width:3rem!important;flex:0 0 3rem!important;object-fit:contain!important;object-position:center!important;background:color-mix(in oklab,currentColor 6%,transparent);border-radius:50%!important}
+  main section[data-nx-section-kind="testimonials"] [class*="person"],main section[data-nx-section-kind="testimonials"] [class*="author"]{min-width:0!important}
   main table{display:block!important;width:100%!important;overflow-x:auto!important}
+  body>header{min-height:auto!important;height:auto!important}
+  body>header>*,body>header nav{min-width:0!important;max-width:100%!important}
   header nav,header nav ul,footer nav,footer ul{display:flex!important;flex-wrap:wrap!important;gap:.6rem 1rem!important;padding-inline:0!important}
+  header nav a,footer nav a{min-height:2.75rem;display:inline-flex;align-items:center}
   main [style*="position:absolute"],main [style*="position: absolute"]{max-width:100vw!important}
   main [style*="width:50%"],main [style*="width: 50%"]{width:100%!important}
 }
 @media(max-width:480px){
-  main>section,header>*,footer>*{padding-inline:1rem!important}
+  main>section,body>header>*,body>footer>*{padding-inline:1rem!important}
   main h1{font-size:clamp(1.75rem,9vw,2.2rem)!important}
   main section [class*="card"],.nx-cards>*{padding:1rem!important}
   main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important}
+  main section[data-nx-section-kind="testimonials"] .nx-person,main section[data-nx-section-kind="testimonials"] [class*="author"]{display:grid!important;grid-template-columns:3rem minmax(0,1fr)!important;align-items:center!important;gap:.75rem!important}
 }
 </style>`;
 

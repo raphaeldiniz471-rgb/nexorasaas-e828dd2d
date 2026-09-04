@@ -80,10 +80,15 @@ main section[data-nx-section-kind="testimonials"]>[data-nx-head],main section[da
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>*:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>*:nth-child(n+5){display:none!important}
 main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"][data-nx-media-side="below"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;margin:clamp(1.5rem,3vw,2.5rem) 0 0!important}
-/* ORGANIZAÇÃO ÚNICA: serviços e FAQ seguem o mesmo padrão editorial das demais
-   seções (imagem lateral quando houver + cards em grade retangular). */
-main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
-@media(min-width:768px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+/* SERVIÇOS: 3 quadrados pequenos, só o título, sem imagem lateral. */
+main section[data-nx-section-kind="services"]{display:block!important;text-align:center!important}
+main section[data-nx-section-kind="services"] figure,main section[data-nx-section-kind="services"] img,main section[data-nx-section-kind="services"] picture{display:none!important}
+main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(.75rem,2vw,1.25rem)!important;justify-content:center!important;max-width:min(100%,52rem)!important;margin-inline:auto!important}
+main section[data-nx-section-kind="services"] [class*="grid"]>*:nth-child(n+4),main section[data-nx-section-kind="services"] .nx-cards>*:nth-child(n+4){display:none!important}
+main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] [class*="grid"]>*{aspect-ratio:1/1!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:clamp(.5rem,1.5vw,1rem)!important;background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:clamp(.6rem,1.2vw,1rem)!important;backdrop-filter:blur(4px)!important}
+main section[data-nx-section-kind="services"] [class*="card"] :is(h3,h4),main section[data-nx-section-kind="services"] [class*="grid"]>* :is(h3,h4){font-size:clamp(.85rem,2.2vw,1.15rem)!important;font-weight:700!important;line-height:1.15!important;text-align:center!important;margin:0!important}
+main section[data-nx-section-kind="services"] [class*="card"] p,main section[data-nx-section-kind="services"] [class*="grid"]>* p,main section[data-nx-section-kind="services"] [class*="card"] li,main section[data-nx-section-kind="services"] [class*="grid"]>* li{display:none!important}
+@media(max-width:560px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.6rem!important}main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] [class*="grid"]>*{padding:.5rem!important}main section[data-nx-section-kind="services"] [class*="card"] :is(h3,h4),main section[data-nx-section-kind="services"] [class*="grid"]>* :is(h3,h4){font-size:.8rem!important}}
 /* CONTATO/LOCALIZAÇÃO: sem imagem, título à esquerda e cards em uma única linha. */
 main section[data-nx-section-kind="contact"]{display:block!important;text-align:left!important}
 main section[data-nx-section-kind="contact"] figure,main section[data-nx-section-kind="contact"] img,main section[data-nx-section-kind="contact"] picture{display:none!important}
@@ -354,7 +359,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const lastAllowed = testimonialsIndex >= 0 ? testimonialsIndex : sectionKinds.length;
   const eligibleIndexes = sectionKinds
     .map((kind, i) => ({ kind, i }))
-    .filter(({ kind, i }) => i > 0 && i <= lastAllowed && kind !== "contact" && kind !== "benefits")
+    .filter(({ kind, i }) => i > 0 && i <= lastAllowed && kind !== "contact" && kind !== "benefits" && kind !== "services")
     .map(({ i }) => i);
   const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.

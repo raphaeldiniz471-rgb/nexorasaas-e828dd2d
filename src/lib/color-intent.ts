@@ -121,10 +121,11 @@ export function paletteFromAccents(accent: string, accent2: string, mood: "light
  * Retorna null quando o usuário não pediu cor alguma (aí o nicho decide).
  */
 export function detectColorIntent(prompt: string): ColorIntent | null {
-  const text = (prompt || "").replace(/\s+/g, " ");
-  if (!text) return null;
+  const raw = (prompt || "").replace(/\s+/g, " ");
+  if (!raw) return null;
+  const text = deburr(raw);
 
-  const hexes = Array.from(text.matchAll(HEX_RX)).map((m) => normHex(m[0]));
+  const hexes = Array.from(raw.matchAll(HEX_RX)).map((m) => normHex(m[0]));
   const named: Hue[] = [];
   for (const h of HUES) {
     const m = h.rx.exec(text);
@@ -140,7 +141,15 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
   // Preto/branco puros contam apenas como mood, não como acento.
   const mood: "light" | "dark" = wantsLight && !wantsDark ? "light" : wantsDark ? "dark" : "dark";
 
-  const accents = [...hexes, ...named.map((n) => n.hex)];
+  // "verde claro", "azuis escuros": o modificador ao lado do nome muda o tom.
+  const toneOf = (h: Hue): string => {
+    const src = h.rx.source.replace(/^\\b|\\b$/g, "");
+    if (new RegExp(`${src}\\s*(?:e\\s+)?(?:bem\\s+|super\\s+|meio\\s+)?clar[oa]s?\\b`, "i").test(text)) return h.light;
+    if (new RegExp(`${src}\\s*(?:e\\s+)?(?:bem\\s+|super\\s+|meio\\s+)?escur[oa]s?\\b`, "i").test(text)) return mix(h.hex, "#000000", 0.3);
+    return h.hex;
+  };
+
+  const accents = [...hexes, ...named.map(toneOf)];
   const accent = accents[0] ?? (mood === "dark" ? "#C9A44A" : "#2563EB");
   const accent2 =
     accents[1] ??

@@ -320,7 +320,14 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     ? [...uniqueEditorialTags, ...complement]
     : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
-  const eligibleCount = Math.max(0, sections.length - 1);
+  const sectionKinds = sections.map((s) => detectSectionKind(s));
+  // A seção de serviços/oferecemos NÃO recebe imagem lateral: ela vira um
+  // grid quadrado puro de cards (mais leve no mobile e sem ocupar espaço).
+  const eligibleIndexes = sectionKinds
+    .map((kind, i) => ({ kind, i }))
+    .filter(({ kind, i }) => i > 0 && kind !== "services")
+    .map(({ i }) => i);
+  const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
   const wanted = useHeroBackground
     ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
@@ -331,8 +338,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
-      ? 1 + Math.floor((eligibleCount - 1) / 2)
-      : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
+      ? eligibleIndexes[Math.floor((eligibleCount - 1) / 2)] ?? 1
+      : eligibleIndexes[Math.round((k * (eligibleCount - 1)) / Math.max(1, budget - 1))] ?? 1;
     targetIndexes.add(target);
   }
   const totalImages = (heroImage ? 1 : 0) + budget;

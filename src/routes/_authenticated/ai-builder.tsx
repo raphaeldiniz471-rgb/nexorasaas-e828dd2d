@@ -1085,12 +1085,27 @@ export function BuilderPage() {
   const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
   const externalPreviewUrl =
     activeId && previewToken ? `https://mynexora.org/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+  const openInlinePreview = () => {
+    const isMobileViewport = typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
+    setPreviewDevice(isMobileViewport ? "mobile" : "desktop");
+    setPreviewOpen(true);
+  };
   const openExternalPreview = () => {
     const category = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
     tracePreview("openExternalPreview", { projectId: activeId, category, mobilePane, hasUrl: !!externalPreviewUrl });
-    if (!externalPreviewUrl) { setPreviewDevice("desktop"); setPreviewOpen(true); return; }
+    if (!externalPreviewUrl) { openInlinePreview(); return; }
     tracePreview("window.open:preview", { url: externalPreviewUrl, projectId: activeId, category });
-    window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+    let opened: Window | null = null;
+    try {
+      opened = window.open(externalPreviewUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      opened = null;
+    }
+    if (!opened || opened.closed) {
+      // Popup bloqueado (iframe de preview / mobile): abre a visualização interna.
+      tracePreview("window.open:blocked_fallback_inline", { projectId: activeId, category });
+      openInlinePreview();
+    }
   };
 
   const handleSaveEdit = async () => {

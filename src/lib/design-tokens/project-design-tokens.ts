@@ -269,6 +269,24 @@ function hash(input: string): string {
   return h.toString(36).padStart(7, "0");
 }
 
+/** Mistura determinística entre dois hex (ratio = peso da segunda cor). */
+function mixHex(base: string, other: string, ratio: number): string {
+  const parse = (h: string): [number, number, number] | null => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
+    if (!m) return null;
+    const n = parseInt(m[1]!, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const a = parse(base);
+  const b = parse(other);
+  if (!a || !b) return base;
+  const t = Math.max(0, Math.min(1, ratio));
+  const ch = (i: number) => Math.round(a[i]! * (1 - t) + b[i]! * t);
+  return `#${[ch(0), ch(1), ch(2)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
+
+
 /* ============================================================
  * BUILDER
  * ============================================================ */

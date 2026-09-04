@@ -301,9 +301,12 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
 
   const dark = d.colors.mode === "dark";
   const accent = input.palette?.accent ?? d.colors.accents[0] ?? (dark ? "#c9a227" : "#1d4ed8");
+  // Nenhum site nasce branco puro: superfícies claras recebem tintura do acento.
+  const tintedBg = mixHex("#ffffff", accent, 0.05);
+  const tintedSurface = mixHex("#f4f5f7", accent, 0.09);
   const color = {
-    background: input.palette?.bg ?? (dark ? "#0b0b0d" : "#ffffff"),
-    surface: input.palette?.surface ?? (dark ? "#141417" : "#f6f7f9"),
+    background: input.palette?.bg ?? (dark ? mixHex("#0b0b0d", accent, 0.08) : tintedBg),
+    surface: input.palette?.surface ?? (dark ? mixHex("#141417", accent, 0.1) : tintedSurface),
     foreground: input.palette?.text ?? (dark ? "#f5f5f6" : "#0f172a"),
     muted: input.palette?.muted ?? (dark ? "#a1a1aa" : "#4b5563"),
     accent,
@@ -311,6 +314,7 @@ export function buildProjectDesignTokens(input: BuildTokensInput): ProjectDesign
     border: "color-mix(in oklab, currentColor 12%, transparent)",
     mode: (dark ? "dark" : "light") as "light" | "dark",
   };
+
 
   const whitespace: ProjectDesignTokens["composition"]["whitespace"] =
     d.density === "ultra-low" ? "extreme" : d.density === "low" ? "generous" : d.density === "high" ? "tight" : "normal";

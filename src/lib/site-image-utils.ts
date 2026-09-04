@@ -229,20 +229,23 @@ export function absolutizeAssetUrls(html: string) {
 
 
 function heroBackgroundStyle(bg: HeroBackground) {
+  // FUNDOS — a cena cinematográfica cobre o site inteiro. Os seletores usam
+  // `html body` (especificidade maior que `body`) porque os tokens de design do
+  // projeto são injetados DEPOIS e declaram `body{background:var(--nx-bg)!important}`,
+  // que apagava o fundo (um fundo opaco no body esconde o ::before z-index:-1).
   return `<style id="${HERO_BG_STYLE_ID}">` +
-    // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
-    // centralizada no corpo, com overlay para legibilidade em todas as seções.
-    `html{background:#07090c}` +
-    `body{background:transparent!important;color:#f8fafc}` +
-    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover,cover;background-position:50% 100%;background-repeat:no-repeat,no-repeat}` +
-    `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
-    `main>section{position:relative}` +
-    `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
-    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:#fff}` +
-    `main p,main li,main span{color:rgba(255,255,255,.88);opacity:1}` +
-    `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
+    `html{background:#07090c!important;background-image:${bg.overlay},url("${bg.url}")!important;background-size:cover,cover!important;background-position:50% 50%,50% 50%!important;background-repeat:no-repeat,no-repeat!important;background-attachment:scroll,scroll!important}` +
+    `html body{background:transparent!important;background-image:none!important;color:#f8fafc!important}` +
+    `html body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover,cover;background-position:50% 50%;background-repeat:no-repeat,no-repeat}` +
+    `html body>*,html body main,html body main>section,html body header,html body footer{background-color:transparent!important;background-image:none!important}` +
+    `html body main>section{position:relative}` +
+    `html body main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
+    `html body main h1,html body main h2,html body main h3,html body main h4,html body header a,html body footer a,html body footer p,html body footer h3{color:#fff!important}` +
+    `html body main p,html body main li,html body main span{color:rgba(255,255,255,.88)!important;opacity:1}` +
+    `html body main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
     `</style>`;
 }
+
 
 /**
  * DEPOIMENTOS COMO PÁGINA — clicar em "Depoimentos" no menu abre uma vista

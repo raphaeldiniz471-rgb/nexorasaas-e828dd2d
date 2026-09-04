@@ -80,6 +80,13 @@ main section[data-nx-section-kind="testimonials"]>[data-nx-head],main section[da
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>*:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>*:nth-child(n+5){display:none!important}
 main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"][data-nx-media-side="below"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;margin:clamp(1.5rem,3vw,2.5rem) 0 0!important}
+/* SERVIÇOS: sem imagem lateral, cards quadrados e compactos. */
+main section[data-nx-section-kind="services"]{display:block!important}
+main section[data-nx-section-kind="services"] figure[data-nx-organized-media="true"]{display:none!important}
+main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
+main section[data-nx-section-kind="services"] [class*="card"],main section[data-nx-section-kind="services"] .nx-cards>*{aspect-ratio:1/1!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;padding:clamp(1rem,2.2vw,1.5rem)!important}
+@media(min-width:768px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(min-width:1024px){main section[data-nx-section-kind="services"] [class*="grid"],main section[data-nx-section-kind="services"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:860px){main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important}main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(1rem,3.5vw,2rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(12rem,46vw,20rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(10rem,32vw,16rem)!important}}
 @media(max-width:640px){main section[data-nx-section-kind="testimonials"],main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:520px){main>section:first-child:has(figure[data-nx-hero-media="true"]),main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:clamp(.65rem,3vw,1rem)!important}main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:2!important;grid-row:1/-1!important}main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:2!important;grid-row:1/-1!important}figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}main>section:first-child figure[data-nx-hero-media="true"] img,figure[data-nx-organized-media="true"] img{height:clamp(7rem,38vw,12rem)!important}}
@@ -190,6 +197,9 @@ function detectSectionKind(section: string): string | null {
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
   if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
     return "testimonials";
+  }
+  if (/o\s+que\s+(oferecemos|fazemos)|nossos\s+servi[cç]os|servi[cç]os|o\s+que\s+temos|o\s+que\s+oferecer|o\s+que\s+fazemos|nossas\s+solu[cç][oõ]es/i.test(headingText)) {
+    return "services";
   }
   return null;
 }
@@ -317,7 +327,14 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     ? [...uniqueEditorialTags, ...complement]
     : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
-  const eligibleCount = Math.max(0, sections.length - 1);
+  const sectionKinds = sections.map((s) => detectSectionKind(s));
+  // A seção de serviços/oferecemos NÃO recebe imagem lateral: ela vira um
+  // grid quadrado puro de cards (mais leve no mobile e sem ocupar espaço).
+  const eligibleIndexes = sectionKinds
+    .map((kind, i) => ({ kind, i }))
+    .filter(({ kind, i }) => i > 0 && kind !== "services")
+    .map(({ i }) => i);
+  const eligibleCount = eligibleIndexes.length;
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
   const wanted = useHeroBackground
     ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
@@ -328,8 +345,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const targetIndexes = new Set<number>();
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
-      ? 1 + Math.floor((eligibleCount - 1) / 2)
-      : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
+      ? eligibleIndexes[Math.floor((eligibleCount - 1) / 2)] ?? 1
+      : eligibleIndexes[Math.round((k * (eligibleCount - 1)) / Math.max(1, budget - 1))] ?? 1;
     targetIndexes.add(target);
   }
   const totalImages = (heroImage ? 1 : 0) + budget;
@@ -355,7 +372,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
-    if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
+    if (!targetIndexes.has(sectionIndex) || sectionKind === "services") return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;
     imageIndex += 1;

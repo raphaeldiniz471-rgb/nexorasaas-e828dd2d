@@ -4,4 +4,4 @@
 - [x] Corrigir typecheck em hero-backgrounds.ts (propriedade `tone`)
 - [x] Validar build após correção
 - [x] Aplicar a organização global como última etapa de toda nova versão de site
-- [ ] Validar regressão da organização e o build do criador
+- [x] Validar regressão da organização e o build do criador

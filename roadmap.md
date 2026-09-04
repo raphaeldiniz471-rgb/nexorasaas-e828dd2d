@@ -6,4 +6,4 @@
 - [x] Aplicar a organização global como última etapa de toda nova versão de site
 - [x] Validar regressão da organização e o build do criador
 - [x] Aplicar o padrão de organização também ao criador SYSTEM-FIRST usado por sites novos
-- [ ] Validar o renderizador atual e o build final
+- [x] Validar o renderizador atual e a atualização em desenvolvimento

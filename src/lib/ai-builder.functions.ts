@@ -994,6 +994,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
     const siteCtx: SiteContext = {
       brand: inferFallbackBrand(data.message, project.name),
+      // COPY V44: prompt do usuário é a fonte de verdade da copy do site.
+      prompt: data.message,
+      copySeed: `${project.id}|${Date.now().toString(36)}`,
       niche: detectNicheLocal(`${data.message}\n${project.name}`),
       businessType: detectNicheLocal(data.message),
       pageType: "home",

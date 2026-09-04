@@ -365,7 +365,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
-    if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
+    if (!targetIndexes.has(sectionIndex) || sectionKind === "services") return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;
     imageIndex += 1;

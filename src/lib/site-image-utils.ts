@@ -219,6 +219,31 @@ function heroBackgroundStyle(bg: HeroBackground) {
     `</style>`;
 }
 
+/**
+ * DEPOIMENTOS COMO PÁGINA — clicar em "Depoimentos" no menu abre uma vista
+ * isolada (só os depoimentos + voltar), sem o resto do site. Idempotente.
+ */
+const TESTIMONIALS_VIEW_ID = "nexora-testimonials-view";
+
+const TESTIMONIALS_VIEW = `<style id="${TESTIMONIALS_VIEW_ID}-style">` +
+  `body.nx-view-depoimentos section:not([data-nx-section-kind="testimonials"]),` +
+  `body.nx-view-depoimentos main>*:not(section):not([data-nx-section-kind="testimonials"]),` +
+  `body.nx-view-depoimentos footer{display:none!important}` +
+  `body.nx-view-depoimentos section[data-nx-section-kind="testimonials"]{min-height:70vh}` +
+  `.nx-back-home{display:inline-flex;align-items:center;gap:.5rem;margin:0 0 1.5rem;font-weight:600;text-decoration:none;color:inherit;opacity:.85;cursor:pointer}` +
+  `.nx-back-home:hover{opacity:1;text-decoration:underline}` +
+  `body:not(.nx-view-depoimentos) .nx-back-home{display:none!important}` +
+  `</style>` +
+  `<script id="${TESTIMONIALS_VIEW_ID}">(function(){` +
+  `var HASH=/^#(depoimentos|testimonials|avaliacoes|avalia\\u00e7\\u00f5es)/i;` +
+  `function sec(){return document.querySelector('[data-nx-section-kind="testimonials"]')||document.getElementById('depoimentos');}` +
+  `function back(s){if(!s||s.querySelector('.nx-back-home'))return;var a=document.createElement('a');a.className='nx-back-home';a.href='#';a.textContent='\\u2190 Voltar ao site';` +
+  `a.addEventListener('click',function(e){e.preventDefault();history.pushState(null,'',location.pathname+location.search);apply();window.scrollTo(0,0);});` +
+  `var host=s.firstElementChild&&s.firstElementChild.children.length?s.firstElementChild:s;host.insertBefore(a,host.firstChild);}` +
+  `function apply(){var s=sec();var on=HASH.test(location.hash||'')&&!!s;document.body.classList.toggle('nx-view-depoimentos',on);if(on){back(s);window.scrollTo(0,0);}}` +
+  `window.addEventListener('hashchange',apply);window.addEventListener('popstate',apply);` +
+  `if(document.readyState!=='loading')apply();else document.addEventListener('DOMContentLoaded',apply);` +
+  `})();</script>`;
 
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;

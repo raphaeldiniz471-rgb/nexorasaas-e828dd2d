@@ -1264,6 +1264,26 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
       }
 
+      // O acabamento global precisa ser a ÚLTIMA transformação estrutural.
+      // Reparos de contrato e do gate visual podem recriar seções depois da
+      // primeira sanitização; uma passagem final garante que toda nova versão
+      // seja persistida com a organização vigente do criador de sites.
+      structuredHtml = repairSiteHtmlImages(
+        sanitizeSiteHtmlImages(structuredHtml, availableImages, data.message),
+        availableImages,
+        data.message,
+      );
+
+      const finalOrganizationGate = auditDesignTokenFidelity(
+        structuredHtml,
+        projectTokens,
+        visualConstraintsForGate,
+      );
+      if (!finalOrganizationGate.ok) {
+        publishBlocked = true;
+        qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
+      }
+
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? structuredHtml

@@ -107,3 +107,47 @@ export function looksLikePromptSentence(text: string): boolean {
   if (looksLikeRequirement(t)) return true;
   return false;
 }
+
+/**
+ * NOME EXPLÍCITO DO USUÁRIO — soberano.
+ * Quando o criador diz como o site/app/empresa deve se chamar, esse nome é o
+ * nome final: nenhum gerador, pool ou auditor pode substituí-lo.
+ */
+const EXPLICIT_NAME_PATTERNS: RegExp[] = [
+  // aspas depois de qualquer verbo de nomeação
+  /(?:se\s+cham(?:ar|a|e)|vai\s+se\s+chamar|ir[áa]\s+se\s+chamar|chamad[oa]|chame(?:-o|-a)?\s+de|batizad[oa]\s+de|nome\s+(?:do|da|de)\s+(?:site|projeto|empresa|marca|neg[óo]cio|aplicativo|app|loja)\s*(?:ser[áa]|é|e|:)?|nome\s*(?:ser[áa]|é|e|:)|marca\s*(?:ser[áa]|é|e|:)|empresa\s*(?:se\s+chama|é|e|:)|t[íi]tulo\s*(?:é|e|:))\s*["“']([^"”']{2,48})["”']/i,
+  // sem aspas
+  /(?:se\s+cham(?:ar|a|e)|vai\s+se\s+chamar|ir[áa]\s+se\s+chamar|chamad[oa]|chame(?:-o|-a)?\s+de|batizad[oa]\s+de|nome\s+(?:do|da|de)\s+(?:site|projeto|empresa|marca|neg[óo]cio|aplicativo|app|loja)\s*(?:ser[áa]|é|e|:)?|nome\s*(?:ser[áa]|é|e|:)|marca\s*(?:ser[áa]|é|e|:)|t[íi]tulo\s*(?:é|e|:))\s+([\p{Lu}\p{N}][\p{L}\p{N}&.'’-]*(?:\s+(?:de|do|da|dos|das|e|&)?\s*[\p{L}\p{N}&.'’-]+){0,3})/u,
+];
+
+const NAME_TAIL_NOISE =
+  /\s+\b(com|que|e\s+que|para|onde|usando|utilizando|contendo|incluindo|preciso|quero|tenha|deve)\b.*$/i;
+
+/** Retorna o nome que o usuário declarou explicitamente, ou null. */
+export function extractExplicitBrandName(prompt: string): string | null {
+  const raw = String(prompt || "").replace(/\s+/g, " ").trim();
+  if (!raw) return null;
+  for (const rx of EXPLICIT_NAME_PATTERNS) {
+    const found = raw.match(rx)?.[1];
+    if (!found) continue;
+    const name = found
+      .replace(NAME_TAIL_NOISE, "")
+      .replace(/["“”'`]/g, "")
+      .replace(/[.,;:!?]+$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!name || name.length < 2 || name.length > 48) continue;
+    if (looksLikeRequirement(name)) continue;
+    return name;
+  }
+  return null;
+}
+
+/** true quando o prompt declara explicitamente esse nome (protege de renomeações). */
+export function isExplicitUserBrand(brand: string | null | undefined, prompt: string): boolean {
+  const explicit = extractExplicitBrandName(prompt);
+  if (!explicit || !brand) return false;
+  const norm = (s: string) => deaccent(s.toLowerCase()).replace(/[^a-z0-9]+/g, " ").trim();
+  return norm(explicit) === norm(brand);
+}
+

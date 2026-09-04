@@ -34,7 +34,69 @@ const BARBER_NICHES = ["barbearia", "barbeiro", "barber", "barbershop", "corte m
 const BARBER_DARK_OVERLAY =
   "linear-gradient(90deg, rgba(8,7,6,0.95) 0%, rgba(8,7,6,0.82) 40%, rgba(8,7,6,0.26) 72%, rgba(8,7,6,0.08) 100%)";
 
+const PET_NICHES = [
+  "petshop",
+  "pet shop",
+  "pet-shop",
+  "pet",
+  "pets",
+  "veterinária",
+  "veterinaria",
+  "veterinário",
+  "banho e tosa",
+  "banhoetosa",
+  "creche pet",
+  "hotel pet",
+  "grooming",
+];
+const PET_LIGHT_OVERLAY =
+  "linear-gradient(90deg, rgba(252,250,246,0.94) 0%, rgba(252,250,246,0.78) 42%, rgba(252,250,246,0.22) 74%, rgba(252,250,246,0.06) 100%)";
+
 export const HERO_BACKGROUNDS: HeroBackground[] = [
+  {
+    id: "petshop-galeria-aconchego",
+    label: "Petshop Galeria Aconchego",
+    url: fundoPetshopAmb1.url,
+    description:
+      "Galeria de ambientes do petshop: loja de rações, lounge aconchegante, creche, estúdio e spa — tons claros e quentes.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-cuidado",
+    label: "Petshop Galeria Cuidado",
+    url: fundoPetshopAmb2.url,
+    description:
+      "Sequência de cenas de cuidado pet: recepção, banho, loja de acessórios, clínica e adestramento — ambiente claro e limpo.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-bem-estar",
+    label: "Petshop Galeria Bem-Estar",
+    url: fundoPetshopAmb3.url,
+    description:
+      "Ambientes de bem-estar animal: espaço de descanso, sala de tosa, loja completa, lounge e área de agility — luz natural.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
+  {
+    id: "petshop-galeria-clinica",
+    label: "Petshop Galeria Clínica",
+    url: fundoPetshopAmb4.url,
+    description:
+      "Mosaico de clínica e petshop: consultório veterinário, banho, boutique de acessórios e área de recreação — tons pastel.",
+    niches: PET_NICHES,
+    textSide: "left",
+    overlay: PET_LIGHT_OVERLAY,
+    tone: "light",
+  },
   {
     id: "barbearia-luxo-dourada",
     label: "Barbearia Luxo Dourada",

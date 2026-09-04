@@ -17,6 +17,7 @@ import { generateNicheTestimonials, creationVariationSeed } from "./testimonials
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import { resolveBrandName } from "./site-brand-engine.server";
+import { buildCopyPack } from "./copy-engine.server";
 
 export type Palette = {
   bg: string;

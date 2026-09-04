@@ -81,3 +81,17 @@ describe("frase do prompt nunca vira nome", () => {
     expect(detectUserAssetRole("use essa imagem como as imagens que ficarão no site")).toBe("all-images");
   });
 });
+
+describe("nome declarado pelo usuário", () => {
+  it("captura variações de declaração de nome", async () => {
+    const { extractExplicitBrandName } = await import("../prompt-segmentation");
+    expect(extractExplicitBrandName("site de barbearia, deve se chamar Corte Nobre")).toBe("Corte Nobre");
+    expect(extractExplicitBrandName("o nome do site é Aurora Beleza com agendamento")).toBe("Aurora Beleza");
+    expect(extractExplicitBrandName('quero um app chamado "Task Flow"')).toBe("Task Flow");
+    expect(extractExplicitBrandName("crie um site de pizzaria")).toBeNull();
+  });
+
+  it("extractBrandName usa o nome declarado", () => {
+    expect(extractBrandName("site de barbearia moderno, vai se chamar Lâmina de Ouro")).toMatch(/Lâmina de Ouro/i);
+  });
+});

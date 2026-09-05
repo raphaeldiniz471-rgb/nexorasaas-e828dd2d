@@ -128,12 +128,37 @@ export function applyHamburgerNav(html: string): string {
   // Garante as três áreas quando existirem no documento.
   for (const entry of SECONDARY) {
     if (items.some((item) => item.label === entry.label)) continue;
-    const exists =
-      new RegExp(`id=["']${entry.key}[^"']*["']`, "i").test(out) ||
-      new RegExp(`data-kind=["']${entry.key === "servicos" ? "services" : entry.key === "depoimentos" ? "testimonials" : "contact"}["']`, "i").test(out);
-    if (exists) items.push({ label: entry.label, href: `#${entry.key}` });
+    if (sectionExists(entry.key)) items.push({ label: entry.label, href: `#${entry.key}` });
   }
+
+  // REGRA: item de menu só existe se a seção correspondente existir na página.
+  // Se o link foi removido do header mas a seção não existe, o link volta ao header
+  // (não pode haver aba no ☰ apontando para área inexistente).
+  const existing = items.filter((item) => {
+    const id = item.href.replace(/^#/, "");
+    return id ? sectionExists(id) || SECONDARY.some((e) => e.label === item.label && sectionExists(e.key)) : true;
+  });
+  if (!existing.length) return html;
+  const removed = items.filter((item) => !existing.includes(item));
+  if (removed.length) {
+    // Recoloca no header os links cujas seções não existem (evita perda de navegação).
+    const restore = removed
+      .map((item) => `<a href="${item.href}">${item.label}</a>`)
+      .join("");
+    const closeTagTmp = header.match(/<\/(header|nav)>$/i)?.[0] ?? "</header>";
+    header = header.replace(new RegExp(`${closeTagTmp}$`, "i"), `${restore}${closeTagTmp}`);
+  }
+  items.length = 0;
+  items.push(...existing);
   if (!items.length) return html;
+
+  function sectionExists(id: string): boolean {
+    const kind = id === "servicos" ? "services" : id === "depoimentos" ? "testimonials" : id === "contato" ? "contact" : id;
+    return (
+      new RegExp(`id=["']${id}[^"']*["']`, "i").test(out) ||
+      new RegExp(`data-kind=["']${kind}["']`, "i").test(out)
+    );
+  }
 
   header = header
     .replace(/<div\b[^>]*class=["'][^"']*\bnx-links\b[^"']*["'][^>]*>\s*<\/div>/gi, "")

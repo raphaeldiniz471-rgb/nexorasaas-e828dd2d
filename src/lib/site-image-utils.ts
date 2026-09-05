@@ -226,19 +226,15 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     .map((url) => `<img src="${url}" alt="" loading="lazy" decoding="async" onerror="${HIDE_ON_ERROR}">`);
 
   // FUNDOS — quando o nicho tem fundo cinematográfico no catálogo, o hero vira
-  // full-bleed (foto de fundo + overlay + texto à esquerda) e NÃO usa imagem
-  // editorial ao lado do título: todas as editoriais descem para o corpo.
+  // full-bleed (foto de fundo + overlay + texto à esquerda) E TAMBÉM ganha uma
+  // imagem editorial ao lado do título (lado direito), como nos heroes split.
   const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
-  const heroImage = useHeroBackground ? null : uniqueEditorialTags[0] ?? complement.shift() ?? null;
-  const pool = useHeroBackground
-    ? [...uniqueEditorialTags, ...complement]
-    : [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
+  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
+  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
-  const wanted = useHeroBackground
-    ? Math.min(Math.max(0, maxEditorialImages), eligibleCount, Math.max(2, pool.length))
-    : Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
+  const wanted = Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;
@@ -262,11 +258,15 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
       : section;
     if (sectionIndex === 0) {
       if (useHeroBackground) {
-        // Marca a primeira seção como hero de fundo; a imagem/overlay vivem no
-        // <style> dedicado (idempotente) para não conflitar com styles inline.
-        return /\sdata-nx-hero-bg=/i.test(sectionWithKind)
+        // Marca a primeira seção como hero de fundo (imagem/overlay vivem no
+        // <style> dedicado, idempotente) e encaixa a imagem editorial ao lado
+        // do título — o grid do hero split já está no estilo de organização.
+        const marked = /\sdata-nx-hero-bg=/i.test(sectionWithKind)
           ? sectionWithKind
           : sectionWithKind.replace(/<section\b/i, '<section data-nx-hero-bg="true"');
+        if (!heroImage) return marked;
+        const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
+        return marked.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
       }
       if (!heroImage) return sectionWithKind;
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');

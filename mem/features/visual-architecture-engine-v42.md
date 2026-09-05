@@ -17,3 +17,5 @@ Regras:
 - Determinístico por seed (sem aleatoriedade); mesmo nicho pode ter arquiteturas diferentes.
 
 Testes: `src/lib/visual-architecture/__tests__/visual-architecture.test.ts` (26/26). Suíte total 649/649.
+
+Atualização (2026-09-05): hero com fundo cinematográfico (data-nx-hero-bg) também nasce com imagem editorial ao lado do título (figure data-nx-hero-media, lado direito; empilha no mobile). Em organizeSiteHtml, heroImage é sempre escolhido (uniqueEditorialTags[0] ?? complement) e a primeira seção recebe data-nx-hero-bg + figure.

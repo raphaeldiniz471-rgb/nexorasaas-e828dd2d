@@ -11148,14 +11148,72 @@ export type Database = {
         }
         Relationships: []
       }
+      published_site_versions: {
+        Row: {
+          created_at: string
+          id: string
+          project_id: string | null
+          site_id: string
+          spec: Json
+          thumbnail_url: string | null
+          updated_at: string
+          user_id: string
+          version_number: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          site_id: string
+          spec: Json
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id: string
+          version_number?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_id?: string | null
+          site_id?: string
+          spec?: Json
+          thumbnail_url?: string | null
+          updated_at?: string
+          user_id?: string
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_site_versions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_site_versions_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "published_sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       published_sites: {
         Row: {
           created_at: string
           id: string
           is_published: boolean
+          last_published_at: string | null
+          primary_domain: string | null
           project_id: string | null
+          publication_status: string
+          publish_error: string | null
+          published_at: string | null
+          published_version_id: string | null
           slug: string
           spec: Json
+          thumbnail_url: string | null
           updated_at: string
           user_id: string
         }
@@ -11163,9 +11221,16 @@ export type Database = {
           created_at?: string
           id?: string
           is_published?: boolean
+          last_published_at?: string | null
+          primary_domain?: string | null
           project_id?: string | null
+          publication_status?: string
+          publish_error?: string | null
+          published_at?: string | null
+          published_version_id?: string | null
           slug: string
           spec: Json
+          thumbnail_url?: string | null
           updated_at?: string
           user_id: string
         }
@@ -11173,9 +11238,16 @@ export type Database = {
           created_at?: string
           id?: string
           is_published?: boolean
+          last_published_at?: string | null
+          primary_domain?: string | null
           project_id?: string | null
+          publication_status?: string
+          publish_error?: string | null
+          published_at?: string | null
+          published_version_id?: string | null
           slug?: string
           spec?: Json
+          thumbnail_url?: string | null
           updated_at?: string
           user_id?: string
         }

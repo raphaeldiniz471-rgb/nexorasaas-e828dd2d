@@ -2,6 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
+import {
+  slugifyProjectName,
+  uniqueSlug,
+  resolvePublicUrl,
+  nexoraSubdomainUrl,
+} from "./public-site-routing";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z]{2,})+$/i;
@@ -19,13 +25,12 @@ function normalizeSlug(s: string): string {
 export const publishProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
-    z.object({ projectId: z.string().uuid(), slug: z.string().trim().min(3).max(80) }).parse(d),
+    z
+      .object({ projectId: z.string().uuid(), slug: z.string().trim().max(80).optional() })
+      .parse(d),
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const slug = normalizeSlug(data.slug);
-    if (!SLUG_RE.test(slug))
-      throw new Error("Slug inválido (use 3-40 caracteres, letras, números ou hífens).");
 
     // Verifica posse do projeto
     const { data: proj } = await supabase
@@ -35,6 +40,29 @@ export const publishProject = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .maybeSingle();
     if (!proj) throw new Error("Projeto não encontrado.");
+
+    // Slug permanente: mantém o que já foi publicado, senão deriva do nome.
+    const { data: currentSite } = await supabase
+      .from("published_sites")
+      .select("id,slug")
+      .eq("project_id", proj.id)
+      .eq("user_id", userId)
+      .maybeSingle();
+    const desired = slugifyProjectName(
+      (data.slug && data.slug.trim()) || currentSite?.slug || proj.name || "site-nexora",
+    );
+    let slug = desired;
+    if (!currentSite || currentSite.slug !== desired) {
+      const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+      const { data: taken } = await admin
+        .from("published_sites")
+        .select("slug,project_id")
+        .like("slug", `${desired}%`);
+      slug = uniqueSlug(
+        desired,
+        (taken ?? []).filter((t) => t.project_id !== proj.id).map((t) => t.slug),
+      );
+    }
 
     // SYSTEM-FIRST: spec tem prioridade sobre HTML.
     // SOBERANIA: Publicação exige persistência prévia de artefatos.
@@ -130,31 +158,95 @@ export const publishProject = createServerFn({ method: "POST" })
       throw new Error("Essa URL já está em uso. Escolha outra.");
     }
     const specJson = spec as never;
+    const now = new Date().toISOString();
 
-    // Se o slug já pertence ao mesmo usuário mas a outro projeto, reatribui ao projeto atual.
-
-    if (existing) {
+    let siteId: string | null = existing?.id ?? currentSite?.id ?? null;
+    if (siteId) {
       const { error } = await supabase
         .from("published_sites")
-        .update({ spec: specJson, project_id: proj.id, updated_at: new Date().toISOString() })
-        .eq("id", existing.id)
+        .update({
+          slug,
+          spec: specJson,
+          project_id: proj.id,
+          is_published: true,
+          publication_status: "published",
+          publish_error: null,
+          published_at: now,
+          last_published_at: now,
+          updated_at: now,
+        } as never)
+        .eq("id", siteId)
         .eq("user_id", userId);
       if (error) throw new Error(error.message);
     } else {
-      // Remove publicação anterior do mesmo projeto (1 slug por projeto)
-      await supabase
+      const { data: inserted, error } = await supabase
         .from("published_sites")
-        .delete()
-        .eq("project_id", proj.id)
-        .eq("user_id", userId);
-      const { error } = await supabase
-        .from("published_sites")
-        .insert({ slug, user_id: userId, project_id: proj.id, spec: specJson });
+        .insert({
+          slug,
+          user_id: userId,
+          project_id: proj.id,
+          spec: specJson,
+          is_published: true,
+          publication_status: "published",
+          published_at: now,
+          last_published_at: now,
+        } as never)
+        .select("id")
+        .single();
       if (error) {
         if (error.code === "23505") throw new Error("Essa URL já está em uso. Escolha outra.");
         throw new Error(error.message);
       }
+      siteId = inserted.id;
     }
+
+    // PUBLISHED VERSION: snapshot imutável do que está no ar.
+    const { data: lastVersion } = await supabase
+      .from("published_site_versions")
+      .select("version_number")
+      .eq("site_id", siteId)
+      .order("version_number", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const versionNumber = ((lastVersion?.version_number as number | undefined) ?? 0) + 1;
+    const { data: versionRow } = await supabase
+      .from("published_site_versions")
+      .insert({
+        site_id: siteId,
+        project_id: proj.id,
+        user_id: userId,
+        version_number: versionNumber,
+        spec: specJson,
+      } as never)
+      .select("id")
+      .single();
+
+    // Domínio personalizado ativo tem prioridade sobre o subdomínio Nexora.
+    const { data: domainRows } = await supabase
+      .from("custom_domains")
+      .select("domain,status,is_primary")
+      .eq("project_id", proj.id)
+      .eq("user_id", userId);
+    const publicUrl = resolvePublicUrl({ slug, domains: domainRows ?? [] });
+    const thumbnailUrl = `https://image.thum.io/get/width/1920/crop/1080/noanimate/${publicUrl.url}`;
+
+    await supabase
+      .from("published_sites")
+      .update({
+        published_version_id: versionRow?.id ?? null,
+        primary_domain: publicUrl.source === "custom-domain" ? publicUrl.host : null,
+        thumbnail_url: thumbnailUrl,
+      } as never)
+      .eq("id", siteId)
+      .eq("user_id", userId);
+
+    try {
+      const { invalidateAllPublicHosts } = await import("./public-site-resolver.server");
+      invalidateAllPublicHosts();
+    } catch {
+      /* cache best-effort */
+    }
+
     // Garante imagem de capa: se não houver, gera automática via snapshot público.
     const { data: projRow } = await supabase
       .from("ai_builder_projects")
@@ -162,14 +254,23 @@ export const publishProject = createServerFn({ method: "POST" })
       .eq("id", proj.id)
       .maybeSingle();
     if (!(projRow as { cover_image_url?: string | null } | null)?.cover_image_url) {
-      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/https://mynexora.org/s/${slug}`;
+      const auto = thumbnailUrl;
       await supabase
         .from("ai_builder_projects")
         .update({ cover_image_url: auto })
         .eq("id", proj.id)
         .eq("user_id", userId);
     }
-    return { slug };
+    return {
+      slug,
+      publicUrl: publicUrl.url,
+      host: publicUrl.host,
+      urlSource: publicUrl.source,
+      status: "published" as const,
+      versionNumber,
+      thumbnailUrl,
+      publishedAt: now,
+    };
   });
 
 /** Define/atualiza a imagem de capa do projeto. */
@@ -197,13 +298,29 @@ export const getProjectPublication = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { data: site } = await context.supabase
+    const { supabase, userId } = context;
+    const { data: site } = await supabase
       .from("published_sites")
-      .select("slug,updated_at")
+      .select(
+        "slug,updated_at,publication_status,published_at,last_published_at,thumbnail_url,primary_domain,published_version_id,is_published",
+      )
       .eq("project_id", data.projectId)
-      .eq("user_id", context.userId)
+      .eq("user_id", userId)
       .maybeSingle();
-    return site;
+    if (!site) return null;
+    const { data: domainRows } = await supabase
+      .from("custom_domains")
+      .select("domain,status,is_primary")
+      .eq("project_id", data.projectId)
+      .eq("user_id", userId);
+    const resolved = resolvePublicUrl({ slug: site.slug, domains: domainRows ?? [] });
+    return {
+      ...site,
+      publicUrl: resolved.url,
+      host: resolved.host,
+      urlSource: resolved.source,
+      fallbackUrl: nexoraSubdomainUrl(site.slug),
+    };
   });
 
 /** Despublica o projeto. */
@@ -213,9 +330,15 @@ export const unpublishProject = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await context.supabase
       .from("published_sites")
-      .delete()
+      .update({ is_published: false, publication_status: "unpublished" } as never)
       .eq("project_id", data.projectId)
       .eq("user_id", context.userId);
+    try {
+      const { invalidateAllPublicHosts } = await import("./public-site-resolver.server");
+      invalidateAllPublicHosts();
+    } catch {
+      /* cache best-effort */
+    }
     return { ok: true };
   });
 
@@ -242,7 +365,10 @@ export const listMySites = createServerFn({ method: "GET" })
         .select("id,name,updated_at,current_version_id,cover_image_url")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false }),
-      supabase.from("published_sites").select("project_id,slug,updated_at").eq("user_id", userId),
+      supabase
+        .from("published_sites")
+        .select("project_id,slug,updated_at,publication_status,thumbnail_url,is_published")
+        .eq("user_id", userId),
       supabase.from("custom_domains").select("id,domain,status,project_id").eq("user_id", userId),
     ]);
     const pubMap = new Map((published.data ?? []).map((p) => [p.project_id as string, p]));
@@ -261,6 +387,9 @@ export const listMySites = createServerFn({ method: "GET" })
       coverImageUrl: (p as { cover_image_url?: string | null }).cover_image_url ?? null,
       publication: pubMap.get(p.id) ?? null,
       domains: domMap.get(p.id) ?? [],
+      publicUrl: pubMap.get(p.id)
+        ? resolvePublicUrl({ slug: pubMap.get(p.id)!.slug as string, domains: domMap.get(p.id) ?? [] }).url
+        : null,
     }));
   });
 

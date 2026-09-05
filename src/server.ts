@@ -72,6 +72,46 @@ function isProduction(): boolean {
   return mode === "production";
 }
 
+/**
+ * ROTEADOR POR HOSTNAME — publicação externa.
+ * Hosts que não pertencem à Nexora (subdomínio <slug>.mynexora.org ou domínio
+ * personalizado) servem SOMENTE o site publicado, nunca o editor/dashboard.
+ */
+async function routePublicHost(request: Request, url: URL): Promise<Request | Response | null> {
+  const { classifyHost } = await import("./lib/public-site-routing");
+  const classified = classifyHost(url.hostname);
+  if (classified.kind === "app") return null;
+
+  // Endpoints internos/estáticos continuam funcionando no host público.
+  if (/^\/(api|_serverFn|assets|_build|favicon|robots\.txt|sitemap\.xml)/.test(url.pathname)) return null;
+  if (url.pathname.startsWith("/s/")) return null;
+
+  const { resolvePublicHost } = await import("./lib/public-site-resolver.server");
+  const { publicErrorResponse } = await import("./lib/public-site-errors");
+  let resolved: Awaited<ReturnType<typeof resolvePublicHost>>;
+  try {
+    resolved = await resolvePublicHost(url.hostname);
+  } catch (error) {
+    console.error("[public-host]", error);
+    return publicErrorResponse("temporary");
+  }
+  if (!resolved) return null;
+  if (!resolved.ok) {
+    return publicErrorResponse(
+      resolved.reason === "unpublished"
+        ? "unpublished"
+        : classified.kind === "custom-domain"
+          ? "invalid-domain"
+          : "not-found",
+    );
+  }
+
+  const target = new URL(url.toString());
+  target.pathname = `/s/${resolved.slug}`;
+  target.searchParams.set("host", url.hostname);
+  return new Request(target.toString(), request);
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     const prod = isProduction();
@@ -83,8 +123,12 @@ export default {
         return new Response(null, { status: 308, headers: { location: url.toString() } });
       }
 
+      const routed = await routePublicHost(request, url);
+      if (routed instanceof Response) return withSecurityHeaders(routed, request, prod);
+      const effectiveRequest = routed ?? request;
+
       const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
+      const response = await handler.fetch(effectiveRequest, env, ctx);
       const normalized = await normalizeCatastrophicSsrResponse(response);
       return withSecurityHeaders(normalized, request, prod);
     } catch (error) {
@@ -93,3 +137,4 @@ export default {
     }
   },
 };
+

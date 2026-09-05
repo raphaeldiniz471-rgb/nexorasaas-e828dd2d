@@ -84,8 +84,15 @@ function showArea(id,push){
     var b=document.querySelector('.nx-area-back');if(b)b.remove();
     if(push&&history.pushState)history.pushState({},'',location.pathname.replace(/\\/(servicos|depoimentos|contato)\\/?$/,'')||'/');
     window.scrollTo(0,0);return}
-  var target=document.getElementById(id)||document.querySelector('main>section[data-kind="'+id+'"]');
-  if(!target){location.hash=id;return}
+  var kindMap={servicos:'services',depoimentos:'testimonials',contato:'contact'};
+  var labelMap={servicos:/servi|card[aá]pio|tratamento|planos/i,depoimentos:/depoimento|avalia|testemunho/i,contato:/contato|fale conosco|contact/i};
+  var kind=kindMap[id]||id;
+  var target=document.getElementById(id)||document.getElementById(kind)||document.querySelector('main>section[data-kind="'+kind+'"]')||document.querySelector('[id^="'+id+'"],[id^="'+kind+'"]');
+  if(!target){
+    var rx=labelMap[id];var all=sections();
+    for(var i=0;i<all.length;i++){var h=all[i].querySelector('h1,h2,h3');if(h&&rx&&rx.test(h.textContent||'')){target=all[i];break}}
+  }
+  if(!target){return}
   while(target&&target.parentElement&&target.parentElement.tagName!=='MAIN'){target=target.parentElement}
   if(!target)return;
   list.forEach(function(s){if(s===target)s.removeAttribute('data-nx-area-hidden');else s.setAttribute('data-nx-area-hidden','true')});

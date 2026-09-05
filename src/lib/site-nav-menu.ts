@@ -25,10 +25,9 @@ const stripTags = (value: string) => value.replace(/<[^>]+>/g, " ").replace(/\s+
 /** Remove uma injeção anterior para que a regra seja reaplicável. */
 function stripPrevious(html: string) {
   return html
+    .replace(/<!--nx-menu-->[\s\S]*?<!--\/nx-menu-->/gi, "")
     .replace(/<button\b[^>]*data-nx-menu-toggle[^>]*>[\s\S]*?<\/button>/gi, "")
-    .replace(/<div\b[^>]*id=["']nx-menu["'][\s\S]*?<\/div>\s*<\/div>\s*<\/div>/gi, "")
-    .replace(/<style\b[^>]*id=["']nx-menu-style["'][^>]*>[\s\S]*?<\/style>/gi, "")
-    .replace(/<script\b[^>]*id=["']nx-menu-script["'][^>]*>[\s\S]*?<\/script>/gi, "");
+    .replace(/\sdata-nx-menu=["']true["']/gi, "");
 }
 
 const MENU_STYLE = `<style id="nx-menu-style">
@@ -149,6 +148,6 @@ export function applyHamburgerNav(html: string): string {
     .join("");
   const overlay = `<div id="nx-menu" role="dialog" aria-modal="true" aria-label="Menu de navegação"><div class="nx-menu-scrim" data-nx-menu-close></div><div class="nx-menu-panel"><div class="nx-menu-top"><span class="nx-menu-title">Menu</span><button type="button" class="nx-menu-close" data-nx-menu-close aria-label="Fechar menu">×</button></div><nav aria-label="Áreas do site">${links}</nav></div></div>`;
 
-  const injection = `${MENU_STYLE}${overlay}${MENU_SCRIPT}`;
+  const injection = `<!--nx-menu-->${MENU_STYLE}${overlay}${MENU_SCRIPT}<!--/nx-menu-->`;
   return /<\/body>/i.test(out) ? out.replace(/<\/body>/i, `${injection}</body>`) : `${out}${injection}`;
 }

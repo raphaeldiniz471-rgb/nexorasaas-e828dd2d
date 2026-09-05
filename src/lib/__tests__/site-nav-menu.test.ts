@@ -7,14 +7,14 @@ describe("regra global de navegação", () => {
   const out = applyHamburgerNav(html);
 
   it("remove os links secundários do topo", () => {
-    const header = out.match(/<nav class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
+    const header = out.match(/<nav [^>]*class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
     expect(header).not.toMatch(/>Serviços</);
     expect(header).not.toMatch(/>Depoimentos</);
     expect(header).toContain("nx-logo");
   });
 
   it("insere o botão ☰ como último elemento do header", () => {
-    const header = out.match(/<nav class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
+    const header = out.match(/<nav [^>]*class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
     expect(header).toMatch(/data-nx-menu-toggle[\s\S]*<\/nav>$/);
   });
 

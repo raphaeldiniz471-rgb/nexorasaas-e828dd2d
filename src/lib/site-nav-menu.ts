@@ -31,12 +31,14 @@ function stripPrevious(html: string) {
 }
 
 const MENU_STYLE = `<style id="nx-menu-style">
-.nx-menu-btn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;padding:0;flex:0 0 auto;opacity:.92}
+.nx-menu-btn{margin-left:auto!important;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;min-width:46px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer;padding:0;flex:0 0 auto;opacity:.92}
 .nx-menu-btn:hover,.nx-menu-btn:focus-visible{opacity:1;outline:none;box-shadow:0 0 0 3px rgba(127,127,127,.25)}
 .nx-menu-btn span{display:block;width:20px;height:2px;background:currentColor;position:relative}
 .nx-menu-btn span::before,.nx-menu-btn span::after{content:"";position:absolute;left:0;width:20px;height:2px;background:currentColor}
 .nx-menu-btn span::before{top:-6px}.nx-menu-btn span::after{top:6px}
-header,nav.nx-nav{position:relative}
+header:has(>.nx-menu-btn),nav:has(>.nx-menu-btn){display:flex!important;flex-direction:row!important;align-items:center!important;gap:clamp(.75rem,2vw,1.5rem);width:100%;position:relative}
+header:has(>.nx-menu-btn)>*:first-child,nav:has(>.nx-menu-btn)>*:first-child{margin-right:auto}
+.nx-menu-btn{order:99}
 header>*:not(.nx-menu-btn),nav.nx-nav>*:not(.nx-menu-btn){min-width:0}
 .nx-menu-host{display:flex;align-items:center;gap:clamp(.75rem,2vw,1.5rem);width:100%}
 #nx-menu{position:fixed;inset:0;z-index:9999;display:none}

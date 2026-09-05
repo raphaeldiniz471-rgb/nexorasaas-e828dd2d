@@ -393,7 +393,9 @@ export function BuilderPage() {
   });
 
   const publishedSlug = publication.data?.slug ?? null;
-  const publicUrl = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : "";
+  const publicUrl =
+    (publication.data as { publicUrl?: string } | null | undefined)?.publicUrl ??
+    (publishedSlug ? `https://${publishedSlug}.mynexora.org` : "");
 
   const runMenuAction = (action: MenuAction) => {
     if (action.type === "route") {
@@ -495,7 +497,7 @@ export function BuilderPage() {
     }
     setCoverBusy(true);
     try {
-      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://mynexora.org/s/${slug}`;
+      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://${slug}.mynexora.org`;
       await setCoverFn({ data: { projectId: activeId, url: auto } });
       await refreshCover();
       await qc.invalidateQueries({ queryKey: ["my-sites"] });
@@ -530,7 +532,7 @@ export function BuilderPage() {
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });
-      toast.success(`Publicado em /s/${res.slug}`);
+      toast.success(`Publicado em ${(res as { publicUrl?: string }).publicUrl ?? `${res.slug}.mynexora.org`}`);
       await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
       await qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
       await qc.invalidateQueries({ queryKey: ["my-sites"] });
@@ -1165,7 +1167,7 @@ export function BuilderPage() {
         setFixProgress(Math.round(((i + 1) / steps.length) * 100));
         await new Promise((r) => setTimeout(r, 180));
       }
-      const canonical = publishedSlug ? `${PUBLIC_SITE_ORIGIN}/s/${publishedSlug}` : null;
+      const canonical = publicUrl || null;
       const { html: fixed0, applied } = autoFixSite(html, {
         coverImageUrl: coverUrl,
         canonicalUrl: canonical,
@@ -2133,7 +2135,7 @@ export function BuilderPage() {
                   </Button>
                 </div>
                 <p className="text-[10px] text-muted-foreground">
-                  Slug público do site: {publishedSlug}. O link acima é o endereço real publicado na
+                  Endereço público do site: {publicUrl.replace(/^https?:\/\//, "")}. O link acima é o endereço real publicado na
                   internet.
                 </p>
               </div>

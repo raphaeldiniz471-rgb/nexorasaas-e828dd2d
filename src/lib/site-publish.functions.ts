@@ -12,15 +12,6 @@ import {
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z]{2,})+$/i;
 
-function normalizeSlug(s: string): string {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40);
-}
-
 /** Publica o projeto do AI Builder em uma URL Nexora. */
 export const publishProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

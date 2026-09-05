@@ -10,6 +10,7 @@ import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
+import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
 import { repairVisualViolations } from "./design-tokens/visual-repair";
@@ -963,7 +964,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     };
     const outputLang = LANG_LABEL[data.uiLanguage ?? "pt-BR"] ?? LANG_LABEL["pt-BR"];
     const langDirective = `\n\nIDIOMA OBRIGATÓRIO DO SITE: escreva 100% do conteúdo visível (títulos, textos, botões, menus, formulários, depoimentos, FAQ, rodapé, meta tags e atributos alt) em ${outputLang}. Nenhuma palavra em outro idioma, exceto nomes próprios de marca.`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;
@@ -992,10 +993,22 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
 
     // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
-    const siteCtx: SiteContext = {
-      brand: inferFallbackBrand(data.message, project.name),
-      niche: detectNicheLocal(`${data.message}\n${project.name}`),
+    // COPY INTELLIGENCE ENGINE — a copy nasce do contexto (intenção, público,
+    // objetivo, posicionamento) e é auditada contra genericidade.
+    const copyBrand = inferFallbackBrand(data.message, project.name);
+    const copyNiche = detectNicheLocal(`${data.message}\n${project.name}`);
+    const copyStrategy = buildCopyStrategy({
+      prompt: `${data.message}\n${sessionContext}`,
+      brand: copyBrand,
+      niche: copyNiche,
       businessType: detectNicheLocal(data.message),
+      seed: data.projectId ?? project.name,
+    });
+    const siteCtx: SiteContext = {
+      brand: copyBrand,
+      niche: copyNiche,
+      businessType: detectNicheLocal(data.message),
+      copy: copyStrategy,
       pageType: "home",
       images: availableImages ?? [],
       // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.

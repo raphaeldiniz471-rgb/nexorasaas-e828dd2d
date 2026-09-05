@@ -291,7 +291,17 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     // espaço vazio e manter os depoimentos enfileirados um ao lado do outro.
     const isLast = current === budget - 1;
     const isTestimonials = sectionKind === "testimonials";
-    const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
+    // Seções de cards (serviços/ofertas): imagem SEMPRE à direita, cards à esquerda.
+    const hasCards = /class=["'][^"']*(nx-cards|card)/i.test(sectionWithKind);
+    const side = isTestimonials
+      ? "below"
+      : hasCards
+        ? "right"
+        : totalImages === 3 && isLast
+          ? "below"
+          : current % 2 === 0
+            ? "left"
+            : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {

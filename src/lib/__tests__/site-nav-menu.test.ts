@@ -27,7 +27,7 @@ describe("regra global de navegação", () => {
 
   it("é idempotente", () => {
     const twice = applyHamburgerNav(out);
-    expect((twice.match(/data-nx-menu-toggle/g) ?? []).length).toBe(1);
+    expect((twice.match(/class="nx-menu-btn"/g) ?? []).length).toBe(1);
     expect((twice.match(/id="nx-menu-script"/g) ?? []).length).toBe(1);
   });
 

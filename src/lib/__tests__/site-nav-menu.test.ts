@@ -25,6 +25,13 @@ describe("regra global de navegação", () => {
     expect(out).toContain('<a href="#contato">Contato</a>');
   });
 
+  it("mantém as áreas secundárias fora da apresentação principal", () => {
+    expect(out).toContain('<section data-nx-secondary-area="servicos" id="servicos">');
+    expect(out).toContain('<section data-nx-secondary-area="depoimentos" id="depoimentos">');
+    expect(out).toContain('<section data-nx-secondary-area="contato" id="contato">');
+    expect(out).toContain('body:not([data-nx-area]) main>section[data-nx-secondary-area]');
+  });
+
   it("é idempotente", () => {
     const twice = applyHamburgerNav(out);
     expect((twice.match(/class="nx-menu-btn"/g) ?? []).length).toBe(1);

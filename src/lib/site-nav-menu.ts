@@ -52,6 +52,7 @@ header>*:not(.nx-menu-btn),nav.nx-nav>*:not(.nx-menu-btn){min-width:0}
 #nx-menu .nx-menu-close{width:44px;height:44px;border-radius:12px;border:1px solid currentColor;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
 #nx-menu a{display:block;padding:.9rem 0;font:600 clamp(1.35rem,4vw,1.8rem)/1.15 var(--nx-display-font,inherit);color:inherit;text-decoration:none;border-bottom:1px solid rgba(127,127,127,.28)}
 #nx-menu a:hover,#nx-menu a:focus-visible{opacity:.7;outline:none}
+body:not([data-nx-area]) main>section[data-nx-secondary-area]{display:none!important}
 body[data-nx-area] main>section[data-nx-area-hidden="true"]{display:none!important}
 .nx-area-back{display:inline-flex;align-items:center;gap:.5rem;margin:clamp(1rem,3vw,2rem) auto 0;padding:.7rem 1.1rem;border:1px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:600 .9rem/1 inherit;cursor:pointer}
 @media (max-width:640px){.nx-menu-btn{width:44px;height:44px;min-width:44px}}
@@ -80,7 +81,7 @@ document.addEventListener('keydown',function(e){
 function sections(){return Array.prototype.slice.call(document.querySelectorAll('main>section'))}
 function showArea(id,push){
   var list=sections();
-  if(!id){list.forEach(function(s){s.removeAttribute('data-nx-area-hidden')});document.body.removeAttribute('data-nx-area');
+   if(!id){list.forEach(function(s){s.removeAttribute('data-nx-area-hidden')});document.body.removeAttribute('data-nx-area');
     var b=document.querySelector('.nx-area-back');if(b)b.remove();
     if(push&&history.pushState)history.pushState({},'',location.pathname.replace(/\\/(servicos|depoimentos|contato)\\/?$/,'')||'/');
     window.scrollTo(0,0);return}
@@ -116,6 +117,20 @@ export function applyHamburgerNav(html: string): string {
   if (!html || !/<header|<nav/i.test(html)) return html;
   let out = stripPrevious(html);
 
+  // As áreas secundárias continuam no documento, mas ficam fora da apresentação
+  // principal e só são reveladas quando escolhidas pelo menu.
+  out = out.replace(/<section\b([^>]*)>[\s\S]*?<\/section>/gi, (section, attrs: string) => {
+    if (/\bdata-nx-secondary-area\b/i.test(attrs)) return section;
+    const id = attrs.match(/\bid\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+    const kind = attrs.match(/\bdata-kind\s*=\s*["']([^"']+)["']/i)?.[1] ?? "";
+    const text = stripTags(section);
+    const hit = SECONDARY.find((entry) => {
+      const canonical = entry.key === "servicos" ? "services" : entry.key === "depoimentos" ? "testimonials" : "contact";
+      return new RegExp(`^(${entry.key}|${canonical})(?:[-_].*)?$`, "i").test(id) || kind.toLowerCase() === canonical || entry.rx.test(text.slice(0, 180));
+    });
+    return hit ? section.replace(/^<section\b/i, `<section data-nx-secondary-area="${hit.key}"`) : section;
+  });
+
   const headerRx = /<(header|nav)\b[^>]*>[\s\S]*?<\/\1>/i;
   const match = out.match(headerRx);
   if (!match) return html;
@@ -127,7 +142,6 @@ export function applyHamburgerNav(html: string): string {
     const text = stripTags(anchor);
     const hit = SECONDARY.find((entry) => entry.rx.test(text));
     if (!hit || !text) return anchor;
-    if (/\bnx-btn\b|class=["'][^"']*\b(btn|button|cta)\b/i.test(anchor) && items.length) return anchor;
     if (!items.some((item) => item.label === hit.label)) items.push({ label: hit.label, href: href || `#${hit.key}` });
     return "";
   });

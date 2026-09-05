@@ -105,7 +105,7 @@ var initial=location.pathname.match(/(servicos|depoimentos|contato)\\/?$/);if(in
  * insere o botão ☰ à direita e o painel de navegação com áreas independentes.
  */
 export function applyHamburgerNav(html: string): string {
-  if (!html || !/<body[\s>]/i.test(html) === false && !/<header|<nav/i.test(html)) return html;
+  if (!html || !/<header|<nav/i.test(html)) return html;
   let out = stripPrevious(html);
 
   const headerRx = /<(header|nav)\b[^>]*>[\s\S]*?<\/\1>/i;

@@ -220,6 +220,28 @@ function vocabFor(niche: string): Vocab {
   return { ...GENERIC, ...(VOCAB[niche] ?? {}) } as Vocab;
 }
 
+/**
+ * COPY INTELLIGENCE (V43): quando a estratégia de copy do projeto existe, ela
+ * é soberana sobre o vocabulário do nicho — a copy nasce do contexto real.
+ */
+function vocabOf(ctx: SiteContext): Vocab {
+  const base = vocabFor(ctx.niche);
+  const c = ctx.copy;
+  if (!c) return base;
+  return {
+    ...base,
+    eyebrow: c.hero.eyebrow || base.eyebrow,
+    lead: c.hero.subheadline || base.lead,
+    intro: c.intro || base.intro,
+    story: c.story || base.story,
+    benefits: c.benefits.length ? c.benefits : base.benefits,
+    ctaTitle: c.ctaTitle || base.ctaTitle,
+    ctaLead: c.ctaLead || base.ctaLead,
+    ctaLabel: c.ctaLabel || base.ctaLabel,
+  };
+}
+
+
 function esc(v: string) {
   return String(v ?? "")
     .replace(/&/g, "&amp;")

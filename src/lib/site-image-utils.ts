@@ -1,4 +1,5 @@
 import { matchHeroBackground, type HeroBackground } from "./hero-backgrounds";
+import { applyHamburgerNav } from "./site-nav-menu";
 
 const BAD_URL_RE =
   /loremflickr\.com|image\.pollinations\.ai|via\.placeholder\.com|placehold\.it|placekitten\.com|placeimg\.com|images\.unsplash\.com\/photo-x+|example\.com\/.+\.(?:jpe?g|png|webp|gif|svg)/i;
@@ -431,6 +432,6 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
   // FUNDOS — nicho com fundo cinematográfico (ex.: barbearia) usa o hero de
   // fundo do catálogo; as palavras continuam vindo do prompt/usuário.
   const heroBg = matchHeroBackground(context, html.replace(/<[^>]+>/g, " "));
-  return organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg);
+  return applyHamburgerNav(organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg));
 
 }

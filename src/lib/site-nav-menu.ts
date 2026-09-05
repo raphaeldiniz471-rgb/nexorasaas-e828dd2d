@@ -162,7 +162,7 @@ export function applyHamburgerNav(html: string): string {
   function sectionExists(id: string): boolean {
     const kind = id === "servicos" ? "services" : id === "depoimentos" ? "testimonials" : id === "contato" ? "contact" : id;
     return (
-      new RegExp(`id=["']${id}[^"']*["']`, "i").test(out) ||
+      new RegExp(`id=["'](${id}|${kind})[^"']*["']`, "i").test(out) ||
       new RegExp(`data-kind=["']${kind}["']`, "i").test(out)
     );
   }

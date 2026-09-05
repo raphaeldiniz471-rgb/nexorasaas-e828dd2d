@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { preparePublishedHtml } from "@/lib/published-site";
+import { publicErrorResponse } from "@/lib/public-site-errors";
+import { nexoraSubdomainUrl, normalizeHostname, classifyHost } from "@/lib/public-site-routing";
 
 export const Route = createFileRoute("/s/$slug")({
   server: {
@@ -8,31 +10,37 @@ export const Route = createFileRoute("/s/$slug")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: site } = await supabaseAdmin
           .from("published_sites")
-          .select("spec,project_id")
+          .select("spec,project_id,is_published,publication_status,primary_domain")
           .eq("slug", params.slug)
           .maybeSingle();
-        if (!site)
-          return new Response(
-            '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Site não encontrado</title><body><main><h1>Site não encontrado</h1><p>O link pode estar incorreto ou foi removido.</p></main></body></html>',
-            { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } },
-          );
+        if (!site) return publicErrorResponse("not-found");
+
+        const status = String((site as { publication_status?: string }).publication_status ?? "published");
+        if (site.is_published === false || status === "unpublished" || status === "draft")
+          return publicErrorResponse("unpublished");
+
+        // URL canônica: domínio personalizado quando ativo, senão subdomínio Nexora.
+        const url = new URL(request.url);
+        const hostParam = normalizeHostname(url.searchParams.get("host") ?? "");
+        const primary = normalizeHostname((site as { primary_domain?: string | null }).primary_domain ?? "");
+        const canonicalHost =
+          primary ||
+          (hostParam && classifyHost(hostParam).kind !== "app" ? hostParam : "") ||
+          normalizeHostname(nexoraSubdomainUrl(params.slug));
+        const canonicalOrigin = `https://${canonicalHost}`;
+
         const spec = site.spec as { kind?: string; html?: string };
 
         // SYSTEM-FIRST: usa o MESMO renderer React do builder (preview == publicado).
         if (spec.kind === "nexora-system" && site.project_id) {
-          const url = new URL(request.url);
           return Response.redirect(
             `${url.origin}/sys/${site.project_id}?pub=${encodeURIComponent(params.slug)}`,
             302,
           );
         }
 
-        if (spec.kind !== "ai-builder" || !spec.html)
-          return new Response(
-            '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Publicação inválida</title><body><main><h1>Publicação inválida</h1><p>Este site não foi gerado pela cadeia oficial da Nexora.</p></main></body></html>',
-            { status: 410, headers: { "Content-Type": "text/html; charset=utf-8" } },
-          );
-        let html = preparePublishedHtml(spec.html, params.slug);
+        if (spec.kind !== "ai-builder" || !spec.html) return publicErrorResponse("unpublished");
+        let html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin);
 
         // Marca d'água da Nexora — removível apenas por projetos de contas Pro.
         let hideWatermark = false;

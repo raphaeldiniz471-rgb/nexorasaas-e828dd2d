@@ -192,7 +192,10 @@ export function PublishedDomainsModule() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((s) => {
-            const pubUrl = `https://mynexora.org/s/${s.publication!.slug}`;
+            const pubUrl =
+              (s as unknown as { publicUrl?: string | null }).publicUrl ??
+              `https://${s.publication!.slug}.mynexora.org`;
+            const pubHost = pubUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
             const updated = new Date(s.publication!.updated_at ?? s.updated_at).toLocaleDateString("pt-BR");
             const hasDomain = s.domains.length > 0;
             return (
@@ -225,7 +228,7 @@ export function PublishedDomainsModule() {
                 </div>
 
                 <div className="rounded-lg border border-border/40 bg-muted/20 p-2.5 text-xs flex items-center gap-2">
-                  <span className="font-mono truncate flex-1">mynexora.org/s/{s.publication!.slug}</span>
+                  <span className="font-mono truncate flex-1">{pubHost}</span>
                   <button
                     onClick={() => {
                       navigator.clipboard.writeText(pubUrl);

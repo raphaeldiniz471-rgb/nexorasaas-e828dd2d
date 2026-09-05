@@ -56,7 +56,9 @@ export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: str
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {sites.data.map((s) => {
-            const pubUrl = s.publication ? `https://mynexora.org/s/${s.publication.slug}` : null;
+            const pubUrl = s.publication
+              ? ((s as unknown as { publicUrl?: string | null }).publicUrl ?? `https://${s.publication.slug}.mynexora.org`)
+              : null;
             return (
               <Card key={s.id} className="overflow-hidden p-0 space-y-0">
                 <div className="aspect-video w-full bg-muted/30 overflow-hidden">
@@ -86,7 +88,7 @@ export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: str
                 {s.publication && (
                   <div className="rounded-lg border border-border/40 bg-muted/20 p-2.5 text-xs flex items-center gap-2">
                     <Globe className="h-3.5 w-3.5 text-violet-400 shrink-0" />
-                    <span className="font-mono truncate flex-1">mynexora.org/s/{s.publication.slug}</span>
+                    <span className="font-mono truncate flex-1">{(pubUrl ?? "").replace(/^https?:\/\//, "")}</span>
                     <a href={pubUrl!} target="_blank" rel="noopener" className="text-violet-300 hover:text-violet-200 shrink-0">
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>

@@ -62,7 +62,9 @@ export function SiteAnalyticsModule() {
         <div className="space-y-2">
           {sites.data.map((s) => {
             const count = leads.data?.get(s.id) ?? 0;
-            const url = s.publication ? `https://mynexora.org/s/${s.publication.slug}` : null;
+            const url = s.publication
+              ? ((s as unknown as { publicUrl?: string | null }).publicUrl ?? `https://${s.publication.slug}.mynexora.org`)
+              : null;
             return (
               <Card key={s.id} className="p-4 flex items-center gap-3">
                 <div className="h-9 w-9 rounded-lg bg-violet-500/15 grid place-items-center shrink-0">

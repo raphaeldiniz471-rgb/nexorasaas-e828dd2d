@@ -17,6 +17,7 @@ import { generateNicheTestimonials, creationVariationSeed } from "./testimonials
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import { resolveBrandName } from "./site-brand-engine.server";
+import type { CopyStrategy } from "./copy-intelligence.server";
 
 export type Palette = {
   bg: string;
@@ -49,6 +50,8 @@ export type SiteContext = {
    * de ser template: ele renderiza a arquitetura COM os tokens do projeto.
    */
   tokens?: ProjectDesignTokens;
+  /** Estratégia de copy do projeto (Copy Intelligence Engine). */
+  copy?: CopyStrategy;
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
   /**
@@ -219,6 +222,28 @@ const VOCAB: Record<string, Partial<Vocab>> = {
 function vocabFor(niche: string): Vocab {
   return { ...GENERIC, ...(VOCAB[niche] ?? {}) } as Vocab;
 }
+
+/**
+ * COPY INTELLIGENCE (V43): quando a estratégia de copy do projeto existe, ela
+ * é soberana sobre o vocabulário do nicho — a copy nasce do contexto real.
+ */
+function vocabOf(ctx: SiteContext): Vocab {
+  const base = vocabFor(ctx.niche);
+  const c = ctx.copy;
+  if (!c) return base;
+  return {
+    ...base,
+    eyebrow: c.hero.eyebrow || base.eyebrow,
+    lead: c.hero.subheadline || base.lead,
+    intro: c.intro || base.intro,
+    story: c.story || base.story,
+    benefits: c.benefits.length ? c.benefits : base.benefits,
+    ctaTitle: c.ctaTitle || base.ctaTitle,
+    ctaLead: c.ctaLead || base.ctaLead,
+    ctaLabel: c.ctaLabel || base.ctaLabel,
+  };
+}
+
 
 function esc(v: string) {
   return String(v ?? "")
@@ -400,7 +425,7 @@ function resolveKinds(kinds: string[]): string[] {
 
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
-  const v = vocabFor(ctx.niche);
+  const v = vocabOf(ctx);
   const flip = position % 2 === 1;
   const kind = normalizeSectionKind(rawKind);
   switch (kind) {
@@ -409,9 +434,9 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "hero":
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
-      )}</span><h1 class="nx-h1">${esc(ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+      )}</span><h1 class="nx-h1">${esc(ctx.copy?.hero.headline || ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
-      )}</a><a class="nx-btn nx-ghost" href="#servicos">Ver serviços</a></div></div></section>`;
+      )}</a><a class="nx-btn nx-ghost" href="#servicos">${esc(ctx.copy?.hero.ctaSecondary || "Ver serviços")}</a></div></div></section>`;
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
@@ -646,7 +671,7 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   const fontHref = `https://fonts.googleapis.com/css2?${families
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
     .join("&")}&display=swap`;
-  const v = vocabFor(ctx.niche);
+  const v = vocabOf(ctx);
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>

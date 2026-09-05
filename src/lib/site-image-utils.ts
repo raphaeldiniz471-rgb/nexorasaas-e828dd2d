@@ -61,13 +61,18 @@ main section *:has(>h2:first-child),main section *:has(>h3:first-child){width:10
 main section p,main section li{text-wrap:pretty;overflow-wrap:break-word}
 img[data-nx-pruned="true"],picture:has(img[data-nx-pruned="true"]),figure:has(img[data-nx-pruned="true"]),*:has(>img[data-nx-pruned="true"]:only-child){display:none!important}
 .img-fallback:has(>img[style*="display: none"]),*:has(>img[style*="display: none"]:only-child),figure.img-fallback,picture.img-fallback{display:none!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1rem,3vw,4rem)!important;align-items:center!important}
-main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important}
-figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])){display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;gap:clamp(1rem,2.4vw,2.5rem)!important;align-items:start!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important;min-width:0!important;align-self:start!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))>*:not(figure[data-nx-organized-media="true"]):first-child{margin-block-start:0!important}
+figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;align-self:start!important;width:100%!important;margin:0!important;overflow:hidden}
 main section:has(figure[data-nx-organized-media="true"][data-nx-media-side="left"])>*:not(figure[data-nx-organized-media="true"]){grid-column:2!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="left"]{grid-column:1!important}
 figure[data-nx-organized-media="true"][data-nx-media-side="below"]{display:block!important;width:100%!important;margin:clamp(1rem,3vw,2rem) 0 0!important;overflow:hidden}
 figure[data-nx-organized-media="true"] img{display:block!important;width:100%!important;height:clamp(16rem,34vw,28rem)!important;object-fit:cover!important}
+/* CARDS RETANGULARES: nunca quadrados/estreitos — texto esticado na horizontal. */
+main section .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))!important;gap:clamp(1rem,2vw,1.75rem)!important;align-items:stretch!important}
+main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) .nx-cards,main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
+main section .nx-card,main section [class*="card"]{padding:clamp(1.1rem,1.8vw,1.6rem) clamp(1.2rem,2.2vw,2rem)!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:.5rem!important}
 /* ANTI-COLISÃO: eyebrow nunca pode atravessar o título da seção. */
 main section header{display:block!important;position:relative!important}
 main section header>span,main section header>p:first-child{display:block!important;position:static!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;white-space:normal!important;margin-bottom:.5rem!important}
@@ -286,7 +291,17 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     // espaço vazio e manter os depoimentos enfileirados um ao lado do outro.
     const isLast = current === budget - 1;
     const isTestimonials = sectionKind === "testimonials";
-    const side = isTestimonials ? "below" : totalImages === 3 && isLast ? "below" : current % 2 === 0 ? "left" : "right";
+    // Seções de cards (serviços/ofertas): imagem SEMPRE à direita, cards à esquerda.
+    const hasCards = /class=["'][^"']*(nx-cards|card)/i.test(sectionWithKind);
+    const side = isTestimonials
+      ? "below"
+      : hasCards
+        ? "right"
+        : totalImages === 3 && isLast
+          ? "below"
+          : current % 2 === 0
+            ? "left"
+            : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {

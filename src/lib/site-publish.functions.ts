@@ -310,7 +310,8 @@ export const getProjectPublication = createServerFn({ method: "GET" })
       publicUrl: resolved.url,
       host: resolved.host,
       urlSource: resolved.source,
-      fallbackUrl: nexoraSubdomainUrl(site.slug),
+      fallbackUrl: nexoraPathUrl(site.slug),
+      subdomainUrl: nexoraSubdomainUrl(site.slug),
     };
   });
 

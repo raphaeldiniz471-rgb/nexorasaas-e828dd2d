@@ -51,7 +51,7 @@ describe("public-site-routing", () => {
       slug: "pet-shop",
       domains: [{ domain: "petshop.com.br", status: "pending" }],
     });
-    expect(r.url).toBe(nexoraSubdomainUrl("pet-shop"));
-    expect(normalizeHostname(r.url)).toBe("pet-shop.mynexora.org");
+    expect(r.url).toBe("https://mynexora.org/s/pet-shop");
+    expect(r.host).toBe("mynexora.org");
   });
 });

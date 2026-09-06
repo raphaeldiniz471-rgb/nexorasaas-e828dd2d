@@ -20,7 +20,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const urls = (data ?? [])
           .map(
             (site) =>
-              `<url><loc>https://${esc(site.slug)}.mynexora.org/</loc><lastmod>${new Date(site.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`,
+              `<url><loc>https://mynexora.org/s/${esc(site.slug)}</loc><lastmod>${new Date(site.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`,
           )
           .join("");
         return new Response(

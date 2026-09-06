@@ -7,6 +7,7 @@ import {
   uniqueSlug,
   resolvePublicUrl,
   nexoraSubdomainUrl,
+  nexoraPathUrl,
 } from "./public-site-routing";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
@@ -310,7 +311,8 @@ export const getProjectPublication = createServerFn({ method: "GET" })
       publicUrl: resolved.url,
       host: resolved.host,
       urlSource: resolved.source,
-      fallbackUrl: nexoraSubdomainUrl(site.slug),
+      fallbackUrl: nexoraPathUrl(site.slug),
+      subdomainUrl: nexoraSubdomainUrl(site.slug),
     };
   });
 

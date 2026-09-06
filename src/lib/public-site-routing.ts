@@ -117,9 +117,17 @@ export function classifyHost(rawHost: string): PublicHostResolution {
   return { kind: "custom-domain", domain: host };
 }
 
-/** URL do subdomínio Nexora do site. */
+/** URL do subdomínio Nexora do site (exige certificado curinga provisionado). */
 export function nexoraSubdomainUrl(slug: string): string {
   return `https://${slug}.${NEXORA_SITE_ROOT}`;
+}
+
+/**
+ * URL pública por caminho no domínio principal — sempre servida com HTTPS válido,
+ * sem depender de certificado curinga para subdomínios.
+ */
+export function nexoraPathUrl(slug: string): string {
+  return `https://${NEXORA_SITE_ROOT}/s/${slug}`;
 }
 
 export type DomainCandidate = {
@@ -142,13 +150,14 @@ export function isUsableDomain(d: DomainCandidate): boolean {
 export function resolvePublicUrl(args: {
   slug: string;
   domains?: DomainCandidate[] | null;
-}): { url: string; host: string; source: "custom-domain" | "nexora-subdomain" } {
+}): { url: string; host: string; source: "custom-domain" | "nexora-subdomain" | "nexora-path" } {
   const usable = (args.domains ?? []).filter(isUsableDomain);
   const primary = usable.find((d) => d.is_primary) ?? usable[0];
   if (primary) {
     const host = normalizeHostname(primary.domain);
     return { url: `https://${host}`, host, source: "custom-domain" };
   }
-  const host = `${args.slug}.${NEXORA_SITE_ROOT}`;
-  return { url: `https://${host}`, host, source: "nexora-subdomain" };
+  // Subdomínio curinga depende de certificado wildcard; o caminho /s/<slug> no
+  // domínio raiz já tem HTTPS válido, então é a URL pública padrão.
+  return { url: nexoraPathUrl(args.slug), host: NEXORA_SITE_ROOT, source: "nexora-path" };
 }

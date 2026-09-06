@@ -157,7 +157,6 @@ export function resolvePublicUrl(args: {
     const host = normalizeHostname(primary.domain);
     return { url: `https://${host}`, host, source: "custom-domain" };
   }
-  // Subdomínio curinga depende de certificado wildcard; o caminho /s/<slug> no
-  // domínio raiz já tem HTTPS válido, então é a URL pública padrão.
-  return { url: nexoraPathUrl(args.slug), host: NEXORA_SITE_ROOT, source: "nexora-path" };
+  const host = normalizeHostname(nexoraSubdomainUrl(args.slug));
+  return { url: `https://${host}`, host, source: "nexora-subdomain" };
 }

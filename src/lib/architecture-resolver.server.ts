@@ -10,6 +10,7 @@
  */
 
 import { identitySegment, looksLikePromptSentence, looksLikeRequirement, extractExplicitBrandName } from "./prompt-segmentation";
+import { extractBrandIdentity } from "./brand-identity";
 
 export type ExperienceType = "LANDING_PAGE" | "SITE_MULTIPAGE";
 
@@ -343,8 +344,11 @@ function sanitizeBrand(candidate: string): string | null {
 
 export function extractBrandName(prompt: string): string | null {
   // 0) NOME EXPLÍCITO: "deve se chamar X", "o nome do site é X", "chamado X".
+  // Regra 29: a escrita da marca é preservada exatamente como o usuário digitou.
   const explicitName = extractExplicitBrandName(String(prompt || ""));
-  if (explicitName) return titleCase(explicitName);
+  if (explicitName) return explicitName;
+  const identity = extractBrandIdentity(String(prompt || ""));
+  if (identity.explicit) return identity.name;
 
   // Só o segmento de IDENTIDADE pode virar nome: exigências ("com agendamento",
   // "que tenha loja") nunca são interpretadas como nome do site.

@@ -10,3 +10,6 @@ type: feature
 - `SiteContext.copy` no `website-semantic-fallback.server.ts`; `vocabOf(ctx)` faz a copy vencer o vocabulário genérico do nicho.
 - Proibições: copy genérica ("qualidade que você merece", "clique aqui"...), seção sem função, depoimento inventado sem rótulo demonstrativo.
 - Testes: `src/lib/__tests__/copy-intelligence.test.ts`.
+
+## Brand Identity (regras 25–35)
+`src/lib/brand-identity.ts`: `extractBrandIdentity(prompt)` lê o prompt inteiro (declaração explícita, CAIXA ALTA, aspas, "para a barbearia X"), preserva a escrita original, detecta o tipo de negócio e, sem nome informado, devolve placeholder editável (`[Nome da barbearia]`) — nunca um nome inventado. `auditBrandConsistency`/`enforceBrandConsistency` validam header, hero, footer, SEO e removem nomes genéricos antes da entrega. Consumidores: `ai-builder.functions.ts` (`inferFallbackBrand`, validação final), `architecture-resolver.server.ts`, `application-spec.server.ts`, e o `copyStrategyDirective`.

@@ -29,7 +29,7 @@ const BUSINESS_WORDS = [
   "mercado", "oficina", "escola", "curso", "spa", "buffet", "confeitaria", "floricultura",
 ];
 
-const BUSINESS_RX = BUSINESS_WORDS.map((w) => w.replace(/\s/g, "\\s+")).join("|");
+const BUSINESS_RX = `\\b(?:${[...BUSINESS_WORDS].sort((a, b) => b.length - a.length).map((w) => w.replace(/\s/g, "\\s+")).join("|")})\\b`;
 
 /** Palavra que nunca inicia um nome próprio de marca. */
 const STOP_START =
@@ -57,7 +57,7 @@ const NATURAL_PATTERNS: RegExp[] = [
   /["“']([\p{Lu}\p{N}][^"”']{1,46})["”']/u,
   // tipo de negócio + nome próprio (capitalizado)
   new RegExp(
-    String.raw`(?:${BUSINESS_RX})\s+(?:chamad[oa]\s+)?([\p{Lu}][\p{L}\p{N}&.'’-]*(?:\s+(?:de|do|da|dos|das|e|&|[\p{Lu}][\p{L}\p{N}&.'’-]*)){0,4})`,
+    String.raw`${BUSINESS_RX}\s+(?:chamad[oa]\s+)?([\p{Lu}][\p{L}\p{N}&.'’-]*(?:\s+(?:de|do|da|dos|das|e|&|[\p{Lu}][\p{L}\p{N}&.'’-]*)){0,4})`,
     "iu",
   ),
   // "para a/o <NOME EM CAIXA ALTA>"
@@ -128,7 +128,7 @@ export function extractBrandIdentity(prompt: string): BrandIdentity {
 /* ------------------------------------------------------------------ */
 
 const GENERIC_BRAND_RX =
-  /\b(nossa empresa|seu neg[óo]cio|empresa x|studio x|barbearia premium|barbearia exemplo|barbearia xyz|sua marca|nome do site|profissional \d)\b/i;
+  /\b(nossa empresa|seu neg[óo]cio|empresa x|studio x|barbearia premium|barbearia exemplo|barbearia xyz|sua marca|nome do site|profissional \d)\b/gi;
 
 export type BrandAudit = { ok: boolean; issues: string[] };
 

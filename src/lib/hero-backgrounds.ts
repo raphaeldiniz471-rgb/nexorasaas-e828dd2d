@@ -250,14 +250,18 @@ export function findHeroBackground(id: string): HeroBackground | undefined {
 
 /**
  * Escolhe um fundo compatível com o nicho do prompt.
- * LIBERDADE CRIATIVA: com o mesmo prompt, sorteia entre TODOS os fundos
- * compatíveis — o criador nunca repete sempre o mesmo ambiente.
+ * DETERMINÍSTICO: o mesmo contexto sempre retorna o mesmo fundo. Esta função
+ * também roda a cada carregamento do site publicado — sorteio aqui fazia o
+ * visual do site mudar sozinho entre uma visita e outra. A variedade entre
+ * projetos continua: contextos diferentes caem em fundos diferentes.
  */
 export function matchHeroBackground(...context: (string | undefined | null)[]): HeroBackground | undefined {
   const text = context.filter(Boolean).join(" ").toLowerCase();
   if (!text) return undefined;
   const matches = HERO_BACKGROUNDS.filter((b) => b.niches.some((n) => text.includes(n.toLowerCase())));
   if (!matches.length) return undefined;
-  return matches[Math.floor(Math.random() * matches.length)];
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
+  return matches[hash % matches.length];
 }
 

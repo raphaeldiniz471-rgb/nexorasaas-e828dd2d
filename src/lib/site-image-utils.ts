@@ -431,7 +431,16 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
     .replace(/https?:\/\/images\.unsplash\.com\/photo-X+[^"'\s)<>]*/gi, "");
   // FUNDOS — nicho com fundo cinematográfico (ex.: barbearia) usa o hero de
   // fundo do catálogo; as palavras continuam vindo do prompt/usuário.
-  const heroBg = matchHeroBackground(context, html.replace(/<[^>]+>/g, " "));
+  // Estilos/scripts já injetados (incluindo o fundo escolhido antes) NÃO podem
+  // influenciar a nova escolha — caso contrário o hash mudaria a cada carga e o
+  // fundo ficaria oscilando. Por isso são removidos antes de casar o nicho.
+  const heroBg = matchHeroBackground(
+    context,
+    html
+      .replace(/<style\b[\s\S]*?<\/style>/gi, " ")
+      .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
+      .replace(/<[^>]+>/g, " "),
+  );
   return applyHamburgerNav(organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg));
 
 }

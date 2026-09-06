@@ -255,10 +255,12 @@ function heroCopy(brief: CopyBrief, concept: string, seed: number, variant: numb
   const ctaSecondary =
     brief.goal === "sell" ? "Ver catálogo" : brief.goal === "booking" ? "Ver serviços" : "Conhecer o trabalho";
 
+  // Regra 30: o nome reforça a identidade uma vez, sem repetição artificial.
+  const withBrand = (t: string) => (brief.brand ? `Na ${brief.brand}, ${t.charAt(0).toLowerCase()}${t.slice(1)}` : t);
   return {
-    eyebrow: (brief.positioning.split(",")[0] ?? brief.niche).toUpperCase(),
+    eyebrow: (brief.brand || brief.positioning.split(",")[0] || brief.niche).toUpperCase(),
     headline: pick(headlines, seed, variant),
-    subheadline: brief.minimal ? (subs[2] as string) : pick(subs, seed, variant),
+    subheadline: brief.minimal ? (subs[2] as string) : withBrand(pick(subs, seed, variant)),
     ctaPrimary,
     ctaSecondary,
     trust: brief.sophistication === "high" ? "Atendimento com hora marcada e sem fila." : "Resposta no mesmo dia útil.",
@@ -397,6 +399,7 @@ export function copyStrategyDirective(s: CopyStrategy): string {
 
 ESTRATÉGIA DE COPY (obrigatória — a copy é parte da estratégia, não preenchimento):
 - CONCEITO CENTRAL: "${s.concept}". Todas as seções devem conversar com ele.
+- NOME DO NEGÓCIO (soberano, escrever exatamente assim em header, hero, footer, títulos, SEO e páginas internas): ${s.brief.brand}. Nunca substituir por nome genérico, abreviação ou variação.
 - NEGÓCIO: ${s.brief.businessType || s.brief.niche} · POSICIONAMENTO: ${s.brief.positioning} · OBJETIVO: ${s.brief.goal}${s.brief.audience ? ` · PÚBLICO: ${s.brief.audience}` : ""}.
 - HERO: headline "${s.hero.headline}", subheadline "${s.hero.subheadline}", CTA principal "${s.hero.ctaPrimary}", CTA secundário "${s.hero.ctaSecondary}".
 - CTA final: "${s.ctaTitle}" com botão "${s.ctaLabel}". Nunca use "Clique aqui".

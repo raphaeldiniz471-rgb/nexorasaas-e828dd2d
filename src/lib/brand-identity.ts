@@ -145,7 +145,7 @@ export function auditBrandConsistency(html: string, brand: string): BrandAudit {
   const footer = slice(/<footer[\s\S]*?<\/footer>/i);
   if (header && !has(header)) issues.push("header sem o nome do negócio");
   if (footer && !has(footer)) issues.push("footer sem o nome do negócio");
-  if (GENERIC_BRAND_RX.test(doc)) issues.push("nome genérico substituindo a marca");
+  if (new RegExp(GENERIC_BRAND_RX.source, "i").test(doc)) issues.push("nome genérico substituindo a marca");
   if (!isBrandPlaceholder(brand) && /\[Nome d[oa][^\]]*\]/i.test(doc)) {
     issues.push("placeholder de nome exposto mesmo com nome informado");
   }

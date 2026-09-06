@@ -117,9 +117,17 @@ export function classifyHost(rawHost: string): PublicHostResolution {
   return { kind: "custom-domain", domain: host };
 }
 
-/** URL do subdomínio Nexora do site. */
+/** URL do subdomínio Nexora do site (exige certificado curinga provisionado). */
 export function nexoraSubdomainUrl(slug: string): string {
   return `https://${slug}.${NEXORA_SITE_ROOT}`;
+}
+
+/**
+ * URL pública por caminho no domínio principal — sempre servida com HTTPS válido,
+ * sem depender de certificado curinga para subdomínios.
+ */
+export function nexoraPathUrl(slug: string): string {
+  return `https://${NEXORA_SITE_ROOT}/s/${slug}`;
 }
 
 export type DomainCandidate = {

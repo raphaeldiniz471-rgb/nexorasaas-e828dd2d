@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { nexoraSubdomainUrl } from "@/lib/public-site-routing";
 
 const esc = (value: string) =>
   value.replace(
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const urls = (data ?? [])
           .map(
             (site) =>
-              `<url><loc>https://mynexora.org/s/${esc(site.slug)}</loc><lastmod>${new Date(site.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`,
+              `<url><loc>${esc(nexoraSubdomainUrl(site.slug))}</loc><lastmod>${new Date(site.updated_at).toISOString()}</lastmod><changefreq>weekly</changefreq></url>`,
           )
           .join("");
         return new Response(

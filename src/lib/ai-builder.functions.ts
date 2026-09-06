@@ -11,6 +11,7 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
+import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
 import { contractForPage } from "./website-structural-contract.server";
 import { colorIntentDirective, detectColorIntent } from "./color-intent";
 import { repairVisualViolations } from "./design-tokens/visual-repair";
@@ -316,7 +317,11 @@ function replaceGenericBrandText(html: string, brand: string): string {
 function inferFallbackBrand(message: string, projectName: string) {
   // 0) Nome declarado pelo usuário ("deve se chamar X") é soberano.
   const declared = extractExplicitBrandName(message);
-  if (declared) return declared.slice(0, 40);
+  if (declared) return declared.slice(0, 48);
+  // 0.1) Identidade lida do prompt inteiro (caixa alta, "para a barbearia X",
+  // aspas) — preservada exatamente como o usuário escreveu.
+  const identity = extractBrandIdentity(message);
+  if (identity.explicit) return identity.name.slice(0, 48);
   const locked = message.match(/-\s*Nome(?:\s+do\s+neg[óo]cio)?\s*:\s*"?([^"\n—]{2,60})/i)?.[1];
   if (locked) return locked.replace(/\s+/g, " ").trim().slice(0, 40);
   // SOMENTE captura nome quando o usuário disser explicitamente "chamada/chamado/nome é/marca é X".
@@ -333,9 +338,8 @@ function inferFallbackBrand(message: string, projectName: string) {
     return projectName.replace(/\s+/g, " ").trim().slice(0, 40);
   }
 
-  // Fallback: pool determinístico por nicho (NUNCA o prompt).
-  const niche = detectNicheLocal(message);
-  return pickBrandFromPool(niche, message);
+  // Regra 32: sem nome informado, NUNCA inventar uma marca — placeholder editável.
+  return identity.name;
 }
 
 const FALLBACK_HERO_IMG =
@@ -1225,6 +1229,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         structuredHtml = fix.html;
         repairedRoles = fix.repaired;
         compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      }
+      // VALIDAÇÃO FINAL DE IDENTIDADE (regra 34): header, hero, footer e SEO
+      // precisam usar exatamente o mesmo nome informado pelo usuário.
+      structuredHtml = enforceBrandConsistency(structuredHtml, copyBrand);
+      const brandAudit = auditBrandConsistency(structuredHtml, copyBrand);
+      if (!brandAudit.ok) {
+        console.warn("[ai-builder][brand] inconsistência de identidade", {
+          projectId: data.projectId,
+          brand: copyBrand,
+          issues: brandAudit.issues,
+        });
       }
       const persisted = metrics("PERSISTED", structuredHtml);
       const reconciliation = reconcileStages([composed, normalized, persisted]);

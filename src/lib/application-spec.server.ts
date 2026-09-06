@@ -9,6 +9,7 @@ import { runRequirementsAgentSync } from "./requirements/requirements-agent.serv
 import { extractNegations, normalizeText } from "./requirements/requirements-analyzer";
 import { CONCEPTS } from "./requirements/concept-lexicon";
 import { identitySegment, looksLikePromptSentence, looksLikeRequirement, stripRequirementWords, extractExplicitBrandName } from "./prompt-segmentation";
+import { extractBrandIdentity } from "./brand-identity";
 
 /** Conceitos negados pelo usuário ("sem X", "não quero X") — nunca entram na spec. */
 function negatedNames(prompt: string): Set<string> {

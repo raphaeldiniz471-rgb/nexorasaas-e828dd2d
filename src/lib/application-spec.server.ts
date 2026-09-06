@@ -76,7 +76,9 @@ const NAME_STOP = /^(com|para|que|onde|meu|minha|nova|novo|de|do|da|e|em|sem|dos
 function businessNameFromPrompt(prompt: string): string | null {
   // Nome declarado pelo usuário ("deve se chamar X") vence tudo.
   const declared = extractExplicitBrandName(prompt || "");
-  if (declared) return titleCase(declared);
+  if (declared) return declared; // regra 29: escrita preservada
+  const identity = extractBrandIdentity(prompt || "");
+  if (identity.explicit) return identity.name;
   const quotedAnywhere = (prompt || "").match(/["“'']([^"”'']{2,40})["”'']/)?.[1]?.trim();
   if (quotedAnywhere && !looksLikeRequirement(quotedAnywhere)) return titleCase(quotedAnywhere);
 

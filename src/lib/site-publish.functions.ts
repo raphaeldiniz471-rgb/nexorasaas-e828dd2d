@@ -13,6 +13,12 @@ import {
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{2,40}$/;
 const DOMAIN_RE = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z]{2,})+$/i;
 
+function firstSiteImage(html: string): string | null {
+  const background = html.match(/background(?:-image)?\s*:[^;}]*url\(["']?(https?:\/\/[^)'"\s]+)["']?\)/i)?.[1];
+  const image = html.match(/<img\b[^>]*\bsrc=["'](https?:\/\/[^"']+)["']/i)?.[1];
+  return background ?? image ?? null;
+}
+
 /** Publica o projeto do AI Builder em uma URL Nexora. */
 export const publishProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
@@ -82,6 +88,7 @@ export const publishProject = createServerFn({ method: "POST" })
     }
 
     let spec: unknown;
+    let suppliedImage: string | null = null;
     if (useSpec && sysSpec) {
       const [{ data: entities }, { data: states }, { data: flows }, { data: records }] = await Promise.all([
         supabase.from("system_entities").select("*").eq("spec_id", sysSpec.id).order("order_index"),
@@ -111,6 +118,7 @@ export const publishProject = createServerFn({ method: "POST" })
         .maybeSingle();
       if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
       const safeHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(ver.html, [], proj.name ?? ""), [], proj.name ?? "");
+      suppliedImage = firstSiteImage(safeHtml);
 
       /* V9 — RUNTIME VISUAL GATE: valida o estilo EFETIVO antes de publicar. */
       const [{ loadCanonicalEditContext }, { runRuntimeVisualGate }, { tokensToProjectCss }] = await Promise.all([
@@ -220,7 +228,14 @@ export const publishProject = createServerFn({ method: "POST" })
       .eq("project_id", proj.id)
       .eq("user_id", userId);
     const publicUrl = resolvePublicUrl({ slug, domains: domainRows ?? [] });
-    const thumbnailUrl = `https://image.thum.io/get/width/1920/crop/1080/noanimate/${publicUrl.url}`;
+    const generatedThumbnailUrl = `https://image.thum.io/get/width/1920/crop/1080/noanimate/${publicUrl.url}`;
+    const { data: projRow } = await supabase
+      .from("ai_builder_projects")
+      .select("cover_image_url")
+      .eq("id", proj.id)
+      .maybeSingle();
+    const existingCover = (projRow as { cover_image_url?: string | null } | null)?.cover_image_url;
+    const thumbnailUrl = suppliedImage ?? existingCover ?? generatedThumbnailUrl;
 
     await supabase
       .from("published_sites")
@@ -240,12 +255,7 @@ export const publishProject = createServerFn({ method: "POST" })
     }
 
     // Garante imagem de capa: se não houver, gera automática via snapshot público.
-    const { data: projRow } = await supabase
-      .from("ai_builder_projects")
-      .select("cover_image_url")
-      .eq("id", proj.id)
-      .maybeSingle();
-    if (!(projRow as { cover_image_url?: string | null } | null)?.cover_image_url) {
+    if (!existingCover) {
       const auto = thumbnailUrl;
       await supabase
         .from("ai_builder_projects")

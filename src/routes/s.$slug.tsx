@@ -10,7 +10,7 @@ export const Route = createFileRoute("/s/$slug")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: site } = await supabaseAdmin
           .from("published_sites")
-          .select("spec,project_id,is_published,publication_status,primary_domain")
+          .select("spec,project_id,is_published,publication_status,primary_domain,thumbnail_url")
           .eq("slug", params.slug)
           .maybeSingle();
         if (!site) return publicErrorResponse("not-found");
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/s/$slug")({
         }
 
         if (spec.kind !== "ai-builder" || !spec.html) return publicErrorResponse("unpublished");
-        let html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin);
+        let html = preparePublishedHtml(spec.html, params.slug, canonicalOrigin, site.thumbnail_url);
 
         // Marca d'água da Nexora — removível apenas por projetos de contas Pro.
         let hideWatermark = false;

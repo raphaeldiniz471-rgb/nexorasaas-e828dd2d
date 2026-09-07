@@ -405,7 +405,6 @@ const BLUEPRINT_KIND_MAP: Record<string, string> = {
   faq: "faq",
   contact: "contact",
   experience: "experience",
-  differentiators: "benefits",
   // conversão
   scheduling: "cta",
   conversion: "cta",
@@ -436,8 +435,17 @@ function resolveKinds(kinds: string[]): string[] {
     body.splice(body.indexOf("hero"), 1);
     body.unshift("hero");
   }
-  // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
-  if (body.length === 1) body.push("intro", "services", "benefits");
+  // JORNADA MÍNIMA (V45): nenhum site nasce como landing curta. Serviços,
+  // diferenciais, prova e contato são áreas essenciais da página.
+  for (const essential of ["benefits", "services", "testimonials", "contact"]) {
+    if (!seen.has(essential)) {
+      seen.add(essential);
+      body.push(essential);
+    }
+  }
+  // "contato" fecha o corpo, imediatamente antes do CTA final.
+  const ci = body.indexOf("contact");
+  if (ci >= 0 && ci !== body.length - 1) body.push(...body.splice(ci, 1));
   return [...body, "cta"];
 }
 

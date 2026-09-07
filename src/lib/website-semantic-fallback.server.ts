@@ -498,7 +498,11 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         ctx,
         position,
       )}${cardsHtml(v.process)}</div></section>`;
-
+    case "proof":
+      return splitBlock(
+        ctx,
+        "proof",
+        "Confiança",
         "Consistência que se percebe na prática",
         "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
         4,
@@ -507,7 +511,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "testimonials":
       return testimonialsSection(ctx, position);
     case "team":
-      return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="team" id="equipe" class="nx-block"><div class="nx-wrap">${head(
         "team",
         "Equipe",
         "Profissionais por trás da experiência",
@@ -517,11 +521,11 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
         { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
         { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      ])}<p class="nx-note">Estrutura preparada — substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
     case "gallery":
     case "gallery-context":
     case "atmosphere":
-      return `<section data-section="gallery" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="gallery" id="galeria" class="nx-block"><div class="nx-wrap">${head(
         "gallery",
         "Galeria",
         "Trabalhos e ambiente",
@@ -529,11 +533,11 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         position,
       )}${galleryHtml(ctx)}</div></section>`;
     case "faq":
-      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
+      return `<section data-section="faq" id="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
     case "pricing":
-      return `<section data-section="pricing" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="pricing" id="planos" class="nx-block"><div class="nx-wrap">${head(
         "pricing",
         "Planos",
         "Formatos de atendimento",
@@ -545,27 +549,74 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "hours":
     case "location":
     case "map":
-    case "channels":
-      return `<section data-section="location" class="nx-block"><div class="nx-wrap">${head(
+    case "channels": {
+      const c = ctx.contacts;
+      return `<section data-section="location" id="localizacao" class="nx-block"><div class="nx-wrap">${head(
         "location",
         "Onde estamos",
         "Localização e horários",
         ctx,
         position,
       )}${cardsHtml([
-        { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
-        { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },
-        { h: "Canais", p: "Informe telefone, WhatsApp e redes sociais para exibi-los aqui." },
+        {
+          h: "Endereço",
+          p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",
+          ...(c?.address ? { cta: "Ver rota", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` } : {}),
+        },
+        { h: "Horários", p: c?.hours || "Informe os horários de funcionamento para exibi-los aqui." },
+        {
+          h: "Como chegar",
+          p: c?.address
+            ? "Toque em ver rota para abrir a navegação até o endereço acima."
+            : "Informe o endereço para habilitar o botão de rota e o mapa.",
+        },
       ])}</div></section>`;
+    }
+    case "contact":
     case "booking-form":
-    case "contact-form":
+    case "contact-form": {
+      const c = ctx.contacts;
+      const channels: Array<{ h: string; p: string; cta?: string; href?: string }> = [];
+      if (c?.whatsapp)
+        channels.push({
+          h: "WhatsApp",
+          p: c.whatsapp,
+          cta: "Chamar no WhatsApp",
+          href: `https://wa.me/${c.whatsapp.replace(/\D/g, "")}`,
+        });
+      if (c?.phone) channels.push({ h: "Telefone", p: c.phone, cta: "Ligar agora", href: `tel:${c.phone.replace(/\D/g, "")}` });
+      if (c?.email) channels.push({ h: "E-mail", p: c.email, cta: "Enviar e-mail", href: `mailto:${c.email}` });
+      if (c?.instagram)
+        channels.push({
+          h: "Instagram",
+          p: c.instagram,
+          cta: "Abrir perfil",
+          href: `https://instagram.com/${c.instagram.replace(/^@/, "")}`,
+        });
+      if (c?.address) channels.push({ h: "Endereço", p: c.address });
+      if (!channels.length) {
+        channels.push(
+          { h: "WhatsApp", p: "Informe o número para exibir o botão de conversa direta." },
+          { h: "Telefone", p: "Informe o telefone de atendimento para exibi-lo aqui." },
+          { h: "E-mail", p: "Informe o e-mail comercial para exibi-lo aqui." },
+        );
+      }
+      return `<section data-section="contact" id="contato" class="nx-block"><div class="nx-wrap">${head(
+        "contact",
+        "Contato",
+        `Fale com a ${ctx.brand}`,
+        ctx,
+        position,
+      )}${cardsHtml(channels)}</div></section>`;
+    }
     case "cta":
     default:
-      return `<section data-section="cta" id="contato" class="nx-cta"><div class="nx-wrap"><h2 class="nx-title">${esc(
+      return `<section data-section="cta" id="cta" class="nx-cta"><div class="nx-wrap"><h2 class="nx-title">${esc(
         v.ctaTitle,
       )}</h2><p class="nx-lead">${esc(v.ctaLead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
       )}</a></div></div></section>`;
+
   }
 }
 

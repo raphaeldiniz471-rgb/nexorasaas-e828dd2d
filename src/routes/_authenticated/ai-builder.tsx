@@ -353,6 +353,21 @@ export function BuilderPage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
   const [clarification, setClarification] = useState<any>(null);
+  /** DESAMBIGUAÇÃO DO EDITOR: perguntas com opções reais do projeto. */
+  const [editAsk, setEditAsk] = useState<{
+    prompt: string;
+    question: {
+      clause: string;
+      question: string;
+      selection: "single" | "multi";
+      destructive: boolean;
+      options: Array<{ id: string; label: string }>;
+    };
+    picked: string[];
+    specify: string;
+    specifying: boolean;
+  } | null>(null);
+
 
   const [categoryGate, setCategoryGate] = useState<{ open: boolean; prompt: string; projectId: string | null }>({ open: false, prompt: "", projectId: null });
   const scrollRef = useRef<HTMLDivElement>(null);

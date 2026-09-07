@@ -299,7 +299,7 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
 
 /* ------------------- PLANEJAMENTO DETERMINÍSTICO (SEM IA) ------------------- */
 
-const NAMED_COLORS: Record<string, string> = {
+export const NAMED_COLORS: Record<string, string> = {
   vermelho: "#ef4444",
   vermelha: "#ef4444",
   azul: "#3b82f6",

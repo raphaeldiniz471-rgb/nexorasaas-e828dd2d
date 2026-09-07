@@ -11,6 +11,8 @@ import type { EditOp } from "../site-chat-edit.server";
 import { buildSemanticMap, selectorFor, type SemanticMap } from "./semantic-map.server";
 import { scopeCss, viewportLabel, type Viewport } from "./viewport";
 import { goalCss, goalHtmlHints, GOAL_LABEL, type HighLevelGoal } from "./high-level.server";
+import type { ContactIntent } from "./contact.server";
+
 
 export type ChangeOpName =
   | "SET_TEXT"
@@ -109,6 +111,16 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
       }
 
       case "UPDATE_CONTACT": {
+        const contact = c.meta?.["contact"] as ContactIntent | undefined;
+        if (contact) {
+          ops.push({ op: "set_contact", contact });
+          descriptions.push(
+            contact.kind === "whatsapp"
+              ? "WhatsApp atualizado nos contatos e botões"
+              : `Contato (${contact.kind}) atualizado em todo o site`,
+          );
+          break;
+        }
         const find = c.old_value ?? "";
         if (find.length < 2 || !v) {
           skipped.push(`Não localizei o texto atual para "${c.target.label}".`);
@@ -123,6 +135,7 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
         descriptions.push(`Texto de ${c.target.label} atualizado`);
         break;
       }
+
 
       case "SET_COLOR":
         ops.push(css(`${sel}, ${sel} *`, `color:${v} !important;`));

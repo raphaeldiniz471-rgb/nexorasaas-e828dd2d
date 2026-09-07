@@ -381,6 +381,15 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       throw new SiteEditError("PERSIST_FAILED", "A alteração não foi persistida. Tente novamente.");
     }
 
+    // 5b) Renomear o site também renomeia o projeto (nome vale para tudo).
+    if (renamedTo) {
+      await supabaseAdmin
+        .from("ai_builder_projects")
+        .update({ name: renamedTo.slice(0, 80) })
+        .eq("id", project.id)
+        .eq("user_id", context.userId);
+    }
+
     // 6) O link público só muda depois de republicar.
     const { data: published } = await supabaseAdmin
       .from("published_sites")
@@ -391,6 +400,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     const applied = outcome.results.filter((r) => r.ok).map((r) => r.detail);
     const finalSummary = summary || applied[0] || "Alteração aplicada.";
+
 
     // 7) Histórico do chat: o pedido e o resultado ficam visíveis para sempre.
     await supabaseAdmin.from("ai_builder_messages").insert([

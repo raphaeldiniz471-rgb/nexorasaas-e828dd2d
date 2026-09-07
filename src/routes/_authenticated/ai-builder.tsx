@@ -403,6 +403,23 @@ export function BuilderPage() {
     enabled: !!activeId,
   });
 
+  /* PREVIEW EM TEMPO REAL — o resultado da edição já traz o HTML novo, então
+   * o quadro do site troca na hora (sem esperar o refetch do servidor). */
+  const applyLiveHtml = (res: { html?: string | null; versionId?: string | null; renamedTo?: string | null }) => {
+    if (!res?.html || !activeId) return;
+    qc.setQueryData(["aib-project", activeId], (old: any) =>
+      old
+        ? {
+            ...old,
+            project: res.renamedTo ? { ...old.project, name: res.renamedTo } : old.project,
+            current: { ...(old.current ?? {}), id: res.versionId ?? old.current?.id, html: res.html },
+          }
+        : old,
+    );
+  };
+
+
+
   const publication = useQuery({
     queryKey: ["aib-publication", activeId],
     queryFn: () => getPubFn({ data: { projectId: activeId! } }),

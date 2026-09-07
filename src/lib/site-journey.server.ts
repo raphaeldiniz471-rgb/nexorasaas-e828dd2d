@@ -90,13 +90,15 @@ const TEAM_NICHES =
 
 export function extractContactFacts(prompt: string): ContactFacts {
   const raw = String(prompt ?? "");
-  const whatsapp = raw.match(/whats?app[^\d+]{0,12}((?:\+?55\s*)?\(?\d{2}\)?\s*\d{4,5}[-\s.]?\d{4})/i)?.[1];
-  const phone = raw.match(/(?:tel(?:efone)?|fone|contato)[^\d+]{0,12}((?:\+?55\s*)?\(?\d{2}\)?\s*\d{4,5}[-\s.]?\d{4})/i)?.[1];
+  const PHONE = /((?:\+?55\s*)?(?:\(\d{2}\)|\d{2})\s*\d{4,5}[-\s.]?\d{4})/;
+  const whatsapp = raw.match(new RegExp(`whats?app[^\\d+(]{0,12}${PHONE.source}`, "i"))?.[1];
+  const phone = raw.match(new RegExp(`(?:tel(?:efone)?|fone|contato)[^\\d+(]{0,12}${PHONE.source}`, "i"))?.[1];
   const email = raw.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];
   const instagram = raw.match(/(?:instagram[^\w@]{0,10})?(@[a-z0-9._]{2,30})/i)?.[1];
   const address = raw.match(
-    /(?:endere[çc]o|fica(?:mos)?\s+(?:na|no|em)|localizad[oa]\s+(?:na|no|em)|rua|avenida|av\.)\s*[:\-]?\s*([^\n;.]{6,110})/i,
+    /(?:endere[çc]o\s*[:\-]?\s*|fica(?:mos)?\s+(?:na|no|em)\s+|localizad[oa]\s+(?:na|no|em)\s+)?((?:rua|avenida|av\.|alameda|travessa|rodovia|praça|praca)\s+[^\n;.]{4,110})/i,
   )?.[1];
+
   const hours = raw.match(
     /(?:hor[áa]rio[s]?(?:\s+de\s+funcionamento)?|atendemos|abrimos|funciona(?:mos)?)\s*[:\-]?\s*([^\n;.]{4,90})/i,
   )?.[1];

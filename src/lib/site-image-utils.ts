@@ -73,7 +73,7 @@ figure[data-nx-organized-media="true"] img{display:block!important;width:100%!im
 /* CARDS RETANGULARES: nunca quadrados/estreitos — texto esticado na horizontal. */
 main section .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))!important;gap:clamp(1rem,2vw,1.75rem)!important;align-items:stretch!important}
 main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) .nx-cards,main section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"])) [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
-main section .nx-card,main section [class*="card"]{padding:clamp(1.1rem,1.8vw,1.6rem) clamp(1.2rem,2.2vw,2rem)!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:.5rem!important}
+main section .nx-card,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]){padding:clamp(1.1rem,1.8vw,1.6rem) clamp(1.2rem,2.2vw,2rem)!important;min-height:0!important;display:flex!important;flex-direction:column!important;gap:.5rem!important}
 /* ANTI-COLISÃO: eyebrow nunca pode atravessar o título da seção. */
 main section header{display:block!important;position:relative!important}
 main section header>span,main section header>p:first-child{display:block!important;position:static!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere!important;white-space:normal!important;margin-bottom:.5rem!important}

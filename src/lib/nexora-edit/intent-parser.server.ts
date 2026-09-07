@@ -163,7 +163,7 @@ function resolveTarget(
     const pool = (section ? section.elements : map.elements).filter((e) => e.role === elementRole);
     const pick =
       pool[(ordinal ?? (principal ? 1 : 0)) - 1] ??
-      (section || principal || ordinal ? pool[0] : undefined) ??
+      (section || principal || ordinal || !plural ? pool[0] : undefined) ??
       (REFERENTIAL.test(flat) && session.lastElementId
         ? map.elements.find((e) => e.id === session.lastElementId)
         : undefined);

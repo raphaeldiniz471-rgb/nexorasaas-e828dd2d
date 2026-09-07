@@ -43,7 +43,7 @@ export function resolveBlueprint(prompt: string): ProjectBlueprint {
       categoria: "application",
       nicho: niche?.slug ?? null,
       publico: "Usuários finais",
-      objetivo: prompt.slice(0, 100),
+      objetivo: prompt.trim(),
       camadas: ["App"],
       layers: ["product"],
       paginas: ["Dashboard", "Perfil", "Configurações"],

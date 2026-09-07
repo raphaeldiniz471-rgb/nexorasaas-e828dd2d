@@ -215,7 +215,7 @@ export async function planBlueprint(
         meta: { category: category ?? "auto", niche: nichePack?.key ?? null },
         semantic: {
           brain: "project-creator",
-          objective: prompt.slice(0, 800),
+          objective: prompt,
           serialize: (b) => {
             const bp = b as Blueprint;
             return `business=${bp.businessName ?? ""}\nniche=${bp.niche ?? ""}\ngoal=${bp.goal ?? ""}\naudience=${bp.audience ?? ""}\nmodules=[${(bp.modules ?? []).map((m) => m.name).join(", ")}]\npages=[${(bp.pages ?? []).map((p) => p.title).join(" | ")}]\nsummary=${bp.summary ?? ""}`;

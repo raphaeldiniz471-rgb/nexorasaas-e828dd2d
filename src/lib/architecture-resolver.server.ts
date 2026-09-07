@@ -263,7 +263,7 @@ export function analyzeIntent(sourcePrompt: string): IntentAnalysis {
   return {
     business_type: industry,
     industry,
-    business_context: prompt.slice(0, 600),
+    business_context: prompt,
     requested_experience: /landing/i.test(prompt) ? "landing" : /site/i.test(prompt) ? "site" : null,
     primary_goal,
     secondary_goals: secondary,

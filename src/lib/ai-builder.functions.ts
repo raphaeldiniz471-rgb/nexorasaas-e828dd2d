@@ -894,7 +894,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
     const userPrompt = `CONTEXTO COMPLETO DA SESSÃO (não repita perguntas já respondidas):
 ${sessionContext}
 
-Pedido atual do usuário: ${data.message}
+PROMPT ORIGINAL DO USUÁRIO — ÍNTEGRO E INVIOLÁVEL (${data.message.length} caracteres; nenhuma linha pode ser ignorada, resumida ou cortada):
+<!--USER_PROMPT_START-->
+${data.message}
+<!--USER_PROMPT_END-->
+Cada frase acima é requisito. Se algo do prompt não aparecer no resultado, a entrega está incorreta.
 
 Se existir o bloco "═══ BRIEFING DO CLIENTE ═══", trate cada resposta como requisito obrigatório e fonte canônica. Cada linha deve virar conteúdo, seção, estilo, interação ou dado real no HTML. Nome, cores, estilo, público, objetivo, funcionalidades, áreas, produtos, preços, depoimentos, contatos e escolhas negativas devem aparecer de forma condizente na estrutura, copy, visual e interações. PROIBIDO ignorar, substituir por genéricos ou inventar outro projeto.
 
@@ -1059,7 +1063,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         meta: { intent, taskType },
         semantic: {
           brain: "project-creator",
-          objective: (data.message ?? "").slice(0, 800),
+          objective: data.message ?? "",
           serialize: (t) => {
             const s = String(t ?? "");
             // Amostra: primeiro texto visível + comprimento para o brain avaliar clareza/profundidade.

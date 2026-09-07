@@ -12,29 +12,73 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const HEADER_ANY =
   /^\s*(servi[çc]os?|card[áa]pio|produtos?|pre[çc]os?|valores|hor[áa]rios?|funcionamento|endere[çc]o|localiza[çc][ãa]o|whats?app|telefone|contatos?|diferenciais?|diferencial|p[úu]blico|objetivo|posicionamento|equipe|time|profissionais|depoimentos?|processo|etapas|experi[êe]ncia|tom|refer[êe]ncias?)\b[^\n]{0,24}:\s*/i;
 
-/** Lê um bloco: conteúdo inline após o cabeçalho + linhas seguintes até o próximo cabeçalho. */
-export function readBlock(prompt: string, headerRx: RegExp): string[] {
-  const lines = prompt.split(/\n/);
-  const out: string[] = [];
+/** Linha puramente decorativa (━━━, ---, ===). */
+const DECOR = /^[\s━─═\-=*_·•]+$/;
+
+/** Cabeçalho "solto": uma linha curta, quase sempre em caixa alta. */
+const BARE_HEADER = /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9\s/&.\-]{2,44}$/;
+
+/**
+ * INSTRUÇÃO ≠ FATO. Frases que orientam a construção do site (imperativos,
+ * proibições, pedidos de layout) nunca podem virar serviço, diferencial ou
+ * texto publicado.
+ */
+export function isInstruction(raw: string): boolean {
+  const t = clean(raw);
+  if (!t) return true;
+  if (/[:：]$/.test(t)) return true; // linha de introdução ("A marca se diferencia por:")
+  if (
+    /^(n[ãa]o|nunca|evite|jamais|crie|criar|use|utilize|apresente|apresentar|escolha|monte|gere|fa[çc]a|construa|inclua|adicione|mostre|priorize|considere|garanta|mantenha|deve|dever[áa]|precisa|quero|prefiro|traga|entregue|explique|transmita|destaque|organize)\b/i.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    /\b(obrigatoriamente|briefing|template|headline|subt[íi]tulo|cta\b|copy\b|layout|paleta|se[çc][ãa]o|composi[çc][ãa]o da p[áa]gina|hero\b|card[s]?\b|invente|gen[ée]ric)/i.test(t)
+  )
+    return true;
+  return false;
+}
+
+/** Linhas cruas do bloco, na ordem em que foram escritas. */
+export function readBlockLines(prompt: string, headerRx: RegExp): { inline: string; lines: string[] } {
+  const lines = prompt.split(/\n/).filter((l) => !DECOR.test(l));
+  type Cand = { i: number; inline: string; bare: boolean };
+  const cands: Cand[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    if (!headerRx.test(line)) continue;
+    const t = clean(line);
+    const asHeader = `${t.replace(/[:：]\s*$/, "")}:`;
+    if (!headerRx.test(line) && !headerRx.test(asHeader)) continue;
     const inline = clean(line.replace(headerRx, "").replace(/^[\s:：\-–—]+/, ""));
-    if (inline) inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => out.push(x));
-    for (let j = i + 1; j < lines.length; j++) {
-      const l = clean(lines[j]!);
-      if (!l) {
-        if (out.length) break;
-        continue;
-      }
-      if (HEADER_ANY.test(l)) break;
-      const item = clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, ""));
-      if (item.length > 1) out.push(item);
-    }
-    break;
+    cands.push({ i, inline, bare: !inline && t.length <= 46 });
   }
-  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140)));
+  const chosen = cands.find((c) => c.bare) ?? cands.find((c) => c.inline && !isInstruction(c.inline)) ?? cands[0];
+  if (!chosen) return { inline: "", lines: [] };
+  const out: string[] = [];
+  for (let j = chosen.i + 1; j < lines.length; j++) {
+    const l = clean(lines[j]!);
+    if (!l) continue;
+    if (HEADER_ANY.test(l) || (BARE_HEADER.test(l) && !/\d/.test(l))) break;
+    out.push(clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, "")));
+  }
+  return { inline: chosen.inline, lines: out };
 }
+
+/** Lê um bloco: conteúdo inline após o cabeçalho + linhas seguintes até o próximo cabeçalho. */
+export function readBlock(prompt: string, headerRx: RegExp): string[] {
+  const { inline, lines } = readBlockLines(prompt, headerRx);
+  const out: string[] = [];
+  if (inline && !isInstruction(inline))
+    inline
+      .split(/[,;•·]|\s\|\s/)
+      .map(clean)
+      .filter(Boolean)
+      .forEach((x) => out.push(x));
+  lines.forEach((l) => out.push(l));
+  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140 && !isInstruction(x))));
+}
+
 
 const PRICE_RX = /R\$\s?(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:[.,]\d{1,2})?)/i;
 
@@ -45,10 +89,27 @@ function toNumber(raw: string): number | null {
 
 /** Serviços com nome, preço e descrição preservados exatamente como informados. */
 export function parseServiceFacts(prompt: string): ServiceFact[] {
-  const raws = [
-    ...readBlock(prompt, /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i),
-    ...readBlock(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
+  const blocks = [
+    readBlockLines(prompt, /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i),
+    readBlockLines(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
   ];
+  const raws: string[] = [];
+  for (const blk of blocks) {
+    if (blk.inline && !isInstruction(blk.inline))
+      blk.inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => raws.push(x));
+    const body = blk.lines.filter((l) => l.length > 1 && !isInstruction(l));
+    for (let i = 0; i < body.length; i++) {
+      const line = body[i]!;
+      if (!PRICE_RX.test(line) && !/\s[—–]\s/.test(line)) continue;
+      const next = body[i + 1];
+      // descrição na linha seguinte (sem preço e sem travessão) pertence a este serviço
+      const desc = next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12 ? next : null;
+      raws.push(desc ? `${line} — ${desc}` : line);
+      if (desc) i++;
+    }
+    if (!body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l))) body.forEach((l) => raws.push(l));
+  }
+
   const seen = new Map<string, ServiceFact>();
   for (const raw of raws) {
     const priceHit = raw.match(PRICE_RX);
@@ -65,7 +126,8 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
       description = clean(dash[2]!);
     }
     name = clean(name.replace(/[.;,]+$/, ""));
-    if (name.length < 2 || name.length > 70) continue;
+    if (name.length < 2 || name.length > 70 || isInstruction(name)) continue;
+
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.set(key, {

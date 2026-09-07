@@ -1,12 +1,17 @@
 /**
- * ETAPA 12 — AUTO-CORREÇÃO REAL.
- * Ciclo: gerar → renderizar → auditar → corrigir → renderizar novamente.
- * Cada correção é registrada com código, motivo e ação.
+ * ETAPA 12 — AUTO-CORREÇÃO REAL EM CAMADAS.
+ * contrato de seção → completude → render → QA visual → integridade de fatos
+ * → vazamento de briefing → re-render.
  */
-import type { Briefing, CompositionTree, CopyBrief, DesignSystem, QAReport } from "./types";
+import type { Briefing, CompositionTree, CopyBrief, DesignSystem, QAReport, WebsiteContentContract } from "./types";
 import { renderSite } from "./builder";
 import { auditRendered } from "./visual-qa";
 import { applyCompleteness, auditCompleteness } from "./completeness";
+import { applySectionContracts, buildSectionContracts } from "./section-contract";
+import { applyCrossSections, auditCrossSections } from "./cross-section";
+import { auditFactIntegrity } from "./integrity";
+import { auditHtmlLeaks } from "./sanitizer";
+import type { CtaPlan } from "./cta";
 
 export type RepairLog = { code: string; reason: string; action: string };
 
@@ -15,53 +20,68 @@ export function buildWithRepair(args: {
   design: DesignSystem;
   briefing: Briefing;
   copy: CopyBrief;
+  contract: WebsiteContentContract;
+  cta: CtaPlan;
   maxAttempts?: number;
-}): { html: string; qa: QAReport; tree: CompositionTree; repairs: RepairLog[] } {
+}): { html: string; qa: QAReport; tree: CompositionTree; repairs: RepairLog[]; integrity: ReturnType<typeof auditFactIntegrity> } {
   const maxAttempts = args.maxAttempts ?? 3;
-  let tree = applyCompleteness(args.tree, auditCompleteness(args.tree));
-  let design = args.design;
   const repairs: RepairLog[] = [];
-  let html = renderSite({ tree, design, briefing: args.briefing, copy: args.copy });
+
+  // Camada 1 — contrato de conteúdo por seção (remove seção sem dado real)
+  const contracts = buildSectionContracts(args.tree, args.briefing, args.contract);
+  const scoped = applySectionContracts(args.tree, contracts);
+  scoped.removed.forEach((id) =>
+    repairs.push({ code: "SECTION_WITHOUT_DATA", reason: `seção "${id}" não tinha conteúdo real`, action: "seção removida antes da renderização" }),
+  );
+
+  // Camada 2 — redundância entre seções
+  const cross = auditCrossSections(scoped.tree);
+  let tree = applyCrossSections(scoped.tree, cross);
+  cross.forEach((c) => repairs.push({ code: c.code, reason: c.message, action: `redundância tratada em ${c.sections.join(" / ")}` }));
+
+  let design = args.design;
+  tree = applyCompleteness(tree, auditCompleteness(tree));
+
+  const render = () => renderSite({ tree, design, briefing: args.briefing, copy: args.copy, contract: args.contract, cta: args.cta });
+  let html = render();
   let qa = auditRendered(html, tree, design);
 
   for (let attempt = 1; attempt < maxAttempts && !qa.ok; attempt++) {
-    const criticals = qa.issues.filter((i) => i.severity === "critical");
-    for (const issue of criticals) {
+    for (const issue of qa.issues.filter((i) => i.severity === "critical")) {
       switch (issue.code) {
         case "EMPTY_SECTION": {
           const target = issue.sectionId;
-          tree = {
-            ...tree,
-            pages: tree.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.type !== target) })),
-          };
+          tree = { ...tree, pages: tree.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.type !== target) })) };
           repairs.push({ code: issue.code, reason: issue.message, action: `seção "${target}" removida para eliminar espaço sem função` });
           break;
         }
-        case "THIN_PAGE": {
-          repairs.push({ code: issue.code, reason: issue.message, action: "densidade das seções elevada para sustentar a jornada" });
+        case "THIN_PAGE":
           tree = { ...tree, pages: tree.pages.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, density: "high" as const })) })) };
+          repairs.push({ code: issue.code, reason: issue.message, action: "densidade das seções elevada para sustentar a jornada" });
           break;
-        }
-        case "CONTRAST": {
+        case "CONTRAST":
           design = { ...design, color: { ...design.color, text: design.mode === "dark" ? "#F5F5F7" : "#12131A" } };
           repairs.push({ code: issue.code, reason: issue.message, action: "cor do texto corrigida para garantir leitura" });
           break;
-        }
-        case "SECTION_MISSING":
-        case "NO_MOBILE_RULES":
-        case "NO_VIEWPORT":
-        case "NO_H1":
-        case "NO_CTA":
-        case "OVERFLOW_RISK":
         default:
           repairs.push({ code: issue.code, reason: issue.message, action: "página re-renderizada pelo motor determinístico" });
           break;
       }
     }
     tree = applyCompleteness(tree, auditCompleteness(tree));
-    html = renderSite({ tree, design, briefing: args.briefing, copy: args.copy });
+    html = render();
     qa = auditRendered(html, tree, design);
   }
 
-  return { html, qa, tree, repairs };
+  // Camada 3 — vazamento de briefing / placeholder no HTML final
+  const leaks = auditHtmlLeaks(html);
+  leaks.forEach((l) => repairs.push({ code: l.code, reason: l.reason, action: "trecho sinalizado para o gate de conteúdo" }));
+
+  // Camada 4 — integridade dos fatos informados pelo usuário
+  const integrity = auditFactIntegrity(html, args.briefing, "render");
+  integrity.forEach((m) =>
+    repairs.push({ code: "FACT_MISSING", reason: `"${m.expected}" (${m.fact}) não apareceu na página`, action: "fato sinalizado no relatório de integridade" }),
+  );
+
+  return { html, qa, tree, repairs, integrity };
 }

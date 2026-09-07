@@ -1,12 +1,27 @@
 /**
  * ETAPA 8 — COMPOSITION ENGINE.
  * PAGE → SECTION → COMPONENT → CONTENT → STYLE.
- * A mesma função (ex.: SERVIÇOS) pode virar cards, lista editorial, tabela,
- * showcase, bento ou accordion — a escolha depende do contexto, não de sorteio.
+ *
+ * Toda informação vem do WEBSITE CONTENT CONTRACT: fatos são copiados
+ * literalmente, copy é criativa, e nada é inventado para preencher espaço.
  */
-import type { ArchitecturePlan, AssetPlan, Briefing, ComponentNode, CompositionTree, CopyBrief, DesignSystem, PageTree, SectionNode, Strategy } from "./types";
+import type {
+  ArchitecturePlan,
+  AssetPlan,
+  Briefing,
+  ComponentNode,
+  CompositionTree,
+  CopyBrief,
+  DesignSystem,
+  PageTree,
+  SectionNode,
+  Strategy,
+  WebsiteContentContract,
+} from "./types";
 import { fnv1a } from "./seed";
 import { enforceVariantRhythm } from "./diversity";
+import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
+import { sanitizeText } from "./sanitizer";
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
@@ -31,16 +46,16 @@ function chooseVariant(type: string, seed: string, bias: number): string {
   return list[(fnv1a(`${seed}|${type}`) + bias) % list.length]!;
 }
 
-function serviceItems(b: Briefing, c: CopyBrief): Array<Record<string, string>> {
-  const source = b.services.length ? b.services : b.products;
-  if (source.length) {
-    return source.slice(0, 8).map((name) => ({
-      title: name,
-      text: `${name} executado dentro do padrão da casa, com escopo combinado antes de começar.`,
-    }));
-  }
-  // Sem dados reais: estrutura neutra, sem inventar oferta específica.
-  return c.benefits.slice(0, 3).map((x) => ({ title: x.h, text: x.p }));
+/** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
+function serviceItems(contract: WebsiteContentContract, b: Briefing, cta: CtaPlan): Array<Record<string, string>> {
+  return contract.businessFacts.services.slice(0, 10).map((s) => {
+    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? "";
+    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) };
+    if (s.price) row.price = s.price;
+    row.ctaLabel = contextualLabel(b.desiredAction, s.name);
+    row.ctaHref = contextualHref(cta, `${contextualLabel(b.desiredAction, s.name).toLowerCase()}`, b.businessName);
+    return row;
+  });
 }
 
 export function composeSite(args: {
@@ -50,9 +65,13 @@ export function composeSite(args: {
   architecture: ArchitecturePlan;
   design: DesignSystem;
   assets: AssetPlan;
+  contract: WebsiteContentContract;
+  cta: CtaPlan;
   seed: string;
 }): CompositionTree {
-  const { briefing: b, copy: c, strategy: s, architecture, assets, seed } = args;
+  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed } = args;
+  const facts = contract.businessFacts;
+
   const pages: PageTree[] = architecture.pages.map((page) => {
     const rawVariants = page.sections.map((sec, i) => chooseVariant(sec.type, `${seed}|${page.slug}`, i));
     const variants = enforceVariantRhythm(rawVariants, (i) => VARIANTS[page.sections[i]!.type] ?? ["default"]);
@@ -60,7 +79,7 @@ export function composeSite(args: {
     const sections: SectionNode[] = page.sections.map((sec, i) => {
       const media = assets.bySection[sec.id] ?? [];
       const components: ComponentNode[] = [];
-      const title = c.sectionTitles[sec.type] ?? sec.purpose;
+      const title = contract.copyContent.sections[sec.type] ?? sec.purpose;
 
       const base = (type: string, content: Record<string, unknown>, data: Array<Record<string, string>> = []): ComponentNode => ({
         id: `${sec.id}-${type}`,
@@ -78,84 +97,155 @@ export function composeSite(args: {
         case "hero":
           components.push(
             base("hero", {
-              eyebrow: b.location ? `${b.niche} · ${b.location}` : b.niche,
-              headline: c.headline,
-              sub: c.subheadline,
-              ctaPrimary: c.ctaPrimary,
-              ctaSecondary: c.ctaSecondary,
-              hint: c.microcopy.ctaHint,
+              eyebrow: contract.copyContent.hero.eyebrow,
+              headline: contract.copyContent.hero.headline,
+              sub: contract.copyContent.hero.subheadline,
+              ctaPrimary: cta.primary.label,
+              ctaPrimaryHref: cta.primary.href,
+              ctaSecondary: cta.secondary.label,
+              hint: cta.displayContact ? `Atendimento por ${cta.channel === "whatsapp" ? "WhatsApp" : "telefone"}: ${cta.displayContact}` : "",
               image: media[0] ?? "",
             }),
           );
           break;
         case "highlights":
-          components.push(base("highlights", { title }, c.hooks.slice(0, 3).map((h) => ({ title: h, text: "" }))));
+          components.push(
+            base(
+              "highlights",
+              { title },
+              c.hooks.map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" })).filter((x) => x.title).slice(0, 3),
+            ),
+          );
           break;
         case "services":
-          components.push(base("services", { title, lead: c.arguments[0] ?? "" }, serviceItems(b, c)));
+          components.push(base("services", { title, lead: sanitizeText(c.arguments[0] ?? "", { kind: "body" }) }, serviceItems(contract, b, cta)));
           break;
         case "benefits":
-          components.push(base("benefits", { title, image: media[0] ?? "" }, c.benefits.map((x) => ({ title: x.h, text: x.p }))));
+          components.push(
+            base(
+              "benefits",
+              { title, image: media[0] ?? "" },
+              contract.copyContent.benefits
+                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }), text: sanitizeText(x.p, { kind: "body" }) }))
+                .filter((x) => x.title && x.text),
+            ),
+          );
           break;
         case "gallery":
-          components.push(base("gallery", { title, hint: c.microcopy.galleryHint }, media.map((m) => ({ image: m }))));
+          components.push(base("gallery", { title }, media.map((m) => ({ image: m }))));
           break;
         case "about":
           components.push(
             base("about", {
               title,
-              text: `${c.concept === "prova antes da promessa" ? "" : ""}${s.valueProposition}. ${c.subheadline}`,
+              text: [s.valueProposition, facts.differentiators[0] ?? "", facts.location ? `Atendimento em ${facts.location}.` : ""]
+                .filter(Boolean)
+                .join(" "),
               image: media[0] ?? "",
             }),
           );
           break;
         case "process":
           components.push(
-            base("process", { title }, [
-              { title: "Contato", text: `Você fala com a equipe e explica o que precisa.` },
-              { title: "Combinado", text: `Escopo, prazo e expectativa alinhados antes de começar.` },
-              { title: "Execução", text: `O trabalho acontece no padrão combinado.` },
-            ]),
-          );
-          break;
-        case "testimonials":
-          components.push(
             base(
-              "testimonials",
-              { title, demo: b.factsMissing.includes("testimonials") },
-              b.factsMissing.includes("testimonials") ? [] : [],
+              "process",
+              { title },
+              (facts.process.length
+                ? facts.process
+                : [
+                    `Você chama ${facts.whatsapp ? "no WhatsApp" : "a equipe"} e diz o que precisa.`,
+                    "Combinamos o serviço e o horário antes de começar.",
+                    `O atendimento acontece no padrão combinado${facts.businessName ? ` na ${facts.businessName}` : ""}.`,
+                  ]
+              ).map((step, k) => {
+                const parts = step.split(/\s*[—–:]\s*/);
+                return parts.length > 1 && parts[0]!.length < 40
+                  ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
+                  : { title: `Passo ${k + 1}`, text: step };
+              }),
             ),
           );
           break;
+        case "testimonials":
+          components.push(base("testimonials", { title }, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
+          break;
         case "team":
-          components.push(base("team", { title }, media.map((m, k) => ({ image: m, title: `Profissional ${k + 1}`, text: "" }))));
+          components.push(base("team", { title }, facts.team.map((name, k) => ({ title: name, text: "", image: media[k] ?? "" }))));
           break;
         case "pricing":
-          components.push(base("pricing", { title }, serviceItems(b, c).slice(0, 3)));
+          components.push(
+            base(
+              "pricing",
+              { title },
+              facts.services
+                .filter((x) => x.price)
+                .map((x) => ({
+                  title: x.name,
+                  price: x.price!,
+                  text: sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }),
+                  ctaLabel: contextualLabel(b.desiredAction, x.name),
+                  ctaHref: contextualHref(cta, contextualLabel(b.desiredAction, x.name).toLowerCase(), b.businessName),
+                })),
+            ),
+          );
           break;
         case "faq":
-          components.push(base("faq", { title }, c.objections.map((o) => ({ title: o.q, text: o.a }))));
+          components.push(
+            base(
+              "faq",
+              { title },
+              contract.copyContent.faq.map((f) => ({ title: f.q, text: f.a })),
+            ),
+          );
           break;
         case "location":
-          components.push(base("location", { title, address: b.address ?? "", hours: b.hours ?? "", city: b.location ?? "", image: media[0] ?? "" }));
+          components.push(
+            base(
+              "location",
+              { title, city: facts.location ?? "", image: media[0] ?? "" },
+              [
+                ...facts.address.map((a) => ({ title: "Endereço", text: a })),
+                ...facts.openingHours.map((h) => ({ title: "Horário", text: h })),
+              ],
+            ),
+          );
           break;
         case "contact":
           components.push(
             base("contact", {
               title,
-              hint: c.microcopy.formHint,
-              whatsapp: b.contacts.whatsapp ?? "",
-              phone: b.contacts.phone ?? "",
-              email: b.contacts.email ?? "",
-              instagram: b.contacts.instagram ?? "",
+              hint: cta.displayContact ? `Fale direto com a equipe: ${cta.displayContact}` : "",
+              whatsapp: facts.whatsapp ?? "",
+              whatsappPretty: cta.channel === "whatsapp" ? (cta.displayContact ?? "") : "",
+              phone: facts.phone ?? "",
+              email: facts.email ?? "",
+              instagram: facts.instagram ?? "",
+              ctaLabel: cta.primary.label,
+              ctaHref: cta.primary.href,
             }),
           );
           break;
         case "cta":
-          components.push(base("cta", { title, lead: s.whyTheyAct, cta: c.ctaPrimary, image: media[0] ?? "" }));
+          components.push(
+            base("cta", {
+              title,
+              lead: s.whyTheyAct,
+              cta: cta.primary.label,
+              ctaHref: cta.primary.href,
+              image: media[0] ?? "",
+            }),
+          );
           break;
         case "footer":
-          components.push(base("footer", { brand: b.businessName ?? "", city: b.location ?? "" }));
+          components.push(
+            base("footer", {
+              brand: facts.businessName ?? "",
+              city: facts.location ?? "",
+              address: facts.address.join(", "),
+              hours: facts.openingHours.join(" · "),
+              contact: cta.displayContact ?? "",
+            }),
+          );
           break;
         default:
           components.push(base(sec.type, { title }));

@@ -1,18 +1,11 @@
 /**
  * ETAPA 3 — COPY STRATEGIST.
- * A copy é planejada ANTES da arquitetura final. Nada é inventado: quando o
- * dado não existe no briefing, a estrutura fica neutra ou a informação é omitida.
+ * A copy é criativa; os FATOS são intocáveis. Quando o dado não existe no
+ * briefing, a frase não é escrita — nunca vira "não informado".
  */
 import type { Briefing, CopyBrief, Strategy } from "./types";
 import { pickBySeed } from "./seed";
-
-const GENERIC = [
-  /qualidade que voc[êe] merece/i,
-  /clique aqui/i,
-  /os melhores da cidade/i,
-  /solu[çc][õo]es? completas? para voc[êe]/i,
-  /bem-?vindo ao nosso site/i,
-];
+import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
 
 const CONCEPTS = [
   "clareza absoluta sobre a oferta",
@@ -27,75 +20,90 @@ function titleize(s: string) {
 }
 
 export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrief {
-  const brand = b.businessName ?? `[Nome do negócio]`;
+  const brand = b.businessName?.trim() || "";
   const concept = pickBySeed(CONCEPTS, `${seed}|concept|${b.niche}|${s.primaryGoal}`);
-
-  const offer = b.offer ?? b.services[0] ?? null;
+  const offer = b.serviceFacts[0]?.name ?? b.offer ?? b.services[0] ?? null;
   const place = b.location ? ` em ${b.location}` : "";
 
-  const headline = offer
-    ? `${titleize(offer)}${place} com o padrão da ${brand}`
-    : b.differentials[0]
-      ? `${titleize(b.differentials[0])}`
-      : `${brand}${place}: ${s.valueProposition}`;
+  // Headline: sempre uma frase completa, ancorada em fato real.
+  const headline = brand
+    ? offer
+      ? `${titleize(offer)}${place} com o padrão da ${brand}`
+      : `${brand}${place}: ${s.valueProposition}`
+    : offer
+      ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
+      : titleize(s.valueProposition);
 
-  const subheadline = s.whyTheyAct;
+  const subParts = [
+    b.differentials[0] ?? s.valueProposition,
+    b.serviceFacts.length > 1 ? `${b.serviceFacts.length} serviços com escopo e valor definidos` : "",
+    b.contacts.whatsapp ? "atendimento combinado direto pelo WhatsApp" : "",
+  ].filter(Boolean);
+  const subheadline = sanitizeText(`${titleize(subParts[0]!)}${subParts[1] ? `, ${subParts[1]}` : ""}${subParts[2] ? ` e ${subParts[2]}` : ""}.`, { kind: "body" }) || s.whyTheyAct;
 
+  const priced = b.serviceFacts.filter((x) => x.price);
   const hooks = [
     s.mainArgument,
-    b.services.length ? `${b.services.length} ${b.services.length === 1 ? "serviço" : "serviços"} descritos com clareza` : "O que está incluído, sem letras miúdas",
-    b.factsMissing.includes("prices") ? "Você entende o processo antes de decidir" : "Valores apresentados de forma direta",
-    `${titleize(s.ctaPrimary.toLowerCase())} sem burocracia`,
-  ].filter(Boolean);
+    b.serviceFacts.length ? `${b.serviceFacts.length} ${b.serviceFacts.length === 1 ? "serviço" : "serviços"} com escopo definido` : "",
+    priced.length ? `Valores a partir de ${priced.reduce((a, x) => (x.priceValue! < a.priceValue! ? x : a)).price}` : "",
+    b.hoursLines.length ? `Atendimento ${b.hoursLines[0]!.toLowerCase()}` : "",
+    b.differentials[0] ?? "",
+  ]
+    .map((h) => sanitizeText(h, { kind: "title" }))
+    .filter(Boolean);
+  const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim()))).slice(0, 4);
 
-  const benefits = s.benefits.map((h) => ({
-    h: h.length > 60 ? h.slice(0, 60) : h,
-    p: `${titleize(h)} — aplicado em cada atendimento da ${brand}.`,
-  }));
+  const benefits = s.benefits
+    .map((h) => ({
+      h: h.length > 60 ? h.slice(0, 60) : h,
+      p: brand ? `${titleize(h)} — o padrão que se repete em cada atendimento da ${brand}.` : `${titleize(h)} — o mesmo padrão em cada atendimento.`,
+    }))
+    .filter((x) => isPublishable(x.h, { kind: "title" }) && isPublishable(x.p, { kind: "body" }));
 
   const objections = s.objections.map((q) => ({
     q,
-    a: b.factsMissing.includes("hours") && /hor[áa]rio|chego|onde/i.test(q)
-      ? "Fale com a equipe para confirmar disponibilidade e endereço atualizados."
-      : `Explicamos exatamente como funciona antes de qualquer compromisso.`,
+    a: b.hoursLines.length && /hor[áa]rio|chego|onde/i.test(q)
+      ? `Atendemos ${b.hoursLines.join(" · ")}.`
+      : "Combinamos tudo antes de começar: o que será feito, quanto tempo leva e quanto custa.",
   }));
 
   const sectionTitles: Record<string, string> = {
     hero: headline,
-    services: b.niche === "restaurante" ? "Cardápio" : b.products.length && !b.services.length ? "Produtos" : "Serviços",
+    services: b.niche === "restaurante" ? "Cardápio" : b.products.length && !b.services.length ? "Produtos" : "Serviços e valores",
     benefits: "Por que a diferença aparece",
     gallery: "Trabalhos e ambiente",
-    about: `Sobre a ${brand}`,
+    about: brand ? `Sobre a ${brand}` : "Sobre o trabalho",
     process: "Como funciona",
     testimonials: "O que dizem os clientes",
     team: "Quem atende você",
     faq: "Dúvidas frequentes",
-    location: "Onde estamos",
+    location: "Onde estamos e horários",
     contact: "Fale com a gente",
     cta: `Pronto para ${s.ctaPrimary.toLowerCase()}?`,
-    pricing: "Planos e valores",
+    pricing: "Valores",
+    highlights: "Em resumo",
   };
 
   const contentNeeds: Record<string, string[]> = {
-    services: b.services.length ? ["serviços informados pelo usuário"] : ["descrição neutra da oferta"],
-    testimonials: b.factsMissing.includes("testimonials") ? ["marcar depoimentos como demonstrativos ou omitir"] : ["depoimentos reais"],
-    location: b.address ? ["endereço informado"] : ["omitir endereço: não informado"],
-    pricing: b.factsMissing.includes("prices") ? ["omitir preços: não informados"] : ["preços informados"],
-    team: b.factsMissing.includes("team") ? ["omitir equipe: não informada"] : ["equipe informada"],
+    services: b.serviceFacts.length ? ["serviços informados pelo usuário"] : [],
+    testimonials: b.testimonials.length ? ["depoimentos reais"] : [],
+    location: b.addressLines.length || b.hoursLines.length ? ["endereço e horários informados"] : [],
+    pricing: b.serviceFacts.some((x) => x.price) ? ["preços informados"] : [],
+    team: b.team.length ? ["equipe informada"] : [],
   };
 
   const microcopy: Record<string, string> = {
     ctaHint: b.contacts.whatsapp ? "Resposta pelo WhatsApp" : "Sem compromisso",
-    formHint: "Retornamos no mesmo horário comercial",
-    galleryHint: "Registros reais do trabalho",
+    formHint: "A equipe responde durante o horário de atendimento",
+    galleryHint: "Registros do trabalho",
   };
 
-  const brief: CopyBrief = {
+  return auditCopyBrief({
     version: "NGE_COPY_V1",
     concept,
     headline,
     subheadline,
-    hooks,
+    hooks: uniqueHooks,
     benefits,
     arguments: [s.mainArgument, s.valueProposition, ...b.differentials].filter(Boolean).slice(0, 6),
     differentials: b.differentials,
@@ -106,19 +114,17 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     microcopy,
     sectionTitles,
     contentNeeds,
-  };
-
-  return auditCopyBrief(brief);
+  });
 }
 
-/** Remove frases genéricas antes de qualquer uso downstream. */
+/** COPY QUALITY GATE — nada genérico, quebrado ou interno passa daqui. */
 export function auditCopyBrief(c: CopyBrief): CopyBrief {
-  const scrub = (t: string) => (GENERIC.some((rx) => rx.test(t)) ? "" : t);
   return {
     ...c,
-    headline: scrub(c.headline) || c.headline.replace(/qualidade que voc[êe] merece/gi, "padrão consistente"),
-    hooks: c.hooks.map(scrub).filter(Boolean),
-    arguments: c.arguments.map(scrub).filter(Boolean),
+    hooks: c.hooks.filter((t) => isPublishable(t, { kind: "title" })),
+    arguments: c.arguments.filter((t) => isPublishable(t, { kind: "body" })),
+    benefits: c.benefits.filter((x) => isPublishable(x.p, { kind: "body" })),
+    objections: c.objections.filter((x) => isPublishable(x.a, { kind: "body" })),
   };
 }
 
@@ -127,6 +133,8 @@ export function copyBriefIssues(c: CopyBrief): string[] {
   if (!c.headline || c.headline.length < 12) out.push("headline curta demais");
   if (c.headline === c.subheadline) out.push("headline e subheadline repetidas");
   if (c.hooks.length < 2) out.push("poucos ganchos");
-  if (GENERIC.some((rx) => rx.test(`${c.headline} ${c.subheadline} ${c.hooks.join(" ")}`))) out.push("copy genérica detectada");
+  if (!isPublishable(c.headline, { kind: "headline" })) out.push("headline reprovada no gate de copy");
+  if (!isPublishable(c.subheadline, { kind: "body" })) out.push("subtítulo reprovado no gate de copy");
+  if (CLICHE_PATTERNS.some((rx) => rx.test(`${c.headline} ${c.subheadline} ${c.hooks.join(" ")}`))) out.push("copy genérica detectada");
   return out;
 }

@@ -19,3 +19,13 @@ export { auditRendered } from "./visual-qa";
 export { buildWithRepair, type RepairLog } from "./repair";
 export { scoreRun } from "./score";
 export { buildEngineDirective } from "./directive";
+export { readBlock, parseServiceFacts, parseHours, parseAddress, parseTeam, parseTestimonials, parseProcess, waDigits, prettyPhone } from "./facts";
+export { validateText, isPublishable, sanitizeText, auditHtmlLeaks, type TextIssue } from "./sanitizer";
+export { buildCtaPlan, contextualHref, contextualLabel, type CtaPlan } from "./cta";
+export { buildFaq } from "./faq";
+export { requiredFacts, factPresent, auditFactIntegrity, auditContractIntegrity } from "./integrity";
+export { buildContentContract } from "./content-contract";
+export { buildSectionContracts, applySectionContracts } from "./section-contract";
+export { auditCrossSections, applyCrossSections } from "./cross-section";
+export { runContentGates } from "./content-qa";
+

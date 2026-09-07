@@ -26,6 +26,7 @@ export async function loadPriorSignatures(niche: string, limit = 40): Promise<Pr
 export async function persistEngineRun(run: EngineRun): Promise<void> {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const payload = <T,>(v: T) => JSON.parse(JSON.stringify(v));
     await supabaseAdmin.from(TABLE).insert({
       project_id: run.projectId,
       niche: run.briefing.niche,
@@ -34,17 +35,17 @@ export async function persistEngineRun(run: EngineRun): Promise<void> {
       fingerprint_tokens: run.fingerprint.tokens,
       similarity: run.fingerprint.similarity,
       recompose_attempts: run.fingerprint.recomposeAttempts,
-      briefing: run.briefing,
-      strategy: run.strategy,
-      copy_brief: run.copy,
-      architecture: run.architecture,
-      design_tokens: run.design,
-      composition: run.composition,
-      assets: run.assets,
-      qa: run.qa,
-      score: run.score,
-      repairs: run.repairs,
-      stages: run.stages,
+      briefing: payload(run.briefing),
+      strategy: payload(run.strategy),
+      copy_brief: payload(run.copy),
+      architecture: payload(run.architecture),
+      design_tokens: payload(run.design),
+      composition: payload(run.composition),
+      assets: payload(run.assets),
+      qa: payload(run.qa),
+      score: payload(run.score),
+      repairs: payload(run.repairs),
+      stages: payload(run.stages),
     });
   } catch {
     /* memória criativa é best-effort */

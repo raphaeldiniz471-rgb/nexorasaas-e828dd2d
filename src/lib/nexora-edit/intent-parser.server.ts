@@ -434,9 +434,9 @@ function planClauseCore(
   const color = findColor(clause, flat);
 
   /* RENOMEAR O SITE — escopo global, sem procurar seção nem perguntar. */
-  if (RENAME_RE.test(flat) && !color) {
+  if (RENAME_RE.test(flat) && !color && !RENAME_BLOCKERS.test(flat)) {
     const newName = (quotes[quotes.length - 1] ?? nameAfterPara(clause)).trim();
-    const current = currentBrand(map, brand);
+    const current = nameBeforePara(clause) || currentBrand(map, brand);
     if (newName) {
       return {
         changes: [

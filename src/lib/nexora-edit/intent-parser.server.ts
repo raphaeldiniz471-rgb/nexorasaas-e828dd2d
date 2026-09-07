@@ -264,6 +264,8 @@ function labelFor(role: string, sectionRole: SectionRole | null): string {
   return sectionRole ? `${l} de ${sectionLabel(sectionRole).replace(/^(a|o|os|as) /, "")}` : l;
 }
 
+const AMBIGUOUS_ROLES = new Set(["button", "image", "card", "link", "price"]);
+
 const DESTRUCTIVE = /\b(remov\w*|remova|tira|tire|apag\w*|delet\w*|exclu\w*)\b/;
 
 const NOUNS: Record<string, string> = {
@@ -304,6 +306,9 @@ function detectAmbiguity(
   const elWord = ELEMENT_WORDS.find(([re]) => re.test(flat));
   if (!elWord) return null;
   const role = elWord[1];
+  // Só perguntamos onde a ambiguidade é real; títulos/textos seguem a
+  // hierarquia natural da página (o primeiro/principal) como já funcionava.
+  if (!AMBIGUOUS_ROLES.has(role)) return null;
   if (ORDINALS.some(([re]) => re.test(flat))) return null;
   if (/\bprincipal|primario\b/.test(flat)) return null;
   if (findSection(flat, map, session)) return null;

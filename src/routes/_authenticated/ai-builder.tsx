@@ -405,14 +405,19 @@ export function BuilderPage() {
 
   /* PREVIEW EM TEMPO REAL — o resultado da edição já traz o HTML novo, então
    * o quadro do site troca na hora (sem esperar o refetch do servidor). */
-  const applyLiveHtml = (res: { html?: string | null; versionId?: string | null; renamedTo?: string | null }) => {
+  const applyLiveHtml = (res: { html?: string | null; versionId?: string | null; versionNumber?: number | null; renamedTo?: string | null }) => {
     if (!res?.html || !activeId) return;
     qc.setQueryData(["aib-project", activeId], (old: any) =>
       old
         ? {
             ...old,
             project: res.renamedTo ? { ...old.project, name: res.renamedTo } : old.project,
-            current: { ...(old.current ?? {}), id: res.versionId ?? old.current?.id, html: res.html },
+            current: {
+              ...(old.current ?? {}),
+              id: res.versionId ?? old.current?.id,
+              version_number: res.versionNumber ?? old.current?.version_number,
+              html: res.html,
+            },
           }
         : old,
     );
@@ -996,8 +1001,28 @@ export function BuilderPage() {
       setInput("");
       startLiveTurn(t);
       try {
+        const uploadedAssets: string[] = [];
+        for (const att of attachments) {
+          if (!att.file || !att.type.startsWith("image/")) continue;
+          const file = att.file;
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
+            reader.readAsDataURL(file);
+          });
+          const uploaded = await uploadFn({
+            data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 },
+          });
+          if (uploaded?.url) uploadedAssets.push(uploaded.url);
+        }
         const res = await editSiteChatFn({
-          data: { projectId: activeId, prompt: t, sessionContext: editSessionRef.current },
+          data: {
+            projectId: activeId,
+            prompt: t,
+            sessionContext: editSessionRef.current,
+            ...(uploadedAssets.length ? { assetUrls: uploadedAssets } : {}),
+          },
         });
         if (res.session) editSessionRef.current = res.session;
         const pending = (res as { questions?: any[] }).questions ?? [];
@@ -1011,6 +1036,7 @@ export function BuilderPage() {
         }
         setPreviewKey((v) => v + 1);
         applyLiveHtml(res);
+        if (uploadedAssets.length) setAttachments([]);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["aib-projects"] }),
@@ -1747,7 +1773,7 @@ export function BuilderPage() {
                           const res = await editSiteChatFn({
                             data: {
                               projectId: activeId,
-                              prompt: specify && !ids.length ? `${ask.question.clause} — ${specify}` : ask.prompt,
+                              prompt: specify && !ids.length ? `${ask.prompt}\nEspecificação: ${specify}` : ask.prompt,
                               sessionContext: editSessionRef.current,
                               ...(ids.length ? { resolutions: { [ask.question.clause]: ids } } : {}),
                             },
@@ -1756,7 +1782,7 @@ export function BuilderPage() {
                           const again = (res as { questions?: any[] }).questions ?? [];
                           if (again.length) {
                             setEditAsk({
-                              prompt: specify && !ids.length ? `${ask.question.clause} — ${specify}` : ask.prompt,
+                              prompt: specify && !ids.length ? `${ask.prompt}\nEspecificação: ${specify}` : ask.prompt,
                               question: again[0],
                               picked: [],
                               specify: "",

@@ -36,7 +36,8 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         resolutions: z.record(z.string().max(400), z.array(z.string().max(120)).max(20)).optional(),
         /** elemento selecionado diretamente no editor (contexto visual) */
         selectedElementId: z.string().max(120).nullable().optional(),
-
+        /** URLs já armazenadas das imagens anexadas nesta mensagem. */
+        assetUrls: z.array(z.string().url().max(2000)).max(12).optional(),
       })
       .parse(d),
   )
@@ -167,6 +168,8 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     const { compileChanges } = await import("./nexora-edit/change-engine.server");
 
     const html = ensureSemanticIds(rawHtml);
+    const assetUrls = [...new Set(data.assetUrls ?? [])];
+    const hasAssetIntent = assetUrls.length > 0 && /\b(anex\w*|imagem|imagens|foto|fotos|fundo|background|capa)\b/i.test(data.prompt);
 
     let ops: EditOp[] | null = null;
     let summary = "";
@@ -221,6 +224,18 @@ export const editSiteByChat = createServerFn({ method: "POST" })
           reason: c.reason,
         }));
       }
+    }
+
+    // Um anexo explicitamente citado é um alvo inequívoco. Ele nunca deve ser
+    // trocado por imagem do banco nem gerar a pergunta "qual imagem?".
+    if (hasAssetIntent) {
+      pendingQuestions = pendingQuestions.filter(
+        (q) => !/\b(imagem|imagens|foto|fotos|fundo|background|capa)\b/i.test(q.clause),
+      );
+      if (!ops) ops = [];
+      summary = /\b(fundo|background|capa)\b/i.test(data.prompt)
+        ? "Imagem anexada aplicada como fundo do site."
+        : "Imagem anexada aplicada ao site.";
     }
 
 
@@ -357,7 +372,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     // 3) Contexto nativo: fotos do banco de mídia da Nexora (sem IA, sem chave externa do usuário).
     let images: string[] = [];
-    if (ops.some((o) => o.op === "replace_image" || o.op === "add_section")) {
+    if (!assetUrls.length && ops.some((o) => o.op === "replace_image" || o.op === "add_section")) {
       try {
         const { pickBankImages } = await import("@/lib/media-bank.server");
         const bank = await pickBankImages({
@@ -422,7 +437,23 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         : null;
 
     // 4.c) Aplicação determinística + blindagem estrutural.
-    let outcome = applyOps(html, ops, { name: project.name ?? undefined, images });
+    let outcome = applyOps(html, ops, { name: project.name ?? undefined, images: assetUrls.length ? assetUrls : images });
+    if (hasAssetIntent) {
+      const { applyUserAssetsToHtml } = await import("./user-assets");
+      const withAssets = applyUserAssetsToHtml(outcome.html, data.prompt, assetUrls);
+      if (withAssets !== outcome.html) {
+        outcome = {
+          ...outcome,
+          html: withAssets,
+          applied: outcome.applied + 1,
+          changedChars: Math.abs(withAssets.length - html.length),
+          results: [
+            ...outcome.results,
+            { op: "replace_image" as const, ok: true, detail: summary },
+          ],
+        };
+      }
+    }
     if (outcome.applied === 0 && !resolution?.changed) {
       const reason =
         blockedCssProperties.length > 0
@@ -541,6 +572,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     if (check?.current_version_id !== (newVersionId as string)) {
       throw new SiteEditError("PERSIST_FAILED", "A alteração não foi persistida. Tente novamente.");
     }
+    const { data: savedVersion } = await supabaseAdmin
+      .from("ai_builder_versions")
+      .select("version_number")
+      .eq("id", newVersionId as string)
+      .maybeSingle();
 
     // 5b) Renomear o site também renomeia o projeto (nome vale para tudo).
     if (renamedTo) {
@@ -580,6 +616,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       status: "applied" as const,
       planner,
       versionId: newVersionId as string | null,
+      versionNumber: savedVersion?.version_number ?? null,
       /** HTML já atualizado — o preview troca na hora, sem esperar refetch */
       html: outcome.html,
       renamedTo,

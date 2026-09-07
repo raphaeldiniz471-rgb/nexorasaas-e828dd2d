@@ -354,24 +354,28 @@ function detectAmbiguity(
 
 /** Pedido de renomear o site/negócio (vale para a página inteira). */
 const RENAME_RE =
-  /\b(nome (d[ao]) (empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear)\b/;
+  /\b(nome (d[ao]) (empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)\b/;
 
 /** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
 function currentBrand(map: SemanticMap, brand?: string | null): string {
   const fromProject = (brand ?? "").trim();
-  if (fromProject.length >= 2) return fromProject;
+  const generic = /^(novo projeto|novo site|sem titulo|untitled)$/i.test(fromProject);
+  if (fromProject.length >= 2 && !generic && map.html.toLowerCase().includes(fromProject.toLowerCase())) return fromProject;
   const header = map.sections.find((s) => s.role === "header");
-  const cand = header?.elements.find((e) => e.text.trim().length >= 2 && e.text.trim().length <= 40);
+  const cand = header?.elements.find(
+    (e) => e.text.trim().length >= 2 && e.text.trim().length <= 40 && !/^(menu|inicio|home|contato)$/i.test(e.text.trim()),
+  );
   if (cand) return cand.text.trim();
   const title = /<title[^>]*>([^<]{2,90})<\/title>/i.exec(map.html)?.[1] ?? "";
-  return title.split(/[|—–-]/)[0]!.trim();
+  const titleBrand = title.split(/[|—–-]/)[0]?.trim() ?? "";
+  return titleBrand || (!generic ? fromProject : "");
 }
 
 /** Novo nome informado sem aspas: "mude o nome do site para Navalha de Ouro". */
 function nameAfterPara(clause: string): string {
-  const m = /\bpara\s+(?:o\s+|a\s+)?(.{2,60})$/i.exec(clause.trim());
+  const m = /\b(?:nome (?:d[ao]) (?:empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)\s+(?:para|pra)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,60})$/i.exec(clause.trim());
   if (!m) return "";
-  return m[1]!.replace(/^["“”']|["“”'.!]+$/g, "").trim();
+  return m[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() ?? "";
 }
 
 /**
@@ -408,7 +412,7 @@ function planClauseCore(
   if (RENAME_RE.test(flat) && !color) {
     const newName = (quotes[quotes.length - 1] ?? nameAfterPara(clause)).trim();
     const current = currentBrand(map, brand);
-    if (newName && current && deburr(newName) !== deburr(current)) {
+    if (newName && current && (deburr(newName) !== deburr(current) || !map.html.toLowerCase().includes(newName.toLowerCase()))) {
       return {
         changes: [
           {

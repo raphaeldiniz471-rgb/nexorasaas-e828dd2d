@@ -110,6 +110,7 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
           find,
           replace: v,
           all: c.affected_scope === "global",
+          ...(c.op === "UPDATE_SITE_NAME" ? { caseInsensitive: true } : {}),
         });
         descriptions.push(`Texto de ${c.target.label} atualizado`);
         break;

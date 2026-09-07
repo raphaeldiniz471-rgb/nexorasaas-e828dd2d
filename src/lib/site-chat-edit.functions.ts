@@ -88,7 +88,9 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     const plan = planSemanticChanges(data.prompt, html, editSession, {
       resolutions: data.resolutions,
       selectedElementId: data.selectedElementId ?? null,
+      brandName: project.name ?? null,
     });
+
     let pendingQuestions: Array<{
       clause: string;
       question: string;

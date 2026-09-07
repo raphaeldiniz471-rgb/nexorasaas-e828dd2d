@@ -48,7 +48,7 @@ function chooseVariant(type: string, seed: string, bias: number): string {
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
 function serviceItems(contract: WebsiteContentContract, b: Briefing, cta: CtaPlan): Array<Record<string, string>> {
-  return contract.businessFacts.services.slice(0, 10).map((s) => {
+  return contract.businessFacts.services.filter((s) => (s.name ?? "").trim().length >= 2).slice(0, 10).map((s) => {
     const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? "";
     const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) };
     if (s.price) row.price = s.price;

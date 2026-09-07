@@ -18,7 +18,7 @@ describe("Edit Engine V52", () => {
     const r = planSemanticChanges("mude o nome do site para Navalha Imperial", HTML, {}, { brandName: "Novo projeto" });
     expect(r?.changes[0]?.op).toBe("UPDATE_SITE_NAME");
     const compiled = compileChanges(HTML, r?.changes ?? []);
-    expect(compiled.ops[0]).toMatchObject({ op: "replace_text", all: true, caseInsensitive: true });
+    expect(compiled.ops[0]).toMatchObject({ op: "rename_site", replace: "Navalha Imperial" });
   });
 
   it("entende variações naturais para definir o nome", () => {

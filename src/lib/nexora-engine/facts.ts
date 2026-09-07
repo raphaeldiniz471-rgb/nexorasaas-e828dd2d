@@ -177,8 +177,11 @@ export function parseTestimonials(prompt: string): TestimonialFact[] {
 }
 
 export function parseProcess(prompt: string): string[] {
-  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo)\b[^\n]{0,20}:/i).slice(0, 6);
+  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
+    .filter((x) => x.length > 8)
+    .slice(0, 6);
 }
+
 
 /** Número brasileiro só com dígitos, pronto para wa.me. */
 export function waDigits(raw: string): string {

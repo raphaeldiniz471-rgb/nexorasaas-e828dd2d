@@ -261,7 +261,10 @@ const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function termHits(text: string, term: string): number {
   const t = deaccent(term).trim();
   if (!t) return 0;
-  const rx = new RegExp(`(^|[^a-z0-9])${escapeRx(t)}`, "g");
+  // Termos curtos e ambíguos ("pet", "food", "chef") exigem palavra inteira;
+  // termos longos ("gastronom", "barbear") funcionam como prefixo.
+  const tail = t.length <= 5 ? "([^a-z0-9]|$)" : "";
+  const rx = new RegExp(`(^|[^a-z0-9])${escapeRx(t)}${tail}`, "g");
   return (text.match(rx) ?? []).length;
 }
 

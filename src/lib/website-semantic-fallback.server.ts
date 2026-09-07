@@ -585,7 +585,10 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Formatos de atendimento",
         ctx,
         position,
-      )}${cardsHtml(
+      )}${blocks(
+        ctx,
+        "pricing",
+        position,
         v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
       )}</div></section>`;
     case "hours":

@@ -12,6 +12,7 @@ Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [AI Project Evolution Engine V52](mem://features/ai-project-evolution-engine-v52.md) — Edição universal por linguagem natural: viewport, objetivos de alto nível, SEO, histórico e cérebro universal.
 - [Regra global de navegação ☰](mem://features/global-hamburger-navigation.md) — Header minimalista com menu no canto superior direito e áreas Serviços/Depoimentos/Contato.
 - [Robustez de linguagem do prompt](mem://features/prompt-language-robustness.md) — plural/acento na detecção de cor e fundo do site inteiro na edição por chat.
 - [Execution Engine V1](mem://features/execution-engine-v1.md) — Execução real de aplicativos: contrato único, migration runner, sandbox, runtime host, smoke test, repair loop e Quality Gate V2.

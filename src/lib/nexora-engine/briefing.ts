@@ -52,17 +52,19 @@ function listAfter(prompt: string, rx: RegExp): string[] {
   const out: string[] = [];
   for (const line of prompt.split(/\n+/)) {
     if (!rx.test(line)) continue;
+    if (isInstruction(line)) continue; // "Não apresente ... obrigatoriamente como cards"
     const tail = line.replace(rx, "");
     tail
       .split(/[,;•·\u2022]|\s-\s|\/(?=\s)/)
       // corta quando começa uma nova frase/cabeçalho ("... combo. Diferenciais: ...")
       .map((x) => x.split(/\.\s+(?=[A-ZÀ-Ý])/)[0]!)
       .map((x) => clean(x.replace(/^[:\-–—\s]+/, "").replace(/[.;]+$/, "")))
-      .filter((x) => x.length > 2 && x.length < 90)
+      .filter((x) => x.length > 2 && x.length < 90 && !isInstruction(x))
       .forEach((x) => out.push(x));
   }
   return Array.from(new Set(out)).slice(0, 12);
 }
+
 
 
 function detectNiche(prompt: string): { niche: string; ev?: string } {

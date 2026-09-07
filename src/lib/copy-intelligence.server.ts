@@ -421,7 +421,7 @@ function hooksFor(brief: CopyBrief, seed: number): string[] {
   const d = brief.differentiator;
   const base: Record<CopyStrategyKind, string[]> = {
     attention: [`Repare no detalhe que quase ninguém nota.`, `Isto muda o resultado antes de você perceber.`, `Tem um porquê para a agenda encher primeiro aqui.`],
-    booking: [`Horário garantido, sem fila.`, `Escolha o horário agora — leva menos de um minuto.`, `Sua próxima ${noun} pode ser hoje.`],
+    booking: [`Horário garantido, sem fila.`, `Escolha o horário agora — leva menos de um minuto.`, `Reserve hoje e chegue na hora certa.`],
     sell: [`Antes e depois, no mesmo ${l[0] ?? "produto"}.`, `Você percebe a diferença no primeiro uso.`, `Sem risco: escopo e prazo definidos.`],
     exclusivity: [`Agenda curta, padrão alto.`, `Não atendemos todo mundo — atendemos bem.`, `O tempo é parte do serviço.`],
     differentiation: [d ? `${cap(d)} — e isso aparece no resultado.` : `O que aqui é padrão, fora é exceção.`, `Compare o processo, não só o preço.`],

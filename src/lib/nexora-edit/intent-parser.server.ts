@@ -357,7 +357,7 @@ function detectAmbiguity(
 
 /** Pedido de renomear o site/negócio (vale para a página inteira). */
 const RENAME_RE =
-  /\b(nome (d[ao]) (empresa|negocio|site|marca|projeto|pagina|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)\b/;
+  /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)/;
 
 /** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
 function currentBrand(map: SemanticMap, brand?: string | null): string {
@@ -374,11 +374,33 @@ function currentBrand(map: SemanticMap, brand?: string | null): string {
   return titleBrand || (!generic ? fromProject : "");
 }
 
+/** Elementos que NÃO são o nome do site (evita renomear a página inteira). */
+const RENAME_BLOCKERS =
+  /\b(botao|titulo|subtitulo|secao|campo|aba|menu|link|arquivo|imagem|foto|card|formulario|plano|servico|produto|depoimento)\b/;
+
+/** Limpa aspas/pontuação do nome informado. */
+function cleanName(raw: string): string {
+  return raw.replace(/^["“”']+|["“”'.!]+$/g, "").trim();
+}
+
 /** Novo nome informado sem aspas: "mude o nome do site para Navalha de Ouro". */
 function nameAfterPara(clause: string): string {
-  const m = /\b(?:nome (?:d[ao]) (?:empresa|negocio|site|marca|projeto|pagina|estabelecimento|loja|barbearia|clinica|restaurante)\s+(?:para|pra|:)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,60})$/i.exec(clause.trim());
-  if (!m) return "";
-  return m[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() ?? "";
+  const text = clause.trim();
+  const m = /\b(?:nome (?:d[ao]) (?:empresa|negocio|site|marca|projeto|pagina|estabelecimento|loja|barbearia|clinica|restaurante)\s+(?:para|pra|:)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,60})$/i.exec(text);
+  if (m) return cleanName(m[1] ?? "");
+  // Tolerante a erros de digitação: "muda o nome ee barbearia X para Y".
+  const loose = /\bnome\b.*?\b(?:para|pra|por|:)\s+(.{2,60})$/i.exec(text);
+  if (loose) return cleanName(loose[1] ?? "");
+  return "";
+}
+
+/** Nome antigo citado no próprio pedido: "muda o nome de X para Y". */
+function nameBeforePara(clause: string): string {
+  const m = /\bnome\s+(?:d[aoe]{1,2}|ee|de|do|da)?\s*(.{2,60}?)\s+(?:para|pra|por)\s+/i.exec(clause.trim());
+  const raw = cleanName(m?.[1] ?? "");
+  if (!raw) return "";
+  if (/^(site|empresa|negocio|marca|projeto|pagina|estabelecimento|loja)$/i.test(deburr(raw))) return "";
+  return raw;
 }
 
 /**
@@ -412,9 +434,9 @@ function planClauseCore(
   const color = findColor(clause, flat);
 
   /* RENOMEAR O SITE — escopo global, sem procurar seção nem perguntar. */
-  if (RENAME_RE.test(flat) && !color) {
+  if (RENAME_RE.test(flat) && !color && !RENAME_BLOCKERS.test(flat)) {
     const newName = (quotes[quotes.length - 1] ?? nameAfterPara(clause)).trim();
-    const current = currentBrand(map, brand);
+    const current = nameBeforePara(clause) || currentBrand(map, brand);
     if (newName) {
       return {
         changes: [

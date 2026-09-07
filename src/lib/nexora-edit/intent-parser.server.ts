@@ -11,6 +11,8 @@ import { NAMED_COLORS, normalizeColor, pageBackgroundCss } from "../site-chat-ed
 import { buildSemanticMap, selectorFor, type SectionRole, type SemanticMap } from "./semantic-map.server";
 import type { ChangeOperation, ChangeScope, ChangeTarget } from "./change-engine.server";
 import { buildQuestion, type EditQuestion } from "./disambiguation.server";
+import { detectViewport } from "./viewport";
+import { detectHighLevelGoal } from "./high-level.server";
 
 
 export type EditSessionContext = {
@@ -372,8 +374,26 @@ function nameAfterPara(clause: string): string {
   return m[1]!.replace(/^["“”']|["“”'.!]+$/g, "").trim();
 }
 
-/** Constrói as operações de uma cláusula. */
+/**
+ * Constrói as operações de uma cláusula, já com o escopo de dispositivo
+ * aplicado (um pedido só para celular nunca altera o computador).
+ */
 function planClause(
+  clause: string,
+  map: SemanticMap,
+  session: EditSessionContext,
+  forcedId?: string,
+  brand?: string | null,
+): { changes: ChangeOperation[]; session: EditSessionContext; question?: EditQuestion } {
+  const viewport = detectViewport(clause);
+  const r = planClauseCore(clause, map, session, forcedId, brand);
+  if (viewport) {
+    r.changes = r.changes.map((c) => ({ ...c, meta: { ...(c.meta ?? {}), viewport } }));
+  }
+  return r;
+}
+
+function planClauseCore(
   clause: string,
   map: SemanticMap,
   session: EditSessionContext,
@@ -406,6 +426,70 @@ function planClause(
         session,
       };
     }
+  }
+
+  /* OBJETIVOS DE ALTO NÍVEL — "mais premium", "arruma o celular",
+   * "melhore a conversão": intenção sem propriedade técnica. */
+  const goal = detectHighLevelGoal(clause);
+  if (goal && !quotes.length) {
+    return {
+      changes: [
+        {
+          op: "APPLY_GOAL",
+          target: { kind: "global", selector: "body", label: "o site" },
+          reason: clause.trim().slice(0, 160),
+          confidence: 0.88,
+          affected_scope: "global",
+          new_value: goal,
+          meta: { goal },
+        },
+      ],
+      session,
+    };
+  }
+
+  /* TROCA EM MASSA DE COR — "troque todo o azul por preto". */
+  const swap = /\b(?:troc\w*|substitu\w*|mud\w*)\b[^.]*?\b(?:todos? os |todas as )?([a-zçãéêíóôõúâ#0-9]{3,20})\b[^.]*?\bpor\b\s+([a-zçãéêíóôõúâ#0-9]{3,20})/i.exec(clause);
+  if (swap) {
+    const from = findColor(swap[1]!, deburr(swap[1]!));
+    const to = findColor(swap[2]!, deburr(swap[2]!));
+    if (from && to) {
+      return {
+        changes: [
+          {
+            op: "REPLACE_COLOR_ALL",
+            target: { kind: "global", selector: "body", label: "o site inteiro" },
+            property: "color",
+            old_value: from,
+            new_value: to,
+            reason: clause.trim().slice(0, 160),
+            confidence: 0.93,
+            affected_scope: "global",
+          },
+        ],
+        session,
+      };
+    }
+  }
+
+  /* SEO — título e descrição da página. */
+  if (/\b(seo|meta description|meta descricao|descricao do google|titulo da pagina|title da pagina)\b/.test(flat) && quotes.length) {
+    const field = /\bdescri/.test(flat) ? "description" : "title";
+    return {
+      changes: [
+        {
+          op: "SET_SEO",
+          target: { kind: "global", selector: "head", label: "o site" },
+          property: field,
+          new_value: quotes[quotes.length - 1]!,
+          reason: clause.trim().slice(0, 160),
+          confidence: 0.95,
+          affected_scope: "global",
+          meta: { field },
+        },
+      ],
+      session,
+    };
   }
 
   if (!forcedId) {
@@ -613,10 +697,86 @@ function planClause(
     return { changes, session: nextSession };
   }
 
-  /* Link. */
+  /* Link (inclui WhatsApp, telefone, e-mail e Instagram). */
   const link = /https?:\/\/[^\s"'<>]+/.exec(clause)?.[0];
-  if (link && !urlInPrompt && resolved.elementId && /\b(link|url|aponta\w*|direcion\w*|leve para)\b/.test(flat)) {
-    changes.push({ ...base, op: "SET_LINK", property: "href", new_value: link });
+  const phone = /(?:\+?55\s*)?\(?\d{2}\)?\s*9?\d{4}[-\s]?\d{4}/.exec(clause)?.[0];
+  const mail = /[\w.+-]+@[\w-]+\.[\w.]+/.exec(clause)?.[0];
+  const wantsLink = /\b(link|url|aponta\w*|direcion\w*|leve para|whatsapp|zap|instagram|telefone|e-?mail)\b/.test(flat);
+  if (wantsLink && (link || phone || mail) && !urlInPrompt) {
+    const href = link
+      ? link
+      : mail
+        ? `mailto:${mail}`
+        : /\bwhats|zap\b/.test(flat)
+          ? `https://wa.me/55${(phone ?? "").replace(/\D/g, "").slice(-11)}`
+          : `tel:+55${(phone ?? "").replace(/\D/g, "").slice(-11)}`;
+    changes.push({ ...base, op: "SET_LINK", property: "href", new_value: href });
+    return { changes, session: nextSession };
+  }
+
+  /* Tipografia (peso, entrelinha, espaçamento entre letras, caixa, fonte). */
+  const typo: string[] = [];
+  if (/\b(negrito|mais fort\w*|bold|mais pesad\w*)\b/.test(flat)) typo.push("font-weight:800 !important;");
+  if (/\b(mais fin\w*|leve|light|menos pesad\w*)\b/.test(flat)) typo.push("font-weight:300 !important;");
+  if (/\b(italico|italica)\b/.test(flat)) typo.push("font-style:italic !important;");
+  if (/\b(maiuscul\w*|caixa alta)\b/.test(flat)) typo.push("text-transform:uppercase !important;");
+  if (/\b(minuscul\w*|caixa baixa|sem caixa alta)\b/.test(flat)) typo.push("text-transform:none !important;");
+  if (/\b(entrelinha|espaco entre linhas|line height)\b/.test(flat))
+    typo.push(`line-height:${/\bmenor|menos/.test(flat) ? "1.25" : "1.8"} !important;`);
+  if (/\b(espaco entre (as )?letras|letter spacing|espacament\w* das letras)\b/.test(flat))
+    typo.push(`letter-spacing:${/\bmenor|menos/.test(flat) ? "-.02em" : ".06em"} !important;`);
+  if (typo.length) {
+    changes.push({ ...base, op: "SET_TYPOGRAPHY", property: "typography", new_value: typo.join(""), meta: { decls: typo.join("") } });
+    return { changes, session: nextSession };
+  }
+
+  /* Cantos e sombras. */
+  const radiusPx = /\b(?:borda|cantos?|arredond\w*|radius)\b[^.]*?(\d{1,3})\s*px/.exec(flat)?.[1];
+  if (radiusPx || /\b(arredond\w*|cantos? redond\w*)\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_RADIUS", property: "border-radius", new_value: radiusPx ? `${radiusPx}px` : "16px" });
+    return { changes, session: nextSession };
+  }
+  if (/\bcantos? ret\w*|sem arredond\w*|quadrad\w*\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_RADIUS", property: "border-radius", new_value: "0" });
+    return { changes, session: nextSession };
+  }
+  if (/\bsombra\b/.test(flat)) {
+    const none = /\b(sem|remov\w*|tir\w*|nenhuma)\b/.test(flat);
+    changes.push({
+      ...base,
+      op: "SET_SHADOW",
+      property: "box-shadow",
+      new_value: none ? "none" : /\bfort\w*|marcad\w*/.test(flat) ? "0 24px 60px rgba(0,0,0,.24)" : "0 10px 28px rgba(0,0,0,.12)",
+    });
+    return { changes, session: nextSession };
+  }
+
+  /* Altura (hero mais alto, seção mais baixa). */
+  const heightPx = /(\d{2,4})\s*(?:px|vh)/.exec(flat)?.[0];
+  if (/\b(mais alt\w*|mais baix\w*|altura)\b/.test(flat)) {
+    const value = heightPx
+      ? heightPx.replace(/\s+/g, "")
+      : /\bmais baix\w*/.test(flat)
+        ? "48vh"
+        : "82vh";
+    changes.push({ ...base, op: "SET_HEIGHT", property: "min-height", new_value: value });
+    return { changes, session: nextSession };
+  }
+
+  /* Largura / container. */
+  if (/\b(mais larg\w*|mais estreit\w*|largura)\b/.test(flat)) {
+    changes.push({
+      ...base,
+      op: "SET_WIDTH",
+      property: "width",
+      new_value: /\bmais estreit\w*/.test(flat) ? "900px" : "100%",
+    });
+    return { changes, session: nextSession };
+  }
+
+  /* Mostrar de volta. */
+  if (/\b(mostr\w*|exib\w*|restaur\w*|traz\w* de volta)\b/.test(flat)) {
+    changes.push({ ...base, op: "SHOW_ELEMENT", property: "display", new_value: "revert" });
     return { changes, session: nextSession };
   }
 

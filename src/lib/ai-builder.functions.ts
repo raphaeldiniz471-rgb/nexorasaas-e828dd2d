@@ -1025,8 +1025,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       niche: copyNiche,
       businessType: detectNicheLocal(data.message),
       copy: copyStrategy,
+      journeyRoles: journeyPlan.roles,
+      contacts: journeyPlan.contacts,
+      serviceLabel: journeyServiceLabel,
       pageType: "home",
       images: availableImages ?? [],
+
       // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
       palette:
         (lockedPalette(data.message) as SiteContext["palette"]) ?? {

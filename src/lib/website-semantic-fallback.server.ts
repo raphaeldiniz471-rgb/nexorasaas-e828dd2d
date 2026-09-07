@@ -309,16 +309,18 @@ function head(kind: string, tag: string, title: string, ctx?: SiteContext, posit
   }
 }
 
-function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean) {
+function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean, id?: string) {
   const media = img(ctx, imgIndex, `${ctx.brand} — ${tag.toLowerCase()}`, "nx-media");
+  const anchor = id ? ` id="${id}"` : "";
   const text = `<div class="nx-col">${head(kind, tag, title, ctx, imgIndex)}<p class="nx-lead">${esc(body)}</p></div>`;
   // Sem imagem disponível, o bloco vira editorial de coluna única — nunca uma
   // moldura vazia ao lado do texto.
   if (!media) {
-    return `<section data-section="${kind}" class="nx-block"><div class="nx-wrap nx-editorial">${text}</div></section>`;
+    return `<section data-section="${kind}"${anchor} class="nx-block"><div class="nx-wrap nx-editorial">${text}</div></section>`;
   }
-  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2">${text}<figure class="nx-figure">${media}</figure></div></section>`;
+  return `<section data-section="${kind}"${anchor} class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2">${text}<figure class="nx-figure">${media}</figure></div></section>`;
 }
+
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
 export function testimonialsSection(ctx: SiteContext, position = 0): string {

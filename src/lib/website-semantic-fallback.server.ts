@@ -559,7 +559,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Profissionais por trás da experiência",
         ctx,
         position,
-      )}${cardsHtml([
+      )}${blocks(ctx, "team", position, [
         { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
         { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
         { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },

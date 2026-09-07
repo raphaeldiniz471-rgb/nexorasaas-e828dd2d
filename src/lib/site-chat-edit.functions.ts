@@ -32,6 +32,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
             lastElementId: z.string().max(120).nullable().optional(),
           })
           .optional(),
+        /** respostas de desambiguação: cláusula → alvos escolhidos */
+        resolutions: z.record(z.string().max(400), z.array(z.string().max(120)).max(20)).optional(),
+        /** elemento selecionado diretamente no editor (contexto visual) */
+        selectedElementId: z.string().max(120).nullable().optional(),
+
       })
       .parse(d),
   )

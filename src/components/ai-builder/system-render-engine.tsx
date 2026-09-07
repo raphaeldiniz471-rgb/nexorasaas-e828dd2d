@@ -340,12 +340,12 @@ function SystemRenderEngineInner({
   // ignoram o filtro (backwards-compatible).
   const [previewRole, setPreviewRole] = useState<string | null>(null);
 
-  const reload = async (incomingVersion?: number) => {
+  const reload = async (incomingVersion?: number, force = false) => {
     if (readOnly) { setLoading(false); return; }
     
     // REVISION LOCK: Se recebermos uma versão, garantimos que ela é mais nova que a atual.
     const currentVersion = (bundle?.spec as any)?.spec_version || (bundle?.spec as any)?.version || 0;
-    if (incomingVersion !== undefined && incomingVersion <= currentVersion) {
+    if (!force && incomingVersion !== undefined && incomingVersion <= currentVersion) {
       console.log(`[render-engine] ignoring stale version ${incomingVersion} <= ${currentVersion}`);
       return;
     }
@@ -355,7 +355,7 @@ function SystemRenderEngineInner({
       const newVersion = (newBundle?.spec as any)?.spec_version || (newBundle?.spec as any)?.version || 0;
       
       // Segunda verificação após o fetch (race condition protection)
-      if (newVersion <= currentVersion && currentVersion > 0) {
+      if (!force && newVersion <= currentVersion && currentVersion > 0) {
         console.log(`[render-engine] fetched version ${newVersion} is not newer than ${currentVersion}, ignoring`);
         return;
       }
@@ -369,6 +369,23 @@ function SystemRenderEngineInner({
     setLoading(true); void reload();
   /* eslint-disable-next-line */
   }, [projectId]);
+
+  /* ATUALIZAÇÃO IMEDIATA — depois de uma alteração pelo chat, o preview
+   * recarrega conteúdo e páginas mesmo que a versão do projeto não mude. */
+  useEffect(() => {
+    if (readOnly || typeof window === "undefined") return;
+    const onRefresh = (ev: Event) => {
+      const target = (ev as CustomEvent<{ projectId?: string }>).detail?.projectId;
+      if (target && target !== projectId) return;
+      void reload(undefined, true);
+      void loadDbPages();
+    };
+    window.addEventListener("nexora:preview-refresh", onRefresh);
+    return () => window.removeEventListener("nexora:preview-refresh", onRefresh);
+  /* eslint-disable-next-line */
+  }, [projectId, readOnly]);
+
+
 
   // Auto-refinamento: quando o spec marca needs_revalidation, recarrega tokens
   // oficiais, aplica ao blueprint e zera a flag silenciosamente.

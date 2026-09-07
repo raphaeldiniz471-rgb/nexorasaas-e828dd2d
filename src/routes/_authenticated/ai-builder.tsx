@@ -229,16 +229,26 @@ export function BuilderPage() {
   // Contexto vivo da sessão de edição: permite "essa seção", "esse botão".
   const editSessionRef = useRef<{ lastSectionId?: string | null; lastElementId?: string | null }>({});
   // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
-  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
+  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string; images: string[] } | null>(null);
+  // Miniaturas das fotos enviadas junto de cada comando (aparecem no balão do chat).
+  const [sentThumbs, setSentThumbs] = useState<Record<string, string[]>>({});
   const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const clearLiveTimers = () => {
     liveTimers.current.forEach(clearTimeout);
     liveTimers.current = [];
   };
+  const rememberThumbs = (prompt: string) => {
+    const urls = attachments
+      .filter((a) => a.type.startsWith("image/") && a.url)
+      .map((a) => a.url!) as string[];
+    if (urls.length) setSentThumbs((cur) => ({ ...cur, [prompt.trim()]: urls }));
+    return urls;
+  };
   const startLiveTurn = (prompt: string) => {
     clearLiveTimers();
     const intent = describeEditIntent(prompt);
-    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress });
+    const images = rememberThumbs(prompt);
+    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress, images });
     intent.steps.slice(1).forEach((step, i) => {
       liveTimers.current.push(
         setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: step } : cur)), 900 * (i + 1)),
@@ -248,6 +258,7 @@ export function BuilderPage() {
       setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: intent.progress } : cur)), 900 * intent.steps.length),
     );
   };
+
   const endLiveTurn = () => {
     clearLiveTimers();
     setLiveTurn(null);

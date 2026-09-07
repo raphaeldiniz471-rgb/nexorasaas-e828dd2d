@@ -253,6 +253,67 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       ops = planDeterministic(data.prompt, html);
     }
 
+    /* 2.b) CÉREBRO UNIVERSAL — nenhuma regra reconheceu o pedido.
+     * A Nexora lê a estrutura real do projeto e transforma a intenção em
+     * operações concretas, ou faz UMA pergunta curta com opções reais. */
+    if (!ops) {
+      const { planWithUniversalBrain } = await import("./nexora-edit/universal-brain.server");
+      const universal = await planWithUniversalBrain({
+        prompt: data.prompt,
+        map: plan?.map ?? (await import("./nexora-edit/semantic-map.server")).buildSemanticMap(html),
+        brandName: project.name ?? null,
+        userId: context.userId,
+        projectId: project.id,
+      });
+      if (universal?.question) {
+        pendingQuestions = [
+          {
+            clause: universal.question.clause,
+            question: universal.question.question,
+            selection: universal.question.selection,
+            destructive: universal.question.destructive,
+            options: universal.question.options.map((o) => ({ id: o.id, label: o.label })),
+          },
+        ];
+        return {
+          status: "needs_clarification" as const,
+          planner: "semantic" as const,
+          versionId: null as string | null,
+          html: null as string | null,
+          renamedTo: null as string | null,
+          summary: pendingQuestions[0]!.question,
+          changes: [] as string[],
+          rejected: [] as string[],
+          publishRequired: false,
+          publishedSlug: null as string | null,
+          session: editSession,
+          operations: semanticChanges,
+          actionLabel: "",
+          questions: pendingQuestions,
+          prompt: data.prompt,
+        };
+      }
+      if (universal?.changes.length) {
+        const compiled = compileChanges(html, universal.changes);
+        if (compiled.ops.length) {
+          planner = "ai";
+          ops = compiled.ops;
+          summary = universal.summary || compiled.descriptions[0] || "Alteração aplicada.";
+          renamedTo =
+            (universal.changes.find((c) => c.op === "UPDATE_SITE_NAME")?.new_value ?? null) || null;
+          semanticChanges = universal.changes.map((c) => ({
+            op: c.op,
+            target: c.target.label,
+            scope: c.affected_scope,
+            property: c.property ?? null,
+            confidence: c.confidence,
+            reason: c.reason,
+          }));
+        }
+      }
+    }
+
+
 
     if (!ops) {
       planner = "ai";

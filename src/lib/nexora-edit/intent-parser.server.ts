@@ -84,7 +84,7 @@ function findColor(prompt: string, flat: string): string | null {
 
 function quoted(prompt: string): string[] {
   const out: string[] = [];
-  const re = /["“”']([^"“”']{2,200})["”']/g;
+  const re = /["“”']([^"“”']{2,200})["“”']/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(prompt)) !== null) out.push(m[1]!.trim());
   return out;

@@ -647,7 +647,7 @@ export function planSemanticChanges(
     const picked = options.resolutions?.[clause.trim()] ?? options.resolutions?.[clause] ?? null;
     if (picked && picked.length) {
       for (const id of picked) {
-        const r = planClause(clause, map, ctx, id);
+        const r = planClause(clause, map, ctx, id, options.brandName ?? null);
         ctx = r.session;
         changes.push(...r.changes);
       }

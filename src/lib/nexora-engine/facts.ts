@@ -49,9 +49,12 @@ export function readBlockLines(prompt: string, headerRx: RegExp): { inline: stri
     const line = lines[i]!;
     const t = clean(line);
     const asHeader = `${t.replace(/[:：]\s*$/, "")}:`;
-    if (!headerRx.test(line) && !headerRx.test(asHeader)) continue;
-    const inline = clean(line.replace(headerRx, "").replace(/^[\s:：\-–—]+/, ""));
+    const direct = headerRx.test(line);
+    if (!direct && !headerRx.test(asHeader)) continue;
+    // cabeçalho solto (linha só com o título, sem dois-pontos) não tem conteúdo inline
+    const inline = direct ? clean(line.replace(headerRx, "").replace(/^[\s:：\-–—]+/, "")) : "";
     cands.push({ i, inline, bare: !inline && t.length <= 46 });
+
   }
   const chosen = cands.find((c) => c.bare) ?? cands.find((c) => c.inline && !isInstruction(c.inline)) ?? cands[0];
   if (!chosen) return { inline: "", lines: [] };

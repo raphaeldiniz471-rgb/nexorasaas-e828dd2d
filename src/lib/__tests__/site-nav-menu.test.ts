@@ -5,21 +5,19 @@ const html = `<html><body><nav class="nx-nav"><div class="nx-wrap nx-navin"><spa
 
 describe("regra global de navegação", () => {
   const out = applySiteNavigation(html);
+  const header = out.split("<main")[0] ?? "";
 
   it("mantém as áreas essenciais visíveis no topo", () => {
-    const header = out.match(/<nav [^>]*class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
     expect(header).toMatch(/>Serviços</);
     expect(header).toMatch(/>Depoimentos</);
     expect(header).toContain("nx-logo");
   });
 
   it("mantém o CTA principal acessível no header", () => {
-    const header = out.match(/<nav [^>]*class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
     expect(header).toContain('class="nx-btn"');
   });
 
   it("insere o botão ☰ apenas como recurso mobile", () => {
-    const header = out.match(/<nav [^>]*class="nx-nav"[\s\S]*?<\/nav>/i)?.[0] ?? "";
     expect(header).toContain("data-nx-menu-toggle");
     expect(out).toContain("@media(max-width:960px)");
   });

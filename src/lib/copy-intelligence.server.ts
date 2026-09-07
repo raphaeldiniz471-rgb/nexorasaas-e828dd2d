@@ -453,11 +453,16 @@ function heroCopy(brief: CopyBrief, concept: string, seed: number, variant: numb
     contact: [`${cap(l[0] ?? "Qualidade")} que aparece no resultado.`, concept, `Feito para quem já sabe o que quer.`],
   };
 
+  // Intenções secundárias entram na composição: dois prompts com o mesmo
+  // objetivo, mas sensações diferentes, geram heroes diferentes.
+  const blended = [...byStrategy[brief.strategy], ...brief.secondaryStrategies.flatMap((k) => byStrategy[k].slice(0, 1))];
+
   const headlines = brief.minimal
     ? [concept, `${cap(l[0] ?? "Trabalho")}. Sem excesso.`, `O essencial, muito bem feito.`]
     : brief.tone === "tecnologico" && brief.strategy !== "booking"
       ? [`Sua ${l[0] ?? "operação"} sob controle, sem planilha.`, `Automatize o que hoje consome o seu dia.`, concept]
-      : byStrategy[brief.strategy];
+      : blended;
+
 
   const subs = [
     `${cap(l[1] ?? "Cuidado")}, ${l[2] ?? "método"} e ${l[3] ?? "atendimento"} em cada etapa${brief.audience ? ` — para ${brief.audience}` : ""}.`,

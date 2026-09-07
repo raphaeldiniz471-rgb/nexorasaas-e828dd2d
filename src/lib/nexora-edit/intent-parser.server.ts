@@ -1,0 +1,472 @@
+/**
+ * NEXORA — INTENT PARSER SEMÂNTICO (Edit Engine V50).
+ *
+ * Traduz linguagem natural em operações do Change Engine, usando o mapa
+ * semântico do projeto. Sem IDs técnicos, sem perguntas, sem regenerar site.
+ * Resolve escopo (global / seção / elemento), referências naturais
+ * ("essa seção", "o primeiro card", "o botão principal") e comandos compostos.
+ */
+
+import { NAMED_COLORS, normalizeColor, pageBackgroundCss } from "../site-chat-edit.server";
+import { buildSemanticMap, selectorFor, type SectionRole, type SemanticMap } from "./semantic-map.server";
+import type { ChangeOperation, ChangeScope, ChangeTarget } from "./change-engine.server";
+
+export type EditSessionContext = {
+  lastSectionId?: string | null;
+  lastElementId?: string | null;
+};
+
+export type SemanticPlan = {
+  changes: ChangeOperation[];
+  map: SemanticMap;
+  session: EditSessionContext;
+  /** rótulo único da ação lógica (agrupa tudo para undo/redo) */
+  label: string;
+};
+
+const deburr = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+const SECTION_WORDS: Array<[RegExp, SectionRole]> = [
+  [/\b(hero|topo|banner|primeira secao|inicio da pagina)\b/, "hero"],
+  [/\b(cabecalho|header|menu|navbar)\b/, "header"],
+  [/\b(rodape|footer)\b/, "footer"],
+  [/\b(servico|servicos|cardapio|produtos?)\b/, "services"],
+  [/\b(galeria|portfolio|fotos do trabalho)\b/, "gallery"],
+  [/\b(sobre|quem somos|nossa historia)\b/, "about"],
+  [/\b(depoimento|depoimentos|avaliacoes|testemunhos)\b/, "testimonials"],
+  [/\b(equipe|time|profissionais)\b/, "team"],
+  [/\b(processo|como funciona)\b/, "process"],
+  [/\b(faq|duvidas|perguntas frequentes)\b/, "faq"],
+  [/\b(localizacao|endereco|mapa|horarios?)\b/, "location"],
+  [/\b(contato|fale conosco)\b/, "contact"],
+  [/\b(precos?|planos?|tabela de valores)\b/, "pricing"],
+  [/\b(chamada final|cta)\b/, "cta"],
+  [/\b(beneficios|vantagens|diferenciais)\b/, "benefits"],
+];
+
+const ELEMENT_WORDS: Array<[RegExp, string, string]> = [
+  // [regex, role, seletor global de fallback]
+  [/\b(titulo|titulos|headline|h1)\b/, "title", "h1, h2"],
+  [/\b(subtitulo|subtitulos|subheadline)\b/, "subtitle", "h3, h4"],
+  [/\b(botao|botoes|cta principal|call to action)\b/, "button", "button, .btn, a[class*=btn]"],
+  [/\b(imagem|imagens|foto|fotos)\b/, "image", "img"],
+  [/\b(card|cards)\b/, "card", ".card, [class*=card]"],
+  [/\b(preco|precos)\b/, "price", "[class*=price], [class*=preco]"],
+  [/\b(link|links)\b/, "link", "a"],
+  [/\b(texto|textos|paragrafo|paragrafos)\b/, "text", "p"],
+];
+
+const ORDINALS: Array<[RegExp, number]> = [
+  [/\b(primeir[oa]|1[oaº°]?)\b/, 1],
+  [/\b(segund[oa]|2[oaº°]?)\b/, 2],
+  [/\b(terceir[oa]|3[oaº°]?)\b/, 3],
+  [/\b(quart[oa]|4[oaº°]?)\b/, 4],
+  [/\b(quint[oa]|5[oaº°]?)\b/, 5],
+];
+
+const SIZE_STEPS: Array<[RegExp, string]> = [
+  [/\bmuito maior|bem maior\b/, "1.4em"],
+  [/\bmaior|aument\w*|maiores\b/, "1.2em"],
+  [/\bmuito menor|bem menor\b/, "0.7em"],
+  [/\bmenor|diminu\w*|reduz\w*|menores\b/, "0.85em"],
+];
+
+const REFERENTIAL = /\b(essa|esta|dessa|desta|nessa|nesta|esse|este|desse|deste|nesse|neste|ai|aqui|mesma|mesmo)\b/;
+
+function findColor(prompt: string, flat: string): string | null {
+  const hex = /#([0-9a-f]{3}|[0-9a-f]{6})\b/i.exec(prompt)?.[0];
+  if (hex) return normalizeColor(hex);
+  const keys = Object.keys(NAMED_COLORS).sort((a, b) => b.length - a.length);
+  const key = keys.find((k) => flat.includes(k));
+  return key ? NAMED_COLORS[key]! : null;
+}
+
+function quoted(prompt: string): string[] {
+  const out: string[] = [];
+  const re = /["“”']([^"“”']{2,200})["“”']/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(prompt)) !== null) out.push(m[1]!.trim());
+  return out;
+}
+
+/** Quebra comandos compostos em cláusulas independentes. */
+export function splitClauses(prompt: string): string[] {
+  const protectedQuotes: string[] = [];
+  const masked = prompt.replace(/["“”'][^"“”']{2,200}["“”']/g, (q) => {
+    protectedQuotes.push(q);
+    return `\u0000${protectedQuotes.length - 1}\u0000`;
+  });
+  const parts = masked
+    .split(/\s*[;\n]+\s*|\s*,\s*(?=(?:e\s+)?(?:troc|troq|mud|deix|coloc|remov|tir|apag|adicion|aument|diminu|alinh|centraliz|poe|bota))|\s+e\s+(?=(?:troc|troq|mud|deix|coloc|remov|tir|apag|adicion|aument|diminu|alinh|centraliz))/i)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 2);
+  const restore = (s: string) => s.replace(/\u0000(\d+)\u0000/g, (_, i) => protectedQuotes[Number(i)] ?? "");
+  return (parts.length ? parts : [masked]).map(restore);
+}
+
+function findSection(flat: string, map: SemanticMap, session: EditSessionContext) {
+  const ordinal = ORDINALS.find(([re]) => re.test(flat))?.[1];
+  for (const [re, role] of SECTION_WORDS) {
+    if (re.test(flat)) {
+      const list = map.sections.filter((s) => s.role === role);
+      if (list.length) return list[Math.min((ordinal ?? 1) - 1, list.length - 1)]!;
+    }
+  }
+  if (/\bsecao|secoes|parte|area|bloco\b/.test(flat)) {
+    if (ordinal) {
+      const body = map.sections.filter((s) => s.role !== "header" && s.role !== "footer");
+      if (body[ordinal - 1]) return body[ordinal - 1]!;
+    }
+    if (/\bultima\b/.test(flat)) return map.sections[map.sections.length - 1] ?? null;
+  }
+  if (REFERENTIAL.test(flat) && session.lastSectionId) {
+    return map.sections.find((s) => s.id === session.lastSectionId) ?? null;
+  }
+  return null;
+}
+
+function isGlobal(flat: string): boolean {
+  return /\b(todos|todas|o site inteiro|todo o site|em tudo|geral|identidade visual|site todo)\b/.test(flat);
+}
+
+/** Resolve o alvo de uma cláusula. */
+function resolveTarget(
+  flat: string,
+  map: SemanticMap,
+  session: EditSessionContext,
+): { target: ChangeTarget; elementRole: string | null; sectionId: string | null; elementId: string | null } {
+  const section = findSection(flat, map, session);
+  const elWord = ELEMENT_WORDS.find(([re]) => re.test(flat));
+  const elementRole = elWord?.[1] ?? null;
+  const ordinal = ORDINALS.find(([re]) => re.test(flat))?.[1];
+  const global = isGlobal(flat);
+  const principal = /\bprincipal|primario\b/.test(flat);
+  const plural = elWord ? /s\b/.test(elWord[0].exec(flat)?.[0] ?? "") : false;
+
+  // Plural dentro de uma seção ("os textos dessa seção") → escopo da SEÇÃO.
+  if (elementRole && plural && section && !global && !ordinal && !principal) {
+    return {
+      target: {
+        kind: "section",
+        id: section.id,
+        selector: `${selectorFor(section.id)} ${elWord![2]}`,
+        label: `${labelFor(elementRole, section.role)}`,
+      },
+      elementRole,
+      sectionId: section.id,
+      elementId: null,
+    };
+  }
+
+  if (elementRole && !global) {
+    const pool = (section ? section.elements : map.elements).filter((e) => e.role === elementRole);
+    const pick =
+      pool[(ordinal ?? (principal ? 1 : 0)) - 1] ??
+      (section || principal || ordinal || !plural ? pool[0] : undefined) ??
+      (REFERENTIAL.test(flat) && session.lastElementId
+        ? map.elements.find((e) => e.id === session.lastElementId)
+        : undefined);
+    if (pick) {
+      return {
+        target: {
+          kind: "element",
+          id: pick.id,
+          selector: selectorFor(pick.id),
+          label: labelFor(elementRole, pick.sectionRole),
+        },
+        elementRole,
+        sectionId: pick.sectionId,
+        elementId: pick.id,
+      };
+    }
+  }
+
+  if (section && !elementRole) {
+    return {
+      target: {
+        kind: "section",
+        id: section.id,
+        selector: selectorFor(section.id),
+        label: sectionLabel(section.role),
+      },
+      elementRole: null,
+      sectionId: section.id,
+      elementId: null,
+    };
+  }
+
+  if (elementRole) {
+    const fallback = elWord![2];
+    return {
+      target: { kind: "global", selector: fallback, label: labelFor(elementRole, null) },
+      elementRole,
+      sectionId: null,
+      elementId: null,
+    };
+  }
+
+  return {
+    target: { kind: "global", selector: "body", label: "o site" },
+    elementRole: null,
+    sectionId: null,
+    elementId: null,
+  };
+}
+
+function sectionLabel(role: SectionRole): string {
+  const map: Record<string, string> = {
+    hero: "a seção principal",
+    header: "o cabeçalho",
+    footer: "o rodapé",
+    services: "a seção de serviços",
+    gallery: "a galeria",
+    about: "a seção sobre",
+    testimonials: "os depoimentos",
+    team: "a equipe",
+    process: "o processo",
+    faq: "as dúvidas",
+    location: "a localização",
+    contact: "o contato",
+    pricing: "os preços",
+    cta: "a chamada final",
+    benefits: "os diferenciais",
+    experience: "a experiência",
+    section: "a seção",
+  };
+  return map[role] ?? "a seção";
+}
+
+function labelFor(role: string, sectionRole: SectionRole | null): string {
+  const base: Record<string, string> = {
+    title: "o título",
+    subtitle: "o subtítulo",
+    text: "o texto",
+    button: "o botão",
+    image: "a imagem",
+    card: "o card",
+    price: "o preço",
+    link: "o link",
+  };
+  const l = base[role] ?? "o elemento";
+  return sectionRole ? `${l} de ${sectionLabel(sectionRole).replace(/^(a|o|os|as) /, "")}` : l;
+}
+
+/** Constrói as operações de uma cláusula. */
+function planClause(
+  clause: string,
+  map: SemanticMap,
+  session: EditSessionContext,
+): { changes: ChangeOperation[]; session: EditSessionContext } {
+  const flat = deburr(clause);
+  const quotes = quoted(clause);
+  const color = findColor(clause, flat);
+  const resolved = resolveTarget(flat, map, session);
+  const { target } = resolved;
+  const scope: ChangeScope = target.kind;
+  const changes: ChangeOperation[] = [];
+  const nextSession: EditSessionContext = {
+    lastSectionId: resolved.sectionId ?? session.lastSectionId ?? null,
+    lastElementId: resolved.elementId ?? session.lastElementId ?? null,
+  };
+
+  const base = { target, reason: clause.trim().slice(0, 160), affected_scope: scope, confidence: 0.9 } as const;
+
+  /* Remoção / ocultação. */
+  if (/\b(remov\w*|remova|tira|tire|apag\w*|delet\w*|exclu\w*|escond\w*|oculta\w*)\b/.test(flat)) {
+    const isSection = target.kind === "section";
+    changes.push({
+      ...base,
+      op: isSection ? "REMOVE_SECTION" : "REMOVE_ELEMENT",
+      property: "display",
+      old_value: "visible",
+      new_value: "none",
+    });
+    return { changes, session: nextSession };
+  }
+
+  /* Movimentação de seção. */
+  if (/\b(mov\w+|sub\w+ (a|o)|desc\w+ (a|o)|reorden\w+|passa\w+ para|antes de|depois de)\b/.test(flat) && target.id) {
+    const direction = /\btopo|inicio|primeir/.test(flat)
+      ? "start"
+      : /\bfinal|fim|ultim/.test(flat)
+        ? "end"
+        : /\bbaixo|desc/.test(flat)
+          ? "down"
+          : "up";
+    changes.push({ ...base, op: "MOVE_SECTION", meta: { direction }, new_value: direction });
+    return { changes, session: nextSession };
+  }
+
+  /* Duplicar. */
+  if (/\b(duplic\w+|copi\w+)\b/.test(flat) && target.id) {
+    changes.push({ ...base, op: "DUPLICATE_ELEMENT" });
+    return { changes, session: nextSession };
+  }
+
+  /* Nova seção. */
+  const ADD_KINDS: Array<[RegExp, string]> = [
+    [/\bdepoiment|avaliac|testemunh/, "depoimentos"],
+    [/\bfaq|duvidas|perguntas/, "faq"],
+    [/\bprecos?|planos?/, "precos"],
+    [/\bcontato|fale conosco/, "contato"],
+    [/\bgaleria|portfolio/, "galeria"],
+    [/\bsobre|quem somos/, "sobre"],
+    [/\bequipe|time|profissionais/, "equipe"],
+    [/\bhorario|funcionamento/, "horarios"],
+    [/\bbeneficios|vantagens|diferenciais/, "beneficios"],
+    [/\bcta|chamada/, "cta"],
+  ];
+  if (/\b(adicion\w+|acrescent\w+|cri\w+|inclu\w+|insir\w+|coloq\w+ uma secao)\b/.test(flat)) {
+    const kind = ADD_KINDS.find(([re]) => re.test(flat))?.[1];
+    if (kind) {
+      const position = /\btopo|inicio|primeir/.test(flat) ? "start" : "end";
+      changes.push({
+        ...base,
+        op: "ADD_SECTION",
+        target: { kind: "global", selector: "body", label: "o site" },
+        affected_scope: "global",
+        meta: { kind, position },
+        new_value: kind,
+      });
+      return { changes, session: nextSession };
+    }
+  }
+
+  /* Troca de texto. */
+  const wantsText =
+    quotes.length > 0 && /\b(troc|troq|mud|substitu|renome|escrev|alter|coloc|deix)\w*/.test(flat) && !color;
+  if (wantsText) {
+    const newText = quotes[quotes.length - 1]!;
+    let current = quotes.length >= 2 ? quotes[0]! : "";
+    if (!current && resolved.elementId) {
+      current = map.elements.find((e) => e.id === resolved.elementId)?.text ?? "";
+    }
+    if (!current && target.kind === "section" && target.id) {
+      const sec = map.sections.find((s) => s.id === target.id);
+      current = sec?.title ?? "";
+    }
+    if (current && current !== newText) {
+      const isName = /\bnome (da|do) (empresa|negocio|site|marca)\b/.test(flat);
+      const isContact = /\b(telefone|whatsapp|email|e-mail|endereco)\b/.test(flat);
+      changes.push({
+        ...base,
+        op: isName ? "UPDATE_SITE_NAME" : isContact ? "UPDATE_CONTACT" : target.kind === "element" && resolved.elementRole === "button" ? "SET_BUTTON_LABEL" : "SET_TEXT",
+        property: "text",
+        old_value: current,
+        new_value: newText,
+        affected_scope: isName || isContact ? "global" : scope,
+        confidence: quotes.length >= 2 ? 0.95 : 0.85,
+      });
+      return { changes, session: nextSession };
+    }
+  }
+
+  /* Cores. */
+  const wantsBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
+  const moodBg = !color && /\bfundo (escur[oa]|clar[oa])\b/.test(flat)
+    ? (/escur/.test(flat) ? "#0b0b0d" : "#ffffff")
+    : null;
+  const effectiveColor = color ?? moodBg;
+  if (effectiveColor && (wantsBg || /\b(cor|cores|pinta|pintar|deix|troc|mud|coloc)\w*/.test(flat))) {
+    if (wantsBg && target.kind === "global" && target.selector === "body") {
+      changes.push({
+        ...base,
+        op: "UPDATE_GLOBAL_STYLE",
+        property: "background",
+        new_value: pageBackgroundCss(effectiveColor),
+        affected_scope: "global",
+      });
+    } else if (wantsBg) {
+      changes.push({ ...base, op: "SET_BACKGROUND", property: "background-color", new_value: effectiveColor });
+    } else if (resolved.elementRole === "button") {
+      changes.push({ ...base, op: "SET_BUTTON_STYLE", property: "background-color", new_value: effectiveColor });
+    } else {
+      changes.push({ ...base, op: "SET_COLOR", property: "color", new_value: effectiveColor });
+    }
+    return { changes, session: nextSession };
+  }
+
+  /* Imagem. */
+  const urlInPrompt = /https?:\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|avif)(?:\?[^\s"'<>]*)?/i.exec(clause)?.[0];
+  if (resolved.elementRole === "image" && /\b(troc|troq|mud|substitu|coloc|atualiz|outra|nova)\w*/.test(flat)) {
+    const el = resolved.elementId ? map.elements.find((e) => e.id === resolved.elementId) : null;
+    changes.push({
+      ...base,
+      op: "SET_IMAGE",
+      property: "src",
+      new_value: urlInPrompt ?? "banco de mídia",
+      meta: {
+        ...(urlInPrompt ? { url: urlInPrompt } : {}),
+        ...(el ? { index: el.globalIndex } : {}),
+        ...(quotes[0] ? { query: quotes[0] } : {}),
+      },
+    });
+    return { changes, session: nextSession };
+  }
+
+  /* Tamanho. */
+  const px = /(\d{1,3})\s*px/.exec(flat)?.[1];
+  const step = SIZE_STEPS.find(([re]) => re.test(flat))?.[1];
+  if ((px || step) && /\b(fonte|letra|texto|titulo|tamanho|maior|menor|aument|diminu|reduz)\w*/.test(flat)) {
+    changes.push({ ...base, op: "SET_SIZE", property: "font-size", new_value: px ? `${px}px` : step! });
+    return { changes, session: nextSession };
+  }
+
+  /* Espaçamento. */
+  if (/\b(mais espac\w*|mais respiro|menos espac\w*|mais compact\w*)\b/.test(flat)) {
+    const value = /\bmenos|compact/.test(flat) ? "24px" : "72px";
+    changes.push({ ...base, op: "SET_SPACING", property: "padding", new_value: value });
+    return { changes, session: nextSession };
+  }
+
+  /* Alinhamento. */
+  if (/\b(centraliz\w*|ao centro|no centro)\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_ALIGNMENT", property: "text-align", new_value: "center" });
+    return { changes, session: nextSession };
+  }
+  if (/\balinh\w* (a|à) esquerda\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_ALIGNMENT", property: "text-align", new_value: "left" });
+    return { changes, session: nextSession };
+  }
+  if (/\balinh\w* (a|à) direita\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_ALIGNMENT", property: "text-align", new_value: "right" });
+    return { changes, session: nextSession };
+  }
+
+  /* Link. */
+  const link = /https?:\/\/[^\s"'<>]+/.exec(clause)?.[0];
+  if (link && !urlInPrompt && resolved.elementId && /\b(link|url|aponta\w*|direcion\w*|leve para)\b/.test(flat)) {
+    changes.push({ ...base, op: "SET_LINK", property: "href", new_value: link });
+    return { changes, session: nextSession };
+  }
+
+  return { changes, session: nextSession };
+}
+
+/** Planeja todas as alterações de uma mensagem (comandos compostos incluídos). */
+export function planSemanticChanges(
+  prompt: string,
+  html: string,
+  session: EditSessionContext = {},
+): SemanticPlan | null {
+  const map = buildSemanticMap(html);
+  const clauses = splitClauses(prompt);
+  const changes: ChangeOperation[] = [];
+  let ctx = session;
+
+  for (const clause of clauses) {
+    const r = planClause(clause, map, ctx);
+    ctx = r.session;
+    changes.push(...r.changes);
+  }
+
+  if (!changes.length) return null;
+
+  const label =
+    changes.length > 1
+      ? `Alteração combinada (${changes.length} ajustes)`
+      : `${changes[0]!.op.replace(/_/g, " ").toLowerCase()} em ${changes[0]!.target.label}`;
+
+  return { changes, map, session: ctx, label };
+}

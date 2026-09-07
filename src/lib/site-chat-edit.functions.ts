@@ -25,6 +25,13 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       .object({
         projectId: z.string().uuid(),
         prompt: z.string().trim().min(2).max(2000),
+        /** contexto da sessão de edição (referências naturais: "essa seção") */
+        sessionContext: z
+          .object({
+            lastSectionId: z.string().max(120).nullable().optional(),
+            lastElementId: z.string().max(120).nullable().optional(),
+          })
+          .optional(),
       })
       .parse(d),
   )
@@ -47,13 +54,55 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       .eq("id", project.current_version_id)
       .eq("project_id", project.id)
       .maybeSingle();
-    const html = version?.html ?? "";
-    if (html.length < 100) throw new Error("A versão atual do site está vazia.");
+    const rawHtml = version?.html ?? "";
+    if (rawHtml.length < 100) throw new Error("A versão atual do site está vazia.");
 
-    // 2) Plano cirúrgico: heurística determinística primeiro, IA como fallback.
-    let ops: EditOp[] | null = planDeterministic(data.prompt, html);
+    /* 2) MAPA SEMÂNTICO + CHANGE ENGINE (V50).
+     * O HTML ganha identidade persistente por seção/elemento e o pedido em
+     * linguagem natural vira operações com alvo, escopo e confiança. */
+    const { ensureSemanticIds } = await import("./nexora-edit/semantic-map.server");
+    const { planSemanticChanges } = await import("./nexora-edit/intent-parser.server");
+    const { compileChanges } = await import("./nexora-edit/change-engine.server");
+
+    const html = ensureSemanticIds(rawHtml);
+
+    let ops: EditOp[] | null = null;
     let summary = "";
-    let planner: "deterministic" | "ai" = "deterministic";
+    let planner: "semantic" | "deterministic" | "ai" = "semantic";
+    let editSession: { lastSectionId?: string | null; lastElementId?: string | null } =
+      data.sessionContext ?? {};
+    let semanticChanges: Array<{
+      op: string;
+      target: string;
+      scope: string;
+      property: string | null;
+      confidence: number;
+      reason: string;
+    }> = [];
+
+    const plan = planSemanticChanges(data.prompt, html, editSession);
+    if (plan) {
+      const compiled = compileChanges(plan.map.html, plan.changes);
+      if (compiled.ops.length) {
+        ops = compiled.ops;
+        summary = plan.label;
+        editSession = plan.session;
+        semanticChanges = plan.changes.map((c) => ({
+          op: c.op,
+          target: c.target.label,
+          scope: c.affected_scope,
+          property: c.property ?? null,
+          confidence: c.confidence,
+          reason: c.reason,
+        }));
+      }
+    }
+
+    if (!ops) {
+      planner = "deterministic";
+      ops = planDeterministic(data.prompt, html);
+    }
+
 
     if (!ops) {
       planner = "ai";
@@ -315,6 +364,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
       publishRequired: !!published?.slug,
       publishedSlug: published?.slug ?? null,
+      /** contexto para as próximas frases ("essa seção", "esse botão") */
+      session: editSession,
+      /** operações semânticas agrupadas como UMA ação lógica (undo/redo) */
+      operations: semanticChanges,
+      actionLabel: summary,
     };
   });
 

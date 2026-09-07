@@ -18,6 +18,7 @@ import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } fr
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import { resolveBrandName } from "./site-brand-engine.server";
 import type { CopyStrategy } from "./copy-intelligence.server";
+import type { ContactFacts } from "./site-journey.server";
 
 export type Palette = {
   bg: string;
@@ -402,7 +403,9 @@ const BLUEPRINT_KIND_MAP: Record<string, string> = {
   gallery: "gallery",
   pricing: "pricing",
   faq: "faq",
-  contact: "location",
+  contact: "contact",
+  experience: "experience",
+  differentiators: "benefits",
   // conversão
   scheduling: "cta",
   conversion: "cta",

@@ -142,6 +142,22 @@ function resolveTarget(
   const ordinal = ORDINALS.find(([re]) => re.test(flat))?.[1];
   const global = isGlobal(flat);
   const principal = /\bprincipal|primario\b/.test(flat);
+  const plural = elWord ? /s\b/.test(elWord[0].exec(flat)?.[0] ?? "") : false;
+
+  // Plural dentro de uma seção ("os textos dessa seção") → escopo da SEÇÃO.
+  if (elementRole && plural && section && !global && !ordinal && !principal) {
+    return {
+      target: {
+        kind: "section",
+        id: section.id,
+        selector: `${selectorFor(section.id)} ${elWord![2]}`,
+        label: `${labelFor(elementRole, section.role)}`,
+      },
+      elementRole,
+      sectionId: section.id,
+      elementId: null,
+    };
+  }
 
   if (elementRole && !global) {
     const pool = (section ? section.elements : map.elements).filter((e) => e.role === elementRole);

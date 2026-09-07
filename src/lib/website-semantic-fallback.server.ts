@@ -472,16 +472,17 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "featured-products":
       return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
         "services",
-        "Serviços",
-        "O que oferecemos",
+        ctx.serviceLabel || "Serviços",
+        `O que a ${ctx.brand} oferece`,
         ctx,
         position,
-      )}${cardsHtml(v.services)}</div></section>`;
+      )}${cardsHtml(v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
     case "credentials":
-      return `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
+    case "differentiators":
+      return `<section data-section="benefits" id="diferenciais" class="nx-block"><div class="nx-wrap">${head(
         "benefits",
         "Diferenciais",
         `Por que escolher a ${ctx.brand}`,
@@ -490,18 +491,14 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
       )}${cardsHtml(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
         "process",
         "Como funciona",
         "Um processo claro do início ao fim",
         ctx,
         position,
       )}${cardsHtml(v.process)}</div></section>`;
-    case "proof":
-      return splitBlock(
-        ctx,
-        "proof",
-        "Confiança",
+
         "Consistência que se percebe na prática",
         "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
         4,

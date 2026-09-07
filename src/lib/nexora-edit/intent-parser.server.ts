@@ -14,6 +14,8 @@ import { buildQuestion, type EditQuestion } from "./disambiguation.server";
 import { detectViewport } from "./viewport";
 import { detectHighLevelGoal } from "./high-level.server";
 import { parseContactIntent } from "./contact.server";
+import { matchCatalog } from "./command-catalog.server";
+
 
 
 

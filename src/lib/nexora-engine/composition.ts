@@ -48,7 +48,7 @@ function chooseVariant(type: string, seed: string, bias: number): string {
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
 function serviceItems(contract: WebsiteContentContract, b: Briefing, cta: CtaPlan): Array<Record<string, string>> {
-  return contract.businessFacts.services.slice(0, 10).map((s) => {
+  return contract.businessFacts.services.filter((s) => (s.name ?? "").trim().length >= 2).slice(0, 10).map((s) => {
     const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? "";
     const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) };
     if (s.price) row.price = s.price;
@@ -178,7 +178,7 @@ export function composeSite(args: {
               "pricing",
               { title },
               facts.services
-                .filter((x) => x.price)
+                .filter((x) => x.price && (x.name ?? "").trim().length >= 2)
                 .map((x) => ({
                   title: x.name,
                   price: x.price!,
@@ -194,7 +194,9 @@ export function composeSite(args: {
             base(
               "faq",
               { title },
-              contract.copyContent.faq.map((f) => ({ title: f.q, text: f.a })),
+              contract.copyContent.faq
+                .filter((f) => (f.q ?? "").trim().length > 5 && (f.a ?? "").trim().length > 2)
+                .map((f) => ({ title: f.q.trim(), text: f.a.trim() })),
             ),
           );
           break;

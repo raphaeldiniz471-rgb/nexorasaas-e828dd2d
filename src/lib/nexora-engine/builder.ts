@@ -67,7 +67,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (!data.length) return "";
       return sectionShell(sec, `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>`);
     case "services": {
-      const items = data;
+      const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
       if (!items.length) return "";
       const withCta = items.length <= 6;
       if (sec.variant === "editorial-list" || sec.variant === "table")
@@ -127,16 +127,20 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     case "team":
       if (!data.length) return "";
       return sectionShell(sec, head(ct.title) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3></article>`).join("")}</div>`);
-    case "pricing":
-      if (!data.length) return "";
+    case "pricing": {
+      const prices = data.filter((d) => String(d.title ?? "").trim().length >= 2 && String(d.price ?? "").trim());
+      if (!prices.length) return "";
       return sectionShell(
         sec,
         head(ct.title) +
-          `<div class="grid price-grid">${data.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>`,
+          `<div class="grid price-grid">${prices.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>`,
       );
-    case "faq":
-      if (data.length < 2) return "";
-      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${data.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+    }
+    case "faq": {
+      const qs = data.filter((d) => String(d.title ?? "").trim().length > 5 && String(d.text ?? "").trim().length > 2);
+      if (qs.length < 2) return "";
+      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${qs.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+    }
     case "location": {
       if (!data.length) return "";
       return sectionShell(
@@ -311,12 +315,8 @@ export function renderSite(args: {
   if (!page) return "";
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
-  const navItems = page.sections
-    .filter((s) => ["services", "pricing", "gallery", "about", "faq", "location", "contact"].includes(s.type))
-    .map((s) => `<li><a href="#${s.type}">${esc(contract.copyContent.sections[s.type] ?? s.type)}</a></li>`)
-    .join("");
-
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><ul>${navItems}</ul><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}<button class="nav-toggle" type="button" aria-label="Abrir menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button></div></div></nav>`;
+  // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}</div></div></nav>`;
 
   const body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);

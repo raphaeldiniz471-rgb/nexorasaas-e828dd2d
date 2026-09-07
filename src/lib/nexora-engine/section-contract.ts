@@ -33,7 +33,8 @@ const stringsOf = (sec: SectionNode): Array<{ value: string; kind: "headline" | 
     c.data.forEach((d) =>
       Object.entries(d).forEach(([k, v]) => {
         if (typeof v !== "string" || !v || /image|href|price/i.test(k)) return;
-        out.push({ value: v, kind: k === "title" ? "title" : "body" });
+        // nome de item (serviço, plano, pergunta) é fato do usuário: nunca pode ser apagado por ser curto
+        out.push({ value: v, kind: k === "title" ? "label" : "body" });
       }),
     );
   });

@@ -127,16 +127,20 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     case "team":
       if (!data.length) return "";
       return sectionShell(sec, head(ct.title) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3></article>`).join("")}</div>`);
-    case "pricing":
-      if (!data.length) return "";
+    case "pricing": {
+      const prices = data.filter((d) => String(d.title ?? "").trim().length >= 2 && String(d.price ?? "").trim());
+      if (!prices.length) return "";
       return sectionShell(
         sec,
         head(ct.title) +
-          `<div class="grid price-grid">${data.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>`,
+          `<div class="grid price-grid">${prices.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>`,
       );
-    case "faq":
-      if (data.length < 2) return "";
-      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${data.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+    }
+    case "faq": {
+      const qs = data.filter((d) => String(d.title ?? "").trim().length > 5 && String(d.text ?? "").trim().length > 2);
+      if (qs.length < 2) return "";
+      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${qs.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+    }
     case "location": {
       if (!data.length) return "";
       return sectionShell(

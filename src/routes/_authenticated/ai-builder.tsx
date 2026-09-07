@@ -1748,10 +1748,12 @@ export function BuilderPage() {
                           }
                           if (res.status === "needs_clarification") return;
                           setPreviewKey((v) => v + 1);
+                          applyLiveHtml(res);
                           await Promise.all([
                             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
                             qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
                           ]);
+
                           toast.success(res.summary || "Alteração aplicada.");
                           if (res.publishRequired && res.publishedSlug) {
                             setPendingPublish({

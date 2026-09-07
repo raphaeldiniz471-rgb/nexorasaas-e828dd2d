@@ -13,6 +13,8 @@ import type { ChangeOperation, ChangeScope, ChangeTarget } from "./change-engine
 import { buildQuestion, type EditQuestion } from "./disambiguation.server";
 import { detectViewport } from "./viewport";
 import { detectHighLevelGoal } from "./high-level.server";
+import { parseContactIntent } from "./contact.server";
+
 
 
 export type EditSessionContext = {
@@ -501,7 +503,28 @@ function planClauseCore(
     }
   }
 
+  /* CONTATO — WhatsApp, telefone, e-mail, Instagram e endereço (sempre global). */
+  const contact = parseContactIntent(clause);
+  if (contact) {
+    return {
+      changes: [
+        {
+          op: "UPDATE_CONTACT",
+          target: { kind: "global", selector: "body", label: "as informações de contato" },
+          property: contact.kind,
+          new_value: contact.value,
+          reason: clause.trim().slice(0, 160),
+          confidence: 0.96,
+          affected_scope: "global",
+          meta: { contact },
+        },
+      ],
+      session,
+    };
+  }
+
   /* SEO — título e descrição da página. */
+
   if (/\b(seo|meta description|meta descricao|descricao do google|titulo da pagina|title da pagina)\b/.test(flat) && quotes.length) {
     const field = /\bdescri/.test(flat) ? "description" : "title";
     return {

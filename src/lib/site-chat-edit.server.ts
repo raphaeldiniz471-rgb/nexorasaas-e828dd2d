@@ -15,6 +15,8 @@ import {
   type AdvancedOp,
   type SectionKind,
 } from "./site-chat-edit-advanced.server";
+import { applyContact, parseContactIntent, type ContactIntent } from "./nexora-edit/contact.server";
+
 
 export type EditContext = { name?: string; images?: string[] };
 
@@ -25,7 +27,9 @@ export type EditOp =
   | { op: "add_css"; css: string }
   | { op: "remove_block"; find: string }
   | { op: "rename_site"; find?: string; replace: string }
+  | { op: "set_contact"; contact: ContactIntent }
   | AdvancedOp;
+
 
 const ADVANCED_OPS = new Set<string>([
   "replace_image",
@@ -37,7 +41,7 @@ const ADVANCED_OPS = new Set<string>([
 ]);
 
 /** Operações que legitimamente aumentam o site (não são "drift"). */
-const ADDITIVE_OPS = new Set<string>(["add_section", "duplicate_block", "move_block", "replace_image"]);
+const ADDITIVE_OPS = new Set<string>(["add_section", "duplicate_block", "move_block", "replace_image", "set_contact"]);
 
 
 export type OpResult = {
@@ -404,6 +408,14 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
         continue;
       }
 
+      if (op.op === "set_contact") {
+        const r = applyContact(out, op.contact);
+        out = r.html;
+        results.push({ op: op.op, ok: r.ok, detail: r.detail, occurrences: r.changes });
+        continue;
+      }
+
+
       if (ADVANCED_OPS.has(op.op)) {
         const r = applyAdvancedOp(out, op as AdvancedOp, ctx);
         out = r.html;
@@ -612,6 +624,11 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
   const quotes = quoted(prompt);
   const color = findColor(prompt, flat);
 
+  /* 0) Contato (WhatsApp, telefone, e-mail, Instagram, endereço) tem prioridade. */
+  const contact = parseContactIntent(prompt);
+  if (contact) return [{ op: "set_contact", contact }];
+
+
   /* 1) Troca de texto: "troque X por Y" / 'mude "X" para "Y"' */
   if (quotes.length >= 2 && CHANGE_VERB.test(flat)) {
     ops.push({ op: "replace_text", find: quotes[0]!, replace: quotes[1]!, all: /\btodos?\b|\btodas?\b/.test(flat) });
@@ -776,15 +793,8 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
   if (link && !urlInPrompt && /\b(link|url|direcion\w+|aponta\w+|bot(a|ã)o)\b/.test(flat) && quotes[0]) {
     ops.push({ op: "set_attr", find: quotes[0]!, attr: "href", value: link });
   }
-  const phone = /(\+?\d{2}\s?)?\(?\d{2}\)?\s?9?\d{4}[-\s]?\d{4}/.exec(prompt)?.[0];
-  if (phone && /\b(whatsapp|whats|zap|telefone|contato)\b/.test(flat)) {
-    const digits = phone.replace(/\D/g, "");
-    const wa = `https://wa.me/${digits.length <= 11 ? `55${digits}` : digits}`;
-    if (html && /wa\.me|whats/i.test(html)) {
-      const current = /href\s*=\s*["'](https?:\/\/(?:wa\.me|api\.whatsapp\.com)[^"']*)["']/i.exec(html)?.[1];
-      if (current) ops.push({ op: "replace_text", find: current, replace: wa, all: true });
-    }
-  }
+  /* WhatsApp/telefone já são tratados no passo 0 (motor de contato). */
+
   if (/\b(alt|descri(c|ç)ao da imagem|acessibilidade)\b/.test(flat) && quotes.length >= 2) {
     ops.push({ op: "set_attr", find: quotes[0]!, attr: "alt", value: quotes[1]! });
   }

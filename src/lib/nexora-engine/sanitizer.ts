@@ -28,6 +28,10 @@ export const LEAK_PATTERNS: RegExp[] = [
   /\{\{.*?\}\}|\$\{.*?\}/,
   /assim que forem enviados/i,
   /nada é inventado/i,
+  /obrigatoriamente/i,
+  /escopo (?:e valor )?definid[oa]s?/i,
+  /^(?:n[ãa]o|nunca|evite|crie|utilize|apresente|escolha)\s/i,
+
 ];
 
 /** Frases genéricas que não sustentam nenhuma página. */

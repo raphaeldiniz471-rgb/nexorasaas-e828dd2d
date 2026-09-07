@@ -138,13 +138,14 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
       });
   const services = serviceFacts.map((s) => s.name).filter(Boolean);
   const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i);
-  const differentials = [
-    ...readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i),
-    ...listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i),
-  ]
+  const differentialsBlock = readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i);
+  const differentials = (differentialsBlock.length
+    ? differentialsBlock
+    : listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i))
     .map(clean)
     .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i)
     .slice(0, 8);
+
   const processSteps = parseProcess(prompt);
   const team = parseTeam(prompt);
   const testimonials = parseTestimonials(prompt);

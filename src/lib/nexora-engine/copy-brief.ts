@@ -36,9 +36,9 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
   const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
-  const subServices = namedServices.length
-    ? `${namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0]} com hora marcada`
-    : "";
+  const serviceList = namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0] ?? "";
+  const subServices = serviceList ? `No cardápio: ${serviceList}` : "";
+
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
   const subheadline =
     sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||

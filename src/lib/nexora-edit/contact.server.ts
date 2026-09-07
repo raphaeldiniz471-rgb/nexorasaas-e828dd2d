@@ -104,22 +104,6 @@ function siteContext(html: string): { name: string; action: string } {
   return { name: name.slice(0, 60), action };
 }
 
-function waMessage(action: string, name: string): string {
-  const site = name ? ` da ${name}` : "";
-  switch (action) {
-    case "agendar":
-      return `Olá! Vim pelo site${site} e quero agendar um horário.`;
-    case "comprar":
-      return `Olá! Vim pelo site${site} e quero fazer um pedido.`;
-    case "orçamento":
-      return `Olá! Vim pelo site${site} e quero um orçamento.`;
-    case "informações":
-      return `Olá! Vim pelo site${site} e quero mais informações.`;
-    default:
-      return `Olá! Vim pelo site${site} e quero falar com vocês.`;
-  }
-}
-
 function buttonLabel(action: string): string {
   switch (action) {
     case "agendar":

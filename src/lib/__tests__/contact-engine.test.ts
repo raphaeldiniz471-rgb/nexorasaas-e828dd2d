@@ -13,7 +13,7 @@ describe("contato", () => {
     const ops = planDeterministic("adiciona um botão redirecionando para o WhatsApp 21997002538 para agendar", html)!;
     const r = applyOps(html, ops);
     expect(r.html).toMatch(/Agendar pelo WhatsApp/);
-    expect(r.html).toContain("wa.me/5521997002538?text=");
+    expect(r.html).toContain('href="https://wa.me/5521997002538"');
   });
   it("troca email", () => {
     const ops = planDeterministic("muda o e-mail de contato para contato@alfa.com", html)!;

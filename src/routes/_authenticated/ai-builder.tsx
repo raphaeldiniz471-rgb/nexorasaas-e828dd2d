@@ -1464,6 +1464,11 @@ export function BuilderPage() {
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
+                const markerAt = isUser ? m.content.indexOf(USER_ASSETS_MARKER) : -1;
+                const shownText = markerAt >= 0 ? m.content.slice(0, markerAt).trim() : m.content;
+                const inlineUrls =
+                  markerAt >= 0 ? extractUserAssetUrls(m.content) : [];
+                const thumbs = inlineUrls.length ? inlineUrls : (sentThumbs[m.content.trim()] ?? []);
                 return (
                   <div
                     key={m.id}
@@ -1481,7 +1486,19 @@ export function BuilderPage() {
                           : "border border-border bg-muted/40 text-muted-foreground"
                       }`}
                     >
-                      {m.content}
+                      {shownText}
+                      {thumbs.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {thumbs.map((src) => (
+                            <img
+                              key={src}
+                              src={src}
+                              alt="Foto anexada"
+                              className="aspect-square h-16 w-16 rounded-md object-cover ring-1 ring-white/30"
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     {isUser && (
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
@@ -1495,11 +1512,24 @@ export function BuilderPage() {
                 <div className="flex justify-end gap-3 animate-fade-in">
                   <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
                     {liveTurn.prompt}
+                    {liveTurn.images.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {liveTurn.images.map((src) => (
+                          <img
+                            key={src}
+                            src={src}
+                            alt="Foto anexada"
+                            className="aspect-square h-16 w-16 rounded-md object-cover ring-1 ring-white/30"
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
                     <User className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
+
               )}
               {sending && (
                 <div className="flex gap-3 animate-fade-in">

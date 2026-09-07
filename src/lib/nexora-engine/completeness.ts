@@ -1,0 +1,70 @@
+/**
+ * ETAPA 9 — CONTENT COMPLETENESS ENGINE (ZERO BURACOS).
+ * Analisa a experiência verticalmente e decide EXPANDIR / REDUZIR /
+ * REORGANIZAR / ADICIONAR / SUBSTITUIR / REMOVER.
+ * Nunca preenche espaço só para aumentar a página.
+ */
+import type { CompositionTree, SectionNode } from "./types";
+
+export type CompletenessDecision = {
+  sectionId: string;
+  type: string;
+  action: "EXPAND" | "REDUCE" | "REORGANIZE" | "ADD" | "REPLACE" | "REMOVE" | "KEEP";
+  reason: string;
+};
+
+const MIN_ITEMS: Record<string, number> = { services: 2, benefits: 3, gallery: 3, faq: 2, process: 3, highlights: 2, pricing: 2, team: 2 };
+const MAX_ITEMS: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+
+function itemCount(sec: SectionNode): number {
+  return sec.components.reduce((n, c) => n + c.data.length, 0);
+}
+
+export function auditCompleteness(tree: CompositionTree): CompletenessDecision[] {
+  const out: CompletenessDecision[] = [];
+  tree.pages.forEach((page) => {
+    page.sections.forEach((sec) => {
+      const n = itemCount(sec);
+      const min = MIN_ITEMS[sec.type];
+      const max = MAX_ITEMS[sec.type];
+      if (min && n === 0) {
+        out.push({ sectionId: sec.id, type: sec.type, action: "REMOVE", reason: "seção sem conteúdo real disponível — melhor não existir do que ficar vazia" });
+        return;
+      }
+      if (min && n < min) {
+        out.push({ sectionId: sec.id, type: sec.type, action: "REORGANIZE", reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)` });
+        return;
+      }
+      if (max && n > max) {
+        out.push({ sectionId: sec.id, type: sec.type, action: "REDUCE", reason: `excesso de itens (${n}) prejudica a leitura` });
+        return;
+      }
+      out.push({ sectionId: sec.id, type: sec.type, action: "KEEP", reason: "densidade coerente com a função da seção" });
+    });
+  });
+  return out;
+}
+
+/** Aplica as decisões: remove buracos, corta excessos e ajusta geometria. */
+export function applyCompleteness(tree: CompositionTree, decisions: CompletenessDecision[]): CompositionTree {
+  const byId = new Map(decisions.map((d) => [d.sectionId, d]));
+  const pages = tree.pages.map((page) => ({
+    ...page,
+    sections: page.sections
+      .filter((sec) => byId.get(sec.id)?.action !== "REMOVE")
+      .map((sec) => {
+        const d = byId.get(sec.id);
+        if (!d) return sec;
+        if (d.action === "REDUCE") {
+          const max = MAX_ITEMS[sec.type] ?? 8;
+          return { ...sec, components: sec.components.map((c) => ({ ...c, data: c.data.slice(0, max) })) };
+        }
+        if (d.action === "REORGANIZE") {
+          const fallback = sec.type === "services" ? "editorial-list" : sec.type === "gallery" ? "grid" : "cards";
+          return { ...sec, variant: fallback, components: sec.components.map((c) => ({ ...c, variant: fallback })) };
+        }
+        return sec;
+      }),
+  }));
+  return { ...tree, pages, variantsUsed: pages.flatMap((p) => p.sections.map((s) => `${s.type}:${s.variant}`)) };
+}

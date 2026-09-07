@@ -1,0 +1,132 @@
+/**
+ * ETAPA 4 — ARCHITECTURE DIRECTOR.
+ * A arquitetura nasce da ESTRATÉGIA + COPY, nunca de uma sequência fixa.
+ * Cada seção carrega id, type, purpose, reason, content_requirements,
+ * conversion_role e visual_role.
+ */
+import type { ArchitecturePlan, Briefing, ConversionRole, CopyBrief, PagePlan, SectionPlan, Strategy } from "./types";
+import { fnv1a, shuffleBySeed } from "./seed";
+
+type Candidate = {
+  type: string;
+  role: ConversionRole;
+  visual: string;
+  purpose: string;
+  reason: string;
+  base: number;
+  needs?: string[];
+  gate?: (b: Briefing, s: Strategy) => boolean;
+};
+
+const CANDIDATES: Candidate[] = [
+  { type: "hero", role: "attention", visual: "abertura", purpose: "capturar atenção e dizer o que é em 3 segundos", reason: "sem clareza inicial o visitante sai antes de entender a oferta", base: 100 },
+  { type: "highlights", role: "interest", visual: "faixa de reforço", purpose: "reforçar três motivos imediatos para continuar lendo", base: 62, reason: "o visitante precisa de um motivo rápido para descer a página" },
+  { type: "services", role: "value", visual: "área principal", purpose: "apresentar a oferta principal com clareza", reason: "é a informação que o visitante veio buscar", base: 95, needs: ["serviços ou produtos"] },
+  { type: "benefits", role: "value", visual: "argumentação", purpose: "traduzir a oferta em benefício percebido", reason: "a oferta sozinha não explica por que vale a pena", base: 78 },
+  { type: "gallery", role: "proof", visual: "prova visual", purpose: "mostrar o trabalho real em vez de prometer", reason: "prova visual reduz a desconfiança antes do CTA", base: 74, gate: (b) => b.niche !== "saas" },
+  { type: "about", role: "trust", visual: "narrativa", purpose: "dar rosto e contexto ao negócio", reason: "pessoas compram de quem elas conseguem identificar", base: 66 },
+  { type: "process", role: "objection", visual: "passo a passo", purpose: "eliminar a dúvida sobre como funciona", reason: "processo desconhecido trava a decisão", base: 64 },
+  { type: "testimonials", role: "proof", visual: "prova social", purpose: "mostrar experiência de outros clientes", reason: "prova social sustenta a promessa", base: 70 },
+  { type: "team", role: "trust", visual: "pessoas", purpose: "apresentar quem executa", reason: "quando o serviço é pessoal, a equipe é o argumento", base: 48, gate: (b) => !b.factsMissing.includes("team") },
+  { type: "pricing", role: "objection", visual: "tabela de valor", purpose: "responder a pergunta de preço", reason: "preço oculto é a maior objeção silenciosa", base: 52, gate: (b) => !b.factsMissing.includes("prices") },
+  { type: "faq", role: "objection", visual: "perguntas", purpose: "derrubar as objeções restantes", reason: "quem chega até aqui tem dúvidas específicas", base: 58 },
+  { type: "location", role: "utility", visual: "mapa/endereço", purpose: "mostrar onde encontrar", reason: "negócio local precisa ser encontrável", base: 50, gate: (b) => !!b.address || !!b.location },
+  { type: "contact", role: "action", visual: "canal direto", purpose: "abrir o canal de contato", reason: "sem canal claro a intenção se perde", base: 80 },
+  { type: "cta", role: "action", visual: "fechamento", purpose: "conduzir à ação principal", reason: "a página precisa fechar com um pedido claro", base: 90 },
+  { type: "footer", role: "utility", visual: "rodapé", purpose: "encerrar com informações institucionais", reason: "fechamento visual e navegação de apoio", base: 100 },
+];
+
+const ROLE_ORDER: ConversionRole[] = ["attention", "interest", "value", "trust", "proof", "objection", "action", "utility"];
+
+function explicitRequests(prompt: string): string[] {
+  const map: Array<[string, RegExp]> = [
+    ["testimonials", /depoiment|avalia[çc][ãa]o|review/i],
+    ["gallery", /galeria|portf[óo]lio|fotos do/i],
+    ["faq", /\bfaq|d[úu]vidas/i],
+    ["team", /equipe|time|profissionais/i],
+    ["pricing", /pre[çc]os?|valores|planos|tabela/i],
+    ["location", /endere[çc]o|mapa|localiza[çc][ãa]o|como chegar/i],
+    ["contact", /contato|whats|formul[áa]rio/i],
+    ["services", /servi[çc]os|card[áa]pio|produtos/i],
+    ["about", /sobre (?:n[óo]s|a empresa|mim)|hist[óo]ria/i],
+    ["process", /como funciona|processo|etapas/i],
+  ];
+  return map.filter(([, rx]) => rx.test(prompt)).map(([k]) => k);
+}
+
+export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: string): ArchitecturePlan {
+  const explicit = explicitRequests(b.rawPrompt);
+  const scored = CANDIDATES.filter((cand) => !cand.gate || cand.gate(b, s)).map((cand) => {
+    let score = cand.base;
+    if (explicit.includes(cand.type)) score += 60;
+    if (cand.role === "proof" && s.trustLevel === "high") score += 14;
+    if (cand.role === "objection" && s.trustLevel === "high") score += 10;
+    if (cand.type === "gallery" && b.factsMissing.includes("testimonials")) score += 8;
+    if (cand.type === "services" && b.services.length) score += 12;
+    // variação determinística entre projetos (mesma entrada → mesma saída)
+    score += (fnv1a(`${seed}|${cand.type}`) % 13) - 6;
+    return { cand, score };
+  });
+
+  const densityCap = b.specificity > 0.6 ? 13 : b.specificity > 0.35 ? 11 : 9;
+  const mandatory = new Set(["hero", "services", "cta", "footer", "contact"]);
+  const chosen = scored
+    .sort((a, z) => z.score - a.score)
+    .filter((x, i) => mandatory.has(x.cand.type) || i < densityCap)
+    .slice(0, densityCap + 2);
+
+  // ordenação pela jornada; dentro do mesmo papel, ordem varia por seed
+  const byRole = new Map<ConversionRole, typeof chosen>();
+  chosen.forEach((x) => {
+    const arr = byRole.get(x.cand.role) ?? [];
+    arr.push(x);
+    byRole.set(x.cand.role, arr);
+  });
+
+  const sections: SectionPlan[] = [];
+  ROLE_ORDER.forEach((role) => {
+    const group = byRole.get(role) ?? [];
+    const ordered = group.length > 1 ? shuffleBySeed(group, `${seed}|role|${role}`) : group;
+    ordered.forEach(({ cand, score }) => {
+      sections.push({
+        id: `${cand.type}-${(fnv1a(`${seed}|${cand.type}|${sections.length}`) % 46656).toString(36)}`,
+        type: cand.type,
+        purpose: cand.purpose,
+        reason: cand.reason,
+        content_requirements: cand.needs ?? c.contentNeeds[cand.type] ?? [],
+        conversion_role: cand.role,
+        visual_role: cand.visual,
+        priority: score,
+        density: score > 90 ? "high" : score > 60 ? "medium" : "low",
+      });
+    });
+  });
+
+  // hero sempre primeiro; footer sempre último
+  const hero = sections.find((x) => x.type === "hero");
+  const footer = sections.find((x) => x.type === "footer");
+  const middle = sections.filter((x) => x !== hero && x !== footer);
+  const finalSections = [...(hero ? [hero] : []), ...middle, ...(footer ? [footer] : [])];
+
+  const wantsMulti = /\bmultip[áa]gina|p[áa]ginas separadas|menu com p[áa]ginas|site completo com p[áa]ginas/i.test(b.rawPrompt);
+  const experienceType = wantsMulti ? "SITE_MULTIPAGE" : "LANDING_PAGE";
+
+  const home: PagePlan = {
+    slug: "home",
+    name: b.businessName ?? "Início",
+    purpose: s.primaryGoal,
+    sections: finalSections,
+  };
+
+  return {
+    version: "NGE_ARCHITECTURE_V1",
+    experienceType,
+    reason: wantsMulti
+      ? "o usuário pediu páginas separadas"
+      : "a decisão do visitante cabe em uma jornada única e contínua",
+    pages: [home],
+    navigation: finalSections
+      .filter((x) => ["services", "gallery", "about", "testimonials", "faq", "contact"].includes(x.type))
+      .map((x) => x.type),
+  };
+}

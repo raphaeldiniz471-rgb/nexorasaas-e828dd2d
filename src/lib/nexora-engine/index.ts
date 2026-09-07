@@ -1,0 +1,21 @@
+/**
+ * NEXORA GENERATIVE ENGINE V1 — barrel público (camadas puras).
+ * O orquestrador (`orchestrator.server.ts`) e a memória (`memory.server.ts`)
+ * são server-only e não entram aqui.
+ */
+export * from "./types";
+export { fnv1a, rngFrom, pickBySeed, shuffleBySeed, jaccard } from "./seed";
+export { buildBriefing } from "./briefing";
+export { buildStrategy } from "./strategy";
+export { buildCopyBrief, auditCopyBrief, copyBriefIssues } from "./copy-brief";
+export { buildArchitecture } from "./architecture";
+export { generateDesignSystem, designSystemCss } from "./design-system";
+export { dedupeSemantics, fingerprintTokens, fingerprintHash, maxSimilarity, recomposeSeed, SIMILARITY_LIMIT, enforceVariantRhythm, type PriorSignature } from "./diversity";
+export { planAssets, assetSignature } from "./assets";
+export { composeSite, VARIANTS } from "./composition";
+export { auditCompleteness, applyCompleteness, type CompletenessDecision } from "./completeness";
+export { renderSite } from "./builder";
+export { auditRendered } from "./visual-qa";
+export { buildWithRepair, type RepairLog } from "./repair";
+export { scoreRun } from "./score";
+export { buildEngineDirective } from "./directive";

@@ -7345,6 +7345,75 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_engine_runs: {
+        Row: {
+          architecture: Json | null
+          assets: Json | null
+          briefing: Json | null
+          composition: Json | null
+          copy_brief: Json | null
+          created_at: string
+          design_tokens: Json | null
+          engine_version: string
+          fingerprint_hash: string
+          fingerprint_tokens: Json
+          id: string
+          niche: string
+          project_id: string | null
+          qa: Json | null
+          recompose_attempts: number
+          repairs: Json | null
+          score: Json | null
+          similarity: number
+          stages: Json | null
+          strategy: Json | null
+        }
+        Insert: {
+          architecture?: Json | null
+          assets?: Json | null
+          briefing?: Json | null
+          composition?: Json | null
+          copy_brief?: Json | null
+          created_at?: string
+          design_tokens?: Json | null
+          engine_version?: string
+          fingerprint_hash?: string
+          fingerprint_tokens?: Json
+          id?: string
+          niche?: string
+          project_id?: string | null
+          qa?: Json | null
+          recompose_attempts?: number
+          repairs?: Json | null
+          score?: Json | null
+          similarity?: number
+          stages?: Json | null
+          strategy?: Json | null
+        }
+        Update: {
+          architecture?: Json | null
+          assets?: Json | null
+          briefing?: Json | null
+          composition?: Json | null
+          copy_brief?: Json | null
+          created_at?: string
+          design_tokens?: Json | null
+          engine_version?: string
+          fingerprint_hash?: string
+          fingerprint_tokens?: Json
+          id?: string
+          niche?: string
+          project_id?: string | null
+          qa?: Json | null
+          recompose_attempts?: number
+          repairs?: Json | null
+          score?: Json | null
+          similarity?: number
+          stages?: Json | null
+          strategy?: Json | null
+        }
+        Relationships: []
+      }
       nexora_health_backups: {
         Row: {
           admin_id: string

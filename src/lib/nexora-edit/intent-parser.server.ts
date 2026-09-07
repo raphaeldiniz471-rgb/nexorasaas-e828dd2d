@@ -23,7 +23,10 @@ export type PlanOptions = {
   resolutions?: Record<string, string[]>;
   /** elemento selecionado diretamente no editor (contexto visual prioritário) */
   selectedElementId?: string | null;
+  /** nome atual do site/negócio (fonte de verdade para renomear em todo o site) */
+  brandName?: string | null;
 };
+
 
 export type SemanticPlan = {
   changes: ChangeOperation[];
@@ -347,20 +350,69 @@ function detectAmbiguity(
   });
 }
 
+/** Pedido de renomear o site/negócio (vale para a página inteira). */
+const RENAME_RE =
+  /\b(nome (d[ao]) (empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear)\b/;
+
+/** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
+function currentBrand(map: SemanticMap, brand?: string | null): string {
+  const fromProject = (brand ?? "").trim();
+  if (fromProject.length >= 2) return fromProject;
+  const header = map.sections.find((s) => s.role === "header");
+  const cand = header?.elements.find((e) => e.text.trim().length >= 2 && e.text.trim().length <= 40);
+  if (cand) return cand.text.trim();
+  const title = /<title[^>]*>([^<]{2,90})<\/title>/i.exec(map.html)?.[1] ?? "";
+  return title.split(/[|—–-]/)[0]!.trim();
+}
+
+/** Novo nome informado sem aspas: "mude o nome do site para Navalha de Ouro". */
+function nameAfterPara(clause: string): string {
+  const m = /\bpara\s+(?:o\s+|a\s+)?(.{2,60})$/i.exec(clause.trim());
+  if (!m) return "";
+  return m[1]!.replace(/^["“”']|["“”'.!]+$/g, "").trim();
+}
+
 /** Constrói as operações de uma cláusula. */
 function planClause(
   clause: string,
   map: SemanticMap,
   session: EditSessionContext,
   forcedId?: string,
+  brand?: string | null,
 ): { changes: ChangeOperation[]; session: EditSessionContext; question?: EditQuestion } {
   const flat = deburr(clause);
   const quotes = quoted(clause);
   const color = findColor(clause, flat);
+
+  /* RENOMEAR O SITE — escopo global, sem procurar seção nem perguntar. */
+  if (RENAME_RE.test(flat) && !color) {
+    const newName = (quotes[quotes.length - 1] ?? nameAfterPara(clause)).trim();
+    const current = currentBrand(map, brand);
+    if (newName && current && deburr(newName) !== deburr(current)) {
+      return {
+        changes: [
+          {
+            op: "UPDATE_SITE_NAME",
+            target: { kind: "global", selector: "body", label: "o site inteiro" },
+            property: "text",
+            old_value: current,
+            new_value: newName,
+            reason: clause.trim().slice(0, 160),
+            confidence: 0.97,
+            affected_scope: "global",
+            meta: { brand: newName },
+          },
+        ],
+        session,
+      };
+    }
+  }
+
   if (!forcedId) {
     const question = detectAmbiguity(clause, flat, map, session);
     if (question) return { changes: [], session, question };
   }
+
   const forcedEl = forcedId ? map.elements.find((e) => e.id === forcedId) : null;
   const forcedSec = forcedId && !forcedEl ? map.sections.find((s) => s.id === forcedId) : null;
   const resolved = forcedEl
@@ -595,13 +647,13 @@ export function planSemanticChanges(
     const picked = options.resolutions?.[clause.trim()] ?? options.resolutions?.[clause] ?? null;
     if (picked && picked.length) {
       for (const id of picked) {
-        const r = planClause(clause, map, ctx, id);
+        const r = planClause(clause, map, ctx, id, options.brandName ?? null);
         ctx = r.session;
         changes.push(...r.changes);
       }
       continue;
     }
-    const r = planClause(clause, map, ctx);
+    const r = planClause(clause, map, ctx, undefined, options.brandName ?? null);
     ctx = r.session;
     changes.push(...r.changes);
     if (r.question) questions.push(r.question);

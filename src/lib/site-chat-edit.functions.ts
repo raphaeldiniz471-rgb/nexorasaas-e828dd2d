@@ -73,7 +73,9 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     let ops: EditOp[] | null = null;
     let summary = "";
+    let renamedTo: string | null = null;
     let planner: "semantic" | "deterministic" | "ai" = "semantic";
+
     let editSession: { lastSectionId?: string | null; lastElementId?: string | null } =
       data.sessionContext ?? {};
     let semanticChanges: Array<{
@@ -88,7 +90,9 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     const plan = planSemanticChanges(data.prompt, html, editSession, {
       resolutions: data.resolutions,
       selectedElementId: data.selectedElementId ?? null,
+      brandName: project.name ?? null,
     });
+
     let pendingQuestions: Array<{
       clause: string;
       question: string;
@@ -109,6 +113,8 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         ops = compiled.ops;
         summary = plan.label;
         editSession = plan.session;
+        renamedTo =
+          (plan.changes.find((c) => c.op === "UPDATE_SITE_NAME")?.new_value ?? null) || null;
         semanticChanges = plan.changes.map((c) => ({
           op: c.op,
           target: c.target.label,
@@ -120,6 +126,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       }
     }
 
+
     /* DESAMBIGUAÇÃO: nada claro para aplicar, mas há alvos possíveis →
      * perguntamos no próprio chat, sem adivinhar e sem salvar nada. */
     if (!ops && pendingQuestions.length) {
@@ -127,7 +134,10 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         status: "needs_clarification" as const,
         planner: "semantic" as const,
         versionId: null as string | null,
+        html: null as string | null,
+        renamedTo: null as string | null,
         summary: pendingQuestions[0]!.question,
+
         changes: [] as string[],
         rejected: [] as string[],
         publishRequired: false,
@@ -374,6 +384,15 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       throw new SiteEditError("PERSIST_FAILED", "A alteração não foi persistida. Tente novamente.");
     }
 
+    // 5b) Renomear o site também renomeia o projeto (nome vale para tudo).
+    if (renamedTo) {
+      await supabaseAdmin
+        .from("ai_builder_projects")
+        .update({ name: renamedTo.slice(0, 80) })
+        .eq("id", project.id)
+        .eq("user_id", context.userId);
+    }
+
     // 6) O link público só muda depois de republicar.
     const { data: published } = await supabaseAdmin
       .from("published_sites")
@@ -384,6 +403,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     const applied = outcome.results.filter((r) => r.ok).map((r) => r.detail);
     const finalSummary = summary || applied[0] || "Alteração aplicada.";
+
 
     // 7) Histórico do chat: o pedido e o resultado ficam visíveis para sempre.
     await supabaseAdmin.from("ai_builder_messages").insert([
@@ -402,7 +422,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       status: "applied" as const,
       planner,
       versionId: newVersionId as string | null,
+      /** HTML já atualizado — o preview troca na hora, sem esperar refetch */
+      html: outcome.html,
+      renamedTo,
       summary: finalSummary,
+
       changes: applied,
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
       publishRequired: !!published?.slug,

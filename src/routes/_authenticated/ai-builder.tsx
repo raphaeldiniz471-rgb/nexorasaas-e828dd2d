@@ -403,6 +403,23 @@ export function BuilderPage() {
     enabled: !!activeId,
   });
 
+  /* PREVIEW EM TEMPO REAL — o resultado da edição já traz o HTML novo, então
+   * o quadro do site troca na hora (sem esperar o refetch do servidor). */
+  const applyLiveHtml = (res: { html?: string | null; versionId?: string | null; renamedTo?: string | null }) => {
+    if (!res?.html || !activeId) return;
+    qc.setQueryData(["aib-project", activeId], (old: any) =>
+      old
+        ? {
+            ...old,
+            project: res.renamedTo ? { ...old.project, name: res.renamedTo } : old.project,
+            current: { ...(old.current ?? {}), id: res.versionId ?? old.current?.id, html: res.html },
+          }
+        : old,
+    );
+  };
+
+
+
   const publication = useQuery({
     queryKey: ["aib-publication", activeId],
     queryFn: () => getPubFn({ data: { projectId: activeId! } }),
@@ -993,11 +1010,13 @@ export function BuilderPage() {
           return;
         }
         setPreviewKey((v) => v + 1);
+        applyLiveHtml(res);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["aib-projects"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
         ]);
+
         toast.success(res.summary || "Alteração aplicada.");
         if (res.publishRequired && res.publishedSlug) {
           setPendingPublish({ summary: res.summary || "Alteração aplicada.", slug: res.publishedSlug });
@@ -1746,10 +1765,12 @@ export function BuilderPage() {
                           }
                           if (res.status === "needs_clarification") return;
                           setPreviewKey((v) => v + 1);
+                          applyLiveHtml(res);
                           await Promise.all([
                             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
                             qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
                           ]);
+
                           toast.success(res.summary || "Alteração aplicada.");
                           if (res.publishRequired && res.publishedSlug) {
                             setPendingPublish({

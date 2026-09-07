@@ -253,6 +253,8 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .nav ul{display:flex;gap:1.25rem;list-style:none;margin:0;padding:0}
 .nav a{color:var(--muted);text-decoration:none;font-size:.92rem}
 .nav a:hover{color:var(--text)}
+.nav .btn-primary{color:var(--on-primary)}
+.nav .btn-ghost{color:var(--text)}
 .nav .btn{padding:.6rem 1.1rem;min-height:44px;white-space:nowrap;font-size:.88rem}
 .nav .brand{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero-media img{max-height:560px}

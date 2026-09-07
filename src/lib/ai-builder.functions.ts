@@ -1076,7 +1076,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       plannedKinds.length >= 5
         ? contractForPage(
             { slug: "home" },
-            { pageType: "home", sections: plannedKinds, purpose: visualPlan.interpretation.goalIntent || "Página inicial" },
+            { pageType: "home", sections: plannedKinds, purpose: String(visualPlan.interpretation.goalIntent || "Página inicial") },
           )
         : contractForPage({ slug: "home" });
     try {

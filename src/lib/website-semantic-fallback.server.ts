@@ -260,12 +260,18 @@ function img(ctx: SiteContext, i: number, alt: string, cls = "") {
   return `<img class="${cls}" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }
 
-function cardsHtml(items: Array<{ h: string; p: string; price?: string }>) {
+function cardsHtml(items: Array<{ h: string; p: string; price?: string; cta?: string; href?: string }>) {
   const cols = balancedColumns(items.length, 3);
   return `<div class="nx-cards" data-count="${items.length}" style="--nx-cols:${cols}">${items
-    .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3>${c.price ? `<p class="nx-price">${esc(c.price)}</p>` : ""}<p>${esc(c.p)}</p></article>`)
+    .map(
+      (c) =>
+        `<article class="nx-card"><h3>${esc(c.h)}</h3>${c.price ? `<p class="nx-price">${esc(c.price)}</p>` : ""}<p>${esc(c.p)}</p>${
+          c.cta ? `<a class="nx-card-cta" href="${esc(c.href || "#contato")}">${esc(c.cta)}</a>` : ""
+        }</article>`,
+    )
     .join("")}</div>`;
 }
+
 
 /** Galeria organizada: colunas equilibradas, proporção única e mídia limitada. */
 function galleryHtml(ctx: SiteContext) {

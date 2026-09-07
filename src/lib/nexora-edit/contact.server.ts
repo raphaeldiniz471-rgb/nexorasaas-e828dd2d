@@ -157,7 +157,7 @@ export function applyContact(html: string, intent: ContactIntent): ContactApplyR
     const digits = normalizeBrPhone(intent.value);
     if (!digits) return { html, ok: false, detail: "Número de telefone inválido", changes: 0 };
     const pretty = prettyBrPhone(digits);
-    const waHref = `https://wa.me/${digits}?text=${encodeURIComponent(waMessage(action, ctx.name))}`;
+    const waHref = `https://wa.me/${digits}`;
     const telHref = `tel:+${digits}`;
     const target = intent.kind === "whatsapp" ? waHref : telHref;
 

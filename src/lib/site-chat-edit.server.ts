@@ -250,16 +250,29 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
           results.push({ op: op.op, ok: false, detail: "Texto de substituição não pode conter tags" });
           continue;
         }
-        const matcher = op.op === "replace_text" && op.caseInsensitive
+        let matcher = op.op === "replace_text" && op.caseInsensitive
           ? new RegExp(escapeRegExp(find), op.all ? "gi" : "i")
           : null;
-        const occurrences = matcher ? (out.match(new RegExp(matcher.source, "gi")) ?? []).length : countOccurrences(out, find);
+        let occurrences = matcher
+          ? (out.match(new RegExp(matcher.source, "gi")) ?? []).length
+          : countOccurrences(out, find);
+
+        // Fallback tolerante quando o trecho literal não existe no HTML.
+        if (occurrences === 0) {
+          const fuzzy = fuzzyTextRegex(find, op.all ? "gi" : "i");
+          const count = fuzzy ? (out.match(new RegExp(fuzzy.source, "gi")) ?? []).length : 0;
+          if (fuzzy && count > 0) {
+            matcher = fuzzy;
+            occurrences = count;
+          }
+        }
+
         if (occurrences === 0) {
           results.push({ op: op.op, ok: false, detail: `Não encontrei "${find.slice(0, 60)}" no site` });
           continue;
         }
         if (occurrences > 1 && !op.all) {
-          out = out.replace(find, replace);
+          out = matcher ? out.replace(matcher, replace) : out.replace(find, replace);
           results.push({ op: op.op, ok: true, detail: `1ª de ${occurrences} ocorrências atualizada`, occurrences: 1 });
           continue;
         }
@@ -270,6 +283,7 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
             : out.replace(find, replace);
         results.push({ op: op.op, ok: true, detail: `Conteúdo atualizado`, occurrences: op.all ? occurrences : 1 });
         continue;
+
       }
 
       if (op.op === "replace_color") {

@@ -67,7 +67,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (!data.length) return "";
       return sectionShell(sec, `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>`);
     case "services": {
-      const items = data;
+      const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
       if (!items.length) return "";
       const withCta = items.length <= 6;
       if (sec.variant === "editorial-list" || sec.variant === "table")

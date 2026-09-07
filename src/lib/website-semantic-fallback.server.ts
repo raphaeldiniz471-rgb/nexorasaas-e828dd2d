@@ -783,7 +783,13 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
       : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
   const kinds = resolveKinds(base);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
-  const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
+  const organized: SiteContext = {
+    ...ctx,
+    layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length),
+    // RITMO: uma instância por página — geometria determinística e sem repetir
+    // o mesmo formato em seções consecutivas.
+    rhythm: ctx.rhythm ?? new LayoutRhythm(`${ctx.brand}|${ctx.niche}|${ctx.tokens?.fingerprint ?? ctx.font}`),
+  };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
   // Os botões do topo só existem quando a seção existe — e depoimentos, uma vez
   // prometidos no menu, são sempre materializados.

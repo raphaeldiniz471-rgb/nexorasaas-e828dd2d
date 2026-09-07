@@ -652,7 +652,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `Fale com a ${ctx.brand}`,
         ctx,
         position,
-      )}${cardsHtml(channels)}</div></section>`;
+      )}${blocks(ctx, "contact", position, channels)}</div></section>`;
     }
     case "cta":
     default:

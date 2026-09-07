@@ -94,21 +94,27 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
     readBlockLines(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
   ];
   const raws: string[] = [];
-  for (const blk of blocks) {
+  blocks.forEach((blk, idx) => {
+    const priced = raws.some((r) => PRICE_RX.test(r));
+    // o bloco de preços só complementa: se os serviços já vieram com valor, não repete
+    if (idx === 1 && priced) return;
     if (blk.inline && !isInstruction(blk.inline))
       blk.inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => raws.push(x));
-    const body = blk.lines.filter((l) => l.length > 1 && !isInstruction(l));
+    const body = blk.lines.filter((l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l));
+    const structured = body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l));
     for (let i = 0; i < body.length; i++) {
       const line = body[i]!;
-      if (!PRICE_RX.test(line) && !/\s[—–]\s/.test(line)) continue;
+      if (structured && !PRICE_RX.test(line) && !/\s[—–]\s/.test(line)) continue;
+      if (!structured && idx === 1) continue; // lista de preços sem preço não é serviço
       const next = body[i + 1];
       // descrição na linha seguinte (sem preço e sem travessão) pertence a este serviço
-      const desc = next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12 ? next : null;
+      const desc =
+        structured && next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12 ? next : null;
       raws.push(desc ? `${line} — ${desc}` : line);
       if (desc) i++;
     }
-    if (!body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l))) body.forEach((l) => raws.push(l));
-  }
+  });
+
 
   const seen = new Map<string, ServiceFact>();
   for (const raw of raws) {

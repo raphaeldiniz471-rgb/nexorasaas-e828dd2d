@@ -169,7 +169,7 @@ function baseCss(ds: DesignSystem): string {
     ds.button.style === "outline"
       ? "background:transparent;color:var(--primary);border:1.5px solid var(--primary);"
       : ds.button.style === "gradient"
-        ? "background:linear-gradient(120deg,var(--primary),var(--accent));color:var(--on-primary);border:0;"
+        ? "background:linear-gradient(120deg,var(--primary),color-mix(in srgb,var(--accent) 45%,var(--primary)));color:var(--on-primary);border:0;"
         : ds.button.style === "ghost"
           ? "background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--primary);border:0;"
           : "background:var(--primary);color:var(--on-primary);border:0;";

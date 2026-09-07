@@ -419,7 +419,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       status: "applied" as const,
       planner,
       versionId: newVersionId as string | null,
+      /** HTML já atualizado — o preview troca na hora, sem esperar refetch */
+      html: outcome.html,
+      renamedTo,
       summary: finalSummary,
+
       changes: applied,
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
       publishRequired: !!published?.slug,

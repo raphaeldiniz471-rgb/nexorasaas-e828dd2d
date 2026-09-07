@@ -1,5 +1,5 @@
 import { ProjectConsoleView } from "@/components/project-console/console-view";
-import { formatUserAssetsBlock } from "@/lib/user-assets";
+import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
 import { ProjectCodeView } from "@/components/ai-builder/project-code-view";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -229,16 +229,26 @@ export function BuilderPage() {
   // Contexto vivo da sessão de edição: permite "essa seção", "esse botão".
   const editSessionRef = useRef<{ lastSectionId?: string | null; lastElementId?: string | null }>({});
   // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
-  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
+  const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string; images: string[] } | null>(null);
+  // Miniaturas das fotos enviadas junto de cada comando (aparecem no balão do chat).
+  const [sentThumbs, setSentThumbs] = useState<Record<string, string[]>>({});
   const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const clearLiveTimers = () => {
     liveTimers.current.forEach(clearTimeout);
     liveTimers.current = [];
   };
+  const rememberThumbs = (prompt: string) => {
+    const urls = attachments
+      .filter((a) => a.type.startsWith("image/") && a.url)
+      .map((a) => a.url!) as string[];
+    if (urls.length) setSentThumbs((cur) => ({ ...cur, [prompt.trim()]: urls }));
+    return urls;
+  };
   const startLiveTurn = (prompt: string) => {
     clearLiveTimers();
     const intent = describeEditIntent(prompt);
-    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress });
+    const images = rememberThumbs(prompt);
+    setLiveTurn({ prompt, status: intent.steps[0] ?? intent.progress, images });
     intent.steps.slice(1).forEach((step, i) => {
       liveTimers.current.push(
         setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: step } : cur)), 900 * (i + 1)),
@@ -248,6 +258,7 @@ export function BuilderPage() {
       setTimeout(() => setLiveTurn((cur) => (cur ? { ...cur, status: intent.progress } : cur)), 900 * intent.steps.length),
     );
   };
+
   const endLiveTurn = () => {
     clearLiveTimers();
     setLiveTurn(null);
@@ -1453,6 +1464,11 @@ export function BuilderPage() {
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
+                const markerAt = isUser ? m.content.indexOf(USER_ASSETS_MARKER) : -1;
+                const shownText = markerAt >= 0 ? m.content.slice(0, markerAt).trim() : m.content;
+                const inlineUrls =
+                  markerAt >= 0 ? extractUserAssetUrls(m.content) : [];
+                const thumbs = inlineUrls.length ? inlineUrls : (sentThumbs[m.content.trim()] ?? []);
                 return (
                   <div
                     key={m.id}
@@ -1470,7 +1486,19 @@ export function BuilderPage() {
                           : "border border-border bg-muted/40 text-muted-foreground"
                       }`}
                     >
-                      {m.content}
+                      {shownText}
+                      {thumbs.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {thumbs.map((src) => (
+                            <img
+                              key={src}
+                              src={src}
+                              alt="Foto anexada"
+                              className="aspect-square h-16 w-16 rounded-md object-cover ring-1 ring-white/30"
+                            />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     {isUser && (
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
@@ -1484,11 +1512,24 @@ export function BuilderPage() {
                 <div className="flex justify-end gap-3 animate-fade-in">
                   <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
                     {liveTurn.prompt}
+                    {liveTurn.images.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {liveTurn.images.map((src) => (
+                          <img
+                            key={src}
+                            src={src}
+                            alt="Foto anexada"
+                            className="aspect-square h-16 w-16 rounded-md object-cover ring-1 ring-white/30"
+                          />
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40">
                     <User className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
+
               )}
               {sending && (
                 <div className="flex gap-3 animate-fade-in">

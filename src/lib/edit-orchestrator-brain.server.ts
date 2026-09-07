@@ -782,7 +782,7 @@ export async function orchestrateEditHandler({ data, context }: {
     const snapshot = compactSnapshot(raw);
 
     // 2) DETECTAR AMBIGUIDADE (Smart Clarification Engine V1)
-    const hasAttachedImage = !!data.assetUrls?.length && /\b(anex\w*|imagem|foto|fundo|background|capa)\b/i.test(data.prompt);
+    const hasAttachedImage = !!data.assetUrls?.length && /\b(anex\w*|imagens?|fotos?|fundo|background|capa)\b/i.test(data.prompt);
     const missingParams = hasAttachedImage ? [] : detectAmbiguity(data.prompt, "unknown");
     if (missingParams.length > 0 && !data.context) {
       const clarification = generateClarification(data.projectId, data.prompt, "unknown", missingParams, snapshot);
@@ -816,7 +816,38 @@ export async function orchestrateEditHandler({ data, context }: {
     const heur = expandIntent(effectivePrompt, snapshot, {
       currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
     });
-    if (hasAttachedImage && data.assetUrls?.[0]) {
+    // "use as imagens anexadas nas imagens do site" → troca TODAS as imagens
+    // existentes pelos anexos, em ciclo, em todas as páginas.
+    const wantsAllImages =
+      /\b(todas as (imagens|fotos)|imagens do site|fotos do site|nas imagens|nas fotos|em todas as (imagens|fotos)|no lugar das (que|imagens|fotos))\b/i.test(
+        effectivePrompt,
+      );
+    const assets = data.assetUrls ?? [];
+    if (hasAttachedImage && assets.length && wantsAllImages) {
+      const IMG_KEY = /(image|imagem|photo|foto|picture|thumbnail|cover|avatar|logo|background)/i;
+      const actions: typeof heur.actions = [];
+      let i = 0;
+      for (const page of snapshot) {
+        for (const comp of page.components) {
+          const keys = (comp.contentKeys ?? []).filter((k: string) => IMG_KEY.test(k));
+          if (!keys.length) continue;
+          const content: Record<string, unknown> = {};
+          for (const k of keys) content[k] = assets[i++ % assets.length]!;
+          actions.push({
+            op: "update_component", pageId: page.id, componentId: comp.id, type: null,
+            content, styles: null, orderIndex: null, pageFields: null, design: null,
+            reason: "usuário pediu para usar as imagens anexadas no lugar das atuais",
+          } as (typeof heur.actions)[number]);
+        }
+      }
+      if (actions.length) {
+        heur.intent = "replace_all_images_with_attachments";
+        heur.summary = "Imagens do site substituídas pelas fotos anexadas.";
+        heur.confidence = 0.99;
+        heur.actions = actions;
+      }
+    }
+    if (hasAttachedImage && assets[0] && heur.intent !== "replace_all_images_with_attachments") {
       const page = detectTargetPage(snapshot, effectivePrompt, data.currentPageId);
       const component = page ? detectTargetComponent(page, /\b(fundo|background|capa)\b/i.test(effectivePrompt) ? `${effectivePrompt} hero` : effectivePrompt, data.selectedComponentId) : null;
       if (component) {
@@ -826,13 +857,14 @@ export async function orchestrateEditHandler({ data, context }: {
         heur.actions = [{
           op: "update_component", pageId: page?.id ?? null, componentId: component.id, type: null,
           content: /\b(fundo|background|capa)\b/i.test(effectivePrompt)
-            ? { props: { backgroundImage: data.assetUrls[0] } }
-            : { image: data.assetUrls[0] },
+            ? { props: { backgroundImage: assets[0] } }
+            : { image: assets[0] },
           styles: null, orderIndex: null, pageFields: null, design: null,
           reason: "imagem anexada escolhida explicitamente pelo usuário",
         }];
       }
     }
+
     
     // Se a heurística bater com alta confiança e não houver clarificação pendente
     if (heur.actions.length > 0 && heur.confidence >= 0.85) {

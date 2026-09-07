@@ -194,7 +194,9 @@ export function composeSite(args: {
             base(
               "faq",
               { title },
-              contract.copyContent.faq.map((f) => ({ title: f.q, text: f.a })),
+              contract.copyContent.faq
+                .filter((f) => (f.q ?? "").trim().length > 5 && (f.a ?? "").trim().length > 2)
+                .map((f) => ({ title: f.q.trim(), text: f.a.trim() })),
             ),
           );
           break;

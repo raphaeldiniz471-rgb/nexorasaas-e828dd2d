@@ -328,6 +328,13 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
         continue;
       }
 
+      if (op.op === "rename_site") {
+        const r = renameSite(out, op.find ?? "", op.replace ?? "");
+        out = r.html;
+        results.push({ op: op.op, ok: r.ok, detail: r.detail, occurrences: r.count });
+        continue;
+      }
+
       if (ADVANCED_OPS.has(op.op)) {
         const r = applyAdvancedOp(out, op as AdvancedOp, ctx);
         out = r.html;

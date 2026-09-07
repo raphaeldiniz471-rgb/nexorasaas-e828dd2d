@@ -1065,7 +1065,22 @@ export function BuilderPage() {
       startLiveTurn(t);
 
       try {
-        const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t } }).catch((e) => {
+        const uploadedAssets: string[] = [];
+        for (const att of attachments) {
+          if (!att.file || !att.type.startsWith("image/")) continue;
+          const file = att.file;
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
+            reader.readAsDataURL(file);
+          });
+          const uploaded = await uploadFn({
+            data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 },
+          });
+          if (uploaded?.url) uploadedAssets.push(uploaded.url);
+        }
+        const orch = await orchestrateEditFn({ data: { projectId: activeId, prompt: t, ...(uploadedAssets.length ? { assetUrls: uploadedAssets } : {}) } }).catch((e) => {
           console.warn("[ai-builder] orchestrateEdit falhou:", (e as Error).message);
           return null as any;
         });
@@ -1086,6 +1101,7 @@ export function BuilderPage() {
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
           setPreviewKey((v) => v + 1);
+          if (uploadedAssets.length) setAttachments([]);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["aib-projects"] }),

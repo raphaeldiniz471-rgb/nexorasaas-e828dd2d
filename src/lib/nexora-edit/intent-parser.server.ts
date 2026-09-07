@@ -264,17 +264,127 @@ function labelFor(role: string, sectionRole: SectionRole | null): string {
   return sectionRole ? `${l} de ${sectionLabel(sectionRole).replace(/^(a|o|os|as) /, "")}` : l;
 }
 
+const DESTRUCTIVE = /\b(remov\w*|remova|tira|tire|apag\w*|delet\w*|exclu\w*)\b/;
+
+const NOUNS: Record<string, string> = {
+  title: "título",
+  subtitle: "subtítulo",
+  text: "texto",
+  button: "botão",
+  image: "imagem",
+  card: "card",
+  price: "preço",
+  link: "link",
+};
+
+/** Pista textual do alvo: "o botão Agendar" → "agendar". */
+function labelHint(flat: string, matched: string): string | null {
+  if (!matched) return null;
+  const idx = flat.indexOf(matched);
+  if (idx < 0) return null;
+  const rest = flat.slice(idx + matched.length).trim();
+  const m = /^([a-z0-9á-ú][a-z0-9á-ú ]{1,30}?)(?:\s+(?:para|por|em|no|na|de|do|da|dessa|desta|desse|deste|com|fica|deve)\b|$)/.exec(
+    rest,
+  );
+  const hint = m?.[1]?.trim();
+  return hint && hint.length >= 3 ? hint : null;
+}
+
+/**
+ * DESAMBIGUAÇÃO: só pergunta quando existe mais de uma leitura razoável.
+ * Retorna null (executa direto) quando o contexto já resolve o alvo.
+ */
+function detectAmbiguity(
+  clause: string,
+  flat: string,
+  map: SemanticMap,
+  session: EditSessionContext,
+): EditQuestion | null {
+  if (isGlobal(flat)) return null;
+  const elWord = ELEMENT_WORDS.find(([re]) => re.test(flat));
+  if (!elWord) return null;
+  const role = elWord[1];
+  if (ORDINALS.some(([re]) => re.test(flat))) return null;
+  if (/\bprincipal|primario\b/.test(flat)) return null;
+  if (findSection(flat, map, session)) return null;
+
+  const matched = elWord[0].exec(flat)?.[0] ?? "";
+  const plural = /s\b/.test(matched);
+  const destructive = DESTRUCTIVE.test(flat);
+  if (plural && !destructive) return null;
+  if (REFERENTIAL.test(flat) && session.lastElementId) return null;
+
+  let pool = map.elements.filter((e) => e.role === role);
+  const hint = quoted(clause)[0] ?? labelHint(flat, matched);
+  if (hint) {
+    const h = deburr(hint);
+    const narrowed = pool.filter((e) => deburr(e.text).includes(h));
+    if (narrowed.length) pool = narrowed;
+  }
+  if (pool.length < 2) return null;
+  pool = pool.slice(0, 6);
+
+  const noun = NOUNS[role] ?? "elemento";
+  const candidates = pool.map((e) => {
+    const txt = e.text.trim().slice(0, 40);
+    const where = sectionLabel(e.sectionRole).replace(/^(a|o|os|as) /, "");
+    const nounCap = noun.charAt(0).toUpperCase() + noun.slice(1);
+    return { id: e.id, label: `${nounCap}${txt ? ` “${txt}”` : ""} — ${where}` };
+  });
+
+  return buildQuestion({
+    clause,
+    candidates,
+    actionLabel: destructive ? "remoção" : "essa alteração",
+    targetNoun: noun,
+    allowMultiple: !destructive,
+    destructive,
+  });
+}
+
 /** Constrói as operações de uma cláusula. */
 function planClause(
   clause: string,
   map: SemanticMap,
   session: EditSessionContext,
-): { changes: ChangeOperation[]; session: EditSessionContext } {
+  forcedId?: string,
+): { changes: ChangeOperation[]; session: EditSessionContext; question?: EditQuestion } {
   const flat = deburr(clause);
   const quotes = quoted(clause);
   const color = findColor(clause, flat);
-  const resolved = resolveTarget(flat, map, session);
+  if (!forcedId) {
+    const question = detectAmbiguity(clause, flat, map, session);
+    if (question) return { changes: [], session, question };
+  }
+  const forcedEl = forcedId ? map.elements.find((e) => e.id === forcedId) : null;
+  const forcedSec = forcedId && !forcedEl ? map.sections.find((s) => s.id === forcedId) : null;
+  const resolved = forcedEl
+    ? {
+        target: {
+          kind: "element" as const,
+          id: forcedEl.id,
+          selector: selectorFor(forcedEl.id),
+          label: labelFor(forcedEl.role, forcedEl.sectionRole),
+        },
+        elementRole: forcedEl.role as string,
+        sectionId: forcedEl.sectionId,
+        elementId: forcedEl.id,
+      }
+    : forcedSec
+      ? {
+          target: {
+            kind: "section" as const,
+            id: forcedSec.id,
+            selector: selectorFor(forcedSec.id),
+            label: sectionLabel(forcedSec.role),
+          },
+          elementRole: null as string | null,
+          sectionId: forcedSec.id,
+          elementId: null as string | null,
+        }
+      : resolveTarget(flat, map, session);
   const { target } = resolved;
+
   const scope: ChangeScope = target.kind;
   const changes: ChangeOperation[] = [];
   const nextSession: EditSessionContext = {

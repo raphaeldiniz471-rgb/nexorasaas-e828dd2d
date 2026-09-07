@@ -60,7 +60,19 @@ export function readBlockLines(prompt: string, headerRx: RegExp): { inline: stri
 
   }
   const chosen = cands.find((c) => c.bare) ?? cands.find((c) => c.inline && !isInstruction(c.inline)) ?? cands[0];
-  if (!chosen) return { inline: "", lines: [] };
+  if (!chosen) {
+    // prompt em parágrafo único: "… Serviços: a, b, c. Diferenciais: …"
+    const kw = headerRx.source.match(/\(([^()]+)\)/)?.[1];
+    if (kw) {
+      const m = prompt.match(new RegExp(`\\b(?:${kw})\\s*[:：]\\s*([^\\n]*)`, "i"));
+      if (m?.[1]) {
+        const cut = m[1].split(/(?=\b[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s]{2,20}\s*[:：])/)[0]!;
+        return { inline: clean(cut.replace(/[.;]\s*$/, "")), lines: [] };
+      }
+    }
+    return { inline: "", lines: [] };
+  }
+
   const out: string[] = [];
   for (let j = chosen.i + 1; j < lines.length; j++) {
     const l = clean(lines[j]!);

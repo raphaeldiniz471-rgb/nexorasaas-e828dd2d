@@ -253,7 +253,9 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .nav ul{display:flex;gap:1.25rem;list-style:none;margin:0;padding:0}
 .nav a{color:var(--muted);text-decoration:none;font-size:.92rem}
 .nav a:hover{color:var(--text)}
-.nav .btn{padding:.6rem 1.1rem;min-height:44px}
+.nav .btn{padding:.6rem 1.1rem;min-height:44px;white-space:nowrap;font-size:.88rem}
+.nav .brand{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero-media img{max-height:560px}
 .nav-toggle{display:none;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:.55rem .7rem;font-size:1rem}
 @media (max-width:1024px){
  .bento{grid-template-columns:repeat(4,1fr)}.bento .card,.bento .b-0,.bento .b-3,.bento .b-4{grid-column:span 2}

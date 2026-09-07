@@ -350,6 +350,11 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
       publishRequired: !!published?.slug,
       publishedSlug: published?.slug ?? null,
+      /** contexto para as próximas frases ("essa seção", "esse botão") */
+      session: editSession,
+      /** operações semânticas agrupadas como UMA ação lógica (undo/redo) */
+      operations: semanticChanges,
+      actionLabel: summary,
     };
   });
 

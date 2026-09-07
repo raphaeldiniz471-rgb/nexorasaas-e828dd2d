@@ -59,12 +59,19 @@ export type SiteContext = {
    * presentes, DITAM a estrutura do fallback — nenhum contrato universal.
    */
   plannedSections?: string[];
+  /** Papéis da jornada (Site Journey Engine V45) — ditam a estrutura completa. */
+  journeyRoles?: string[];
+  /** Dados de contato REAIS informados pelo cliente (nunca inventados). */
+  contacts?: ContactFacts;
+  /** Rótulo da área principal por nicho (Serviços, Cardápio, Produtos...). */
+  serviceLabel?: string;
   /**
    * Organização de layout (V40): orçamento de imagens e geometria de grades.
    * Injetado pelo builder da página — opcional para chamadas isoladas.
    */
   layout?: LayoutOrganizer;
 };
+
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
 function tokensOf(ctx: SiteContext): ProjectDesignTokens {

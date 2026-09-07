@@ -983,6 +983,15 @@ export function BuilderPage() {
           data: { projectId: activeId, prompt: t, sessionContext: editSessionRef.current },
         });
         if (res.session) editSessionRef.current = res.session;
+        const pending = (res as { questions?: any[] }).questions ?? [];
+        if (pending.length) {
+          setEditAsk({ prompt: t, question: pending[0], picked: [], specify: "", specifying: false });
+        }
+        if (res.status === "needs_clarification") {
+          endLiveTurn();
+          setSending(false);
+          return;
+        }
         setPreviewKey((v) => v + 1);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
@@ -993,6 +1002,7 @@ export function BuilderPage() {
         if (res.publishRequired && res.publishedSlug) {
           setPendingPublish({ summary: res.summary || "Alteração aplicada.", slug: res.publishedSlug });
         }
+
       } catch (e) {
         setInput(t);
         toast.error((e as Error).message);

@@ -178,7 +178,7 @@ export function composeSite(args: {
               "pricing",
               { title },
               facts.services
-                .filter((x) => x.price)
+                .filter((x) => x.price && (x.name ?? "").trim().length >= 2)
                 .map((x) => ({
                   title: x.name,
                   price: x.price!,

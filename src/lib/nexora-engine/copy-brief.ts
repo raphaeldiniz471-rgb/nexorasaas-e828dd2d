@@ -35,12 +35,15 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
       : titleize(s.valueProposition);
 
   const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
-  const subParts = [
-    b.differentials[0] ?? s.valueProposition,
-    namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : "",
-    b.contacts.whatsapp ? "agendamento direto pelo WhatsApp" : "",
-  ].filter(Boolean);
-  const subheadline = sanitizeText(`${titleize(subParts[0]!)}${subParts[1] ? `, ${subParts[1]}` : ""}${subParts[2] ? ` e ${subParts[2]}` : ""}.`, { kind: "body" }) || s.whyTheyAct;
+  const subLead = titleize(b.differentials[0] ?? s.valueProposition);
+  const subServices = namedServices.length
+    ? `${namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0]} com hora marcada`
+    : "";
+  const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
+  const subheadline =
+    sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
+    s.whyTheyAct;
+
 
   const priced = b.serviceFacts.filter((x) => x.price);
   const hooks = [

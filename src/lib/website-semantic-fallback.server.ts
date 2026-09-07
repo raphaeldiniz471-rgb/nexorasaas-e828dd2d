@@ -16,6 +16,12 @@ import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from 
 import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
+import {
+  LayoutRhythm,
+  renderLayout,
+  SECTION_LAYOUT_CSS,
+  type LayoutItem,
+} from "./website-section-layouts.server";
 import { resolveBrandName } from "./site-brand-engine.server";
 import type { CopyStrategy } from "./copy-intelligence.server";
 import type { ContactFacts } from "./site-journey.server";
@@ -71,7 +77,25 @@ export type SiteContext = {
    * Injetado pelo builder da página — opcional para chamadas isoladas.
    */
   layout?: LayoutOrganizer;
+  /**
+   * Ritmo vertical (Section Layout Director): decide a GEOMETRIA de cada papel
+   * de forma determinística e impede duas seções seguidas com o mesmo formato.
+   */
+  rhythm?: LayoutRhythm;
 };
+
+/** Geometria da seção: determinística por projeto, variada dentro da página. */
+function layoutFor(ctx: SiteContext, kind: string, position: number) {
+  const rhythm =
+    ctx.rhythm ??
+    new LayoutRhythm(`${ctx.brand}|${ctx.niche}|${ctx.tokens?.fingerprint ?? ctx.font}`);
+  return rhythm.pick(kind, position);
+}
+
+function blocks(ctx: SiteContext, kind: string, position: number, items: LayoutItem[]) {
+  return renderLayout(layoutFor(ctx, kind, position), items, cardsHtml);
+}
+
 
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
@@ -494,7 +518,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `O que a ${ctx.brand} oferece`,
         ctx,
         position,
-      )}${cardsHtml(v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
+      )}${blocks(ctx, "services", position, v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
@@ -506,7 +530,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `Por que escolher a ${ctx.brand}`,
         ctx,
         position,
-      )}${cardsHtml(v.benefits)}</div></section>`;
+      )}${blocks(ctx, "benefits", position, v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
       return `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
@@ -515,7 +539,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Um processo claro do início ao fim",
         ctx,
         position,
-      )}${cardsHtml(v.process)}</div></section>`;
+      )}${blocks(ctx, "process", position, v.process)}</div></section>`;
     case "proof":
       return splitBlock(
         ctx,
@@ -535,7 +559,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Profissionais por trás da experiência",
         ctx,
         position,
-      )}${cardsHtml([
+      )}${blocks(ctx, "team", position, [
         { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
         { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
         { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
@@ -561,7 +585,10 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Formatos de atendimento",
         ctx,
         position,
-      )}${cardsHtml(
+      )}${blocks(
+        ctx,
+        "pricing",
+        position,
         v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
       )}</div></section>`;
     case "hours":
@@ -575,7 +602,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Localização e horários",
         ctx,
         position,
-      )}${cardsHtml([
+      )}${blocks(ctx, "location", position, [
         {
           h: "Endereço",
           p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",
@@ -625,7 +652,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `Fale com a ${ctx.brand}`,
         ctx,
         position,
-      )}${cardsHtml(channels)}</div></section>`;
+      )}${blocks(ctx, "contact", position, channels)}</div></section>`;
     }
     case "cta":
     default:
@@ -732,7 +759,8 @@ html{scroll-behavior:smooth}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
 .nx-split .nx-head-split,.nx-grid2 .nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}
 @media(max-width:1024px){.nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}}
-@media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}`;
+@media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}
+${SECTION_LAYOUT_CSS}`;
 }
 
 /**
@@ -755,7 +783,13 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
       : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
   const kinds = resolveKinds(base);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
-  const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
+  const organized: SiteContext = {
+    ...ctx,
+    layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length),
+    // RITMO: uma instância por página — geometria determinística e sem repetir
+    // o mesmo formato em seções consecutivas.
+    rhythm: ctx.rhythm ?? new LayoutRhythm(`${ctx.brand}|${ctx.niche}|${ctx.tokens?.fingerprint ?? ctx.font}`),
+  };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
   // Os botões do topo só existem quando a seção existe — e depoimentos, uma vez
   // prometidos no menu, são sempre materializados.

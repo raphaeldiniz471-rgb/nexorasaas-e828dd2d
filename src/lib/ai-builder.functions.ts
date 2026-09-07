@@ -914,7 +914,23 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const { loadPriorFingerprints, saveVisualPlan } = await import("@/lib/visual-intent/visual-intent-store.server");
     const visualSeed = `${data.projectId}:${project.name}:${data.message.slice(0, 160)}`;
     const generationId = canonicalGenerationId(data.projectId, project.name, data.message);
-    const priorFingerprints = await loadPriorFingerprints(userId);
+    // ANTI-REPETIÇÃO: prioriza o histórico DO MESMO NICHO (onde a repetição
+    // realmente incomoda) e completa com o histórico geral do usuário.
+    const visualNiche = detectNicheLocal(`${data.message}\n${project.name}`);
+    const [nichePriors, globalPriors] = await Promise.all([
+      loadPriorFingerprints(userId, visualNiche),
+      loadPriorFingerprints(userId),
+    ]);
+    const priorFingerprints = (() => {
+      const seen = new Set<string>();
+      const out: typeof globalPriors = [];
+      for (const p of [...nichePriors, ...globalPriors]) {
+        if (!p?.hash || seen.has(p.hash)) continue;
+        seen.add(p.hash);
+        out.push(p);
+      }
+      return out;
+    })();
     const canonicalPlan = resolveCanonicalVisualPlan(
       {
         generationId,
@@ -1052,7 +1068,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       plannedSections: visualPlan.architecture.sections.map((sec) => sec.kind),
       userTestimonials: extractLockedTestimonials(data.message),
     };
-    const siteContract = contractForPage({ slug: "home" });
+    // CONTRATO DINÂMICO: a autoridade estrutural é o plano canônico da geração
+    // (arquitetura derivada da intenção), nunca uma lista fixa de seções.
+    // A lista legada só entra quando o plano não produziu arquitetura suficiente.
+    const plannedKinds = (siteCtx.plannedSections ?? []).filter(Boolean);
+    const siteContract =
+      plannedKinds.length >= 5
+        ? contractForPage(
+            { slug: "home" },
+            { pageType: "home", sections: plannedKinds, purpose: String(visualPlan.interpretation.goalIntent || "Página inicial") },
+          )
+        : contractForPage({ slug: "home" });
     try {
       const gate = await runWithQualityGate<string>({
         flow: "projects",

@@ -448,6 +448,7 @@ function planClauseCore(
     };
   }
 
+  console.log("DBG", JSON.stringify({flat}));
   /* TROCA EM MASSA DE COR — "troque todo o azul por preto". */
   if (/\b(troc\w*|substitu\w*|mud\w*)\b/.test(flat) && /\bpor\b/.test(flat)) {
     const [leftRaw = "", rightRaw = ""] = flat.split(/\bpor\b/);

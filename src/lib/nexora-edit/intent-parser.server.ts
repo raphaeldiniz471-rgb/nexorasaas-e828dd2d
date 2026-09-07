@@ -23,7 +23,10 @@ export type PlanOptions = {
   resolutions?: Record<string, string[]>;
   /** elemento selecionado diretamente no editor (contexto visual prioritário) */
   selectedElementId?: string | null;
+  /** nome atual do site/negócio (fonte de verdade para renomear em todo o site) */
+  brandName?: string | null;
 };
+
 
 export type SemanticPlan = {
   changes: ChangeOperation[];

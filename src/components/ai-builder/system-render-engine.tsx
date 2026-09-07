@@ -261,6 +261,7 @@ export function SystemRenderEngine(props: {
   projectId: string;
   initialBundle?: Bundle | null;
   readOnly?: boolean;
+  refreshKey?: number;
 }) {
   // Portal Root do preview: monta um <div> dedicado direto em document.body
   // para que Radix Portais (Sheet, Dialog, Dropdown, Popover…) escapem de
@@ -305,11 +306,13 @@ function SystemRenderEngineInner({
   projectId,
   initialBundle,
   readOnly = false,
+  refreshKey,
   onDesignResolved,
 }: {
   projectId: string;
   initialBundle?: Bundle | null;
   readOnly?: boolean;
+  refreshKey?: number;
   onDesignResolved?: (design: Record<string, string>) => void;
 }) {
   const fetchSpec = useServerFn(getActiveSystemSpec);
@@ -482,6 +485,13 @@ function SystemRenderEngineInner({
     }
   };
   useEffect(() => { void loadDbPages(); /* eslint-disable-next-line */ }, [projectId, readOnly, initialBundle]);
+
+  useEffect(() => {
+    if (readOnly || refreshKey === undefined) return;
+    void reload(undefined, true);
+    void loadDbPages();
+  /* eslint-disable-next-line */
+  }, [refreshKey]);
 
   useEffect(() => {
     if (readOnly) return;

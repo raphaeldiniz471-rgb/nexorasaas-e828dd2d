@@ -9,3 +9,4 @@
 - [x] Substituir corretamente um fundo anexado anterior por um novo
 - [x] Normalizar respostas de desambiguação e proteger remoções ambíguas de texto
 - [x] Validar testes, typecheck e atualização imediata da prévia após o hardening
+- [x] Propagar edições do chat automaticamente para todas as visualizações do preview

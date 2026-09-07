@@ -419,6 +419,10 @@ async function executeAction(
       const { data: project } = await supabase.from("ai_builder_projects").select("id,name")
         .eq("id", projectId).eq("user_id", userId).maybeSingle();
       if (!project) return fail("ai_builder_projects", projectId, "PERMISSION_DENIED");
+      const suppliedPreviousName = typeof (a.content as { previousName?: unknown } | null)?.previousName === "string"
+        ? String((a.content as { previousName: string }).previousName).trim()
+        : "";
+      const previousNames = Array.from(new Set([String(project.name ?? "").trim(), suppliedPreviousName].filter(Boolean)));
       const { error: projectError } = await supabase.from("ai_builder_projects")
         .update({ name: nextName, updated_at: new Date().toISOString() })
         .eq("id", projectId).eq("user_id", userId);
@@ -428,13 +432,43 @@ async function executeAction(
         .eq("project_id", projectId).eq("user_id", userId)
         .order("version", { ascending: false }).limit(1).maybeSingle();
       if (spec) {
-        const manifest = mergeJson(spec.manifest ?? {}, { intention: { business: nextName } });
+        const renamedManifest = renameProjectValue(spec.manifest ?? {}, previousNames, nextName).value;
+        const manifest = mergeJson(renamedManifest, { intention: { business: nextName } });
         const { error: specError } = await supabase.from("system_specs").insert({
           project_id: projectId, user_id: userId, system_type: spec.system_type ?? "website",
           manifest, version: (spec.version ?? 0) + 1,
           intention: { source: "edit_orchestrator", action: "update_project_name", business: nextName } as any,
         });
         if (specError) return fail("system_specs", projectId, mapErr(specError), specError.message);
+      }
+
+      const { data: pages, error: pagesError } = await supabase.from("builder_pages")
+        .select("id,title")
+        .eq("project_id", projectId)
+        .eq("user_id", userId);
+      if (pagesError) return fail("builder_pages", projectId, mapErr(pagesError), pagesError.message);
+      const pageIds = (pages ?? []).map((page: { id: string }) => page.id);
+      for (const page of pages ?? []) {
+        const renamedTitle = renameProjectValue(page.title, previousNames, nextName);
+        if (renamedTitle.changed) {
+          const { error } = await supabase.from("builder_pages").update({ title: renamedTitle.value })
+            .eq("id", page.id).eq("user_id", userId);
+          if (error) return fail("builder_pages", page.id, mapErr(error), error.message);
+        }
+      }
+      if (pageIds.length) {
+        const { data: components, error: componentsError } = await supabase.from("page_components")
+          .select("id,content")
+          .in("page_id", pageIds)
+          .eq("user_id", userId);
+        if (componentsError) return fail("page_components", projectId, mapErr(componentsError), componentsError.message);
+        for (const component of components ?? []) {
+          const renamedContent = renameProjectValue(component.content ?? {}, previousNames, nextName);
+          if (!renamedContent.changed) continue;
+          const { error } = await supabase.from("page_components").update({ content: renamedContent.value })
+            .eq("id", component.id).eq("user_id", userId);
+          if (error) return fail("page_components", component.id, mapErr(error), error.message);
+        }
       }
       const { data: verified } = await supabase.from("ai_builder_projects").select("name")
         .eq("id", projectId).eq("user_id", userId).maybeSingle();
@@ -537,13 +571,72 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
+const RENAME_BLOCKERS = /\b(bot[aã]o|titulo|t[ií]tulo|subt[ií]tulo|se[cç][aã]o|campo|aba|menu|link|arquivo|imagem|foto|card|formul[aá]rio|plano|servi[cç]o|produto|depoimento)\b/i;
+
+function cleanRequestedName(value: string): string {
+  return value
+    .replace(/^[:\s"“”'`]+/, "")
+    .replace(/["“”'`.!?,;]+$/g, "")
+    .trim();
+}
+
 function extractRequestedSiteName(prompt: string): string | null {
   const quoted = extractQuoted(prompt);
-  if (/\b(nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)|renome\w*|cham(?:a|e|ar)|batiz\w*)\b/i.test(prompt) && quoted.length) {
-    return quoted[quoted.length - 1]!.trim();
+  const isSiteRename = /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w*)/i.test(prompt) && !RENAME_BLOCKERS.test(prompt);
+  if (isSiteRename && quoted.length) {
+    return cleanRequestedName(quoted[quoted.length - 1] ?? "") || null;
   }
-  const match = /\b(?:nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)\s+(?:para|pra)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,80})$/i.exec(prompt.trim());
-  return match?.[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() || null;
+  if (!isSiteRename) return null;
+  const strict = /\b(?:nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio|p[aá]gina|estabelecimento|loja|barbearia|cl[ií]nica|restaurante)\s+(?:para|pra|por|:)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,80})$/i.exec(prompt.trim());
+  const loose = strict ?? /\bnome\b.*?\b(?:para|pra|por|:)\s+(.{2,80})$/i.exec(prompt.trim());
+  return cleanRequestedName(loose?.[1] ?? "") || null;
+}
+
+function extractPreviousSiteName(prompt: string): string | null {
+  const match = /\bnome\s+(?:d[aoe]{1,2}|ee|de|do|da)?\s*(.{2,80}?)\s+(?:para|pra|por|:)\s+/i.exec(prompt.trim());
+  const value = cleanRequestedName(match?.[1] ?? "");
+  if (!value || /^(site|projeto|marca|empresa|negocio|p[aá]gina|estabelecimento|loja)$/i.test(value)) return null;
+  return value;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const BRAND_VALUE_KEY_RE = /^(brand|brandName|business|businessName|companyName|siteName|projectName|appName|logoText|marca|empresa)$/i;
+
+function renameProjectValue(value: unknown, previousNames: string[], nextName: string, key?: string): { value: unknown; changed: boolean } {
+  if (typeof value === "string") {
+    let next = value;
+    for (const previousName of previousNames) {
+      if (!previousName || previousName.toLowerCase() === nextName.toLowerCase()) continue;
+      next = next.replace(new RegExp(escapeRegExp(previousName), "gi"), nextName);
+    }
+    if (key && BRAND_VALUE_KEY_RE.test(key) && (!next.trim() || previousNames.some((name) => next.trim().toLowerCase() === name.toLowerCase()))) {
+      next = nextName;
+    }
+    return { value: next, changed: next !== value };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const arr = value.map((item) => {
+      const r = renameProjectValue(item, previousNames, nextName);
+      changed ||= r.changed;
+      return r.value;
+    });
+    return { value: arr, changed };
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
+      const r = renameProjectValue(childValue, previousNames, nextName, childKey);
+      changed ||= r.changed;
+      out[childKey] = r.value;
+    }
+    return { value: out, changed };
+  }
+  return { value, changed: false };
 }
 
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
@@ -566,9 +659,10 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
 
   const requestedName = extractRequestedSiteName(prompt);
   if (requestedName) {
+    const previousName = extractPreviousSiteName(prompt);
     return {
       intent: "update_project_name", summary: `Nome do projeto atualizado para “${requestedName}”.`, confidence: 0.99,
-      actions: [{ ...noopAction, op: "update_project_name", value: requestedName, reason: "renomeação global solicitada" }],
+      actions: [{ ...noopAction, op: "update_project_name", value: requestedName, content: previousName ? { previousName } : null, reason: "renomeação global solicitada" }],
     };
   }
 
@@ -806,6 +900,9 @@ export async function orchestrateEditHandler({ data, context }: {
       status,
       intent: plan.intent,
       summary: plan.summary,
+      renamedTo: status !== "failed" && plan.intent === "update_project_name"
+        ? String(plan.actions.find((action) => action.op === "update_project_name")?.value ?? "").trim() || null
+        : null,
       applied,
       failed,
       results: results.map((r) => ({

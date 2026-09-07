@@ -406,18 +406,20 @@ export function BuilderPage() {
   /* PREVIEW EM TEMPO REAL — o resultado da edição já traz o HTML novo, então
    * o quadro do site troca na hora (sem esperar o refetch do servidor). */
   const applyLiveHtml = (res: { html?: string | null; versionId?: string | null; versionNumber?: number | null; renamedTo?: string | null }) => {
-    if (!res?.html || !activeId) return;
+    if ((!res?.html && !res?.renamedTo) || !activeId) return;
     qc.setQueryData(["aib-project", activeId], (old: any) =>
       old
         ? {
             ...old,
             project: res.renamedTo ? { ...old.project, name: res.renamedTo } : old.project,
-            current: {
-              ...(old.current ?? {}),
-              id: res.versionId ?? old.current?.id,
-              version_number: res.versionNumber ?? old.current?.version_number,
-              html: res.html,
-            },
+            current: res.html
+              ? {
+                  ...(old.current ?? {}),
+                  id: res.versionId ?? old.current?.id,
+                  version_number: res.versionNumber ?? old.current?.version_number,
+                  html: res.html,
+                }
+              : old.current,
           }
         : old,
     );
@@ -430,7 +432,11 @@ export function BuilderPage() {
   const bumpPreview = () => {
     setPreviewKey((v) => v + 1);
     if (typeof window !== "undefined" && activeId) {
-      window.dispatchEvent(new CustomEvent("nexora:preview-refresh", { detail: { projectId: activeId } }));
+      const detailPayload = { projectId: activeId, at: Date.now() };
+      window.dispatchEvent(new CustomEvent("nexora:preview-refresh", { detail: detailPayload }));
+      window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("nexora:preview-refresh", { detail: detailPayload }));
+      }, 80);
     }
   };
 
@@ -1043,8 +1049,8 @@ export function BuilderPage() {
           setSending(false);
           return;
         }
-        bumpPreview();
         applyLiveHtml(res);
+        bumpPreview();
         if (uploadedAssets.length) setAttachments([]);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
@@ -1109,14 +1115,16 @@ export function BuilderPage() {
         const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
-          bumpPreview();
+          applyLiveHtml({ renamedTo: typeof data.renamedTo === "string" ? data.renamedTo : null });
           if (uploadedAssets.length) setAttachments([]);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+            qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
             qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
           ]);
+          bumpPreview();
           setInput("");
         } else {
           const detailMsg = (data?.results ?? []).find((r: any) => !r.ok)?.errorDetail;
@@ -1869,10 +1877,17 @@ export function BuilderPage() {
                           setSending(true);
                           try {
                             const orch = await orchestrateEditFn({ data: { projectId: activeId!, prompt: originalPrompt, context, selectedComponentId: isUuid ? opt.value : null } });
-                            if (orch.status === "applied" || orch.status === "partial") {
+                          if (orch.status === "applied" || orch.status === "partial") {
                               toast.success(orch.summary);
-                              setPreviewKey(v => v + 1);
-                              qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                              applyLiveHtml({ renamedTo: typeof (orch as any).renamedTo === "string" ? (orch as any).renamedTo : null });
+                              await Promise.all([
+                                qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+                                qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+                                qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+                                qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
+                                qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
+                              ]);
+                              bumpPreview();
                               setInput("");
                             } else {
                               toast.error(`Não consegui aplicar: ${orch.summary}`);
@@ -2021,7 +2036,7 @@ export function BuilderPage() {
               <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId ? (
                   <div className="h-full w-full text-left">
-                    <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} /></PreviewErrorBoundary>
+                    <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} refreshKey={previewKey} /></PreviewErrorBoundary>
                   </div>
                 ) : html ? (
                   <iframe
@@ -2574,7 +2589,13 @@ export function BuilderPage() {
                     transform: `translateX(${offsetX}px) scale(${scale})`,
                   }}
                 >
-                  {html ? (
+                  {hasSystemSpec && activeId ? (
+                    <div className="h-full w-full overflow-auto bg-background text-left">
+                      <PreviewErrorBoundary key={previewKey}>
+                        <SystemRenderEngine projectId={activeId} refreshKey={previewKey} />
+                      </PreviewErrorBoundary>
+                    </div>
+                  ) : html ? (
                     <iframe
                       key={previewKey}
                       title="Pré-visualização completa"
@@ -2583,11 +2604,7 @@ export function BuilderPage() {
                       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     />
                   ) : (
-                    <div className="h-full w-full overflow-auto bg-background text-left">
-                      <PreviewErrorBoundary key={previewKey}>
-                        <SystemRenderEngine projectId={activeId!} />
-                      </PreviewErrorBoundary>
-                    </div>
+                    null
                   )}
                 </div>
               );

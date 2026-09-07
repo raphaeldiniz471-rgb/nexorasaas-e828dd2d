@@ -289,7 +289,10 @@ function labelHint(flat: string, matched: string): string | null {
   if (!matched) return null;
   const idx = flat.indexOf(matched);
   if (idx < 0) return null;
-  const rest = flat.slice(idx + matched.length).trim();
+  const rest = flat
+    .slice(idx + matched.length)
+    .trim()
+    .replace(/^(?:que\s+(?:diz|fala|tem|mostra)|com\s+(?:o\s+)?texto|chamad[oa])\s+/, "");
   const m = /^([a-z0-9á-ú][a-z0-9á-ú ]{1,30}?)(?:\s+(?:para|por|em|no|na|de|do|da|dessa|desta|desse|deste|com|fica|deve)\b|$)/.exec(
     rest,
   );
@@ -311,16 +314,16 @@ function detectAmbiguity(
   const elWord = ELEMENT_WORDS.find(([re]) => re.test(flat));
   if (!elWord) return null;
   const role = elWord[1];
-  // Só perguntamos onde a ambiguidade é real; títulos/textos seguem a
-  // hierarquia natural da página (o primeiro/principal) como já funcionava.
-  if (!AMBIGUOUS_ROLES.has(role)) return null;
+  // Títulos/textos seguem a hierarquia natural em mudanças seguras, mas uma
+  // remoção nunca escolhe silenciosamente entre vários alvos possíveis.
+  const destructive = DESTRUCTIVE.test(flat);
+  if (!AMBIGUOUS_ROLES.has(role) && !(destructive && ["title", "subtitle", "text"].includes(role))) return null;
   if (ORDINALS.some(([re]) => re.test(flat))) return null;
   if (/\bprincipal|primario\b/.test(flat)) return null;
   if (findSection(flat, map, session)) return null;
 
   const matched = elWord[0].exec(flat)?.[0] ?? "";
   const plural = /s\b/.test(matched);
-  const destructive = DESTRUCTIVE.test(flat);
   if (plural && !destructive) return null;
   if (REFERENTIAL.test(flat) && session.lastElementId) return null;
 
@@ -354,24 +357,28 @@ function detectAmbiguity(
 
 /** Pedido de renomear o site/negócio (vale para a página inteira). */
 const RENAME_RE =
-  /\b(nome (d[ao]) (empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear)\b/;
+  /\b(nome (d[ao]) (empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)\b/;
 
 /** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
 function currentBrand(map: SemanticMap, brand?: string | null): string {
   const fromProject = (brand ?? "").trim();
-  if (fromProject.length >= 2) return fromProject;
+  const generic = /^(novo projeto|novo site|sem titulo|untitled)$/i.test(fromProject);
+  if (fromProject.length >= 2 && !generic && map.html.toLowerCase().includes(fromProject.toLowerCase())) return fromProject;
   const header = map.sections.find((s) => s.role === "header");
-  const cand = header?.elements.find((e) => e.text.trim().length >= 2 && e.text.trim().length <= 40);
+  const cand = header?.elements.find(
+    (e) => e.text.trim().length >= 2 && e.text.trim().length <= 40 && !/^(menu|inicio|home|contato)$/i.test(e.text.trim()),
+  );
   if (cand) return cand.text.trim();
   const title = /<title[^>]*>([^<]{2,90})<\/title>/i.exec(map.html)?.[1] ?? "";
-  return title.split(/[|—–-]/)[0]!.trim();
+  const titleBrand = title.split(/[|—–-]/)[0]?.trim() ?? "";
+  return titleBrand || (!generic ? fromProject : "");
 }
 
 /** Novo nome informado sem aspas: "mude o nome do site para Navalha de Ouro". */
 function nameAfterPara(clause: string): string {
-  const m = /\bpara\s+(?:o\s+|a\s+)?(.{2,60})$/i.exec(clause.trim());
+  const m = /\b(?:nome (?:d[ao]) (?:empresa|negocio|site|marca|estabelecimento|loja|barbearia|clinica|restaurante)\s+(?:para|pra)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,60})$/i.exec(clause.trim());
   if (!m) return "";
-  return m[1]!.replace(/^["“”']|["“”'.!]+$/g, "").trim();
+  return m[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() ?? "";
 }
 
 /**
@@ -408,7 +415,7 @@ function planClauseCore(
   if (RENAME_RE.test(flat) && !color) {
     const newName = (quotes[quotes.length - 1] ?? nameAfterPara(clause)).trim();
     const current = currentBrand(map, brand);
-    if (newName && current && deburr(newName) !== deburr(current)) {
+    if (newName && current && (deburr(newName) !== deburr(current) || !map.html.toLowerCase().includes(newName.toLowerCase()))) {
       return {
         changes: [
           {
@@ -803,8 +810,17 @@ export function planSemanticChanges(
     ? { ...session, lastElementId: options.selectedElementId }
     : session;
 
+  const normalizedResolutions = new Map<string, string[]>();
+  for (const [key, ids] of Object.entries(options.resolutions ?? {})) {
+    normalizedResolutions.set(deburr(key), ids);
+  }
+
   for (const clause of clauses) {
-    const picked = options.resolutions?.[clause.trim()] ?? options.resolutions?.[clause] ?? null;
+    const picked =
+      options.resolutions?.[clause.trim()] ??
+      options.resolutions?.[clause] ??
+      normalizedResolutions.get(deburr(clause)) ??
+      null;
     if (picked && picked.length) {
       for (const id of picked) {
         const r = planClause(clause, map, ctx, id, options.brandName ?? null);

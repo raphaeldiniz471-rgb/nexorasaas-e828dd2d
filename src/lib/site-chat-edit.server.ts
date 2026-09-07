@@ -19,7 +19,7 @@ import {
 export type EditContext = { name?: string; images?: string[] };
 
 export type EditOp =
-  | { op: "replace_text"; find: string; replace: string; all?: boolean }
+  | { op: "replace_text"; find: string; replace: string; all?: boolean; caseInsensitive?: boolean }
   | { op: "replace_html"; find: string; replace: string; all?: boolean }
   | { op: "replace_color"; from: string; to: string }
   | { op: "add_css"; css: string }
@@ -219,7 +219,10 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
           results.push({ op: op.op, ok: false, detail: "Texto de substituição não pode conter tags" });
           continue;
         }
-        const occurrences = countOccurrences(out, find);
+        const matcher = op.op === "replace_text" && op.caseInsensitive
+          ? new RegExp(escapeRegExp(find), op.all ? "gi" : "i")
+          : null;
+        const occurrences = matcher ? (out.match(new RegExp(matcher.source, "gi")) ?? []).length : countOccurrences(out, find);
         if (occurrences === 0) {
           results.push({ op: op.op, ok: false, detail: `Não encontrei "${find.slice(0, 60)}" no site` });
           continue;
@@ -229,7 +232,11 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
           results.push({ op: op.op, ok: true, detail: `1ª de ${occurrences} ocorrências atualizada`, occurrences: 1 });
           continue;
         }
-        out = op.all ? out.replace(new RegExp(escapeRegExp(find), "g"), replace) : out.replace(find, replace);
+        out = matcher
+          ? out.replace(matcher, replace)
+          : op.all
+            ? out.replace(new RegExp(escapeRegExp(find), "g"), replace)
+            : out.replace(find, replace);
         results.push({ op: op.op, ok: true, detail: `Conteúdo atualizado`, occurrences: op.all ? occurrences : 1 });
         continue;
       }

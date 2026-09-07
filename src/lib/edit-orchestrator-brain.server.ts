@@ -35,6 +35,7 @@ const actionSchema = z.object({
         "update_image",
         "update_link",
         "move_section",
+        "update_project_name",
       ]),
       pageId: z.string().nullable(),
       componentId: z.string().nullable(),
@@ -143,6 +144,7 @@ Regras de Ouro:
   - remove_component → componentId.
   - update_page      → pageId + pageFields ({title?, slug?, status?}).
   - update_design    → design (merge em manifest.blueprint.design: primary, accent, surface, text, radius, darkMode, typography).
+  - update_project_name → value com o novo nome; muda a identidade global do projeto, nunca um componente isolado.
 
 Retorne "actions": [] e preencha "clarification" se precisar de informações ausentes. Se você não conseguir mapear o pedido para NENHUMA ação ou clarificação, explique o porquê no summary. Jamais retorne um plano vazio sem clarificação se houver intenção detectada.`;
 
@@ -411,6 +413,36 @@ async function executeAction(
         before: { design: currentDesign } as Json, after: { design: nextDesign } as Json, verified: true };
     }
 
+    if (a.op === "update_project_name") {
+      const nextName = String(a.value ?? "").trim().slice(0, 80);
+      if (nextName.length < 2) return fail("ai_builder_projects", projectId, "INVALID_ACTION", "novo nome ausente");
+      const { data: project } = await supabase.from("ai_builder_projects").select("id,name")
+        .eq("id", projectId).eq("user_id", userId).maybeSingle();
+      if (!project) return fail("ai_builder_projects", projectId, "PERMISSION_DENIED");
+      const { error: projectError } = await supabase.from("ai_builder_projects")
+        .update({ name: nextName, updated_at: new Date().toISOString() })
+        .eq("id", projectId).eq("user_id", userId);
+      if (projectError) return fail("ai_builder_projects", projectId, mapErr(projectError), projectError.message);
+
+      const { data: spec } = await supabase.from("system_specs").select("manifest,version,system_type")
+        .eq("project_id", projectId).eq("user_id", userId)
+        .order("version", { ascending: false }).limit(1).maybeSingle();
+      if (spec) {
+        const manifest = mergeJson(spec.manifest ?? {}, { intention: { business: nextName } });
+        const { error: specError } = await supabase.from("system_specs").insert({
+          project_id: projectId, user_id: userId, system_type: spec.system_type ?? "website",
+          manifest, version: (spec.version ?? 0) + 1,
+          intention: { source: "edit_orchestrator", action: "update_project_name", business: nextName } as any,
+        });
+        if (specError) return fail("system_specs", projectId, mapErr(specError), specError.message);
+      }
+      const { data: verified } = await supabase.from("ai_builder_projects").select("name")
+        .eq("id", projectId).eq("user_id", userId).maybeSingle();
+      if (verified?.name !== nextName) return fail("ai_builder_projects", projectId, "MUTATION_REJECTED", "nome não persistido");
+      return { ok: true, entity: "ai_builder_projects", entityId: projectId, before: project as Json,
+        after: { ...project, name: nextName } as Json, verified: true };
+    }
+
     return fail("unknown", null, "INVALID_ACTION", `op desconhecida: ${a.op}`);
   } catch (e) {
     return fail("error", null, mapErr(e), (e as Error).message);
@@ -505,6 +537,15 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
+function extractRequestedSiteName(prompt: string): string | null {
+  const quoted = extractQuoted(prompt);
+  if (/\b(nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)|renome\w*|cham(?:a|e|ar)|batiz\w*)\b/i.test(prompt) && quoted.length) {
+    return quoted[quoted.length - 1]!.trim();
+  }
+  const match = /\b(?:nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)\s+(?:para|pra)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,80})$/i.exec(prompt.trim());
+  return match?.[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() || null;
+}
+
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
   intent: string;
   actions: PlanAction[];
@@ -522,6 +563,14 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
   const designAction = (design: Record<string, unknown>, reason: string): PlanAction => ({
     ...noopAction, design, reason,
   });
+
+  const requestedName = extractRequestedSiteName(prompt);
+  if (requestedName) {
+    return {
+      intent: "update_project_name", summary: `Nome do projeto atualizado para “${requestedName}”.`, confidence: 0.99,
+      actions: [{ ...noopAction, op: "update_project_name", value: requestedName, reason: "renomeação global solicitada" }],
+    };
+  }
 
   // 1) Cor / paleta explícita → update_design
   const color = extractColor(prompt);
@@ -624,6 +673,7 @@ export async function orchestrateEditHandler({ data, context }: {
     currentPageId?: string | null;
     selectedComponentId?: string | null;
     context?: Record<string, unknown>;
+    assetUrls?: string[];
   };
   context: any;
 }) {
@@ -638,7 +688,8 @@ export async function orchestrateEditHandler({ data, context }: {
     const snapshot = compactSnapshot(raw);
 
     // 2) DETECTAR AMBIGUIDADE (Smart Clarification Engine V1)
-    const missingParams = detectAmbiguity(data.prompt, "unknown");
+    const hasAttachedImage = !!data.assetUrls?.length && /\b(anex\w*|imagem|foto|fundo|background|capa)\b/i.test(data.prompt);
+    const missingParams = hasAttachedImage ? [] : detectAmbiguity(data.prompt, "unknown");
     if (missingParams.length > 0 && !data.context) {
       const clarification = generateClarification(data.projectId, data.prompt, "unknown", missingParams, snapshot);
       if (clarification) {
@@ -671,6 +722,23 @@ export async function orchestrateEditHandler({ data, context }: {
     const heur = expandIntent(effectivePrompt, snapshot, {
       currentPageId: data.currentPageId, selectedComponentId: data.selectedComponentId,
     });
+    if (hasAttachedImage && data.assetUrls?.[0]) {
+      const page = detectTargetPage(snapshot, effectivePrompt, data.currentPageId);
+      const component = page ? detectTargetComponent(page, /\b(fundo|background|capa)\b/i.test(effectivePrompt) ? `${effectivePrompt} hero` : effectivePrompt, data.selectedComponentId) : null;
+      if (component) {
+        heur.intent = "update_attached_image";
+        heur.summary = /\b(fundo|background|capa)\b/i.test(effectivePrompt) ? "Imagem anexada aplicada como novo fundo." : "Imagem anexada aplicada ao projeto.";
+        heur.confidence = 0.99;
+        heur.actions = [{
+          op: "update_component", pageId: page?.id ?? null, componentId: component.id, type: null,
+          content: /\b(fundo|background|capa)\b/i.test(effectivePrompt)
+            ? { props: { backgroundImage: data.assetUrls[0] } }
+            : { image: data.assetUrls[0] },
+          styles: null, orderIndex: null, pageFields: null, design: null,
+          reason: "imagem anexada escolhida explicitamente pelo usuário",
+        }];
+      }
+    }
     
     // Se a heurística bater com alta confiança e não houver clarificação pendente
     if (heur.actions.length > 0 && heur.confidence >= 0.85) {

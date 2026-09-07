@@ -14,6 +14,18 @@ const HTML = ensureSemanticIds(`<!doctype html><html><head><title>Barbearia Alfa
 const plan = (p: string) => planSemanticChanges(p, HTML, {}, {});
 
 describe("Edit Engine V52", () => {
+  it("renomeia o site inteiro mesmo quando o cadastro ainda diz Novo projeto", () => {
+    const r = planSemanticChanges("mude o nome do site para Navalha Imperial", HTML, {}, { brandName: "Novo projeto" });
+    expect(r?.changes[0]?.op).toBe("UPDATE_SITE_NAME");
+    const compiled = compileChanges(HTML, r?.changes ?? []);
+    expect(compiled.ops[0]).toMatchObject({ op: "replace_text", all: true, caseInsensitive: true });
+  });
+
+  it("entende variações naturais para definir o nome", () => {
+    const r = planSemanticChanges("quero chamar o site de Barbearia Central", HTML, {}, { brandName: "Barbearia Alfa" });
+    expect(r?.changes[0]?.new_value).toBe("Barbearia Central");
+  });
+
   it("escopa alteração de celular sem tocar no computador", () => {
     const r = plan("no celular deixa o texto maior");
     expect(r).toBeTruthy();

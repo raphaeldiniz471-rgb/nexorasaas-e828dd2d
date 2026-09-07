@@ -45,6 +45,19 @@ describe("intenção dos anexos", () => {
     expect(html).toContain("https://cdn.test/bg.jpg");
   });
 
+  it("substitui o fundo anterior quando um novo anexo é enviado", async () => {
+    const { applyUserAssetsToHtml } = await import("../user-assets");
+    const first = applyUserAssetsToHtml(
+      "<html><head></head><body><main><section><h1>Oi</h1></section></main></body></html>",
+      "use a imagem anexada como fundo",
+      ["https://cdn.test/antigo.jpg"],
+    );
+    const second = applyUserAssetsToHtml(first, "troque o fundo pela imagem anexada", ["https://cdn.test/novo.jpg"]);
+    expect(second).toContain("https://cdn.test/novo.jpg");
+    expect(second).not.toContain("https://cdn.test/antigo.jpg");
+    expect(second.match(/id="nexora-user-background"/g)).toHaveLength(1);
+  });
+
   it("usa os anexos como as imagens do site", async () => {
     const { applyUserAssetsToHtml } = await import("../user-assets");
     const html = applyUserAssetsToHtml(

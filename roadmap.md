@@ -3,3 +3,9 @@
 - [x] Adicionar novo fundo de barbearia clássica escura à galeria de Fundos
 - [x] Corrigir typecheck em hero-backgrounds.ts (propriedade `tone`)
 - [x] Validar build após correção
+- [x] Blindar renomeação global do site por linguagem natural
+- [x] Integrar imagens anexadas ao fluxo de edição e ao fundo do site
+- [x] Preservar o pedido completo após perguntas de esclarecimento
+- [x] Substituir corretamente um fundo anexado anterior por um novo
+- [x] Normalizar respostas de desambiguação e proteger remoções ambíguas de texto
+- [x] Validar testes, typecheck e atualização imediata da prévia após o hardening

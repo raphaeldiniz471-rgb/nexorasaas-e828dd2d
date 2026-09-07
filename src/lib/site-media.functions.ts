@@ -68,7 +68,7 @@ export const uploadSiteMedia = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const { data: signed } = await supabaseAdmin.storage
       .from(BUCKET)
-      .createSignedUrl(path, 60 * 60 * 24 * 7);
+      .createSignedUrl(path, 60 * 60 * 24 * 3650);
     return { path, url: signed?.signedUrl ?? "" };
   });
 

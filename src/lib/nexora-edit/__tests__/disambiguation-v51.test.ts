@@ -50,6 +50,22 @@ describe("Desambiguação V51", () => {
     expect(second.changes.length).toBe(2);
   });
 
+  it("aceita a resolução mesmo com diferenças de caixa e espaços", () => {
+    const first = plan('Troque o botão Agendar para "Reservar agora"')!;
+    const id = first.questions[0]!.options[0]!.id;
+    const second = plan('  TROQUE   O BOTÃO AGENDAR PARA "Reservar agora"  ', {
+      resolutions: { [first.questions[0]!.clause]: [id] },
+    })!;
+    expect(second.questions.length).toBe(0);
+    expect(second.changes).toHaveLength(1);
+  });
+
+  it("não remove silenciosamente um título ambíguo", () => {
+    const p = plan("remova o título")!;
+    expect(p.changes).toHaveLength(0);
+    expect(p.questions).toHaveLength(1);
+  });
+
   it("respeita o elemento selecionado no editor", () => {
     const first = plan('Troque o botão Agendar para "Reservar agora"')!;
     const id = first.questions[0]!.options[0]!.id;

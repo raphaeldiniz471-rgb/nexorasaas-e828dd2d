@@ -18,6 +18,7 @@ import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } fr
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import { resolveBrandName } from "./site-brand-engine.server";
 import type { CopyStrategy } from "./copy-intelligence.server";
+import type { ContactFacts } from "./site-journey.server";
 
 export type Palette = {
   bg: string;
@@ -59,12 +60,19 @@ export type SiteContext = {
    * presentes, DITAM a estrutura do fallback — nenhum contrato universal.
    */
   plannedSections?: string[];
+  /** Papéis da jornada (Site Journey Engine V45) — ditam a estrutura completa. */
+  journeyRoles?: string[];
+  /** Dados de contato REAIS informados pelo cliente (nunca inventados). */
+  contacts?: ContactFacts;
+  /** Rótulo da área principal por nicho (Serviços, Cardápio, Produtos...). */
+  serviceLabel?: string;
   /**
    * Organização de layout (V40): orçamento de imagens e geometria de grades.
    * Injetado pelo builder da página — opcional para chamadas isoladas.
    */
   layout?: LayoutOrganizer;
 };
+
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
 function tokensOf(ctx: SiteContext): ProjectDesignTokens {
@@ -260,12 +268,18 @@ function img(ctx: SiteContext, i: number, alt: string, cls = "") {
   return `<img class="${cls}" src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.style.display='none'">`;
 }
 
-function cardsHtml(items: Array<{ h: string; p: string; price?: string }>) {
+function cardsHtml(items: Array<{ h: string; p: string; price?: string; cta?: string; href?: string }>) {
   const cols = balancedColumns(items.length, 3);
   return `<div class="nx-cards" data-count="${items.length}" style="--nx-cols:${cols}">${items
-    .map((c) => `<article class="nx-card"><h3>${esc(c.h)}</h3>${c.price ? `<p class="nx-price">${esc(c.price)}</p>` : ""}<p>${esc(c.p)}</p></article>`)
+    .map(
+      (c) =>
+        `<article class="nx-card"><h3>${esc(c.h)}</h3>${c.price ? `<p class="nx-price">${esc(c.price)}</p>` : ""}<p>${esc(c.p)}</p>${
+          c.cta ? `<a class="nx-card-cta" href="${esc(c.href || "#contato")}">${esc(c.cta)}</a>` : ""
+        }</article>`,
+    )
     .join("")}</div>`;
 }
+
 
 /** Galeria organizada: colunas equilibradas, proporção única e mídia limitada. */
 function galleryHtml(ctx: SiteContext) {
@@ -309,16 +323,18 @@ function head(kind: string, tag: string, title: string, ctx?: SiteContext, posit
   }
 }
 
-function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean) {
+function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, body: string, imgIndex: number, flip: boolean, id?: string) {
   const media = img(ctx, imgIndex, `${ctx.brand} — ${tag.toLowerCase()}`, "nx-media");
+  const anchor = id ? ` id="${id}"` : "";
   const text = `<div class="nx-col">${head(kind, tag, title, ctx, imgIndex)}<p class="nx-lead">${esc(body)}</p></div>`;
   // Sem imagem disponível, o bloco vira editorial de coluna única — nunca uma
   // moldura vazia ao lado do texto.
   if (!media) {
-    return `<section data-section="${kind}" class="nx-block"><div class="nx-wrap nx-editorial">${text}</div></section>`;
+    return `<section data-section="${kind}"${anchor} class="nx-block"><div class="nx-wrap nx-editorial">${text}</div></section>`;
   }
-  return `<section data-section="${kind}" class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2">${text}<figure class="nx-figure">${media}</figure></div></section>`;
+  return `<section data-section="${kind}"${anchor} class="nx-block nx-split${flip ? " nx-flip" : ""}"><div class="nx-wrap nx-grid2">${text}<figure class="nx-figure">${media}</figure></div></section>`;
 }
+
 
 /** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
 export function testimonialsSection(ctx: SiteContext, position = 0): string {
@@ -387,7 +403,8 @@ const BLUEPRINT_KIND_MAP: Record<string, string> = {
   gallery: "gallery",
   pricing: "pricing",
   faq: "faq",
-  contact: "location",
+  contact: "contact",
+  experience: "experience",
   // conversão
   scheduling: "cta",
   conversion: "cta",
@@ -418,8 +435,17 @@ function resolveKinds(kinds: string[]): string[] {
     body.splice(body.indexOf("hero"), 1);
     body.unshift("hero");
   }
-  // Sem substância (só abertura), o contrato mínimo entra como conteúdo real.
-  if (body.length === 1) body.push("intro", "services", "benefits");
+  // JORNADA MÍNIMA (V45): nenhum site nasce como landing curta. Serviços,
+  // diferenciais, prova e contato são áreas essenciais da página.
+  for (const essential of ["benefits", "services", "testimonials", "contact"]) {
+    if (!seen.has(essential)) {
+      seen.add(essential);
+      body.push(essential);
+    }
+  }
+  // "contato" fecha o corpo, imediatamente antes do CTA final.
+  const ci = body.indexOf("contact");
+  if (ci >= 0 && ci !== body.length - 1) body.push(...body.splice(ci, 1));
   return [...body, "cta"];
 }
 
@@ -440,9 +466,21 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
+    case "experience":
+      return splitBlock(
+        ctx,
+        "experience",
+        "Experiência",
+        `O que esperar na ${ctx.brand}`,
+        ctx.copy?.hooks?.[1] ? `${ctx.copy.hooks[1]} ${v.intro}` : v.intro,
+        3,
+        flip,
+        "experiencia",
+      );
     case "about":
     case "story":
-      return splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip);
+      return splitBlock(ctx, kind, "Sobre", `A essência da ${ctx.brand}`, v.story, 2, flip, "sobre");
+
     case "services":
     case "menu":
     case "features":
@@ -452,16 +490,17 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "featured-products":
       return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
         "services",
-        "Serviços",
-        "O que oferecemos",
+        ctx.serviceLabel || "Serviços",
+        `O que a ${ctx.brand} oferece`,
         ctx,
         position,
-      )}${cardsHtml(v.services)}</div></section>`;
+      )}${cardsHtml(v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
     case "credentials":
-      return `<section data-section="benefits" class="nx-block"><div class="nx-wrap">${head(
+    case "differentiators":
+      return `<section data-section="benefits" id="diferenciais" class="nx-block"><div class="nx-wrap">${head(
         "benefits",
         "Diferenciais",
         `Por que escolher a ${ctx.brand}`,
@@ -470,7 +509,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
       )}${cardsHtml(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return `<section data-section="process" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
         "process",
         "Como funciona",
         "Um processo claro do início ao fim",
@@ -490,7 +529,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "testimonials":
       return testimonialsSection(ctx, position);
     case "team":
-      return `<section data-section="team" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="team" id="equipe" class="nx-block"><div class="nx-wrap">${head(
         "team",
         "Equipe",
         "Profissionais por trás da experiência",
@@ -500,11 +539,11 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
         { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
         { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      ])}<p class="nx-note">Estrutura preparada — substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
     case "gallery":
     case "gallery-context":
     case "atmosphere":
-      return `<section data-section="gallery" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="gallery" id="galeria" class="nx-block"><div class="nx-wrap">${head(
         "gallery",
         "Galeria",
         "Trabalhos e ambiente",
@@ -512,11 +551,11 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         position,
       )}${galleryHtml(ctx)}</div></section>`;
     case "faq":
-      return `<section data-section="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
+      return `<section data-section="faq" id="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
     case "pricing":
-      return `<section data-section="pricing" class="nx-block"><div class="nx-wrap">${head(
+      return `<section data-section="pricing" id="planos" class="nx-block"><div class="nx-wrap">${head(
         "pricing",
         "Planos",
         "Formatos de atendimento",
@@ -528,27 +567,74 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "hours":
     case "location":
     case "map":
-    case "channels":
-      return `<section data-section="location" class="nx-block"><div class="nx-wrap">${head(
+    case "channels": {
+      const c = ctx.contacts;
+      return `<section data-section="location" id="localizacao" class="nx-block"><div class="nx-wrap">${head(
         "location",
         "Onde estamos",
         "Localização e horários",
         ctx,
         position,
       )}${cardsHtml([
-        { h: "Endereço", p: "Informe o endereço oficial para exibi-lo aqui." },
-        { h: "Horários", p: "Informe os horários de funcionamento para exibi-los aqui." },
-        { h: "Canais", p: "Informe telefone, WhatsApp e redes sociais para exibi-los aqui." },
+        {
+          h: "Endereço",
+          p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",
+          ...(c?.address ? { cta: "Ver rota", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` } : {}),
+        },
+        { h: "Horários", p: c?.hours || "Informe os horários de funcionamento para exibi-los aqui." },
+        {
+          h: "Como chegar",
+          p: c?.address
+            ? "Toque em ver rota para abrir a navegação até o endereço acima."
+            : "Informe o endereço para habilitar o botão de rota e o mapa.",
+        },
       ])}</div></section>`;
+    }
+    case "contact":
     case "booking-form":
-    case "contact-form":
+    case "contact-form": {
+      const c = ctx.contacts;
+      const channels: Array<{ h: string; p: string; cta?: string; href?: string }> = [];
+      if (c?.whatsapp)
+        channels.push({
+          h: "WhatsApp",
+          p: c.whatsapp,
+          cta: "Chamar no WhatsApp",
+          href: `https://wa.me/${c.whatsapp.replace(/\D/g, "")}`,
+        });
+      if (c?.phone) channels.push({ h: "Telefone", p: c.phone, cta: "Ligar agora", href: `tel:${c.phone.replace(/\D/g, "")}` });
+      if (c?.email) channels.push({ h: "E-mail", p: c.email, cta: "Enviar e-mail", href: `mailto:${c.email}` });
+      if (c?.instagram)
+        channels.push({
+          h: "Instagram",
+          p: c.instagram,
+          cta: "Abrir perfil",
+          href: `https://instagram.com/${c.instagram.replace(/^@/, "")}`,
+        });
+      if (c?.address) channels.push({ h: "Endereço", p: c.address });
+      if (!channels.length) {
+        channels.push(
+          { h: "WhatsApp", p: "Informe o número para exibir o botão de conversa direta." },
+          { h: "Telefone", p: "Informe o telefone de atendimento para exibi-lo aqui." },
+          { h: "E-mail", p: "Informe o e-mail comercial para exibi-lo aqui." },
+        );
+      }
+      return `<section data-section="contact" id="contato" class="nx-block"><div class="nx-wrap">${head(
+        "contact",
+        "Contato",
+        `Fale com a ${ctx.brand}`,
+        ctx,
+        position,
+      )}${cardsHtml(channels)}</div></section>`;
+    }
     case "cta":
     default:
-      return `<section data-section="cta" id="contato" class="nx-cta"><div class="nx-wrap"><h2 class="nx-title">${esc(
+      return `<section data-section="cta" id="cta" class="nx-cta"><div class="nx-wrap"><h2 class="nx-title">${esc(
         v.ctaTitle,
       )}</h2><p class="nx-lead">${esc(v.ctaLead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
       )}</a></div></div></section>`;
+
   }
 }
 
@@ -635,6 +721,12 @@ html{scroll-behavior:smooth}
 .nx-cta{padding:calc(var(--nx-section-y) * 1.25) 0;text-align:${heroAlign};background:${t.motion.profile === "none" ? "transparent" : "linear-gradient(180deg,transparent,color-mix(in oklab,var(--accent) 10%,var(--bg)))"}}
 .nx-cta .nx-title,.nx-cta .nx-lead{${heroAlign === "center" ? "margin-left:auto;margin-right:auto" : ""}}
 .nx-cta .nx-actions{justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
+.nx-card-cta{margin-top:16px;align-self:flex-start;font-weight:700;color:var(--accent);border-bottom:1px solid currentColor;padding-bottom:2px;font-size:14px}
+.nx-footin{display:grid;grid-template-columns:1.2fr .8fr .9fr;gap:28px;align-items:start}
+.nx-footin p{margin:8px 0 0;line-height:1.6}
+.nx-footlinks,.nx-footcontact{display:flex;flex-direction:column;gap:8px}
+.nx-copy{margin-top:28px;opacity:.75}
+@media(max-width:860px){.nx-footin{grid-template-columns:1fr}}
 .nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
 @media(max-width:1100px){.nx-cards,.nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
@@ -653,8 +745,15 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
-  const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
-  const kinds = resolveKinds(planned);
+  // JORNADA (V45): os papéis da jornada mandam na ordem; o blueprint acrescenta
+  // papéis específicos daquele projeto sem encurtar a página.
+  const journey = (ctx.journeyRoles ?? []).filter(Boolean);
+  const base = journey.length
+    ? [...journey, ...blueprint]
+    : blueprint.length
+      ? blueprint
+      : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const kinds = resolveKinds(base);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
@@ -663,8 +762,22 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   if (!/id="depoimentos"/i.test(body)) {
     body = `${body}\n${testimonialsSection(organized, kinds.length)}`;
   }
-  const hasServices = /id="servicos"/i.test(body);
   const hasCta = true;
+  // Navegação: um link para cada ÁREA REAL da página (nada escondido).
+  const navAreas: Array<[string, string, string]> = [
+    ["servicos", ctx.serviceLabel || "Serviços", "#servicos"],
+    ["galeria", "Galeria", "#galeria"],
+    ["sobre", "Sobre", "#sobre"],
+    ["equipe", "Equipe", "#equipe"],
+    ["depoimentos", "Depoimentos", "#depoimentos"],
+    ["faq", "Dúvidas", "#faq"],
+    ["localizacao", "Localização", "#localizacao"],
+    ["contato", "Contato", "#contato"],
+  ];
+  const navLinks = navAreas
+    .filter(([id]) => new RegExp(`id="${id}"`, "i").test(body))
+    .map(([, label, href]) => `<a href="${href}">${esc(label)}</a>`)
+    .join("");
 
   const tk = tokensOf(ctx);
   const families = [...new Set([tk.typography.displayFamily, tk.typography.bodyFamily, tk.typography.monoFamily].filter(Boolean) as string[])];
@@ -672,6 +785,17 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
     .join("&")}&display=swap`;
   const v = vocabOf(ctx);
+  const fc = ctx.contacts;
+  const footerContact = [
+    fc?.whatsapp ? `<a href="https://wa.me/${fc.whatsapp.replace(/\D/g, "")}">WhatsApp ${esc(fc.whatsapp)}</a>` : "",
+    fc?.phone ? `<a href="tel:${fc.phone.replace(/\D/g, "")}">${esc(fc.phone)}</a>` : "",
+    fc?.email ? `<a href="mailto:${esc(fc.email)}">${esc(fc.email)}</a>` : "",
+    fc?.instagram ? `<a href="https://instagram.com/${esc(fc.instagram.replace(/^@/, ""))}">${esc(fc.instagram)}</a>` : "",
+    fc?.address ? `<span>${esc(fc.address)}</span>` : "",
+    fc?.hours ? `<span>${esc(fc.hours)}</span>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -689,12 +813,12 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
 <style>${baseStyles(ctx)}</style>
 </head>
 <body>
-<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links">${hasServices ? '<a href="#servicos">Serviços</a>' : ""}<a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a></div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
+<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links">${navLinks}</div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
 <main>
 ${body}
 ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
 </main>
-<footer class="nx-footer"><div class="nx-wrap">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
+<footer class="nx-footer"><div class="nx-wrap nx-footin"><div><strong class="nx-logo">${esc(ctx.brand)}</strong><p>${esc(v.lead).slice(0, 140)}</p></div><nav class="nx-footlinks" aria-label="Links do rodapé">${navLinks}</nav><div class="nx-footcontact">${footerContact}</div></div><div class="nx-wrap nx-copy">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
 </body>
 </html><!--SITE_END-->`;
 }

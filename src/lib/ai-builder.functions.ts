@@ -10,6 +10,7 @@ import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
+import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
 import { contractForPage } from "./website-structural-contract.server";
@@ -980,7 +981,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       seed: data.projectId ?? project.name,
     });
     const copyDirective = copyStrategyDirective(copyStrategy);
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}`;
+    // SITE JOURNEY ENGINE (V45) — a página inteira é uma jornada: atenção →
+    // interesse → valor → confiança → prova → objeções → ação.
+    const journeyPlan = planSiteJourney({
+      prompt: `${data.message}\n${sessionContext}`,
+      niche: copyNiche,
+      strategy: copyStrategy.brief.strategy,
+      hasUserTestimonials: /depoimento|avalia|review/i.test(data.message),
+    });
+    const journeyServiceLabel = serviceLabelFor(copyNiche, data.message);
+    const journeyDir = journeyDirective(journeyPlan, journeyServiceLabel);
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;
@@ -1014,8 +1025,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       niche: copyNiche,
       businessType: detectNicheLocal(data.message),
       copy: copyStrategy,
+      journeyRoles: journeyPlan.roles,
+      contacts: journeyPlan.contacts,
+      serviceLabel: journeyServiceLabel,
       pageType: "home",
       images: availableImages ?? [],
+
       // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
       palette:
         (lockedPalette(data.message) as SiteContext["palette"]) ?? {

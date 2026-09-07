@@ -311,12 +311,8 @@ export function renderSite(args: {
   if (!page) return "";
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
-  const navItems = page.sections
-    .filter((s) => ["services", "pricing", "gallery", "about", "faq", "location", "contact"].includes(s.type))
-    .map((s) => `<li><a href="#${s.type}">${esc(contract.copyContent.sections[s.type] ?? s.type)}</a></li>`)
-    .join("");
-
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><ul>${navItems}</ul><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}<button class="nav-toggle" type="button" aria-label="Abrir menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button></div></div></nav>`;
+  // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}</div></div></nav>`;
 
   const body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);

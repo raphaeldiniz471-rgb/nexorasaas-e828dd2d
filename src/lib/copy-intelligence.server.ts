@@ -300,11 +300,13 @@ export function interpretCopyBrief(input: {
   if (/compr|adquir/i.test(desiredAction)) scores.set("sell", (scores.get("sell") ?? 0) + 2);
   if (/contat|whats|ligar|chamar/i.test(desiredAction)) scores.set("contact", (scores.get("contact") ?? 0) + 2);
 
-  const feeling =
+  const feelingRaw =
     extractPhrase(raw, /(?:transmitir|passar|gerar|despertar)\s+(?:uma\s+|a\s+|o\s+)?(?:sensa[çc][ãa]o\s+de\s+)?([^,.;]{3,60})/i) ||
     extractPhrase(raw, /(?:sensa[çc][ãa]o|clima|atmosfera)\s*(?:de|:)\s*([^,.;]{3,60})/i);
-  if (/exclusiv|luxo|sofistic/i.test(feeling)) scores.set("exclusivity", (scores.get("exclusivity") ?? 0) + 2);
-  if (/confian|seguran|serieda/i.test(feeling)) scores.set("trust", (scores.get("trust") ?? 0) + 2);
+  const feeling = feelingRaw.split(/\s+e\s+(?:fazer|quero|que)\b/i)[0]!.trim();
+  if (/exclusiv|luxo|sofistic/i.test(feeling)) scores.set("exclusivity", (scores.get("exclusivity") ?? 0) + 3);
+  if (/confian|seguran|serieda/i.test(feeling)) scores.set("trust", (scores.get("trust") ?? 0) + 3);
+
 
   const differentiator =
     extractPhrase(raw, /\bdiferencia(?:l|is)\s*(?:é|e|:|sao|são)?\s*([^.;\n]{4,120})/i) ||

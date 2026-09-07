@@ -454,6 +454,7 @@ function planClauseCore(
     const [leftRaw = "", rightRaw = ""] = flat.split(/\bpor\b/);
     const from = findColor(leftRaw, leftRaw);
     const to = findColor(rightRaw, rightRaw);
+    console.log("DBG2", JSON.stringify({leftRaw, rightRaw, from, to}));
     if (from && to && from !== to) {
       return {
         changes: [

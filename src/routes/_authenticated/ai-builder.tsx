@@ -1663,7 +1663,122 @@ export function BuilderPage() {
               }}
               className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border bg-muted/40 p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
             >
+              {editAsk ? (
+                <div className="mb-3 space-y-3 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
+                  <div className="text-xs font-semibold text-amber-200">{editAsk.question.question}</div>
+                  <div className="space-y-1.5">
+                    {editAsk.question.options.map((opt) => {
+                      const multi = editAsk.question.selection === "multi" && opt.id !== "__other__";
+                      const checked = editAsk.picked.includes(opt.id);
+                      return (
+                        <label
+                          key={opt.id}
+                          className="flex cursor-pointer items-center gap-2 rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5 text-[11px] text-foreground hover:bg-accent/40"
+                        >
+                          <input
+                            type={multi ? "checkbox" : "radio"}
+                            name="nx-edit-ask"
+                            checked={checked}
+                            onChange={() => {
+                              setEditAsk((s) =>
+                                s
+                                  ? {
+                                      ...s,
+                                      specifying: opt.id === "__other__",
+                                      picked: multi
+                                        ? checked
+                                          ? s.picked.filter((p) => p !== opt.id)
+                                          : [...s.picked.filter((p) => p !== "__other__"), opt.id]
+                                        : [opt.id],
+                                    }
+                                  : s,
+                              );
+                            }}
+                            className="h-3.5 w-3.5 accent-amber-400"
+                          />
+                          {opt.label}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {editAsk.specifying ? (
+                    <input
+                      value={editAsk.specify}
+                      onChange={(e) => setEditAsk((s) => (s ? { ...s, specify: e.target.value } : s))}
+                      placeholder="Descreva exatamente onde ou como você quer fazer a alteração."
+                      className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-[11px] outline-none"
+                    />
+                  ) : null}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={sending || (!editAsk.picked.length && !editAsk.specify.trim())}
+                      onClick={async () => {
+                        const ask = editAsk;
+                        if (!ask || !activeId) return;
+                        const realIds = ask.question.options
+                          .filter((o) => !o.id.startsWith("__"))
+                          .map((o) => o.id);
+                        const useAll = ask.picked.includes("__all__");
+                        const ids = useAll ? realIds : ask.picked.filter((p) => !p.startsWith("__"));
+                        const specify = ask.specify.trim();
+                        setEditAsk(null);
+                        setSending(true);
+                        try {
+                          const res = await editSiteChatFn({
+                            data: {
+                              projectId: activeId,
+                              prompt: specify && !ids.length ? `${ask.question.clause} — ${specify}` : ask.prompt,
+                              sessionContext: editSessionRef.current,
+                              ...(ids.length ? { resolutions: { [ask.question.clause]: ids } } : {}),
+                            },
+                          });
+                          if (res.session) editSessionRef.current = res.session;
+                          const again = (res as { questions?: any[] }).questions ?? [];
+                          if (again.length) {
+                            setEditAsk({
+                              prompt: specify && !ids.length ? `${ask.question.clause} — ${specify}` : ask.prompt,
+                              question: again[0],
+                              picked: [],
+                              specify: "",
+                              specifying: false,
+                            });
+                          }
+                          if (res.status === "needs_clarification") return;
+                          setPreviewKey((v) => v + 1);
+                          await Promise.all([
+                            qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+                            qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+                          ]);
+                          toast.success(res.summary || "Alteração aplicada.");
+                          if (res.publishRequired && res.publishedSlug) {
+                            setPendingPublish({
+                              summary: res.summary || "Alteração aplicada.",
+                              slug: res.publishedSlug,
+                            });
+                          }
+                        } catch (e) {
+                          toast.error((e as Error).message);
+                        } finally {
+                          setSending(false);
+                        }
+                      }}
+                      className="rounded-full border border-amber-400/30 bg-amber-500/20 px-3 py-1 text-[11px] font-medium text-foreground transition hover:bg-amber-500/40 disabled:opacity-40"
+                    >
+                      Aplicar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditAsk(null)}
+                      className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[11px] text-muted-foreground hover:bg-accent"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {clarification ? (
+
                 <div className="mb-3 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
                   <div className="text-xs font-semibold text-violet-300">{clarification.question}</div>
                   <div className="flex flex-wrap gap-2">

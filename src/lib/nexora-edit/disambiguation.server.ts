@@ -49,7 +49,7 @@ export function buildQuestion(input: {
   } else if (candidates.length === 2 && !destructive) {
     options.push({ id: "__all__", label: "Os dois" });
   }
-  options.push({ id: "__other__", label: "Outro / Especificar" });
+  options.push({ id: "__other__", label: "Quero explicar" });
 
   const question =
     `Encontrei ${candidates.length} ${candidates.length === 1 ? targetNoun : `${targetNoun}s`}` +

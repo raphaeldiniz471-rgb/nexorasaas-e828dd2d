@@ -62,6 +62,103 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     const rawHtml = version?.html ?? "";
     if (rawHtml.length < 100) throw new Error("A versão atual do site está vazia.");
 
+    /* 1.b) HISTÓRICO — "desfaz", "desfaz as últimas 3", "volta como estava",
+     * "refaz". Restaurar é criar uma nova versão com o HTML anterior, para
+     * que nada do histórico se perca. */
+    const flatPrompt = data.prompt
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    const wantsUndo = /\b(desfaz|desfazer|desfaca|volta\w*|reverte\w*|como estava)\b/.test(flatPrompt);
+    const wantsRedo = /\b(refaz|refazer|refaca)\b/.test(flatPrompt);
+    if (wantsUndo || wantsRedo) {
+      const steps = (() => {
+        const n = /\b(\d{1,2})\s*(?:alterac\w*|mudanc\w*|vers\w*|passos?)\b/.exec(flatPrompt)?.[1];
+        if (n) return Math.min(Number(n), 20);
+        if (/\bultimas? tres|tres ultimas\b/.test(flatPrompt)) return 3;
+        if (/\bultimas? duas|duas ultimas\b/.test(flatPrompt)) return 2;
+        return 1;
+      })();
+
+      const { data: history } = await supabaseAdmin
+        .from("ai_builder_versions")
+        .select("id,html,version_number")
+        .eq("project_id", project.id)
+        .order("version_number", { ascending: false })
+        .limit(40);
+      const list = history ?? [];
+      const currentIdx = list.findIndex((v) => v.id === project.current_version_id);
+      const targetIdx = wantsUndo ? currentIdx + steps : currentIdx - steps;
+      const target = targetIdx >= 0 ? list[targetIdx] : null;
+      if (!target?.html) {
+        throw new SiteEditError(
+          "NOT_APPLIED",
+          wantsUndo ? "Não há alteração anterior para desfazer." : "Não há alteração para refazer.",
+        );
+      }
+
+      const { data: restoredId, error: restoreErr } = await supabaseAdmin.rpc(
+        "ai_builder_create_version" as never,
+        {
+          _user_id: context.userId,
+          _project_id: project.id,
+          _html: target.html,
+          _prompt: data.prompt.slice(0, 500),
+        } as never,
+      );
+      if (restoreErr) throw new Error(restoreErr.message);
+
+      const { data: pub } = await supabaseAdmin
+        .from("published_sites")
+        .select("slug")
+        .eq("project_id", project.id)
+        .eq("user_id", context.userId)
+        .maybeSingle();
+
+      const undoSummary = wantsUndo
+        ? steps > 1
+          ? `Desfiz as últimas ${steps} alterações.`
+          : "Desfiz a última alteração."
+        : "Refiz a alteração.";
+
+      await supabaseAdmin.from("ai_builder_messages").insert([
+        { project_id: project.id, user_id: context.userId, role: "user", content: data.prompt },
+        { project_id: project.id, user_id: context.userId, role: "assistant", content: `✅ ${undoSummary}` },
+      ]);
+
+      return {
+        status: "applied" as const,
+        planner: "semantic" as const,
+        versionId: restoredId as string | null,
+        html: target.html,
+        renamedTo: null as string | null,
+        summary: undoSummary,
+        changes: [undoSummary],
+        rejected: [] as string[],
+        publishRequired: !!pub?.slug,
+        publishedSlug: pub?.slug ?? null,
+        session: data.sessionContext ?? {},
+        operations: [] as Array<{
+          op: string;
+          target: string;
+          scope: string;
+          property: string | null;
+          confidence: number;
+          reason: string;
+        }>,
+        actionLabel: undoSummary,
+        questions: [] as Array<{
+          clause: string;
+          question: string;
+          selection: "single" | "multi";
+          destructive: boolean;
+          options: Array<{ id: string; label: string }>;
+        }>,
+        prompt: data.prompt,
+      };
+    }
+
+
     /* 2) MAPA SEMÂNTICO + CHANGE ENGINE (V50).
      * O HTML ganha identidade persistente por seção/elemento e o pedido em
      * linguagem natural vira operações com alvo, escopo e confiança. */
@@ -155,6 +252,67 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       planner = "deterministic";
       ops = planDeterministic(data.prompt, html);
     }
+
+    /* 2.b) CÉREBRO UNIVERSAL — nenhuma regra reconheceu o pedido.
+     * A Nexora lê a estrutura real do projeto e transforma a intenção em
+     * operações concretas, ou faz UMA pergunta curta com opções reais. */
+    if (!ops) {
+      const { planWithUniversalBrain } = await import("./nexora-edit/universal-brain.server");
+      const universal = await planWithUniversalBrain({
+        prompt: data.prompt,
+        map: plan?.map ?? (await import("./nexora-edit/semantic-map.server")).buildSemanticMap(html),
+        brandName: project.name ?? null,
+        userId: context.userId,
+        projectId: project.id,
+      });
+      if (universal?.question) {
+        pendingQuestions = [
+          {
+            clause: universal.question.clause,
+            question: universal.question.question,
+            selection: universal.question.selection,
+            destructive: universal.question.destructive,
+            options: universal.question.options.map((o) => ({ id: o.id, label: o.label })),
+          },
+        ];
+        return {
+          status: "needs_clarification" as const,
+          planner: "semantic" as const,
+          versionId: null as string | null,
+          html: null as string | null,
+          renamedTo: null as string | null,
+          summary: pendingQuestions[0]!.question,
+          changes: [] as string[],
+          rejected: [] as string[],
+          publishRequired: false,
+          publishedSlug: null as string | null,
+          session: editSession,
+          operations: semanticChanges,
+          actionLabel: "",
+          questions: pendingQuestions,
+          prompt: data.prompt,
+        };
+      }
+      if (universal?.changes.length) {
+        const compiled = compileChanges(html, universal.changes);
+        if (compiled.ops.length) {
+          planner = "ai";
+          ops = compiled.ops;
+          summary = universal.summary || compiled.descriptions[0] || "Alteração aplicada.";
+          renamedTo =
+            (universal.changes.find((c) => c.op === "UPDATE_SITE_NAME")?.new_value ?? null) || null;
+          semanticChanges = universal.changes.map((c) => ({
+            op: c.op,
+            target: c.target.label,
+            scope: c.affected_scope,
+            property: c.property ?? null,
+            confidence: c.confidence,
+            reason: c.reason,
+          }));
+        }
+      }
+    }
+
 
 
     if (!ops) {

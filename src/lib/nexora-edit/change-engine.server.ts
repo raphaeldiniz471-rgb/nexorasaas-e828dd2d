@@ -9,6 +9,8 @@
 
 import type { EditOp } from "../site-chat-edit.server";
 import { buildSemanticMap, selectorFor, type SemanticMap } from "./semantic-map.server";
+import { scopeCss, viewportLabel, type Viewport } from "./viewport";
+import { goalCss, goalHtmlHints, GOAL_LABEL, type HighLevelGoal } from "./high-level.server";
 
 export type ChangeOpName =
   | "SET_TEXT"
@@ -29,7 +31,20 @@ export type ChangeOpName =
   | "DUPLICATE_ELEMENT"
   | "UPDATE_SITE_NAME"
   | "UPDATE_CONTACT"
-  | "UPDATE_GLOBAL_STYLE";
+  | "UPDATE_GLOBAL_STYLE"
+  /* V52 — catálogo ampliado */
+  | "SET_TYPOGRAPHY"
+  | "SET_RADIUS"
+  | "SET_SHADOW"
+  | "SET_WIDTH"
+  | "SET_HEIGHT"
+  | "SHOW_ELEMENT"
+  | "SET_GRADIENT"
+  | "REPLACE_COLOR_ALL"
+  | "REPLACE_TEXT_ALL"
+  | "SET_SEO"
+  | "SET_STYLE"
+  | "APPLY_GOAL";
 
 export type ChangeScope = "global" | "section" | "element";
 
@@ -63,11 +78,6 @@ export type CompileResult = {
   skipped: string[];
 };
 
-const css = (selector: string, decls: string): EditOp => ({
-  op: "add_css",
-  css: `${selector}{${decls}}`,
-});
-
 /** Compila operações semânticas em operações cirúrgicas de HTML/CSS. */
 export function compileChanges(rawHtml: string, changes: ChangeOperation[]): CompileResult {
   const map = buildSemanticMap(rawHtml);
@@ -78,6 +88,12 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
   for (const c of changes) {
     const sel = c.target.selector;
     const v = c.new_value ?? "";
+    const viewport = (c.meta?.["viewport"] as Viewport | undefined) ?? null;
+    const where = viewportLabel(viewport);
+    const css = (selector: string, decls: string): EditOp => ({
+      op: "add_css",
+      css: scopeCss(`${selector}{${decls}}`, viewport),
+    });
 
     switch (c.op) {
       case "SET_TEXT":
@@ -205,9 +221,124 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
         break;
 
       case "UPDATE_GLOBAL_STYLE":
-        ops.push({ op: "add_css", css: v });
+        ops.push({ op: "add_css", css: scopeCss(v, viewport) });
         descriptions.push(`Identidade visual atualizada`);
         break;
+
+      /* ══════════ V52 — catálogo ampliado ══════════ */
+
+      case "SET_TYPOGRAPHY": {
+        const decls = String(c.meta?.["decls"] ?? (c.property && v ? `${c.property}:${v} !important;` : ""));
+        if (!decls) {
+          skipped.push(`Não entendi o ajuste de tipografia em ${c.target.label}.`);
+          break;
+        }
+        ops.push(css(`${sel}, ${sel} h1, ${sel} h2, ${sel} h3, ${sel} p, ${sel} a, ${sel} button`, decls));
+        descriptions.push(`Tipografia de ${c.target.label} ajustada${where}`);
+        break;
+      }
+
+      case "SET_RADIUS":
+        ops.push(css(`${sel}, ${sel} img, ${sel} .card, ${sel} [class*=card], ${sel} button, ${sel} .btn`, `border-radius:${v} !important;`));
+        descriptions.push(`Cantos de ${c.target.label} ajustados${where}`);
+        break;
+
+      case "SET_SHADOW":
+        ops.push(css(`${sel}, ${sel} .card, ${sel} [class*=card]`, `box-shadow:${v} !important;`));
+        descriptions.push(`Sombras de ${c.target.label} ajustadas${where}`);
+        break;
+
+      case "SET_WIDTH":
+        ops.push(css(sel, `width:${v} !important;max-width:${v} !important;`));
+        descriptions.push(`Largura de ${c.target.label} ajustada${where}`);
+        break;
+
+      case "SET_HEIGHT":
+        ops.push(css(sel, `min-height:${v} !important;`));
+        descriptions.push(`Altura de ${c.target.label} ajustada${where}`);
+        break;
+
+      case "SHOW_ELEMENT":
+        ops.push(css(sel, "display:revert !important;visibility:visible !important;"));
+        descriptions.push(`${c.target.label} exibido novamente${where}`);
+        break;
+
+      case "SET_GRADIENT":
+        ops.push(css(sel, `background-image:${v} !important;`));
+        descriptions.push(`Degradê aplicado em ${c.target.label}${where}`);
+        break;
+
+      case "REPLACE_COLOR_ALL": {
+        const from = c.old_value ?? "";
+        if (!from || !v) {
+          skipped.push("Não identifiquei a cor que devo substituir.");
+          break;
+        }
+        ops.push({ op: "replace_color", from, to: v });
+        descriptions.push(`Todas as ocorrências da cor ${from} viraram ${v}`);
+        break;
+      }
+
+      case "REPLACE_TEXT_ALL": {
+        const find = c.old_value ?? "";
+        if (find.length < 2 || !v) {
+          skipped.push("Não identifiquei o texto que devo substituir em todo o site.");
+          break;
+        }
+        ops.push({ op: "replace_text", find, replace: v, all: true });
+        descriptions.push(`Texto substituído em todo o site`);
+        break;
+      }
+
+      case "SET_SEO": {
+        const field = String(c.meta?.["field"] ?? "title");
+        if (!v) {
+          skipped.push("Não recebi o novo conteúdo de SEO.");
+          break;
+        }
+        if (field === "title") {
+          const cur = /<title>([\s\S]*?)<\/title>/i.exec(map.html)?.[0];
+          if (cur) ops.push({ op: "replace_html", find: cur, replace: `<title>${v}</title>` });
+          else skipped.push("Não encontrei o título da página.");
+          descriptions.push("Título da página (SEO) atualizado");
+        } else if (field === "description") {
+          const cur = /<meta[^>]+name=["']description["'][^>]*>/i.exec(map.html)?.[0];
+          if (cur) ops.push({ op: "replace_html", find: cur, replace: `<meta name="description" content="${v}">` });
+          else skipped.push("Não encontrei a descrição da página.");
+          descriptions.push("Descrição da página (SEO) atualizada");
+        } else {
+          skipped.push("Campo de SEO não reconhecido.");
+        }
+        break;
+      }
+
+      case "SET_STYLE": {
+        const decls = String(c.meta?.["decls"] ?? (c.property && v ? `${c.property}:${v} !important;` : ""));
+        if (!decls) {
+          skipped.push(`Não entendi o ajuste visual em ${c.target.label}.`);
+          break;
+        }
+        ops.push(css(sel, decls));
+        descriptions.push(`${c.target.label} ajustado${where}`);
+        break;
+      }
+
+      case "APPLY_GOAL": {
+        const goal = c.meta?.["goal"] as HighLevelGoal | undefined;
+        if (!goal) {
+          skipped.push("Não identifiquei o objetivo pedido.");
+          break;
+        }
+        ops.push({ op: "add_css", css: goalCss(goal) });
+        if (goalHtmlHints(goal).lazyImages) {
+          for (const m of map.html.matchAll(/<img\b(?![^>]*loading=)[^>]*>/gi)) {
+            const tag = m[0];
+            ops.push({ op: "replace_html", find: tag, replace: tag.replace(/^<img/i, '<img loading="lazy" decoding="async"') });
+          }
+        }
+        descriptions.push(GOAL_LABEL[goal]);
+        break;
+      }
 
       default:
         skipped.push(`Operação não suportada: ${String(c.op)}`);

@@ -653,7 +653,7 @@ export function planSemanticChanges(
       }
       continue;
     }
-    const r = planClause(clause, map, ctx);
+    const r = planClause(clause, map, ctx, undefined, options.brandName ?? null);
     ctx = r.session;
     changes.push(...r.changes);
     if (r.question) questions.push(r.question);

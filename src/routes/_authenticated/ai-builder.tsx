@@ -425,6 +425,15 @@ export function BuilderPage() {
 
 
 
+  /* ATUALIZAÇÃO DO PREVIEW — remonta o quadro do site e avisa o renderizador
+   * para buscar de novo o conteúdo salvo (mesmo sem mudança de versão). */
+  const bumpPreview = () => {
+    setPreviewKey((v) => v + 1);
+    if (typeof window !== "undefined" && activeId) {
+      window.dispatchEvent(new CustomEvent("nexora:preview-refresh", { detail: { projectId: activeId } }));
+    }
+  };
+
   const publication = useQuery({
     queryKey: ["aib-publication", activeId],
     queryFn: () => getPubFn({ data: { projectId: activeId! } }),
@@ -871,7 +880,7 @@ export function BuilderPage() {
           qc.invalidateQueries({ queryKey: ["project-code-builds", projectId] }),
           qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
         ]);
-        setPreviewKey((v) => v + 1);
+        bumpPreview();
       }
 
       if (cinematic) setBuildStep(BUILD_STEPS.length);
@@ -972,7 +981,7 @@ export function BuilderPage() {
       startLiveTurn(t);
       try {
         const res = await editCodeChatFn({ data: { projectId: activeId, prompt: t } });
-        setPreviewKey((v) => v + 1);
+        bumpPreview();
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["aib-projects"] }),
@@ -1034,7 +1043,7 @@ export function BuilderPage() {
           setSending(false);
           return;
         }
-        setPreviewKey((v) => v + 1);
+        bumpPreview();
         applyLiveHtml(res);
         if (uploadedAssets.length) setAttachments([]);
         await Promise.all([
@@ -1100,7 +1109,7 @@ export function BuilderPage() {
         const orchApplied = data && (data.status === "applied" || data.status === "partial") && data.applied > 0;
         if (orchApplied) {
           toast.success(data.summary || "Alteração aplicada.");
-          setPreviewKey((v) => v + 1);
+          bumpPreview();
           if (uploadedAssets.length) setAttachments([]);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
@@ -1806,7 +1815,7 @@ export function BuilderPage() {
                             });
                           }
                           if (res.status === "needs_clarification") return;
-                          setPreviewKey((v) => v + 1);
+                          bumpPreview();
                           applyLiveHtml(res);
                           await Promise.all([
                             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
@@ -2537,7 +2546,7 @@ export function BuilderPage() {
               ))}
             </div>
             <div className="ml-auto flex items-center gap-1.5">
-              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => setPreviewKey((v) => v + 1)}>
+              <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground" onClick={() => bumpPreview()}>
                 <RefreshCw className="h-3.5 w-3.5 sm:mr-1" /> <span className="hidden sm:inline">Atualizar</span>
               </Button>
               {publishedSlug && (

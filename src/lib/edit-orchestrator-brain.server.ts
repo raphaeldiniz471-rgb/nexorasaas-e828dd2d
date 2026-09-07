@@ -537,13 +537,72 @@ function extractQuoted(prompt: string): string[] {
   return [...prompt.matchAll(/["“'']([^"”'']{2,80})["”'']/g)].map((m) => m[1]);
 }
 
+const RENAME_BLOCKERS = /\b(bot[aã]o|titulo|t[ií]tulo|subt[ií]tulo|se[cç][aã]o|campo|aba|menu|link|arquivo|imagem|foto|card|formul[aá]rio|plano|servi[cç]o|produto|depoimento)\b/i;
+
+function cleanRequestedName(value: string): string {
+  return value
+    .replace(/^[:\s"“”'`]+/, "")
+    .replace(/["“”'`.!?,;]+$/g, "")
+    .trim();
+}
+
 function extractRequestedSiteName(prompt: string): string | null {
   const quoted = extractQuoted(prompt);
-  if (/\b(nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)|renome\w*|cham(?:a|e|ar)|batiz\w*)\b/i.test(prompt) && quoted.length) {
-    return quoted[quoted.length - 1]!.trim();
+  const isSiteRename = /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w*)/i.test(prompt) && !RENAME_BLOCKERS.test(prompt);
+  if (isSiteRename && quoted.length) {
+    return cleanRequestedName(quoted[quoted.length - 1] ?? "") || null;
   }
-  const match = /\b(?:nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio)\s+(?:para|pra)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,80})$/i.exec(prompt.trim());
-  return match?.[1]?.replace(/^["“”']|["“”'.!]+$/g, "").trim() || null;
+  if (!isSiteRename) return null;
+  const strict = /\b(?:nome (?:d[ao]) (?:site|projeto|marca|empresa|negocio|p[aá]gina|estabelecimento|loja|barbearia|cl[ií]nica|restaurante)\s+(?:para|pra|por|:)|cham(?:a|e|ar)(?:\s+o\s+site)?\s+(?:de|como)|renome\w*\s+(?:o\s+site\s+)?(?:para|pra|como)|batiz\w*\s+(?:o\s+site\s+)?(?:de|como))\s+(.{2,80})$/i.exec(prompt.trim());
+  const loose = strict ?? /\bnome\b.*?\b(?:para|pra|por|:)\s+(.{2,80})$/i.exec(prompt.trim());
+  return cleanRequestedName(loose?.[1] ?? "") || null;
+}
+
+function extractPreviousSiteName(prompt: string): string | null {
+  const match = /\bnome\s+(?:d[aoe]{1,2}|ee|de|do|da)?\s*(.{2,80}?)\s+(?:para|pra|por|:)\s+/i.exec(prompt.trim());
+  const value = cleanRequestedName(match?.[1] ?? "");
+  if (!value || /^(site|projeto|marca|empresa|negocio|p[aá]gina|estabelecimento|loja)$/i.test(value)) return null;
+  return value;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const BRAND_VALUE_KEY_RE = /^(brand|brandName|business|businessName|companyName|siteName|projectName|appName|logoText|marca|empresa)$/i;
+
+function renameProjectValue(value: unknown, previousNames: string[], nextName: string, key?: string): { value: unknown; changed: boolean } {
+  if (typeof value === "string") {
+    let next = value;
+    for (const previousName of previousNames) {
+      if (!previousName || previousName.toLowerCase() === nextName.toLowerCase()) continue;
+      next = next.replace(new RegExp(escapeRegExp(previousName), "gi"), nextName);
+    }
+    if (key && BRAND_VALUE_KEY_RE.test(key) && (!next.trim() || previousNames.some((name) => next.trim().toLowerCase() === name.toLowerCase()))) {
+      next = nextName;
+    }
+    return { value: next, changed: next !== value };
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const arr = value.map((item) => {
+      const r = renameProjectValue(item, previousNames, nextName);
+      changed ||= r.changed;
+      return r.value;
+    });
+    return { value: arr, changed };
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [childKey, childValue] of Object.entries(value as Record<string, unknown>)) {
+      const r = renameProjectValue(childValue, previousNames, nextName, childKey);
+      changed ||= r.changed;
+      out[childKey] = r.value;
+    }
+    return { value: out, changed };
+  }
+  return { value, changed: false };
 }
 
 function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?: string | null; selectedComponentId?: string | null }): {
@@ -566,9 +625,10 @@ function expandIntent(prompt: string, snap: SnapshotView, ctx: { currentPageId?:
 
   const requestedName = extractRequestedSiteName(prompt);
   if (requestedName) {
+    const previousName = extractPreviousSiteName(prompt);
     return {
       intent: "update_project_name", summary: `Nome do projeto atualizado para “${requestedName}”.`, confidence: 0.99,
-      actions: [{ ...noopAction, op: "update_project_name", value: requestedName, reason: "renomeação global solicitada" }],
+      actions: [{ ...noopAction, op: "update_project_name", value: requestedName, content: previousName ? { previousName } : null, reason: "renomeação global solicitada" }],
     };
   }
 

@@ -2295,10 +2295,10 @@ export function BuilderPage() {
 
       {publishOpen && (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto overflow-x-hidden"
           onClick={() => setPublishOpen(false)}
         >
-          <Card className="w-full max-w-md p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <Card className="w-full max-w-md max-w-[calc(100vw-2rem)] p-5 space-y-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
                 <Globe className="h-4 w-4 text-foreground" />
@@ -2407,7 +2407,7 @@ export function BuilderPage() {
                     </a>
                   </Button>
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[10px] text-muted-foreground break-all">
                   Endereço público do site: {publicUrl.replace(/^https?:\/\//, "")}. O link acima é o endereço real publicado na
                   internet.
                 </p>
@@ -2427,7 +2427,7 @@ export function BuilderPage() {
               </p>
             </div>
 
-            <div className="flex gap-2 pt-1">
+            <div className="flex gap-2 pt-1 flex-wrap">
               {publishedSlug && (
                 <Button
                   variant="outline"

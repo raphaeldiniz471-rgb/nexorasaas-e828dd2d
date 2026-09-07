@@ -857,8 +857,8 @@ export async function orchestrateEditHandler({ data, context }: {
         heur.actions = [{
           op: "update_component", pageId: page?.id ?? null, componentId: component.id, type: null,
           content: /\b(fundo|background|capa)\b/i.test(effectivePrompt)
-            ? { props: { backgroundImage: data.assetUrls[0] } }
-            : { image: data.assetUrls[0] },
+            ? { props: { backgroundImage: assets[0] } }
+            : { image: assets[0] },
           styles: null, orderIndex: null, pageFields: null, design: null,
           reason: "imagem anexada escolhida explicitamente pelo usuário",
         }];

@@ -993,11 +993,13 @@ export function BuilderPage() {
           return;
         }
         setPreviewKey((v) => v + 1);
+        applyLiveHtml(res);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["aib-projects"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
         ]);
+
         toast.success(res.summary || "Alteração aplicada.");
         if (res.publishRequired && res.publishedSlug) {
           setPendingPublish({ summary: res.summary || "Alteração aplicada.", slug: res.publishedSlug });

@@ -3,7 +3,9 @@
  * Interpretação estruturada do pedido. Separa FACTS_PROVIDED / INFERRED / MISSING.
  * Nenhuma inferência vira fato.
  */
-import type { Briefing, Fact } from "./types";
+import type { Briefing, Fact, ServiceFact } from "./types";
+import { parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
+
 
 const NICHES: Array<[string, RegExp]> = [
   ["barbearia", /\bbarbearia|barbeiro|barber\b/i],
@@ -53,12 +55,15 @@ function listAfter(prompt: string, rx: RegExp): string[] {
     const tail = line.replace(rx, "");
     tail
       .split(/[,;•·\u2022]|\s-\s|\/(?=\s)/)
-      .map((x) => clean(x.replace(/^[:\-–—\s]+/, "")))
+      // corta quando começa uma nova frase/cabeçalho ("... combo. Diferenciais: ...")
+      .map((x) => x.split(/\.\s+(?=[A-ZÀ-Ý])/)[0]!)
+      .map((x) => clean(x.replace(/^[:\-–—\s]+/, "").replace(/[.;]+$/, "")))
       .filter((x) => x.length > 2 && x.length < 90)
       .forEach((x) => out.push(x));
   }
   return Array.from(new Set(out)).slice(0, 12);
 }
+
 
 function detectNiche(prompt: string): { niche: string; ev?: string } {
   for (const [niche, rx] of NICHES) if (rx.test(prompt)) return { niche, ev: evidence(prompt, rx) };
@@ -118,12 +123,34 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     prompt.match(/\b(?:p[úu]blico(?:-alvo)?|clientes?|atende(?:mos)?)\s*(?:é|:|são)?\s*([^.,\n]{4,70})/i)?.[1] ?? null;
   if (audience) push(provided, "audience", clean(audience), "provided");
 
-  const services = listAfter(prompt, /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?)\b[:\-–]?/i);
+  // Serviços como DADO ESTRUTURADO (nome + preço + descrição), com fallback
+  // para listas inline no meio de um parágrafo.
+  const structured = parseServiceFacts(prompt);
+  const inlineServices = listAfter(prompt, /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?)\b[:\-–]?/i);
+  const serviceFacts: ServiceFact[] = structured.length
+    ? structured
+    : inlineServices.map((raw) => {
+        const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)/i);
+        const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
+        return { name, price: p ? `R$ ${p[1]}` : null, priceValue: p ? Number(p[1]!.replace(",", ".")) : null, description: null, raw };
+      });
+  const services = serviceFacts.map((s) => s.name).filter(Boolean);
   const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i);
-  const differentials = listAfter(prompt, /^.*\b(diferenci(?:al|ais)|por que|vantagens?)\b[:\-–]?/i);
+  const differentials = [
+    ...readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i),
+    ...listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i),
+  ]
+    .map(clean)
+    .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i)
+    .slice(0, 8);
+  const processSteps = parseProcess(prompt);
+  const team = parseTeam(prompt);
+  const testimonials = parseTestimonials(prompt);
   if (services.length) push(provided, "services", services.join(", "), "provided");
   else missing.push("services");
   if (differentials.length) push(provided, "differentials", differentials.join(", "), "provided");
+  if (serviceFacts.some((s) => s.price)) push(provided, "prices", serviceFacts.filter((s) => s.price).map((s) => `${s.name}=${s.price}`).join(", "), "provided");
+
 
   const tone = TONE_RX.find(([, rx]) => rx.test(prompt))?.[0] ?? "profissional";
   push(TONE_RX.some(([, rx]) => rx.test(prompt)) ? provided : inferred, "tone", tone, TONE_RX.some(([, rx]) => rx.test(prompt)) ? "provided" : "inferred");
@@ -144,24 +171,28 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   if (goal) push(provided, "goal", clean(goal), "provided");
 
   const whatsapp = prompt.match(/\bwhats?(?:app)?\D{0,12}(\+?\d[\d\s().-]{8,18})/i)?.[1];
-  const phone = prompt.match(/\b(?:tel(?:efone)?|fone|contato)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
+  const phone = prompt.match(/\b(?:tel(?:efone)?|fone)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
   const email = prompt.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];
   const instagram = prompt.match(/@([A-Za-z0-9._]{3,30})/)?.[0];
-  const address = prompt.match(/\b(?:endere[çc]o|rua|avenida|av\.)\s*[:\-]?\s*([^.\n]{6,90})/i)?.[0];
-  const hours = prompt.match(/\b(?:hor[áa]rio|funciona(?:mos)?|aberto)\s*[:\-]?\s*([^.\n]{4,80})/i)?.[0];
+  const addressLines = parseAddress(prompt);
+  const hoursLines = parseHours(prompt);
+  const address = addressLines.length ? addressLines.join(", ") : null;
+  const hours = hoursLines.length ? hoursLines.join(" · ") : null;
   const links = Array.from(new Set((prompt.match(/https?:\/\/[^\s")]+/g) ?? []))).slice(0, 20);
 
   const contacts: Briefing["contacts"] = {};
-  if (whatsapp) contacts.whatsapp = digits(whatsapp);
-  if (phone) contacts.phone = digits(phone);
+  if (whatsapp) contacts.whatsapp = waDigits(whatsapp);
+  if (phone) contacts.phone = waDigits(phone);
   if (email) contacts.email = email;
   if (instagram) contacts.instagram = instagram;
   if (!contacts.whatsapp && !contacts.phone && !contacts.email) missing.push("contact");
-  if (!address) missing.push("address");
-  if (!hours) missing.push("hours");
-  if (!/\bdepoimento|avalia[çc][ãa]o|review|cliente disse/i.test(prompt)) missing.push("testimonials");
-  if (!/\bR\$\s?\d|pre[çc]o|valor/i.test(prompt)) missing.push("prices");
-  if (!/\bequipe|time|profissionais|s[óo]cio/i.test(prompt)) missing.push("team");
+  if (!addressLines.length) missing.push("address");
+  if (!hoursLines.length) missing.push("hours");
+  if (!testimonials.length) missing.push("testimonials");
+  if (!serviceFacts.some((s) => s.price)) missing.push("prices");
+  if (!team.length) missing.push("team");
+  if (!processSteps.length) missing.push("process");
+
 
   const constraints = listAfter(prompt, /^.*\b(n[ãa]o (?:use|quero|coloque)|evite|sem\b)/i);
   const visualPreferences = listAfter(prompt, /^.*\b(cor(?:es)?|paleta|fonte|estilo visual|design)\b[:\-–]?/i);
@@ -190,18 +221,25 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     offer: services[0] ?? products[0] ?? null,
     products,
     services,
+    serviceFacts,
     differentials,
+    processSteps,
+    team,
+    testimonials,
     tone,
     positioning,
     desiredAction,
     contacts,
     address: address ? clean(address) : null,
+    addressLines,
     hours: hours ? clean(hours) : null,
+    hoursLines,
     links,
     constraints,
     visualPreferences,
     references,
     userIntent: clean(rawPrompt),
+
     factsProvided: provided,
     factsInferred: inferred,
     factsMissing: Array.from(new Set(missing)),

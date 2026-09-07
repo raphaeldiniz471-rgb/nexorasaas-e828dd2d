@@ -71,6 +71,6 @@ export function buildStrategy(b: Briefing): Strategy {
     ctaSecondary: cta.secondary,
     journey,
     informationPriority,
-    whyTheyAct: `Porque a página deixa claro ${valueProposition.toLowerCase()} e remove a dúvida antes do ${cta.primary.toLowerCase()}.`,
+    whyTheyAct: `${valueProposition.charAt(0).toUpperCase()}${valueProposition.slice(1)}. Você combina tudo antes e sabe exatamente o que esperar.`,
   };
 }

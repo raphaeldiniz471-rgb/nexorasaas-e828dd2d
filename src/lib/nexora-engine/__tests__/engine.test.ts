@@ -8,6 +8,8 @@ import {
   buildCopyBrief,
   buildStrategy,
   buildWithRepair,
+  buildContentContract,
+  buildCtaPlan,
   composeSite,
   fingerprintTokens,
   generateDesignSystem,
@@ -25,11 +27,13 @@ function run(prompt: string, seed: string, images: string[] = []) {
   const architecture = buildArchitecture(briefing, strategy, copy, seed);
   const design = generateDesignSystem(briefing, strategy, seed);
   const assets = planAssets({ architecture, design, userImages: images, searchImages: [], seed });
-  const tree0 = composeSite({ briefing, strategy, copy, architecture, design, assets, seed });
+  const cta = buildCtaPlan(briefing, strategy);
+  const contract = buildContentContract({ briefing, strategy, copy, architecture, design, assets });
+  const tree0 = composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed });
   const tree = applyCompleteness(tree0, auditCompleteness(tree0));
-  const built = buildWithRepair({ tree, design, briefing, copy });
+  const built = buildWithRepair({ tree, design, briefing, copy, contract, cta });
   const score = scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity: 0, copyIssues: copyBriefIssues(copy) });
-  return { briefing, strategy, copy, architecture, design, assets, built, score };
+  return { briefing, strategy, copy, architecture, design, assets, contract, cta, built, score };
 }
 
 const BARBER = "Quero um site para a barbearia Navalha de Ouro em Copacabana. Serviços: corte social, barba na toalha quente, combo corte+barba. Diferenciais: atendimento com hora marcada, ambiente reservado. Objetivo: gerar agendamentos pelo WhatsApp 21997002538. Público: homens de 25 a 45 anos que valorizam sofisticação.";

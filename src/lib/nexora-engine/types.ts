@@ -17,6 +17,17 @@ export type Fact = {
   evidence?: string;
 };
 
+/** Serviço como DADO ESTRUTURADO — nunca como copy livre. */
+export type ServiceFact = {
+  name: string;
+  price: string | null;
+  priceValue: number | null;
+  description: string | null;
+  raw: string;
+};
+
+export type TestimonialFact = { quote: string; author: string };
+
 export type Briefing = {
   version: "NGE_BRIEFING_V1";
   rawPrompt: string;
@@ -30,13 +41,19 @@ export type Briefing = {
   offer: string | null;
   products: string[];
   services: string[];
+  serviceFacts: ServiceFact[];
   differentials: string[];
+  processSteps: string[];
+  team: string[];
+  testimonials: TestimonialFact[];
   tone: string;
   positioning: "economy" | "standard" | "premium" | "luxury";
   desiredAction: string;
   contacts: { whatsapp?: string; phone?: string; email?: string; instagram?: string };
   address: string | null;
+  addressLines: string[];
   hours: string | null;
+  hoursLines: string[];
   links: string[];
   constraints: string[];
   visualPreferences: string[];
@@ -47,6 +64,7 @@ export type Briefing = {
   factsMissing: string[];
   specificity: number;
 };
+
 
 export type Strategy = {
   version: "NGE_STRATEGY_V1";
@@ -251,5 +269,89 @@ export type EngineRun = {
   fingerprint: EngineFingerprint;
   repairs: Array<{ code: string; reason: string; action: string }>;
   directive: string;
+  contract?: WebsiteContentContract;
+  contentGates?: ContentGateReport;
+  integrity?: Array<{ fact: string; expected: string; stage: string; severity: "critical" | "warning" }>;
   stages: Array<{ stage: string; ms: number; ok: boolean }>;
+
+};
+
+/** ─────────────── WEBSITE CONTENT CONTRACT ───────────────
+ * Fonte oficial de conteúdo do site. Nenhuma etapa posterior reinterpreta
+ * o pedido bruto: tudo o que importa está aqui, estruturado.
+ */
+export type SectionContentContract = {
+  sectionId: string;
+  type: string;
+  purpose: string;
+  title: string;
+  supportingText: string;
+  contentItems: Array<Record<string, string>>;
+  sourceFacts: string[];
+  conversionRole: ConversionRole;
+  requiredData: string[];
+  fallbackStrategy: "omit" | "neutral" | "ask";
+  status: "OK" | "REGENERATE" | "RESTRUCTURE" | "REMOVE";
+  issues: Array<{ code: string; text: string; reason: string }>;
+};
+
+export type WebsiteContentContract = {
+  version: "NGE_CONTENT_CONTRACT_V1";
+  businessFacts: {
+    businessName: string | null;
+    category: string;
+    audience: string | null;
+    services: ServiceFact[];
+    prices: Array<{ service: string; price: string }>;
+    address: string[];
+    openingHours: string[];
+    whatsapp: string | null;
+    phone: string | null;
+    email: string | null;
+    instagram: string | null;
+    differentiators: string[];
+    process: string[];
+    team: string[];
+    testimonials: TestimonialFact[];
+    location: string | null;
+    otherVerifiedFacts: Fact[];
+  };
+  strategicInsights: {
+    positioning: string;
+    primaryGoal: string;
+    customerPain: string[];
+    desiredOutcome: string;
+    valueProposition: string;
+    conversionStrategy: string;
+  };
+  copyContent: {
+    hero: { headline: string; subheadline: string; eyebrow: string };
+    sections: Record<string, string>;
+    serviceDescriptions: Record<string, string>;
+    benefits: Array<{ h: string; p: string }>;
+    faq: Array<{ q: string; a: string; source: string }>;
+    ctas: { primary: string; secondary: string };
+    microcopy: Record<string, string>;
+  };
+  contentRequirements: Record<string, string[]>;
+  missingInformation: string[];
+  prohibitedClaims: string[];
+  sectionContent: Record<string, SectionContentContract>;
+  ctaDestinations: {
+    channel: string;
+    base: string;
+    primary: { label: string; href: string };
+    secondary: { label: string; href: string };
+    allowedSections: string[];
+    displayContact: string | null;
+  };
+  assets: { bySection: Record<string, string[]>; pool: string[] };
+  designIntent: { mode: string; hierarchy: string; density: string; fingerprint: string };
+  openQuestions: Array<{ field: string; question: string; options: string[] }>;
+};
+
+export type ContentGateReport = {
+  version: "NGE_CONTENT_GATE_V1";
+  ok: boolean;
+  gates: Record<string, { ok: boolean; issues: string[] }>;
 };

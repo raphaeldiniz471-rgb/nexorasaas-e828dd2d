@@ -6,6 +6,7 @@
  */
 import type { ArchitecturePlan, Briefing, ConversionRole, CopyBrief, PagePlan, SectionPlan, Strategy } from "./types";
 import { fnv1a, shuffleBySeed } from "./seed";
+import { buildFaq } from "./faq";
 
 type Candidate = {
   type: string;
@@ -21,16 +22,16 @@ type Candidate = {
 const CANDIDATES: Candidate[] = [
   { type: "hero", role: "attention", visual: "abertura", purpose: "capturar atenção e dizer o que é em 3 segundos", reason: "sem clareza inicial o visitante sai antes de entender a oferta", base: 100 },
   { type: "highlights", role: "interest", visual: "faixa de reforço", purpose: "reforçar três motivos imediatos para continuar lendo", base: 62, reason: "o visitante precisa de um motivo rápido para descer a página" },
-  { type: "services", role: "value", visual: "área principal", purpose: "apresentar a oferta principal com clareza", reason: "é a informação que o visitante veio buscar", base: 95, needs: ["serviços ou produtos"] },
+  { type: "services", role: "value", visual: "área principal", purpose: "apresentar a oferta principal com clareza", reason: "é a informação que o visitante veio buscar", base: 95, needs: ["serviços ou produtos"], gate: (b) => b.services.length > 0 || b.products.length > 0 },
   { type: "benefits", role: "value", visual: "argumentação", purpose: "traduzir a oferta em benefício percebido", reason: "a oferta sozinha não explica por que vale a pena", base: 78 },
   { type: "gallery", role: "proof", visual: "prova visual", purpose: "mostrar o trabalho real em vez de prometer", reason: "prova visual reduz a desconfiança antes do CTA", base: 74, gate: (b) => b.niche !== "saas" },
   { type: "about", role: "trust", visual: "narrativa", purpose: "dar rosto e contexto ao negócio", reason: "pessoas compram de quem elas conseguem identificar", base: 66 },
   { type: "process", role: "objection", visual: "passo a passo", purpose: "eliminar a dúvida sobre como funciona", reason: "processo desconhecido trava a decisão", base: 64 },
-  { type: "testimonials", role: "proof", visual: "prova social", purpose: "mostrar experiência de outros clientes", reason: "prova social sustenta a promessa", base: 70 },
-  { type: "team", role: "trust", visual: "pessoas", purpose: "apresentar quem executa", reason: "quando o serviço é pessoal, a equipe é o argumento", base: 48, gate: (b) => !b.factsMissing.includes("team") },
-  { type: "pricing", role: "objection", visual: "tabela de valor", purpose: "responder a pergunta de preço", reason: "preço oculto é a maior objeção silenciosa", base: 52, gate: (b) => !b.factsMissing.includes("prices") },
-  { type: "faq", role: "objection", visual: "perguntas", purpose: "derrubar as objeções restantes", reason: "quem chega até aqui tem dúvidas específicas", base: 58 },
-  { type: "location", role: "utility", visual: "mapa/endereço", purpose: "mostrar onde encontrar", reason: "negócio local precisa ser encontrável", base: 50, gate: (b) => !!b.address || !!b.location },
+  { type: "testimonials", role: "proof", visual: "prova social", purpose: "mostrar experiência de outros clientes", reason: "prova social sustenta a promessa", base: 70, gate: (b) => b.testimonials.length > 0 },
+  { type: "team", role: "trust", visual: "pessoas", purpose: "apresentar quem executa", reason: "quando o serviço é pessoal, a equipe é o argumento", base: 48, gate: (b) => b.team.length > 0 },
+  { type: "pricing", role: "objection", visual: "tabela de valor", purpose: "responder a pergunta de preço", reason: "preço oculto é a maior objeção silenciosa", base: 52, gate: (b) => b.serviceFacts.some((x) => !!x.price) },
+  { type: "faq", role: "objection", visual: "perguntas", purpose: "derrubar as objeções restantes", reason: "quem chega até aqui tem dúvidas específicas", base: 58, gate: (b, s) => buildFaq(b, s).length >= 2 },
+  { type: "location", role: "utility", visual: "mapa/endereço", purpose: "mostrar onde encontrar", reason: "negócio local precisa ser encontrável", base: 50, gate: (b) => b.addressLines.length > 0 || b.hoursLines.length > 0 },
   { type: "contact", role: "action", visual: "canal direto", purpose: "abrir o canal de contato", reason: "sem canal claro a intenção se perde", base: 80 },
   { type: "cta", role: "action", visual: "fechamento", purpose: "conduzir à ação principal", reason: "a página precisa fechar com um pedido claro", base: 90 },
   { type: "footer", role: "utility", visual: "rodapé", purpose: "encerrar com informações institucionais", reason: "fechamento visual e navegação de apoio", base: 100 },
@@ -69,7 +70,8 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
   });
 
   const densityCap = b.specificity > 0.6 ? 13 : b.specificity > 0.35 ? 11 : 9;
-  const mandatory = new Set(["hero", "services", "cta", "footer", "contact"]);
+  const available = new Set(scored.map((x) => x.cand.type));
+  const mandatory = new Set(["hero", "services", "cta", "footer", "contact"].filter((t) => available.has(t)));
   const chosen = scored
     .sort((a, z) => z.score - a.score)
     .filter((x, i) => mandatory.has(x.cand.type) || i < densityCap)

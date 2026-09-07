@@ -15,6 +15,9 @@ import { generateDesignSystem } from "./design-system";
 import { dedupeSemantics, fingerprintHash, fingerprintTokens, maxSimilarity, recomposeSeed, SIMILARITY_LIMIT, type PriorSignature } from "./diversity";
 import { planAssets } from "./assets";
 import { composeSite } from "./composition";
+import { buildContentContract } from "./content-contract";
+import { buildCtaPlan } from "./cta";
+import { runContentGates } from "./content-qa";
 import { buildWithRepair } from "./repair";
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";
@@ -78,10 +81,13 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   const assets = t("assets", () =>
     planAssets({ architecture, design, userImages: input.userImages ?? [], searchImages: input.searchImages ?? [], seed }),
   );
-  const composition0 = t("composition", () => composeSite({ briefing, strategy, copy, architecture, design, assets, seed }));
+  const cta = t("cta", () => buildCtaPlan(briefing, strategy));
+  const contract = t("contract", () => buildContentContract({ briefing, strategy, copy, architecture, design, assets }));
+  const composition0 = t("composition", () => composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed }));
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
-  const built = t("build", () => buildWithRepair({ tree: composition0, design, briefing, copy }));
+  const built = t("build", () => buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta }));
+  const contentGates = t("content-gates", () => runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }));
 
   const finalTokens = fingerprintTokens(architecture, design, built.tree);
   const score = t("score", () =>
@@ -107,6 +113,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     fingerprint: { hash: fingerprintHash(finalTokens), tokens: finalTokens, similarity, recomposeAttempts: attempts },
     repairs: built.repairs,
     directive,
+    contract,
+    contentGates,
+    integrity: built.integrity,
     stages,
   };
 

@@ -24,6 +24,7 @@ export type EditOp =
   | { op: "replace_color"; from: string; to: string }
   | { op: "add_css"; css: string }
   | { op: "remove_block"; find: string }
+  | { op: "rename_site"; find?: string; replace: string }
   | AdvancedOp;
 
 const ADVANCED_OPS = new Set<string>([
@@ -228,6 +229,75 @@ function removeBlock(html: string, find: string): { html: string; ok: boolean; d
   return { html, ok: false, detail: "Não localizei um bloco seguro para remover" };
 }
 
+/**
+ * Renomeação global do site: nunca falha por "não encontrei o texto".
+ * Troca todas as ocorrências do nome antigo (quando existir) e, de qualquer
+ * forma, garante o novo nome no <title>, nas metas sociais e na marca do topo.
+ */
+function renameSite(
+  html: string,
+  oldName: string,
+  newName: string,
+): { html: string; ok: boolean; detail: string; count: number } {
+  const next = newName.trim();
+  if (next.length < 2 || /[<>]/.test(next)) {
+    return { html, ok: false, detail: "Nome inválido", count: 0 };
+  }
+  let out = html;
+  let count = 0;
+
+  const prev = oldName.trim();
+  if (prev.length >= 2 && prev.toLowerCase() !== next.toLowerCase()) {
+    const re = new RegExp(escapeRegExp(prev), "gi");
+    const hits = (out.match(re) ?? []).length;
+    if (hits > 0) {
+      out = out.replace(re, next);
+      count += hits;
+    } else {
+      const fuzzy = fuzzyTextRegex(prev, "gi");
+      const fhits = fuzzy ? (out.match(new RegExp(fuzzy.source, "gi")) ?? []).length : 0;
+      if (fuzzy && fhits > 0) {
+        out = out.replace(fuzzy, next);
+        count += fhits;
+      }
+    }
+  }
+
+  // <title> sempre reflete o novo nome (mantendo o complemento após | - –).
+  out = out.replace(/<title([^>]*)>([\s\S]*?)<\/title>/i, (_full, attrs: string, inner: string) => {
+    if (inner.toLowerCase().includes(next.toLowerCase())) return `<title${attrs}>${inner}</title>`;
+    count += 1;
+    const rest = inner.split(/[|—–]/).slice(1).join("|").trim();
+    return `<title${attrs}>${rest ? `${next} | ${rest}` : next}</title>`;
+  });
+
+  // Metas sociais.
+  out = out.replace(
+    /(<meta[^>]*(?:property|name)\s*=\s*["'](?:og:title|og:site_name|twitter:title)["'][^>]*content\s*=\s*["'])([^"']*)(["'])/gi,
+    (_f, head: string, content: string, tail: string) => {
+      if (content.toLowerCase().includes(next.toLowerCase())) return `${head}${content}${tail}`;
+      count += 1;
+      return `${head}${next}${tail}`;
+    },
+  );
+
+  // Marca no topo, quando ainda não tiver o novo nome.
+  const headerMatch = /<header\b[\s\S]*?<\/header>/i.exec(out);
+  if (headerMatch && !headerMatch[0].toLowerCase().includes(next.toLowerCase())) {
+    const header = headerMatch[0];
+    const brandRe = /(<(h1|h2|a|span|div)\b[^>]*>)([^<]{2,40})(<\/\2>)/i;
+    const bm = brandRe.exec(header);
+    if (bm && !/^(menu|in[ií]cio|home|contato|agendar)$/i.test(bm[3]!.trim())) {
+      const updated = header.replace(brandRe, `$1${next}$4`);
+      out = out.replace(header, updated);
+      count += 1;
+    }
+  }
+
+  if (count === 0) return { html: out, ok: false, detail: "O site já usa esse nome", count: 0 };
+  return { html: out, ok: true, detail: `Nome do site atualizado para ${next}`, count };
+}
+
 /** Aplica operações de forma determinística. Nunca lança por operação inválida. */
 export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): ApplyOutcome {
   let out = html;
@@ -324,6 +394,13 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
         const r = removeBlock(out, op.find ?? "");
         out = r.html;
         results.push({ op: op.op, ok: r.ok, detail: r.detail });
+        continue;
+      }
+
+      if (op.op === "rename_site") {
+        const r = renameSite(out, op.find ?? "", op.replace ?? "");
+        out = r.html;
+        results.push({ op: op.op, ok: r.ok, detail: r.detail, occurrences: r.count });
         continue;
       }
 

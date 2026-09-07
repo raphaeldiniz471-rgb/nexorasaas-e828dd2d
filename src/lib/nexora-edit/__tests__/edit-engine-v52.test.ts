@@ -18,7 +18,7 @@ describe("Edit Engine V52", () => {
     const r = planSemanticChanges("mude o nome do site para Navalha Imperial", HTML, {}, { brandName: "Novo projeto" });
     expect(r?.changes[0]?.op).toBe("UPDATE_SITE_NAME");
     const compiled = compileChanges(HTML, r?.changes ?? []);
-    expect(compiled.ops[0]).toMatchObject({ op: "replace_text", all: true, caseInsensitive: true });
+    expect(compiled.ops[0]).toMatchObject({ op: "rename_site", replace: "Navalha Imperial" });
   });
 
   it("entende variações naturais para definir o nome", () => {
@@ -63,5 +63,13 @@ describe("Edit Engine V52", () => {
   it("scopeCss não altera CSS global quando não há dispositivo", () => {
     expect(detectViewport("mude a cor")).toBeNull();
     expect(scopeCss("a{color:red}", null)).toBe("a{color:red}");
+  });
+});
+
+describe("Renomear site (V53)", () => {
+  it("renomeia mesmo quando o nome antigo não está no HTML", () => {
+    const r = planSemanticChanges("mude o nome do site para Navalha Imperial", HTML, {}, { brandName: "Inexistente SA" });
+    const compiled = compileChanges(HTML, r?.changes ?? []);
+    expect(compiled.ops[0]).toMatchObject({ op: "rename_site" });
   });
 });

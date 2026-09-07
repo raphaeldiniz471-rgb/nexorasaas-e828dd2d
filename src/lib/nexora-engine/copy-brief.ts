@@ -34,17 +34,18 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
       ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
       : titleize(s.valueProposition);
 
+  const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
   const subParts = [
     b.differentials[0] ?? s.valueProposition,
-    b.serviceFacts.length > 1 ? `${b.serviceFacts.length} serviços com escopo e valor definidos` : "",
-    b.contacts.whatsapp ? "atendimento combinado direto pelo WhatsApp" : "",
+    namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : "",
+    b.contacts.whatsapp ? "agendamento direto pelo WhatsApp" : "",
   ].filter(Boolean);
   const subheadline = sanitizeText(`${titleize(subParts[0]!)}${subParts[1] ? `, ${subParts[1]}` : ""}${subParts[2] ? ` e ${subParts[2]}` : ""}.`, { kind: "body" }) || s.whyTheyAct;
 
   const priced = b.serviceFacts.filter((x) => x.price);
   const hooks = [
     s.mainArgument,
-    b.serviceFacts.length ? `${b.serviceFacts.length} ${b.serviceFacts.length === 1 ? "serviço" : "serviços"} com escopo definido` : "",
+    namedServices.length ? `${titleize(namedServices[0]!)}${namedServices[1] ? ` e ${namedServices[1]}` : ""} com hora marcada` : "",
     priced.length ? `Valores a partir de ${priced.reduce((a, x) => (x.priceValue! < a.priceValue! ? x : a)).price}` : "",
     b.hoursLines.length ? `Atendimento ${b.hoursLines[0]!.toLowerCase()}` : "",
     b.differentials[0] ?? "",
@@ -52,6 +53,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     .map((h) => sanitizeText(h, { kind: "title" }))
     .filter(Boolean);
   const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim()))).slice(0, 4);
+
 
   const benefits = s.benefits
     .map((h) => ({

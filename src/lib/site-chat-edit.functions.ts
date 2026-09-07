@@ -71,7 +71,14 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     let planner: "semantic" | "deterministic" | "ai" = "semantic";
     let editSession: { lastSectionId?: string | null; lastElementId?: string | null } =
       data.sessionContext ?? {};
-    let semanticChanges: unknown[] = [];
+    let semanticChanges: Array<{
+      op: string;
+      target: string;
+      scope: string;
+      property: string | null;
+      confidence: number;
+      reason: string;
+    }> = [];
 
     const plan = planSemanticChanges(data.prompt, html, editSession);
     if (plan) {
@@ -80,7 +87,14 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         ops = compiled.ops;
         summary = plan.label;
         editSession = plan.session;
-        semanticChanges = plan.changes;
+        semanticChanges = plan.changes.map((c) => ({
+          op: c.op,
+          target: c.target.label,
+          scope: c.affected_scope,
+          property: c.property ?? null,
+          confidence: c.confidence,
+          reason: c.reason,
+        }));
       }
     }
 

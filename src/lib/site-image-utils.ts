@@ -117,6 +117,28 @@ main footer{padding-block:clamp(2.5rem,5vw,4rem)}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
 .nx-accent{color:var(--nx-accent,var(--accent,var(--primary,#e0a94a)));font-weight:inherit}
 main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transparent 62%,color-mix(in oklab,var(--nx-accent,var(--accent,var(--primary,#e0a94a))) 26%,transparent) 62%);padding-inline:.08em;border-radius:.15em}
+/* V43 — MOBILE ORGANIZATION (nível Apple): um único trilho, sem gutter duplo,
+   cards de serviço com preço na mesma linha do nome e CTA com área de toque. */
+@media(max-width:640px){
+main>section{--nx-rail:100%!important;padding-inline:1.25rem!important;padding-block:clamp(2.75rem,9vw,3.75rem)!important}
+main>section:first-child{padding-block:clamp(2.25rem,8vw,3.5rem) clamp(2.5rem,9vw,4rem)!important}
+main>section .nx-wrap,main>section [class*="wrap"],main>section [class*="container"]{width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important}
+main section h2{font-size:clamp(1.5rem,6.4vw,2rem)!important;line-height:1.12!important}
+main section header{margin-bottom:1.25rem!important}
+main .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important;gap:.75rem!important}
+main section .nx-card,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]){width:100%!important;padding:1.05rem 1.15rem!important;border-radius:1rem!important;gap:.3rem!important}
+main section .nx-card:hover{transform:none!important}
+/* Linha de serviço: nome à esquerda, preço à direita, descrição e CTA abaixo. */
+main section .nx-card:has(.nx-price){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:baseline!important;column-gap:.75rem!important;row-gap:.35rem!important}
+main section .nx-card:has(.nx-price)>h3{grid-column:1!important;margin:0!important;font-size:1.0625rem!important;line-height:1.25!important}
+main section .nx-card:has(.nx-price)>.nx-price{grid-column:2!important;grid-row:1!important;margin:0!important;justify-self:end!important;white-space:nowrap!important;font-size:1.0625rem!important;font-variant-numeric:tabular-nums!important;color:var(--nx-accent,var(--accent,currentColor))!important}
+main section .nx-card:has(.nx-price)>p:not(.nx-price){grid-column:1/-1!important;margin:0!important;font-size:.9375rem!important;line-height:1.5!important;opacity:.78!important}
+main section .nx-card:has(.nx-price)>a{grid-column:1/-1!important;margin-top:.65rem!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:.6rem 1rem!important;border-radius:.75rem!important;border:0!important;background:color-mix(in oklab,currentColor 8%,transparent)!important;font-size:.9375rem!important;font-weight:650!important;text-align:center!important}
+main section .nx-card>*+*{margin-top:0!important}
+/* Botões e listas respiram sem estourar a largura. */
+main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important;white-space:normal!important;text-align:center!important}
+main section p,main section li{overflow-wrap:break-word!important}
+}
 </style>`;
 
 /** Destaca as últimas palavras dos títulos principais com a cor de acento. */

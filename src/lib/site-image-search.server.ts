@@ -486,6 +486,7 @@ export function pickNicheImages(nicheHint?: string | null, variant?: string | nu
     /petshop|pet\s?shop|banho e tosa/.test(key) ? "pet" :
     /barb/.test(key) ? "barbearia" :
     /salao|salão|cabeleire|manicure|estetic/.test(key) ? "salao" :
+    /culin|gastronom|cozinha|chef|receita|confeit|padaria|doceria|comida/.test(key) ? "culinaria" :
     /restaur|pizzaria|lanchon|hambur/.test(key) ? "restaurante" :
     /academ|gym|crossfit|fitness/.test(key) ? "academia" :
     /clinic|dentist|odonto|fisioter|psicolog|medic/.test(key) ? "clinica" :

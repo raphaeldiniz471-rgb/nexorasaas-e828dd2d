@@ -449,11 +449,11 @@ function planClauseCore(
   }
 
   /* TROCA EM MASSA DE COR — "troque todo o azul por preto". */
-  const swap = /\b(?:troc\w*|substitu\w*|mud\w*)\b[^.]*?\b(?:todos? os |todas as )?([a-zçãéêíóôõúâ#0-9]{3,20})\b[^.]*?\bpor\b\s+([a-zçãéêíóôõúâ#0-9]{3,20})/i.exec(clause);
-  if (swap) {
-    const from = findColor(swap[1]!, deburr(swap[1]!));
-    const to = findColor(swap[2]!, deburr(swap[2]!));
-    if (from && to) {
+  if (/\b(troc\w*|substitu\w*|mud\w*)\b/.test(flat) && /\bpor\b/.test(flat)) {
+    const [leftRaw = "", rightRaw = ""] = flat.split(/\bpor\b/);
+    const from = findColor(leftRaw, leftRaw);
+    const to = findColor(rightRaw, rightRaw);
+    if (from && to && from !== to) {
       return {
         changes: [
           {

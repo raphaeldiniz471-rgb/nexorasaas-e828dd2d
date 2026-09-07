@@ -962,7 +962,10 @@ export function BuilderPage() {
       setInput("");
       startLiveTurn(t);
       try {
-        const res = await editSiteChatFn({ data: { projectId: activeId, prompt: t } });
+        const res = await editSiteChatFn({
+          data: { projectId: activeId, prompt: t, sessionContext: editSessionRef.current },
+        });
+        if (res.session) editSessionRef.current = res.session;
         setPreviewKey((v) => v + 1);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),

@@ -85,8 +85,25 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       reason: string;
     }> = [];
 
-    const plan = planSemanticChanges(data.prompt, html, editSession);
+    const plan = planSemanticChanges(data.prompt, html, editSession, {
+      resolutions: data.resolutions,
+      selectedElementId: data.selectedElementId ?? null,
+    });
+    let pendingQuestions: Array<{
+      clause: string;
+      question: string;
+      selection: "single" | "multi";
+      destructive: boolean;
+      options: Array<{ id: string; label: string }>;
+    }> = [];
     if (plan) {
+      pendingQuestions = plan.questions.map((q) => ({
+        clause: q.clause,
+        question: q.question,
+        selection: q.selection,
+        destructive: q.destructive,
+        options: q.options.map((o) => ({ id: o.id, label: o.label })),
+      }));
       const compiled = compileChanges(plan.map.html, plan.changes);
       if (compiled.ops.length) {
         ops = compiled.ops;
@@ -102,6 +119,27 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         }));
       }
     }
+
+    /* DESAMBIGUAÇÃO: nada claro para aplicar, mas há alvos possíveis →
+     * perguntamos no próprio chat, sem adivinhar e sem salvar nada. */
+    if (!ops && pendingQuestions.length) {
+      return {
+        status: "needs_clarification" as const,
+        planner: "semantic" as const,
+        versionId: null as string | null,
+        summary: pendingQuestions[0]!.question,
+        changes: [] as string[],
+        rejected: [] as string[],
+        publishRequired: false,
+        publishedSlug: null as string | null,
+        session: editSession,
+        operations: semanticChanges,
+        actionLabel: "",
+        questions: pendingQuestions,
+        prompt: data.prompt,
+      };
+    }
+
 
     if (!ops) {
       planner = "deterministic";

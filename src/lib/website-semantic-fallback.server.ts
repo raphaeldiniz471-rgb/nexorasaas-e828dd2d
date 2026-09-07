@@ -721,6 +721,12 @@ html{scroll-behavior:smooth}
 .nx-cta{padding:calc(var(--nx-section-y) * 1.25) 0;text-align:${heroAlign};background:${t.motion.profile === "none" ? "transparent" : "linear-gradient(180deg,transparent,color-mix(in oklab,var(--accent) 10%,var(--bg)))"}}
 .nx-cta .nx-title,.nx-cta .nx-lead{${heroAlign === "center" ? "margin-left:auto;margin-right:auto" : ""}}
 .nx-cta .nx-actions{justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
+.nx-card-cta{margin-top:16px;align-self:flex-start;font-weight:700;color:var(--accent);border-bottom:1px solid currentColor;padding-bottom:2px;font-size:14px}
+.nx-footin{display:grid;grid-template-columns:1.2fr .8fr .9fr;gap:28px;align-items:start}
+.nx-footin p{margin:8px 0 0;line-height:1.6}
+.nx-footlinks,.nx-footcontact{display:flex;flex-direction:column;gap:8px}
+.nx-copy{margin-top:28px;opacity:.75}
+@media(max-width:860px){.nx-footin{grid-template-columns:1fr}}
 .nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
 @media(max-width:1100px){.nx-cards,.nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
@@ -739,8 +745,15 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
-  const planned = blueprint.length ? blueprint : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
-  const kinds = resolveKinds(planned);
+  // JORNADA (V45): os papéis da jornada mandam na ordem; o blueprint acrescenta
+  // papéis específicos daquele projeto sem encurtar a página.
+  const journey = (ctx.journeyRoles ?? []).filter(Boolean);
+  const base = journey.length
+    ? [...journey, ...blueprint]
+    : blueprint.length
+      ? blueprint
+      : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
+  const kinds = resolveKinds(base);
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = { ...ctx, layout: ctx.layout ?? new LayoutOrganizer(kinds.length, ctx.images.length) };
   let body = kinds.map((k, i) => buildSectionHtml(k, organized, i)).join("\n");
@@ -749,8 +762,22 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
   if (!/id="depoimentos"/i.test(body)) {
     body = `${body}\n${testimonialsSection(organized, kinds.length)}`;
   }
-  const hasServices = /id="servicos"/i.test(body);
   const hasCta = true;
+  // Navegação: um link para cada ÁREA REAL da página (nada escondido).
+  const navAreas: Array<[string, string, string]> = [
+    ["servicos", ctx.serviceLabel || "Serviços", "#servicos"],
+    ["galeria", "Galeria", "#galeria"],
+    ["sobre", "Sobre", "#sobre"],
+    ["equipe", "Equipe", "#equipe"],
+    ["depoimentos", "Depoimentos", "#depoimentos"],
+    ["faq", "Dúvidas", "#faq"],
+    ["localizacao", "Localização", "#localizacao"],
+    ["contato", "Contato", "#contato"],
+  ];
+  const navLinks = navAreas
+    .filter(([id]) => new RegExp(`id="${id}"`, "i").test(body))
+    .map(([, label, href]) => `<a href="${href}">${esc(label)}</a>`)
+    .join("");
 
   const tk = tokensOf(ctx);
   const families = [...new Set([tk.typography.displayFamily, tk.typography.bodyFamily, tk.typography.monoFamily].filter(Boolean) as string[])];
@@ -758,6 +785,17 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
     .map((f) => `family=${encodeURIComponent(f).replace(/%20/g, "+")}:wght@400;500;600;700;800`)
     .join("&")}&display=swap`;
   const v = vocabOf(ctx);
+  const fc = ctx.contacts;
+  const footerContact = [
+    fc?.whatsapp ? `<a href="https://wa.me/${fc.whatsapp.replace(/\D/g, "")}">WhatsApp ${esc(fc.whatsapp)}</a>` : "",
+    fc?.phone ? `<a href="tel:${fc.phone.replace(/\D/g, "")}">${esc(fc.phone)}</a>` : "",
+    fc?.email ? `<a href="mailto:${esc(fc.email)}">${esc(fc.email)}</a>` : "",
+    fc?.instagram ? `<a href="https://instagram.com/${esc(fc.instagram.replace(/^@/, ""))}">${esc(fc.instagram)}</a>` : "",
+    fc?.address ? `<span>${esc(fc.address)}</span>` : "",
+    fc?.hours ? `<span>${esc(fc.hours)}</span>` : "",
+  ]
+    .filter(Boolean)
+    .join("");
   return `<!--SITE_START--><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -775,12 +813,12 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
 <style>${baseStyles(ctx)}</style>
 </head>
 <body>
-<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links">${hasServices ? '<a href="#servicos">Serviços</a>' : ""}<a href="#depoimentos">Depoimentos</a><a href="#contato">Contato</a></div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
+<nav class="nx-nav"><div class="nx-wrap nx-navin"><span class="nx-logo">${esc(ctx.brand)}</span><div class="nx-links">${navLinks}</div><a class="nx-btn" href="#contato">${esc(v.ctaLabel)}</a></div></nav>
 <main>
 ${body}
 ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
 </main>
-<footer class="nx-footer"><div class="nx-wrap">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
+<footer class="nx-footer"><div class="nx-wrap nx-footin"><div><strong class="nx-logo">${esc(ctx.brand)}</strong><p>${esc(v.lead).slice(0, 140)}</p></div><nav class="nx-footlinks" aria-label="Links do rodapé">${navLinks}</nav><div class="nx-footcontact">${footerContact}</div></div><div class="nx-wrap nx-copy">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
 </body>
 </html><!--SITE_END-->`;
 }

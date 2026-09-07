@@ -832,7 +832,22 @@ function planClauseCore(
     return { changes, session: nextSession };
   }
 
+  /* Catálogo universal de comandos (última camada determinística). */
+  const cat = matchCatalog(flat);
+  if (cat) {
+    changes.push({
+      ...base,
+      op: cat.op,
+      ...(cat.property ? { property: cat.property } : {}),
+      new_value: cat.new_value ?? cat.decls ?? "",
+      ...(cat.decls ? { meta: { ...(base as { meta?: Record<string, unknown> }).meta, decls: cat.decls } } : {}),
+      confidence: 0.8,
+    });
+    return { changes, session: nextSession };
+  }
+
   return { changes, session: nextSession };
+
 }
 
 /**

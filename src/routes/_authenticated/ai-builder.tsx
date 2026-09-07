@@ -226,6 +226,8 @@ export function BuilderPage() {
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
   const editCodeChatFn = useServerFn(editProjectCodeByChat);
+  // Contexto vivo da sessão de edição: permite "essa seção", "esse botão".
+  const editSessionRef = useRef<{ lastSectionId?: string | null; lastElementId?: string | null }>({});
   // CHAT EM TEMPO REAL — mensagem otimista do usuário + status vivo da mudança.
   const [liveTurn, setLiveTurn] = useState<{ prompt: string; status: string } | null>(null);
   const liveTimers = useRef<ReturnType<typeof setTimeout>[]>([]);

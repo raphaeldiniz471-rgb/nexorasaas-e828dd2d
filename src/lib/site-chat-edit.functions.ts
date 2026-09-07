@@ -401,7 +401,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     return {
       status: "applied" as const,
       planner,
-      versionId: newVersionId as string,
+      versionId: newVersionId as string | null,
       summary: finalSummary,
       changes: applied,
       rejected: outcome.results.filter((r) => !r.ok).map((r) => r.detail),
@@ -412,6 +412,10 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       /** operações semânticas agrupadas como UMA ação lógica (undo/redo) */
       operations: semanticChanges,
       actionLabel: summary,
+      /** cláusulas ambíguas que ainda precisam de definição do alvo */
+      questions: pendingQuestions,
+      prompt: data.prompt,
     };
+
   });
 

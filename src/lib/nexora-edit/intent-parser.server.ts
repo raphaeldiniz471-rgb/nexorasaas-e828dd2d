@@ -449,6 +449,7 @@ function planClauseCore(
   }
 
   /* TROCA EM MASSA DE COR — "troque todo o azul por preto". */
+  if (/\b(troc|substitu|mud)/.test(flat)) console.log("DBG3", flat, JSON.stringify(flat.split(/\bpor\b/)));
   if (/\b(troc|substitu|mud)/.test(flat) && /\bpor\b/.test(flat)) {
     const [leftRaw = "", rightRaw = ""] = flat.split(/\bpor\b/);
     const from = findColor(leftRaw, leftRaw);

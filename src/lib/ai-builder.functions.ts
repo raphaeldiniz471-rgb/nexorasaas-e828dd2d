@@ -1059,7 +1059,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         meta: { intent, taskType },
         semantic: {
           brain: "project-creator",
-          objective: (data.message ?? "").slice(0, 800),
+          objective: data.message ?? "",
           serialize: (t) => {
             const s = String(t ?? "");
             // Amostra: primeiro texto visível + comprimento para o brain avaliar clareza/profundidade.

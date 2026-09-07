@@ -51,7 +51,8 @@ function sentenceWith(prompt: string, term: string): string {
   const parts = prompt.split(/(?<=[.!?\n])\s+/);
   const t = norm(term);
   const hit = parts.find((p) => norm(p).includes(t));
-  return (hit ?? prompt).trim().slice(0, 220);
+  // INTEGRIDADE DO PROMPT: a evidência nunca é cortada.
+  return (hit ?? prompt).trim();
 }
 
 type Lexicon = Record<string, string[]>;

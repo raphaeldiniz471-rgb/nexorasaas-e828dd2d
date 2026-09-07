@@ -248,20 +248,67 @@ export function findHeroBackground(id: string): HeroBackground | undefined {
   return HERO_BACKGROUNDS.find((b) => b.id === id);
 }
 
+const deaccent = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const escapeRx = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Conta ocorrências do termo respeitando início de palavra.
+ * Sem isso, "apetite"/"petiscos"/"competência" casavam com o nicho "pet" e o
+ * site de culinária nascia com fundo de petshop.
+ */
+function termHits(text: string, term: string): number {
+  const t = deaccent(term).trim();
+  if (!t) return 0;
+  // Termos curtos e ambíguos ("pet", "food", "chef") exigem palavra inteira;
+  // termos longos ("gastronom", "barbear") funcionam como prefixo.
+  const tail = t.length <= 5 ? "([^a-z0-9]|$)" : "";
+  const rx = new RegExp(`(^|[^a-z0-9])${escapeRx(t)}${tail}`, "g");
+  return (text.match(rx) ?? []).length;
+}
+
 /**
  * Escolhe um fundo compatível com o nicho do prompt.
  * DETERMINÍSTICO: o mesmo contexto sempre retorna o mesmo fundo. Esta função
  * também roda a cada carregamento do site publicado — sorteio aqui fazia o
  * visual do site mudar sozinho entre uma visita e outra. A variedade entre
  * projetos continua: contextos diferentes caem em fundos diferentes.
+ *
+ * O nicho declarado (primeiros argumentos) pesa muito mais do que o texto
+ * corrido da página, e só o nicho vencedor concorre aos fundos.
  */
 export function matchHeroBackground(...context: (string | undefined | null)[]): HeroBackground | undefined {
-  const text = context.filter(Boolean).join(" ").toLowerCase();
-  if (!text) return undefined;
-  const matches = HERO_BACKGROUNDS.filter((b) => b.niches.some((n) => text.includes(n.toLowerCase())));
-  if (!matches.length) return undefined;
+  const parts = context.filter(Boolean).map((c) => deaccent(String(c)));
+  if (!parts.length) return undefined;
+  const text = parts.join(" ");
+  if (!text.trim()) return undefined;
+
+  // Peso: quanto mais cedo o contexto (nicho declarado), mais decisivo.
+  const weights = parts.map((_, i) => (i === 0 ? 12 : i === 1 ? 6 : 1));
+
+  let best: { bg: HeroBackground; score: number } | null = null;
+  const scored: Array<{ bg: HeroBackground; score: number }> = [];
+  for (const bg of HERO_BACKGROUNDS) {
+    let score = 0;
+    for (const n of bg.niches) {
+      const len = deaccent(n).length;
+      parts.forEach((part, i) => {
+        const hits = termHits(part, n);
+        if (hits) score += hits * (weights[i] ?? 1) * (len >= 6 ? 2 : 1);
+      });
+    }
+    if (score > 0) scored.push({ bg, score });
+    if (score > 0 && (!best || score > best.score)) best = { bg, score };
+  }
+  if (!best) return undefined;
+
+  // Empate real → escolha determinística entre os fundos do mesmo nicho vencedor.
+  const top = scored.filter((s) => s.score === best!.score).map((s) => s.bg);
+  if (top.length === 1) return top[0];
   let hash = 0;
   for (let i = 0; i < text.length; i += 1) hash = (hash * 31 + text.charCodeAt(i)) >>> 0;
-  return matches[hash % matches.length];
+  return top[hash % top.length];
 }
+
 

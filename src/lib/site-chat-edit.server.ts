@@ -70,6 +70,37 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Busca tolerante: o texto pedido raramente casa byte a byte com o HTML
+ * (espaços duplos, quebras de linha, &nbsp;, tags inline no meio, acentos
+ * digitados diferente e trechos entre colchetes tipo "[Nome da barbearia]").
+ * Gera um regex que reconhece o mesmo texto visível.
+ */
+function fuzzyTextRegex(find: string, flags: string): RegExp | null {
+  const cleaned = find.trim();
+  if (cleaned.length < 3) return null;
+  // Placeholders entre colchetes viram curinga de texto visível.
+  const parts = cleaned.split(/\[[^\]]*\]/g);
+  const pattern = parts
+    .map((part) =>
+      part
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => escapeRegExp(w).replace(/&/g, "(?:&|&amp;)"))
+        .join("(?:\\s|&nbsp;|<[^>]+>)+"),
+    )
+    .filter(Boolean)
+    .join("[^<]{0,80}");
+  if (!pattern) return null;
+  try {
+    return new RegExp(pattern, flags);
+  } catch {
+    return null;
+  }
+}
+
+
 function countOccurrences(haystack: string, needle: string): number {
   if (!needle) return 0;
   let count = 0;
@@ -219,16 +250,29 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
           results.push({ op: op.op, ok: false, detail: "Texto de substituição não pode conter tags" });
           continue;
         }
-        const matcher = op.op === "replace_text" && op.caseInsensitive
+        let matcher = op.op === "replace_text" && op.caseInsensitive
           ? new RegExp(escapeRegExp(find), op.all ? "gi" : "i")
           : null;
-        const occurrences = matcher ? (out.match(new RegExp(matcher.source, "gi")) ?? []).length : countOccurrences(out, find);
+        let occurrences = matcher
+          ? (out.match(new RegExp(matcher.source, "gi")) ?? []).length
+          : countOccurrences(out, find);
+
+        // Fallback tolerante quando o trecho literal não existe no HTML.
+        if (occurrences === 0) {
+          const fuzzy = fuzzyTextRegex(find, op.all ? "gi" : "i");
+          const count = fuzzy ? (out.match(new RegExp(fuzzy.source, "gi")) ?? []).length : 0;
+          if (fuzzy && count > 0) {
+            matcher = fuzzy;
+            occurrences = count;
+          }
+        }
+
         if (occurrences === 0) {
           results.push({ op: op.op, ok: false, detail: `Não encontrei "${find.slice(0, 60)}" no site` });
           continue;
         }
         if (occurrences > 1 && !op.all) {
-          out = out.replace(find, replace);
+          out = matcher ? out.replace(matcher, replace) : out.replace(find, replace);
           results.push({ op: op.op, ok: true, detail: `1ª de ${occurrences} ocorrências atualizada`, occurrences: 1 });
           continue;
         }
@@ -239,6 +283,7 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
             : out.replace(find, replace);
         results.push({ op: op.op, ok: true, detail: `Conteúdo atualizado`, occurrences: op.all ? occurrences : 1 });
         continue;
+
       }
 
       if (op.op === "replace_color") {

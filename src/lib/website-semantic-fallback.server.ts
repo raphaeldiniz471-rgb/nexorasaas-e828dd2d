@@ -602,7 +602,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Localização e horários",
         ctx,
         position,
-      )}${cardsHtml([
+      )}${blocks(ctx, "location", position, [
         {
           h: "Endereço",
           p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",

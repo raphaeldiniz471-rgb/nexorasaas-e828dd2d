@@ -782,7 +782,7 @@ export async function orchestrateEditHandler({ data, context }: {
     const snapshot = compactSnapshot(raw);
 
     // 2) DETECTAR AMBIGUIDADE (Smart Clarification Engine V1)
-    const hasAttachedImage = !!data.assetUrls?.length && /\b(anex\w*|imagem|foto|fundo|background|capa)\b/i.test(data.prompt);
+    const hasAttachedImage = !!data.assetUrls?.length && /\b(anex\w*|imagens?|fotos?|fundo|background|capa)\b/i.test(data.prompt);
     const missingParams = hasAttachedImage ? [] : detectAmbiguity(data.prompt, "unknown");
     if (missingParams.length > 0 && !data.context) {
       const clarification = generateClarification(data.projectId, data.prompt, "unknown", missingParams, snapshot);

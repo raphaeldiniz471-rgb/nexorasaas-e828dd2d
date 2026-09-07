@@ -442,9 +442,21 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
+    case "experience":
+      return splitBlock(
+        ctx,
+        "experience",
+        "Experiência",
+        `O que esperar na ${ctx.brand}`,
+        ctx.copy?.hooks?.[1] ? `${ctx.copy.hooks[1]} ${v.intro}` : v.intro,
+        3,
+        flip,
+        "experiencia",
+      );
     case "about":
     case "story":
-      return splitBlock(ctx, kind, "Nossa história", `A essência da ${ctx.brand}`, v.story, 2, flip);
+      return splitBlock(ctx, kind, "Sobre", `A essência da ${ctx.brand}`, v.story, 2, flip, "sobre");
+
     case "services":
     case "menu":
     case "features":

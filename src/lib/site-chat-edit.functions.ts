@@ -134,7 +134,10 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         status: "needs_clarification" as const,
         planner: "semantic" as const,
         versionId: null as string | null,
+        html: null as string | null,
+        renamedTo: null as string | null,
         summary: pendingQuestions[0]!.question,
+
         changes: [] as string[],
         rejected: [] as string[],
         publishRequired: false,

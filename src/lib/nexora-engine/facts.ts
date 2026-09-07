@@ -118,7 +118,15 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
     if (idx === 1 && priced) return;
     if (blk.inline && !isInstruction(blk.inline))
       blk.inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => raws.push(x));
-    const body = blk.lines.filter((l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l));
+    const rawBody = blk.lines.filter((l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l));
+    // preço solto numa linha pertence ao serviço da linha anterior (nunca vira card sem nome)
+    const body: string[] = [];
+    for (const line of rawBody) {
+      const onlyPrice = PRICE_RX.test(line) && clean(line.replace(PRICE_RX, "").replace(/^[\s\-–—:|)]+|[\s\-–—:|(]+$/g, "")).length < 2;
+      const prev = body[body.length - 1];
+      if (onlyPrice && prev && !PRICE_RX.test(prev)) body[body.length - 1] = `${prev} — ${clean(line)}`;
+      else body.push(line);
+    }
     const structured = body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l));
     for (let i = 0; i < body.length; i++) {
       const line = body[i]!;

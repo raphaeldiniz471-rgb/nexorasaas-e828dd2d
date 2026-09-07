@@ -566,29 +566,51 @@ function planClause(
   return { changes, session: nextSession };
 }
 
-/** Planeja todas as alterações de uma mensagem (comandos compostos incluídos). */
+/**
+ * Planeja todas as alterações de uma mensagem (comandos compostos incluídos).
+ * Cláusulas claras viram operações; cláusulas ambíguas viram perguntas — sem
+ * bloquear o que já pode ser aplicado com segurança.
+ */
 export function planSemanticChanges(
   prompt: string,
   html: string,
   session: EditSessionContext = {},
+  options: PlanOptions = {},
 ): SemanticPlan | null {
   const map = buildSemanticMap(html);
   const clauses = splitClauses(prompt);
   const changes: ChangeOperation[] = [];
-  let ctx = session;
+  const questions: EditQuestion[] = [];
+  // CONTEXTO VISUAL: elemento selecionado no editor tem prioridade.
+  let ctx: EditSessionContext = options.selectedElementId
+    ? { ...session, lastElementId: options.selectedElementId }
+    : session;
 
   for (const clause of clauses) {
+    const picked = options.resolutions?.[clause.trim()] ?? options.resolutions?.[clause] ?? null;
+    if (picked && picked.length) {
+      for (const id of picked) {
+        const r = planClause(clause, map, ctx, id);
+        ctx = r.session;
+        changes.push(...r.changes);
+      }
+      continue;
+    }
     const r = planClause(clause, map, ctx);
     ctx = r.session;
     changes.push(...r.changes);
+    if (r.question) questions.push(r.question);
   }
 
-  if (!changes.length) return null;
+  if (!changes.length && !questions.length) return null;
 
   const label =
     changes.length > 1
       ? `Alteração combinada (${changes.length} ajustes)`
-      : `${changes[0]!.op.replace(/_/g, " ").toLowerCase()} em ${changes[0]!.target.label}`;
+      : changes.length === 1
+        ? `${changes[0]!.op.replace(/_/g, " ").toLowerCase()} em ${changes[0]!.target.label}`
+        : "Aguardando definição do alvo";
 
-  return { changes, map, session: ctx, label };
+  return { changes, questions, map, session: ctx, label };
 }
+

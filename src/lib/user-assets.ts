@@ -42,7 +42,7 @@ export type UserAssetRole = "background" | "all-images" | "gallery";
 
 const BACKGROUND_RE = /\b(de\s+)?(fundo|background|plano de fundo|papel de parede|wallpaper|capa do hero|imagem de topo)\b/i;
 const ALL_IMAGES_RE =
-  /\b(todas as imagens|as imagens do site|imagens que (vao|vão|ficam|ficarão|ficarao) no site|usar? (essas|estas|essa|esta) imagens? (no|do|em todo o) site|usa essa imagem|em todas as (imagens|fotos)|substitu\w* (todas )?as imagens)\b/i;
+  /\b(todas as (imagens|fotos)|as imagens do site|as fotos do site|nas imagens|nas fotos|imagens que (vao|vão|ficam|ficarão|ficarao) no site|usar? (essas|estas|essa|esta) imagens? (no|do|em todo o|nas) site|usa essa imagem|em todas as (imagens|fotos)|no lugar das (que|imagens|fotos)|substitu\w* (todas )?as (imagens|fotos))\b/i;
 
 /** Descobre como o usuário quer que os anexos sejam usados. */
 export function detectUserAssetRole(prompt: string): UserAssetRole {

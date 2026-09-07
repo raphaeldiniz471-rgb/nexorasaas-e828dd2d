@@ -1,0 +1,326 @@
+/**
+ * ETAPA 10 — SITE BUILDER (RENDERIZAÇÃO).
+ * A engine renderiza componentes a partir da árvore de composição usando os
+ * DESIGN TOKENS do projeto. Inteligência (decisões) e renderização
+ * (implementação) ficam separadas.
+ */
+import type { Briefing, CompositionTree, CopyBrief, DesignSystem, SectionNode } from "./types";
+import { designSystemCss } from "./design-system";
+
+const esc = (s: unknown) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+function ctaHref(b: Briefing): string {
+  if (b.contacts.whatsapp) return `https://wa.me/${b.contacts.whatsapp}`;
+  if (b.contacts.phone) return `tel:+${b.contacts.phone}`;
+  if (b.contacts.email) return `mailto:${b.contacts.email}`;
+  return "#contato";
+}
+
+function img(src: string, alt: string, cls = "") {
+  if (!src) return "";
+  return `<img class="${cls}" src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" />`;
+}
+
+function btn(label: string, href: string, kind: "primary" | "ghost" = "primary") {
+  if (!label) return "";
+  const ext = /^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : "";
+  return `<a class="btn btn-${kind}" href="${esc(href)}"${ext}>${esc(label)}</a>`;
+}
+
+function sectionShell(sec: SectionNode, inner: string, extraClass = "") {
+  return `<section id="${esc(sec.type)}" data-section="${esc(sec.type)}" data-variant="${esc(sec.variant)}" data-role="${esc(sec.conversionRole)}" class="sec sec-${esc(sec.type)} v-${esc(sec.variant)} ${extraClass}"><div class="wrap">${inner}</div></section>`;
+}
+
+function head(title: string, lead?: string) {
+  return `<header class="sec-head"><h2>${esc(title)}</h2>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}</header>`;
+}
+
+function renderSection(sec: SectionNode, b: Briefing, c: CopyBrief): string {
+  const comp = sec.components[0];
+  if (!comp) return "";
+  const ct = comp.content as Record<string, string>;
+  const data = comp.data;
+  const href = ctaHref(b);
+  const brand = b.businessName ?? "";
+
+  switch (sec.type) {
+    case "hero": {
+      const media = ct.image ? `<div class="hero-media">${img(ct.image, `${brand} — ${b.niche}`)}</div>` : "";
+      const copy = `<div class="hero-copy">
+        <p class="eyebrow">${esc(ct.eyebrow)}</p>
+        <h1>${esc(ct.headline)}</h1>
+        <p class="lead">${esc(ct.sub)}</p>
+        <div class="actions">${btn(ct.ctaPrimary, href)}${btn(ct.ctaSecondary, "#servicos", "ghost")}</div>
+        ${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}
+      </div>`;
+      return `<section id="inicio" data-section="hero" data-variant="${esc(sec.variant)}" class="sec hero v-${esc(sec.variant)}"><div class="wrap hero-grid">${sec.variant === "split-media" ? copy + media : sec.variant === "full-bleed" ? media + copy : copy + media}</div></section>`;
+    }
+    case "highlights":
+      return sectionShell(sec, `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>`);
+    case "services": {
+      const items = data;
+      if (sec.variant === "editorial-list")
+        return sectionShell(
+          sec,
+          head(ct.title, ct.lead) +
+            `<ul class="ed-list">${items.map((d) => `<li><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p>${d.price ? `<span class="price">${esc(d.price)}</span>` : ""}</li>`).join("")}</ul>`,
+        );
+      if (sec.variant === "table")
+        return sectionShell(
+          sec,
+          head(ct.title, ct.lead) +
+            `<div class="table">${items.map((d) => `<div class="row"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div>`).join("")}</div>`,
+        );
+      if (sec.variant === "accordion")
+        return sectionShell(
+          sec,
+          head(ct.title, ct.lead) +
+            `<div class="acc">${items.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`,
+        );
+      if (sec.variant === "bento")
+        return sectionShell(
+          sec,
+          head(ct.title, ct.lead) + `<div class="bento">${items.map((d, i) => `<article class="card b-${i % 5}"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>`,
+        );
+      if (sec.variant === "showcase")
+        return sectionShell(
+          sec,
+          head(ct.title, ct.lead) +
+            `<div class="showcase">${items.map((d, i) => `<article class="show ${i === 0 ? "featured" : ""}"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>`,
+        );
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid cards">${items.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>`);
+    }
+    case "benefits": {
+      if (sec.variant === "alternating")
+        return sectionShell(
+          sec,
+          head(ct.title) + `<div class="alt">${data.map((d, i) => `<div class="alt-row ${i % 2 ? "rev" : ""}"><div><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div></div>`).join("")}</div>`,
+        );
+      if (sec.variant === "ribbon")
+        return sectionShell(sec, head(ct.title) + `<ul class="ribbon">${data.map((d) => `<li><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ul>`);
+      return sectionShell(sec, head(ct.title) + `<div class="grid icons">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>`);
+    }
+    case "gallery": {
+      const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
+      return sectionShell(sec, head(ct.title, ct.hint) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>`);
+    }
+    case "about":
+      return sectionShell(
+        sec,
+        `<div class="split ${sec.variant === "editorial" ? "editorial" : ""}"><div><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.text)}</p></div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
+      );
+    case "process": {
+      const cls = sec.variant === "timeline" ? "timeline" : sec.variant === "numbered" ? "numbered" : "steps";
+      return sectionShell(sec, head(ct.title) + `<ol class="${cls}">${data.map((d, i) => `<li><span class="step-n">${i + 1}</span><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ol>`);
+    }
+    case "testimonials": {
+      if (!data.length)
+        return sectionShell(
+          sec,
+          head(ct.title) +
+            `<div class="empty-proof"><p>Os depoimentos reais dos clientes entram aqui assim que forem enviados. Nada é inventado nesta página.</p>${btn(c.ctaPrimary, href)}</div>`,
+        );
+      return sectionShell(sec, head(ct.title) + `<div class="grid quotes">${data.map((d) => `<blockquote class="card"><p>${esc(d.text)}</p><cite>${esc(d.title)}</cite></blockquote>`).join("")}</div>`);
+    }
+    case "team":
+      return sectionShell(sec, head(ct.title) + `<div class="grid team">${data.map((d) => `<article class="card">${img(d.image!, esc(d.title))}<h3>${esc(d.title)}</h3></article>`).join("")}</div>`);
+    case "pricing":
+      return sectionShell(sec, head(ct.title) + `<div class="grid price-grid">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p>${btn(c.ctaPrimary, href)}</article>`).join("")}</div>`);
+    case "faq":
+      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${data.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+    case "location": {
+      const bits = [ct.address, ct.hours, ct.city].filter(Boolean);
+      if (!bits.length) return "";
+      return sectionShell(sec, head(ct.title) + `<div class="split"><ul class="facts">${bits.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${ct.image ? `<div class="split-media">${img(ct.image, "Ambiente")}</div>` : ""}</div>`);
+    }
+    case "contact": {
+      const rows: string[] = [];
+      if (ct.whatsapp) rows.push(`<li><a href="https://wa.me/${esc(ct.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a></li>`);
+      if (ct.phone) rows.push(`<li><a href="tel:+${esc(ct.phone)}">Telefone</a></li>`);
+      if (ct.email) rows.push(`<li><a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a></li>`);
+      if (ct.instagram) rows.push(`<li><a href="https://instagram.com/${esc(String(ct.instagram).replace("@", ""))}" target="_blank" rel="noopener">${esc(ct.instagram)}</a></li>`);
+      const body = rows.length ? `<ul class="facts">${rows.join("")}</ul>` : `<p class="lead">${esc(ct.hint)}</p>`;
+      return `<section id="contato" data-section="contact" data-variant="${esc(sec.variant)}" class="sec sec-contact v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.hint)}<div class="split">${body}<div class="panel">${btn(c.ctaPrimary, href)}</div></div></div></section>`;
+    }
+    case "cta":
+      return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.lead)}</p><div class="actions">${btn(ct.cta, href)}</div></div>`);
+    case "footer":
+      return `<footer data-section="footer" class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p><p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
+    default:
+      return sectionShell(sec, head(ct.title ?? sec.purpose));
+  }
+}
+
+function baseCss(ds: DesignSystem): string {
+  const cardStyle =
+    ds.card.style === "elevated"
+      ? "background:var(--surface);box-shadow:var(--shadow);border:0;"
+      : ds.card.style === "glass"
+        ? "background:color-mix(in srgb, var(--surface) 70%, transparent);backdrop-filter:blur(14px);border:1px solid var(--border);"
+        : ds.card.style === "flat"
+          ? "background:var(--surface-alt);border:0;"
+          : "background:var(--surface);border:1px solid var(--border);";
+  const btnPrimary =
+    ds.button.style === "outline"
+      ? "background:transparent;color:var(--primary);border:1.5px solid var(--primary);"
+      : ds.button.style === "gradient"
+        ? "background:linear-gradient(120deg,var(--primary),var(--accent));color:var(--on-primary);border:0;"
+        : ds.button.style === "ghost"
+          ? "background:color-mix(in srgb,var(--primary) 12%,transparent);color:var(--primary);border:0;"
+          : "background:var(--primary);color:var(--on-primary);border:0;";
+
+  return `${designSystemCss(ds)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:${ds.typography.lineHeight};-webkit-font-smoothing:antialiased}
+img{max-width:100%;height:auto;display:block;border-radius:var(--img-radius);filter:var(--img-filter)}
+h1,h2,h3{font-family:var(--font-display);font-weight:${ds.typography.headingWeight};letter-spacing:${ds.typography.letterSpacing};margin:0 0 .5em}
+h1{font-size:clamp(2rem,6vw,var(--h1));line-height:1.08}
+h2{font-size:clamp(1.5rem,4.4vw,var(--h2));line-height:1.15}
+h3{font-size:clamp(1.1rem,3vw,var(--h3))}
+p{margin:0 0 1em;overflow-wrap:anywhere}
+.wrap{max-width:var(--container);margin:0 auto;padding:0 var(--gutter);width:100%}
+.sec{padding:var(--section-y) 0}
+.sec:nth-of-type(even){background:var(--surface-alt)}
+.sec-head{max-width:62ch;margin-bottom:calc(var(--gap)*1.5)}
+.lead{color:var(--muted);font-size:1.05rem}
+.eyebrow{text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;color:var(--accent);margin:0 0 1rem}
+.hint{color:var(--muted);font-size:.85rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:${ds.button.paddingY} ${ds.button.paddingX};border-radius:${ds.button.radius};font-weight:${ds.button.weight};text-decoration:none;transition:transform var(--motion) var(--ease),opacity var(--motion) var(--ease);${ds.button.uppercase ? "text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;" : ""}}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{${btnPrimary}}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.card{${cardStyle}border-radius:${ds.card.radius};padding:${ds.card.padding}}
+.grid{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.hero{padding:calc(var(--section-y)*1.15) 0}
+.hero-grid{display:grid;gap:calc(var(--gap)*1.5);grid-template-columns:1.05fr .95fr;align-items:center}
+.v-centered-statement .hero-grid,.v-editorial-overlap .hero-grid{grid-template-columns:1fr;text-align:${ds.hierarchy === "impact" ? "center" : "left"}}
+.v-centered-statement .actions{justify-content:${ds.hierarchy === "impact" ? "center" : "flex-start"}}
+.hero-media img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%;box-shadow:var(--shadow-lg)}
+.strip{list-style:none;display:flex;flex-wrap:wrap;gap:var(--gap);margin:0;padding:0}
+.strip li{flex:1 1 220px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;font-weight:600}
+.ed-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--border)}
+.ed-list li{display:grid;gap:.35rem;padding:1.25rem 0;border-bottom:1px solid var(--border)}
+.ed-list h3{margin:0}
+.price{color:var(--accent);font-weight:700}
+.table .row{display:grid;grid-template-columns:minmax(160px,1fr) 2fr;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--border)}
+.acc details{border:1px solid var(--border);border-radius:var(--radius);padding:1rem 1.15rem;margin-bottom:.65rem;background:var(--surface)}
+.acc summary{cursor:pointer;font-weight:600}
+.acc.two-col{columns:2;column-gap:var(--gap)}
+.bento{display:grid;gap:var(--gap);grid-template-columns:repeat(6,1fr)}
+.bento .card{grid-column:span 2}
+.bento .b-0{grid-column:span 4}
+.bento .b-3{grid-column:span 3}
+.bento .b-4{grid-column:span 3}
+.showcase{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.show{border-left:3px solid var(--accent);padding:.25rem 0 .25rem 1rem}
+.show.featured{grid-column:1/-1;border-left-width:5px}
+.alt-row{padding:1.25rem 0;border-bottom:1px solid var(--border)}
+.ribbon{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.ribbon li{border-top:3px solid var(--accent);padding-top:1rem}
+.mosaic{display:grid;gap:var(--gap);grid-template-columns:repeat(4,1fr)}
+.mosaic figure{margin:0;grid-column:span 1}
+.mosaic .g-0{grid-column:span 2;grid-row:span 2}
+.masonry{columns:3;column-gap:var(--gap)}
+.masonry figure{margin:0 0 var(--gap);break-inside:avoid}
+.gal figure{margin:0}
+.gal img,.mosaic img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%;height:100%}
+.split{display:grid;gap:calc(var(--gap)*1.25);grid-template-columns:1fr 1fr;align-items:center}
+.split.editorial{grid-template-columns:1.4fr .6fr}
+.split-media img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%}
+.steps,.timeline,.numbered{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.timeline{grid-template-columns:1fr}
+.timeline li{border-left:2px solid var(--accent);padding-left:1.1rem}
+.step-n{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:999px;background:var(--accent);color:var(--on-primary);font-weight:700;margin-bottom:.6rem}
+.quotes cite{display:block;margin-top:.75rem;color:var(--muted);font-style:normal}
+.empty-proof{border:1px dashed var(--border);border-radius:var(--radius);padding:1.5rem;background:var(--surface)}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.facts a{color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.5rem;display:flex;align-items:center;justify-content:center}
+.cta-block{text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:clamp(1.5rem,5vw,3rem)}
+.cta-block .actions{justify-content:center}
+.site-footer{padding:2.5rem 0;border-top:1px solid var(--border);background:var(--bg)}
+.site-footer .muted{color:var(--muted);font-size:.85rem}
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:64px}
+.nav .brand{font-family:var(--font-display);font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--text)}
+.nav ul{display:flex;gap:1.25rem;list-style:none;margin:0;padding:0}
+.nav a{color:var(--muted);text-decoration:none;font-size:.92rem}
+.nav a:hover{color:var(--text)}
+.nav .btn{padding:.6rem 1.1rem;min-height:44px}
+.nav-toggle{display:none;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:.55rem .7rem;font-size:1rem}
+@media (max-width:1024px){
+ .bento{grid-template-columns:repeat(4,1fr)}.bento .card,.bento .b-0,.bento .b-3,.bento .b-4{grid-column:span 2}
+ .mosaic{grid-template-columns:repeat(3,1fr)}.masonry{columns:2}
+}
+@media (max-width:860px){
+ .hero-grid,.split,.split.editorial{grid-template-columns:1fr}
+ .table .row{grid-template-columns:1fr}
+ .acc.two-col{columns:1}
+ .nav ul{display:none}
+ .nav-toggle{display:inline-flex}
+ .nav.open ul{display:grid;position:absolute;left:0;right:0;top:64px;background:var(--bg);border-bottom:1px solid var(--border);padding:1rem var(--gutter);gap:.9rem}
+}
+@media (max-width:640px){
+ .sec{padding:calc(var(--section-y)*.7) 0}
+ .grid{grid-template-columns:1fr}
+ .bento,.mosaic{grid-template-columns:1fr}
+ .masonry{columns:1}
+ .actions{flex-direction:column;align-items:stretch}
+ .btn{width:100%}
+ .nav .btn{width:auto}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
+}
+
+export function renderSite(args: {
+  tree: CompositionTree;
+  design: DesignSystem;
+  briefing: Briefing;
+  copy: CopyBrief;
+}): string {
+  const { tree, design: ds, briefing: b, copy: c } = args;
+  const page = tree.pages[0];
+  if (!page) return "";
+  const brand = b.businessName ?? "";
+  const navItems = page.sections
+    .filter((s) => ["services", "gallery", "about", "testimonials", "faq", "contact"].includes(s.type))
+    .map((s) => `<li><a href="#${s.type}">${esc(c.sectionTitles[s.type] ?? s.type)}</a></li>`)
+    .join("");
+
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><ul>${navItems}</ul><div style="display:flex;gap:.5rem;align-items:center">${btn(c.ctaPrimary, ctaHref(b))}<button class="nav-toggle" type="button" aria-label="Abrir menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button></div></div></nav>`;
+
+  const body = page.sections.map((sec) => renderSection(sec, b, c)).join("\n");
+  const title = `${brand || c.headline}`.slice(0, 60);
+  const desc = c.subheadline.slice(0, 155);
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="${esc(title)}" />
+<meta property="og:description" content="${esc(desc)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(ds.typography.display.split(",")[0]!.replace(/'/g, ""))}:wght@400;600;700&family=${encodeURIComponent(ds.typography.body.split(",")[0]!.replace(/'/g, ""))}:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>${baseCss(ds)}</style>
+</head>
+<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}">
+${nav}
+<main>
+${body}
+</main>
+</body>
+</html>`;
+}

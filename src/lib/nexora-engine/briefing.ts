@@ -1,0 +1,202 @@
+/**
+ * ETAPA 1 — BRIEFING INTELLIGENCE.
+ * Interpretação estruturada do pedido. Separa FACTS_PROVIDED / INFERRED / MISSING.
+ * Nenhuma inferência vira fato.
+ */
+import type { Briefing, Fact } from "./types";
+
+const NICHES: Array<[string, RegExp]> = [
+  ["barbearia", /\bbarbearia|barbeiro|barber\b/i],
+  ["salao", /\bsal[ãa]o de beleza|cabeleireir|est[ée]tica|manicure|nail\b/i],
+  ["clinica", /\bcl[íi]nica|consult[óo]rio|m[ée]dic|odonto|dentist|fisioterap|psic[óo]log/i],
+  ["restaurante", /\brestaurante|pizzaria|hamburgueria|caf[ée]|bistr[ôo]|lanchonete|cardápio|cardapio/i],
+  ["academia", /\bacademia|crossfit|personal trainer|pilates|studio de treino/i],
+  ["advocacia", /\badvocacia|advogad|escrit[óo]rio jur[íi]dico|jur[íi]dic/i],
+  ["imobiliaria", /\bimobili[áa]ri|corretor de im[óo]veis|im[óo]veis\b/i],
+  ["ecommerce", /\bloja|e-?commerce|vender produtos|cat[áa]logo de produtos/i],
+  ["saas", /\bsaas|software|plataforma|aplicativo|sistema web/i],
+  ["educacao", /\bcurso|escola|treinamento|mentoria|aula/i],
+  ["eventos", /\bevento|casamento|buffet|festa|fot[óo]graf/i],
+  ["construcao", /\bconstru[çc][ãa]o|reforma|arquitetura|engenharia|marcenaria/i],
+  ["automotivo", /\boficina|mec[âa]nic|est[ée]tica automotiva|lava.?r[áa]pido/i],
+  ["pet", /\bpet ?shop|veterin[áa]ri|banho e tosa/i],
+];
+
+const TONE_RX: Array<[string, RegExp]> = [
+  ["sofisticado", /\bsofisticad|elegante|luxo|premium|exclusiv/i],
+  ["moderno", /\bmoderno|clean|minimalista|tecnol[óo]gic/i],
+  ["acolhedor", /\bacolhedor|humano|pr[óo]xim|familiar|caloroso/i],
+  ["ousado", /\bousad|impactante|forte|marcante|urbano/i],
+  ["confiavel", /\bconfi[áa]vel|s[ée]rio|profissional|t[ée]cnic/i],
+];
+
+const ACTION_RX: Array<[string, RegExp]> = [
+  ["agendar", /\bagendar|agendamento|marcar hor[áa]rio|reserva/i],
+  ["comprar", /\bcomprar|vender|checkout|carrinho|pagamento/i],
+  ["orcamento", /\bor[çc]amento|cota[çc][ãa]o|proposta/i],
+  ["contato", /\bcontato|falar com|atendimento|whats/i],
+  ["cadastro", /\bcadastr|assinar|criar conta|teste gr[áa]tis/i],
+];
+
+const clean = (s: string) => s.replace(/\s+/g, " ").trim();
+
+function evidence(prompt: string, rx: RegExp): string | undefined {
+  const sentences = prompt.split(/(?<=[.!?\n])\s+/);
+  const hit = sentences.find((s) => rx.test(s));
+  return hit ? clean(hit) : undefined;
+}
+
+function listAfter(prompt: string, rx: RegExp): string[] {
+  const out: string[] = [];
+  for (const line of prompt.split(/\n+/)) {
+    if (!rx.test(line)) continue;
+    const tail = line.replace(rx, "");
+    tail
+      .split(/[,;•·\u2022]|\s-\s|\/(?=\s)/)
+      .map((x) => clean(x.replace(/^[:\-–—\s]+/, "")))
+      .filter((x) => x.length > 2 && x.length < 90)
+      .forEach((x) => out.push(x));
+  }
+  return Array.from(new Set(out)).slice(0, 12);
+}
+
+function detectNiche(prompt: string): { niche: string; ev?: string } {
+  for (const [niche, rx] of NICHES) if (rx.test(prompt)) return { niche, ev: evidence(prompt, rx) };
+  return { niche: "negocio" };
+}
+
+function extractBusinessName(prompt: string): { name: string | null; ev?: string } {
+  const explicit =
+    prompt.match(/\b(?:se chama|chamad[oa]|nome(?: do (?:site|neg[óo]cio|projeto))?(?: é|:)?)\s+["“']?([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']?/i) ||
+    prompt.match(/\bpara a?\s+(?:barbearia|cl[íi]nica|loja|academia|empresa|pizzaria|restaurante)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/);
+  if (explicit?.[1]) return { name: clean(explicit[1]).replace(/[.,;]$/, ""), ev: clean(explicit[0]) };
+  const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
+  if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
+  return { name: null };
+}
+
+function digits(s: string) {
+  return s.replace(/\D+/g, "");
+}
+
+export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; sessionContext?: string }): Briefing {
+  const prompt = `${rawPrompt}\n${opts?.sessionContext ?? ""}`;
+  const provided: Fact[] = [];
+  const inferred: Fact[] = [];
+  const missing: string[] = [];
+
+  const push = (arr: Fact[], key: string, value: string | null | undefined, origin: Fact["origin"], ev?: string) => {
+    if (value) arr.push({ key, value, origin, evidence: ev });
+  };
+
+  const nameHit = extractBusinessName(rawPrompt);
+  const businessName = nameHit.name ?? null;
+  if (businessName) push(provided, "businessName", businessName, "provided", nameHit.ev);
+  else missing.push("businessName");
+
+  const nicheHit = detectNiche(prompt);
+  push(nicheHit.ev ? provided : inferred, "niche", nicheHit.niche, nicheHit.ev ? "provided" : "inferred", nicheHit.ev);
+
+  const subniche =
+    prompt.match(/\b(?:especializad[oa] em|focad[oa] em|voltad[oa] para)\s+([^.,\n]{3,60})/i)?.[1] ?? null;
+  if (subniche) push(provided, "subniche", clean(subniche), "provided");
+
+  const location =
+    prompt.match(/\b(?:em|no bairro|na cidade de|localizad[oa] em)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,38})/)?.[1] ?? null;
+  if (location) push(provided, "location", clean(location), "provided");
+  else missing.push("location");
+
+  const audience =
+    prompt.match(/\b(?:p[úu]blico(?:-alvo)?|clientes?|atende(?:mos)?)\s*(?:é|:|são)?\s*([^.,\n]{4,70})/i)?.[1] ?? null;
+  if (audience) push(provided, "audience", clean(audience), "provided");
+
+  const services = listAfter(prompt, /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?)\b[:\-–]?/i);
+  const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i);
+  const differentials = listAfter(prompt, /^.*\b(diferenci(?:al|ais)|por que|vantagens?)\b[:\-–]?/i);
+  if (services.length) push(provided, "services", services.join(", "), "provided");
+  else missing.push("services");
+  if (differentials.length) push(provided, "differentials", differentials.join(", "), "provided");
+
+  const tone = TONE_RX.find(([, rx]) => rx.test(prompt))?.[0] ?? "profissional";
+  push(TONE_RX.some(([, rx]) => rx.test(prompt)) ? provided : inferred, "tone", tone, TONE_RX.some(([, rx]) => rx.test(prompt)) ? "provided" : "inferred");
+
+  const positioning: Briefing["positioning"] = /\bluxo|luxury|altíssimo padrão/i.test(prompt)
+    ? "luxury"
+    : /\bpremium|sofisticad|exclusiv|alto padr[ãa]o/i.test(prompt)
+      ? "premium"
+      : /\bpopular|barato|acess[íi]vel|econ[ôo]mic/i.test(prompt)
+        ? "economy"
+        : "standard";
+
+  const desiredAction = ACTION_RX.find(([, rx]) => rx.test(prompt))?.[0] ?? "contato";
+  push(provided, "desiredAction", desiredAction, ACTION_RX.some(([, rx]) => rx.test(prompt)) ? "provided" : "inferred");
+
+  const goal =
+    prompt.match(/\b(?:objetivo|quero|preciso|meta)\s*(?:é|:)?\s*([^.\n]{6,120})/i)?.[1] ?? null;
+  if (goal) push(provided, "goal", clean(goal), "provided");
+
+  const whatsapp = prompt.match(/\bwhats?(?:app)?\D{0,12}(\+?\d[\d\s().-]{8,18})/i)?.[1];
+  const phone = prompt.match(/\b(?:tel(?:efone)?|fone|contato)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
+  const email = prompt.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];
+  const instagram = prompt.match(/@([A-Za-z0-9._]{3,30})/)?.[0];
+  const address = prompt.match(/\b(?:endere[çc]o|rua|avenida|av\.)\s*[:\-]?\s*([^.\n]{6,90})/i)?.[0];
+  const hours = prompt.match(/\b(?:hor[áa]rio|funciona(?:mos)?|aberto)\s*[:\-]?\s*([^.\n]{4,80})/i)?.[0];
+  const links = Array.from(new Set((prompt.match(/https?:\/\/[^\s")]+/g) ?? []))).slice(0, 20);
+
+  const contacts: Briefing["contacts"] = {};
+  if (whatsapp) contacts.whatsapp = digits(whatsapp);
+  if (phone) contacts.phone = digits(phone);
+  if (email) contacts.email = email;
+  if (instagram) contacts.instagram = instagram;
+  if (!contacts.whatsapp && !contacts.phone && !contacts.email) missing.push("contact");
+  if (!address) missing.push("address");
+  if (!hours) missing.push("hours");
+  if (!/\bdepoimento|avalia[çc][ãa]o|review|cliente disse/i.test(prompt)) missing.push("testimonials");
+  if (!/\bR\$\s?\d|pre[çc]o|valor/i.test(prompt)) missing.push("prices");
+  if (!/\bequipe|time|profissionais|s[óo]cio/i.test(prompt)) missing.push("team");
+
+  const constraints = listAfter(prompt, /^.*\b(n[ãa]o (?:use|quero|coloque)|evite|sem\b)/i);
+  const visualPreferences = listAfter(prompt, /^.*\b(cor(?:es)?|paleta|fonte|estilo visual|design)\b[:\-–]?/i);
+  const references = Array.from(new Set(prompt.match(/\b(?:como (?:o|a) site d[eo]|inspirad[oa] em|refer[êe]ncia[s]?:?)\s*([^.\n]{3,60})/gi) ?? [])).map(clean);
+
+  const specificityBase =
+    (businessName ? 0.16 : 0) +
+    (services.length ? 0.18 : 0) +
+    (differentials.length ? 0.12 : 0) +
+    (audience ? 0.1 : 0) +
+    (goal ? 0.12 : 0) +
+    (location ? 0.08 : 0) +
+    (Object.keys(contacts).length ? 0.08 : 0) +
+    Math.min(0.16, rawPrompt.length / 4000);
+
+  return {
+    version: "NGE_BRIEFING_V1",
+    rawPrompt,
+    businessName,
+    niche: nicheHit.niche,
+    subniche: subniche ? clean(subniche) : null,
+    location: location ? clean(location) : null,
+    audience: audience ? clean(audience) : null,
+    goal: goal ? clean(goal) : null,
+    commercialGoal: desiredAction,
+    offer: services[0] ?? products[0] ?? null,
+    products,
+    services,
+    differentials,
+    tone,
+    positioning,
+    desiredAction,
+    contacts,
+    address: address ? clean(address) : null,
+    hours: hours ? clean(hours) : null,
+    links,
+    constraints,
+    visualPreferences,
+    references,
+    userIntent: clean(rawPrompt),
+    factsProvided: provided,
+    factsInferred: inferred,
+    factsMissing: Array.from(new Set(missing)),
+    specificity: Math.min(1, Number(specificityBase.toFixed(3))),
+  };
+}

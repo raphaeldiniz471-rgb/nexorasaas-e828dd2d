@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyCompleteness,
+  auditCompleteness,
+  auditRendered,
+  buildArchitecture,
+  buildBriefing,
+  buildCopyBrief,
+  buildStrategy,
+  buildWithRepair,
+  composeSite,
+  fingerprintTokens,
+  generateDesignSystem,
+  jaccard,
+  planAssets,
+  scoreRun,
+  auditCopyBrief,
+  copyBriefIssues,
+} from "../index";
+
+function run(prompt: string, seed: string, images: string[] = []) {
+  const briefing = buildBriefing(prompt);
+  const strategy = buildStrategy(briefing);
+  const copy = auditCopyBrief(buildCopyBrief(briefing, strategy, seed));
+  const architecture = buildArchitecture(briefing, strategy, copy, seed);
+  const design = generateDesignSystem(briefing, strategy, seed);
+  const assets = planAssets({ architecture, design, userImages: images, searchImages: [], seed });
+  const tree0 = composeSite({ briefing, strategy, copy, architecture, design, assets, seed });
+  const tree = applyCompleteness(tree0, auditCompleteness(tree0));
+  const built = buildWithRepair({ tree, design, briefing, copy });
+  const score = scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity: 0, copyIssues: copyBriefIssues(copy) });
+  return { briefing, strategy, copy, architecture, design, assets, built, score };
+}
+
+const BARBER = "Quero um site para a barbearia Navalha de Ouro em Copacabana. Serviços: corte social, barba na toalha quente, combo corte+barba. Diferenciais: atendimento com hora marcada, ambiente reservado. Objetivo: gerar agendamentos pelo WhatsApp 21997002538. Público: homens de 25 a 45 anos que valorizam sofisticação.";
+const CLINIC = "Site para a clínica odontológica Sorriso Vivo em Belo Horizonte. Serviços: clareamento, implante, ortodontia. Objetivo: gerar contato de novos pacientes. Tom acolhedor e confiável.";
+const SAAS = "Landing page para um SaaS de gestão de estoque para pequenos mercados. Objetivo: gerar cadastros no teste grátis. Público: donos de mercado de bairro.";
+
+describe("NEXORA GENERATIVE ENGINE V1", () => {
+  it("extrai o briefing sem transformar inferência em fato", () => {
+    const b = buildBriefing(BARBER);
+    expect(b.niche).toBe("barbearia");
+    expect(b.services.length).toBeGreaterThan(0);
+    expect(b.factsProvided.some((f) => f.key === "services")).toBe(true);
+    expect(b.factsMissing).not.toContain("services");
+    expect(b.factsMissing).toContain("testimonials");
+  });
+
+  it("gera copy sem frases genéricas", () => {
+    const r = run(BARBER, "p1");
+    expect(copyBriefIssues(r.copy)).toHaveLength(0);
+    expect(r.copy.headline.length).toBeGreaterThan(10);
+  });
+
+  it("renderiza HTML completo, responsivo e sem seção vazia", () => {
+    const r = run(BARBER, "p1", ["https://img.test/1.jpg", "https://img.test/2.jpg", "https://img.test/3.jpg"]);
+    const html = r.built.html;
+    expect(html).toContain("<!DOCTYPE html>");
+    expect((html.match(/<h1/g) ?? []).length).toBe(1);
+    expect(html).toContain("max-width:640px");
+    expect(html).toContain("min-height:48px");
+    expect(r.built.qa.issues.filter((i) => i.severity === "critical")).toHaveLength(0);
+    expect(r.built.qa.metrics.sections).toBeGreaterThanOrEqual(5);
+  });
+
+  it("nunca inventa depoimento quando não há dado real", () => {
+    const r = run(CLINIC, "p2");
+    const html = r.built.html.toLowerCase();
+    expect(html).not.toMatch(/"?\s*excelente atendimento.*"\s*—/);
+    if (html.includes("depoimento")) expect(html).toContain("assim que forem enviados");
+  });
+
+  it("usa o WhatsApp informado como destino real do CTA", () => {
+    const r = run(BARBER, "p1");
+    expect(r.built.html).toContain("https://wa.me/");
+  });
+
+  it("produz projetos estruturalmente diferentes entre nichos", () => {
+    const a = run(BARBER, "a");
+    const b = run(CLINIC, "b");
+    const c = run(SAAS, "c");
+    const ta = fingerprintTokens(a.architecture, a.design, a.built.tree);
+    const tb = fingerprintTokens(b.architecture, b.design, b.built.tree);
+    const tc = fingerprintTokens(c.architecture, c.design, c.built.tree);
+    expect(jaccard(ta, tb)).toBeLessThan(0.72);
+    expect(jaccard(ta, tc)).toBeLessThan(0.72);
+    expect(jaccard(tb, tc)).toBeLessThan(0.72);
+  });
+
+  it("é determinístico (mesma entrada = mesma saída)", () => {
+    const a = run(BARBER, "same");
+    const b = run(BARBER, "same");
+    expect(a.built.html).toBe(b.built.html);
+  });
+
+  it("dá nota composta em nove dimensões", () => {
+    const r = run(BARBER, "p1", ["https://img.test/1.jpg"]);
+    expect(r.score.total).toBeGreaterThanOrEqual(60);
+    expect(r.score.responsive).toBeGreaterThan(50);
+    expect(Object.keys(r.score)).toHaveLength(10);
+  });
+
+  it("auditoria detecta página quebrada", () => {
+    const r = run(BARBER, "p1");
+    const qa = auditRendered("<html><body><div>oi</div></body></html>", r.built.tree, r.design);
+    expect(qa.ok).toBe(false);
+    expect(qa.issues.some((i) => i.code === "NO_H1")).toBe(true);
+  });
+});

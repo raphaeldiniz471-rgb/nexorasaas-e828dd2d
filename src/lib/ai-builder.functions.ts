@@ -10,6 +10,7 @@ import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
+import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1011,7 +1012,36 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     });
     const journeyServiceLabel = serviceLabelFor(copyNiche, data.message);
     const journeyDir = journeyDirective(journeyPlan, journeyServiceLabel);
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}`;
+    // ── NEXORA GENERATIVE ENGINE V1 ──────────────────────────────────────
+    // Roda em paralelo ao motor atual: decide briefing → estratégia → copy →
+    // arquitetura → direção de arte → composição → build → QA → auto-reparo,
+    // injeta a diretiva no prompt e serve como fallback determinístico.
+    let engineRun: Awaited<ReturnType<typeof runGenerativeEngine>> | null = null;
+    let engineDirective = "";
+    try {
+      engineRun = await runGenerativeEngine({
+        projectId: data.projectId,
+        prompt: `${data.message}\n${sessionContext}`,
+        projectName: project.name,
+        userImages: (availableImages ?? []).filter(Boolean),
+      });
+      engineDirective = `\n\n${engineRun.directive}`;
+      console.log("[ai-builder][nge-v1]", {
+        projectId: data.projectId,
+        niche: engineRun.briefing.niche,
+        sections: engineRun.composition.pages[0]?.sections.length ?? 0,
+        variants: engineRun.composition.variantsUsed.length,
+        similarity: Number(engineRun.fingerprint.similarity.toFixed(2)),
+        recomposed: engineRun.fingerprint.recomposeAttempts,
+        qaOk: engineRun.qa.ok,
+        repairs: engineRun.repairs.length,
+        score: engineRun.score.total,
+        ms: engineRun.stages.reduce((n, s) => n + s.ms, 0),
+      });
+    } catch (e) {
+      console.warn("[ai-builder][nge-v1] indisponível, seguindo com o motor atual", (e as Error)?.message);
+    }
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}`;
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;
@@ -1149,7 +1179,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           const actual = analyzeSiteHtml(salvage);
           raw = repairSiteStructure(salvage, siteCtx, siteContract, actual.kinds).html;
         } else {
-          raw = buildSemanticSiteHtml(siteCtx, siteContract);
+          raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
         }
         qualityStatus = "fallback";
         qualityMeta = {
@@ -1188,7 +1218,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           await refund("Estorno · limite temporário da IA Nexora");
           throw new Error("Limite de IA atingido, tente em instantes.");
         }
-        raw = buildSemanticSiteHtml(siteCtx, siteContract);
+        raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
         qualityStatus = "fallback";
         qualityMeta = { reason: "provider_error", durationMs: 0 };
         console.warn(

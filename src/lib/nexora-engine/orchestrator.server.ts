@@ -1,0 +1,115 @@
+/**
+ * NEXORA GENERATIVE ENGINE V1 — ORQUESTRADOR.
+ *
+ * UNDERSTAND → STRATEGIZE → COPY → ARCHITECT → ART DIRECT → COMPOSE →
+ * BUILD → RENDER → AUDIT → REPAIR → DELIVER
+ *
+ * Cada etapa é independente, testável e substituível. Nenhuma etapa
+ * reinterpreta o prompt bruto de outra. Zero Math.random() no caminho criativo.
+ */
+import { buildBriefing } from "./briefing";
+import { buildStrategy } from "./strategy";
+import { auditCopyBrief, buildCopyBrief, copyBriefIssues } from "./copy-brief";
+import { buildArchitecture } from "./architecture";
+import { generateDesignSystem } from "./design-system";
+import { dedupeSemantics, fingerprintHash, fingerprintTokens, maxSimilarity, recomposeSeed, SIMILARITY_LIMIT, type PriorSignature } from "./diversity";
+import { planAssets } from "./assets";
+import { composeSite } from "./composition";
+import { buildWithRepair } from "./repair";
+import { scoreRun } from "./score";
+import { buildEngineDirective } from "./directive";
+import { fnv1a } from "./seed";
+import { loadPriorSignatures, persistEngineRun } from "./memory.server";
+import type { EngineRun } from "./types";
+
+export type EngineInput = {
+  projectId: string;
+  prompt: string;
+  projectName?: string;
+  userImages?: string[];
+  searchImages?: string[];
+  priors?: PriorSignature[];
+  persist?: boolean;
+};
+
+export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun> {
+  const stages: EngineRun["stages"] = [];
+  const t = <T>(stage: string, fn: () => T): T => {
+    const t0 = Date.now();
+    try {
+      const out = fn();
+      stages.push({ stage, ms: Date.now() - t0, ok: true });
+      return out;
+    } catch (e) {
+      stages.push({ stage, ms: Date.now() - t0, ok: false });
+      throw e;
+    }
+  };
+
+  // 1. UNDERSTAND
+  const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
+  // 2. STRATEGIZE
+  const strategy = t("strategy", () => buildStrategy(briefing));
+
+  const priors = input.priors ?? (await loadPriorSignatures(briefing.niche));
+  const baseSeed = `${input.projectId}|${fnv1a(input.prompt).toString(36)}`;
+
+  let seed = baseSeed;
+  let attempts = 0;
+  let copy = t("copy", () => auditCopyBrief(buildCopyBrief(briefing, strategy, seed)));
+  let architecture = t("architecture", () => dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan);
+  let design = t("design", () => generateDesignSystem(briefing, strategy, seed));
+  let tokens = fingerprintTokens(architecture, design);
+  let similarity = maxSimilarity(tokens, priors);
+
+  // 7. CREATIVE DIVERSITY — recomposição controlada e coerente
+  while (similarity > SIMILARITY_LIMIT && attempts < 3) {
+    attempts++;
+    seed = recomposeSeed(baseSeed, attempts);
+    copy = auditCopyBrief(buildCopyBrief(briefing, strategy, seed));
+    architecture = dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan;
+    design = generateDesignSystem(briefing, strategy, seed);
+    tokens = fingerprintTokens(architecture, design);
+    similarity = maxSimilarity(tokens, priors);
+  }
+  stages.push({ stage: "diversity", ms: 0, ok: true });
+
+  // 8. ASSETS + COMPOSITION
+  const assets = t("assets", () =>
+    planAssets({ architecture, design, userImages: input.userImages ?? [], searchImages: input.searchImages ?? [], seed }),
+  );
+  const composition0 = t("composition", () => composeSite({ briefing, strategy, copy, architecture, design, assets, seed }));
+
+  // 9-12. BUILD → RENDER → AUDIT → REPAIR
+  const built = t("build", () => buildWithRepair({ tree: composition0, design, briefing, copy }));
+
+  const finalTokens = fingerprintTokens(architecture, design, built.tree);
+  const score = t("score", () =>
+    scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity, copyIssues: copyBriefIssues(copy) }),
+  );
+  const directive = t("directive", () =>
+    buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets }),
+  );
+
+  const run: EngineRun = {
+    version: "NEXORA_GENERATIVE_ENGINE_V1",
+    projectId: input.projectId,
+    briefing,
+    strategy,
+    copy,
+    architecture,
+    design,
+    assets,
+    composition: built.tree,
+    html: built.html,
+    qa: built.qa,
+    score,
+    fingerprint: { hash: fingerprintHash(finalTokens), tokens: finalTokens, similarity, recomposeAttempts: attempts },
+    repairs: built.repairs,
+    directive,
+    stages,
+  };
+
+  if (input.persist !== false) await persistEngineRun(run);
+  return run;
+}

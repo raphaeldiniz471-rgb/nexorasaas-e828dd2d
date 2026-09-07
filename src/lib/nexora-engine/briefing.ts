@@ -4,7 +4,7 @@
  * Nenhuma inferência vira fato.
  */
 import type { Briefing, Fact, ServiceFact } from "./types";
-import { parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
+import { isInstruction, parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
 
 
 const NICHES: Array<[string, RegExp]> = [
@@ -52,17 +52,19 @@ function listAfter(prompt: string, rx: RegExp): string[] {
   const out: string[] = [];
   for (const line of prompt.split(/\n+/)) {
     if (!rx.test(line)) continue;
+    if (isInstruction(line)) continue; // "Não apresente ... obrigatoriamente como cards"
     const tail = line.replace(rx, "");
     tail
       .split(/[,;•·\u2022]|\s-\s|\/(?=\s)/)
       // corta quando começa uma nova frase/cabeçalho ("... combo. Diferenciais: ...")
       .map((x) => x.split(/\.\s+(?=[A-ZÀ-Ý])/)[0]!)
       .map((x) => clean(x.replace(/^[:\-–—\s]+/, "").replace(/[.;]+$/, "")))
-      .filter((x) => x.length > 2 && x.length < 90)
+      .filter((x) => x.length > 2 && x.length < 90 && !isInstruction(x))
       .forEach((x) => out.push(x));
   }
   return Array.from(new Set(out)).slice(0, 12);
 }
+
 
 
 function detectNiche(prompt: string): { niche: string; ev?: string } {
@@ -136,13 +138,14 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
       });
   const services = serviceFacts.map((s) => s.name).filter(Boolean);
   const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i);
-  const differentials = [
-    ...readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i),
-    ...listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i),
-  ]
+  const differentialsBlock = readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i);
+  const differentials = (differentialsBlock.length
+    ? differentialsBlock
+    : listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i))
     .map(clean)
     .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i)
     .slice(0, 8);
+
   const processSteps = parseProcess(prompt);
   const team = parseTeam(prompt);
   const testimonials = parseTestimonials(prompt);

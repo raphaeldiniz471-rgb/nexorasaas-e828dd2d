@@ -12,29 +12,91 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 const HEADER_ANY =
   /^\s*(servi[çc]os?|card[áa]pio|produtos?|pre[çc]os?|valores|hor[áa]rios?|funcionamento|endere[çc]o|localiza[çc][ãa]o|whats?app|telefone|contatos?|diferenciais?|diferencial|p[úu]blico|objetivo|posicionamento|equipe|time|profissionais|depoimentos?|processo|etapas|experi[êe]ncia|tom|refer[êe]ncias?)\b[^\n]{0,24}:\s*/i;
 
-/** Lê um bloco: conteúdo inline após o cabeçalho + linhas seguintes até o próximo cabeçalho. */
-export function readBlock(prompt: string, headerRx: RegExp): string[] {
-  const lines = prompt.split(/\n/);
-  const out: string[] = [];
+/** Linha puramente decorativa (━━━, ---, ===). */
+const DECOR = /^[\s━─═\-=*_·•]+$/;
+
+/** Cabeçalho "solto": uma linha curta, quase sempre em caixa alta. */
+const BARE_HEADER = /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9\s/&.\-]{2,44}$/;
+
+/**
+ * INSTRUÇÃO ≠ FATO. Frases que orientam a construção do site (imperativos,
+ * proibições, pedidos de layout) nunca podem virar serviço, diferencial ou
+ * texto publicado.
+ */
+export function isInstruction(raw: string): boolean {
+  const t = clean(raw);
+  if (!t) return true;
+  if (/[:：]$/.test(t)) return true; // linha de introdução ("A marca se diferencia por:")
+  if (
+    /^(n[ãa]o|nunca|evite|jamais|crie|criar|use|utilize|apresente|apresentar|escolha|monte|gere|fa[çc]a|construa|inclua|adicione|mostre|priorize|considere|garanta|mantenha|deve|dever[áa]|precisa|quero|prefiro|traga|entregue|explique|transmita|destaque|organize)\b/i.test(
+      t,
+    )
+  )
+    return true;
+  if (
+    /\b(obrigatoriamente|briefing|template|headline|subt[íi]tulo|cta\b|copy\b|layout|paleta|se[çc][ãa]o|composi[çc][ãa]o da p[áa]gina|hero\b|card[s]?\b|invente|gen[ée]ric)/i.test(t)
+  )
+    return true;
+  return false;
+}
+
+/** Linhas cruas do bloco, na ordem em que foram escritas. */
+export function readBlockLines(prompt: string, headerRx: RegExp): { inline: string; lines: string[] } {
+  const lines = prompt.split(/\n/).filter((l) => !DECOR.test(l));
+  type Cand = { i: number; inline: string; bare: boolean };
+  const cands: Cand[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
-    if (!headerRx.test(line)) continue;
-    const inline = clean(line.replace(headerRx, "").replace(/^[\s:：\-–—]+/, ""));
-    if (inline) inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => out.push(x));
-    for (let j = i + 1; j < lines.length; j++) {
-      const l = clean(lines[j]!);
-      if (!l) {
-        if (out.length) break;
-        continue;
-      }
-      if (HEADER_ANY.test(l)) break;
-      const item = clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, ""));
-      if (item.length > 1) out.push(item);
-    }
-    break;
+    const t = clean(line);
+    const asHeader = `${t.replace(/[:：]\s*$/, "")}:`;
+    const direct = headerRx.test(line);
+    if (!direct && !headerRx.test(asHeader)) continue;
+    // cabeçalho solto (linha só com o título, sem dois-pontos) não tem conteúdo inline
+    const inline = direct ? clean(line.replace(headerRx, "").replace(/^[\s:：\-–—]+/, "")) : "";
+    const standalone =
+      !/^[-–—•*\d]/.test(t) && t.length <= 46 && t.replace(/[:：]$/, "").split(/\s+/).length <= 4;
+    cands.push({ i, inline, bare: !inline && standalone });
+
+
   }
-  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140)));
+  const chosen = cands.find((c) => c.bare) ?? cands.find((c) => c.inline && !isInstruction(c.inline)) ?? cands[0];
+  if (!chosen) {
+    // prompt em parágrafo único: "… Serviços: a, b, c. Diferenciais: …"
+    const kw = headerRx.source.match(/\(([^()]+)\)/)?.[1];
+    if (kw) {
+      const m = prompt.match(new RegExp(`\\b(?:${kw})\\s*[:：]\\s*([^\\n]*)`, "i"));
+      if (m?.[1]) {
+        const cut = m[1].split(/(?=\b[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s]{2,20}\s*[:：])/)[0]!;
+        return { inline: clean(cut.replace(/[.;]\s*$/, "")), lines: [] };
+      }
+    }
+    return { inline: "", lines: [] };
+  }
+
+  const out: string[] = [];
+  for (let j = chosen.i + 1; j < lines.length; j++) {
+    const l = clean(lines[j]!);
+    if (!l) continue;
+    if (HEADER_ANY.test(l) || (BARE_HEADER.test(l) && !/\d/.test(l))) break;
+    out.push(clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/[;.]+$/, "")));
+  }
+  return { inline: chosen.inline, lines: out };
 }
+
+/** Lê um bloco: conteúdo inline após o cabeçalho + linhas seguintes até o próximo cabeçalho. */
+export function readBlock(prompt: string, headerRx: RegExp): string[] {
+  const { inline, lines } = readBlockLines(prompt, headerRx);
+  const out: string[] = [];
+  if (inline && !isInstruction(inline))
+    inline
+      .split(/[,;•·]|\s\|\s/)
+      .map(clean)
+      .filter(Boolean)
+      .forEach((x) => out.push(x));
+  lines.forEach((l) => out.push(l));
+  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140 && !isInstruction(x))));
+}
+
 
 const PRICE_RX = /R\$\s?(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:[.,]\d{1,2})?)/i;
 
@@ -45,10 +107,33 @@ function toNumber(raw: string): number | null {
 
 /** Serviços com nome, preço e descrição preservados exatamente como informados. */
 export function parseServiceFacts(prompt: string): ServiceFact[] {
-  const raws = [
-    ...readBlock(prompt, /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i),
-    ...readBlock(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
+  const blocks = [
+    readBlockLines(prompt, /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i),
+    readBlockLines(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
   ];
+  const raws: string[] = [];
+  blocks.forEach((blk, idx) => {
+    const priced = raws.some((r) => PRICE_RX.test(r));
+    // o bloco de preços só complementa: se os serviços já vieram com valor, não repete
+    if (idx === 1 && priced) return;
+    if (blk.inline && !isInstruction(blk.inline))
+      blk.inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => raws.push(x));
+    const body = blk.lines.filter((l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l));
+    const structured = body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l));
+    for (let i = 0; i < body.length; i++) {
+      const line = body[i]!;
+      if (structured && !PRICE_RX.test(line) && !/\s[—–]\s/.test(line)) continue;
+      if (!structured && idx === 1) continue; // lista de preços sem preço não é serviço
+      const next = body[i + 1];
+      // descrição na linha seguinte (sem preço e sem travessão) pertence a este serviço
+      const desc =
+        structured && next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12 ? next : null;
+      raws.push(desc ? `${line} — ${desc}` : line);
+      if (desc) i++;
+    }
+  });
+
+
   const seen = new Map<string, ServiceFact>();
   for (const raw of raws) {
     const priceHit = raw.match(PRICE_RX);
@@ -65,7 +150,8 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
       description = clean(dash[2]!);
     }
     name = clean(name.replace(/[.;,]+$/, ""));
-    if (name.length < 2 || name.length > 70) continue;
+    if (name.length < 2 || name.length > 70 || isInstruction(name)) continue;
+
     const key = name.toLowerCase();
     if (seen.has(key)) continue;
     seen.set(key, {
@@ -115,8 +201,11 @@ export function parseTestimonials(prompt: string): TestimonialFact[] {
 }
 
 export function parseProcess(prompt: string): string[] {
-  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo)\b[^\n]{0,20}:/i).slice(0, 6);
+  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
+    .filter((x) => x.length > 8)
+    .slice(0, 6);
 }
+
 
 /** Número brasileiro só com dígitos, pronto para wa.me. */
 export function waDigits(raw: string): string {

@@ -150,7 +150,7 @@ function renderSection(sec: SectionNode, b: Briefing, c: CopyBrief): string {
     case "cta":
       return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.lead)}</p><div class="actions">${btn(ct.cta, href)}</div></div>`);
     case "footer":
-      return `<footer class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p><p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
+      return `<footer data-section="footer" class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p><p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
     default:
       return sectionShell(sec, head(ct.title ?? sec.purpose));
   }

@@ -36,7 +36,7 @@ export function auditRendered(html: string, tree: CompositionTree, ds: DesignSys
   if ((html.match(/<h1/g) ?? []).length > 1) issues.push({ code: "MULTI_H1", severity: "warning", message: "mais de um H1", viewport: "all" });
   if (!ctas) issues.push({ code: "NO_CTA", severity: "critical", message: "nenhum botão de ação", viewport: "all" });
   if (/href="#"/.test(html)) issues.push({ code: "DEAD_LINK", severity: "warning", message: "link sem destino real", viewport: "all" });
-  if (/width:\s*\d{4,}px/.test(html)) issues.push({ code: "OVERFLOW_RISK", severity: "critical", message: "largura fixa muito grande pode estourar a tela", viewport: "mobile" });
+  if (/(?<![a-z-])width:\s*\d{4,}px/.test(html)) issues.push({ code: "OVERFLOW_RISK", severity: "critical", message: "largura fixa muito grande pode estourar a tela", viewport: "mobile" });
   if (sections.length < 5) issues.push({ code: "THIN_PAGE", severity: "critical", message: `apenas ${sections.length} seções renderizadas`, viewport: "all" });
   if (words < 220) issues.push({ code: "THIN_CONTENT", severity: "warning", message: "conteúdo textual insuficiente para sustentar a página", viewport: "all" });
 

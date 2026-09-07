@@ -63,7 +63,7 @@ export function readBlockLines(prompt: string, headerRx: RegExp): { inline: stri
     const l = clean(lines[j]!);
     if (!l) continue;
     if (HEADER_ANY.test(l) || (BARE_HEADER.test(l) && !/\d/.test(l))) break;
-    out.push(clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, "")));
+    out.push(clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/[;.]+$/, "")));
   }
   return { inline: chosen.inline, lines: out };
 }

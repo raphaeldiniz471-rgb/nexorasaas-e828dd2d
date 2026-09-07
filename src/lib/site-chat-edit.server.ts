@@ -24,6 +24,7 @@ export type EditOp =
   | { op: "replace_color"; from: string; to: string }
   | { op: "add_css"; css: string }
   | { op: "remove_block"; find: string }
+  | { op: "rename_site"; find?: string; replace: string }
   | AdvancedOp;
 
 const ADVANCED_OPS = new Set<string>([

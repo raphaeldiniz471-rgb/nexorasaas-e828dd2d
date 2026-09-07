@@ -357,7 +357,7 @@ function detectAmbiguity(
 
 /** Pedido de renomear o site/negócio (vale para a página inteira). */
 const RENAME_RE =
-  /\b(nome (d[ao]) (empresa|negocio|site|marca|projeto|pagina|estabelecimento|loja|barbearia|clinica|restaurante)|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)\b/;
+  /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)/;
 
 /** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
 function currentBrand(map: SemanticMap, brand?: string | null): string {

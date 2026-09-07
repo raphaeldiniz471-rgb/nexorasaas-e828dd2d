@@ -111,6 +111,8 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         ops = compiled.ops;
         summary = plan.label;
         editSession = plan.session;
+        renamedTo =
+          (plan.changes.find((c) => c.op === "UPDATE_SITE_NAME")?.new_value ?? null) || null;
         semanticChanges = plan.changes.map((c) => ({
           op: c.op,
           target: c.target.label,
@@ -121,6 +123,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         }));
       }
     }
+
 
     /* DESAMBIGUAÇÃO: nada claro para aplicar, mas há alvos possíveis →
      * perguntamos no próprio chat, sem adivinhar e sem salvar nada. */

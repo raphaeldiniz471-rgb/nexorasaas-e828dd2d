@@ -70,6 +70,37 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/**
+ * Busca tolerante: o texto pedido raramente casa byte a byte com o HTML
+ * (espaços duplos, quebras de linha, &nbsp;, tags inline no meio, acentos
+ * digitados diferente e trechos entre colchetes tipo "[Nome da barbearia]").
+ * Gera um regex que reconhece o mesmo texto visível.
+ */
+function fuzzyTextRegex(find: string, flags: string): RegExp | null {
+  const cleaned = find.trim();
+  if (cleaned.length < 3) return null;
+  // Placeholders entre colchetes viram curinga de texto visível.
+  const parts = cleaned.split(/\[[^\]]*\]/g);
+  const pattern = parts
+    .map((part) =>
+      part
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w) => escapeRegExp(w).replace(/&/g, "(?:&|&amp;)"))
+        .join("(?:\\s|&nbsp;|<[^>]+>)+"),
+    )
+    .filter(Boolean)
+    .join("[^<]{0,80}");
+  if (!pattern) return null;
+  try {
+    return new RegExp(pattern, flags);
+  } catch {
+    return null;
+  }
+}
+
+
 function countOccurrences(haystack: string, needle: string): number {
   if (!needle) return 0;
   let count = 0;

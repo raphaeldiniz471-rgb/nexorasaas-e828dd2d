@@ -98,7 +98,16 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
     switch (c.op) {
       case "SET_TEXT":
       case "SET_BUTTON_LABEL":
-      case "UPDATE_SITE_NAME":
+      case "UPDATE_SITE_NAME": {
+        if (!v) {
+          skipped.push("Não entendi qual é o novo nome do site.");
+          break;
+        }
+        ops.push({ op: "rename_site", find: c.old_value ?? "", replace: v });
+        descriptions.push(`Nome do site alterado para ${v}`);
+        break;
+      }
+
       case "UPDATE_CONTACT": {
         const find = c.old_value ?? "";
         if (find.length < 2 || !v) {
@@ -110,7 +119,6 @@ export function compileChanges(rawHtml: string, changes: ChangeOperation[]): Com
           find,
           replace: v,
           all: c.affected_scope === "global",
-          ...(c.op === "UPDATE_SITE_NAME" ? { caseInsensitive: true } : {}),
         });
         descriptions.push(`Texto de ${c.target.label} atualizado`);
         break;

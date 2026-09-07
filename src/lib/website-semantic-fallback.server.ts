@@ -16,6 +16,12 @@ import { contractForPage, testimonialsTitleFor, type WebsitePageContract } from 
 import { generateNicheTestimonials, creationVariationSeed } from "./testimonials-generator";
 import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } from "./design-tokens";
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
+import {
+  LayoutRhythm,
+  renderLayout,
+  SECTION_LAYOUT_CSS,
+  type LayoutItem,
+} from "./website-section-layouts.server";
 import { resolveBrandName } from "./site-brand-engine.server";
 import type { CopyStrategy } from "./copy-intelligence.server";
 import type { ContactFacts } from "./site-journey.server";
@@ -71,7 +77,25 @@ export type SiteContext = {
    * Injetado pelo builder da página — opcional para chamadas isoladas.
    */
   layout?: LayoutOrganizer;
+  /**
+   * Ritmo vertical (Section Layout Director): decide a GEOMETRIA de cada papel
+   * de forma determinística e impede duas seções seguidas com o mesmo formato.
+   */
+  rhythm?: LayoutRhythm;
 };
+
+/** Geometria da seção: determinística por projeto, variada dentro da página. */
+function layoutFor(ctx: SiteContext, kind: string, position: number) {
+  const rhythm =
+    ctx.rhythm ??
+    new LayoutRhythm(`${ctx.brand}|${ctx.niche}|${ctx.tokens?.fingerprint ?? ctx.font}`);
+  return rhythm.pick(kind, position);
+}
+
+function blocks(ctx: SiteContext, kind: string, position: number, items: LayoutItem[]) {
+  return renderLayout(layoutFor(ctx, kind, position), items, cardsHtml);
+}
+
 
 
 /** Tokens do projeto ou tokens legados (projetos antigos sem direção). */
@@ -494,7 +518,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `O que a ${ctx.brand} oferece`,
         ctx,
         position,
-      )}${cardsHtml(v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
+      )}${blocks(ctx, "services", position, v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
@@ -506,7 +530,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         `Por que escolher a ${ctx.brand}`,
         ctx,
         position,
-      )}${cardsHtml(v.benefits)}</div></section>`;
+      )}${blocks(ctx, "benefits", position, v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
       return `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
@@ -515,7 +539,7 @@ export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0
         "Um processo claro do início ao fim",
         ctx,
         position,
-      )}${cardsHtml(v.process)}</div></section>`;
+      )}${blocks(ctx, "process", position, v.process)}</div></section>`;
     case "proof":
       return splitBlock(
         ctx,

@@ -65,3 +65,11 @@ describe("Edit Engine V52", () => {
     expect(scopeCss("a{color:red}", null)).toBe("a{color:red}");
   });
 });
+
+describe("Renomear site (V53)", () => {
+  it("renomeia mesmo quando o nome antigo não está no HTML", () => {
+    const r = planSemanticChanges("mude o nome do site para Navalha Imperial", HTML, {}, { brandName: "Inexistente SA" });
+    const compiled = compileChanges(HTML, r?.changes ?? []);
+    expect(compiled.ops[0]).toMatchObject({ op: "rename_site" });
+  });
+});

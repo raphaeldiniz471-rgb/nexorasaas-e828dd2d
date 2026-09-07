@@ -73,7 +73,9 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     let ops: EditOp[] | null = null;
     let summary = "";
+    let renamedTo: string | null = null;
     let planner: "semantic" | "deterministic" | "ai" = "semantic";
+
     let editSession: { lastSectionId?: string | null; lastElementId?: string | null } =
       data.sessionContext ?? {};
     let semanticChanges: Array<{

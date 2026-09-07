@@ -16,13 +16,23 @@ export type EditSessionContext = {
   lastElementId?: string | null;
 };
 
+export type PlanOptions = {
+  /** respostas de desambiguação: cláusula → ids de elementos/seções escolhidos */
+  resolutions?: Record<string, string[]>;
+  /** elemento selecionado diretamente no editor (contexto visual prioritário) */
+  selectedElementId?: string | null;
+};
+
 export type SemanticPlan = {
   changes: ChangeOperation[];
+  /** perguntas interativas para as cláusulas realmente ambíguas */
+  questions: EditQuestion[];
   map: SemanticMap;
   session: EditSessionContext;
   /** rótulo único da ação lógica (agrupa tudo para undo/redo) */
   label: string;
 };
+
 
 const deburr = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();

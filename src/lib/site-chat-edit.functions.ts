@@ -290,7 +290,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
             options: universal.question.options.map((o) => ({ id: o.id, label: o.label })),
           },
         ];
-        return {
+        if (!universal.changes.length) return {
           status: "needs_clarification" as const,
           planner: "semantic" as const,
           versionId: null as string | null,

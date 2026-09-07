@@ -176,7 +176,7 @@ export async function planWithUniversalBrain(input: {
   }
 
   const question: EditQuestion | null =
-    !changes.length && out.question?.ask
+    out.question?.ask
       ? {
           clause: input.prompt,
           question: out.question.ask,

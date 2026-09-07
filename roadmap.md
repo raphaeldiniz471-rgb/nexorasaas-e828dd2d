@@ -6,4 +6,6 @@
 - [x] Blindar renomeação global do site por linguagem natural
 - [x] Integrar imagens anexadas ao fluxo de edição e ao fundo do site
 - [x] Preservar o pedido completo após perguntas de esclarecimento
-- [ ] Validar testes e prévia do Edit Engine após o hardening
+- [x] Substituir corretamente um fundo anexado anterior por um novo
+- [x] Normalizar respostas de desambiguação e proteger remoções ambíguas de texto
+- [x] Validar testes, typecheck e atualização imediata da prévia após o hardening

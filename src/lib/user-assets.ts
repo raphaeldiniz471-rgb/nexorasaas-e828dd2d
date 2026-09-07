@@ -75,8 +75,9 @@ body{background-image:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.55)),url("${bg
 main,main>section,header.hero,section.hero,[data-nx-hero]{background:transparent!important}
 main>section:first-of-type h1,header.hero h1,section.hero h1{color:#fff!important}
 </style>`;
-    out = out.includes('id="nexora-user-background"')
-      ? out
+    const existingBackground = /<style\b[^>]*id=["']nexora-user-background["'][^>]*>[\s\S]*?<\/style>/i;
+    out = existingBackground.test(out)
+      ? out.replace(existingBackground, style)
       : out.includes("</head>")
         ? out.replace("</head>", `${style}</head>`)
         : `${style}${out}`;

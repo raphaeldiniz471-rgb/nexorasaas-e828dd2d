@@ -289,7 +289,10 @@ function labelHint(flat: string, matched: string): string | null {
   if (!matched) return null;
   const idx = flat.indexOf(matched);
   if (idx < 0) return null;
-  const rest = flat.slice(idx + matched.length).trim();
+  const rest = flat
+    .slice(idx + matched.length)
+    .trim()
+    .replace(/^(?:que\s+(?:diz|fala|tem|mostra)|com\s+(?:o\s+)?texto|chamad[oa])\s+/, "");
   const m = /^([a-z0-9á-ú][a-z0-9á-ú ]{1,30}?)(?:\s+(?:para|por|em|no|na|de|do|da|dessa|desta|desse|deste|com|fica|deve)\b|$)/.exec(
     rest,
   );
@@ -311,16 +314,16 @@ function detectAmbiguity(
   const elWord = ELEMENT_WORDS.find(([re]) => re.test(flat));
   if (!elWord) return null;
   const role = elWord[1];
-  // Só perguntamos onde a ambiguidade é real; títulos/textos seguem a
-  // hierarquia natural da página (o primeiro/principal) como já funcionava.
-  if (!AMBIGUOUS_ROLES.has(role)) return null;
+  // Títulos/textos seguem a hierarquia natural em mudanças seguras, mas uma
+  // remoção nunca escolhe silenciosamente entre vários alvos possíveis.
+  const destructive = DESTRUCTIVE.test(flat);
+  if (!AMBIGUOUS_ROLES.has(role) && !(destructive && ["title", "subtitle", "text"].includes(role))) return null;
   if (ORDINALS.some(([re]) => re.test(flat))) return null;
   if (/\bprincipal|primario\b/.test(flat)) return null;
   if (findSection(flat, map, session)) return null;
 
   const matched = elWord[0].exec(flat)?.[0] ?? "";
   const plural = /s\b/.test(matched);
-  const destructive = DESTRUCTIVE.test(flat);
   if (plural && !destructive) return null;
   if (REFERENTIAL.test(flat) && session.lastElementId) return null;
 
@@ -807,8 +810,17 @@ export function planSemanticChanges(
     ? { ...session, lastElementId: options.selectedElementId }
     : session;
 
+  const normalizedResolutions = new Map<string, string[]>();
+  for (const [key, ids] of Object.entries(options.resolutions ?? {})) {
+    normalizedResolutions.set(deburr(key), ids);
+  }
+
   for (const clause of clauses) {
-    const picked = options.resolutions?.[clause.trim()] ?? options.resolutions?.[clause] ?? null;
+    const picked =
+      options.resolutions?.[clause.trim()] ??
+      options.resolutions?.[clause] ??
+      normalizedResolutions.get(deburr(clause)) ??
+      null;
     if (picked && picked.length) {
       for (const id of picked) {
         const r = planClause(clause, map, ctx, id, options.brandName ?? null);

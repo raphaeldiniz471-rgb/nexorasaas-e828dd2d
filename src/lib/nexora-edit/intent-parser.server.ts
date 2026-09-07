@@ -448,13 +448,11 @@ function planClauseCore(
     };
   }
 
-  console.log("DBG", JSON.stringify({flat}));
   /* TROCA EM MASSA DE COR — "troque todo o azul por preto". */
-  if (/\b(troc\w*|substitu\w*|mud\w*)\b/.test(flat) && /\bpor\b/.test(flat)) {
+  if (/\b(troc|substitu|mud)/.test(flat) && /\bpor\b/.test(flat)) {
     const [leftRaw = "", rightRaw = ""] = flat.split(/\bpor\b/);
     const from = findColor(leftRaw, leftRaw);
     const to = findColor(rightRaw, rightRaw);
-    console.log("DBG2", JSON.stringify({leftRaw, rightRaw, from, to}));
     if (from && to && from !== to) {
       return {
         changes: [

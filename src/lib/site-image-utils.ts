@@ -109,8 +109,8 @@ figure[data-nx-hero-media="true"]:hover img,figure[data-nx-organized-media="true
 main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){display:inline-flex;align-items:center;gap:.5rem;padding:.85rem 1.6rem;border-radius:999px;font-weight:650;line-height:1;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
 main a[class*="btn"]:hover,main a[class*="cta"]:hover,main button:not([aria-label]):hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgb(0 0 0/.5);filter:brightness(1.05)}
 .nx-cards,main section [class*="grid"]{gap:clamp(1rem,2.2vw,1.75rem)}
-.nx-cards>*,main section [class*="card"]{border-radius:clamp(.85rem,1.4vw,1.25rem);padding:clamp(1.1rem,2.2vw,1.75rem);border:1px solid color-mix(in oklab,currentColor 12%,transparent);background:color-mix(in oklab,currentColor 4%,transparent);transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
-.nx-cards>*:hover,main section [class*="card"]:hover{transform:translateY(-4px);border-color:color-mix(in oklab,currentColor 26%,transparent);box-shadow:0 20px 44px -26px rgb(0 0 0/.5)}
+.nx-cards>*,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]){border-radius:clamp(.85rem,1.4vw,1.25rem);padding:clamp(1.1rem,2.2vw,1.75rem);border:1px solid color-mix(in oklab,currentColor 12%,transparent);background:color-mix(in oklab,currentColor 4%,transparent);transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
+.nx-cards>*:hover,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]):hover{transform:translateY(-4px);border-color:color-mix(in oklab,currentColor 26%,transparent);box-shadow:0 20px 44px -26px rgb(0 0 0/.5)}
 main section+section{border-top:1px solid color-mix(in oklab,currentColor 8%,transparent)}
 main ul li{line-height:1.6}
 main footer{padding-block:clamp(2.5rem,5vw,4rem)}

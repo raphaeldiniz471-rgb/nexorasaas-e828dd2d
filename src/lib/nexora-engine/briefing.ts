@@ -69,7 +69,15 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
   const explicit =
     prompt.match(/\b(?:se chama|chamad[oa]|nome(?: do (?:site|neg[óo]cio|projeto))?(?: é|:)?)\s+["“']?([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']?/i) ||
     prompt.match(/\bpara a?\s+(?:barbearia|cl[íi]nica|loja|academia|empresa|pizzaria|restaurante)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/);
-  if (explicit?.[1]) return { name: clean(explicit[1]).replace(/[.,;]$/, ""), ev: clean(explicit[0]) };
+  if (explicit?.[1]) {
+    // Corta o nome no primeiro delimitador real: pontuação, quebra de frase ou
+    // complemento de lugar ("em Copacabana"). Preserva a grafia do usuário.
+    const cut = clean(explicit[1])
+      .split(/[.,;:\n]|\s+(?:em|no|na|nos|nas|para|que|com|localizad[oa])\s+/i)[0]!
+      .trim()
+      .replace(/[.,;:\-]+$/, "");
+    if (cut.length >= 2) return { name: cut, ev: clean(explicit[0]) };
+  }
   const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
   if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
   return { name: null };

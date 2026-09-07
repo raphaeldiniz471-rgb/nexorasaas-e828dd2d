@@ -10,6 +10,7 @@ import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
+import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1178,7 +1179,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           const actual = analyzeSiteHtml(salvage);
           raw = repairSiteStructure(salvage, siteCtx, siteContract, actual.kinds).html;
         } else {
-          raw = buildSemanticSiteHtml(siteCtx, siteContract);
+          raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
         }
         qualityStatus = "fallback";
         qualityMeta = {
@@ -1217,7 +1218,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           await refund("Estorno · limite temporário da IA Nexora");
           throw new Error("Limite de IA atingido, tente em instantes.");
         }
-        raw = buildSemanticSiteHtml(siteCtx, siteContract);
+        raw = engineRun?.qa.ok && engineRun.html ? engineRun.html : buildSemanticSiteHtml(siteCtx, siteContract);
         qualityStatus = "fallback";
         qualityMeta = { reason: "provider_error", durationMs: 0 };
         console.warn(

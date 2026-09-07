@@ -4,7 +4,7 @@
  * Nenhuma inferência vira fato.
  */
 import type { Briefing, Fact, ServiceFact } from "./types";
-import { parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
+import { isInstruction, parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
 
 
 const NICHES: Array<[string, RegExp]> = [

@@ -1,12 +1,16 @@
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { applyHamburgerNav } from "./site-nav-menu";
+import { isCanonicalSiteHtml } from "./site-canonical-render";
+
 
 const leadScript = (slug: string) =>
   `<script>(function(){var siteSlug=${JSON.stringify(slug)};document.addEventListener('submit',async function(e){var f=e.target;if(!(f instanceof HTMLFormElement))return;e.preventDefault();var b=new FormData(f),v=function(){for(var i=0;i<arguments.length;i++){var x=b.get(arguments[i]);if(typeof x==='string'&&x.trim())return x.trim()}return''};var button=f.querySelector('[type="submit"]'),old=button&&button.textContent,status=f.querySelector('[data-nexora-status]');if(!status){status=document.createElement('p');status.setAttribute('data-nexora-status','');status.setAttribute('role','status');status.style.cssText='margin-top:12px;font:500 14px/1.4 system-ui';f.appendChild(status)}try{if(button){button.disabled=true;button.textContent='Enviando...'}status.textContent='';var r=await fetch('https://mynexora.org/api/public/site-leads',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({slug:siteSlug,name:v('name','nome','full_name'),email:v('email'),phone:v('phone','telefone','whatsapp'),message:v('message','mensagem','assunto'),website:v('website'),pageUrl:location.href})});if(!r.ok)throw new Error();f.reset();status.textContent='Mensagem enviada com sucesso!';status.style.color='#16a34a'}catch(_){status.textContent='Não foi possível enviar agora. Tente novamente.';status.style.color='#dc2626'}finally{if(button){button.disabled=false;button.textContent=old}}})})();</script>`;
 
 export function preparePublishedHtml(html: string, slug: string, canonicalOrigin?: string, shareImage?: string | null) {
   const origin = (canonicalOrigin ?? `https://${slug}.mynexora.org`).replace(/\/$/, "");
-  const clean = applyHamburgerNav(sanitizeSiteHtmlImages(html))
+  const base = isCanonicalSiteHtml(html) ? html : applyHamburgerNav(sanitizeSiteHtmlImages(html));
+  const clean = base
+
     .replace(/<base\b[^>]*>/gi, "")
     .replace(/<meta[^>]+http-equiv=["'](?:content-security-policy|refresh)["'][^>]*>/gi, "");
   const withoutOldShareMeta = shareImage

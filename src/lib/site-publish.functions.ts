@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
+
 import { z } from "zod";
 import {
   slugifyProjectName,
@@ -117,8 +117,10 @@ export const publishProject = createServerFn({ method: "POST" })
         .eq("user_id", userId)
         .maybeSingle();
       if (!ver?.html) throw new Error("Versão atual sem conteúdo.");
-      const safeHtml = repairSiteHtmlImages(sanitizeSiteHtmlImages(ver.html, [], proj.name ?? ""), [], proj.name ?? "");
+      const { renderCanonicalSiteHtml } = await import("./site-canonical-render");
+      const safeHtml = renderCanonicalSiteHtml(ver.html, proj.name ?? "");
       suppliedImage = firstSiteImage(safeHtml);
+
 
       /* V9 — RUNTIME VISUAL GATE: valida o estilo EFETIVO antes de publicar. */
       const [{ loadCanonicalEditContext }, { runRuntimeVisualGate }, { tokensToProjectCss }] = await Promise.all([

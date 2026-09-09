@@ -8,7 +8,7 @@ describe("organização final comum do site", () => {
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
-    expect(organized).toContain('id="nexora-layout-organization-v45"');
+    expect(organized).toContain('id="nexora-layout-organization-v46"');
     expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
@@ -27,7 +27,7 @@ describe("organização final comum do site", () => {
     const once = sanitizeSiteHtmlImages(html);
     const twice = sanitizeSiteHtmlImages(once);
 
-    expect(twice.match(/id="nexora-layout-organization-v45"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v46"/g)).toHaveLength(1);
   });
 
   it("substitui a organização persistida antiga pela versão atual", () => {
@@ -36,7 +36,7 @@ describe("organização final comum do site", () => {
 
     expect(organized).not.toContain('id="nexora-layout-organization-v42"');
     expect(organized).not.toContain(".old{width:50%}");
-    expect(organized.match(/id="nexora-layout-organization-v45"/g)).toHaveLength(1);
+    expect(organized.match(/id="nexora-layout-organization-v46"/g)).toHaveLength(1);
   });
 
   it("recalcula sem duplicar imagens distribuídas", () => {
@@ -86,6 +86,18 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('data-nx-section-kind="location"');
     expect(organized).toContain('main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}');
     expect(organized).toContain('main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important');
+  });
+
+  it("remove a imagem do FAQ móvel e limita perguntas largas a duas linhas", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section id="faq"><h2>Perguntas frequentes</h2><div><details><summary>Por que escolher esta barbearia para cuidar do meu visual?</summary><p>Resposta.</p></details><details><summary>Como faço para agendar?</summary><p>Resposta.</p></details></div><img src="https://cdn.test/faq.jpg" alt="barbearia"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-section-kind="faq"');
+    expect(organized).toContain('main>section[data-nx-section-kind="faq"] :is(figure,picture,img,[class*="media"],[class*="image"]){display:none!important}');
+    expect(organized).toContain('main>section[data-nx-section-kind="faq"] details{display:block!important;min-height:0!important;aspect-ratio:auto!important');
+    expect(organized).toContain('-webkit-line-clamp:2!important');
+    const faq = organized.match(/<section\b[^>]*data-nx-section-kind="faq"[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
+    expect(faq).not.toContain('data-nx-organized-media="true"');
   });
 
   it("transforma benefícios e passos em faixas de largura total no celular", () => {

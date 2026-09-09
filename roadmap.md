@@ -13,3 +13,4 @@
 - [x] Eliminar colunas visuais vazias nas seções mobile dos sites gerados
 - [x] Fazer mídia ausente ou quebrada liberar automaticamente toda a largura do conteúdo
 - [x] Fazer blocos internos ocuparem toda a largura mobile e a primeira imagem ir de borda a borda
+- [x] Expandir serviços, perguntas, localização, horários e mídia inferior por toda a largura mobile

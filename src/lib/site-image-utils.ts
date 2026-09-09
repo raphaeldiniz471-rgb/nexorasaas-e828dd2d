@@ -143,6 +143,16 @@ main section .nx-card:has(.nx-price):not(#nx)>.nx-price{grid-column:2!important;
 main section .nx-card:has(.nx-price):not(#nx)>p:not(.nx-price){grid-column:1/-1!important;margin:0!important;font-size:.9375rem!important;line-height:1.5!important;opacity:.78!important}
 main section .nx-card:has(.nx-price):not(#nx)>a{grid-column:1/-1!important;margin-top:.65rem!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:44px!important;padding:.6rem 1rem!important;border-radius:.75rem!important;border:0!important;background:color-mix(in oklab,currentColor 8%,transparent)!important;font-size:.9375rem!important;font-weight:650!important;text-align:center!important}
 main section .nx-card>*+*{margin-top:0!important}
+/* V43.1 — blocos informativos sempre horizontais e no trilho inteiro. */
+main>section[data-nx-section-kind="services"] :is(div,ul,ol):has(>:is(article,li,div):nth-child(2)),main>section[data-nx-section-kind="faq"] :is(div,ul,ol):has(>details),main>section[data-nx-section-kind="location"] :is(div,ul,ol):has(>li){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important}
+main>section[data-nx-section-kind="services"] :is(article,li):not(#nx),main>section[data-nx-section-kind="faq"] details,main>section[data-nx-section-kind="location"] :is(li,p){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;grid-column:1/-1!important}
+main>section[data-nx-section-kind="services"] :is(article,li):not(#nx){min-height:0!important;aspect-ratio:auto!important;padding:1rem 1.15rem!important}
+main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}
+main>section[data-nx-section-kind="faq"] summary{width:100%!important;max-width:none!important;line-height:1.35!important}
+main>section[data-nx-section-kind="location"] :is(h2,h3,p,li,strong,span){max-width:none!important}
+/* A mídia inferior também atravessa a tela de ponta a ponta. */
+main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important;max-width:none!important;margin-inline:-1.25rem!important;margin-top:1.5rem!important;border-radius:0!important}
+main>section figure[data-nx-organized-media="true"] img{width:100%!important;max-width:none!important;height:auto!important;min-height:13rem!important;aspect-ratio:16/10!important;object-fit:cover!important;border-radius:0!important}
 /* Botões e listas respiram sem estourar a largura. */
 main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important;white-space:normal!important;text-align:center!important}
 main section p,main section li{overflow-wrap:break-word!important}
@@ -175,12 +185,21 @@ function isEditorialImage(tag: string) {
 
 /** Detecta o tipo semântico de uma seção pelo conteúdo/atributos. */
 function detectSectionKind(section: string): string | null {
-  if (/\sdata-kind\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
-  if (/\sdata-nx-tokens\s*=\s*["']testimonials["']/i.test(section)) return "testimonials";
+  const explicitKind = section.match(/\s(?:data-section|data-kind|data-nx-section-kind|data-nx-tokens)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase() ?? "";
+  if (/^(?:services|servicos|serviços)$/.test(explicitKind)) return "services";
+  if (/^(?:faq|questions|perguntas)$/.test(explicitKind)) return "faq";
+  if (/^(?:location|localizacao|localização|hours|horarios|horários)$/.test(explicitKind)) return "location";
+  if (explicitKind === "testimonials") return "testimonials";
   const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
+  if (/servi(c|ç)os?|products?|produtos?|offers?|ofertas?/i.test(id)) return "services";
+  if (/faq|duvidas|dúvidas|questions?|perguntas?/i.test(id)) return "faq";
+  if (/location|localiza(c|ç)(a|ã)o|endere(c|ç)o|horarios?|horários?|onde-estamos/i.test(id)) return "location";
   if (/depoimentos?|testimonials?|avalia(c|ç)(o|õ)es/i.test(id)) return "testimonials";
   const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
+  if (/servi(c|ç)os?|o que (?:fazemos|oferecemos)|produtos?|ofertas?|valores? e servi(c|ç)os?/i.test(headingText)) return "services";
+  if (/d[uú]vidas|perguntas? frequentes|faq|como fa(c|ç)o|quanto custa/i.test(headingText)) return "faq";
+  if (/onde estamos|localiza(c|ç)(a|ã)o|endere(c|ç)o|hor[aá]rios?|como chegar/i.test(headingText)) return "location";
   if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
     return "testimonials";
   }

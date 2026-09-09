@@ -6,13 +6,15 @@
  * imagens, organização editorial e menu hambúrguer que a prévia não aplicava —
  * o site "mudava" ao publicar. Agora ambos passam por esta função.
  *
- * Idempotente: o marcador `NX_CANONICAL_MARK` evita reprocessar um HTML que já
- * foi renderizado canonicamente (o que poderia reorganizar imagens de novo).
+ * Idempotente por versão: um HTML da versão atual não é reprocessado, mas sites
+ * com marcadores antigos recebem automaticamente a organização mais recente.
  */
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { normalizeWhatsAppLinks } from "./whatsapp-normalize";
 
-export const NX_CANONICAL_MARK = "<!--nx-canonical-->";
+export const NX_CANONICAL_VERSION = 2;
+export const NX_CANONICAL_MARK = `<!--nx-canonical-v${NX_CANONICAL_VERSION}-->`;
+const ANY_CANONICAL_MARK_RE = /<!--nx-canonical(?:-v\d+)?-->/gi;
 
 export function isCanonicalSiteHtml(html: string) {
   return !!html && html.includes(NX_CANONICAL_MARK);
@@ -22,7 +24,8 @@ export function isCanonicalSiteHtml(html: string) {
 export function renderCanonicalSiteHtml(html: string, context = ""): string {
   if (!html) return html;
   if (isCanonicalSiteHtml(html)) return html;
-  const safe = repairSiteHtmlImages(sanitizeSiteHtmlImages(html, [], context), [], context);
+  const source = html.replace(ANY_CANONICAL_MARK_RE, "");
+  const safe = repairSiteHtmlImages(sanitizeSiteHtmlImages(source, [], context), [], context);
   const normalized = normalizeWhatsAppLinks(safe).html;
   return normalized.includes("</head>")
     ? normalized.replace("</head>", `${NX_CANONICAL_MARK}</head>`)

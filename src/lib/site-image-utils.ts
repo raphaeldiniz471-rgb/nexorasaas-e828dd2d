@@ -46,7 +46,8 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v42";
+const ORGANIZATION_STYLE_ID = "nexora-layout-organization-v44";
+const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
 /* V41.4: hero split (título + imagem ao lado), uma mídia por área e hierarquia legível. */
 main>section:first-child img:not([data-nx-hero-image="true"]),main>section:first-child picture:has(img:not([data-nx-hero-image="true"])),main>section:first-child figure:not([data-nx-hero-media="true"]),main>section:first-child div:has(>img:only-child:not([data-nx-hero-image="true"])){display:none!important}
@@ -269,8 +270,10 @@ function heroBackgroundStyle(bg: HeroBackground) {
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
-  // idempotente também para versões persistidas que já passaram pela V41.
+  // idempotente também para versões persistidas que já passaram por qualquer
+  // organização anterior. O CSS antigo precisa sair antes da versão atual.
   let out = stripBannedSections(html)
+    .replace(LEGACY_ORGANIZATION_STYLE_RE, "")
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
 
@@ -381,11 +384,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
             : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
-  if (!out.includes(`id="${ORGANIZATION_STYLE_ID}"`)) {
-    out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
-  } else {
-    out = out.replace(new RegExp(`<style id=["']${ORGANIZATION_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"), ORGANIZATION_STYLE);
-  }
+  out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
   // FUNDOS — injeta/atualiza o <style> do hero full-bleed (idempotente).
   const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
   if (heroBackground && useHeroBackground) {

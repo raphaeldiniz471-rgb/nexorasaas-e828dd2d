@@ -6,6 +6,8 @@
  */
 import type { Briefing, DesignSystem, Strategy } from "./types";
 import { fnv1a, pickBySeed, rngFrom } from "./seed";
+import { extractRequirements } from "./requirements";
+
 
 const DISPLAY_FAMILIES = [
   "'Playfair Display', Georgia, serif",
@@ -124,8 +126,26 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
         onPrimary: hsl(baseHue, 30, 99),
       };
 
-  const display = pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
+  // TIPOGRAFIA COM AUTORIDADE: 1) fonte pedida, 2) direção do nicho/posicionamento,
+  // 3) fallback determinístico. Nunca sorteio puro.
+  const requestedFont = req.fonts[0];
+  const directedDisplay =
+    b.positioning === "luxury" || b.positioning === "premium"
+      ? "'Playfair Display', Georgia, serif"
+      : b.niche === "restaurante" || b.niche === "eventos"
+        ? "'Fraunces', Georgia, serif"
+        : b.niche === "saas" || b.niche === "ecommerce"
+          ? "'Space Grotesk', system-ui, sans-serif"
+          : b.niche === "advocacia" || b.niche === "clinica"
+            ? "'Instrument Serif', Georgia, serif"
+            : b.tone === "ousado"
+              ? "'Syne', system-ui, sans-serif"
+              : null;
+  const display = requestedFont
+    ? `'${requestedFont}', system-ui, sans-serif`
+    : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
   const body = pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+
 
   const density: DesignSystem["density"] = premium ? "spacious" : b.specificity > 0.6 ? "balanced" : rnd() > 0.6 ? "balanced" : "compact";
   const unit = density === "spacious" ? 10 : density === "balanced" ? 8 : 6;

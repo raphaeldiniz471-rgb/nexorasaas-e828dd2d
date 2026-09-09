@@ -145,3 +145,18 @@ describe("organização final comum do site", () => {
   });
 
 });
+describe("V49 — áreas degeneradas nunca existem", () => {
+  it("remove texto repetido, seção casca e lista de itens de menu/fragmentos", () => {
+    const html = `<!doctype html><html><head></head><body><main>
+<section class="hero"><h1>Patas & Cia</h1><p>Cuidado completo para o seu pet em um só lugar.</p></section>
+<section><h2>Sobre a Patas &amp; Cia</h2><p>Profissionais especializados</p><p>Profissionais especializados</p></section>
+<section><h2>Quem atende você</h2><div class="nx-card"><p>Ambiente seguro</p></div></section>
+<section id="servicos"><h2>Serviços</h2><ul><li>Início</li><li>Sobre nós</li><li>serviços pensados para manter seu pet saudável</li><li>confortável</li><li>bem cuidado</li></ul></section>
+</main></body></html>`;
+    const organized = organizeSiteHtml(html);
+    expect(organized.match(/Profissionais especializados/g)).toHaveLength(1);
+    expect(organized).not.toContain("Quem atende você");
+    expect(organized).not.toContain("Sobre nós</li>");
+    expect(organized).not.toContain(">Serviços<");
+  });
+});

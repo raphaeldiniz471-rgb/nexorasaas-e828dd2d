@@ -16,3 +16,4 @@
 - [x] Expandir serviços, perguntas, localização, horários e mídia inferior por toda a largura mobile
 - [x] Transformar benefícios e passos em faixas horizontais de largura total no celular
 - [x] Fixar localização e horários à esquerda, com título em duas linhas e imagem retangular
+- [x] Atualizar automaticamente a organização de sites antigos na prévia e publicação

@@ -58,12 +58,23 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim()))).slice(0, 4);
 
 
+  // Benefício = fato + consequência concreta para o cliente. Sem molde fixo.
+  const benefitDetail = (h: string, i: number): string => {
+    const fact = b.serviceFacts[i] ?? b.serviceFacts[0];
+    if (b.differentials[i] && b.differentials[i] !== h) return `${titleize(b.differentials[i]!)}.`;
+    if (fact?.description) return `${titleize(fact.description)}.`;
+    if (fact?.price) return `${titleize(fact.name)}: ${fact.price}, valor combinado antes de começar.`;
+    if (b.hoursLines.length) return `${titleize(h)} — atendimento ${b.hoursLines[0]!.toLowerCase()}.`;
+    if (b.location) return `${titleize(h)} — atendimento ${b.location ? `em ${b.location}` : "com hora marcada"}.`;
+    return `${titleize(h)}.`;
+  };
   const benefits = s.benefits
-    .map((h) => ({
+    .map((h, i) => ({
       h: h.length > 60 ? h.slice(0, 60) : h,
-      p: brand ? `${titleize(h)} — o padrão que se repete em cada atendimento da ${brand}.` : `${titleize(h)} — o mesmo padrão em cada atendimento.`,
+      p: benefitDetail(h, i),
     }))
     .filter((x) => isPublishable(x.h, { kind: "title" }) && isPublishable(x.p, { kind: "body" }));
+
 
   const objections = s.objections.map((q) => ({
     q,

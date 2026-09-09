@@ -43,6 +43,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Architecture Fidelity V2.2](mem://features/architecture-fidelity-v22.md) — Requirements executáveis, conflict registry e Home diversificada por websiteType.
 - [Shadow JS Resolution](mem://constraints/shadow-js-resolution.md) — Vite resolvia .js antes de .ts; ordem corrigida no vite.config.
 - [Architecture Engine V1](mem://features/architecture-engine-v1.md) — Requirements extraction, websiteType, pageBlueprints, fim do landingPlan universal.
+- [Áreas degeneradas proibidas](mem://constraints/no-degenerate-areas.md) — Sem coluna vazia com imagem estreita, sem texto repetido/seção casca, sem lista com itens de menu.
 - [Shadow Module Protection](mem://constraints/shadow-module-protection) — Bloqueio de artefatos .js obsoletos no src/
 - [Application Knowledge Core](mem://knowledge/application-knowledge-core) — Princípios, arquitetura e regras de decisão para APPLICATIONS.
 - [Project Type Classification](mem://features/project-intent-classification) — Separação formal entre Website, SaaS e Application.

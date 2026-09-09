@@ -4,11 +4,11 @@ import { organizeSiteHtml, sanitizeSiteHtmlImages } from "../site-image-utils";
 describe("organização final comum do site", () => {
   it("mantém uma imagem ao lado do título no hero e distribui no máximo uma imagem por área", () => {
     const images = Array.from({ length: 7 }, (_, index) => `<figure><img src="https://cdn.test/${index}.jpg" alt="ambiente ${index}"></figure>`).join("");
-    const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2>${index === 0 ? images : ""}</section>`).join("");
+    const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2><p>Conteúdo real desta área com informação suficiente para existir no site.</p>${index === 0 ? images : ""}</section>`).join("");
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
-    expect(organized).toContain('id="nexora-layout-organization-v48"');
+    expect(organized).toContain('id="nexora-layout-organization-v49"');
     expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
@@ -27,7 +27,7 @@ describe("organização final comum do site", () => {
     const once = sanitizeSiteHtmlImages(html);
     const twice = sanitizeSiteHtmlImages(once);
 
-    expect(twice.match(/id="nexora-layout-organization-v48"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v49"/g)).toHaveLength(1);
   });
 
   it("substitui a organização persistida antiga pela versão atual", () => {
@@ -36,7 +36,7 @@ describe("organização final comum do site", () => {
 
     expect(organized).not.toContain('id="nexora-layout-organization-v42"');
     expect(organized).not.toContain(".old{width:50%}");
-    expect(organized.match(/id="nexora-layout-organization-v48"/g)).toHaveLength(1);
+    expect(organized.match(/id="nexora-layout-organization-v49"/g)).toHaveLength(1);
   });
 
   it("recalcula sem duplicar imagens distribuídas", () => {
@@ -144,4 +144,19 @@ describe("organização final comum do site", () => {
     expect(outDark).toContain("rgba(255,255,255,.88)");
   });
 
+});
+describe("V49 — áreas degeneradas nunca existem", () => {
+  it("remove texto repetido, seção casca e lista de itens de menu/fragmentos", () => {
+    const html = `<!doctype html><html><head></head><body><main>
+<section class="hero"><h1>Patas & Cia</h1><p>Cuidado completo para o seu pet em um só lugar.</p></section>
+<section><h2>Sobre a Patas &amp; Cia</h2><p>Profissionais especializados</p><p>Profissionais especializados</p></section>
+<section><h2>Quem atende você</h2><div class="nx-card"><p>Ambiente seguro</p></div></section>
+<section id="servicos"><h2>Serviços</h2><ul><li>Início</li><li>Sobre nós</li><li>serviços pensados para manter seu pet saudável</li><li>confortável</li><li>bem cuidado</li></ul></section>
+</main></body></html>`;
+    const organized = organizeSiteHtml(html);
+    expect((organized.match(/Profissionais especializados/g) ?? []).length).toBeLessThanOrEqual(1);
+    expect(organized).not.toContain("Quem atende você");
+    expect(organized).not.toContain("Sobre nós</li>");
+    expect(organized).not.toContain(">Serviços<");
+  });
 });

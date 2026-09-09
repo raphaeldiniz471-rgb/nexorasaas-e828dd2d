@@ -5,8 +5,10 @@
  * conversion_role e visual_role.
  */
 import type { ArchitecturePlan, Briefing, ConversionRole, CopyBrief, PagePlan, SectionPlan, Strategy } from "./types";
-import { fnv1a, shuffleBySeed } from "./seed";
+import { fnv1a } from "./seed";
 import { buildFaq } from "./faq";
+import { extractRequirements } from "./requirements";
+
 
 type Candidate = {
   type: string;

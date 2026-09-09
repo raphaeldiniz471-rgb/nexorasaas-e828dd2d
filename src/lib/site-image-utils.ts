@@ -491,7 +491,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
   const background: SiteBackground = heroBackground && useHeroBackground
     ? { layers: `${heroBackground.overlay},url("${heroBackground.url}")`, tone: heroBackground.tone, position: "50% 100%" }
-    : ambientBackground(out);
+    : ambientBackground(existingHeroBg ? out.replace(existingHeroBg[0], "") : out);
   const heroStyle = heroBackgroundStyle(background);
   out = existingHeroBg
     ? out.replace(existingHeroBg[0], heroStyle)

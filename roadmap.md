@@ -10,3 +10,5 @@
 - [x] Normalizar respostas de desambiguação e proteger remoções ambíguas de texto
 - [x] Validar testes, typecheck e atualização imediata da prévia após o hardening
 - [x] Propagar edições do chat automaticamente para todas as visualizações do preview
+- [x] Eliminar colunas visuais vazias nas seções mobile dos sites gerados
+- [x] Fazer mídia ausente ou quebrada liberar automaticamente toda a largura do conteúdo

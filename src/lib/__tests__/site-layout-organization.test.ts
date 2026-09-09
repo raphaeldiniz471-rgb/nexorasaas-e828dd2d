@@ -38,4 +38,21 @@ describe("organização final comum do site", () => {
     expect(twice.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(twice.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
   });
+
+  it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Serviços</h2><div class="cards"><article>Serviço completo</article></div><img src="https://cdn.test/service.jpg" alt="serviço"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain("@media(max-width:860px)");
+    expect(organized).toContain('main section:has(figure[data-nx-organized-media="true"]:not(.img-fallback)){grid-template-columns:minmax(0,1fr)!important}');
+    expect(organized).toContain('figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:1!important;grid-row:auto!important');
+  });
+
+  it("não mantém a grade dividida quando uma imagem falha", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Processo</h2><p>Etapas claras.</p><img src="https://cdn.test/process.jpg" alt="processo"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('figure[data-nx-organized-media="true"]:not(.img-fallback):not([data-nx-media-side="below"])');
+    expect(organized).not.toContain('section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))');
+  });
 });

@@ -61,6 +61,23 @@ function hsl(h: number, s: number, l: number) {
   return `hsl(${((h % 360) + 360) % 360} ${Math.max(0, Math.min(100, s))}% ${Math.max(0, Math.min(100, l))}%)`;
 }
 
+/** Hue de uma cor hexadecimal informada pelo usuário (#rgb ou #rrggbb). */
+function hueFromHex(raw: string): number | null {
+  const m = raw.trim().match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  const hex = m[1]!.length === 3 ? m[1]!.split("").map((c) => c + c).join("") : m[1]!;
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const bl = parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, bl);
+  const min = Math.min(r, g, bl);
+  const d = max - min;
+  if (d === 0) return 0;
+  const h = max === r ? ((g - bl) / d) % 6 : max === g ? (bl - r) / d + 2 : (r - g) / d + 4;
+  return Math.round(((h * 60) % 360 + 360) % 360);
+}
+
+
 export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): DesignSystem {
   const rnd = rngFrom(`${seed}|design|${b.niche}|${b.positioning}`);
   const req = extractRequirements(b.rawPrompt);

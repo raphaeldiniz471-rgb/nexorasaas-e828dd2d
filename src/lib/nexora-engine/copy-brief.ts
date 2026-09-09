@@ -21,18 +21,21 @@ function titleize(s: string) {
 
 export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrief {
   const brand = b.businessName?.trim() || "";
+  const req = extractRequirements(b.rawPrompt);
   const concept = pickBySeed(CONCEPTS, `${seed}|concept|${b.niche}|${s.primaryGoal}`);
   const offer = b.serviceFacts[0]?.name ?? b.offer ?? b.services[0] ?? null;
   const place = b.location ? ` em ${b.location}` : "";
 
-  // Headline: sempre uma frase completa, ancorada em fato real.
-  const headline = brand
-    ? offer
-      ? `${titleize(offer)}${place} com o padrão da ${brand}`
-      : `${brand}${place}: ${s.valueProposition}`
-    : offer
-      ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
-      : titleize(s.valueProposition);
+  // Headline: texto literal do usuário quando existir; senão, fato real.
+  const headline =
+    req.explicit.heroTitle ??
+    (brand
+      ? offer
+        ? `${titleize(offer)}${place} com o padrão da ${brand}`
+        : `${brand}${place}: ${s.valueProposition}`
+      : offer
+        ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
+        : titleize(s.valueProposition));
 
   const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
@@ -41,8 +44,10 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
   const subheadline =
-    sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
-    s.whyTheyAct;
+    req.explicit.heroSubtitle ??
+    (sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
+      s.whyTheyAct);
+
 
 
   const priced = b.serviceFacts.filter((x) => x.price);

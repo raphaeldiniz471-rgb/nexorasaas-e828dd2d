@@ -67,6 +67,12 @@ describe("NEXORA GENERATIVE ENGINE V1", () => {
     expect(r.built.qa.metrics.sections).toBeGreaterThanOrEqual(5);
   });
 
+  it("não reserva uma segunda coluna quando a seção não possui mídia", () => {
+    const r = run(CLINIC, "no-empty-media-column");
+    expect(r.built.html).toContain(".split.single,.split:has(>:only-child){grid-template-columns:minmax(0,1fr)}");
+    expect(r.built.html).toMatch(/class="split single(?: editorial)?"/);
+  });
+
   it("nunca inventa depoimento quando não há dado real", () => {
     const r = run(CLINIC, "p2");
     const html = r.built.html.toLowerCase();

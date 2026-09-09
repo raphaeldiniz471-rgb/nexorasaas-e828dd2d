@@ -113,7 +113,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (!ct.text) return "";
       return sectionShell(
         sec,
-        `<div class="split ${sec.variant === "editorial" ? "editorial" : ""}"><div><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.text)}</p></div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
+        `<div class="split${ct.image ? "" : " single"}${sec.variant === "editorial" ? " editorial" : ""}"><div><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.text)}</p></div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
       );
     case "process": {
       if (data.length < 2) return "";
@@ -146,7 +146,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       return sectionShell(
         sec,
         head(ct.title) +
-          `<div class="split"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>${ct.image ? `<div class="split-media">${img(ct.image, "Ambiente")}</div>` : ""}</div>`,
+          `<div class="split${ct.image ? "" : " single"}"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>${ct.image ? `<div class="split-media">${img(ct.image, "Ambiente")}</div>` : ""}</div>`,
       );
     }
     case "contact": {
@@ -252,6 +252,7 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .gal img,.mosaic img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%;height:100%}
 .split{display:grid;gap:calc(var(--gap)*1.25);grid-template-columns:1fr 1fr;align-items:center}
 .split.editorial{grid-template-columns:1.4fr .6fr}
+.split.single,.split:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .split-media img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%}
 .steps,.timeline,.numbered{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .timeline{grid-template-columns:1fr}

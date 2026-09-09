@@ -276,6 +276,68 @@ function stripTextOnlySectionMedia(html: string) {
   });
 }
 
+/* ═══ V49 — SANEAMENTO DE BLOCOS DEGENERADOS ═══
+ * Três defeitos nunca podem chegar a um site, em qualquer nicho:
+ * 1. texto repetido idêntico dentro da mesma seção;
+ * 2. seção "casca" (título + um item curtíssimo, ou nada);
+ * 3. lista de conteúdo preenchida com itens de menu/fragmentos sem sentido.
+ */
+const NAV_LABEL_RE =
+  /^(in[ií]cio|home|sobre|sobre n[óo]s|quem somos|servi[cç]os?|produtos?|contato|contate-nos|fale conosco|depoimentos?|galeria|blog|faq|d[úu]vidas|pre[cç]os?|planos?|menu|topo|agendar|agende)$/i;
+
+function plainText(html: string) {
+  return html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** Fragmento: texto curto, sem verbo/pontuação, começando em minúscula. */
+function isFragmentItem(text: string) {
+  if (!text) return true;
+  if (NAV_LABEL_RE.test(text)) return true;
+  const words = text.split(" ").filter(Boolean);
+  if (words.length <= 6 && /^[a-zà-ÿ]/.test(text) && !/[.!?:%]|R\$|\d/.test(text)) return true;
+  return false;
+}
+
+function dedupeRepeatedText(section: string) {
+  const seen = new Set<string>();
+  return section.replace(/<(p|li|h3|h4)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (full, _tag, _attrs, inner) => {
+    const key = plainText(inner).toLowerCase();
+    if (!key) return full;
+    if (seen.has(key)) return "";
+    seen.add(key);
+    return full;
+  });
+}
+
+function stripDegenerateBlocks(html: string) {
+  return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (rawSection) => {
+    let section = dedupeRepeatedText(rawSection);
+
+    // Itens de menu ou fragmentos jamais viram cards/listas de conteúdo.
+    const itemRe = /<(li|article)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
+    const items = section.match(itemRe) ?? [];
+    if (items.length >= 2) {
+      const cleaned = section.replace(itemRe, (full, _t, _a, inner) => {
+        const text = plainText(inner);
+        return isFragmentItem(text) ? "" : full;
+      });
+      const remaining = cleaned.match(itemRe) ?? [];
+      // Sobrou lixo ou quase nada: a área inteira deixa de existir.
+      if (remaining.length === 0 || (items.length >= 3 && remaining.length < 2)) return "";
+      section = cleaned;
+    }
+
+    // Seção casca: praticamente sem conteúdo além do título.
+    const heading = section.match(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi)?.join(" ") ?? "";
+    const body = plainText(section.replace(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi, ""));
+    const hasMedia = /<(img|iframe|video)\b/i.test(section);
+    const hasForm = /<(form|input|textarea)\b/i.test(section);
+    if (heading && !hasMedia && !hasForm && body.length < 40) return "";
+
+    return section;
+  });
+}
+
 const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
 type SiteBackground = { layers: string; tone: "dark" | "light"; position: string };

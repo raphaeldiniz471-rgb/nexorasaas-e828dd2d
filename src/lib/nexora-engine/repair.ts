@@ -55,7 +55,7 @@ export function buildWithRepair(args: {
       switch (issue.code) {
         case "EMPTY_SECTION": {
           const target = issue.sectionId;
-          if (guarded.has(target)) {
+          if (target && guarded.has(target)) {
             repairs.push({ code: issue.code, reason: issue.message, action: `seção "${target}" mantida: pedido explícito do usuário` });
             break;
           }

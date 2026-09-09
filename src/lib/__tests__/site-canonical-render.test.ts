@@ -12,6 +12,17 @@ describe("render canônico versionado", () => {
     expect(rendered).not.toContain('id="nexora-layout-organization-v42"');
   });
 
+  it("reprocessa a versão canônica v2 que ainda continha organização móvel antiga", () => {
+    const html = '<!doctype html><html><head><style id="nexora-layout-organization-v42">.old{max-width:50%;margin-left:auto}</style><!--nx-canonical-v2--></head><body><main><section><h1>Marca</h1></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li></ol></section></main></body></html>';
+    const rendered = renderCanonicalSiteHtml(html, "barbearia");
+
+    expect(rendered).toContain("<!--nx-canonical-v44-->");
+    expect(rendered).toContain('id="nexora-layout-organization-v44"');
+    expect(rendered).toContain('data-nx-section-kind="process"');
+    expect(rendered).not.toContain("<!--nx-canonical-v2-->");
+    expect(rendered).not.toContain(".old{max-width:50%;margin-left:auto}");
+  });
+
   it("não duplica a organização na versão canônica atual", () => {
     const html = "<!doctype html><html><head></head><body><main><section><h1>Marca</h1></section></main></body></html>";
     const once = renderCanonicalSiteHtml(html);

@@ -12,7 +12,10 @@
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { normalizeWhatsAppLinks } from "./whatsapp-normalize";
 
-export const NX_CANONICAL_VERSION = 2;
+// Esta versão acompanha a geração atual da organização visual. Sempre que as
+// regras persistidas mudarem, o marcador canônico também precisa avançar para
+// que HTMLs já salvos sejam reprocessados na próxima prévia/publicação.
+export const NX_CANONICAL_VERSION = 44;
 export const NX_CANONICAL_MARK = `<!--nx-canonical-v${NX_CANONICAL_VERSION}-->`;
 const ANY_CANONICAL_MARK_RE = /<!--nx-canonical(?:-v\d+)?-->/gi;
 

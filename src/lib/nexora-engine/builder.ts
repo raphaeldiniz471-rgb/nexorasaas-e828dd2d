@@ -314,7 +314,7 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered),.sec-location :is(.split,.facts){width:100%;max-width:100%;min-width:0;margin-inline:0}
  .sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
  .sec-benefits :is(.card,.alt-row,.ribbon>li){display:block;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:auto;margin:0;padding:1rem 1.15rem}
- .sec-benefits :is(h3,p){max-width:none;overflow-wrap:normal;word-break:normal}
+ .sec-benefits :is(h3,p){display:-webkit-box;width:100%;max-width:none;line-height:1.35;white-space:normal;overflow:hidden;overflow-wrap:normal;word-break:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
  .sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:1rem;row-gap:.2rem;width:100%;max-width:100%;min-width:0;min-height:0;margin:0;padding:1rem 1.15rem;text-align:left}
  .sec-process :is(.steps,.timeline,.numbered)>li>.step-n{grid-column:1;grid-row:1/3;align-self:start;width:2.5rem;min-width:2.5rem;height:2.5rem;margin:0}
  .sec-process :is(.steps,.timeline,.numbered)>li>:not(.step-n){grid-column:2;width:100%;max-width:none;min-width:0;margin-inline:0;overflow-wrap:normal;word-break:normal}

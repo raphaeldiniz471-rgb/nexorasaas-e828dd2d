@@ -8,7 +8,7 @@ describe("organização final comum do site", () => {
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
-    expect(organized).toContain('id="nexora-layout-organization-v46"');
+    expect(organized).toContain('id="nexora-layout-organization-v47"');
     expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
@@ -27,7 +27,7 @@ describe("organização final comum do site", () => {
     const once = sanitizeSiteHtmlImages(html);
     const twice = sanitizeSiteHtmlImages(once);
 
-    expect(twice.match(/id="nexora-layout-organization-v46"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v47"/g)).toHaveLength(1);
   });
 
   it("substitui a organização persistida antiga pela versão atual", () => {
@@ -36,7 +36,7 @@ describe("organização final comum do site", () => {
 
     expect(organized).not.toContain('id="nexora-layout-organization-v42"');
     expect(organized).not.toContain(".old{width:50%}");
-    expect(organized.match(/id="nexora-layout-organization-v46"/g)).toHaveLength(1);
+    expect(organized.match(/id="nexora-layout-organization-v47"/g)).toHaveLength(1);
   });
 
   it("recalcula sem duplicar imagens distribuídas", () => {
@@ -108,6 +108,16 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('data-nx-section-kind="process"');
     expect(organized).toContain('main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important');
     expect(organized).toContain('main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
+  });
+
+  it("remove definitivamente a imagem dos benefícios e limita seus textos a duas linhas", () => {
+    const removedSrc = "https://cdn.test/benefits.jpg";
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Diferenciais</h2><div><div><h3>Corte e barba com hora marcada</h3></div><div><h3>Valores a partir de R$ 30</h3></div></div><img src="${removedSrc}" alt="barbearia"></section><section><h2>Sobre</h2><p>História.</p></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).not.toContain(removedSrc);
+    expect(organized).toContain('main>section[data-nx-section-kind="benefits"] :is(div,ul,ol):has(>:is(article,li,div):nth-child(2))>:is(article,li,div)');
+    expect(organized).toContain('-webkit-line-clamp:2!important');
   });
 
   it("fixa localização à esquerda, título em duas linhas e imagem retangular", () => {

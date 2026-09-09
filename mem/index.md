@@ -9,6 +9,7 @@ Project Type Intent: WEBSITE, SAAS ou APPLICATION. APPLICATION bypassa entrevist
 Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowing).
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
+Site claro NUNCA com texto claro; todo site nasce com fundo real (foto ou ambiente da paleta) — proibido fundo branco chapado.
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories

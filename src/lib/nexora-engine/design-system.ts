@@ -63,17 +63,23 @@ function hsl(h: number, s: number, l: number) {
 
 export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): DesignSystem {
   const rnd = rngFrom(`${seed}|design|${b.niche}|${b.positioning}`);
-  const prefText = `${b.visualPreferences.join(" ")} ${b.rawPrompt}`;
+  const req = extractRequirements(b.rawPrompt);
+  const prefText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")} ${b.rawPrompt}`;
+  const colorText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")}`;
 
-  const userHue = USER_HUE.find(([rx]) => rx.test(b.visualPreferences.join(" ")))?.[1];
+  // 1º cor pedida em hex, 2º cor pedida por nome, 3º hue do nicho.
+  const hexHue = req.colors.map(hueFromHex).find((h) => h !== null) ?? null;
+  const userHue = hexHue ?? USER_HUE.find(([rx]) => rx.test(colorText))?.[1];
   const baseHue = userHue ?? (NICHE_HUE[b.niche] ?? 210) + Math.round((rnd() - 0.5) * 40);
 
   const premium = b.positioning === "premium" || b.positioning === "luxury";
-  const dark = /\bescuro|dark|noturn|preto/i.test(prefText) || (premium && rnd() > 0.45);
+  // Modo escuro é DECISÃO, não sorteio: só quando pedido ou quando o tom/nicho pede.
+  const dark = /\bescuro|dark|noturn|preto|black/i.test(prefText) || (premium && /ousad|urban|noite|night/i.test(prefText));
 
   const sat = premium ? 24 + Math.round(rnd() * 24) : 46 + Math.round(rnd() * 30);
   const accentHue = baseHue + (rnd() > 0.5 ? 28 : -28) + Math.round(rnd() * 14);
   const secondaryHue = baseHue + 180 + Math.round((rnd() - 0.5) * 30);
+
 
   const color: DesignSystem["color"] = dark
     ? {

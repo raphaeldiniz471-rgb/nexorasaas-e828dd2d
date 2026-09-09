@@ -8,7 +8,7 @@ describe("organização final comum do site", () => {
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
-    expect(organized).toContain('id="nexora-layout-organization-v44"');
+    expect(organized).toContain('id="nexora-layout-organization-v45"');
     expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
     expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
     expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
@@ -27,7 +27,7 @@ describe("organização final comum do site", () => {
     const once = sanitizeSiteHtmlImages(html);
     const twice = sanitizeSiteHtmlImages(once);
 
-    expect(twice.match(/id="nexora-layout-organization-v44"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v45"/g)).toHaveLength(1);
   });
 
   it("substitui a organização persistida antiga pela versão atual", () => {
@@ -36,7 +36,7 @@ describe("organização final comum do site", () => {
 
     expect(organized).not.toContain('id="nexora-layout-organization-v42"');
     expect(organized).not.toContain(".old{width:50%}");
-    expect(organized.match(/id="nexora-layout-organization-v44"/g)).toHaveLength(1);
+    expect(organized.match(/id="nexora-layout-organization-v45"/g)).toHaveLength(1);
   });
 
   it("recalcula sem duplicar imagens distribuídas", () => {

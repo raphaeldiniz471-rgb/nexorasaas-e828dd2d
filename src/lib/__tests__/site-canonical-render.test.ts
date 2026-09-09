@@ -7,7 +7,7 @@ describe("render canônico versionado", () => {
     const rendered = renderCanonicalSiteHtml(html, "barbearia");
 
     expect(rendered).toContain(NX_CANONICAL_MARK);
-    expect(rendered).toContain('id="nexora-layout-organization-v44"');
+    expect(rendered).toContain('id="nexora-layout-organization-v45"');
     expect(rendered).not.toContain("<!--nx-canonical-->");
     expect(rendered).not.toContain('id="nexora-layout-organization-v42"');
   });
@@ -16,8 +16,8 @@ describe("render canônico versionado", () => {
     const html = '<!doctype html><html><head><style id="nexora-layout-organization-v42">.old{max-width:50%;margin-left:auto}</style><!--nx-canonical-v2--></head><body><main><section><h1>Marca</h1></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li></ol></section></main></body></html>';
     const rendered = renderCanonicalSiteHtml(html, "barbearia");
 
-    expect(rendered).toContain("<!--nx-canonical-v44-->");
-    expect(rendered).toContain('id="nexora-layout-organization-v44"');
+    expect(rendered).toContain("<!--nx-canonical-v45-->");
+    expect(rendered).toContain('id="nexora-layout-organization-v45"');
     expect(rendered).toContain('data-nx-section-kind="process"');
     expect(rendered).not.toContain("<!--nx-canonical-v2-->");
     expect(rendered).not.toContain(".old{max-width:50%;margin-left:auto}");
@@ -29,6 +29,6 @@ describe("render canônico versionado", () => {
     const twice = renderCanonicalSiteHtml(once);
 
     expect(twice).toBe(once);
-    expect(twice.match(/id="nexora-layout-organization-v44"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v45"/g)).toHaveLength(1);
   });
 });

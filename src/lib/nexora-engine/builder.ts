@@ -293,9 +293,14 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 }
 @media (max-width:640px){
  .sec{padding:calc(var(--section-y)*.7) 0}
+ .sec>.wrap,.sec>.wrap>*{width:100%;max-width:100%;min-width:0}
  .grid{grid-template-columns:1fr}
  .bento,.mosaic{grid-template-columns:1fr}
  .masonry{columns:1}
+ .grid>*,.bento>*,.showcase>*,.ribbon>*,.steps>*,.numbered>*,.acc>details{width:100%;max-width:100%;min-width:0;grid-column:1/-1}
+ .hero .wrap{padding-inline:var(--gutter)}
+ .hero-media{width:calc(100% + (var(--gutter) * 2));max-width:none;margin-inline:calc(var(--gutter) * -1)}
+ .hero-media img{width:100%;max-width:none;border-radius:0;aspect-ratio:16/10;object-fit:cover}
  .actions{flex-direction:column;align-items:stretch}
  .btn{width:100%}
  .nav .btn{width:auto}

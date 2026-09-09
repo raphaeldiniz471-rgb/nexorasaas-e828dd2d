@@ -46,7 +46,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 48;
+export const SITE_ORGANIZATION_VERSION = 49;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -478,16 +478,16 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     const isLast = current === budget - 1;
     const isTestimonials = sectionKind === "testimonials";
     // Seções de cards (serviços/ofertas): imagem SEMPRE à direita, cards à esquerda.
+    // V49: seções com cards NUNCA viram split — a imagem vai abaixo, em largura
+    // total. Split lateral com cards criava coluna fantasma vazia.
     const hasCards = /class=["'][^"']*(nx-cards|card)/i.test(sectionWithKind);
-    const side = isTestimonials
+    const side = isTestimonials || hasCards
       ? "below"
-      : hasCards
-        ? "right"
-        : totalImages === 3 && isLast
-          ? "below"
-          : current % 2 === 0
-            ? "left"
-            : "right";
+      : totalImages === 3 && isLast
+        ? "below"
+        : current % 2 === 0
+          ? "left"
+          : "right";
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;

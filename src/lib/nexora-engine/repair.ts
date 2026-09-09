@@ -77,7 +77,7 @@ export function buildWithRepair(args: {
           break;
       }
     }
-    tree = applyCompleteness(tree, auditCompleteness(tree));
+    tree = applyCompleteness(tree, auditCompleteness(tree, args.protectedSections));
     html = render();
     qa = auditRendered(html, tree, design);
   }

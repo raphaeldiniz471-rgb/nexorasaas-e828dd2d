@@ -437,7 +437,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram por qualquer
   // organização anterior. O CSS antigo precisa sair antes da versão atual.
-  let out = stripTextOnlySectionMedia(stripBannedSections(html))
+  let out = stripTextOnlySectionMedia(stripDegenerateBlocks(stripBannedSections(html)))
     .replace(LEGACY_ORGANIZATION_STYLE_RE, "")
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");

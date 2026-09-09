@@ -46,7 +46,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 44;
+export const SITE_ORGANIZATION_VERSION = 45;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -174,6 +174,12 @@ main>section figure[data-nx-organized-media="true"] img{width:100%!important;max
 main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){max-width:100%!important;white-space:normal!important;text-align:center!important}
 main section p,main section li{overflow-wrap:break-word!important}
 }
+/* V45 — BENEFÍCIOS, PASSOS E LOCALIZAÇÃO: sem imagem e sempre em linha inteira,
+   começando na esquerda, em qualquer largura de tela (não só no celular). */
+main section[data-nx-section-kind="benefits"] figure,main section[data-nx-section-kind="process"] figure,main section[data-nx-section-kind="location"] figure,main section[data-nx-section-kind="benefits"] img,main section[data-nx-section-kind="process"] img,main section[data-nx-section-kind="location"] img,main section[data-nx-section-kind="benefits"] picture,main section[data-nx-section-kind="process"] picture,main section[data-nx-section-kind="location"] picture{display:none!important}
+main section[data-nx-section-kind="benefits"],main section[data-nx-section-kind="process"],main section[data-nx-section-kind="location"]{display:block!important;grid-template-columns:minmax(0,1fr)!important;text-align:left!important}
+main section[data-nx-section-kind="benefits"] *,main section[data-nx-section-kind="process"] *,main section[data-nx-section-kind="location"] *{margin-inline-start:0!important;margin-inline-end:0!important}
+main section[data-nx-section-kind="benefits"]>*,main section[data-nx-section-kind="process"]>*,main section[data-nx-section-kind="location"]>*,main section[data-nx-section-kind="benefits"] :is(.wrap,[class*="wrap"],[class*="container"],.split,.facts,ul,ol),main section[data-nx-section-kind="process"] :is(.wrap,[class*="wrap"],[class*="container"],.split,.facts,ul,ol),main section[data-nx-section-kind="location"] :is(.wrap,[class*="wrap"],[class*="container"],.split,.facts,ul,ol){width:100%!important;max-width:100%!important;min-width:0!important;grid-column:1/-1!important;grid-template-columns:minmax(0,1fr)!important;justify-self:start!important;text-align:left!important}
 </style>`;
 
 /** Destaca as últimas palavras dos títulos principais com a cor de acento. */
@@ -358,6 +364,9 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
+    // Benefícios, passos e localização nunca recebem imagem: são blocos de
+    // texto em largura total, da esquerda à direita.
+    if (sectionKind === "benefits" || sectionKind === "process" || sectionKind === "location") return sectionWithKind;
     if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;

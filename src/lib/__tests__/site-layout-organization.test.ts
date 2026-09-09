@@ -4,7 +4,7 @@ import { organizeSiteHtml, sanitizeSiteHtmlImages } from "../site-image-utils";
 describe("organização final comum do site", () => {
   it("mantém uma imagem ao lado do título no hero e distribui no máximo uma imagem por área", () => {
     const images = Array.from({ length: 7 }, (_, index) => `<figure><img src="https://cdn.test/${index}.jpg" alt="ambiente ${index}"></figure>`).join("");
-    const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2>${index === 0 ? images : ""}</section>`).join("");
+    const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2><p>Conteúdo real desta área com informação suficiente para existir no site.</p>${index === 0 ? images : ""}</section>`).join("");
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 

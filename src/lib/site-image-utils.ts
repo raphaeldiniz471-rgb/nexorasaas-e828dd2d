@@ -486,16 +486,19 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
-  // FUNDOS — injeta/atualiza o <style> do hero full-bleed (idempotente).
+  // FUNDOS — todo site recebe fundo (idempotente): foto de catálogo quando o
+  // nicho tem uma, cena ambiente derivada da paleta do projeto caso contrário.
   const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
-  if (heroBackground && useHeroBackground) {
-    const heroStyle = heroBackgroundStyle(heroBackground);
-    out = existingHeroBg
-      ? out.replace(existingHeroBg[0], heroStyle)
-      : /<\/head>/i.test(out)
-        ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
-        : `${heroStyle}${out}`;
-  }
+  const background: SiteBackground = heroBackground && useHeroBackground
+    ? { layers: `${heroBackground.overlay},url("${heroBackground.url}")`, tone: heroBackground.tone, position: "50% 100%" }
+    : ambientBackground(out);
+  const heroStyle = heroBackgroundStyle(background);
+  out = existingHeroBg
+    ? out.replace(existingHeroBg[0], heroStyle)
+    : /<\/head>/i.test(out)
+      ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
+      : `${heroStyle}${out}`;
+
   return highlightKeyText(out);
 }
 

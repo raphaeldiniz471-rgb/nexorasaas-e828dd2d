@@ -12,3 +12,4 @@
 - [x] Propagar edições do chat automaticamente para todas as visualizações do preview
 - [x] Eliminar colunas visuais vazias nas seções mobile dos sites gerados
 - [x] Fazer mídia ausente ou quebrada liberar automaticamente toda a largura do conteúdo
+- [x] Fazer blocos internos ocuparem toda a largura mobile e a primeira imagem ir de borda a borda

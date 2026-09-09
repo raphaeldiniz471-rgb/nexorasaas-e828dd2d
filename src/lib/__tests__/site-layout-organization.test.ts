@@ -56,4 +56,15 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('figure[data-nx-organized-media="true"]:not(.img-fallback):not([data-nx-media-side="below"])');
     expect(organized).not.toContain('section:has(figure[data-nx-organized-media="true"]:not([data-nx-media-side="below"]))');
   });
+
+  it("usa toda a largura no celular e deixa a primeira imagem de borda a borda", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Dúvidas</h2><div class="faq-grid"><details><summary>Quanto custa?</summary></details></div></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('main>section [class*="faq"]>*');
+    expect(organized).toContain('main>section details{width:100%!important;max-width:100%!important;min-width:0!important}');
+    expect(organized).toContain('main>section:first-child figure[data-nx-hero-media="true"]{width:calc(100% + 2.5rem)!important');
+    expect(organized).toContain('margin-inline:-1.25rem!important');
+    expect(organized).toContain('aspect-ratio:16/10!important');
+  });
 });

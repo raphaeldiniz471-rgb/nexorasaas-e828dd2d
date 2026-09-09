@@ -123,6 +123,14 @@ main h1 .nx-accent,main h2 .nx-accent{background:linear-gradient(180deg,transpar
 main>section{--nx-rail:100%!important;padding-inline:1.25rem!important;padding-block:clamp(2.75rem,9vw,3.75rem)!important}
 main>section:first-child{padding-block:clamp(2.25rem,8vw,3.5rem) clamp(2.5rem,9vw,4rem)!important}
 main>section .nx-wrap,main>section [class*="wrap"],main>section [class*="container"]{width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important}
+/* Toda a árvore estrutural volta ao trilho completo: nenhum wrapper herdado
+   pode conservar 50%, max-width editorial ou uma coluna fantasma no celular. */
+main>section>*:not(figure),main>section>.nx-wrap>*,main>section>[class*="wrap"]>*,main>section>[class*="container"]>*{width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;grid-column:1/-1!important}
+main>section [class*="grid"],main>section [class*="cards"],main>section [class*="list"],main>section [class*="faq"],main>section [class*="benefit"],main>section [class*="feature"],main>section [class*="process"],main>section [class*="step"]{width:100%!important;max-width:100%!important;min-width:0!important}
+main>section [class*="grid"]>*,main>section [class*="cards"]>*,main>section [class*="faq"]>*,main>section [class*="benefit"]>*,main>section [class*="feature"]>*,main>section [class*="process"]>*,main>section details{width:100%!important;max-width:100%!important;min-width:0!important}
+/* A primeira imagem editorial atravessa toda a largura física da tela. */
+main>section:first-child figure[data-nx-hero-media="true"]{width:calc(100% + 2.5rem)!important;max-width:none!important;margin-inline:-1.25rem!important;margin-top:1.5rem!important;border-radius:0!important}
+main>section:first-child figure[data-nx-hero-media="true"] img{width:100%!important;max-width:none!important;border-radius:0!important;aspect-ratio:16/10!important;height:auto!important;min-height:15rem!important;object-fit:cover!important}
 main section h2{font-size:clamp(1.5rem,6.4vw,2rem)!important;line-height:1.12!important}
 main section header{margin-bottom:1.25rem!important}
 main .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important;gap:.75rem!important}

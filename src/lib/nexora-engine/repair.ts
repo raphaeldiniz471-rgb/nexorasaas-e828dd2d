@@ -23,13 +23,16 @@ export function buildWithRepair(args: {
   contract: WebsiteContentContract;
   cta: CtaPlan;
   maxAttempts?: number;
+  /** Seções pedidas pelo usuário — imunes a remoção por regra genérica. */
+  protectedSections?: string[];
 }): { html: string; qa: QAReport; tree: CompositionTree; repairs: RepairLog[]; integrity: ReturnType<typeof auditFactIntegrity> } {
   const maxAttempts = args.maxAttempts ?? 3;
   const repairs: RepairLog[] = [];
+  const guarded = new Set(args.protectedSections ?? []);
 
   // Camada 1 — contrato de conteúdo por seção (remove seção sem dado real)
   const contracts = buildSectionContracts(args.tree, args.briefing, args.contract);
-  const scoped = applySectionContracts(args.tree, contracts);
+  const scoped = applySectionContracts(args.tree, contracts, args.protectedSections);
   scoped.removed.forEach((id) =>
     repairs.push({ code: "SECTION_WITHOUT_DATA", reason: `seção "${id}" não tinha conteúdo real`, action: "seção removida antes da renderização" }),
   );
@@ -40,11 +43,12 @@ export function buildWithRepair(args: {
   cross.forEach((c) => repairs.push({ code: c.code, reason: c.message, action: `redundância tratada em ${c.sections.join(" / ")}` }));
 
   let design = args.design;
-  tree = applyCompleteness(tree, auditCompleteness(tree));
+  tree = applyCompleteness(tree, auditCompleteness(tree, args.protectedSections));
 
   const render = () => renderSite({ tree, design, briefing: args.briefing, copy: args.copy, contract: args.contract, cta: args.cta });
   let html = render();
   let qa = auditRendered(html, tree, design);
+
 
   for (let attempt = 1; attempt < maxAttempts && !qa.ok; attempt++) {
     for (const issue of qa.issues.filter((i) => i.severity === "critical")) {

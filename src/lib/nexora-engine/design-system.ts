@@ -6,6 +6,8 @@
  */
 import type { Briefing, DesignSystem, Strategy } from "./types";
 import { fnv1a, pickBySeed, rngFrom } from "./seed";
+import { extractRequirements } from "./requirements";
+
 
 const DISPLAY_FAMILIES = [
   "'Playfair Display', Georgia, serif",
@@ -61,19 +63,42 @@ function hsl(h: number, s: number, l: number) {
   return `hsl(${((h % 360) + 360) % 360} ${Math.max(0, Math.min(100, s))}% ${Math.max(0, Math.min(100, l))}%)`;
 }
 
+/** Hue de uma cor hexadecimal informada pelo usuário (#rgb ou #rrggbb). */
+function hueFromHex(raw: string): number | null {
+  const m = raw.trim().match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!m) return null;
+  const hex = m[1]!.length === 3 ? m[1]!.split("").map((c) => c + c).join("") : m[1]!;
+  const r = parseInt(hex.slice(0, 2), 16) / 255;
+  const g = parseInt(hex.slice(2, 4), 16) / 255;
+  const bl = parseInt(hex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, bl);
+  const min = Math.min(r, g, bl);
+  const d = max - min;
+  if (d === 0) return 0;
+  const h = max === r ? ((g - bl) / d) % 6 : max === g ? (bl - r) / d + 2 : (r - g) / d + 4;
+  return Math.round(((h * 60) % 360 + 360) % 360);
+}
+
+
 export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): DesignSystem {
   const rnd = rngFrom(`${seed}|design|${b.niche}|${b.positioning}`);
-  const prefText = `${b.visualPreferences.join(" ")} ${b.rawPrompt}`;
+  const req = extractRequirements(b.rawPrompt);
+  const prefText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")} ${b.rawPrompt}`;
+  const colorText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")}`;
 
-  const userHue = USER_HUE.find(([rx]) => rx.test(b.visualPreferences.join(" ")))?.[1];
+  // 1º cor pedida em hex, 2º cor pedida por nome, 3º hue do nicho.
+  const hexHue = req.colors.map(hueFromHex).find((h) => h !== null) ?? null;
+  const userHue = hexHue ?? USER_HUE.find(([rx]) => rx.test(colorText))?.[1];
   const baseHue = userHue ?? (NICHE_HUE[b.niche] ?? 210) + Math.round((rnd() - 0.5) * 40);
 
   const premium = b.positioning === "premium" || b.positioning === "luxury";
-  const dark = /\bescuro|dark|noturn|preto/i.test(prefText) || (premium && rnd() > 0.45);
+  // Modo escuro é DECISÃO, não sorteio: só quando pedido ou quando o tom/nicho pede.
+  const dark = /\bescuro|dark|noturn|preto|black/i.test(prefText) || (premium && /ousad|urban|noite|night/i.test(prefText));
 
   const sat = premium ? 24 + Math.round(rnd() * 24) : 46 + Math.round(rnd() * 30);
   const accentHue = baseHue + (rnd() > 0.5 ? 28 : -28) + Math.round(rnd() * 14);
   const secondaryHue = baseHue + 180 + Math.round((rnd() - 0.5) * 30);
+
 
   const color: DesignSystem["color"] = dark
     ? {
@@ -101,8 +126,26 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
         onPrimary: hsl(baseHue, 30, 99),
       };
 
-  const display = pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
+  // TIPOGRAFIA COM AUTORIDADE: 1) fonte pedida, 2) direção do nicho/posicionamento,
+  // 3) fallback determinístico. Nunca sorteio puro.
+  const requestedFont = req.fonts[0];
+  const directedDisplay =
+    b.positioning === "luxury" || b.positioning === "premium"
+      ? "'Playfair Display', Georgia, serif"
+      : b.niche === "restaurante" || b.niche === "eventos"
+        ? "'Fraunces', Georgia, serif"
+        : b.niche === "saas" || b.niche === "ecommerce"
+          ? "'Space Grotesk', system-ui, sans-serif"
+          : b.niche === "advocacia" || b.niche === "clinica"
+            ? "'Instrument Serif', Georgia, serif"
+            : b.tone === "ousado"
+              ? "'Syne', system-ui, sans-serif"
+              : null;
+  const display = requestedFont
+    ? `'${requestedFont}', system-ui, sans-serif`
+    : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
   const body = pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+
 
   const density: DesignSystem["density"] = premium ? "spacious" : b.specificity > 0.6 ? "balanced" : rnd() > 0.6 ? "balanced" : "compact";
   const unit = density === "spacious" ? 10 : density === "balanced" ? 8 : 6;

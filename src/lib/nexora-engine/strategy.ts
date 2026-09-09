@@ -34,11 +34,16 @@ export function buildStrategy(b: Briefing): Strategy {
   const trustLevel: Strategy["trustLevel"] =
     b.desiredAction === "comprar" || b.positioning === "premium" || b.positioning === "luxury" ? "high" : b.desiredAction === "agendar" ? "medium" : "medium";
 
-  const benefits = (b.differentials.length ? b.differentials : [
-    "Atendimento sem enrolação, do primeiro contato à entrega",
-    "Padrão de qualidade que se repete em todo atendimento",
-    "Processo claro: você sabe exatamente o que vai acontecer",
-  ]).slice(0, 6);
+  // Benefícios nascem de FATOS reais. Sem diferencial e sem serviço informado,
+  // a seção fica vazia — é melhor que uma frase de catálogo.
+  const benefits = (
+    b.differentials.length
+      ? b.differentials
+      : b.serviceFacts.length
+        ? b.serviceFacts.slice(0, 4).map((sv) => (sv.price ? `${sv.name} com valor fechado (${sv.price})` : `${sv.name} com escopo combinado antes de começar`))
+        : b.services.slice(0, 4).map((sv) => `${sv} com escopo combinado antes de começar`)
+  ).slice(0, 6);
+
 
   const proofsNeeded = [
     b.factsMissing.includes("testimonials") ? "prova visual do trabalho (galeria/portfólio)" : "depoimentos reais informados",

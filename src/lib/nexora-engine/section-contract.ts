@@ -77,9 +77,12 @@ export function buildSectionContracts(tree: CompositionTree, b: Briefing, contra
 export function applySectionContracts(
   tree: CompositionTree,
   contracts: Record<string, SectionContentContract>,
+  protectedTypes: string[] = [],
 ): { tree: CompositionTree; removed: string[]; cleaned: number } {
+  const guarded = new Set(protectedTypes);
   const removed: string[] = [];
   let cleaned = 0;
+
 
   const scrubSection = (sec: SectionNode): SectionNode => {
     const contract = contracts[sec.id];

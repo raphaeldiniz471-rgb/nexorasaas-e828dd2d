@@ -6,6 +6,8 @@
 import type { Briefing, CopyBrief, Strategy } from "./types";
 import { pickBySeed } from "./seed";
 import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
+import { extractRequirements } from "./requirements";
+
 
 const CONCEPTS = [
   "clareza absoluta sobre a oferta",
@@ -21,18 +23,21 @@ function titleize(s: string) {
 
 export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrief {
   const brand = b.businessName?.trim() || "";
+  const req = extractRequirements(b.rawPrompt);
   const concept = pickBySeed(CONCEPTS, `${seed}|concept|${b.niche}|${s.primaryGoal}`);
   const offer = b.serviceFacts[0]?.name ?? b.offer ?? b.services[0] ?? null;
   const place = b.location ? ` em ${b.location}` : "";
 
-  // Headline: sempre uma frase completa, ancorada em fato real.
-  const headline = brand
-    ? offer
-      ? `${titleize(offer)}${place} com o padrão da ${brand}`
-      : `${brand}${place}: ${s.valueProposition}`
-    : offer
-      ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
-      : titleize(s.valueProposition);
+  // Headline: texto literal do usuário quando existir; senão, fato real.
+  const headline =
+    req.explicit.heroTitle ??
+    (brand
+      ? offer
+        ? `${titleize(offer)}${place} com o padrão da ${brand}`
+        : `${brand}${place}: ${s.valueProposition}`
+      : offer
+        ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
+        : titleize(s.valueProposition));
 
   const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
@@ -41,8 +46,10 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
   const subheadline =
-    sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
-    s.whyTheyAct;
+    req.explicit.heroSubtitle ??
+    (sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
+      s.whyTheyAct);
+
 
 
   const priced = b.serviceFacts.filter((x) => x.price);
@@ -58,12 +65,23 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim()))).slice(0, 4);
 
 
+  // Benefício = fato + consequência concreta para o cliente. Sem molde fixo.
+  const benefitDetail = (h: string, i: number): string => {
+    const fact = b.serviceFacts[i] ?? b.serviceFacts[0];
+    if (b.differentials[i] && b.differentials[i] !== h) return `${titleize(b.differentials[i]!)}.`;
+    if (fact?.description) return `${titleize(fact.description)}.`;
+    if (fact?.price) return `${titleize(fact.name)}: ${fact.price}, valor combinado antes de começar.`;
+    if (b.hoursLines.length) return `${titleize(h)} — atendimento ${b.hoursLines[0]!.toLowerCase()}.`;
+    if (b.location) return `${titleize(h)} — atendimento ${b.location ? `em ${b.location}` : "com hora marcada"}.`;
+    return `${titleize(h)}.`;
+  };
   const benefits = s.benefits
-    .map((h) => ({
+    .map((h, i) => ({
       h: h.length > 60 ? h.slice(0, 60) : h,
-      p: brand ? `${titleize(h)} — o padrão que se repete em cada atendimento da ${brand}.` : `${titleize(h)} — o mesmo padrão em cada atendimento.`,
+      p: benefitDetail(h, i),
     }))
     .filter((x) => isPublishable(x.h, { kind: "title" }) && isPublishable(x.p, { kind: "body" }));
+
 
   const objections = s.objections.map((q) => ({
     q,
@@ -114,8 +132,9 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     differentials: b.differentials,
     proof: s.proofsNeeded,
     objections,
-    ctaPrimary: s.ctaPrimary,
-    ctaSecondary: s.ctaSecondary,
+    ctaPrimary: req.explicit.ctaPrimary ?? s.ctaPrimary,
+    ctaSecondary: req.explicit.ctaSecondary ?? s.ctaSecondary,
+
     microcopy,
     sectionTitles,
     contentNeeds,

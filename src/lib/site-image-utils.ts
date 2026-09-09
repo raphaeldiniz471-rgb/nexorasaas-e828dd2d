@@ -149,7 +149,22 @@ main>section[data-nx-section-kind="services"] :is(article,li):not(#nx),main>sect
 main>section[data-nx-section-kind="services"] :is(article,li):not(#nx){min-height:0!important;aspect-ratio:auto!important;padding:1rem 1.15rem!important}
 main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}
 main>section[data-nx-section-kind="faq"] summary{width:100%!important;max-width:none!important;line-height:1.35!important}
-main>section[data-nx-section-kind="location"] :is(h2,h3,p,li,strong,span){max-width:none!important}
+/* Benefícios deixam de nascer como quadrados estreitos: cada item vira uma faixa. */
+main>section[data-nx-section-kind="benefits"],main>section[data-nx-section-kind="process"],main>section[data-nx-section-kind="location"]{display:block!important;text-align:left!important}
+main>section[data-nx-section-kind="benefits"]>*,main>section[data-nx-section-kind="process"]>*,main>section[data-nx-section-kind="location"]>*{width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;transform:none!important}
+main>section[data-nx-section-kind="benefits"] :is(div,ul,ol):has(>:is(article,li,div):nth-child(2)){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.75rem!important;margin-inline:0!important;padding-inline:0!important}
+main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin-inline:0!important;padding:1rem 1.15rem!important}
+main>section[data-nx-section-kind="benefits"] :is(h3,p){width:100%!important;max-width:none!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+/* Passos usam uma linha horizontal inteira: número fixo e texto no espaço restante. */
+main>section[data-nx-section-kind="process"] :is(ol,ul,[class*="step"],[class*="process"],[class*="timeline"],[class*="number"]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.75rem!important;margin-inline:0!important;padding-inline:0!important}
+main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;column-gap:1rem!important;row-gap:.2rem!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:1rem 1.15rem!important;text-align:left!important}
+main>section[data-nx-section-kind="process"] li>span:first-child{grid-column:1!important;grid-row:1/3!important;align-self:start!important;width:2.5rem!important;min-width:2.5rem!important;height:2.5rem!important;margin:0!important;border-radius:999px!important}
+main>section[data-nx-section-kind="process"] li>:not(span:first-child){grid-column:2!important;width:100%!important;max-width:none!important;min-width:0!important;margin-inline:0!important;overflow-wrap:normal!important;word-break:normal!important}
+/* Localização começa sempre à esquerda; título e dados aproveitam a linha inteira. */
+main>section[data-nx-section-kind="location"] :is(.nx-wrap,[class*="wrap"],[class*="container"],.split,.facts,ul,ol,div){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;grid-template-columns:minmax(0,1fr)!important;justify-items:stretch!important;text-align:left!important}
+main>section[data-nx-section-kind="location"] :is(h2,h3,p,li,strong,span){width:auto!important;max-width:none!important;text-align:left!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+main>section[data-nx-section-kind="location"] h2{width:100%!important;line-height:1.08!important;text-wrap:balance!important}
+main>section[data-nx-section-kind="location"] li{display:block!important;font-size:1rem!important;line-height:1.45!important;padding:.25rem 0!important}
 /* A mídia inferior também atravessa a tela de ponta a ponta. */
 main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important;max-width:none!important;margin-inline:-1.25rem!important;margin-top:1.5rem!important;border-radius:0!important}
 main>section figure[data-nx-organized-media="true"] img{width:100%!important;max-width:none!important;height:auto!important;min-height:13rem!important;aspect-ratio:16/10!important;object-fit:cover!important;border-radius:0!important}
@@ -189,17 +204,23 @@ function detectSectionKind(section: string): string | null {
   if (/^(?:services|servicos|serviços)$/.test(explicitKind)) return "services";
   if (/^(?:faq|questions|perguntas)$/.test(explicitKind)) return "faq";
   if (/^(?:location|localizacao|localização|hours|horarios|horários)$/.test(explicitKind)) return "location";
+  if (/^(?:benefits|beneficios|benefícios|features|diferenciais)$/.test(explicitKind)) return "benefits";
+  if (/^(?:process|processo|steps|passos|how-it-works)$/.test(explicitKind)) return "process";
   if (explicitKind === "testimonials") return "testimonials";
   const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   if (/servi(c|ç)os?|products?|produtos?|offers?|ofertas?/i.test(id)) return "services";
   if (/faq|duvidas|dúvidas|questions?|perguntas?/i.test(id)) return "faq";
   if (/location|localiza(c|ç)(a|ã)o|endere(c|ç)o|horarios?|horários?|onde-estamos/i.test(id)) return "location";
+  if (/benefits?|beneficios?|benefícios?|features?|diferenciais?/i.test(id)) return "benefits";
+  if (/process|processo|steps?|passos?|como-funciona/i.test(id)) return "process";
   if (/depoimentos?|testimonials?|avalia(c|ç)(o|õ)es/i.test(id)) return "testimonials";
   const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
   if (/servi(c|ç)os?|o que (?:fazemos|oferecemos)|produtos?|ofertas?|valores? e servi(c|ç)os?/i.test(headingText)) return "services";
   if (/d[uú]vidas|perguntas? frequentes|faq|como fa(c|ç)o|quanto custa/i.test(headingText)) return "faq";
   if (/onde estamos|localiza(c|ç)(a|ã)o|endere(c|ç)o|hor[aá]rios?|como chegar/i.test(headingText)) return "location";
+  if (/benef[ií]cios?|diferenciais?|vantagens?|por que escolher/i.test(headingText)) return "benefits";
+  if (/como funciona|processo|passos?|etapas?|jornada/i.test(headingText)) return "process";
   if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
     return "testimonials";
   }
@@ -306,11 +327,17 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   out = out.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     sectionIndex += 1;
     const sectionKind = detectSectionKind(section);
-    const sectionWithKind = sectionKind
+    let sectionWithKind = sectionKind
       ? /\sdata-nx-section-kind=/i.test(section)
         ? section
         : section.replace(/<section\b/i, `<section data-nx-section-kind="${sectionKind}"`)
       : section;
+    if (sectionKind === "location") {
+      sectionWithKind = sectionWithKind.replace(
+        /(<h[1-6]\b[^>]*>)\s*Onde\s+estamos\s+e\s+hor[aá]rios\s*(<\/h[1-6]>)/i,
+        "$1Onde estamos<br>e horários$2",
+      );
+    }
     if (sectionIndex === 0) {
       if (useHeroBackground) {
         // Marca a primeira seção como hero de fundo (imagem/overlay vivem no

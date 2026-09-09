@@ -79,6 +79,13 @@ describe("NEXORA GENERATIVE ENGINE V1", () => {
     expect(r.built.html).toContain('.sec-location .split-media{width:calc(100% + (var(--gutter) * 2));max-width:none');
   });
 
+  it("renderiza benefícios e passos como faixas horizontais no celular", () => {
+    const r = run(BARBER, "mobile-horizontal-sections", ["https://img.test/1.jpg", "https://img.test/2.jpg"]);
+    expect(r.built.html).toContain('.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr)');
+    expect(r.built.html).toContain('.sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr)');
+    expect(r.built.html).toContain('.sec-location h2{width:100%;max-width:none;line-height:1.08;text-align:left');
+  });
+
   it("nunca inventa depoimento quando não há dado real", () => {
     const r = run(CLINIC, "p2");
     const html = r.built.html.toLowerCase();

@@ -305,8 +305,19 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-services :is(.card,.show,.ed-list>li,.acc>details),.sec-faq details,.sec-location :is(.facts,.facts>li){width:100%;max-width:100%;min-width:0;grid-column:1/-1;margin-inline:0}
  .sec-services :is(.card,.show,.ed-list>li){min-height:0;aspect-ratio:auto}
  .sec-faq summary,.sec-location :is(h2,h3,p,li,strong,span){max-width:none}
+ .sec-benefits,.sec-process,.sec-location{text-align:left}
+ .sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered),.sec-location :is(.split,.facts){width:100%;max-width:100%;min-width:0;margin-inline:0}
+ .sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
+ .sec-benefits :is(.card,.alt-row,.ribbon>li){display:block;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:auto;margin:0;padding:1rem 1.15rem}
+ .sec-benefits :is(h3,p){max-width:none;overflow-wrap:normal;word-break:normal}
+ .sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:1rem;row-gap:.2rem;width:100%;max-width:100%;min-width:0;min-height:0;margin:0;padding:1rem 1.15rem;text-align:left}
+ .sec-process :is(.steps,.timeline,.numbered)>li>.step-n{grid-column:1;grid-row:1/3;align-self:start;width:2.5rem;min-width:2.5rem;height:2.5rem;margin:0}
+ .sec-process :is(.steps,.timeline,.numbered)>li>:not(.step-n){grid-column:2;width:100%;max-width:none;min-width:0;margin-inline:0;overflow-wrap:normal;word-break:normal}
+ .sec-location .sec-head,.sec-location .split,.sec-location .facts{width:100%;max-width:100%;min-width:0;margin-inline:0;text-align:left;justify-items:stretch}
+ .sec-location h2{width:100%;max-width:none;line-height:1.08;text-align:left;text-wrap:balance}
+ .sec-location .facts li{display:block;width:100%;max-width:none;font-size:1rem;line-height:1.45;padding:.25rem 0;overflow-wrap:normal;word-break:normal}
  .sec-location .split-media{width:calc(100% + (var(--gutter) * 2));max-width:none;margin-inline:calc(var(--gutter) * -1)}
- .sec-location .split-media img{width:100%;max-width:none;border-radius:0;aspect-ratio:16/10;object-fit:cover}
+ .sec-location .split-media img{display:block;width:100%;max-width:none;height:auto;min-height:13rem;border-radius:0;aspect-ratio:16/10;object-fit:cover}
  .actions{flex-direction:column;align-items:stretch}
  .btn{width:100%}
  .nav .btn{width:auto}

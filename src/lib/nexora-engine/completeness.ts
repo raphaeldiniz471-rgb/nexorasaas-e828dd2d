@@ -20,7 +20,8 @@ function itemCount(sec: SectionNode): number {
   return sec.components.reduce((n, c) => n + c.data.length, 0);
 }
 
-export function auditCompleteness(tree: CompositionTree): CompletenessDecision[] {
+export function auditCompleteness(tree: CompositionTree, protectedTypes: string[] = []): CompletenessDecision[] {
+  const guarded = new Set(protectedTypes);
   const out: CompletenessDecision[] = [];
   tree.pages.forEach((page) => {
     page.sections.forEach((sec) => {
@@ -28,9 +29,15 @@ export function auditCompleteness(tree: CompositionTree): CompletenessDecision[]
       const min = MIN_ITEMS[sec.type];
       const max = MAX_ITEMS[sec.type];
       if (min && n === 0) {
-        out.push({ sectionId: sec.id, type: sec.type, action: "REMOVE", reason: "seção sem conteúdo real disponível — melhor não existir do que ficar vazia" });
+        // Seção pedida pelo usuário NUNCA é removida por regra genérica.
+        out.push(
+          guarded.has(sec.type)
+            ? { sectionId: sec.id, type: sec.type, action: "KEEP", reason: "seção pedida explicitamente pelo usuário — prioridade máxima" }
+            : { sectionId: sec.id, type: sec.type, action: "REMOVE", reason: "seção sem conteúdo real disponível — melhor não existir do que ficar vazia" },
+        );
         return;
       }
+
       if (min && n < min) {
         out.push({ sectionId: sec.id, type: sec.type, action: "REORGANIZE", reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)` });
         return;

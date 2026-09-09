@@ -79,6 +79,13 @@ describe("NEXORA GENERATIVE ENGINE V1", () => {
     expect(r.built.html).toContain('.sec-location .split-media{width:calc(100% + (var(--gutter) * 2));max-width:none');
   });
 
+  it("mantém o FAQ móvel sem imagem e com perguntas retangulares de até duas linhas", () => {
+    const r = run(BARBER, "mobile-faq-horizontal", ["https://img.test/1.jpg", "https://img.test/2.jpg"]);
+    expect(r.built.html).toContain('.sec-faq :is(figure,picture,img,[class*="media"],[class*="image"]){display:none}');
+    expect(r.built.html).toContain('.sec-faq details{display:block;width:100%;max-width:100%');
+    expect(r.built.html).toContain('-webkit-line-clamp:2;line-clamp:2');
+  });
+
   it("renderiza benefícios e passos como faixas horizontais no celular", () => {
     const r = run(BARBER, "mobile-horizontal-sections", ["https://img.test/1.jpg", "https://img.test/2.jpg"]);
     expect(r.built.html).toContain('.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr)');

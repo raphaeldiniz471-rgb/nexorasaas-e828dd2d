@@ -304,7 +304,12 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-services :is(.grid,.bento,.showcase,.ed-list,.acc),.sec-faq .acc,.sec-location .split{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;margin-inline:0;padding-inline:0}
  .sec-services :is(.card,.show,.ed-list>li,.acc>details),.sec-faq details,.sec-location :is(.facts,.facts>li){width:100%;max-width:100%;min-width:0;grid-column:1/-1;margin-inline:0}
  .sec-services :is(.card,.show,.ed-list>li){min-height:0;aspect-ratio:auto}
- .sec-faq summary,.sec-location :is(h2,h3,p,li,strong,span){max-width:none}
+ .sec-faq{display:block;grid-template-columns:minmax(0,1fr);text-align:left}
+ .sec-faq :is(figure,picture,img,[class*="media"],[class*="image"]){display:none}
+ .sec-faq .wrap,.sec-faq .sec-head,.sec-faq .acc{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;min-width:0;margin-inline:0;padding-inline:0;transform:none}
+ .sec-faq details{display:block;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:auto;margin:.65rem 0 0;padding:1rem 1.15rem}
+ .sec-faq summary{display:-webkit-box;width:100%;max-width:none;min-width:0;line-height:1.35;white-space:normal;overflow:hidden;overflow-wrap:normal;word-break:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+ .sec-location :is(h2,h3,p,li,strong,span){max-width:none}
  .sec-benefits,.sec-process,.sec-location{text-align:left}
  .sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered),.sec-location :is(.split,.facts){width:100%;max-width:100%;min-width:0;margin-inline:0}
  .sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}

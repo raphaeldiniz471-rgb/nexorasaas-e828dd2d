@@ -88,6 +88,16 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important');
   });
 
+  it("remove a imagem do FAQ móvel e limita perguntas largas a duas linhas", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section id="faq"><h2>Perguntas frequentes</h2><div><details><summary>Por que escolher esta barbearia para cuidar do meu visual?</summary><p>Resposta.</p></details><details><summary>Como faço para agendar?</summary><p>Resposta.</p></details></div><img src="https://cdn.test/faq.jpg" alt="barbearia"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-section-kind="faq"');
+    expect(organized).toContain('main>section[data-nx-section-kind="faq"] :is(figure,picture,img,[class*="media"],[class*="image"]){display:none!important}');
+    expect(organized).toContain('main>section[data-nx-section-kind="faq"] details{display:block!important;min-height:0!important;aspect-ratio:auto!important');
+    expect(organized).toContain('-webkit-line-clamp:2!important');
+  });
+
   it("transforma benefícios e passos em faixas de largura total no celular", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Diferenciais</h2><div><article>Atendimento marcado</article><article>Corte e barba</article></div></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li><li><span>2</span><h3>Passo 2</h3><p>Chegue no horário</p></li></ol></section></main></body></html>`;
     const organized = organizeSiteHtml(html);

@@ -46,7 +46,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 45;
+export const SITE_ORGANIZATION_VERSION = 46;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -150,7 +150,13 @@ main>section[data-nx-section-kind="services"] :is(div,ul,ol):has(>:is(article,li
 main>section[data-nx-section-kind="services"] :is(article,li):not(#nx),main>section[data-nx-section-kind="faq"] details,main>section[data-nx-section-kind="location"] :is(li,p){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;grid-column:1/-1!important}
 main>section[data-nx-section-kind="services"] :is(article,li):not(#nx){min-height:0!important;aspect-ratio:auto!important;padding:1rem 1.15rem!important}
 main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}
-main>section[data-nx-section-kind="faq"] summary{width:100%!important;max-width:none!important;line-height:1.35!important}
+/* FAQ móvel: sem mídia/coluna lateral; cada pergunta é uma faixa horizontal
+   inteira e o título fechado ocupa no máximo duas linhas. */
+main>section[data-nx-section-kind="faq"]{display:block!important;grid-template-columns:minmax(0,1fr)!important;text-align:left!important}
+main>section[data-nx-section-kind="faq"] :is(figure,picture,img,[class*="media"],[class*="image"]){display:none!important}
+main>section[data-nx-section-kind="faq"]>*,main>section[data-nx-section-kind="faq"] :is(.nx-wrap,[class*="wrap"],[class*="container"],[class*="faq"],.acc,div:has(>details)){width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;padding-inline:0!important;grid-column:1/-1!important;grid-template-columns:minmax(0,1fr)!important;transform:none!important}
+main>section[data-nx-section-kind="faq"] details{display:block!important;min-height:0!important;aspect-ratio:auto!important;margin:.65rem 0 0!important}
+main>section[data-nx-section-kind="faq"] summary{display:-webkit-box!important;width:100%!important;max-width:none!important;min-width:0!important;line-height:1.35!important;white-space:normal!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:normal!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2!important}
 /* Benefícios deixam de nascer como quadrados estreitos: cada item vira uma faixa. */
 main>section[data-nx-section-kind="benefits"],main>section[data-nx-section-kind="process"],main>section[data-nx-section-kind="location"]{display:block!important;text-align:left!important}
 main>section[data-nx-section-kind="benefits"]>*,main>section[data-nx-section-kind="process"]>*,main>section[data-nx-section-kind="location"]>*{width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;transform:none!important}

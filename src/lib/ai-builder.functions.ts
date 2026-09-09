@@ -11,6 +11,8 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
+import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
+import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1041,7 +1043,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     } catch (e) {
       console.warn("[ai-builder][nge-v1] indisponível, seguindo com o motor atual", (e as Error)?.message);
     }
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}`;
+    // CONTRATO DO PEDIDO: o que o usuário escreveu é lei e vai literal para o modelo.
+    const userReq = extractRequirements(`${data.message}\n${sessionContext}`);
+    const reqDirective = `\n\n${requirementsDirective(userReq)}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}`;
+
 
     const refund = async (reason: string) => {
       if (hasUnlimitedCredits) return;
@@ -1365,10 +1371,23 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
       }
 
+      // PORTÃO FINAL DE FIDELIDADE: roda DEPOIS de todo o pós-processamento.
+      // O HTML salvo é exatamente o que passou por aqui.
+      const fidelity = runFinalFidelityGate(structuredHtml, userReq);
+      structuredHtml = fidelity.html;
+      console.log("[ai-builder][fidelity-final]", {
+        projectId: data.projectId,
+        ok: fidelity.report.ok,
+        score: fidelity.report.score,
+        repairs: fidelity.repairs,
+        findings: fidelity.report.findings.map((f) => f.code),
+      });
+
       const finalHtml =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? structuredHtml
           : injectBadge(structuredHtml);
+
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(
         "ai_builder_create_version" as never,

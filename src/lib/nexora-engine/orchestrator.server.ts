@@ -19,6 +19,8 @@ import { buildContentContract } from "./content-contract";
 import { buildCtaPlan } from "./cta";
 import { runContentGates } from "./content-qa";
 import { buildWithRepair } from "./repair";
+import { extractRequirements } from "./requirements";
+
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";
 import { fnv1a } from "./seed";
@@ -86,7 +88,12 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   const composition0 = t("composition", () => composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed }));
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
-  const built = t("build", () => buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta }));
+  // Seções pedidas pelo usuário nunca podem ser removidas por regra genérica.
+  const requestedSections = extractRequirements(briefing.rawPrompt).requestedSections;
+  const built = t("build", () =>
+    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
+  );
+
   const contentGates = t("content-gates", () => runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }));
 
   const finalTokens = fingerprintTokens(architecture, design, built.tree);

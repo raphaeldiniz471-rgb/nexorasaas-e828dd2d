@@ -55,10 +55,15 @@ export function buildWithRepair(args: {
       switch (issue.code) {
         case "EMPTY_SECTION": {
           const target = issue.sectionId;
+          if (target && guarded.has(target)) {
+            repairs.push({ code: issue.code, reason: issue.message, action: `seção "${target}" mantida: pedido explícito do usuário` });
+            break;
+          }
           tree = { ...tree, pages: tree.pages.map((p) => ({ ...p, sections: p.sections.filter((s) => s.type !== target) })) };
           repairs.push({ code: issue.code, reason: issue.message, action: `seção "${target}" removida para eliminar espaço sem função` });
           break;
         }
+
         case "THIN_PAGE":
           tree = { ...tree, pages: tree.pages.map((p) => ({ ...p, sections: p.sections.map((s) => ({ ...s, density: "high" as const })) })) };
           repairs.push({ code: issue.code, reason: issue.message, action: "densidade das seções elevada para sustentar a jornada" });
@@ -72,7 +77,7 @@ export function buildWithRepair(args: {
           break;
       }
     }
-    tree = applyCompleteness(tree, auditCompleteness(tree));
+    tree = applyCompleteness(tree, auditCompleteness(tree, args.protectedSections));
     html = render();
     qa = auditRendered(html, tree, design);
   }

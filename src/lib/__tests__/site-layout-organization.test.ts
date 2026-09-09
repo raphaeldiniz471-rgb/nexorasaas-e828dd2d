@@ -129,4 +129,19 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('main>section[data-nx-section-kind="location"] h2{width:100%!important;line-height:1.08!important');
     expect(organized).toContain('aspect-ratio:16/10!important;object-fit:cover!important;border-radius:0!important');
   });
+
+  it("aplica fundo em qualquer site e escurece o texto quando o fundo é claro", () => {
+    const light = '<!doctype html><html><head><style>:root{--nx-surface:#ffffff;--nx-primary:#2f6df6}</style></head><body><main><section><h1>Estúdio</h1><p>Texto</p></section><section><h2>Serviços</h2></section></main></body></html>';
+    const out = organizeSiteHtml(light);
+    expect(out).toContain('id="nexora-hero-bg"');
+    expect(out).toContain("body::before");
+    expect(out).toContain("#0b0f14");
+    expect(out).not.toContain("color:#f8fafc");
+
+    const dark = light.replace("#ffffff", "#0a0b14");
+    const outDark = organizeSiteHtml(dark);
+    expect(outDark).toContain('id="nexora-hero-bg"');
+    expect(outDark).toContain("rgba(255,255,255,.88)");
+  });
+
 });

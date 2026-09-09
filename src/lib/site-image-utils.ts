@@ -278,21 +278,91 @@ function stripTextOnlySectionMedia(html: string) {
 
 const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
-function heroBackgroundStyle(bg: HeroBackground) {
+type SiteBackground = { layers: string; tone: "dark" | "light"; position: string };
+
+function hexToRgbTriplet(hex: string): [number, number, number] | null {
+  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return null;
+  let h = m[1]!;
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+/** Luminância relativa (WCAG) — decide se o fundo é claro ou escuro. */
+function luminanceOf(hex: string): number | null {
+  const rgb = hexToRgbTriplet(hex);
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function findColorVar(html: string, names: string[]): string | null {
+  for (const name of names) {
+    const value = html.match(new RegExp(`--${name}\\s*:\\s*(#[0-9a-f]{3,8})`, "i"))?.[1];
+    if (value) return value;
+  }
+  return null;
+}
+
+/** Cor de destaque do próprio site (nunca inventa paleta nova quando existe). */
+function siteAccentColor(html: string): string {
+  return findColorVar(html, ["nx-primary", "primary", "nx-accent", "accent", "brand"]) ?? "#3f6fd8";
+}
+
+/** Tom do site declarado no CSS; na dúvida, escuro (padrão cinematográfico). */
+function siteTone(html: string): "dark" | "light" {
+  const bg =
+    findColorVar(html, ["nx-surface", "background", "bg", "surface"]) ??
+    html.match(/body\s*{[^}]*background(?:-color)?\s*:\s*(#[0-9a-f]{3,8})/i)?.[1] ??
+    null;
+  const lum = bg ? luminanceOf(bg) : null;
+  if (lum === null) return "dark";
+  return lum > 0.5 ? "light" : "dark";
+}
+
+/** FUNDOS — todo site ganha fundo. Sem foto de catálogo, gera-se uma cena
+ *  ambiente derivada da própria paleta do projeto. */
+function ambientBackground(html: string): SiteBackground {
+  const tone = siteTone(html);
+  const accent = siteAccentColor(html);
+  const layers =
+    tone === "light"
+      ? `radial-gradient(1200px 720px at 10% -12%, color-mix(in oklab, ${accent} 26%, transparent), transparent 62%),` +
+        `radial-gradient(980px 620px at 100% 2%, color-mix(in oklab, ${accent} 18%, transparent), transparent 58%),` +
+        `linear-gradient(180deg,#ffffff 0%,#f2f5f9 55%,#e9edf4 100%)`
+      : `radial-gradient(1200px 720px at 10% -12%, color-mix(in oklab, ${accent} 42%, transparent), transparent 62%),` +
+        `radial-gradient(980px 620px at 100% 2%, color-mix(in oklab, ${accent} 26%, transparent), transparent 58%),` +
+        `linear-gradient(180deg,#0b0e14 0%,#080a0f 60%,#05070a 100%)`;
+  return { layers, tone, position: "50% 0%" };
+}
+
+function heroBackgroundStyle(bg: SiteBackground) {
+  const light = bg.tone === "light";
+  // BOM SENSO DE CONTRASTE — fundo claro exige texto escuro; fundo escuro,
+  // texto claro. Sem isso, sites brancos nasciam com texto branco ilegível.
+  const pageBase = light ? "#eef1f6" : "#07090c";
+  const strong = light ? "#0b0f14" : "#ffffff";
+  const soft = light ? "rgba(15,20,25,.82)" : "rgba(255,255,255,.88)";
+  const bandTint = light ? "rgba(255,255,255,.62)" : "rgba(7,9,12,.45)";
   return `<style id="${HERO_BG_STYLE_ID}">` +
-    // FUNDOS — a cena cinematográfica cobre o site inteiro (início ao fim),
-    // centralizada no corpo, com overlay para legibilidade em todas as seções.
-    `html{background:#07090c}` +
-    `body{background:transparent!important;color:#f8fafc}` +
-    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.overlay},url("${bg.url}");background-size:cover,cover;background-position:50% 100%;background-repeat:no-repeat,no-repeat}` +
+    // FUNDOS — a cena cobre o site inteiro (início ao fim), com contraste
+    // garantido em todas as seções.
+    `html{background:${pageBase}}` +
+    `body{background:transparent!important;color:${strong}}` +
+    `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.layers};background-size:cover;background-position:${bg.position};background-repeat:no-repeat}` +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
-    `main>section:nth-of-type(even){background-color:rgba(7,9,12,.45)!important}` +
-    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:#fff}` +
-    `main p,main li,main span{color:rgba(255,255,255,.88);opacity:1}` +
+    `main>section:nth-of-type(even){background-color:${bandTint}!important}` +
+    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:${strong}}` +
+    `main p,main li,main span,footer li,footer span{color:${soft};opacity:1}` +
     `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
     `</style>`;
 }
+
 
 
 export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
@@ -416,16 +486,19 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-organized-media="true" data-nx-media-side="${side}">${organizedImage}</figure></section>`);
   });
   out = /<\/head>/i.test(out) ? out.replace(/<\/head>/i, `${ORGANIZATION_STYLE}</head>`) : `${ORGANIZATION_STYLE}${out}`;
-  // FUNDOS — injeta/atualiza o <style> do hero full-bleed (idempotente).
+  // FUNDOS — todo site recebe fundo (idempotente): foto de catálogo quando o
+  // nicho tem uma, cena ambiente derivada da paleta do projeto caso contrário.
   const existingHeroBg = out.match(new RegExp(`<style id=["']${HERO_BG_STYLE_ID}["']>[\\s\\S]*?<\\/style>`, "i"));
-  if (heroBackground && useHeroBackground) {
-    const heroStyle = heroBackgroundStyle(heroBackground);
-    out = existingHeroBg
-      ? out.replace(existingHeroBg[0], heroStyle)
-      : /<\/head>/i.test(out)
-        ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
-        : `${heroStyle}${out}`;
-  }
+  const background: SiteBackground = heroBackground && useHeroBackground
+    ? { layers: `${heroBackground.overlay},url("${heroBackground.url}")`, tone: heroBackground.tone, position: "50% 100%" }
+    : ambientBackground(existingHeroBg ? out.replace(existingHeroBg[0], "") : out);
+  const heroStyle = heroBackgroundStyle(background);
+  out = existingHeroBg
+    ? out.replace(existingHeroBg[0], heroStyle)
+    : /<\/head>/i.test(out)
+      ? out.replace(/<\/head>/i, `${heroStyle}</head>`)
+      : `${heroStyle}${out}`;
+
   return highlightKeyText(out);
 }
 

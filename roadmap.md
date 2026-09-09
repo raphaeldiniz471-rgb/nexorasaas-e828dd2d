@@ -14,3 +14,5 @@
 - [x] Fazer mídia ausente ou quebrada liberar automaticamente toda a largura do conteúdo
 - [x] Fazer blocos internos ocuparem toda a largura mobile e a primeira imagem ir de borda a borda
 - [x] Expandir serviços, perguntas, localização, horários e mídia inferior por toda a largura mobile
+- [x] Transformar benefícios e passos em faixas horizontais de largura total no celular
+- [x] Fixar localização e horários à esquerda, com título em duas linhas e imagem retangular

@@ -78,4 +78,24 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}');
     expect(organized).toContain('main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important');
   });
+
+  it("transforma benefícios e passos em faixas de largura total no celular", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Diferenciais</h2><div><article>Atendimento marcado</article><article>Corte e barba</article></div></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li><li><span>2</span><h3>Passo 2</h3><p>Chegue no horário</p></li></ol></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-section-kind="benefits"');
+    expect(organized).toContain('data-nx-section-kind="process"');
+    expect(organized).toContain('main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important');
+    expect(organized).toContain('main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
+  });
+
+  it("fixa localização à esquerda, título em duas linhas e imagem retangular", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Onde estamos e horários</h2><ul><li><strong>Endereço:</strong> Rua das Palmeiras, 245 — Centro</li><li><strong>Horário:</strong> Terça a sexta: 09:00 às 20:00</li></ul><img src="https://cdn.test/location.jpg" alt="local"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('<h2>Onde estamos<br>e horários</h2>');
+    expect(organized).toContain('main>section[data-nx-section-kind="location"]{display:block!important;text-align:left!important}');
+    expect(organized).toContain('main>section[data-nx-section-kind="location"] h2{width:100%!important;line-height:1.08!important');
+    expect(organized).toContain('aspect-ratio:16/10!important;object-fit:cover!important;border-radius:0!important');
+  });
 });

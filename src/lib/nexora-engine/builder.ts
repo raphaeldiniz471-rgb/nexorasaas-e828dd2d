@@ -301,6 +301,12 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .hero .wrap{padding-inline:var(--gutter)}
  .hero-media{width:calc(100% + (var(--gutter) * 2));max-width:none;margin-inline:calc(var(--gutter) * -1)}
  .hero-media img{width:100%;max-width:none;border-radius:0;aspect-ratio:16/10;object-fit:cover}
+ .sec-services :is(.grid,.bento,.showcase,.ed-list,.acc),.sec-faq .acc,.sec-location .split{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;margin-inline:0;padding-inline:0}
+ .sec-services :is(.card,.show,.ed-list>li,.acc>details),.sec-faq details,.sec-location :is(.facts,.facts>li){width:100%;max-width:100%;min-width:0;grid-column:1/-1;margin-inline:0}
+ .sec-services :is(.card,.show,.ed-list>li){min-height:0;aspect-ratio:auto}
+ .sec-faq summary,.sec-location :is(h2,h3,p,li,strong,span){max-width:none}
+ .sec-location .split-media{width:calc(100% + (var(--gutter) * 2));max-width:none;margin-inline:calc(var(--gutter) * -1)}
+ .sec-location .split-media img{width:100%;max-width:none;border-radius:0;aspect-ratio:16/10;object-fit:cover}
  .actions{flex-direction:column;align-items:stretch}
  .btn{width:100%}
  .nav .btn{width:auto}

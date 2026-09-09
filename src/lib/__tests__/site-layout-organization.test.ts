@@ -67,4 +67,15 @@ describe("organização final comum do site", () => {
     expect(organized).toContain('margin-inline:-1.25rem!important');
     expect(organized).toContain('aspect-ratio:16/10!important');
   });
+
+  it("expande serviços, perguntas, localização e mídia inferior no celular", () => {
+    const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section id="servicos"><h2>Serviços</h2><div><article>Serviço 1</article><article>Serviço 2</article></div></section><section id="faq"><h2>Perguntas frequentes</h2><div><details><summary>Quanto custa?</summary></details></div></section><section><h2>Onde estamos e horários</h2><ul><li>Endereço completo</li></ul><img src="https://cdn.test/location.jpg" alt="local"></section></main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-section-kind="services"');
+    expect(organized).toContain('data-nx-section-kind="faq"');
+    expect(organized).toContain('data-nx-section-kind="location"');
+    expect(organized).toContain('main>section[data-nx-section-kind="faq"] details{padding:1rem 1.15rem!important}');
+    expect(organized).toContain('main>section figure[data-nx-organized-media="true"]{width:calc(100% + 2.5rem)!important');
+  });
 });

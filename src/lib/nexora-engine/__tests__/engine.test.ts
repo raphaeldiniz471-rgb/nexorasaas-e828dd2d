@@ -73,6 +73,12 @@ describe("NEXORA GENERATIVE ENGINE V1", () => {
     expect(r.built.html).toMatch(/class="split single(?: editorial)?"/);
   });
 
+  it("renderiza serviços, FAQ e localização em largura total no celular", () => {
+    const r = run(BARBER, "mobile-full-width", ["https://img.test/1.jpg", "https://img.test/2.jpg"]);
+    expect(r.built.html).toContain('.sec-services :is(.grid,.bento,.showcase,.ed-list,.acc),.sec-faq .acc,.sec-location .split{display:grid;grid-template-columns:minmax(0,1fr);width:100%');
+    expect(r.built.html).toContain('.sec-location .split-media{width:calc(100% + (var(--gutter) * 2));max-width:none');
+  });
+
   it("nunca inventa depoimento quando não há dado real", () => {
     const r = run(CLINIC, "p2");
     const html = r.built.html.toLowerCase();

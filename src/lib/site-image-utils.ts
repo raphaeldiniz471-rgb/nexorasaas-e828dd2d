@@ -370,9 +370,9 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
       const heroImg = heroImage.replace(/<img\b/i, '<img data-nx-hero-image="true"');
       return sectionWithKind.replace(/<\/section>\s*$/i, `<figure data-nx-hero-media="true">${heroImg}</figure></section>`);
     }
-    // Benefícios, passos e localização nunca recebem imagem: são blocos de
-    // texto em largura total, da esquerda à direita.
-    if (sectionKind === "benefits" || sectionKind === "process" || sectionKind === "location") return sectionWithKind;
+    // Benefícios, passos, perguntas e localização nunca recebem imagem: são
+    // blocos de texto em largura total, da esquerda à direita.
+    if (sectionKind === "benefits" || sectionKind === "process" || sectionKind === "faq" || sectionKind === "location") return sectionWithKind;
     if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;

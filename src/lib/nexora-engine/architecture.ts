@@ -39,25 +39,24 @@ const CANDIDATES: Candidate[] = [
 
 const ROLE_ORDER: ConversionRole[] = ["attention", "interest", "value", "trust", "proof", "objection", "action", "utility"];
 
-function explicitRequests(prompt: string): string[] {
-  const map: Array<[string, RegExp]> = [
-    ["testimonials", /depoiment|avalia[çc][ãa]o|review/i],
-    ["gallery", /galeria|portf[óo]lio|fotos do/i],
-    ["faq", /\bfaq|d[úu]vidas/i],
-    ["team", /equipe|time|profissionais/i],
-    ["pricing", /pre[çc]os?|valores|planos|tabela/i],
-    ["location", /endere[çc]o|mapa|localiza[çc][ãa]o|como chegar/i],
-    ["contact", /contato|whats|formul[áa]rio/i],
-    ["services", /servi[çc]os|card[áa]pio|produtos/i],
-    ["about", /sobre (?:n[óo]s|a empresa|mim)|hist[óo]ria/i],
-    ["process", /como funciona|processo|etapas/i],
-  ];
-  return map.filter(([, rx]) => rx.test(prompt)).map(([k]) => k);
-}
+/**
+ * Seções que podem ser criadas com conteúdo REAL sem inventar nada.
+ * Quando o usuário pede uma delas, nenhum gate genérico pode removê-la.
+ */
+const EXPLICIT_BYPASS = new Set(["gallery", "about", "benefits", "contact", "process", "services", "faq", "highlights"]);
 
 export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: string): ArchitecturePlan {
-  const explicit = explicitRequests(b.rawPrompt);
-  const scored = CANDIDATES.filter((cand) => !cand.gate || cand.gate(b, s)).map((cand) => {
+  const req = extractRequirements(b.rawPrompt);
+  const explicit = req.requestedSections.filter((k) => !req.forbiddenSections.includes(k));
+  const forbidden = new Set(req.forbiddenSections);
+
+  const scored = CANDIDATES.filter((cand) => {
+    if (forbidden.has(cand.type)) return false;
+    if (!cand.gate) return true;
+    // Pedido explícito vence o gate — desde que a seção não dependa de inventar fato.
+    if (explicit.includes(cand.type) && EXPLICIT_BYPASS.has(cand.type)) return true;
+    return cand.gate(b, s);
+  }).map((cand) => {
     let score = cand.base;
     if (explicit.includes(cand.type)) score += 60;
     if (cand.role === "proof" && s.trustLevel === "high") score += 14;
@@ -71,13 +70,16 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
 
   const densityCap = b.specificity > 0.6 ? 13 : b.specificity > 0.35 ? 11 : 9;
   const available = new Set(scored.map((x) => x.cand.type));
-  const mandatory = new Set(["hero", "services", "cta", "footer", "contact"].filter((t) => available.has(t)));
+  // Seções pedidas pelo usuário são obrigatórias: nunca caem pelo teto de densidade.
+  const mandatory = new Set(
+    ["hero", "services", "cta", "footer", "contact", ...explicit].filter((t) => available.has(t) && !forbidden.has(t)),
+  );
   const chosen = scored
     .sort((a, z) => z.score - a.score)
     .filter((x, i) => mandatory.has(x.cand.type) || i < densityCap)
-    .slice(0, densityCap + 2);
+    .slice(0, densityCap + 2 + explicit.length);
 
-  // ordenação pela jornada; dentro do mesmo papel, ordem varia por seed
+  // ordenação pela jornada; dentro do mesmo papel, ordem determinística por relevância
   const byRole = new Map<ConversionRole, typeof chosen>();
   chosen.forEach((x) => {
     const arr = byRole.get(x.cand.role) ?? [];
@@ -88,21 +90,23 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
   const sections: SectionPlan[] = [];
   ROLE_ORDER.forEach((role) => {
     const group = byRole.get(role) ?? [];
-    const ordered = group.length > 1 ? shuffleBySeed(group, `${seed}|role|${role}`) : group;
+    // Nunca embaralhado: quem tem mais relevância para ESTE negócio vem antes.
+    const ordered = [...group].sort((a, z) => z.score - a.score || a.cand.type.localeCompare(z.cand.type));
     ordered.forEach(({ cand, score }) => {
       sections.push({
         id: `${cand.type}-${(fnv1a(`${seed}|${cand.type}|${sections.length}`) % 46656).toString(36)}`,
         type: cand.type,
         purpose: cand.purpose,
-        reason: cand.reason,
+        reason: explicit.includes(cand.type) ? `${cand.reason} (pedido explícito do usuário)` : cand.reason,
         content_requirements: cand.needs ?? c.contentNeeds[cand.type] ?? [],
         conversion_role: cand.role,
         visual_role: cand.visual,
-        priority: score,
+        priority: explicit.includes(cand.type) ? Math.max(score, 140) : score,
         density: score > 90 ? "high" : score > 60 ? "medium" : "low",
       });
     });
   });
+
 
   // hero sempre primeiro; footer sempre último
   const hero = sections.find((x) => x.type === "hero");

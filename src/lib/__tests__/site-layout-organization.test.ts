@@ -44,6 +44,7 @@ describe("organização final comum do site", () => {
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain("@media(max-width:860px)");
+    expect(organized).toContain('main section,main section [class*="grid"],main section [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}');
     expect(organized).toContain('main section:has(figure[data-nx-organized-media="true"]:not(.img-fallback)){grid-template-columns:minmax(0,1fr)!important}');
     expect(organized).toContain('figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:1!important;grid-row:auto!important');
   });

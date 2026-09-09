@@ -11,6 +11,8 @@ import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSeman
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
+import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
+import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1377,7 +1379,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         projectId: data.projectId,
         ok: fidelity.report.ok,
         score: fidelity.report.score,
-        repaired: fidelity.repaired,
+        repairs: fidelity.repairs,
         findings: fidelity.report.findings.map((f) => f.code),
       });
 

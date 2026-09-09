@@ -6,6 +6,8 @@
 import type { Briefing, CopyBrief, Strategy } from "./types";
 import { pickBySeed } from "./seed";
 import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
+import { extractRequirements } from "./requirements";
+
 
 const CONCEPTS = [
   "clareza absoluta sobre a oferta",
@@ -130,8 +132,9 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     differentials: b.differentials,
     proof: s.proofsNeeded,
     objections,
-    ctaPrimary: s.ctaPrimary,
-    ctaSecondary: s.ctaSecondary,
+    ctaPrimary: req.explicit.ctaPrimary ?? s.ctaPrimary,
+    ctaSecondary: req.explicit.ctaSecondary ?? s.ctaSecondary,
+
     microcopy,
     sectionTitles,
     contentNeeds,

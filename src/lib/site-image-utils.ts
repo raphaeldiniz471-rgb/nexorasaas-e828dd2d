@@ -324,18 +324,21 @@ function siteTone(html: string): "dark" | "light" {
   return lum > 0.5 ? "light" : "dark";
 }
 
-/** FUNDOS — todo site ganha fundo. Sem foto de catálogo, gera-se uma cena
- *  ambiente derivada da própria paleta do projeto. */
+/** FUNDOS — todo site ganha fundo COM PRESENÇA VISUAL. Sem foto de catálogo,
+ *  gera-se uma cena ambiente derivada da própria paleta do projeto.
+ *  APRENDIZADO: fundo "quase branco" chapado = site sem graça. Proibido. */
 function ambientBackground(html: string): SiteBackground {
   const tone = siteTone(html);
   const accent = siteAccentColor(html);
   const layers =
     tone === "light"
-      ? `radial-gradient(1200px 720px at 10% -12%, color-mix(in oklab, ${accent} 26%, transparent), transparent 62%),` +
-        `radial-gradient(980px 620px at 100% 2%, color-mix(in oklab, ${accent} 18%, transparent), transparent 58%),` +
-        `linear-gradient(180deg,#ffffff 0%,#f2f5f9 55%,#e9edf4 100%)`
-      : `radial-gradient(1200px 720px at 10% -12%, color-mix(in oklab, ${accent} 42%, transparent), transparent 62%),` +
-        `radial-gradient(980px 620px at 100% 2%, color-mix(in oklab, ${accent} 26%, transparent), transparent 58%),` +
+      ? `radial-gradient(1400px 900px at 8% -10%, color-mix(in oklab, ${accent} 42%, transparent), transparent 60%),` +
+        `radial-gradient(1100px 760px at 102% 4%, color-mix(in oklab, ${accent} 30%, transparent), transparent 58%),` +
+        `radial-gradient(900px 700px at 50% 108%, color-mix(in oklab, ${accent} 24%, transparent), transparent 62%),` +
+        `linear-gradient(180deg,#f7f5f1 0%,#eceff5 48%,#e2e7f0 100%)`
+      : `radial-gradient(1400px 900px at 8% -10%, color-mix(in oklab, ${accent} 52%, transparent), transparent 60%),` +
+        `radial-gradient(1100px 760px at 102% 4%, color-mix(in oklab, ${accent} 34%, transparent), transparent 58%),` +
+        `radial-gradient(900px 700px at 50% 108%, color-mix(in oklab, ${accent} 26%, transparent), transparent 62%),` +
         `linear-gradient(180deg,#0b0e14 0%,#080a0f 60%,#05070a 100%)`;
   return { layers, tone, position: "50% 0%" };
 }
@@ -343,25 +346,27 @@ function ambientBackground(html: string): SiteBackground {
 function heroBackgroundStyle(bg: SiteBackground) {
   const light = bg.tone === "light";
   // BOM SENSO DE CONTRASTE — fundo claro exige texto escuro; fundo escuro,
-  // texto claro. Sem isso, sites brancos nasciam com texto branco ilegível.
+  // texto claro. Nunca texto claro sobre fundo claro (ilegível).
   const pageBase = light ? "#eef1f6" : "#07090c";
   const strong = light ? "#0b0f14" : "#ffffff";
-  const soft = light ? "rgba(15,20,25,.82)" : "rgba(255,255,255,.88)";
-  const bandTint = light ? "rgba(255,255,255,.62)" : "rgba(7,9,12,.45)";
+  const soft = light ? "rgba(15,20,25,.84)" : "rgba(255,255,255,.88)";
+  const bandTint = light ? "rgba(255,255,255,.58)" : "rgba(7,9,12,.45)";
   return `<style id="${HERO_BG_STYLE_ID}">` +
-    // FUNDOS — a cena cobre o site inteiro (início ao fim), com contraste
-    // garantido em todas as seções.
     `html{background:${pageBase}}` +
-    `body{background:transparent!important;color:${strong}}` +
+    `body{background:transparent!important;color:${strong}!important}` +
     `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.layers};background-size:cover;background-position:${bg.position};background-repeat:no-repeat}` +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
     `main>section:nth-of-type(even){background-color:${bandTint}!important}` +
-    `main h1,main h2,main h3,main h4,header a,footer a,footer p,footer h3{color:${strong}}` +
-    `main p,main li,main span,footer li,footer span{color:${soft};opacity:1}` +
+    // LEGIBILIDADE INEGOCIÁVEL — sobrescreve cor inline, gradiente em texto e
+    // truques de background-clip que apagavam títulos em fundo claro.
+    `main h1,main h2,main h3,main h4,main h5,header a,header span,footer a,footer p,footer h3,footer h4{color:${strong}!important;-webkit-text-fill-color:${strong}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;text-shadow:none!important}` +
+    `main p,main li,main span,main dd,main dt,footer li,footer span{color:${soft}!important;-webkit-text-fill-color:${soft}!important;opacity:1!important}` +
+    `main a[class*="btn"],main button,main .btn,main [role="button"]{-webkit-text-fill-color:currentColor!important}` +
     `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
     `</style>`;
 }
+
 
 
 

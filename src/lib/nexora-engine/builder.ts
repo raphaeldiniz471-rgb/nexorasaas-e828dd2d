@@ -146,7 +146,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       return sectionShell(
         sec,
         head(ct.title) +
-          `<div class="split${ct.image ? "" : " single"}"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>${ct.image ? `<div class="split-media">${img(ct.image, "Ambiente")}</div>` : ""}</div>`,
+          `<div class="split single"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul></div>`,
       );
     }
     case "contact": {
@@ -322,6 +322,11 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .btn{width:100%}
  .nav .btn{width:auto}
 }
+ /* V45 — diferenciais, passos e localização: sem imagem e sempre em linha
+    inteira, começando na esquerda, em qualquer largura. */
+.sec-benefits :is(figure,picture,img),.sec-process :is(figure,picture,img),.sec-location :is(figure,picture,img){display:none}
+.sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.split,.grid,.icons,.alt,.ribbon),.sec-process :is(.split,.steps,.timeline,.numbered),.sec-location :is(.split,.facts){display:block;width:100%;max-width:100%;min-width:0;margin-inline:0;text-align:left}
+.sec-location .facts li,.sec-location :is(h2,h3,p){width:100%;max-width:none;text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 }
 

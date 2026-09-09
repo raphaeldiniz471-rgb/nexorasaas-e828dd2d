@@ -9,13 +9,12 @@
  * Idempotente por versão: um HTML da versão atual não é reprocessado, mas sites
  * com marcadores antigos recebem automaticamente a organização mais recente.
  */
-import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
+import { repairSiteHtmlImages, sanitizeSiteHtmlImages, SITE_ORGANIZATION_VERSION } from "./site-image-utils";
 import { normalizeWhatsAppLinks } from "./whatsapp-normalize";
 
-// Esta versão acompanha a geração atual da organização visual. Sempre que as
-// regras persistidas mudarem, o marcador canônico também precisa avançar para
-// que HTMLs já salvos sejam reprocessados na próxima prévia/publicação.
-export const NX_CANONICAL_VERSION = 44;
+// Uma única versão governa o CSS persistido e o gate canônico. Isso impede que
+// uma organização nova seja bloqueada por um marcador antigo considerado atual.
+export const NX_CANONICAL_VERSION = SITE_ORGANIZATION_VERSION;
 export const NX_CANONICAL_MARK = `<!--nx-canonical-v${NX_CANONICAL_VERSION}-->`;
 const ANY_CANONICAL_MARK_RE = /<!--nx-canonical(?:-v\d+)?-->/gi;
 

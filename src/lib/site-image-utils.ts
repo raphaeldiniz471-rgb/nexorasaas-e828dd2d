@@ -331,7 +331,7 @@ function stripDegenerateBlocks(html: string) {
     const heading = section.match(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi)?.join(" ") ?? "";
     const body = plainText(section.replace(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi, ""));
     const hasMedia = /<(img|iframe|video)\b/i.test(section);
-    const hasForm = /<(form|input|textarea)\b/i.test(section);
+    const hasForm = /<(form|input|textarea|a|button)\b/i.test(section);
     if (heading && !hasMedia && !hasForm && body.length < 40) return "";
 
     return section;

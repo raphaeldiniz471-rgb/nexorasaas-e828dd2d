@@ -96,8 +96,11 @@ describe("Integridade de conteúdo — Black House", () => {
 
   it("não vaza texto interno nem placeholder", () => {
     expect(auditHtmlLeaks(html)).toHaveLength(0);
-    expect(html).not.toMatch(/\[[^\]]{3,40}\]|não informado|lorem ipsum|undefined|\{\{/i);
+    // apenas o conteúdo visível: seletores CSS podem legitimamente usar colchetes
+    const visible = html.replace(/<style[\s\S]*?<\/style>/gi, "");
+    expect(visible).not.toMatch(/\[[^\]]{3,40}\]|não informado|lorem ipsum|undefined|\{\{/i);
   });
+
 
   it("passa nos gates de conteúdo críticos", () => {
     expect(r.gates.gates["FACT_QA"]?.ok).toBe(true);

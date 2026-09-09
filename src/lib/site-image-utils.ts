@@ -46,7 +46,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 46;
+export const SITE_ORGANIZATION_VERSION = 47;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -161,8 +161,8 @@ main>section[data-nx-section-kind="faq"] summary{display:-webkit-box!important;w
 main>section[data-nx-section-kind="benefits"],main>section[data-nx-section-kind="process"],main>section[data-nx-section-kind="location"]{display:block!important;text-align:left!important}
 main>section[data-nx-section-kind="benefits"]>*,main>section[data-nx-section-kind="process"]>*,main>section[data-nx-section-kind="location"]>*{width:100%!important;max-width:100%!important;min-width:0!important;margin-inline:0!important;transform:none!important}
 main>section[data-nx-section-kind="benefits"] :is(div,ul,ol):has(>:is(article,li,div):nth-child(2)){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.75rem!important;margin-inline:0!important;padding-inline:0!important}
-main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin-inline:0!important;padding:1rem 1.15rem!important}
-main>section[data-nx-section-kind="benefits"] :is(h3,p){width:100%!important;max-width:none!important;white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important}
+main>section[data-nx-section-kind="benefits"] :is(div,ul,ol):has(>:is(article,li,div):nth-child(2))>:is(article,li,div),main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin-inline:0!important;padding:1rem 1.15rem!important}
+main>section[data-nx-section-kind="benefits"] :is(h3,p){display:-webkit-box!important;width:100%!important;max-width:none!important;line-height:1.35!important;white-space:normal!important;overflow:hidden!important;overflow-wrap:normal!important;word-break:normal!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;line-clamp:2!important}
 /* Passos usam uma linha horizontal inteira: número fixo e texto no espaço restante. */
 main>section[data-nx-section-kind="process"] :is(ol,ul,[class*="step"],[class*="process"],[class*="timeline"],[class*="number"]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.75rem!important;margin-inline:0!important;padding-inline:0!important}
 main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;column-gap:1rem!important;row-gap:.2rem!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:1rem 1.15rem!important;text-align:left!important}
@@ -261,6 +261,21 @@ function stripBannedSections(html: string) {
   });
 }
 
+const TEXT_ONLY_SECTION_KINDS = new Set(["benefits", "process", "faq", "location"]);
+
+/** Remove a mídia dessas áreas antes de montar o banco editorial. Assim, uma
+ * foto retirada delas não reaparece posteriormente em outra parte do site. */
+function stripTextOnlySectionMedia(html: string) {
+  return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
+    const kind = detectSectionKind(section);
+    if (!kind || !TEXT_ONLY_SECTION_KINDS.has(kind)) return section;
+    return section
+      .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, "")
+      .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
+      .replace(/<img\b[^>]*>/gi, "");
+  });
+}
+
 const HERO_BG_STYLE_ID = "nexora-hero-bg";
 
 function heroBackgroundStyle(bg: HeroBackground) {
@@ -285,7 +300,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram por qualquer
   // organização anterior. O CSS antigo precisa sair antes da versão atual.
-  let out = stripBannedSections(html)
+  let out = stripTextOnlySectionMedia(stripBannedSections(html))
     .replace(LEGACY_ORGANIZATION_STYLE_RE, "")
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
@@ -372,7 +387,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     }
     // Benefícios, passos, perguntas e localização nunca recebem imagem: são
     // blocos de texto em largura total, da esquerda à direita.
-    if (sectionKind === "benefits" || sectionKind === "process" || sectionKind === "faq" || sectionKind === "location") return sectionWithKind;
+    if (sectionKind && TEXT_ONLY_SECTION_KINDS.has(sectionKind)) return sectionWithKind;
     if (!targetIndexes.has(sectionIndex)) return sectionWithKind;
     const image = bodyImages[imageIndex];
     const current = imageIndex;

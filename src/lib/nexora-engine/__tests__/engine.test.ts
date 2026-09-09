@@ -91,6 +91,8 @@ describe("NEXORA GENERATIVE ENGINE V1", () => {
     expect(r.built.html).toContain('.sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr)');
     expect(r.built.html).toContain('.sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr)');
     expect(r.built.html).toContain('.sec-location h2{width:100%;max-width:none;line-height:1.08;text-align:left');
+    expect(r.built.html).toContain('.sec-benefits :is(h3,p){display:-webkit-box;width:100%;max-width:none;line-height:1.35');
+    expect(r.built.html).toContain('-webkit-line-clamp:2;line-clamp:2');
   });
 
   it("nunca inventa depoimento quando não há dado real", () => {

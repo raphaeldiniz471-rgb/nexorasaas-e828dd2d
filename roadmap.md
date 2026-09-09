@@ -18,3 +18,4 @@
 - [x] Fixar localização e horários à esquerda, com título em duas linhas e imagem retangular
 - [x] Atualizar automaticamente a organização de sites antigos na prévia e publicação
 - [x] Remover a imagem do FAQ móvel e ampliar perguntas em faixas de até duas linhas
+- [x] Remover definitivamente a imagem dos diferenciais e limitar seus textos a duas linhas

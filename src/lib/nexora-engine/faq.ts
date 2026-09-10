@@ -14,7 +14,7 @@ export function buildFaq(b: Briefing, s: Strategy): FaqItem[] {
   if (b.serviceFacts.length) {
     const named = b.serviceFacts.map((x) => (x.price ? `${x.name} (${x.price})` : x.name));
     out.push({
-      q: b.niche === "restaurante" ? "O que vocês servem?" : "Quais serviços vocês oferecem?",
+      q: "Quais serviços vocês oferecem?",
       a: `${named.join(", ")}.`,
       source: "services",
     });

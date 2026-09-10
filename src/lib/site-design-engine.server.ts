@@ -166,7 +166,7 @@ function pick<T>(arr: T[], seed: string, salt: string): T {
 
 export function buildDesignPlan(niche: NicheKey, seed: string): DesignPlan {
   const palettes = PALETTES[niche] ?? PALETTES.landing;
-  const fonts = FONTS[niche] ?? FONTS.landing;
+  const fonts = Array.from(new Set(Object.values(FONTS).flat()));
 
   const allSections = ["gallery", "stats", "features", "testimonials", "pricing", "faq"];
   // Embaralha (Fisher-Yates determinístico). Mantém hero/cta/footer fixos nas pontas.
@@ -184,8 +184,8 @@ export function buildDesignPlan(niche: NicheKey, seed: string): DesignPlan {
   const sectionOrder = ["hero", ...shuffled, "cta", "footer"];
 
   return {
-    hero: pick(HERO_BY_NICHE[niche] ?? HERO_BY_NICHE.landing, seed, "hero"),
-    features: pick(FEATURES_BY_NICHE[niche] ?? FEATURES_BY_NICHE.landing, seed, "feat"),
+    hero: pick<HeroVariant>(["center", "split", "bento"], seed, "hero"),
+    features: pick<FeaturesVariant>(["grid", "bento", "timeline"], seed, "feat"),
     testimonials: pick<TestimonialsVariant>(["grid", "masonry", "wall"], seed, "test"),
     faq: pick<FaqVariant>(["accordion", "two-col"], seed, "faq"),
     nav: pick<NavVariant>(["minimal", "centered", "split", "pill"], seed, "nav"),

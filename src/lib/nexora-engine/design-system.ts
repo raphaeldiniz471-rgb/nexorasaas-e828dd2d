@@ -31,23 +31,6 @@ const BODY_FAMILIES = [
   "'IBM Plex Sans', system-ui, sans-serif",
 ];
 
-const NICHE_HUE: Record<string, number> = {
-  barbearia: 32,
-  salao: 330,
-  clinica: 195,
-  restaurante: 18,
-  academia: 96,
-  advocacia: 218,
-  imobiliaria: 208,
-  ecommerce: 268,
-  saas: 245,
-  educacao: 232,
-  eventos: 300,
-  construcao: 28,
-  automotivo: 8,
-  pet: 168,
-};
-
 const USER_HUE: Array<[RegExp, number]> = [
   [/\bvermelh|red\b/i, 0],
   [/\blaranja|orange/i, 26],
@@ -82,7 +65,7 @@ function hueFromHex(raw: string): number | null {
 
 
 export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): DesignSystem {
-  const rnd = rngFrom(`${seed}|design|${b.niche}|${b.positioning}`);
+  const rnd = rngFrom(`${seed}|design|${b.positioning}`);
   const req = extractRequirements(b.rawPrompt);
   const prefText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")} ${b.rawPrompt}`;
   const colorText = `${b.visualPreferences.join(" ")} ${req.colors.join(" ")}`;
@@ -90,7 +73,7 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
   // 1º cor pedida em hex, 2º cor pedida por nome, 3º hue do nicho.
   const hexHue = req.colors.map(hueFromHex).find((h) => h !== null) ?? null;
   const userHue = hexHue ?? USER_HUE.find(([rx]) => rx.test(colorText))?.[1];
-  const baseHue = userHue ?? (NICHE_HUE[b.niche] ?? 210) + Math.round((rnd() - 0.5) * 40);
+  const baseHue = userHue ?? Math.round(rnd() * 360);
 
   const premium = b.positioning === "premium" || b.positioning === "luxury";
   // Modo escuro é DECISÃO, não sorteio: só quando pedido ou quando o tom/nicho pede.
@@ -160,18 +143,12 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
   const directedDisplay =
     b.positioning === "luxury" || b.positioning === "premium"
       ? "'Playfair Display', Georgia, serif"
-      : b.niche === "restaurante" || b.niche === "eventos"
-        ? "'Fraunces', Georgia, serif"
-        : b.niche === "saas" || b.niche === "ecommerce"
-          ? "'Space Grotesk', system-ui, sans-serif"
-          : b.niche === "advocacia" || b.niche === "clinica"
-            ? "'Instrument Serif', Georgia, serif"
-            : b.tone === "ousado"
-              ? "'Syne', system-ui, sans-serif"
-              : null;
+      : b.tone === "ousado"
+        ? "'Syne', system-ui, sans-serif"
+        : null;
   const display = requestedFont
     ? `'${requestedFont}', system-ui, sans-serif`
-    : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
+    : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.positioning}`);
   const body = sot.design.fontBody
     ? `'${sot.design.fontBody}', system-ui, sans-serif`
     : pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);

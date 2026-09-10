@@ -24,7 +24,7 @@ function titleize(s: string) {
 export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrief {
   const brand = b.businessName?.trim() || "";
   const req = extractRequirements(b.rawPrompt);
-  const concept = pickBySeed(CONCEPTS, `${seed}|concept|${b.niche}|${s.primaryGoal}`);
+  const concept = pickBySeed(CONCEPTS, `${seed}|concept|${s.primaryGoal}`);
   const offer = b.serviceFacts[0]?.name ?? b.offer ?? b.services[0] ?? null;
   const place = b.location ? ` em ${b.location}` : "";
 
@@ -42,7 +42,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
   const serviceList = namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0] ?? "";
-  const subServices = serviceList ? `${b.niche === "restaurante" ? "No cardápio" : "Entre os serviços"}: ${serviceList}` : "";
+  const subServices = serviceList ? `Entre os serviços: ${serviceList}` : "";
 
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
   const subheadline =
@@ -92,7 +92,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
   const sectionTitles: Record<string, string> = {
     hero: headline,
-    services: b.niche === "restaurante" ? "Cardápio" : b.products.length && !b.services.length ? "Produtos" : "Serviços e valores",
+    services: b.products.length && !b.services.length ? "Produtos" : "Serviços e valores",
     benefits: "Por que a diferença aparece",
     gallery: "Trabalhos e ambiente",
     about: brand ? `Sobre a ${brand}` : "Sobre o trabalho",

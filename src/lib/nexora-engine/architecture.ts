@@ -26,7 +26,7 @@ const CANDIDATES: Candidate[] = [
   { type: "highlights", role: "interest", visual: "faixa de reforço", purpose: "reforçar três motivos imediatos para continuar lendo", base: 62, reason: "o visitante precisa de um motivo rápido para descer a página" },
   { type: "services", role: "value", visual: "área principal", purpose: "apresentar a oferta principal com clareza", reason: "é a informação que o visitante veio buscar", base: 95, needs: ["serviços ou produtos"], gate: (b) => b.services.length > 0 || b.products.length > 0 },
   { type: "benefits", role: "value", visual: "argumentação", purpose: "traduzir a oferta em benefício percebido", reason: "a oferta sozinha não explica por que vale a pena", base: 78 },
-  { type: "gallery", role: "proof", visual: "prova visual", purpose: "mostrar o trabalho real em vez de prometer", reason: "prova visual reduz a desconfiança antes do CTA", base: 74, gate: (b) => b.niche !== "saas" },
+  { type: "gallery", role: "proof", visual: "prova visual", purpose: "mostrar o trabalho real em vez de prometer", reason: "prova visual reduz a desconfiança antes do CTA", base: 74 },
   { type: "about", role: "trust", visual: "narrativa", purpose: "dar rosto e contexto ao negócio", reason: "pessoas compram de quem elas conseguem identificar", base: 66 },
   { type: "process", role: "objection", visual: "passo a passo", purpose: "eliminar a dúvida sobre como funciona", reason: "processo desconhecido trava a decisão", base: 64 },
   { type: "testimonials", role: "proof", visual: "prova social", purpose: "mostrar experiência de outros clientes", reason: "prova social sustenta a promessa", base: 70, gate: (b) => b.testimonials.length > 0 },

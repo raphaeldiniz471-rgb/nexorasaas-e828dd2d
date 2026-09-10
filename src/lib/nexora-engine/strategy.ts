@@ -29,7 +29,7 @@ export function buildStrategy(b: Briefing): Strategy {
 
   const valueProposition =
     b.differentials[0] ??
-    (b.offer ? `${b.offer} com padrão consistente e atendimento direto` : `${b.niche} com execução consistente e atendimento direto`);
+    (b.offer ? `${b.offer} com padrão consistente e atendimento direto` : "execução consistente e atendimento direto");
 
   const trustLevel: Strategy["trustLevel"] =
     b.desiredAction === "comprar" || b.positioning === "premium" || b.positioning === "luxury" ? "high" : b.desiredAction === "agendar" ? "medium" : "medium";

@@ -145,6 +145,7 @@ export type DesignSystem = {
     mutedText: string;
     border: string;
     onPrimary: string;
+    heading?: string;
   };
   typography: {
     display: string;

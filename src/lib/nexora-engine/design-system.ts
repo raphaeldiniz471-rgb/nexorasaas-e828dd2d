@@ -7,6 +7,7 @@
 import type { Briefing, DesignSystem, Strategy } from "./types";
 import { fnv1a, pickBySeed, rngFrom } from "./seed";
 import { extractRequirements } from "./requirements";
+import { buildSourceOfTruth } from "./source-of-truth";
 
 
 const DISPLAY_FAMILIES = [
@@ -260,7 +261,7 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
 export function designSystemCss(ds: DesignSystem): string {
   return `:root{
   --bg:${ds.color.background};--surface:${ds.color.surface};--surface-alt:${ds.color.surfaceAlt};
-  --text:${ds.color.text};--muted:${ds.color.mutedText};--border:${ds.color.border};
+  --text:${ds.color.text};--heading:${ds.color.heading ?? ds.color.text};--muted:${ds.color.mutedText};--border:${ds.color.border};
   --primary:${ds.color.primary};--secondary:${ds.color.secondary};--accent:${ds.color.accent};--on-primary:${ds.color.onPrimary};
   --font-display:${ds.typography.display};--font-body:${ds.typography.body};
   --h1:${ds.typography.headingScale[0]};--h2:${ds.typography.headingScale[1]};--h3:${ds.typography.headingScale[2]};--h4:${ds.typography.headingScale[3]};

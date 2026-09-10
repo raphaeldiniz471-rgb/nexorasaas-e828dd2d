@@ -193,7 +193,7 @@ function baseCss(ds: DesignSystem): string {
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);line-height:${ds.typography.lineHeight};-webkit-font-smoothing:antialiased}
 img{max-width:100%;height:auto;display:block;border-radius:var(--img-radius);filter:var(--img-filter)}
-h1,h2,h3{font-family:var(--font-display);font-weight:${ds.typography.headingWeight};letter-spacing:${ds.typography.letterSpacing};margin:0 0 .5em}
+h1,h2,h3{color:var(--heading,var(--text));font-family:var(--font-display);font-weight:${ds.typography.headingWeight};letter-spacing:${ds.typography.letterSpacing};margin:0 0 .5em}
 h1{font-size:clamp(2rem,6vw,var(--h1));line-height:1.08}
 h2{font-size:clamp(1.5rem,4.4vw,var(--h2));line-height:1.15}
 h3{font-size:clamp(1.1rem,3vw,var(--h3))}

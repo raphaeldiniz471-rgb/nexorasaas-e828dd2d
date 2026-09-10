@@ -171,7 +171,10 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
   const display = requestedFont
     ? `'${requestedFont}', system-ui, sans-serif`
     : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
-  const body = pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+  const body = sot.design.fontBody
+    ? `'${sot.design.fontBody}', system-ui, sans-serif`
+    : pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+
 
 
   const density: DesignSystem["density"] = premium ? "spacious" : b.specificity > 0.6 ? "balanced" : rnd() > 0.6 ? "balanced" : "compact";

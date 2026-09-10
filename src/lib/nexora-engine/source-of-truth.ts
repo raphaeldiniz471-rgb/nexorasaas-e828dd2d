@@ -133,6 +133,12 @@ export function buildSourceOfTruth(userPrompt: string): SourceOfTruth {
   const titles = [req.explicit.heroTitle, req.explicit.slogan].filter(Boolean) as string[];
   const subtitles = [req.explicit.heroSubtitle].filter(Boolean) as string[];
   const ctas = [req.explicit.ctaPrimary, req.explicit.ctaSecondary].filter(Boolean) as string[];
+  for (const m of prompt.matchAll(
+    /\b(?:bot[ãa]o|bot[õo]es|cta|chamada)(?:\s+\w+){0,2}\s*[:\-–]\s*"?([^".\n;]{2,42})"?/gi,
+  )) {
+    const label = m[1]!.trim();
+    if (label && !ctas.some((c) => c.toLowerCase() === label.toLowerCase())) ctas.push(label);
+  }
   const styles = Array.from(new Set((prompt.match(STYLE_RX) ?? []).map((s) => s.toLowerCase())));
 
   return {

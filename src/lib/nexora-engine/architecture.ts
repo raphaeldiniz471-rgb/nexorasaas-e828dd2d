@@ -45,7 +45,7 @@ const ROLE_ORDER: ConversionRole[] = ["attention", "interest", "value", "trust",
  * Seções que podem ser criadas com conteúdo REAL sem inventar nada.
  * Quando o usuário pede uma delas, nenhum gate genérico pode removê-la.
  */
-const EXPLICIT_BYPASS = new Set(["gallery", "about", "benefits", "contact", "process", "services", "faq", "highlights"]);
+const EXPLICIT_BYPASS = new Set(["gallery", "about", "benefits", "contact", "process", "services", "faq", "highlights", "pricing", "location"]);
 
 export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: string): ArchitecturePlan {
   const req = extractRequirements(b.rawPrompt);

@@ -7,6 +7,7 @@
 import type { Briefing, DesignSystem, Strategy } from "./types";
 import { fnv1a, pickBySeed, rngFrom } from "./seed";
 import { extractRequirements } from "./requirements";
+import { buildSourceOfTruth } from "./source-of-truth";
 
 
 const DISPLAY_FAMILIES = [
@@ -126,6 +127,33 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
         onPrimary: hsl(baseHue, 30, 99),
       };
 
+  // SOBERANIA DO PROMPT: cores explícitas por papel vencem qualquer paleta gerada.
+  const sot = buildSourceOfTruth(b.rawPrompt ?? "");
+  const lum = (hex: string) => {
+    const h = hex.replace("#", "");
+    const [r, g, bl] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
+  };
+  if (sot.design.background) {
+    const l = lum(sot.design.background);
+    color.background = sot.design.background;
+    color.surface = l < 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.04)";
+    color.surfaceAlt = l < 0.5 ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.07)";
+    color.border = l < 0.5 ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.14)";
+    color.text = sot.design.text ?? (l < 0.5 ? "#f5f5f5" : "#14161a");
+    color.mutedText = l < 0.5 ? "rgba(245,245,245,.72)" : "rgba(20,22,26,.68)";
+  } else if (sot.design.text) {
+    color.text = sot.design.text;
+  }
+  if (sot.design.heading) color.heading = sot.design.heading;
+  if (sot.design.button) {
+    color.primary = sot.design.button;
+    color.onPrimary = lum(sot.design.button) < 0.5 ? "#ffffff" : "#111111";
+  }
+
+
+
   // TIPOGRAFIA COM AUTORIDADE: 1) fonte pedida, 2) direção do nicho/posicionamento,
   // 3) fallback determinístico. Nunca sorteio puro.
   const requestedFont = req.fonts[0];
@@ -144,7 +172,10 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
   const display = requestedFont
     ? `'${requestedFont}', system-ui, sans-serif`
     : directedDisplay ?? pickBySeed(DISPLAY_FAMILIES, `${seed}|display|${b.niche}|${b.positioning}`);
-  const body = pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+  const body = sot.design.fontBody
+    ? `'${sot.design.fontBody}', system-ui, sans-serif`
+    : pickBySeed(BODY_FAMILIES, `${seed}|body|${b.tone}`);
+
 
 
   const density: DesignSystem["density"] = premium ? "spacious" : b.specificity > 0.6 ? "balanced" : rnd() > 0.6 ? "balanced" : "compact";
@@ -230,7 +261,7 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
 export function designSystemCss(ds: DesignSystem): string {
   return `:root{
   --bg:${ds.color.background};--surface:${ds.color.surface};--surface-alt:${ds.color.surfaceAlt};
-  --text:${ds.color.text};--muted:${ds.color.mutedText};--border:${ds.color.border};
+  --text:${ds.color.text};--heading:${ds.color.heading ?? ds.color.text};--muted:${ds.color.mutedText};--border:${ds.color.border};
   --primary:${ds.color.primary};--secondary:${ds.color.secondary};--accent:${ds.color.accent};--on-primary:${ds.color.onPrimary};
   --font-display:${ds.typography.display};--font-body:${ds.typography.body};
   --h1:${ds.typography.headingScale[0]};--h2:${ds.typography.headingScale[1]};--h3:${ds.typography.headingScale[2]};--h4:${ds.typography.headingScale[3]};

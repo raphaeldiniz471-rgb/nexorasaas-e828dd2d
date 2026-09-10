@@ -126,6 +126,33 @@ export function generateDesignSystem(b: Briefing, s: Strategy, seed: string): De
         onPrimary: hsl(baseHue, 30, 99),
       };
 
+  // SOBERANIA DO PROMPT: cores explícitas por papel vencem qualquer paleta gerada.
+  const sot = buildSourceOfTruth(b.rawPrompt ?? "");
+  const lum = (hex: string) => {
+    const h = hex.replace("#", "");
+    const [r, g, bl] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const f = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(bl);
+  };
+  if (sot.design.background) {
+    const l = lum(sot.design.background);
+    color.background = sot.design.background;
+    color.surface = l < 0.5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.04)";
+    color.surfaceAlt = l < 0.5 ? "rgba(255,255,255,.10)" : "rgba(0,0,0,.07)";
+    color.border = l < 0.5 ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.14)";
+    color.text = sot.design.text ?? (l < 0.5 ? "#f5f5f5" : "#14161a");
+    color.mutedText = l < 0.5 ? "rgba(245,245,245,.72)" : "rgba(20,22,26,.68)";
+  } else if (sot.design.text) {
+    color.text = sot.design.text;
+  }
+  if (sot.design.heading) color.heading = sot.design.heading;
+  if (sot.design.button) {
+    color.primary = sot.design.button;
+    color.onPrimary = lum(sot.design.button) < 0.5 ? "#ffffff" : "#111111";
+  }
+
+
+
   // TIPOGRAFIA COM AUTORIDADE: 1) fonte pedida, 2) direção do nicho/posicionamento,
   // 3) fallback determinístico. Nunca sorteio puro.
   const requestedFont = req.fonts[0];

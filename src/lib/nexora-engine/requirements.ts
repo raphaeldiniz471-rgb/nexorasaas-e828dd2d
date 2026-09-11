@@ -126,11 +126,20 @@ function extractBrand(prompt: string): string | null {
   return null;
 }
 
+/** Telefone/contato nunca é serviço, produto ou diferencial. */
+const PHONEISH_RX = /\+?\(?\d{2,3}\)?[\s.-]?\d{4,5}[\s.-]?\d{4}|\d{4}[\s.-]\d{4}/;
+
+function isContactNoise(text: string): boolean {
+  if (PHONEISH_RX.test(text)) return true;
+  const digits = text.replace(/\D/g, "");
+  return digits.length >= 8 && digits.length >= text.replace(/[\s().+\-]/g, "").length * 0.6;
+}
+
 function splitList(tail: string): string[] {
   return tail
     .split(/[,;•·\u2022\n]|\se\s|\s-\s/gi)
     .map(strip)
-    .filter((x) => x.length > 2 && x.length < 90 && !INSTRUCTION_RX.test(x));
+    .filter((x) => x.length > 2 && x.length < 90 && !INSTRUCTION_RX.test(x) && !isContactNoise(x));
 }
 
 /**
@@ -144,6 +153,7 @@ function extractServices(prompt: string): RequiredService[] {
   const push = (name: string, price: string | null) => {
     const n = strip(name);
     if (!n || n.length < 2 || n.length > 80) return;
+    if (isContactNoise(n)) return;
     const key = n.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);

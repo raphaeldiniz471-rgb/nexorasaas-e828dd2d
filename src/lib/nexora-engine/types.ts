@@ -28,6 +28,12 @@ export type ServiceFact = {
 
 export type TestimonialFact = { quote: string; author: string };
 
+export type SectionCopy = {
+  title: string;
+  lead: string;
+  closing: string;
+};
+
 export type Briefing = {
   version: "NGE_BRIEFING_V1";
   rawPrompt: string;
@@ -99,6 +105,8 @@ export type CopyBrief = {
   ctaSecondary: string;
   microcopy: Record<string, string>;
   sectionTitles: Record<string, string>;
+  /** Narrativa contextual de cada área: abertura, conteúdo e ponte. */
+  sectionCopy: Record<string, SectionCopy>;
   contentNeeds: Record<string, string[]>;
 };
 
@@ -331,6 +339,7 @@ export type WebsiteContentContract = {
   copyContent: {
     hero: { headline: string; subheadline: string; eyebrow: string };
     sections: Record<string, string>;
+    sectionCopy: Record<string, SectionCopy>;
     serviceDescriptions: Record<string, string>;
     benefits: Array<{ h: string; p: string }>;
     faq: Array<{ q: string; a: string; source: string }>;

@@ -3,7 +3,7 @@
  * A copy é criativa; os FATOS são intocáveis. Quando o dado não existe no
  * briefing, a frase não é escrita — nunca vira "não informado".
  */
-import type { Briefing, CopyBrief, Strategy } from "./types";
+import type { Briefing, CopyBrief, SectionCopy, Strategy } from "./types";
 import { pickBySeed } from "./seed";
 import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
 import { extractRequirements } from "./requirements";
@@ -19,6 +19,103 @@ const CONCEPTS = [
 
 function titleize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+const sentence = (value: string): string => {
+  const clean = value.trim().replace(/[.!?]+$/, "");
+  return clean ? `${titleize(clean)}.` : "";
+};
+
+/**
+ * Copy da página inteira. Os fatos vêm exclusivamente do briefing; a criação
+ * conecta esses fatos ao objetivo comercial sem fabricar atributos do negócio.
+ */
+export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string, string>): Record<string, SectionCopy> {
+  const brand = b.businessName?.trim() || `este ${b.subniche ?? b.niche}`;
+  const category = b.subniche ?? b.niche;
+  const offerNames = b.serviceFacts.map((item) => item.name).filter(Boolean);
+  const offerSummary = offerNames.length
+    ? offerNames.length === 1
+      ? offerNames[0]!
+      : `${offerNames.slice(0, -1).join(", ")} e ${offerNames.at(-1)}`
+    : b.products.length
+      ? b.products.join(", ")
+      : b.offer ?? "o trabalho apresentado";
+  const place = b.location ?? b.addressLines[0] ?? "";
+  const action = s.ctaPrimary.toLowerCase();
+  const objective = b.goal ? sentence(b.goal) : `${titleize(s.primaryGoal)}.`;
+  const differential = b.differentials[0] ? sentence(b.differentials[0]) : "";
+  const contactChannel = b.contacts.whatsapp ? "pelo WhatsApp" : b.contacts.phone ? "por telefone" : b.contacts.email ? "por e-mail" : "pelos canais disponíveis";
+
+  const make = (type: string, lead: string, closing = ""): SectionCopy => ({
+    title: titles[type] ?? titleize(type),
+    lead: sanitizeText(lead, { kind: "body" }) || lead.trim(),
+    closing: closing ? sanitizeText(closing, { kind: "body" }) || closing.trim() : "",
+  });
+
+  return {
+    hero: make("hero", ""),
+    highlights: make("highlights", `Os pontos centrais de ${brand} para quem procura ${offerSummary}.`),
+    services: make(
+      "services",
+      `Conheça ${offerSummary}${place ? ` com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
+      b.serviceFacts.some((item) => item.price)
+        ? "Os valores informados ficam visíveis para facilitar sua decisão."
+        : `Para confirmar detalhes e disponibilidade, fale ${contactChannel}.`,
+    ),
+    benefits: make(
+      "benefits",
+      `O valor de ${brand} aparece nos detalhes que orientam a experiência de quem busca ${offerSummary}.`,
+      differential || objective,
+    ),
+    gallery: make(
+      "gallery",
+      `Uma visão do universo de ${brand} e da experiência construída em torno de ${offerSummary}.`,
+      `Use estas referências para conhecer melhor ${brand} antes de ${action}.`,
+    ),
+    about: make(
+      "about",
+      `${brand} apresenta ${offerSummary}${place ? ` em ${place}` : ""}, com uma comunicação alinhada ao objetivo de ${s.primaryGoal}.`,
+      differential,
+    ),
+    process: make(
+      "process",
+      `Veja como funciona o caminho entre o primeiro contato e ${b.desiredAction === "comprar" ? "a escolha" : "o atendimento"}.`,
+      `Quando estiver pronto, você pode ${action} ${contactChannel}.`,
+    ),
+    testimonials: make(
+      "testimonials",
+      `Relatos enviados sobre a experiência com ${brand}.`,
+      `Essas experiências ajudam a conhecer ${brand} antes de ${action}.`,
+    ),
+    team: make(
+      "team",
+      `Conheça as pessoas apresentadas por ${brand} para realizar ${offerSummary}.`,
+      `Fale ${contactChannel} para iniciar seu atendimento.`,
+    ),
+    pricing: make(
+      "pricing",
+      `Compare os valores informados para ${offerSummary} e escolha a opção adequada ao que você procura.`,
+      `Para confirmar disponibilidade, fale ${contactChannel}.`,
+    ),
+    faq: make(
+      "faq",
+      `Respostas diretas sobre ${offerSummary}${place ? `, atendimento em ${place}` : ""} e como ${action}.`,
+      `Se ainda precisar de ajuda, fale com ${brand} ${contactChannel}.`,
+    ),
+    location: make(
+      "location",
+      place ? `Encontre ${brand} em ${place} e consulte abaixo as informações fornecidas para sua visita.` : `Consulte as informações fornecidas para encontrar ${brand}.`,
+      b.hoursLines.length ? "Confira o horário informado antes de sair." : `Confirme o atendimento ${contactChannel}.`,
+    ),
+    contact: make(
+      "contact",
+      `Escolha o canal mais conveniente para falar com ${brand} e ${action}.`,
+      place ? `${brand} atende em ${place}.` : "",
+    ),
+    cta: make("cta", `Dê o próximo passo com as informações que você já viu sobre ${brand}.`, objective),
+    footer: make("footer", `${brand}${place ? ` em ${place}` : ""}.`),
+  };
 }
 
 export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrief {
@@ -120,6 +217,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     formHint: "A equipe responde durante o horário de atendimento",
     galleryHint: "Registros do trabalho",
   };
+  const sectionCopy = buildSectionCopy(b, s, sectionTitles);
 
   return auditCopyBrief({
     version: "NGE_COPY_V1",
@@ -137,6 +235,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
     microcopy,
     sectionTitles,
+    sectionCopy,
     contentNeeds,
   });
 }

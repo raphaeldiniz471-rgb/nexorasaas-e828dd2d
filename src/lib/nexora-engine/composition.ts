@@ -80,6 +80,12 @@ export function composeSite(args: {
       const media = assets.bySection[sec.id] ?? [];
       const components: ComponentNode[] = [];
       const title = contract.copyContent.sections[sec.type] ?? sec.purpose;
+      const narrative = contract.copyContent.sectionCopy[sec.type];
+      const sectionText = {
+        title: narrative?.title ?? title,
+        lead: narrative?.lead ?? "",
+        closing: narrative?.closing ?? "",
+      };
 
       const base = (type: string, content: Record<string, unknown>, data: Array<Record<string, string>> = []): ComponentNode => ({
         id: `${sec.id}-${type}`,
@@ -112,19 +118,19 @@ export function composeSite(args: {
           components.push(
             base(
               "highlights",
-              { title },
+              sectionText,
               c.hooks.map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" })).filter((x) => x.title).slice(0, 3),
             ),
           );
           break;
         case "services":
-          components.push(base("services", { title, lead: sanitizeText(c.arguments[0] ?? "", { kind: "body" }) }, serviceItems(contract, b, cta)));
+          components.push(base("services", sectionText, serviceItems(contract, b, cta)));
           break;
         case "benefits":
           components.push(
             base(
               "benefits",
-              { title, image: media[0] ?? "" },
+              { ...sectionText, image: media[0] ?? "" },
               contract.copyContent.benefits
                 .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }), text: sanitizeText(x.p, { kind: "body" }) }))
                 .filter((x) => x.title && x.text),
@@ -132,15 +138,14 @@ export function composeSite(args: {
           );
           break;
         case "gallery":
-          components.push(base("gallery", { title }, media.map((m) => ({ image: m }))));
+          components.push(base("gallery", sectionText, media.map((m) => ({ image: m }))));
           break;
         case "about":
           components.push(
             base("about", {
               title,
-              text: [s.valueProposition, facts.differentiators[0] ?? "", facts.location ? `Atendimento em ${facts.location}.` : ""]
-                .filter(Boolean)
-                .join(" "),
+              lead: sectionText.lead,
+              text: sectionText.closing || [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
               image: media[0] ?? "",
             }),
           );
@@ -149,7 +154,7 @@ export function composeSite(args: {
           components.push(
             base(
               "process",
-              { title },
+              sectionText,
               (facts.process.length
                 ? facts.process
                 : [
@@ -167,16 +172,16 @@ export function composeSite(args: {
           );
           break;
         case "testimonials":
-          components.push(base("testimonials", { title }, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
+          components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
           break;
         case "team":
-          components.push(base("team", { title }, facts.team.map((name, k) => ({ title: name, text: "", image: media[k] ?? "" }))));
+          components.push(base("team", sectionText, facts.team.map((name, k) => ({ title: name, text: "", image: media[k] ?? "" }))));
           break;
         case "pricing":
           components.push(
             base(
               "pricing",
-              { title },
+              sectionText,
               facts.services
                 .filter((x) => x.price && (x.name ?? "").trim().length >= 2)
                 .map((x) => ({
@@ -193,7 +198,7 @@ export function composeSite(args: {
           components.push(
             base(
               "faq",
-              { title },
+              sectionText,
               contract.copyContent.faq
                 .filter((f) => (f.q ?? "").trim().length > 5 && (f.a ?? "").trim().length > 2)
                 .map((f) => ({ title: f.q.trim(), text: f.a.trim() })),
@@ -204,7 +209,7 @@ export function composeSite(args: {
           components.push(
             base(
               "location",
-              { title, city: facts.location ?? "", image: media[0] ?? "" },
+              { ...sectionText, city: facts.location ?? "", image: media[0] ?? "" },
               [
                 ...facts.address.map((a) => ({ title: "Endereço", text: a })),
                 ...facts.openingHours.map((h) => ({ title: "Horário", text: h })),
@@ -216,7 +221,9 @@ export function composeSite(args: {
           components.push(
             base("contact", {
               title,
-              hint: cta.displayContact ? `Fale direto com a equipe: ${cta.displayContact}` : "",
+              lead: sectionText.lead,
+              closing: sectionText.closing,
+              hint: cta.displayContact ? `Contato: ${cta.displayContact}` : "",
               whatsapp: facts.whatsapp ?? "",
               whatsappPretty: cta.channel === "whatsapp" ? (cta.displayContact ?? "") : "",
               phone: facts.phone ?? "",
@@ -231,7 +238,8 @@ export function composeSite(args: {
           components.push(
             base("cta", {
               title,
-              lead: s.whyTheyAct,
+              lead: sectionText.lead || s.whyTheyAct,
+              closing: sectionText.closing,
               cta: cta.primary.label,
               ctaHref: cta.primary.href,
               image: media[0] ?? "",
@@ -246,6 +254,7 @@ export function composeSite(args: {
               address: facts.address.join(", "),
               hours: facts.openingHours.join(" · "),
               contact: cta.displayContact ?? "",
+              lead: sectionText.lead,
             }),
           );
           break;

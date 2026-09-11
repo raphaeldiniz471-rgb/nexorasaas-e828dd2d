@@ -863,6 +863,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .map((message) => `${message.role === "user" ? "Usuário" : "Nexora"}: ${message.content}`)
       .join("\n\n");
 
+    // FONTE DE VERDADE: pedido original + conversa ficam disponíveis para todas
+    // as etapas (extração, copy, filtros, fallback e validação final).
+    setUserSourceOfTruth(data.message, sessionContext);
+
+
     const { data: memoryRow } = await supabaseAdmin
       .from("ai_builder_memory")
       .select("preferences")

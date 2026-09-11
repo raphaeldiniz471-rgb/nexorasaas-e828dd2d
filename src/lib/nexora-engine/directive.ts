@@ -65,7 +65,7 @@ Fonte: ${assets.source}. Pool designado por seção; NUNCA repetir a mesma image
 ### REGRAS INEGOCIÁVEIS
 1. Nenhuma seção sem função. Nenhum espaço vazio decorativo.
 2. Não inventar depoimento, preço, endereço, horário, número, equipe, certificação ou resultado.
-3. Mobile: nada estoura a tela; CTA principal sempre visível; toque mínimo 48px.
+3. RESPONSIVIDADE ESTRUTURAL: crie primeiro a composição desktop pensando em telas largas. Depois projete a composição mobile como ADAPTAÇÃO ESTRUTURAL INDEPENDENTE, reorganizando ordem, colunas, alinhamento, espaçamento, tipografia e posição das imagens quando necessário. NUNCA trate mobile como desktop reduzido. Antes de definir o mobile, avalie: quantidade de conteúdo, hierarquia, tipo da seção, prioridade dos elementos, interação, largura disponível, legibilidade e conversão. No mobile: nada estoura a tela; CTA principal sempre visível; toque mínimo 48px; sem largura fixa em px.
 4. Use os tokens acima — nenhuma cor ou fonte fora do design system.
 5. A composição de cada seção é obrigatória (variante indicada), não substitua por cards genéricos.`;
 }

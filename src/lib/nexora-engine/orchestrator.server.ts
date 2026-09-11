@@ -92,7 +92,11 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
   const cta = t("cta", () => buildCtaPlan(briefing, strategy));
   const contract = t("contract", () => buildContentContract({ briefing, strategy, copy, architecture, design, assets }));
-  const composition0 = t("composition", () => composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed }));
+  // COPY NATIVA DE CONTEÚDO: itens de cada seção escritos a partir do pedido.
+  const sectionItems = t("section-items", () => buildSectionItems(briefing, strategy, copy));
+  const composition0 = t("composition", () =>
+    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems }),
+  );
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
   // Seções pedidas pelo usuário nunca podem ser removidas por regra genérica.

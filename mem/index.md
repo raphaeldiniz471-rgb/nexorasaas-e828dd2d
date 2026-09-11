@@ -10,9 +10,11 @@ Shadow Module Protection: Bloqueio de entrega se houver conflito TS/JS (Shadowin
 Codegen do Criador de Projetos = compilador semântico sobre builder_pages/page_components (nunca só manifest).
 Geração visual: prompt é fonte de verdade; nicho nunca é template (AI Design Generation Engine V1).
 Site claro NUNCA com texto claro; todo site nasce com fundo real (foto ou ambiente da paleta) — proibido fundo branco chapado.
+Copy em toda seção: objetivo e fatos do prompt viram narrativa contextual; nunca inventar informação ausente.
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Copy Contextual do Site Inteiro](mem://features/full-site-contextual-copy.md) — Abertura e fechamento próprios por seção, guiados pelo objetivo e por fatos reais do prompt.
 - [AI Project Evolution Engine V52](mem://features/ai-project-evolution-engine-v52.md) — Edição universal por linguagem natural: viewport, objetivos de alto nível, SEO, histórico e cérebro universal.
 - [Legibilidade e fundo obrigatórios](mem://constraints/site-legibility-and-background.md) — Proibido texto claro em fundo claro e fundo chapado; contraste WCAG e fundo ambiente sempre.
 - [Regra global de navegação ☰](mem://features/global-hamburger-navigation.md) — Header minimalista com menu no canto superior direito e áreas Serviços/Depoimentos/Contato.

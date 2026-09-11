@@ -48,6 +48,7 @@ export function buildEngineDirective(args: {
 - Ganchos: ${c.hooks.join(" | ")}
 - Benefícios: ${c.benefits.map((x) => `${x.h}: ${x.p}`).join(" | ")}
 - Objeções respondidas: ${c.objections.map((o) => o.q).join(" | ")}
+- Copy por seção: ${Object.entries(c.sectionCopy).map(([type, text]) => `${type} => abertura: ${text.lead || "—"}; fechamento: ${text.closing || "—"}`).join(" | ")}
 
 ### DESIGN SYSTEM (EXCLUSIVO DESTE PROJETO)
 - Modo ${ds.mode}; primária ${ds.color.primary}; acento ${ds.color.accent}; fundo ${ds.color.background}; superfície ${ds.color.surface}; texto ${ds.color.text}

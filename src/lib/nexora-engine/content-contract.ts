@@ -93,6 +93,7 @@ export function buildContentContract(args: {
         eyebrow: b.location ? `${b.subniche ?? b.niche} · ${b.location}` : (b.subniche ?? b.niche),
       },
       sections: c.sectionTitles,
+      sectionCopy: c.sectionCopy,
       serviceDescriptions,
       benefits: c.benefits,
       faq: buildFaq(b, s),

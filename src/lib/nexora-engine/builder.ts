@@ -36,6 +36,10 @@ function head(title: string, lead?: string) {
   return `<header class="sec-head"><h2>${esc(title)}</h2>${lead ? `<p class="lead">${esc(lead)}</p>` : ""}</header>`;
 }
 
+function closing(text?: string) {
+  return text ? `<p class="section-close">${esc(text)}</p>` : "";
+}
+
 /** Serviço: nome e preço na mesma linha; descrição embaixo; CTA contextual. */
 function serviceRow(d: Record<string, string>, showCta: boolean): string {
   const price = d.price ? `<span class="price">${esc(d.price)}</span>` : "";
@@ -65,7 +69,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     }
     case "highlights":
       if (!data.length) return "";
-      return sectionShell(sec, `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>` + closing(ct.closing));
     case "services": {
       const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
       if (!items.length) return "";
@@ -73,80 +77,80 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (sec.variant === "editorial-list" || sec.variant === "table")
         return sectionShell(
           sec,
-          head(ct.title, ct.lead) + `<ul class="ed-list">${items.map((d) => `<li>${serviceRow(d, withCta)}</li>`).join("")}</ul>`,
+          head(ct.title, ct.lead) + `<ul class="ed-list">${items.map((d) => `<li>${serviceRow(d, withCta)}</li>`).join("")}</ul>` + closing(ct.closing),
         );
       if (sec.variant === "accordion")
         return sectionShell(
           sec,
           head(ct.title, ct.lead) +
-            `<div class="acc">${items.map((d) => `<details><summary>${esc(d.title)}${d.price ? ` — ${esc(d.price)}` : ""}</summary>${d.text ? `<p>${esc(d.text)}</p>` : ""}</details>`).join("")}</div>`,
+            `<div class="acc">${items.map((d) => `<details><summary>${esc(d.title)}${d.price ? ` — ${esc(d.price)}` : ""}</summary>${d.text ? `<p>${esc(d.text)}</p>` : ""}</details>`).join("")}</div>` + closing(ct.closing),
         );
       if (sec.variant === "bento")
         return sectionShell(
           sec,
-          head(ct.title, ct.lead) + `<div class="bento">${items.map((d, i) => `<article class="card b-${i % 5}">${serviceRow(d, withCta)}</article>`).join("")}</div>`,
+          head(ct.title, ct.lead) + `<div class="bento">${items.map((d, i) => `<article class="card b-${i % 5}">${serviceRow(d, withCta)}</article>`).join("")}</div>` + closing(ct.closing),
         );
       if (sec.variant === "showcase")
         return sectionShell(
           sec,
-          head(ct.title, ct.lead) + `<div class="showcase">${items.map((d, i) => `<article class="show ${i === 0 ? "featured" : ""}">${serviceRow(d, withCta)}</article>`).join("")}</div>`,
+          head(ct.title, ct.lead) + `<div class="showcase">${items.map((d, i) => `<article class="show ${i === 0 ? "featured" : ""}">${serviceRow(d, withCta)}</article>`).join("")}</div>` + closing(ct.closing),
         );
-      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid cards">${items.map((d) => `<article class="card">${serviceRow(d, withCta)}</article>`).join("")}</div>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid cards">${items.map((d) => `<article class="card">${serviceRow(d, withCta)}</article>`).join("")}</div>` + closing(ct.closing));
     }
     case "benefits": {
       if (!data.length) return "";
       if (sec.variant === "alternating")
         return sectionShell(
           sec,
-          head(ct.title) + `<div class="alt">${data.map((d, i) => `<div class="alt-row ${i % 2 ? "rev" : ""}"><div><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div></div>`).join("")}</div>`,
+          head(ct.title, ct.lead) + `<div class="alt">${data.map((d, i) => `<div class="alt-row ${i % 2 ? "rev" : ""}"><div><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></div></div>`).join("")}</div>` + closing(ct.closing),
         );
       if (sec.variant === "ribbon")
-        return sectionShell(sec, head(ct.title) + `<ul class="ribbon">${data.map((d) => `<li><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ul>`);
-      return sectionShell(sec, head(ct.title) + `<div class="grid icons">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>`);
+        return sectionShell(sec, head(ct.title, ct.lead) + `<ul class="ribbon">${data.map((d) => `<li><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ul>` + closing(ct.closing));
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid icons">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>` + closing(ct.closing));
     }
     case "gallery": {
       if (data.length < 3) return "";
       const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
-      return sectionShell(sec, head(ct.title) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>` + closing(ct.closing));
     }
     case "about":
       if (!ct.text) return "";
       return sectionShell(
         sec,
-        `<div class="split${ct.image ? "" : " single"}${sec.variant === "editorial" ? " editorial" : ""}"><div><h2>${esc(ct.title)}</h2><p class="lead">${esc(ct.text)}</p></div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
+        `<div class="split${ct.image ? "" : " single"}${sec.variant === "editorial" ? " editorial" : ""}"><div><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}${ct.text ? `<p>${esc(ct.text)}</p>` : ""}</div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
       );
     case "process": {
       if (data.length < 2) return "";
       const cls = sec.variant === "timeline" ? "timeline" : sec.variant === "numbered" ? "numbered" : "steps";
-      return sectionShell(sec, head(ct.title) + `<ol class="${cls}">${data.map((d, i) => `<li><span class="step-n">${i + 1}</span><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ol>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<ol class="${cls}">${data.map((d, i) => `<li><span class="step-n">${i + 1}</span><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ol>` + closing(ct.closing));
     }
     case "testimonials": {
       if (!data.length) return "";
-      return sectionShell(sec, head(ct.title) + `<div class="grid quotes">${data.map((d) => `<blockquote class="card"><p>${esc(d.text)}</p><cite>${esc(d.title)}</cite></blockquote>`).join("")}</div>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid quotes">${data.map((d) => `<blockquote class="card"><p>${esc(d.text)}</p><cite>${esc(d.title)}</cite></blockquote>`).join("")}</div>` + closing(ct.closing));
     }
     case "team":
       if (!data.length) return "";
-      return sectionShell(sec, head(ct.title) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3></article>`).join("")}</div>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3></article>`).join("")}</div>` + closing(ct.closing));
     case "pricing": {
       const prices = data.filter((d) => String(d.title ?? "").trim().length >= 2 && String(d.price ?? "").trim());
       if (!prices.length) return "";
       return sectionShell(
         sec,
-        head(ct.title) +
-          `<div class="grid price-grid">${prices.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>`,
+        head(ct.title, ct.lead) +
+          `<div class="grid price-grid">${prices.map((d) => `<article class="card">${serviceRow(d, true)}</article>`).join("")}</div>` + closing(ct.closing),
       );
     }
     case "faq": {
       const qs = data.filter((d) => String(d.title ?? "").trim().length > 5 && String(d.text ?? "").trim().length > 2);
       if (qs.length < 2) return "";
-      return sectionShell(sec, head(ct.title) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${qs.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>`);
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${qs.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>` + closing(ct.closing));
     }
     case "location": {
       if (!data.length) return "";
       return sectionShell(
         sec,
-        head(ct.title) +
-          `<div class="split single"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul></div>`,
+        head(ct.title, ct.lead) +
+          `<div class="split single"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul></div>` + closing(ct.closing),
       );
     }
     case "contact": {
@@ -156,11 +160,11 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (ct.email) rows.push(`<li><a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a></li>`);
       if (ct.instagram) rows.push(`<li><a href="https://instagram.com/${esc(String(ct.instagram).replace("@", ""))}" target="_blank" rel="noopener">${esc(ct.instagram)}</a></li>`);
       if (!rows.length) return "";
-      return `<section id="contato" data-section="contact" data-variant="${esc(sec.variant)}" class="sec sec-contact v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.hint)}<div class="split"><ul class="facts">${rows.join("")}</ul><div class="panel">${btn(ct.ctaLabel, ct.ctaHref || cta.base)}</div></div></div></section>`;
+      return `<section id="contato" data-section="contact" data-variant="${esc(sec.variant)}" class="sec sec-contact v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}<div class="split"><ul class="facts">${rows.join("")}</ul><div class="panel">${btn(ct.ctaLabel, ct.ctaHref || cta.base)}</div></div>${closing(ct.closing)}</div></section>`;
     }
     case "cta":
       if (!primaryAllowed) return "";
-      return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}<div class="actions">${btn(ct.cta, ct.ctaHref || cta.base)}</div></div>`);
+      return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}<div class="actions">${btn(ct.cta, ct.ctaHref || cta.base)}</div>${closing(ct.closing)}</div>`);
     case "footer": {
       const bits = [ct.address, ct.hours, ct.contact].filter(Boolean).map((x) => `<p class="muted">${esc(x)}</p>`).join("");
       return `<footer data-section="footer" class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p>${bits}<p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
@@ -203,6 +207,7 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .sec:nth-of-type(even){background:var(--surface-alt)}
 .sec-head{max-width:62ch;margin-bottom:calc(var(--gap)*1.5)}
 .lead{color:var(--muted);font-size:1.05rem}
+.section-close{max-width:68ch;margin:calc(var(--gap)*1.15) 0 0;color:var(--muted)}
 .eyebrow{text-transform:uppercase;letter-spacing:.18em;font-size:.75rem;color:var(--accent);margin:0 0 1rem}
 .hint{color:var(--muted);font-size:.85rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:${ds.button.paddingY} ${ds.button.paddingX};border-radius:${ds.button.radius};font-weight:${ds.button.weight};text-decoration:none;transition:transform var(--motion) var(--ease),opacity var(--motion) var(--ease);${ds.button.uppercase ? "text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;" : ""}}

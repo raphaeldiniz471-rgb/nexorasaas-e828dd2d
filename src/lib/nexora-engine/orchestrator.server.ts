@@ -24,12 +24,16 @@ import { extractRequirements } from "./requirements";
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";
 import { fnv1a } from "./seed";
+import { setUserSourceOfTruth } from "./user-content";
+import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import type { EngineRun } from "./types";
 
 export type EngineInput = {
   projectId: string;
   prompt: string;
+  /** Contexto da conversa — entra na fonte de verdade junto do pedido. */
+  sessionContext?: string;
   projectName?: string;
   userImages?: string[];
   searchImages?: string[];
@@ -50,6 +54,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
       throw e;
     }
   };
+
+  // 0. SOURCE OF TRUTH — o texto original fica disponível o pipeline inteiro.
+  setUserSourceOfTruth(input.prompt, input.sessionContext);
 
   // 1. UNDERSTAND
   const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
@@ -104,9 +111,14 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets }),
   );
 
+  // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
+  const preserved = t("preservation", () => enforceContentPreservation(built.html, input.prompt));
+
   const run: EngineRun = {
     version: "NEXORA_GENERATIVE_ENGINE_V1",
     projectId: input.projectId,
+    originalUserPrompt: input.prompt,
+    preservation: preserved.report,
     briefing,
     strategy,
     copy,
@@ -114,7 +126,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     design,
     assets,
     composition: built.tree,
-    html: built.html,
+    html: preserved.html,
     qa: built.qa,
     score,
     fingerprint: { hash: fingerprintHash(finalTokens), tokens: finalTokens, similarity, recomposeAttempts: attempts },

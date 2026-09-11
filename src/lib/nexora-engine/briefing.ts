@@ -62,7 +62,7 @@ function listAfter(prompt: string, rx: RegExp): string[] {
       .filter((x) => x.length > 2 && x.length < 90 && !isInstruction(x))
       .forEach((x) => out.push(x));
   }
-  return Array.from(new Set(out)).slice(0, 12);
+  return Array.from(new Set(out));
 }
 
 
@@ -143,8 +143,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     ? differentialsBlock
     : listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i))
     .map(clean)
-    .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i)
-    .slice(0, 8);
+    .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i);
 
   const processSteps = parseProcess(prompt);
   const team = parseTeam(prompt);
@@ -181,7 +180,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   const hoursLines = parseHours(prompt);
   const address = addressLines.length ? addressLines.join(", ") : null;
   const hours = hoursLines.length ? hoursLines.join(" · ") : null;
-  const links = Array.from(new Set((prompt.match(/https?:\/\/[^\s")]+/g) ?? []))).slice(0, 20);
+  const links = Array.from(new Set((prompt.match(/https?:\/\/[^\s")]+/g) ?? [])));
 
   const contacts: Briefing["contacts"] = {};
   if (whatsapp) contacts.whatsapp = waDigits(whatsapp);

@@ -175,7 +175,7 @@ function extractServices(prompt: string): RequiredService[] {
     if (items.length >= 2) items.forEach((i) => push(i, null));
   }
 
-  return found.slice(0, 24);
+  return found;
 }
 
 function extractExplicitTexts(prompt: string): UserRequirements["explicit"] {
@@ -217,7 +217,7 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
   const ig = prompt.match(/@([A-Za-z0-9._]{3,30})/)?.[0];
   if (ig && !email?.includes(ig)) contacts.instagram = ig;
 
-  const links = Array.from(new Set(prompt.match(/https?:\/\/[^\s")>]+/g) ?? [])).slice(0, 20);
+  const links = Array.from(new Set(prompt.match(/https?:\/\/[^\s")>]+/g) ?? []));
 
   // Seções recusadas primeiro — recusa vence pedido.
   const forbidden = new Set<string>();
@@ -241,11 +241,11 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
         (chunk) => chunk.match(COLOR_WORDS) ?? [],
       )),
     ]),
-  ).slice(0, 8);
+  );
 
   const fonts = FONT_NAMES.filter((f) =>
     new RegExp(`\\b(?:fonte|tipografia|font)\\b[^.\\n]{0,60}\\b${f.replace(/ /g, "\\s+")}\\b`, "i").test(prompt),
-  ).slice(0, 3);
+  );
 
   const goal =
     prompt.match(/\b(?:objetivo(?: principal)?(?: do site)?)\s*(?:é|:)?\s*([^.\n]{6,160})/i)?.[1] ??
@@ -270,7 +270,7 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
         brandName,
         explicit.heroTitle,
         explicit.ctaPrimary,
-        ...services.slice(0, 12).map((s) => s.name),
+        ...services.map((s) => s.name),
         ...services.map((s) => s.price).filter(Boolean),
       ].filter((x): x is string => Boolean(x && x.trim().length > 1)),
     ),

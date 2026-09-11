@@ -170,7 +170,7 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
       raw: clean(raw),
     });
   }
-  return Array.from(seen.values()).slice(0, 14);
+  return Array.from(seen.values());
 }
 
 /** Horários exatamente como informados (uma linha por regra). */
@@ -180,13 +180,13 @@ export function parseHours(prompt: string): string[] {
     /\b(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)[^\n.]{0,60}?\d{1,2}[h:]\d{0,2}[^\n.]{0,40}/gi,
   ) ?? []).map(clean);
   const all = [...block, ...inline].filter((l) => /\d/.test(l) || /fechad/i.test(l));
-  return Array.from(new Set(all.map((x) => clean(x.replace(/[.;]+$/, ""))))).slice(0, 8);
+  return Array.from(new Set(all.map((x) => clean(x.replace(/[.;]+$/, "")))));
 }
 
 /** Endereço em linhas, preservando a grafia. */
 export function parseAddress(prompt: string): string[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i);
-  if (block.length) return block.slice(0, 3);
+  if (block.length) return block;
   const street = prompt.match(/\b(?:rua|avenida|av\.|travessa|alameda|estrada)\s[^\n.]{4,90}/i)?.[0];
   return street ? [clean(street)] : [];
 }
@@ -194,8 +194,7 @@ export function parseAddress(prompt: string): string[] {
 export function parseTeam(prompt: string): string[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
   return block
-    .filter((x) => /^[A-ZÀ-Ý]/.test(x) && x.length < 70 && !/n[ãa]o (?:temos|informad)/i.test(x))
-    .slice(0, 8);
+    .filter((x) => /^[A-ZÀ-Ý]/.test(x) && x.length < 70 && !/n[ãa]o (?:temos|informad)/i.test(x));
 }
 
 export function parseTestimonials(prompt: string): TestimonialFact[] {
@@ -205,13 +204,12 @@ export function parseTestimonials(prompt: string): TestimonialFact[] {
     const m = line.match(/^["“'](.+?)["”']\s*[—–\-]\s*(.{2,40})$/) || line.match(/^(.{12,200})\s+[—–\-]\s+([A-ZÀ-Ý][^\n]{1,40})$/);
     if (m) out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
   }
-  return out.slice(0, 6);
+  return out;
 }
 
 export function parseProcess(prompt: string): string[] {
   return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
-    .filter((x) => x.length > 8)
-    .slice(0, 6);
+    .filter((x) => x.length > 8);
 }
 
 

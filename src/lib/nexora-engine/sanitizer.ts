@@ -5,6 +5,8 @@
  * placeholder) pode chegar ao HTML. Nenhuma frase quebrada pode ser publicada.
  */
 
+import { isUserProvided } from "./user-content";
+
 /** Vazamento de conteúdo interno / meta / instrução. */
 export const LEAK_PATTERNS: RegExp[] = [
   /identidade do neg[óo]cio/i,
@@ -50,12 +52,28 @@ const DANGLING_END = /\b(?:de|da|do|das|dos|em|no|na|para|por|com|sem|e|ou|que|a
 
 export type TextIssue = { code: string; text: string; reason: string };
 
+export type TextOpts = {
+  kind?: "headline" | "title" | "body" | "label";
+  minWords?: number;
+  /** Texto veio do pedido do usuário: o filtro deixa de ser destrutivo. */
+  userProvided?: boolean;
+};
+
 /** Um texto é publicável? */
-export function validateText(raw: string, opts?: { kind?: "headline" | "title" | "body" | "label"; minWords?: number }): TextIssue[] {
+export function validateText(raw: string, opts?: TextOpts): TextIssue[] {
   const t = (raw ?? "").trim();
   const kind = opts?.kind ?? "body";
   const issues: TextIssue[] = [];
   if (!t) return [{ code: "EMPTY_TEXT", text: raw, reason: "texto vazio" }];
+
+  // PRIORIDADE 1 — conteúdo explícito do usuário nunca é descartado por ser
+  // "curto" ou "genérico". Só vazamento real de conteúdo interno reprova.
+  const userProvided = opts?.userProvided ?? isUserProvided(t);
+  if (userProvided) {
+    return LEAK_PATTERNS.some((rx) => rx.test(t))
+      ? [{ code: "INTERNAL_LEAK", text: t, reason: "conteúdo interno detectado" }]
+      : [];
+  }
 
   for (const rx of LEAK_PATTERNS) {
     if (rx.test(t)) issues.push({ code: "INTERNAL_LEAK", text: t, reason: `conteúdo interno detectado (${rx.source.slice(0, 40)})` });

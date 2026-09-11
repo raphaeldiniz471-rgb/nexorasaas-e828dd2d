@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 3;
+export const RESPONSIVE_COMPOSITION_VERSION = 4;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -113,6 +113,15 @@ main>section [style*="grid-column"],
 main>section [class*="col-"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;margin-inline:0!important;float:none!important}
 main>section [style*="flex-direction:row"],
 main>section [class*="flex-row"]{flex-direction:column!important}
+
+/* SEGUNDA SEÇÃO: começa logo abaixo do hero, título no topo e texto em linhas
+   longas da esquerda para a direita, ocupando toda a largura. */
+main>section:nth-of-type(2){display:flex!important;flex-direction:column!important;align-items:stretch!important;text-align:left!important;padding-block:2.25rem 3rem!important}
+main>section:nth-of-type(2)>*,
+main>section:nth-of-type(2) :is(h2,h3,p,ul,ol,div,a){width:100%!important;max-width:100%!important;margin-inline:0!important;text-align:left!important}
+main>section:nth-of-type(2) :is(h2,h3){order:1;text-wrap:balance}
+main>section:nth-of-type(2) :is(p,ul,ol){order:2;max-width:none!important;font-size:1rem!important;line-height:1.55!important;text-wrap:pretty}
+main>section:nth-of-type(2) :is(figure,picture,img){order:3}
 
 /* IMAGENS: comportamento próprio, nunca deformadas nem com overflow. */
 main figure img,main picture img,main section>img{width:100%!important;max-width:100%!important;height:auto!important;object-fit:cover!important}

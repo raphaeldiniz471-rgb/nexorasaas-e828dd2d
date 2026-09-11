@@ -22,6 +22,7 @@ import { fnv1a } from "./seed";
 import { enforceVariantRhythm } from "./diversity";
 import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
 import { sanitizeText } from "./sanitizer";
+import type { SiteSectionItems } from "./section-items";
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],

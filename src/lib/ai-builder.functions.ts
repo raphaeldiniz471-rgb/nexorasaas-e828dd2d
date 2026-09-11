@@ -13,6 +13,8 @@ import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
 import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
+import { enforceContentPreservation } from "./nexora-engine/content-preservation";
+import { setUserSourceOfTruth } from "./nexora-engine/user-content";
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1023,7 +1025,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     try {
       engineRun = await runGenerativeEngine({
         projectId: data.projectId,
-        prompt: `${data.message}\n${sessionContext}`,
+        prompt: data.message,
+        sessionContext,
         projectName: project.name,
         userImages: (availableImages ?? []).filter(Boolean),
       });
@@ -1375,6 +1378,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // O HTML salvo é exatamente o que passou por aqui.
       const fidelity = runFinalFidelityGate(structuredHtml, userReq);
       structuredHtml = fidelity.html;
+
+      // CONTENT_PRESERVATION_CHECK — vale para geração principal E fallback:
+      // o que o usuário escreveu precisa estar no site final.
+      const preservation = enforceContentPreservation(structuredHtml, `${data.message}\n${sessionContext}`);
+      structuredHtml = preservation.html;
+      console.log("[ai-builder][preservation]", {
+        projectId: data.projectId,
+        checked: preservation.report.checked,
+        coverage: preservation.report.coverage,
+        restored: preservation.restored,
+        stillMissing: preservation.report.missing.map((m) => `${m.kind}:${m.value}`).slice(0, 12),
+      });
       console.log("[ai-builder][fidelity-final]", {
         projectId: data.projectId,
         ok: fidelity.report.ok,

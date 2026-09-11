@@ -1089,6 +1089,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       niche: copyNiche,
       businessType: detectNicheLocal(data.message),
       copy: copyStrategy,
+      // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
+      sectionCopy: engineRun?.copy.sectionCopy,
+
       journeyRoles: journeyPlan.roles,
       contacts: journeyPlan.contacts,
       serviceLabel: journeyServiceLabel,

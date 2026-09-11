@@ -134,19 +134,23 @@ export function composeSite(args: {
           );
           break;
         case "services":
-          components.push(base("services", sectionText, serviceItems(contract, b, cta)));
+          components.push(base("services", sectionText, serviceItems(contract, b, cta, items)));
           break;
-        case "benefits":
+        case "benefits": {
+          // COPY NATIVA: quando o contrato não tem benefícios, o motor escreve.
+          const written = (items?.benefits ?? []).map((x) => ({ h: x.h, p: x.p }));
+          const source = contract.copyContent.benefits.length ? contract.copyContent.benefits : written;
           components.push(
             base(
               "benefits",
               { ...sectionText, image: media[0] ?? "" },
-              contract.copyContent.benefits
-                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }), text: sanitizeText(x.p, { kind: "body" }) }))
+              source
+                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }) || x.h, text: sanitizeText(x.p, { kind: "body" }) || x.p }))
                 .filter((x) => x.title && x.text),
             ),
           );
           break;
+        }
         case "gallery":
           components.push(base("gallery", sectionText, media.map((m) => ({ image: m }))));
           break;
@@ -155,7 +159,11 @@ export function composeSite(args: {
             base("about", {
               title,
               lead: sectionText.lead,
-              text: sectionText.closing || [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
+              // COPY NATIVA: história do negócio escrita a partir do pedido.
+              text:
+                items?.story ||
+                sectionText.closing ||
+                [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
               image: media[0] ?? "",
             }),
           );
@@ -165,19 +173,15 @@ export function composeSite(args: {
             base(
               "process",
               sectionText,
-              (facts.process.length
-                ? facts.process
-                : [
-                    `Você chama ${facts.whatsapp ? "no WhatsApp" : "a equipe"} e diz o que precisa.`,
-                    "Combinamos o serviço e o horário antes de começar.",
-                    `O atendimento acontece no padrão combinado${facts.businessName ? ` na ${facts.businessName}` : ""}.`,
-                  ]
-              ).map((step, k) => {
-                const parts = step.split(/\s*[—–:]\s*/);
-                return parts.length > 1 && parts[0]!.length < 40
-                  ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
-                  : { title: `Passo ${k + 1}`, text: step };
-              }),
+              facts.process.length
+                ? facts.process.map((step, k) => {
+                    const parts = step.split(/\s*[—–:]\s*/);
+                    return parts.length > 1 && parts[0]!.length < 40
+                      ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
+                      : { title: `Passo ${k + 1}`, text: step };
+                  })
+                : // COPY NATIVA: passos escritos pelo motor, com título real.
+                  (items?.process ?? []).map((p) => ({ title: p.h.replace(/^\d+\.\s*/, ""), text: p.p })),
             ),
           );
           break;
@@ -185,7 +189,17 @@ export function composeSite(args: {
           components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
           break;
         case "team":
-          components.push(base("team", sectionText, facts.team.map((name, k) => ({ title: name, text: "", image: media[k] ?? "" }))));
+          components.push(
+            base(
+              "team",
+              sectionText,
+              facts.team.map((name, k) => ({
+                title: name,
+                text: items?.team.find((x) => x.h.toLowerCase() === name.toLowerCase())?.p ?? "",
+                image: media[k] ?? "",
+              })),
+            ),
+          );
           break;
         case "pricing":
           components.push(

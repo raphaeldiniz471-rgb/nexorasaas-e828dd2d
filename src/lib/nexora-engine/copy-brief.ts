@@ -58,7 +58,7 @@ export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string
     highlights: make("highlights", `Os pontos centrais de ${brand} para quem procura ${offerSummary}.`),
     services: make(
       "services",
-      `Conheça ${offerSummary}${place ? ` com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
+      `Conheça ${offerSummary} na ${brand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
       b.serviceFacts.some((item) => item.price)
         ? "Os valores informados ficam visíveis para facilitar sua decisão."
         : `Para confirmar detalhes e disponibilidade, fale ${contactChannel}.`,

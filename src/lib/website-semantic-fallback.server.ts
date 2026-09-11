@@ -623,17 +623,19 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
     case "testimonials":
       return testimonialsSection(ctx, position);
     case "team":
+    case "team": {
+      // Sem equipe informada, a seção não existe (nunca "Profissional 1").
+      const team = ctx.sectionItems?.team ?? [];
+      if (!team.length) return "";
       return `<section data-section="team" id="equipe" class="nx-block"><div class="nx-wrap">${head(
         "team",
         "Equipe",
-        "Profissionais por trás da experiência",
+        `Quem atende na ${ctx.brand}`,
         ctx,
         position,
-      )}${blocks(ctx, "team", position, [
-        { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
-        { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
-        { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Estrutura preparada — substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      )}${blocks(ctx, "team", position, team)}</div></section>`;
+    }
+
     case "gallery":
     case "gallery-context":
     case "atmosphere":

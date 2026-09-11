@@ -711,12 +711,13 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
         });
       if (c?.address) channels.push({ h: "Endereço", p: c.address });
       if (!channels.length) {
-        channels.push(
-          { h: "WhatsApp", p: "Informe o número para exibir o botão de conversa direta." },
-          { h: "Telefone", p: "Informe o telefone de atendimento para exibi-lo aqui." },
-          { h: "E-mail", p: "Informe o e-mail comercial para exibi-lo aqui." },
-        );
+        // Sem canal informado, escrevemos copy de contato — nunca instruções ao dono.
+        channels.push({
+          h: `Fale com a ${ctx.brand}`,
+          p: `Use o formulário desta página para enviar sua mensagem e ${v.ctaLabel.toLowerCase()}.`,
+        });
       }
+
       return `<section data-section="contact" id="contato" class="nx-block"><div class="nx-wrap">${head(
         "contact",
         "Contato",

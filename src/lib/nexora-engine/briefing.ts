@@ -224,7 +224,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     offer: services[0] ?? products[0] ?? null,
     products,
     services,
-    serviceFacts,
+    serviceFacts: cleanServiceFacts,
     differentials,
     processSteps,
     team,

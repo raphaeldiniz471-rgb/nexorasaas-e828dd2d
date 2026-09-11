@@ -261,8 +261,8 @@ export function composeSite(args: {
         case "cta":
           components.push(
             base("cta", {
-              title,
-              lead: sectionText.lead || s.whyTheyAct,
+              title: items?.ctaTitle || title,
+              lead: sectionText.lead || items?.ctaLead || s.whyTheyAct,
               closing: sectionText.closing,
               cta: cta.primary.label,
               ctaHref: cta.primary.href,

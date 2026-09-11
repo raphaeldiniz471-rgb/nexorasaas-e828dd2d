@@ -650,45 +650,44 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       return `<section data-section="faq" id="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
-    case "pricing":
+    case "pricing": {
+      // Preços só aparecem quando o cliente informou valores reais.
+      const pricing = ctx.sectionItems?.pricing ?? [];
+      if (!pricing.length) return "";
       return `<section data-section="pricing" id="planos" class="nx-block"><div class="nx-wrap">${head(
         "pricing",
-        "Planos",
-        "Formatos de atendimento",
+        "Valores",
+        `Valores informados pela ${ctx.brand}`,
         ctx,
         position,
-      )}${blocks(
-        ctx,
-        "pricing",
-        position,
-        v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
-      )}</div></section>`;
+      )}${blocks(ctx, "pricing", position, pricing)}</div></section>`;
+    }
     case "hours":
     case "location":
     case "map":
     case "channels": {
       const c = ctx.contacts;
+      const items: Array<{ h: string; p: string; cta?: string; href?: string }> = [];
+      if (c?.address)
+        items.push({
+          h: "Endereço",
+          p: c.address,
+          cta: "Ver rota",
+          href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`,
+        });
+      if (c?.hours) items.push({ h: "Horários", p: c.hours });
+      if (c?.whatsapp) items.push({ h: "Antes de vir", p: `Confirme o atendimento pelo WhatsApp ${c.whatsapp}.` });
+      // Nenhum dado real de localização: a seção não é publicada.
+      if (!items.length) return "";
       return `<section data-section="location" id="localizacao" class="nx-block"><div class="nx-wrap">${head(
         "location",
         "Onde estamos",
         "Localização e horários",
         ctx,
         position,
-      )}${blocks(ctx, "location", position, [
-        {
-          h: "Endereço",
-          p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",
-          ...(c?.address ? { cta: "Ver rota", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` } : {}),
-        },
-        { h: "Horários", p: c?.hours || "Informe os horários de funcionamento para exibi-los aqui." },
-        {
-          h: "Como chegar",
-          p: c?.address
-            ? "Toque em ver rota para abrir a navegação até o endereço acima."
-            : "Informe o endereço para habilitar o botão de rota e o mapa.",
-        },
-      ])}</div></section>`;
+      )}${blocks(ctx, "location", position, items)}</div></section>`;
     }
+
     case "contact":
     case "booking-form":
     case "contact-form": {

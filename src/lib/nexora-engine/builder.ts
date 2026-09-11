@@ -130,7 +130,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     }
     case "team":
       if (!data.length) return "";
-      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3></article>`).join("")}</div>` + closing(ct.closing));
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid team">${data.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3>${d.text ? `<p>${esc(d.text)}</p>` : ""}</article>`).join("")}</div>` + closing(ct.closing));
     case "pricing": {
       const prices = data.filter((d) => String(d.title ?? "").trim().length >= 2 && String(d.price ?? "").trim());
       if (!prices.length) return "";

@@ -622,8 +622,8 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       );
     case "testimonials":
       return testimonialsSection(ctx, position);
-    case "team":
     case "team": {
+
       // Sem equipe informada, a seção não existe (nunca "Profissional 1").
       const team = ctx.sectionItems?.team ?? [];
       if (!team.length) return "";

@@ -63,7 +63,8 @@ main>section:first-child{padding-block:2.5rem 3.5rem!important}
 
 /* HERO: ordem estrutural própria — título, descrição, CTA e só então imagem. */
 main>section:first-child{display:flex!important;flex-direction:column!important;align-items:stretch!important;text-align:left!important}
-main>section:first-child>*{width:100%!important;max-width:100%!important;order:2}
+main>section:first-child>*:not(figure){width:100%!important;max-width:100%!important;order:2}
+main>section:first-child>figure{order:4}
 main>section:first-child :is(h1,[class*="eyebrow"],[class*="kicker"]){order:1}
 main>section:first-child :is(a[class*="btn"],a[class*="cta"],button,[class*="actions"]){order:3}
 main>section:first-child figure[data-nx-hero-media="true"]{order:4}

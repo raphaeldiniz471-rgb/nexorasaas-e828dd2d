@@ -1091,6 +1091,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       copy: copyStrategy,
       // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
       sectionCopy: engineRun?.copy.sectionCopy,
+      // CONTEÚDO NATIVO: itens de cada seção escritos a partir do pedido.
+      sectionItems: engineRun ? buildSectionItems(engineRun.briefing, engineRun.strategy, engineRun.copy) : undefined,
+
 
       journeyRoles: journeyPlan.roles,
       contacts: journeyPlan.contacts,

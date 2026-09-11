@@ -22,6 +22,7 @@ import { fnv1a } from "./seed";
 import { enforceVariantRhythm } from "./diversity";
 import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
 import { sanitizeText } from "./sanitizer";
+import type { SiteSectionItems } from "./section-items";
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
@@ -47,10 +48,17 @@ function chooseVariant(type: string, seed: string, bias: number): string {
 }
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
-function serviceItems(contract: WebsiteContentContract, b: Briefing, cta: CtaPlan): Array<Record<string, string>> {
+function serviceItems(
+  contract: WebsiteContentContract,
+  b: Briefing,
+  cta: CtaPlan,
+  items?: SiteSectionItems,
+): Array<Record<string, string>> {
   return contract.businessFacts.services.filter((s) => (s.name ?? "").trim().length >= 2).map((s) => {
-    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? "";
-    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) };
+    // COPY NATIVA: descrição escrita pelo motor quando o cliente não informou.
+    const written = items?.services.find((x) => x.h.toLowerCase() === s.name.toLowerCase())?.p ?? "";
+    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? written;
+    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) || written };
     if (s.price) row.price = s.price;
     row.ctaLabel = contextualLabel(b.desiredAction, s.name);
     row.ctaHref = contextualHref(cta, `${contextualLabel(b.desiredAction, s.name).toLowerCase()}`, b.businessName);
@@ -68,8 +76,10 @@ export function composeSite(args: {
   contract: WebsiteContentContract;
   cta: CtaPlan;
   seed: string;
+  /** Conteúdo interno de cada seção escrito pelo motor nativo. */
+  items?: SiteSectionItems;
 }): CompositionTree {
-  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed } = args;
+  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items } = args;
   const facts = contract.businessFacts;
 
   const pages: PageTree[] = architecture.pages.map((page) => {
@@ -124,19 +134,23 @@ export function composeSite(args: {
           );
           break;
         case "services":
-          components.push(base("services", sectionText, serviceItems(contract, b, cta)));
+          components.push(base("services", sectionText, serviceItems(contract, b, cta, items)));
           break;
-        case "benefits":
+        case "benefits": {
+          // COPY NATIVA: quando o contrato não tem benefícios, o motor escreve.
+          const written = (items?.benefits ?? []).map((x) => ({ h: x.h, p: x.p }));
+          const source = contract.copyContent.benefits.length ? contract.copyContent.benefits : written;
           components.push(
             base(
               "benefits",
               { ...sectionText, image: media[0] ?? "" },
-              contract.copyContent.benefits
-                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }), text: sanitizeText(x.p, { kind: "body" }) }))
+              source
+                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }) || x.h, text: sanitizeText(x.p, { kind: "body" }) || x.p }))
                 .filter((x) => x.title && x.text),
             ),
           );
           break;
+        }
         case "gallery":
           components.push(base("gallery", sectionText, media.map((m) => ({ image: m }))));
           break;
@@ -145,7 +159,11 @@ export function composeSite(args: {
             base("about", {
               title,
               lead: sectionText.lead,
-              text: sectionText.closing || [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
+              // COPY NATIVA: história do negócio escrita a partir do pedido.
+              text:
+                items?.story ||
+                sectionText.closing ||
+                [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
               image: media[0] ?? "",
             }),
           );
@@ -155,19 +173,15 @@ export function composeSite(args: {
             base(
               "process",
               sectionText,
-              (facts.process.length
-                ? facts.process
-                : [
-                    `Você chama ${facts.whatsapp ? "no WhatsApp" : "a equipe"} e diz o que precisa.`,
-                    "Combinamos o serviço e o horário antes de começar.",
-                    `O atendimento acontece no padrão combinado${facts.businessName ? ` na ${facts.businessName}` : ""}.`,
-                  ]
-              ).map((step, k) => {
-                const parts = step.split(/\s*[—–:]\s*/);
-                return parts.length > 1 && parts[0]!.length < 40
-                  ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
-                  : { title: `Passo ${k + 1}`, text: step };
-              }),
+              facts.process.length
+                ? facts.process.map((step, k) => {
+                    const parts = step.split(/\s*[—–:]\s*/);
+                    return parts.length > 1 && parts[0]!.length < 40
+                      ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
+                      : { title: `Passo ${k + 1}`, text: step };
+                  })
+                : // COPY NATIVA: passos escritos pelo motor, com título real.
+                  (items?.process ?? []).map((p) => ({ title: p.h.replace(/^\d+\.\s*/, ""), text: p.p })),
             ),
           );
           break;
@@ -175,7 +189,17 @@ export function composeSite(args: {
           components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
           break;
         case "team":
-          components.push(base("team", sectionText, facts.team.map((name, k) => ({ title: name, text: "", image: media[k] ?? "" }))));
+          components.push(
+            base(
+              "team",
+              sectionText,
+              facts.team.map((name, k) => ({
+                title: name,
+                text: items?.team.find((x) => x.h.toLowerCase() === name.toLowerCase())?.p ?? "",
+                image: media[k] ?? "",
+              })),
+            ),
+          );
           break;
         case "pricing":
           components.push(
@@ -187,24 +211,32 @@ export function composeSite(args: {
                 .map((x) => ({
                   title: x.name,
                   price: x.price!,
-                  text: sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }),
+                  text:
+                    sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }) ||
+                    items?.pricing.find((p) => p.h.toLowerCase() === x.name.toLowerCase())?.p ||
+                    "",
                   ctaLabel: contextualLabel(b.desiredAction, x.name),
                   ctaHref: contextualHref(cta, contextualLabel(b.desiredAction, x.name).toLowerCase(), b.businessName),
                 })),
             ),
           );
           break;
-        case "faq":
+        case "faq": {
+          // COPY NATIVA: dúvidas escritas pelo motor quando o contrato vier curto.
+          const qs = contract.copyContent.faq.length
+            ? contract.copyContent.faq
+            : (items?.faq ?? []);
           components.push(
             base(
               "faq",
               sectionText,
-              contract.copyContent.faq
+              qs
                 .filter((f) => (f.q ?? "").trim().length > 5 && (f.a ?? "").trim().length > 2)
                 .map((f) => ({ title: f.q.trim(), text: f.a.trim() })),
             ),
           );
           break;
+        }
         case "location":
           components.push(
             base(
@@ -237,8 +269,8 @@ export function composeSite(args: {
         case "cta":
           components.push(
             base("cta", {
-              title,
-              lead: sectionText.lead || s.whyTheyAct,
+              title: items?.ctaTitle || title,
+              lead: sectionText.lead || items?.ctaLead || s.whyTheyAct,
               closing: sectionText.closing,
               cta: cta.primary.label,
               ctaHref: cta.primary.href,

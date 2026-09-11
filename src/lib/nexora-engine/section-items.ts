@@ -101,9 +101,11 @@ export function buildSectionItems(b: Briefing, s: Strategy, c: CopyBrief): SiteS
       .join(" "),
   );
 
+  // A história NÃO repete a abertura da seção (que já é exibida acima dela).
   const story = clean(
     [
-      c.sectionCopy?.about?.lead ?? "",
+      services.length ? `${brand} trabalha com ${services.map((x) => x.h.toLowerCase()).join(", ")}.` : "",
+      b.differentials[0] ? `${titleize(b.differentials[0].replace(/[.!?]+$/, ""))}.` : "",
       b.goal ? `${titleize(b.goal.replace(/[.!?]+$/, ""))}.` : `${titleize(s.primaryGoal)}.`,
       place ? `O atendimento acontece em ${place}.` : "",
       `Para falar com ${brand}, o contato é ${channel}.`,

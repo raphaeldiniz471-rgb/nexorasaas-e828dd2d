@@ -4,7 +4,7 @@
  * Nenhuma inferência vira fato.
  */
 import type { Briefing, Fact, ServiceFact } from "./types";
-import { isInstruction, parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
+import { isContactNoise, isInstruction, looksLikeAddress, parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
 
 
 const NICHES: Array<[string, RegExp]> = [
@@ -136,14 +136,15 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
         const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
         return { name, price: p ? `R$ ${p[1]}` : null, priceValue: p ? Number(p[1]!.replace(",", ".")) : null, description: null, raw };
       });
-  const services = serviceFacts.map((s) => s.name).filter(Boolean);
-  const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i);
+  const cleanServiceFacts = serviceFacts.filter((s) => s.name && !isContactNoise(s.name));
+  const services = cleanServiceFacts.map((s) => s.name).filter(Boolean);
+  const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i).filter((x) => !isContactNoise(x));
   const differentialsBlock = readBlock(prompt, /^[^\n]{0,24}\b(diferenciais?|diferencial|vantagens?)\b[^\n]{0,20}:/i);
   const differentials = (differentialsBlock.length
     ? differentialsBlock
     : listAfter(prompt, /^.*\b(diferenci(?:al|ais)|vantagens?)\b[:\-–]?/i))
     .map(clean)
-    .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i);
+    .filter((x, i, arr) => x.length > 3 && arr.indexOf(x) === i && !isContactNoise(x));
 
   const processSteps = parseProcess(prompt);
   const team = parseTeam(prompt);
@@ -151,7 +152,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   if (services.length) push(provided, "services", services.join(", "), "provided");
   else missing.push("services");
   if (differentials.length) push(provided, "differentials", differentials.join(", "), "provided");
-  if (serviceFacts.some((s) => s.price)) push(provided, "prices", serviceFacts.filter((s) => s.price).map((s) => `${s.name}=${s.price}`).join(", "), "provided");
+  if (cleanServiceFacts.some((s) => s.price)) push(provided, "prices", cleanServiceFacts.filter((s) => s.price).map((s) => `${s.name}=${s.price}`).join(", "), "provided");
 
 
   const tone = TONE_RX.find(([, rx]) => rx.test(prompt))?.[0] ?? "profissional";
@@ -176,7 +177,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   const phone = prompt.match(/\b(?:tel(?:efone)?|fone)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
   const email = prompt.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];
   const instagram = prompt.match(/@([A-Za-z0-9._]{3,30})/)?.[0];
-  const addressLines = parseAddress(prompt);
+  const addressLines = parseAddress(prompt).filter(looksLikeAddress);
   const hoursLines = parseHours(prompt);
   const address = addressLines.length ? addressLines.join(", ") : null;
   const hours = hoursLines.length ? hoursLines.join(" · ") : null;
@@ -191,7 +192,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   if (!addressLines.length) missing.push("address");
   if (!hoursLines.length) missing.push("hours");
   if (!testimonials.length) missing.push("testimonials");
-  if (!serviceFacts.some((s) => s.price)) missing.push("prices");
+  if (!cleanServiceFacts.some((s) => s.price)) missing.push("prices");
   if (!team.length) missing.push("team");
   if (!processSteps.length) missing.push("process");
 

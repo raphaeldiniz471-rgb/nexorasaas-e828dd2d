@@ -285,19 +285,37 @@ function vocabFor(niche: string): Vocab {
 function vocabOf(ctx: SiteContext): Vocab {
   const base = vocabFor(ctx.niche);
   const c = ctx.copy;
-  if (!c) return base;
+  const merged: Vocab = !c
+    ? base
+    : {
+        ...base,
+        eyebrow: c.hero.eyebrow || base.eyebrow,
+        lead: c.hero.subheadline || base.lead,
+        intro: c.intro || base.intro,
+        story: c.story || base.story,
+        benefits: c.benefits.length ? c.benefits : base.benefits,
+        ctaTitle: c.ctaTitle || base.ctaTitle,
+        ctaLead: c.ctaLead || base.ctaLead,
+        ctaLabel: c.ctaLabel || base.ctaLabel,
+      };
+
+  // COPY NATIVA DE CONTEÚDO: quando o motor da Nexora escreveu os itens a
+  // partir do pedido, eles são soberanos sobre qualquer vocabulário de nicho.
+  const it = ctx.sectionItems;
+  if (!it) return merged;
   return {
-    ...base,
-    eyebrow: c.hero.eyebrow || base.eyebrow,
-    lead: c.hero.subheadline || base.lead,
-    intro: c.intro || base.intro,
-    story: c.story || base.story,
-    benefits: c.benefits.length ? c.benefits : base.benefits,
-    ctaTitle: c.ctaTitle || base.ctaTitle,
-    ctaLead: c.ctaLead || base.ctaLead,
-    ctaLabel: c.ctaLabel || base.ctaLabel,
+    ...merged,
+    services: it.services?.length ? it.services : merged.services,
+    benefits: it.benefits?.length ? it.benefits : merged.benefits,
+    process: it.process?.length ? it.process : merged.process,
+    faq: it.faq?.length ? it.faq : merged.faq,
+    intro: it.intro || merged.intro,
+    story: it.story || merged.story,
+    ctaTitle: it.ctaTitle || merged.ctaTitle,
+    ctaLead: it.ctaLead || merged.ctaLead,
   };
 }
+
 
 
 function esc(v: string) {

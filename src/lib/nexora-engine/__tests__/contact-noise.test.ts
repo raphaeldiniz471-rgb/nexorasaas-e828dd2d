@@ -25,3 +25,17 @@ describe("contact noise nunca vira serviço", () => {
     expect(req.services.map((s) => s.name).join(" ")).not.toMatch(/98888/);
   });
 });
+
+import { describe as d2, expect as e2, it as i2 } from "vitest";
+import { buildBriefing } from "../briefing";
+
+d2("telefone nunca vira oferta", () => {
+  i2("mantém contato fora de serviços e endereço", () => {
+    const b = buildBriefing(
+      'Site para o restaurante "Casa do Sabor". Serviços: +55 21 98888-7766, Almoço executivo R$ 39. Endereço: "Venha conhecer a Casa do Sabor". WhatsApp: +55 21 98888-7766',
+    );
+    e2(b.serviceFacts.some((s) => /98888/.test(s.name))).toBe(false);
+    e2(b.addressLines.some((a) => /Venha conhecer/.test(a))).toBe(false);
+    e2(b.contacts.whatsapp).toContain("5521988887766");
+  });
+});

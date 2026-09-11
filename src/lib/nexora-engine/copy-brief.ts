@@ -7,6 +7,7 @@ import type { Briefing, CopyBrief, SectionCopy, Strategy } from "./types";
 import { pickBySeed } from "./seed";
 import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
 import { extractRequirements } from "./requirements";
+import { isContactNoise } from "./facts";
 
 
 const CONCEPTS = [
@@ -33,15 +34,18 @@ const sentence = (value: string): string => {
 export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string, string>): Record<string, SectionCopy> {
   const brand = b.businessName?.trim() || `este ${b.subniche ?? b.niche}`;
   const category = b.subniche ?? b.niche;
-  const offerNames = b.serviceFacts.map((item) => item.name).filter(Boolean);
+  const offerNames = b.serviceFacts.map((item) => item.name).filter((n) => Boolean(n) && !isContactNoise(n));
   const offerSummary = offerNames.length
     ? offerNames.length === 1
       ? offerNames[0]!
       : `${offerNames.slice(0, -1).join(", ")} e ${offerNames.at(-1)}`
-    : b.products.length
-      ? b.products.join(", ")
-      : b.offer ?? "o trabalho apresentado";
-  const place = b.location ?? b.addressLines[0] ?? "";
+    : b.products.filter((x) => !isContactNoise(x)).length
+      ? b.products.filter((x) => !isContactNoise(x)).join(", ")
+      : b.offer && !isContactNoise(b.offer)
+        ? b.offer
+        : category;
+  const rawPlace = b.location ?? b.addressLines[0] ?? "";
+  const place = rawPlace && !isContactNoise(rawPlace) && !/^["“']/.test(rawPlace) ? rawPlace : "";
   const action = s.ctaPrimary.toLowerCase();
   const objective = b.goal ? sentence(b.goal) : `${titleize(s.primaryGoal)}.`;
   const differential = b.differentials[0] ? sentence(b.differentials[0]) : "";

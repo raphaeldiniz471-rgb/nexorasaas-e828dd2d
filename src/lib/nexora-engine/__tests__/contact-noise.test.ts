@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { extractRequirements } from "../requirements";
+
+describe("contact noise nunca vira serviço", () => {
+  it("telefone solto no prompt não entra como serviço nem oferta", () => {
+    const req = extractRequirements(
+      "Quero um site para minha loja. Serviços: conserto de telas, troca de bateria, +55 21 98888-7766, venda de capinhas."
+    );
+    const names = req.services.map((s) => s.name).join(" | ");
+    expect(names).toContain("conserto de telas");
+    expect(names).not.toMatch(/98888/);
+    expect(names).not.toMatch(/\+55/);
+  });
+
+  it("texto livre com WhatsApp não contamina a lista", () => {
+    const req = extractRequirements(
+      "Trabalhamos com corte social, barba na toalha e combo. Meu whatsapp é 21988887766."
+    );
+    const names = req.services.map((s) => s.name).join(" | ");
+    expect(names).not.toMatch(/21988887766/);
+  });
+
+  it("item que é majoritariamente dígitos é descartado", () => {
+    const req = extractRequirements("Serviços: 11 98888-7766, limpeza de pele");
+    expect(req.services.map((s) => s.name).join(" ")).not.toMatch(/98888/);
+  });
+});

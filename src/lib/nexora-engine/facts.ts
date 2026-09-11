@@ -226,3 +226,25 @@ export function prettyPhone(digitsOnly: string): string {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return digitsOnly;
 }
+
+/**
+ * RUÍDO DE CONTATO ≠ OFERTA. Telefone, WhatsApp, e-mail, link ou @perfil
+ * jamais podem virar serviço, produto, diferencial ou título de card.
+ */
+const PHONEISH = /(\+?\d[\d\s().-]{7,})/;
+export function isContactNoise(raw: string): boolean {
+  const t = clean(raw);
+  if (!t) return true;
+  if (PHONEISH.test(t) && t.replace(/[^\d]/g, "").length >= 8) return true;
+  if (/@[\w.-]+|https?:\/\/|wa\.me|whats?app|\btelefone\b|\bfone\b/i.test(t)) return true;
+  return false;
+}
+
+/** Endereço real precisa de logradouro, número ou cidade — nunca um slogan. */
+export function looksLikeAddress(raw: string): boolean {
+  const t = clean(raw);
+  if (!t || isContactNoise(t)) return false;
+  if (/^["“']/.test(t)) return false;
+  if (/\b(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|bairro|cep|n[ºo°]|andar|sala|loja|shopping)\b/i.test(t)) return true;
+  return /\d{2,}/.test(t) && /,/.test(t);
+}

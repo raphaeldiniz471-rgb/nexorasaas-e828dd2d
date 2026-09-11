@@ -64,6 +64,23 @@ export type SiteContext = {
    * título, abertura e fechamento derivados do prompt e da intenção.
    */
   sectionCopy?: Record<string, { title?: string; lead?: string; closing?: string }>;
+  /**
+   * Conteúdo interno de cada seção escrito pelo motor nativo (cartões, passos,
+   * dúvidas, equipe, preços). Sem fato informado, o item não existe.
+   */
+  sectionItems?: Partial<{
+    services: Array<{ h: string; p: string; price?: string }>;
+    benefits: Array<{ h: string; p: string }>;
+    process: Array<{ h: string; p: string }>;
+    team: Array<{ h: string; p: string }>;
+    pricing: Array<{ h: string; p: string; price?: string }>;
+    faq: Array<{ q: string; a: string }>;
+    intro: string;
+    story: string;
+    ctaTitle: string;
+    ctaLead: string;
+  }>;
+
 
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;

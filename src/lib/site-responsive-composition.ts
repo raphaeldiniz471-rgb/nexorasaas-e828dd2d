@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 2;
+export const RESPONSIVE_COMPOSITION_VERSION = 3;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -101,9 +101,24 @@ main section p,main section li{font-size:.9375rem!important;line-height:1.55!imp
 main a[class*="btn"],main a[class*="cta"],main button:not([aria-label]){min-height:48px!important;width:100%!important;max-width:100%!important;justify-content:center!important;white-space:normal!important}
 :is(header,footer) a[class*="btn"],:is(header,footer) a[class*="cta"]{width:auto!important}
 
+/* COLUNA ÚNICA UNIVERSAL: nenhuma seção mantém colunas do desktop no celular,
+   nem via classe, nem via style inline — o conteúdo nunca fica preso à direita. */
+main>section,
+main>section [style*="grid-template-columns"],
+main>section [class*="grid"],
+main>section [class*="cols"],
+main>section .nx-cards{grid-template-columns:minmax(0,1fr)!important;column-gap:0!important}
+main>section>*,
+main>section [style*="grid-column"],
+main>section [class*="col-"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;margin-inline:0!important;float:none!important}
+main>section [style*="flex-direction:row"],
+main>section [class*="flex-row"]{flex-direction:column!important}
+
 /* IMAGENS: comportamento próprio, nunca deformadas nem com overflow. */
 main figure img,main picture img,main section>img{width:100%!important;max-width:100%!important;height:auto!important;object-fit:cover!important}
 main [style*="width:"][style*="px"]{max-width:100%!important}
+main figure,main picture{width:100%!important;max-width:100%!important;margin-inline:0!important;overflow:hidden!important}
+main figure img,main picture img{aspect-ratio:16/10!important;object-position:center!important}
 }
 </style>`;
 

@@ -218,17 +218,22 @@ export function composeSite(args: {
             ),
           );
           break;
-        case "faq":
+        case "faq": {
+          // COPY NATIVA: dúvidas escritas pelo motor quando o contrato vier curto.
+          const qs = contract.copyContent.faq.length
+            ? contract.copyContent.faq
+            : (items?.faq ?? []);
           components.push(
             base(
               "faq",
               sectionText,
-              contract.copyContent.faq
+              qs
                 .filter((f) => (f.q ?? "").trim().length > 5 && (f.a ?? "").trim().length > 2)
                 .map((f) => ({ title: f.q.trim(), text: f.a.trim() })),
             ),
           );
           break;
+        }
         case "location":
           components.push(
             base(

@@ -17,7 +17,7 @@ describe("conteúdo nativo por seção", () => {
   it("escreve serviços, benefícios, passos e dúvidas a partir do pedido", () => {
     const items = make(
       [
-        "Site para a Casa do Sabor em Botafogo.",
+        "Site para a padaria Casa do Sabor em Botafogo.",
         "Serviços: Pão artesanal R$ 18, Bolo de cenoura R$ 45.",
         "Diferenciais: fermentação natural.",
         "WhatsApp: (21) 98888-7766.",

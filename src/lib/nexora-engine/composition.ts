@@ -211,7 +211,10 @@ export function composeSite(args: {
                 .map((x) => ({
                   title: x.name,
                   price: x.price!,
-                  text: sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }),
+                  text:
+                    sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }) ||
+                    items?.pricing.find((p) => p.h.toLowerCase() === x.name.toLowerCase())?.p ||
+                    "",
                   ctaLabel: contextualLabel(b.desiredAction, x.name),
                   ctaHref: contextualHref(cta, contextualLabel(b.desiredAction, x.name).toLowerCase(), b.businessName),
                 })),

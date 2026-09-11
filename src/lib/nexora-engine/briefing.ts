@@ -75,7 +75,12 @@ function detectNiche(prompt: string): { niche: string; ev?: string } {
 function extractBusinessName(prompt: string): { name: string | null; ev?: string } {
   const explicit =
     prompt.match(/\b(?:se chama|chamad[oa]|nome(?: do (?:site|neg[óo]cio|projeto))?(?: é|:)?)\s+["“']?([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']?/i) ||
-    prompt.match(/\bpara a?\s+(?:barbearia|cl[íi]nica|loja|academia|empresa|pizzaria|restaurante)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/);
+    // "para a padaria Casa do Sabor", "do salão Bela Arte" — qualquer tipo de
+    // negócio em minúsculas seguido do nome próprio do usuário.
+    prompt.match(/\b(?:para|d[aeo]|sobre)\s+a?o?\s+[a-zà-ÿ]{3,22}\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/) ||
+    // "site para a Casa do Sabor" — nome próprio direto após o artigo.
+    prompt.match(/\b(?:site|p[áa]gina|landing)\s+(?:para|d[ao])\s+a?o?\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/);
+
   if (explicit?.[1]) {
     // Corta o nome no primeiro delimitador real: pontuação, quebra de frase ou
     // complemento de lugar ("em Copacabana"). Preserva a grafia do usuário.

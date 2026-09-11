@@ -15,6 +15,7 @@ import { generateDesignSystem } from "./design-system";
 import { dedupeSemantics, fingerprintHash, fingerprintTokens, maxSimilarity, recomposeSeed, SIMILARITY_LIMIT, type PriorSignature } from "./diversity";
 import { planAssets } from "./assets";
 import { composeSite } from "./composition";
+import { buildSectionItems } from "./section-items";
 import { buildContentContract } from "./content-contract";
 import { buildCtaPlan } from "./cta";
 import { runContentGates } from "./content-qa";

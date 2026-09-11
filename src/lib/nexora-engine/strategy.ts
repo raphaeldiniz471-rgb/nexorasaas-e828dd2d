@@ -40,9 +40,9 @@ export function buildStrategy(b: Briefing): Strategy {
     b.differentials.length
       ? b.differentials
       : b.serviceFacts.length
-        ? b.serviceFacts.slice(0, 4).map((sv) => (sv.price ? `${sv.name} com valor fechado (${sv.price})` : `${sv.name} com escopo combinado antes de começar`))
-        : b.services.slice(0, 4).map((sv) => `${sv} com escopo combinado antes de começar`)
-  ).slice(0, 6);
+        ? b.serviceFacts.map((sv) => (sv.price ? `${sv.name} com valor fechado (${sv.price})` : `${sv.name} com escopo combinado antes de começar`))
+        : b.services.map((sv) => `${sv} com escopo combinado antes de começar`)
+  );
 
 
   const proofsNeeded = [

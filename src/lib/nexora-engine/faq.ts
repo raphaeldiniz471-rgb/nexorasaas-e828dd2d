@@ -68,5 +68,5 @@ export function buildFaq(b: Briefing, s: Strategy): FaqItem[] {
     out.push({ q: "Preciso marcar antes?", a: `${s.valueProposition}. Fale com a equipe para confirmar a disponibilidade do dia.`, source: "strategy" });
   }
 
-  return out.slice(0, 7);
+  return out;
 }

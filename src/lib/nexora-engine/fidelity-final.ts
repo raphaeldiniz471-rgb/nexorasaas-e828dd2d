@@ -83,7 +83,7 @@ export function auditFinalFidelity(html: string, req: UserRequirements): Fidelit
   if (req.brandName && !has(req.brandName)) {
     findings.push({ code: "BRAND_MISSING", detail: req.brandName, repairable: true });
   }
-  for (const s of req.services.slice(0, 12)) {
+  for (const s of req.services) {
     if (!has(s.name)) findings.push({ code: "SERVICE_MISSING", detail: s.name, repairable: true });
     else if (s.price && !has(s.price.replace(/\s+/g, " "))) {
       findings.push({ code: "PRICE_MISSING", detail: `${s.name} → ${s.price}`, repairable: true });
@@ -95,7 +95,7 @@ export function auditFinalFidelity(html: string, req: UserRequirements): Fidelit
   if (req.contacts.email && !html.includes(req.contacts.email)) {
     findings.push({ code: "CONTACT_MISSING", detail: req.contacts.email, repairable: true });
   }
-  for (const link of req.links.slice(0, 8)) {
+  for (const link of req.links) {
     if (!html.includes(link)) findings.push({ code: "LINK_MISSING", detail: link, repairable: false });
   }
   for (const kind of req.requestedSections) {

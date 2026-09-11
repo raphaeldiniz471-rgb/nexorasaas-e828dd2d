@@ -5,6 +5,8 @@
  * placeholder) pode chegar ao HTML. Nenhuma frase quebrada pode ser publicada.
  */
 
+import { isUserProvided } from "./user-content";
+
 /** Vazamento de conteúdo interno / meta / instrução. */
 export const LEAK_PATTERNS: RegExp[] = [
   /identidade do neg[óo]cio/i,

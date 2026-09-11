@@ -62,7 +62,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   ]
     .map((h) => sanitizeText(h, { kind: "title" }))
     .filter(Boolean);
-  const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim()))).slice(0, 4);
+  const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim())));
 
 
   // Benefício = fato + consequência concreta para o cliente. Sem molde fixo.
@@ -128,7 +128,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     subheadline,
     hooks: uniqueHooks,
     benefits,
-    arguments: [s.mainArgument, s.valueProposition, ...b.differentials].filter(Boolean).slice(0, 6),
+    arguments: [s.mainArgument, s.valueProposition, ...b.differentials].filter(Boolean),
     differentials: b.differentials,
     proof: s.proofsNeeded,
     objections,

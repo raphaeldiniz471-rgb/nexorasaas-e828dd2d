@@ -19,6 +19,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Legibilidade e fundo obrigatórios](mem://constraints/site-legibility-and-background.md) — Proibido texto claro em fundo claro e fundo chapado; contraste WCAG e fundo ambiente sempre.
 - [Regra global de navegação ☰](mem://features/global-hamburger-navigation.md) — Header minimalista com menu no canto superior direito e áreas Serviços/Depoimentos/Contato.
 - [Motor de Copy Nativo](mem://features/native-copy-engine.md) — Copy dos sites 100% determinística, sem IA externa, com abertura/fechamento por seção.
+- [Conteúdo Nativo por Seção](mem://features/native-section-content.md) — Itens internos (serviços, passos, dúvidas, equipe, valores) escritos pelo motor; sem fato, seção não é publicada.
 - [Robustez de linguagem do prompt](mem://features/prompt-language-robustness.md) — plural/acento na detecção de cor e fundo do site inteiro na edição por chat.
 - [Execution Engine V1](mem://features/execution-engine-v1.md) — Execução real de aplicativos: contrato único, migration runner, sandbox, runtime host, smoke test, repair loop e Quality Gate V2.
 - [Visual Architecture Engine V42](mem://features/visual-architecture-engine-v42.md) — PAGE_ARCHITECTURE: propósito por seção, narrativa por nicho, ritmo, mídia com função, validação e reparo local.

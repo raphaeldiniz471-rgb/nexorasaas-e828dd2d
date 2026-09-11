@@ -15,6 +15,8 @@ import { extractRequirements, requirementsDirective } from "./nexora-engine/requ
 import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { enforceContentPreservation } from "./nexora-engine/content-preservation";
 import { setUserSourceOfTruth } from "./nexora-engine/user-content";
+import { buildSectionItems } from "./nexora-engine/section-items";
+
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
@@ -1091,6 +1093,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       copy: copyStrategy,
       // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
       sectionCopy: engineRun?.copy.sectionCopy,
+      // CONTEÚDO NATIVO: itens de cada seção escritos a partir do pedido.
+      sectionItems: engineRun ? buildSectionItems(engineRun.briefing, engineRun.strategy, engineRun.copy) : undefined,
+
 
       journeyRoles: journeyPlan.roles,
       contacts: journeyPlan.contacts,

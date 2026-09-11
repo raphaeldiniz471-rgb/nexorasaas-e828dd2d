@@ -64,6 +64,23 @@ export type SiteContext = {
    * título, abertura e fechamento derivados do prompt e da intenção.
    */
   sectionCopy?: Record<string, { title?: string; lead?: string; closing?: string }>;
+  /**
+   * Conteúdo interno de cada seção escrito pelo motor nativo (cartões, passos,
+   * dúvidas, equipe, preços). Sem fato informado, o item não existe.
+   */
+  sectionItems?: Partial<{
+    services: Array<{ h: string; p: string; price?: string }>;
+    benefits: Array<{ h: string; p: string }>;
+    process: Array<{ h: string; p: string }>;
+    team: Array<{ h: string; p: string }>;
+    pricing: Array<{ h: string; p: string; price?: string }>;
+    faq: Array<{ q: string; a: string }>;
+    intro: string;
+    story: string;
+    ctaTitle: string;
+    ctaLead: string;
+  }>;
+
 
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
@@ -268,19 +285,37 @@ function vocabFor(niche: string): Vocab {
 function vocabOf(ctx: SiteContext): Vocab {
   const base = vocabFor(ctx.niche);
   const c = ctx.copy;
-  if (!c) return base;
+  const merged: Vocab = !c
+    ? base
+    : {
+        ...base,
+        eyebrow: c.hero.eyebrow || base.eyebrow,
+        lead: c.hero.subheadline || base.lead,
+        intro: c.intro || base.intro,
+        story: c.story || base.story,
+        benefits: c.benefits.length ? c.benefits : base.benefits,
+        ctaTitle: c.ctaTitle || base.ctaTitle,
+        ctaLead: c.ctaLead || base.ctaLead,
+        ctaLabel: c.ctaLabel || base.ctaLabel,
+      };
+
+  // COPY NATIVA DE CONTEÚDO: quando o motor da Nexora escreveu os itens a
+  // partir do pedido, eles são soberanos sobre qualquer vocabulário de nicho.
+  const it = ctx.sectionItems;
+  if (!it) return merged;
   return {
-    ...base,
-    eyebrow: c.hero.eyebrow || base.eyebrow,
-    lead: c.hero.subheadline || base.lead,
-    intro: c.intro || base.intro,
-    story: c.story || base.story,
-    benefits: c.benefits.length ? c.benefits : base.benefits,
-    ctaTitle: c.ctaTitle || base.ctaTitle,
-    ctaLead: c.ctaLead || base.ctaLead,
-    ctaLabel: c.ctaLabel || base.ctaLabel,
+    ...merged,
+    services: it.services?.length ? it.services : merged.services,
+    benefits: it.benefits?.length ? it.benefits : merged.benefits,
+    process: it.process?.length ? it.process : merged.process,
+    faq: it.faq?.length ? it.faq : merged.faq,
+    intro: it.intro || merged.intro,
+    story: it.story || merged.story,
+    ctaTitle: it.ctaTitle || merged.ctaTitle,
+    ctaLead: it.ctaLead || merged.ctaLead,
   };
 }
+
 
 
 function esc(v: string) {
@@ -587,18 +622,20 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       );
     case "testimonials":
       return testimonialsSection(ctx, position);
-    case "team":
+    case "team": {
+
+      // Sem equipe informada, a seção não existe (nunca "Profissional 1").
+      const team = ctx.sectionItems?.team ?? [];
+      if (!team.length) return "";
       return `<section data-section="team" id="equipe" class="nx-block"><div class="nx-wrap">${head(
         "team",
         "Equipe",
-        "Profissionais por trás da experiência",
+        `Quem atende na ${ctx.brand}`,
         ctx,
         position,
-      )}${blocks(ctx, "team", position, [
-        { h: "Profissional 1", p: "Especialista responsável pelo atendimento e pela execução técnica." },
-        { h: "Profissional 2", p: "Responsável pelo acompanhamento e pela qualidade da entrega." },
-        { h: "Profissional 3", p: "Atendimento, organização da agenda e suporte ao cliente." },
-      ])}<p class="nx-note">Estrutura preparada — substitua por nomes, fotos e funções reais da sua equipe.</p></div></section>`;
+      )}${blocks(ctx, "team", position, team)}</div></section>`;
+    }
+
     case "gallery":
     case "gallery-context":
     case "atmosphere":
@@ -613,45 +650,44 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       return `<section data-section="faq" id="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)
         .join("")}</div></div></section>`;
-    case "pricing":
+    case "pricing": {
+      // Preços só aparecem quando o cliente informou valores reais.
+      const pricing = ctx.sectionItems?.pricing ?? [];
+      if (!pricing.length) return "";
       return `<section data-section="pricing" id="planos" class="nx-block"><div class="nx-wrap">${head(
         "pricing",
-        "Planos",
-        "Formatos de atendimento",
+        "Valores",
+        `Valores informados pela ${ctx.brand}`,
         ctx,
         position,
-      )}${blocks(
-        ctx,
-        "pricing",
-        position,
-        v.services.slice(0, 3).map((s) => ({ h: s.h, p: `${s.p} Valores sob consulta — informe os preços reais para exibi-los aqui.` })),
-      )}</div></section>`;
+      )}${blocks(ctx, "pricing", position, pricing)}</div></section>`;
+    }
     case "hours":
     case "location":
     case "map":
     case "channels": {
       const c = ctx.contacts;
+      const items: Array<{ h: string; p: string; cta?: string; href?: string }> = [];
+      if (c?.address)
+        items.push({
+          h: "Endereço",
+          p: c.address,
+          cta: "Ver rota",
+          href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`,
+        });
+      if (c?.hours) items.push({ h: "Horários", p: c.hours });
+      if (c?.whatsapp) items.push({ h: "Antes de vir", p: `Confirme o atendimento pelo WhatsApp ${c.whatsapp}.` });
+      // Nenhum dado real de localização: a seção não é publicada.
+      if (!items.length) return "";
       return `<section data-section="location" id="localizacao" class="nx-block"><div class="nx-wrap">${head(
         "location",
         "Onde estamos",
         "Localização e horários",
         ctx,
         position,
-      )}${blocks(ctx, "location", position, [
-        {
-          h: "Endereço",
-          p: c?.address || "Informe o endereço oficial para exibi-lo aqui.",
-          ...(c?.address ? { cta: "Ver rota", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}` } : {}),
-        },
-        { h: "Horários", p: c?.hours || "Informe os horários de funcionamento para exibi-los aqui." },
-        {
-          h: "Como chegar",
-          p: c?.address
-            ? "Toque em ver rota para abrir a navegação até o endereço acima."
-            : "Informe o endereço para habilitar o botão de rota e o mapa.",
-        },
-      ])}</div></section>`;
+      )}${blocks(ctx, "location", position, items)}</div></section>`;
     }
+
     case "contact":
     case "booking-form":
     case "contact-form": {
@@ -675,12 +711,13 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
         });
       if (c?.address) channels.push({ h: "Endereço", p: c.address });
       if (!channels.length) {
-        channels.push(
-          { h: "WhatsApp", p: "Informe o número para exibir o botão de conversa direta." },
-          { h: "Telefone", p: "Informe o telefone de atendimento para exibi-lo aqui." },
-          { h: "E-mail", p: "Informe o e-mail comercial para exibi-lo aqui." },
-        );
+        // Sem canal informado, escrevemos copy de contato — nunca instruções ao dono.
+        channels.push({
+          h: `Fale com a ${ctx.brand}`,
+          p: `Use o formulário desta página para enviar sua mensagem e ${v.ctaLabel.toLowerCase()}.`,
+        });
       }
+
       return `<section data-section="contact" id="contato" class="nx-block"><div class="nx-wrap">${head(
         "contact",
         "Contato",

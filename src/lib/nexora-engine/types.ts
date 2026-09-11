@@ -257,6 +257,9 @@ export type EngineFingerprint = {
 export type EngineRun = {
   version: "NEXORA_GENERATIVE_ENGINE_V1";
   projectId: string;
+  /** Pedido original íntegro — fonte de verdade absoluta durante todo o pipeline. */
+  originalUserPrompt: string;
+  preservation?: import("./content-preservation").PreservationReport;
   briefing: Briefing;
   strategy: Strategy;
   copy: CopyBrief;

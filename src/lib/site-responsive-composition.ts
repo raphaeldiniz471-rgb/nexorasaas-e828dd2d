@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 1;
+export const RESPONSIVE_COMPOSITION_VERSION = 2;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -79,6 +79,17 @@ main>section:first-child p{font-size:1rem!important;line-height:1.55!important;m
 
 /* GRIDS: 1 coluna por padrão; 2 colunas apenas onde o item é compacto. */
 main section .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:minmax(0,1fr)!important;gap:.75rem!important}
+
+/* SEÇÕES COM MÍDIA: nunca mantêm as 2 colunas do desktop no celular — o texto
+   ficava empurrado para a coluna da direita e a imagem em meia largura. */
+main section:has(figure[data-nx-organized-media="true"]),
+main section:has(figure[data-nx-organized-media="true"]) [class*="grid"]{grid-template-columns:minmax(0,1fr)!important}
+main section:has(figure[data-nx-organized-media="true"])>*{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;max-width:100%!important;justify-self:stretch!important;margin-inline:0!important}
+figure[data-nx-organized-media="true"],
+figure[data-nx-organized-media="true"][data-nx-media-side="left"],
+figure[data-nx-organized-media="true"][data-nx-media-side="right"],
+figure[data-nx-organized-media="true"][data-nx-media-side="below"]{grid-column:1/-1!important;grid-row:auto!important;order:99!important;width:100%!important;max-width:100%!important;margin-inline:0!important}
+figure[data-nx-organized-media="true"] img{width:100%!important;aspect-ratio:16/10!important;height:auto!important;object-fit:cover!important}
 main section[data-nx-section-kind="gallery"] .nx-gallery,
 main section[data-nx-section-kind="stats"] [class*="grid"],
 main section[data-nx-section-kind="team"] .nx-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.65rem!important}

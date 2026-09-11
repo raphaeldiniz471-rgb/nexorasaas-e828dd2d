@@ -59,6 +59,12 @@ export type SiteContext = {
   tokens?: ProjectDesignTokens;
   /** Estratégia de copy do projeto (Copy Intelligence Engine). */
   copy?: CopyStrategy;
+  /**
+   * Copy nativa por seção (Nexora Copy Engine — determinística, sem IA externa):
+   * título, abertura e fechamento derivados do prompt e da intenção.
+   */
+  sectionCopy?: Record<string, { title?: string; lead?: string; closing?: string }>;
+
   /** Depoimentos fornecidos pelo usuário (nunca inventados). */
   userTestimonials?: Array<{ name: string; role: string; quote: string }>;
   /**
@@ -473,8 +479,37 @@ function resolveKinds(kinds: string[]): string[] {
   return [...body, "cta"];
 }
 
+/**
+ * COPY NATIVA POR SEÇÃO (zero IA externa): abertura e fechamento escritos pelo
+ * motor determinístico da Nexora entram em TODAS as seções renderizadas aqui.
+ */
+function withSectionCopy(html: string, sc?: { title?: string; lead?: string; closing?: string }): string {
+  if (!html || !sc) return html;
+  let out = html;
+  const lead = (sc.lead ?? "").trim();
+  const closing = (sc.closing ?? "").trim();
+  if (lead && !out.includes(lead)) {
+    const leadHtml = `<p class="nx-section-lead">${esc(lead)}</p>`;
+    if (/<\/h2>/i.test(out)) {
+      out = out.replace(/(<\/h2>(?:\s*<\/[a-z0-9]+>)*)/i, `$1${leadHtml}`);
+    } else {
+      out = out.replace(/(<div class="nx-wrap"[^>]*>)/i, `$1${leadHtml}`);
+    }
+  }
+  if (closing && !out.includes(closing)) {
+    out = out.replace(/(<\/div><\/section>\s*)$/i, `<p class="nx-section-closing">${esc(closing)}</p>$1`);
+  }
+  return out;
+}
+
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
+  const kindKey = normalizeSectionKind(rawKind);
+  return withSectionCopy(buildSectionBase(rawKind, ctx, position), ctx.sectionCopy?.[kindKey]);
+}
+
+function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): string {
+
   const v = vocabOf(ctx);
   const flip = position % 2 === 1;
   const kind = normalizeSectionKind(rawKind);
@@ -760,7 +795,10 @@ html{scroll-behavior:smooth}
 .nx-split .nx-head-split,.nx-grid2 .nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}
 @media(max-width:1024px){.nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}}
 @media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}
+.nx-section-lead{max-width:none;width:100%;margin:0 0 18px;font-size:clamp(16px,2.2vw,19px);line-height:1.6;text-align:left;opacity:.92}
+.nx-section-closing{width:100%;margin:22px 0 0;font-size:clamp(15px,2vw,17px);line-height:1.6;text-align:left;opacity:.8}
 ${SECTION_LAYOUT_CSS}`;
+
 }
 
 /**

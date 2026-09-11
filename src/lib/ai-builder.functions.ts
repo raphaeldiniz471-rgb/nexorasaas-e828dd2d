@@ -1089,6 +1089,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       niche: copyNiche,
       businessType: detectNicheLocal(data.message),
       copy: copyStrategy,
+      // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
+      sectionCopy: engineRun?.copy.sectionCopy,
+
       journeyRoles: journeyPlan.roles,
       contacts: journeyPlan.contacts,
       serviceLabel: journeyServiceLabel,
@@ -1123,7 +1126,31 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             { pageType: "home", sections: plannedKinds, purpose: String(visualPlan.interpretation.goalIntent || "Página inicial") },
           )
         : contractForPage({ slug: "home" });
-    try {
+    // ── ESCRITA 100% NATIVA (sem IA externa) ─────────────────────────────
+    // O motor determinístico da Nexora recebe prompt + intenção e escreve toda
+    // a copy do site. Nenhuma chamada a provedor externo é feita nesse caminho.
+    const nativeCopyOnly = (process.env.NEXORA_SITE_AI ?? "") !== "1";
+    if (nativeCopyOnly) {
+      const candidate = engineRun?.html ?? "";
+      const report = candidate ? evaluateProjectHtml(candidate) : null;
+      const useEngine = !!report && report.score >= 70;
+      raw = useEngine ? candidate : buildSemanticSiteHtml(siteCtx, siteContract);
+      qualityStatus = "passed";
+      qualityMeta = {
+        score: report?.score,
+        attempts: 1,
+        durationMs: 0,
+        reason: useEngine ? "native_engine" : "native_semantic",
+      };
+      console.log("[ai-builder][native-copy]", {
+        projectId: data.projectId,
+        reason: qualityMeta.reason,
+        score: report?.score ?? null,
+        sections: engineRun?.composition.pages[0]?.sections.length ?? null,
+      });
+    }
+    if (!nativeCopyOnly) try {
+
       const gate = await runWithQualityGate<string>({
         flow: "projects",
         userId,

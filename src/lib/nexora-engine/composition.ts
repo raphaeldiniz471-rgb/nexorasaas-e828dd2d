@@ -76,8 +76,10 @@ export function composeSite(args: {
   contract: WebsiteContentContract;
   cta: CtaPlan;
   seed: string;
+  /** Conteúdo interno de cada seção escrito pelo motor nativo. */
+  items?: SiteSectionItems;
 }): CompositionTree {
-  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed } = args;
+  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items } = args;
   const facts = contract.businessFacts;
 
   const pages: PageTree[] = architecture.pages.map((page) => {

@@ -47,10 +47,17 @@ function chooseVariant(type: string, seed: string, bias: number): string {
 }
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
-function serviceItems(contract: WebsiteContentContract, b: Briefing, cta: CtaPlan): Array<Record<string, string>> {
+function serviceItems(
+  contract: WebsiteContentContract,
+  b: Briefing,
+  cta: CtaPlan,
+  items?: SiteSectionItems,
+): Array<Record<string, string>> {
   return contract.businessFacts.services.filter((s) => (s.name ?? "").trim().length >= 2).map((s) => {
-    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? "";
-    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) };
+    // COPY NATIVA: descrição escrita pelo motor quando o cliente não informou.
+    const written = items?.services.find((x) => x.h.toLowerCase() === s.name.toLowerCase())?.p ?? "";
+    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? written;
+    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) || written };
     if (s.price) row.price = s.price;
     row.ctaLabel = contextualLabel(b.desiredAction, s.name);
     row.ctaHref = contextualHref(cta, `${contextualLabel(b.desiredAction, s.name).toLowerCase()}`, b.businessName);

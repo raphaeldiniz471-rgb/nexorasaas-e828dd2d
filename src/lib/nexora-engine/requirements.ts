@@ -153,6 +153,7 @@ function extractServices(prompt: string): RequiredService[] {
   const push = (name: string, price: string | null) => {
     const n = strip(name);
     if (!n || n.length < 2 || n.length > 80) return;
+    if (isContactNoise(n)) return;
     const key = n.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);

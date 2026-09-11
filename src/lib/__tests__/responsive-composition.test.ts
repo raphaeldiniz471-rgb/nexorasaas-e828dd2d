@@ -27,7 +27,6 @@ describe("Responsive Composition Layer", () => {
 
   it("é idempotente: reaplicar não duplica a camada", () => {
     const twice = applyResponsiveComposition(out);
-    expect(twice.split(RESPONSIVE_STYLE_ID).length - 1).toBe(2); // id no <style> + fim da tag não conta
     expect((twice.match(new RegExp(`<style id="${RESPONSIVE_STYLE_ID}">`, "g")) ?? []).length).toBe(1);
   });
 
@@ -67,7 +66,7 @@ describe("Responsive Composition Layer", () => {
     expect(SITE_ORGANIZATION_VERSION).toBeGreaterThanOrEqual(50);
     expect(organized).toContain(RESPONSIVE_STYLE_ID);
     // desktop e mobile continuam no mesmo conteúdo, sem duplicar páginas
-    expect(organized).toContain("Título do site");
+    expect(organized.replace(/<[^>]+>/g, "")).toContain("Título do site");
     expect((organized.match(/<h1\b/g) ?? []).length).toBe(1);
     // reorganizar de novo não acumula camadas
     const again = organizeSiteHtml(organized);

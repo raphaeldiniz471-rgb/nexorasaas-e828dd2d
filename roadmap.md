@@ -27,3 +27,4 @@
 - [x] Transformar “Sobre” em narrativa de duas partes com linhas mais longas
 - [x] Substituir a antiga área de passos pela continuação da apresentação do negócio
 - [x] Validar a remoção de passos no gerador principal, fallback e sites existentes
+- [ ] Limitar a primeira narrativa de “Sobre” a seis linhas largas junto da imagem

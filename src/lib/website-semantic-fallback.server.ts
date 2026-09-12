@@ -328,7 +328,19 @@ function esc(v: string) {
 
 function splitNarrative(text: string) {
   const sentences = String(text ?? "").match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
-  if (sentences.length < 2) return { first: String(text ?? "").trim(), continuation: "" };
+  const source = String(text ?? "").trim();
+  const words = source.split(/\s+/).filter(Boolean);
+  if (sentences.length < 2 || words.length > 58) {
+    if (words.length <= 58) return { first: source, continuation: "" };
+    let cut = 58;
+    for (let i = Math.min(words.length - 1, 66); i >= 46; i -= 1) {
+      if (/[.!?]$/.test(words[i] ?? "")) {
+        cut = i + 1;
+        break;
+      }
+    }
+    return { first: words.slice(0, cut).join(" "), continuation: words.slice(cut).join(" ") };
+  }
   const pivot = Math.ceil(sentences.length / 2);
   return { first: sentences.slice(0, pivot).join(" "), continuation: sentences.slice(pivot).join(" ") };
 }

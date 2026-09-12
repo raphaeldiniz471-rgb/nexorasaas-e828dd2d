@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 7;
+export const RESPONSIVE_COMPOSITION_VERSION = 8;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -38,8 +38,8 @@ main section[data-nx-section-kind="services"] .nx-cards,
 main section[data-nx-section-kind="benefits"] .nx-cards,
 main section[data-nx-section-kind="testimonials"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 main section[data-nx-section-kind="gallery"] .nx-gallery{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-main>section[data-nx-section-kind="about"] .split{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr)!important;align-items:center!important;gap:clamp(2.5rem,5vw,5rem)!important}
-main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){max-width:68ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.7!important}
+main>section[data-nx-section-kind="about"] .split{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(18rem,.55fr)!important;align-items:start!important;gap:clamp(1rem,2vw,1.75rem)!important}
+main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){width:100%!important;max-width:80ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.58!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:100%!important;margin:0!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;aspect-ratio:4/5!important;height:auto!important;object-fit:cover!important}
 main>section[data-nx-section-kind="about-continuation"],main>section[data-section="about-continuation"]{display:block!important}

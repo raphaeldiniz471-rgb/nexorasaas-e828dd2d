@@ -8,7 +8,7 @@ describe("render canônico versionado", () => {
     const visible = rendered.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
     expect(rendered).toContain(NX_CANONICAL_MARK);
-    expect(rendered).toContain('id="nexora-layout-organization-v56"');
+    expect(rendered).toContain('id="nexora-layout-organization-v57"');
     expect(rendered).not.toContain("<!--nx-canonical-->");
     expect(rendered).not.toContain('id="nexora-layout-organization-v42"');
   });
@@ -18,8 +18,8 @@ describe("render canônico versionado", () => {
     const rendered = renderCanonicalSiteHtml(html, "barbearia");
     const visible = rendered.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
-    expect(rendered).toContain("<!--nx-canonical-v56-->");
-    expect(rendered).toContain('id="nexora-layout-organization-v56"');
+    expect(rendered).toContain("<!--nx-canonical-v57-->");
+    expect(rendered).toContain('id="nexora-layout-organization-v57"');
     expect(visible).not.toContain('data-nx-section-kind="process"');
     expect(rendered).not.toContain("<!--nx-canonical-v2-->");
     expect(rendered).not.toContain(".old{max-width:50%;margin-left:auto}");
@@ -31,6 +31,6 @@ describe("render canônico versionado", () => {
     const twice = renderCanonicalSiteHtml(once);
 
     expect(twice).toBe(once);
-    expect(twice.match(/id="nexora-layout-organization-v56"/g)).toHaveLength(1);
+    expect(twice.match(/id="nexora-layout-organization-v57"/g)).toHaveLength(1);
   });
 });

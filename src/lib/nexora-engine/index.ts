@@ -20,6 +20,7 @@ export { buildWithRepair, type RepairLog } from "./repair";
 export { scoreRun } from "./score";
 export { buildEngineDirective } from "./directive";
 export { readBlock, parseServiceFacts, parseHours, parseAddress, parseTeam, parseTestimonials, parseProcess, waDigits, prettyPhone } from "./facts";
+export { parsePromptSections, parseMenuCategories, parsePeople, parseReservations, parseExplicitCtas, parseNavigation, parseGalleryRequests, parseInteractionRules } from "./facts-rich";
 export { validateText, isPublishable, sanitizeText, auditHtmlLeaks, type TextIssue } from "./sanitizer";
 export { buildCtaPlan, contextualHref, contextualLabel, type CtaPlan } from "./cta";
 export { buildFaq } from "./faq";

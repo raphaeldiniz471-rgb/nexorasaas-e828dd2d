@@ -35,6 +35,15 @@ export function buildContentContract(args: {
 }): WebsiteContentContract {
   const { briefing: b, strategy: s, copy: c, design, assets } = args;
   const cta = buildCtaPlan(b, s);
+  const explicitPrimary = b.explicitCtas?.find((item) => item.target === "whatsapp") ?? b.explicitCtas?.[0];
+  if (explicitPrimary) {
+    cta.primary.label = explicitPrimary.label;
+    if (explicitPrimary.target === "whatsapp" && b.contacts.whatsapp) {
+      const digits = b.contacts.whatsapp.replace(/\D/g, "");
+      const number = digits.startsWith("55") ? digits : `55${digits}`;
+      cta.primary.href = `https://wa.me/${number}${explicitPrimary.message ? `?text=${encodeURIComponent(explicitPrimary.message)}` : ""}`;
+    }
+  }
 
   const serviceDescriptions: Record<string, string> = {};
   b.serviceFacts.forEach((sv) => {
@@ -77,6 +86,14 @@ export function buildContentContract(args: {
       testimonials: b.testimonials,
       location: b.location,
       otherVerifiedFacts: b.factsProvided,
+      menuCategories: b.menuCategories,
+      people: b.people,
+      reservations: b.reservations,
+      explicitCtas: b.explicitCtas,
+      navigation: b.navigation,
+      promptSections: b.promptSections,
+      galleryRequests: b.galleryRequests,
+      interactionRules: b.interactionRules,
     },
     strategicInsights: {
       positioning: b.positioning,

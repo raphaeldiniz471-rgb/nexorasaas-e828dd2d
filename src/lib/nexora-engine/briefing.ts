@@ -5,6 +5,7 @@
  */
 import type { Briefing, Fact, ServiceFact } from "./types";
 import { isContactNoise, isInstruction, looksLikeAddress, parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials, readBlock, waDigits } from "./facts";
+import { parseExplicitCtas, parseGalleryRequests, parseInteractionRules, parseMenuCategories, parseNavigation, parsePeople, parsePromptSections, parseReservations } from "./facts-rich";
 
 
 const NICHES: Array<[string, RegExp]> = [
@@ -205,6 +206,7 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   const constraints = listAfter(prompt, /^.*\b(n[ãa]o (?:use|quero|coloque)|evite|sem\b)/i);
   const visualPreferences = listAfter(prompt, /^.*\b(cor(?:es)?|paleta|fonte|estilo visual|design)\b[:\-–]?/i);
   const references = Array.from(new Set(prompt.match(/\b(?:como (?:o|a) site d[eo]|inspirad[oa] em|refer[êe]ncia[s]?:?)\s*([^.\n]{3,60})/gi) ?? [])).map(clean);
+  const promptSections = parsePromptSections(prompt);
 
   const specificityBase =
     (businessName ? 0.16 : 0) +
@@ -252,5 +254,13 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     factsInferred: inferred,
     factsMissing: Array.from(new Set(missing)),
     specificity: Math.min(1, Number(specificityBase.toFixed(3))),
+    menuCategories: parseMenuCategories(prompt),
+    people: parsePeople(prompt),
+    reservations: parseReservations(prompt),
+    explicitCtas: parseExplicitCtas(prompt),
+    navigation: parseNavigation(prompt),
+    promptSections,
+    galleryRequests: parseGalleryRequests(prompt),
+    interactionRules: parseInteractionRules(prompt),
   };
 }

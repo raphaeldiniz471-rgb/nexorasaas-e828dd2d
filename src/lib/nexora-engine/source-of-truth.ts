@@ -12,6 +12,7 @@
  * THE USER PROMPT IS THE CONTRACT.
  */
 import { extractRequirements, type UserRequirements } from "./requirements";
+import { parsePromptSections } from "./facts-rich";
 
 export type ValueSource = "user" | "inferred" | "default";
 
@@ -57,6 +58,7 @@ export type SourceOfTruth = {
     images: string[];
     goals: string[];
     restrictions: string[];
+    structuredBlocks: import("./types").PromptSectionFact[];
   };
   design: ExplicitDesign;
   inferredRequirements: Record<string, string>;
@@ -165,6 +167,7 @@ export function buildSourceOfTruth(userPrompt: string): SourceOfTruth {
       images: req.links.filter((l) => /\.(png|jpe?g|webp|avif|svg)(\?|$)/i.test(l)),
       goals: req.goal ? [req.goal] : [],
       restrictions: req.forbiddenSections.map((s) => `sem ${s}`),
+      structuredBlocks: parsePromptSections(prompt),
     },
     design,
     inferredRequirements: {},
@@ -212,7 +215,7 @@ const SECTION_SYNONYMS: Array<[string, RegExp]> = [
   ["pricing", /pre[çc]os|valores|planos|tabela/i],
   ["faq", /faq|d[úu]vidas|perguntas/i],
   ["about", /sobre|hist[óo]ria|quem somos/i],
-  ["team", /equipe|time|profissionais/i],
+  ["team", /equipe|time|profissionais|chef/i],
   ["process", /processo|como funciona|etapas|passo a passo/i],
   ["location", /localiza[çc]|endere[çc]o|onde|mapa|hor[áa]rio/i],
   ["benefits", /benef[íi]cios|diferenciais|vantagens/i],

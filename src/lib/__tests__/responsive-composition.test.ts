@@ -87,8 +87,8 @@ describe("Responsive Composition Layer", () => {
     expect(visible).not.toContain("Como funciona");
     expect(visible).not.toContain("Contato");
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="about-continuation"]>*{width:min(1100px,88vw)!important');
-    expect(responsive).toContain('section[data-nx-section-kind="about-continuation"] p{width:100%!important;max-width:82ch!important');
+    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"]>*,main>section[data-section="about-continuation"]>*{width:min(1100px,88vw)!important');
+    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"] p,main>section[data-section="about-continuation"] p{width:100%!important;max-width:82ch!important');
   });
 
   it("prioriza imagem editorial na área Sobre", () => {

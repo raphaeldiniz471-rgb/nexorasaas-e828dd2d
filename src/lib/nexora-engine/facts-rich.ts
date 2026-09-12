@@ -15,7 +15,7 @@ const priceRx = /^R\$\s?\d+(?:[.,]\d{1,2})?$/i;
 const sectionAlias: Array<[string, RegExp]> = [
   ["hero", /^hero$/i], ["about", /^(nossa hist[oó]ria|sobre)$/i], ["menu", /^card[áa]pio$/i],
   ["benefits", /^(experi[eê]ncia|diferenciais|benef[ií]cios)$/i], ["chef", /^(chef|equipe)$/i],
-  ["gallery", /^galeria/i], ["reservations", /^reservas?/i], ["testimonials", /^(depoimentos|avalia[çc][õo]es)/i],
+  ["gallery", /^galeria$/i], ["reservations", /^reservas?$/i], ["testimonials", /^(depoimentos|avalia[çc][õo]es)$/i],
   ["location", /^localiza[çc][ãa]o/i], ["footer", /^footer|rodap[eé]$/i], ["header", /^header|cabe[çc]alho$/i],
   ["mobile", /^mobile$/i], ["desktop", /^desktop$/i], ["ux", /^ux(?: e convers[ãa]o)?$/i],
 ];
@@ -23,6 +23,7 @@ const sectionAlias: Array<[string, RegExp]> = [
 function headingKey(line: string): string | null {
   const text = clean(line).replace(/:$/, "");
   if (!text || text.length > 48 || /[.!?]$/.test(text)) return null;
+  if (text !== text.toUpperCase()) return null;
   return sectionAlias.find(([, rx]) => rx.test(text))?.[0] ?? null;
 }
 
@@ -43,7 +44,8 @@ export function parsePromptSections(prompt: string): PromptSectionFact[] {
 }
 
 export function parseMenuCategories(prompt: string): MenuCategoryFact[] {
-  const block = parsePromptSections(prompt).find((s) => s.key === "menu");
+  const blocks = parsePromptSections(prompt).filter((s) => s.key === "menu");
+  const block = blocks.find((item) => item.lines.some((line) => priceRx.test(line))) ?? blocks[0];
   if (!block) return [];
   const categories: MenuCategoryFact[] = [];
   let category: MenuCategoryFact | null = null;
@@ -76,12 +78,12 @@ export function parsePeople(prompt: string): PersonFact[] {
 }
 
 export function parseReservations(prompt: string): ReservationFact[] {
-  const block = parsePromptSections(prompt).find((s) => s.key === "reservations");
-  if (!block) return [];
+  const lines = parsePromptSections(prompt).filter((s) => s.key === "reservations").flatMap((s) => s.lines);
+  if (!lines.length) return [];
   const out: ReservationFact[] = [];
-  for (let i = 0; i < block.lines.length - 1; i++) {
-    const label = block.lines[i]!;
-    const schedule = block.lines[i + 1]!;
+  for (let i = 0; i < lines.length - 1; i++) {
+    const label = lines[i]!;
+    const schedule = lines[i + 1]!;
     if (/\d{1,2}:\d{2}\s*[—–-]\s*\d{1,2}:\d{2}/.test(schedule) && !/texto|bot[aã]o|mensagem/i.test(label)) {
       out.push({ label, schedule, raw: `${label}: ${schedule}` });
       i++;

@@ -47,7 +47,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 54;
+export const SITE_ORGANIZATION_VERSION = 55;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -114,7 +114,7 @@ main a[class*="btn"]:hover,main a[class*="cta"]:hover,main button:not([aria-labe
 .nx-cards,main section [class*="grid"]{gap:clamp(1rem,2.2vw,1.75rem)}
 .nx-cards>*,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]){border-radius:clamp(.85rem,1.4vw,1.25rem);padding:clamp(1.1rem,2.2vw,1.75rem);border:1px solid color-mix(in oklab,currentColor 12%,transparent);background:color-mix(in oklab,currentColor 4%,transparent);transition:transform .3s ease,border-color .3s ease,box-shadow .3s ease}
 .nx-cards>*:hover,main section [class*="card"]:not([class*="cards"]):not([class*="card-grid"]):not([class*="cardgrid"]):hover{transform:translateY(-4px);border-color:color-mix(in oklab,currentColor 26%,transparent);box-shadow:0 20px 44px -26px rgb(0 0 0/.5)}
-main section+section{border-top:1px solid color-mix(in oklab,currentColor 8%,transparent)}
+main section+section{border-top:0!important;border-bottom:0!important}
 main ul li{line-height:1.6}
 main footer{padding-block:clamp(2.5rem,5vw,4rem)}
 @media(prefers-reduced-motion:reduce){main *{transition:none!important;transform:none!important}}
@@ -487,11 +487,20 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;
   const targetIndexes = new Set<number>();
+  const aboutIndex = sections.findIndex((section, index) => index > 0 && detectSectionKind(section) === "about");
+  if (aboutIndex > 0 && budget > 0) targetIndexes.add(aboutIndex);
   for (let k = 0; k < budget; k += 1) {
     const target = budget === 1
       ? 1 + Math.floor((eligibleCount - 1) / 2)
       : 1 + Math.round((k * (eligibleCount - 1)) / (budget - 1));
     targetIndexes.add(target);
+  }
+  // “Sobre” tem prioridade sobre uma posição genérica quando o orçamento de
+  // mídia é curto, sem aumentar a quantidade total de imagens da página.
+  while (targetIndexes.size > budget) {
+    const removable = [...targetIndexes].reverse().find((index) => index !== aboutIndex);
+    if (removable === undefined) break;
+    targetIndexes.delete(removable);
   }
   const totalImages = (heroImage ? 1 : 0) + budget;
   let sectionIndex = -1;

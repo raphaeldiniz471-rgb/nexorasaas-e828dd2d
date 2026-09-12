@@ -80,9 +80,25 @@ describe("Responsive Composition Layer", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     expect(organized).toContain('data-nx-section-kind="process"');
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(920px,78vw)!important;margin-inline:auto!important}');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}');
     expect(responsive).toContain('section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important');
     expect(responsive).toContain('section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] li h3{font-size:clamp(1.3rem,1.8vw,1.65rem)!important');
+  });
+
+  it("prioriza imagem editorial na área Sobre", () => {
+    const organized = organizeSiteHtml(
+      ABOUT_PROCESS_SITE,
+      4,
+      ["https://images.unsplash.com/photo-3?w=1200", "https://images.unsplash.com/photo-4?w=1200"],
+    );
+    const about = organized.match(/<section\b[^>]*data-nx-section-kind="about"[\s\S]*?<\/section>/i)?.[0] ?? "";
+    expect(about).toContain('data-nx-organized-media="true"');
+  });
+
+  it("remove linhas divisórias entre áreas", () => {
+    const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
+    expect(organized).toContain("main section+section{border-top:0!important;border-bottom:0!important}");
   });
 
   it("organizeSiteHtml entrega a camada responsiva na versão atual", () => {

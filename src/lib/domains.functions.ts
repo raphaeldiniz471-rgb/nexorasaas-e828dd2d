@@ -458,7 +458,7 @@ export const renewDomain = createServerFn({ method: "POST" })
     await engine.assertPriceIsSafe(price);
 
     const writer = await domainOrdersWriter();
-    const { data: order } = await writer
+    const { data: order, error: orderError } = await writer
       .from("domain_orders")
       .insert({
         user_id: userId,
@@ -481,6 +481,7 @@ export const renewDomain = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
+    if (orderError || !order) throw new Error("Não foi possível iniciar a renovação. Nenhuma cobrança foi realizada.");
 
 
     const op = await providerRenew({ domain: row.domain, provider: (entry?.provider ?? "generic") as "generic" | "br", years: data.years });

@@ -30,3 +30,5 @@
 - [x] Limitar a primeira narrativa de “Sobre” a seis linhas largas junto da imagem
 - [x] Aplicar as linhas largas de “Sobre” mesmo quando a seção estiver dentro de envoltórios do gerador
 - [x] Ampliar novamente as linhas e a tipografia da área “Sobre” sem alterar a imagem
+
+- [ ] Webhook Mercado Pago produção: endpoint real validado (assinatura, idempotência, planos/creditos/domínios) e URL entregue

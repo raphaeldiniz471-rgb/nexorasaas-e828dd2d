@@ -82,6 +82,23 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+        // === assinaturas (billing engine): preapproval + cobranças recorrentes ===
+        if (type.startsWith("subscription_")) {
+          try {
+            const { processProviderEvent } = await import("@/lib/billing/subscription.server");
+            const result = await processProviderEvent({
+              eventId,
+              type,
+              resourceId: String(dataId),
+              payload: payload as Record<string, unknown>,
+            });
+            return Response.json(result);
+          } catch (error) {
+            console.error("[mp webhook] falha em assinatura:", (error as Error).message);
+            return new Response("processing_error", { status: 500 });
+          }
+        }
+
         // === preapproval (Plano Pro) ===
         if (type.startsWith("preapproval")) {
           const r = await fetch(`https://api.mercadopago.com/preapproval/${dataId}`, {

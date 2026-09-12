@@ -11,7 +11,7 @@ export const createMpCheckout = createServerFn({ method: "POST" })
     if (!token) throw new Error("MP_ACCESS_TOKEN não configurado");
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
-    const origin = process.env.PUBLIC_SITE_URL ?? "https://nexorasaas.lovable.app";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
 
     // Checkout único mensal aceitando Pix, cartão de débito e crédito.
     const body = {
@@ -27,7 +27,7 @@ export const createMpCheckout = createServerFn({ method: "POST" })
       external_reference: `plan_pro:${userId}`,
       payment_methods: {
         // Permite Pix + cartão de crédito + cartão de débito.
-        excluded_payment_types: [{ id: "ticket" }, { id: "atm" }],
+        excluded_payment_types: [{ id: "atm" }],
         installments: 12,
       },
       back_urls: {
@@ -63,7 +63,7 @@ export const createCreditCheckout = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
-    const origin = process.env.PUBLIC_SITE_URL ?? "https://nexorasaas.lovable.app";
+    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
 
     const { data: pkg } = await supabaseAdmin
       .from("nexora_credit_packages")
@@ -98,7 +98,7 @@ export const createCreditCheckout = createServerFn({ method: "POST" })
       payer: { email },
       external_reference: `credits:${purchase.id}`,
       payment_methods: {
-        excluded_payment_types: [{ id: "ticket" }, { id: "atm" }],
+        excluded_payment_types: [{ id: "atm" }],
         installments: 12,
       },
       back_urls: {

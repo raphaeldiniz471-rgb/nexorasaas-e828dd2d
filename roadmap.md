@@ -23,4 +23,4 @@
 - [x] Garantir imagem contextual na área “Sobre” em todos os sites aplicáveis
 - [x] Ampliar e alargar a fileira vertical de passos
 - [x] Remover linhas divisórias entre as áreas dos sites
-- [ ] Atualizar automaticamente a organização e validar a prévia
+- [x] Atualizar automaticamente a organização e validar a prévia

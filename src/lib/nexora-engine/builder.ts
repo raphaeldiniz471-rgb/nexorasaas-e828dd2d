@@ -353,6 +353,21 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .sec-benefits :is(figure,picture,img),.sec-process :is(figure,picture,img),.sec-location :is(figure,picture,img){display:none}
 .sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.split,.grid,.icons,.alt,.ribbon),.sec-process :is(.split,.steps,.timeline,.numbered),.sec-location :is(.split,.facts){display:block;width:100%;max-width:100%;min-width:0;margin-inline:0;text-align:left}
 .sec-location .facts li,.sec-location :is(h2,h3,p){width:100%;max-width:none;text-align:left}
+/* V54 — Sobre usa texto maior + imagem à direita; Passos formam uma coluna
+   vertical central e larga, sem herdar o max-width:100% da blindagem antiga. */
+@media (min-width:1025px){
+ .sec-about .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr);align-items:center;gap:clamp(2.5rem,5vw,5rem)}
+ .sec-about .split-media{grid-column:2;grid-row:1;width:100%;margin:0}
+ .sec-about .split>div:first-child :is(p,.lead){max-width:68ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.7}
+ .sec-process .wrap{max-width:min(920px,78vw);margin-inline:auto}
+ .sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+}
+@media (max-width:640px){
+ .sec-about .split{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
+ .sec-about .split>div:first-child :is(p,.lead){max-width:none;font-size:1.0625rem;line-height:1.68}
+ .sec-about .split-media img{aspect-ratio:16/10;height:auto;object-fit:cover}
+ .sec-process .wrap{max-width:34rem;margin-inline:auto}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 }
 

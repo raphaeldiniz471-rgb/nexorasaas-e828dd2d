@@ -547,7 +547,11 @@ function withSectionCopy(html: string, sc?: { title?: string; lead?: string; clo
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
   const kindKey = normalizeSectionKind(rawKind);
-  return withSectionCopy(buildSectionBase(rawKind, ctx, position), ctx.sectionCopy?.[kindKey]);
+  const html = buildSectionBase(rawKind, ctx, position);
+  // A antiga área de processo agora é apenas continuação de “Sobre”; nunca
+  // recebe título, abertura ou fechamento próprios de passos.
+  if (kindKey === "process" || kindKey === "how-it-works") return html;
+  return withSectionCopy(html, ctx.sectionCopy?.[kindKey]);
 }
 
 function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): string {

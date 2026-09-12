@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 6;
+export const RESPONSIVE_COMPOSITION_VERSION = 7;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -42,6 +42,9 @@ main>section[data-nx-section-kind="about"] .split{display:grid!important;grid-te
 main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){max-width:68ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.7!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:100%!important;margin:0!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;aspect-ratio:4/5!important;height:auto!important;object-fit:cover!important}
+main>section[data-nx-section-kind="about-continuation"],main>section[data-section="about-continuation"]{display:block!important}
+main>section[data-nx-section-kind="about-continuation"]>*,main>section[data-section="about-continuation"]>*{width:min(1100px,88vw)!important;max-width:none!important;margin-inline:auto!important}
+main>section[data-nx-section-kind="about-continuation"] p,main>section[data-section="about-continuation"] p{width:100%!important;max-width:82ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.75!important}
 main>section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}
 main>section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;width:100%!important;margin-inline:auto!important}
 main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;column-gap:1.5rem!important;width:100%!important;padding:1.5rem 1.75rem!important}
@@ -142,6 +145,8 @@ main>section[data-nx-section-kind="about"] .split>div:first-child{width:100%!imp
 main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){font-size:1.0625rem!important;line-height:1.68!important;max-width:none!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){width:100%!important;max-width:100%!important;margin:0!important;order:2!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important}
+main>section[data-nx-section-kind="about-continuation"],main>section[data-section="about-continuation"]{display:block!important;padding-block:2.25rem 3.5rem!important}
+main>section[data-nx-section-kind="about-continuation"]>*,main>section[data-section="about-continuation"]>*,main>section[data-nx-section-kind="about-continuation"] p,main>section[data-section="about-continuation"] p{width:100%!important;max-width:none!important;margin-inline:0!important;text-align:left!important;font-size:1.0625rem!important;line-height:1.68!important}
 
 /* PASSOS: fileira vertical central e larga; cada linha usa número + conteúdo. */
 main>section[data-nx-section-kind="process"] .wrap{width:100%!important;max-width:34rem!important;margin-inline:auto!important}

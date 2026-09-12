@@ -76,14 +76,14 @@ describe("Responsive Composition Layer", () => {
     expect(responsive).toContain('section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important');
   });
 
-  it("organiza Passos em uma fileira vertical central e larga", () => {
+  it("substitui Passos pela continuação ampla de Sobre", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
-    expect(organized).toContain('data-nx-section-kind="process"');
+    expect(organized).not.toContain('data-nx-section-kind="process"');
+    expect(organized).not.toContain("Como funciona");
+    expect(organized).not.toContain("Contato");
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] li h3{font-size:clamp(1.3rem,1.8vw,1.65rem)!important');
+    expect(responsive).toContain('section[data-nx-section-kind="about-continuation"]>*{width:min(1100px,88vw)!important');
+    expect(responsive).toContain('section[data-nx-section-kind="about-continuation"] p{width:100%!important;max-width:82ch!important');
   });
 
   it("prioriza imagem editorial na área Sobre", () => {

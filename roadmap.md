@@ -24,3 +24,6 @@
 - [x] Ampliar e alargar a fileira vertical de passos
 - [x] Remover linhas divisórias entre as áreas dos sites
 - [x] Atualizar automaticamente a organização e validar a prévia
+- [x] Transformar “Sobre” em narrativa de duas partes com linhas mais longas
+- [x] Substituir a antiga área de passos pela continuação da apresentação do negócio
+- [ ] Validar a remoção de passos no gerador principal, fallback e sites existentes

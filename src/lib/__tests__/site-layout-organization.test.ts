@@ -100,14 +100,14 @@ describe("organização final comum do site", () => {
     expect(faq).not.toContain('data-nx-organized-media="true"');
   });
 
-  it("transforma benefícios e passos em faixas de largura total no celular", () => {
+  it("remove a antiga área de passos dos sites existentes", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Diferenciais</h2><div><article>Atendimento marcado</article><article>Corte e barba</article></div></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li><li><span>2</span><h3>Passo 2</h3><p>Chegue no horário</p></li></ol></section></main></body></html>`;
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain('data-nx-section-kind="benefits"');
-    expect(organized).toContain('data-nx-section-kind="process"');
+    expect(organized).not.toContain('data-nx-section-kind="process"');
     expect(organized).toContain('main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important');
-    expect(organized).toContain('main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
+    expect(organized).not.toContain("Passo 1");
   });
 
   it("remove definitivamente a imagem dos benefícios e limita seus textos a duas linhas", () => {

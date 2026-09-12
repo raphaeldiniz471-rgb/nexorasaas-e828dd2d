@@ -401,7 +401,11 @@ export function renderSite(args: {
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
   // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}</div></div></nav>`;
+  const explicitNavigation = contract.businessFacts.navigation ?? [];
+  const navLinks = explicitNavigation.length
+    ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+    : "";
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
 
   const body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);

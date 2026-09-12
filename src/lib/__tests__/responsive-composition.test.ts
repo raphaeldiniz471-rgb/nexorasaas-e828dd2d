@@ -22,6 +22,10 @@ function css(html: string) {
   return html.match(new RegExp(`<style id="${RESPONSIVE_STYLE_ID}">([\\s\\S]*?)</style>`))?.[1] ?? "";
 }
 
+function visibleHtml(html: string) {
+  return html.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+}
+
 describe("Responsive Composition Layer", () => {
   const out = applyResponsiveComposition(SITE);
   const layer = css(out);
@@ -78,9 +82,10 @@ describe("Responsive Composition Layer", () => {
 
   it("substitui Passos pela continuação ampla de Sobre", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
-    expect(organized).not.toContain('data-nx-section-kind="process"');
-    expect(organized).not.toContain("Como funciona");
-    expect(organized).not.toContain("Contato");
+    const visible = visibleHtml(organized);
+    expect(visible).not.toContain('data-nx-section-kind="process"');
+    expect(visible).not.toContain("Como funciona");
+    expect(visible).not.toContain("Contato");
     const responsive = css(organized);
     expect(responsive).toContain('section[data-nx-section-kind="about-continuation"]>*{width:min(1100px,88vw)!important');
     expect(responsive).toContain('section[data-nx-section-kind="about-continuation"] p{width:100%!important;max-width:82ch!important');

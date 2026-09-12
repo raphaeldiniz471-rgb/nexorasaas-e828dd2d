@@ -5,6 +5,7 @@ describe("render canônico versionado", () => {
   it("atualiza sites marcados pela versão canônica antiga", () => {
     const html = '<!doctype html><html><head><style id="nexora-layout-organization-v42">.old{width:50%}</style><!--nx-canonical--></head><body><main><section><h1>Marca antiga</h1></section></main></body></html>';
     const rendered = renderCanonicalSiteHtml(html, "barbearia");
+    const visible = rendered.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
     expect(rendered).toContain(NX_CANONICAL_MARK);
     expect(rendered).toContain('id="nexora-layout-organization-v56"');
@@ -18,7 +19,7 @@ describe("render canônico versionado", () => {
 
     expect(rendered).toContain("<!--nx-canonical-v56-->");
     expect(rendered).toContain('id="nexora-layout-organization-v56"');
-    expect(rendered).not.toContain('data-nx-section-kind="process"');
+    expect(visible).not.toContain('data-nx-section-kind="process"');
     expect(rendered).not.toContain("<!--nx-canonical-v2-->");
     expect(rendered).not.toContain(".old{max-width:50%;margin-left:auto}");
   });

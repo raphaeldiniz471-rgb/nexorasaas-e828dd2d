@@ -114,7 +114,9 @@ export function parseNavigation(prompt: string): NavLinkFact[] {
   if (!block) return [];
   const menuAt = block.lines.findIndex((line) => /^menu:?$/i.test(line));
   if (menuAt < 0) return [];
-  return block.lines.slice(menuAt + 1).filter((line) => !/^(cta|bot[aã]o)/i.test(line) && line.length < 50).map((label) => ({ label, href: `#${label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` }));
+  const tail = block.lines.slice(menuAt + 1);
+  const stop = tail.findIndex((line) => /^(cta|bot[aã]o)/i.test(line));
+  return tail.slice(0, stop < 0 ? undefined : stop).filter((line) => line.length < 50).map((label) => ({ label, href: `#${label.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` }));
 }
 
 export function parseGalleryRequests(prompt: string): string[] {

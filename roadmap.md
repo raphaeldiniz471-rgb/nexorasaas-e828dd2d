@@ -28,3 +28,4 @@
 - [x] Substituir a antiga área de passos pela continuação da apresentação do negócio
 - [x] Validar a remoção de passos no gerador principal, fallback e sites existentes
 - [x] Limitar a primeira narrativa de “Sobre” a seis linhas largas junto da imagem
+- [x] Aplicar as linhas largas de “Sobre” mesmo quando a seção estiver dentro de envoltórios do gerador

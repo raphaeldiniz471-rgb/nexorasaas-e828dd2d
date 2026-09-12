@@ -853,6 +853,8 @@ html{scroll-behavior:smooth}
 @media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}
 .nx-section-lead{max-width:none;width:100%;margin:0 0 18px;font-size:clamp(16px,2.2vw,19px);line-height:1.6;text-align:left;opacity:.92}
 .nx-section-closing{width:100%;margin:22px 0 0;font-size:clamp(15px,2vw,17px);line-height:1.6;text-align:left;opacity:.8}
+.nx-split[data-section="about"] .nx-grid2,section[data-section="about"] .nx-grid2{width:100%;max-width:none;grid-template-columns:minmax(0,2.15fr) minmax(16rem,.85fr);gap:clamp(12px,1.5vw,20px);align-items:start}
+section[data-section="about"] .nx-col,section[data-section="about"] .nx-lead{width:100%;max-width:none}
 .nx-about-continuation .nx-wrap{max-width:min(1100px,88vw)}
 .nx-about-continuation p{max-width:82ch;margin:0;font-size:clamp(17px,1.35vw,20px);line-height:1.75}
 @media(max-width:640px){.nx-about-continuation .nx-wrap,.nx-about-continuation p{width:100%;max-width:none;margin-inline:0}.nx-about-continuation p{font-size:17px;line-height:1.68}}

@@ -259,8 +259,9 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .split.editorial{grid-template-columns:1.4fr .6fr}
 .split.single,.split:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .split-media img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%}
-.sec-about .split{grid-template-columns:minmax(0,1.65fr) minmax(18rem,.55fr);align-items:start;gap:clamp(1rem,2vw,1.75rem)}
-.sec-about .split>div:first-child :is(p,.lead){width:100%;max-width:80ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.58}
+.sec-about .split{width:100%;max-width:none;grid-template-columns:minmax(0,2.15fr) minmax(16rem,.85fr);align-items:start;gap:clamp(.75rem,1.5vw,1.25rem)}
+.sec-about .split>div:first-child{width:100%;max-width:none}
+.sec-about .split>div:first-child :is(p,.lead){width:100%;max-width:none;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.58}
 .sec-about .split-media img{aspect-ratio:4/5;height:auto}
 .sec-about-continuation .wrap{max-width:min(1100px,88vw)}
 .sec-about-continuation p{max-width:82ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.75;margin:0}
@@ -365,9 +366,10 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 /* V54 — Sobre usa texto maior + imagem à direita; Passos formam uma coluna
    vertical central e larga, sem herdar o max-width:100% da blindagem antiga. */
 @media (min-width:1025px){
- .sec-about .split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(18rem,.55fr);align-items:start;gap:clamp(1rem,2vw,1.75rem)}
+ .sec-about .split{display:grid;width:100%;max-width:none;grid-template-columns:minmax(0,2.15fr) minmax(16rem,.85fr);align-items:start;gap:clamp(.75rem,1.5vw,1.25rem)}
  .sec-about .split-media{grid-column:2;grid-row:1;width:100%;margin:0}
- .sec-about .split>div:first-child :is(p,.lead){width:100%;max-width:80ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.58}
+ .sec-about .split>div:first-child{width:100%;max-width:none}
+ .sec-about .split>div:first-child :is(p,.lead){width:100%;max-width:none;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.58}
  .sec-process .wrap{max-width:min(1100px,88vw);margin-inline:auto}
  .sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
 }

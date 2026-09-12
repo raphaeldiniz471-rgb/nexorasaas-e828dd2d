@@ -72,9 +72,10 @@ export function parsePeople(prompt: string): PersonFact[] {
   const block = parsePromptSections(prompt).find((s) => s.key === "chef");
   if (!block) return [];
   const quote = block.lines.find((line) => /^[“"]/.test(line))?.replace(/^[“"]|[”"]$/g, "") ?? null;
-  const name = block.lines.find((line) => /^(?:chef\s+)?[A-ZÀ-Ý][a-zà-ÿ]+\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ]+$/.test(line));
+  const name = block.lines.find((line) => /^(?:chef\s+)[A-ZÀ-Ý][a-zà-ÿ]+\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ]+$/i.test(line))
+    ?? block.lines.find((line) => /^[A-ZÀ-Ý][a-zà-ÿ]+\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ]+$/.test(line));
   if (!name) return [];
-  return [{ name: name.replace(/^chef\s+/i, ""), role: /chef/i.test(name) ? "Chef" : block.title, quote, imageRequest: block.lines.find((line) => /fotografia|foto|imagem/i.test(line)) ?? null }];
+  return [{ name: name.replace(/^chef\s+/i, ""), role: /chef/i.test(name) || block.key === "chef" ? "Chef" : block.title, quote, imageRequest: block.lines.find((line) => /fotografia|foto|imagem/i.test(line)) ?? null }];
 }
 
 export function parseReservations(prompt: string): ReservationFact[] {

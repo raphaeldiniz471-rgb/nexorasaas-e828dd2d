@@ -75,9 +75,19 @@ describe("Responsive Composition Layer", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     expect(organized).toContain('data-nx-section-kind="about"');
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="about"] .split{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(18rem,.55fr)');
-    expect(responsive).toContain('section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){width:100%!important;max-width:80ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)');
-    expect(responsive).toContain('section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important');
+    expect(responsive).toContain('main>section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2){display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(18rem,.55fr)');
+    expect(responsive).toContain('main>section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){width:100%!important;max-width:80ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)');
+    expect(responsive).toContain('main>section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture){grid-column:2!important');
+  });
+
+  it("as mesmas regras de Sobre valem para o HTML do caminho alternativo (.nx-grid2)", () => {
+    const fallbackAbout = `<!doctype html><html><head><title>X</title></head><body><main>
+    <section class="nx-hero"><h1>Marca</h1></section>
+    <section data-section="about" class="nx-block nx-split"><div class="nx-wrap nx-grid2"><div><h2>Sobre</h2><p>Texto de apresentação.</p></div><figure class="nx-figure"><img src="https://images.unsplash.com/photo-9?w=1200" alt=""></figure></div></section>
+    </main></body></html>`;
+    const organized = organizeSiteHtml(fallbackAbout);
+    expect(organized).toContain('data-nx-section-kind="about"');
+    expect(css(organized)).toContain(':is(.split,.nx-grid2){display:grid!important;grid-template-columns:minmax(0,1.65fr)');
   });
 
   it("substitui Passos pela continuação ampla de Sobre", () => {

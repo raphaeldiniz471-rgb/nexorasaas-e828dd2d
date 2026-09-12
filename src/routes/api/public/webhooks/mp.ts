@@ -94,7 +94,10 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             });
             return Response.json(result);
           } catch (error) {
-            console.error("[mp webhook] falha em assinatura:", (error as Error).message);
+            const msg = (error as Error).message;
+            console.error("[mp webhook] falha em assinatura:", msg);
+            // Recurso inexistente no provedor não deve gerar retentativas infinitas.
+            if (msg.includes("PROVIDER_ERROR") || msg.includes("404")) return new Response("ignored");
             return new Response("processing_error", { status: 500 });
           }
         }

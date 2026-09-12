@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 10;
+export const RESPONSIVE_COMPOSITION_VERSION = 11;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -39,9 +39,10 @@ main section[data-nx-section-kind="benefits"] .nx-cards,
 main section[data-nx-section-kind="testimonials"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 main section[data-nx-section-kind="gallery"] .nx-gallery{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]){display:block!important}
-main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2){display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,2.15fr) minmax(16rem,.85fr)!important;align-items:start!important;gap:clamp(.75rem,1.5vw,1.25rem)!important}
+main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2){display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,2.7fr) minmax(14rem,.7fr)!important;align-items:start!important;gap:clamp(.65rem,1.2vw,1rem)!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child{width:100%!important;max-width:none!important;justify-self:stretch!important}
-main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){display:block!important;width:100%!important;max-width:none!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.58!important}
+main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child h2{font-size:clamp(2.25rem,3vw,3rem)!important;line-height:1.08!important}
+main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){display:block!important;width:100%!important;max-width:none!important;font-size:clamp(1.2rem,1.55vw,1.48rem)!important;line-height:1.55!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:100%!important;margin:0!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture) img{width:100%!important;aspect-ratio:4/5!important;height:auto!important;object-fit:cover!important}
 main>section[data-nx-section-kind="about-continuation"],main>section[data-section="about-continuation"]{display:block!important}
@@ -144,7 +145,8 @@ main>section:nth-of-type(2) :is(figure,picture,img){order:3}
    baixo, sem conservar a coluna estreita do desktop. */
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:1.5rem!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child{width:100%!important;max-width:100%!important}
-main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){font-size:1.0625rem!important;line-height:1.68!important;max-width:none!important}
+main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child h2{font-size:clamp(1.75rem,7vw,2.15rem)!important}
+main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){font-size:1.125rem!important;line-height:1.65!important;max-width:none!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture){width:100%!important;max-width:100%!important;margin:0!important;order:2!important}
 main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture) img{width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important}
 main>section[data-nx-section-kind="about-continuation"],main>section[data-section="about-continuation"]{display:block!important;padding-block:2.25rem 3.5rem!important}

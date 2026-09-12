@@ -69,11 +69,27 @@ function serviceItems(
 function splitAboutNarrative(intro: string, story: string) {
   const first = sanitizeText(intro, { kind: "body" });
   const full = sanitizeText(story, { kind: "body" });
+  const splitWideIntro = (text: string) => {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length <= 58) return { visible: text, overflow: "" };
+    let cut = 58;
+    for (let i = Math.min(words.length - 1, 66); i >= 46; i -= 1) {
+      if (/[.!?]$/.test(words[i] ?? "")) {
+        cut = i + 1;
+        break;
+      }
+    }
+    return { visible: words.slice(0, cut).join(" "), overflow: words.slice(cut).join(" ") };
+  };
   if (first && full && first.toLowerCase() !== full.toLowerCase()) {
-    return { first, continuation: full };
+    const divided = splitWideIntro(first);
+    return { first: divided.visible, continuation: [divided.overflow, full].filter(Boolean).join(" ") };
   }
   const sentences = full.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
-  if (sentences.length < 2) return { first: full || first, continuation: "" };
+  if (sentences.length < 2) {
+    const divided = splitWideIntro(full || first);
+    return { first: divided.visible, continuation: divided.overflow };
+  }
   const pivot = Math.ceil(sentences.length / 2);
   return {
     first: sentences.slice(0, pivot).join(" "),

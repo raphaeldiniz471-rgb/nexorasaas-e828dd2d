@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 5;
+export const RESPONSIVE_COMPOSITION_VERSION = 6;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -42,9 +42,12 @@ main>section[data-nx-section-kind="about"] .split{display:grid!important;grid-te
 main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){max-width:68ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.7!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:100%!important;margin:0!important}
 main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;aspect-ratio:4/5!important;height:auto!important;object-fit:cover!important}
-main>section[data-nx-section-kind="process"] .wrap{max-width:min(920px,78vw)!important;margin-inline:auto!important}
+main>section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}
 main>section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;width:100%!important;margin-inline:auto!important}
-main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;column-gap:1.25rem!important;width:100%!important;padding:1.25rem 1.5rem!important}
+main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;column-gap:1.5rem!important;width:100%!important;padding:1.5rem 1.75rem!important}
+main>section[data-nx-section-kind="process"] li h3{font-size:clamp(1.3rem,1.8vw,1.65rem)!important;line-height:1.2!important;margin-bottom:.35rem!important}
+main>section[data-nx-section-kind="process"] li p{font-size:clamp(1.05rem,1.25vw,1.18rem)!important;line-height:1.6!important;max-width:none!important}
+main>section[data-nx-section-kind="process"] li>span:first-child{width:3rem!important;height:3rem!important;min-width:3rem!important;font-size:1rem!important}
 }
 
 /* ---------- TABLET (recomposição intermediária) ---------- */
@@ -145,6 +148,12 @@ main>section[data-nx-section-kind="process"] .wrap{width:100%!important;max-widt
 main>section[data-nx-section-kind="process"] :is(ol,ul,[class*="step"],[class*="process"],[class*="timeline"],[class*="number"]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.85rem!important;margin-inline:auto!important;padding-inline:0!important}
 main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;column-gap:1rem!important;row-gap:.25rem!important;width:100%!important;max-width:100%!important;margin:0!important;padding:1.1rem 1.2rem!important;text-align:left!important}
 main>section[data-nx-section-kind="process"] li>:not(:first-child){grid-column:2!important;width:100%!important;max-width:none!important}
+main>section[data-nx-section-kind="process"] li h3{font-size:1.2rem!important;line-height:1.25!important;margin-bottom:.25rem!important}
+main>section[data-nx-section-kind="process"] li p{font-size:1rem!important;line-height:1.55!important;max-width:none!important}
+
+/* A passagem entre áreas acontece por respiro e mudança sutil de superfície,
+   nunca por uma linha horizontal delimitando cada seção. */
+main section+section{border-top:0!important;border-bottom:0!important}
 
 /* IMAGENS: comportamento próprio, nunca deformadas nem com overflow. */
 main figure img,main picture img,main section>img{width:100%!important;max-width:100%!important;height:auto!important;object-fit:cover!important}

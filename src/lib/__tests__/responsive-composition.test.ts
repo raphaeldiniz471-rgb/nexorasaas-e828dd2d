@@ -13,7 +13,7 @@ const SITE = `<!doctype html><html><head><title>X</title></head><body>
 </main></body></html>`;
 
 const ABOUT_PROCESS_SITE = `<!doctype html><html><head><title>X</title></head><body><main>
-<section><h1>Marca</h1></section>
+<section><h1>Marca</h1><p>Uma apresentação completa do negócio, da experiência e do atendimento oferecido ao público.</p></section>
 <section data-section="about"><div class="split"><div><h2>Sobre o negócio</h2><p>Uma apresentação completa.</p></div><div class="split-media"><img src="https://images.unsplash.com/photo-2?w=1200" alt="Negócio"></div></div></section>
 <section data-section="process"><h2>Como funciona</h2><ol class="steps"><li><span>1</span><h3>Contato</h3><p>Conteúdo</p></li></ol></section>
 </main></body></html>`;
@@ -80,9 +80,25 @@ describe("Responsive Composition Layer", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     expect(organized).toContain('data-nx-section-kind="process"');
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(920px,78vw)!important;margin-inline:auto!important}');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}');
     expect(responsive).toContain('section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important');
     expect(responsive).toContain('section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] li h3{font-size:clamp(1.3rem,1.8vw,1.65rem)!important');
+  });
+
+  it("prioriza imagem editorial na área Sobre", () => {
+    const organized = organizeSiteHtml(
+      ABOUT_PROCESS_SITE,
+      4,
+      ["https://images.unsplash.com/photo-3?w=1200", "https://images.unsplash.com/photo-4?w=1200"],
+    );
+    const about = organized.match(/<section\b[^>]*data-nx-section-kind="about"[\s\S]*?<\/section>/i)?.[0] ?? "";
+    expect(about).toContain('data-nx-organized-media="true"');
+  });
+
+  it("remove linhas divisórias entre áreas", () => {
+    const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
+    expect(organized).toContain("main section+section{border-top:0!important;border-bottom:0!important}");
   });
 
   it("organizeSiteHtml entrega a camada responsiva na versão atual", () => {

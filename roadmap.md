@@ -20,3 +20,7 @@
 - [x] Remover a imagem do FAQ móvel e ampliar perguntas em faixas de até duas linhas
 - [x] Remover definitivamente a imagem dos diferenciais e limitar seus textos a duas linhas
 - [x] Escrever copy estratégica e contextual em todas as seções dos sites gerados
+- [x] Garantir imagem contextual na área “Sobre” em todos os sites aplicáveis
+- [x] Ampliar e alargar a fileira vertical de passos
+- [x] Remover linhas divisórias entre as áreas dos sites
+- [x] Atualizar automaticamente a organização e validar a prévia

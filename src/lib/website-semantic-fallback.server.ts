@@ -778,7 +778,7 @@ html{scroll-behavior:smooth}
 .nx-h1{font-family:var(--nx-display-font);font-size:var(--nx-display-scale);line-height:var(--nx-display-line-height);letter-spacing:var(--nx-letter-spacing);margin:0 0 20px;font-weight:var(--nx-display-weight);max-width:20ch;text-wrap:balance;overflow-wrap:break-word;${heroAlign === "center" ? "margin-inline:auto" : ""}}
 .nx-lead{font-size:calc(var(--nx-body-scale) + 2px);line-height:var(--nx-body-line-height);color:var(--muted);max-width:var(--nx-content-width)}
 .nx-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;justify-content:${heroAlign === "center" ? "center" : "flex-start"}}
-.nx-block{padding:var(--nx-section-y) 0${t.layout.sectionDivider ? ";border-top:var(--nx-border-width) solid var(--line)" : ""}}
+.nx-block{padding:var(--nx-section-y) 0;border-top:0;border-bottom:0}
 .nx-head{margin-bottom:28px;text-align:${t.composition.sectionComposition === "centered" ? "center" : "left"}}
 .nx-head-numbered{display:flex;align-items:baseline;gap:18px}
 .nx-index{font-family:var(--nx-display-font);font-size:clamp(28px,4vw,56px);line-height:1;color:var(--accent);font-weight:var(--nx-display-weight)}
@@ -826,7 +826,7 @@ html{scroll-behavior:smooth}
 .nx-footlinks,.nx-footcontact{display:flex;flex-direction:column;gap:8px}
 .nx-copy{margin-top:28px;opacity:.75}
 @media(max-width:860px){.nx-footin{grid-template-columns:1fr}}
-.nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:var(--nx-border-width) solid var(--line)}
+.nx-footer{padding:44px 0;color:var(--muted);font-size:14px;border-top:0}
 @media(max-width:1100px){.nx-cards,.nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:860px){.nx-links{display:none}.nx-grid2{grid-template-columns:1fr}.nx-hero{padding:calc(var(--nx-section-y) * .85) 0 calc(var(--nx-section-y) * .7)}.nx-block{padding:calc(var(--nx-section-y) * .7) 0}.nx-cta{padding:calc(var(--nx-section-y) * .8) 0}.nx-h1,.nx-title,.nx-split .nx-title{max-width:100%}}
 .nx-split .nx-head-split,.nx-grid2 .nx-head-split{grid-template-columns:1fr;align-items:start;row-gap:10px}

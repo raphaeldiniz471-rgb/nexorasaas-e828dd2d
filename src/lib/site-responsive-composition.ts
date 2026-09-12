@@ -13,7 +13,7 @@
  * É idempotente: a versão anterior é removida antes de reaplicar.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 4;
+export const RESPONSIVE_COMPOSITION_VERSION = 5;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -38,7 +38,13 @@ main section[data-nx-section-kind="services"] .nx-cards,
 main section[data-nx-section-kind="benefits"] .nx-cards,
 main section[data-nx-section-kind="testimonials"] .nx-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 main section[data-nx-section-kind="gallery"] .nx-gallery{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-main>section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:2rem}
+main>section[data-nx-section-kind="about"] .split{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr)!important;align-items:center!important;gap:clamp(2.5rem,5vw,5rem)!important}
+main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){max-width:68ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)!important;line-height:1.7!important}
+main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:100%!important;margin:0!important}
+main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;aspect-ratio:4/5!important;height:auto!important;object-fit:cover!important}
+main>section[data-nx-section-kind="process"] .wrap{max-width:min(920px,78vw)!important;margin-inline:auto!important}
+main>section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:1rem!important;width:100%!important;margin-inline:auto!important}
+main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;column-gap:1.25rem!important;width:100%!important;padding:1.25rem 1.5rem!important}
 }
 
 /* ---------- TABLET (recomposição intermediária) ---------- */
@@ -51,6 +57,9 @@ main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-co
 main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}
 main section .nx-cards,main section [class*="grid"]:not(:has(figure[data-nx-organized-media="true"])){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:1.25rem!important}
 main section[data-nx-section-kind="gallery"] .nx-gallery{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+main>section[data-nx-section-kind="about"] .split{grid-template-columns:minmax(0,1fr)!important}
+main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:1!important;grid-row:auto!important}
+main>section[data-nx-section-kind="process"] .wrap{max-width:min(820px,88vw)!important;margin-inline:auto!important}
 main section:has(figure[data-nx-organized-media="true"]:not(.img-fallback)){grid-template-columns:minmax(0,1fr)!important}
 figure[data-nx-organized-media="true"]{grid-column:1!important;grid-row:auto!important}
 }
@@ -122,6 +131,20 @@ main>section:nth-of-type(2) :is(h2,h3,p,ul,ol,div,a){width:100%!important;max-wi
 main>section:nth-of-type(2) :is(h2,h3){order:1;text-wrap:balance}
 main>section:nth-of-type(2) :is(p,ul,ol){order:2;max-width:none!important;font-size:1rem!important;line-height:1.55!important;text-wrap:pretty}
 main>section:nth-of-type(2) :is(figure,picture,img){order:3}
+
+/* SOBRE: no celular o texto continua legível e a imagem passa inteira para
+   baixo, sem conservar a coluna estreita do desktop. */
+main>section[data-nx-section-kind="about"] .split{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:1.5rem!important}
+main>section[data-nx-section-kind="about"] .split>div:first-child{width:100%!important;max-width:100%!important}
+main>section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){font-size:1.0625rem!important;line-height:1.68!important;max-width:none!important}
+main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture){width:100%!important;max-width:100%!important;margin:0!important;order:2!important}
+main>section[data-nx-section-kind="about"] :is(.split-media,figure,picture) img{width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important}
+
+/* PASSOS: fileira vertical central e larga; cada linha usa número + conteúdo. */
+main>section[data-nx-section-kind="process"] .wrap{width:100%!important;max-width:34rem!important;margin-inline:auto!important}
+main>section[data-nx-section-kind="process"] :is(ol,ul,[class*="step"],[class*="process"],[class*="timeline"],[class*="number"]){display:grid!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:100%!important;gap:.85rem!important;margin-inline:auto!important;padding-inline:0!important}
+main>section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;column-gap:1rem!important;row-gap:.25rem!important;width:100%!important;max-width:100%!important;margin:0!important;padding:1.1rem 1.2rem!important;text-align:left!important}
+main>section[data-nx-section-kind="process"] li>:not(:first-child){grid-column:2!important;width:100%!important;max-width:none!important}
 
 /* IMAGENS: comportamento próprio, nunca deformadas nem com overflow. */
 main figure img,main picture img,main section>img{width:100%!important;max-width:100%!important;height:auto!important;object-fit:cover!important}

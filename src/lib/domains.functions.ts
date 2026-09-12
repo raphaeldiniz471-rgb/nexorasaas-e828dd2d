@@ -12,6 +12,12 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 const uuid = z.string().uuid();
 const DNS_TYPES = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "CAA", "SRV"] as const;
 
+/** Escritas financeiras nunca usam a sessão do navegador. */
+async function domainOrdersWriter() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+
 async function logEvent(
   db: any,
   userId: string,
@@ -299,7 +305,8 @@ export const createDomainOrder = createServerFn({ method: "POST" })
     });
     await engine.assertPriceIsSafe(price);
 
-    const { data: order, error } = await supabase
+    const writer = await domainOrdersWriter();
+    const { data: order, error } = await writer
       .from("domain_orders")
       .insert({
         user_id: userId,
@@ -450,7 +457,8 @@ export const renewDomain = createServerFn({ method: "POST" })
     });
     await engine.assertPriceIsSafe(price);
 
-    const { data: order } = await supabase
+    const writer = await domainOrdersWriter();
+    const { data: order, error: orderError } = await writer
       .from("domain_orders")
       .insert({
         user_id: userId,
@@ -473,6 +481,7 @@ export const renewDomain = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
+    if (orderError || !order) throw new Error("Não foi possível iniciar a renovação. Nenhuma cobrança foi realizada.");
 
 
     const op = await providerRenew({ domain: row.domain, provider: (entry?.provider ?? "generic") as "generic" | "br", years: data.years });
@@ -481,7 +490,7 @@ export const renewDomain = createServerFn({ method: "POST" })
       base.setFullYear(base.getFullYear() + data.years);
       await supabase.from("custom_domains").update({ expires_at: base.toISOString() }).eq("id", row.id).eq("user_id", userId);
     }
-    await supabase.from("domain_orders").update({ status: op.state, error_code: op.errorCode ?? null, updated_at: new Date().toISOString() }).eq("id", order.id);
+    await writer.from("domain_orders").update({ status: op.state, error_code: op.errorCode ?? null, updated_at: new Date().toISOString() }).eq("id", order.id);
     await logEvent(supabase, userId, { id: row.id, domain: row.domain }, "renewal_requested", op.state, { years: data.years });
     return { order: { ...order, status: op.state }, reused: false, message: op.errorCode ? friendlyError(op.errorCode) : null };
   });
@@ -505,7 +514,8 @@ export const startDomainTransfer = createServerFn({ method: "POST" })
 
     const domain = `${sld}.${entry.tld}`;
     const op = await providerTransfer({ domain, provider: entry.provider, authCode: data.authCode });
-    const { data: order } = await supabase
+    const writer = await domainOrdersWriter();
+    const { data: order } = await writer
       .from("domain_orders")
       .insert({
         user_id: userId,

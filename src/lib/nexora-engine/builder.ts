@@ -259,7 +259,15 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .split.editorial{grid-template-columns:1.4fr .6fr}
 .split.single,.split:has(>:only-child){grid-template-columns:minmax(0,1fr)}
 .split-media img{aspect-ratio:var(--img-ratio);object-fit:cover;width:100%}
+.sec-about .split{grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr);gap:clamp(2.5rem,5vw,5rem)}
+.sec-about .split>div:first-child :is(p,.lead){max-width:68ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.7}
+.sec-about .split-media img{aspect-ratio:4/5;height:auto}
 .steps,.timeline,.numbered{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.sec-process .wrap{max-width:min(920px,78vw)}
+.sec-process :is(.steps,.timeline,.numbered){grid-template-columns:minmax(0,1fr);gap:1rem}
+.sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:1.25rem;row-gap:.25rem;width:100%;padding:1.25rem 1.5rem}
+.sec-process :is(.steps,.timeline,.numbered)>li>.step-n{grid-column:1;grid-row:1/3}
+.sec-process :is(.steps,.timeline,.numbered)>li>:not(.step-n){grid-column:2}
 .timeline{grid-template-columns:1fr}
 .timeline li{border-left:2px solid var(--accent);padding-left:1.1rem}
 .step-n{display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:999px;background:var(--accent);color:var(--on-primary);font-weight:700;margin-bottom:.6rem}
@@ -290,6 +298,9 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 }
 @media (max-width:860px){
  .hero-grid,.split,.split.editorial{grid-template-columns:1fr}
+ .sec-about .split{grid-template-columns:1fr}
+ .sec-about .split-media{grid-column:1;grid-row:auto}
+ .sec-process .wrap{max-width:min(820px,88vw)}
  .table .row{grid-template-columns:1fr}
  .acc.two-col{columns:1}
  .nav ul{display:none}
@@ -306,6 +317,10 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .hero .wrap{padding-inline:var(--gutter)}
  .hero-media{width:calc(100% + (var(--gutter) * 2));max-width:none;margin-inline:calc(var(--gutter) * -1)}
  .hero-media img{width:100%;max-width:none;border-radius:0;aspect-ratio:16/10;object-fit:cover}
+ .sec-about .split{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
+ .sec-about .split>div:first-child,.sec-about .split-media{width:100%;max-width:100%;margin:0}
+ .sec-about .split>div:first-child :is(p,.lead){max-width:none;font-size:1.0625rem;line-height:1.68}
+ .sec-about .split-media img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
  .sec-services :is(.grid,.bento,.showcase,.ed-list,.acc),.sec-faq .acc,.sec-location .split{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;margin-inline:0;padding-inline:0}
  .sec-services :is(.card,.show,.ed-list>li,.acc>details),.sec-faq details,.sec-location :is(.facts,.facts>li){width:100%;max-width:100%;min-width:0;grid-column:1/-1;margin-inline:0}
  .sec-services :is(.card,.show,.ed-list>li){min-height:0;aspect-ratio:auto}
@@ -320,7 +335,8 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-benefits :is(.grid,.icons,.alt,.ribbon),.sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
  .sec-benefits :is(.card,.alt-row,.ribbon>li){display:block;width:100%;max-width:100%;min-width:0;min-height:0;aspect-ratio:auto;margin:0;padding:1rem 1.15rem}
  .sec-benefits :is(h3,p){display:-webkit-box;width:100%;max-width:none;line-height:1.35;white-space:normal;overflow:hidden;overflow-wrap:normal;word-break:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
- .sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:1rem;row-gap:.2rem;width:100%;max-width:100%;min-width:0;min-height:0;margin:0;padding:1rem 1.15rem;text-align:left}
+ .sec-process .wrap{width:100%;max-width:34rem;margin-inline:auto}
+ .sec-process :is(.steps,.timeline,.numbered)>li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:1rem;row-gap:.25rem;width:100%;max-width:100%;min-width:0;min-height:0;margin:0;padding:1.1rem 1.2rem;text-align:left}
  .sec-process :is(.steps,.timeline,.numbered)>li>.step-n{grid-column:1;grid-row:1/3;align-self:start;width:2.5rem;min-width:2.5rem;height:2.5rem;margin:0}
  .sec-process :is(.steps,.timeline,.numbered)>li>:not(.step-n){grid-column:2;width:100%;max-width:none;min-width:0;margin-inline:0;overflow-wrap:normal;word-break:normal}
  .sec-location .sec-head,.sec-location .split,.sec-location .facts{width:100%;max-width:100%;min-width:0;margin-inline:0;text-align:left;justify-items:stretch}
@@ -337,6 +353,21 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .sec-benefits :is(figure,picture,img),.sec-process :is(figure,picture,img),.sec-location :is(figure,picture,img){display:none}
 .sec-benefits .wrap,.sec-process .wrap,.sec-location .wrap,.sec-benefits :is(.split,.grid,.icons,.alt,.ribbon),.sec-process :is(.split,.steps,.timeline,.numbered),.sec-location :is(.split,.facts){display:block;width:100%;max-width:100%;min-width:0;margin-inline:0;text-align:left}
 .sec-location .facts li,.sec-location :is(h2,h3,p){width:100%;max-width:none;text-align:left}
+/* V54 — Sobre usa texto maior + imagem à direita; Passos formam uma coluna
+   vertical central e larga, sem herdar o max-width:100% da blindagem antiga. */
+@media (min-width:1025px){
+ .sec-about .split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr);align-items:center;gap:clamp(2.5rem,5vw,5rem)}
+ .sec-about .split-media{grid-column:2;grid-row:1;width:100%;margin:0}
+ .sec-about .split>div:first-child :is(p,.lead){max-width:68ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.7}
+ .sec-process .wrap{max-width:min(920px,78vw);margin-inline:auto}
+ .sec-process :is(.steps,.timeline,.numbered){display:grid;grid-template-columns:minmax(0,1fr);gap:1rem}
+}
+@media (max-width:640px){
+ .sec-about .split{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
+ .sec-about .split>div:first-child :is(p,.lead){max-width:none;font-size:1.0625rem;line-height:1.68}
+ .sec-about .split-media img{aspect-ratio:16/10;height:auto;object-fit:cover}
+ .sec-process .wrap{max-width:34rem;margin-inline:auto}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 }
 

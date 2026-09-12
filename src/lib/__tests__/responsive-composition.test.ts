@@ -13,7 +13,7 @@ const SITE = `<!doctype html><html><head><title>X</title></head><body>
 </main></body></html>`;
 
 const ABOUT_PROCESS_SITE = `<!doctype html><html><head><title>X</title></head><body><main>
-<section><h1>Marca</h1></section>
+<section><h1>Marca</h1><p>Uma apresentação completa do negócio, da experiência e do atendimento oferecido ao público.</p></section>
 <section data-section="about"><div class="split"><div><h2>Sobre o negócio</h2><p>Uma apresentação completa.</p></div><div class="split-media"><img src="https://images.unsplash.com/photo-2?w=1200" alt="Negócio"></div></div></section>
 <section data-section="process"><h2>Como funciona</h2><ol class="steps"><li><span>1</span><h3>Contato</h3><p>Conteúdo</p></li></ol></section>
 </main></body></html>`;

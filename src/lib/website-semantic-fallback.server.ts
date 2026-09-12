@@ -326,6 +326,13 @@ function esc(v: string) {
     .replace(/"/g, "&quot;");
 }
 
+function splitNarrative(text: string) {
+  const sentences = String(text ?? "").match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
+  if (sentences.length < 2) return { first: String(text ?? "").trim(), continuation: "" };
+  const pivot = Math.ceil(sentences.length / 2);
+  return { first: sentences.slice(0, pivot).join(" "), continuation: sentences.slice(pivot).join(" ") };
+}
+
 function img(ctx: SiteContext, i: number, alt: string, cls = "") {
   const src = ctx.images[i % Math.max(ctx.images.length, 1)];
   if (!src) return "";
@@ -540,7 +547,11 @@ function withSectionCopy(html: string, sc?: { title?: string; lead?: string; clo
 /** Construtor de seção por papel narrativo do contrato estrutural. */
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
   const kindKey = normalizeSectionKind(rawKind);
-  return withSectionCopy(buildSectionBase(rawKind, ctx, position), ctx.sectionCopy?.[kindKey]);
+  const html = buildSectionBase(rawKind, ctx, position);
+  // A antiga área de processo agora é apenas continuação de “Sobre”; nunca
+  // recebe título, abertura ou fechamento próprios de passos.
+  if (kindKey === "process" || kindKey === "how-it-works") return html;
+  return withSectionCopy(html, ctx.sectionCopy?.[kindKey]);
 }
 
 function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): string {
@@ -573,7 +584,7 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       );
     case "about":
     case "story":
-      return splitBlock(ctx, kind, "Sobre", `A essência da ${ctx.brand}`, v.story, 2, flip, "sobre");
+      return splitBlock(ctx, kind, "Sobre", `A essência da ${ctx.brand}`, splitNarrative(v.story).first, 2, flip, "sobre");
 
     case "services":
     case "menu":
@@ -603,13 +614,9 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       )}${blocks(ctx, "benefits", position, v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
-        "process",
-        "Como funciona",
-        "Um processo claro do início ao fim",
-        ctx,
-        position,
-      )}${blocks(ctx, "process", position, v.process)}</div></section>`;
+      return splitNarrative(v.story).continuation
+        ? `<section data-section="about-continuation" id="sobre-continuacao" class="nx-block nx-about-continuation"><div class="nx-wrap"><p>${esc(splitNarrative(v.story).continuation)}</p></div></section>`
+        : "";
     case "proof":
       return splitBlock(
         ctx,
@@ -834,6 +841,9 @@ html{scroll-behavior:smooth}
 @media(max-width:760px){.nx-cards,.nx-cards[data-count="2"],.nx-gallery{grid-template-columns:1fr}.nx-cards>.nx-card:last-child:nth-child(odd){grid-column:auto}.nx-head-split{grid-template-columns:1fr;align-items:start}}
 .nx-section-lead{max-width:none;width:100%;margin:0 0 18px;font-size:clamp(16px,2.2vw,19px);line-height:1.6;text-align:left;opacity:.92}
 .nx-section-closing{width:100%;margin:22px 0 0;font-size:clamp(15px,2vw,17px);line-height:1.6;text-align:left;opacity:.8}
+.nx-about-continuation .nx-wrap{max-width:min(1100px,88vw)}
+.nx-about-continuation p{max-width:82ch;margin:0;font-size:clamp(17px,1.35vw,20px);line-height:1.75}
+@media(max-width:640px){.nx-about-continuation .nx-wrap,.nx-about-continuation p{width:100%;max-width:none;margin-inline:0}.nx-about-continuation p{font-size:17px;line-height:1.68}}
 ${SECTION_LAYOUT_CSS}`;
 
 }

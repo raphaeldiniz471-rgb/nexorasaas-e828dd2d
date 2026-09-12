@@ -22,6 +22,10 @@ function css(html: string) {
   return html.match(new RegExp(`<style id="${RESPONSIVE_STYLE_ID}">([\\s\\S]*?)</style>`))?.[1] ?? "";
 }
 
+function visibleHtml(html: string) {
+  return html.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+}
+
 describe("Responsive Composition Layer", () => {
   const out = applyResponsiveComposition(SITE);
   const layer = css(out);
@@ -76,14 +80,15 @@ describe("Responsive Composition Layer", () => {
     expect(responsive).toContain('section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important');
   });
 
-  it("organiza Passos em uma fileira vertical central e larga", () => {
+  it("substitui Passos pela continuação ampla de Sobre", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
-    expect(organized).toContain('data-nx-section-kind="process"');
+    const visible = visibleHtml(organized);
+    expect(visible).not.toContain('data-nx-section-kind="process"');
+    expect(visible).not.toContain("Como funciona");
+    expect(visible).not.toContain("Contato");
     const responsive = css(organized);
-    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(1100px,88vw)!important;margin-inline:auto!important}');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
-    expect(responsive).toContain('section[data-nx-section-kind="process"] li h3{font-size:clamp(1.3rem,1.8vw,1.65rem)!important');
+    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"]>*,main>section[data-section="about-continuation"]>*{width:min(1100px,88vw)!important');
+    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"] p,main>section[data-section="about-continuation"] p{width:100%!important;max-width:82ch!important');
   });
 
   it("prioriza imagem editorial na área Sobre", () => {

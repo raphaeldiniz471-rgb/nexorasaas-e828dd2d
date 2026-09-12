@@ -66,6 +66,21 @@ function serviceItems(
   });
 }
 
+function splitAboutNarrative(intro: string, story: string) {
+  const first = sanitizeText(intro, { kind: "body" });
+  const full = sanitizeText(story, { kind: "body" });
+  if (first && full && first.toLowerCase() !== full.toLowerCase()) {
+    return { first, continuation: full };
+  }
+  const sentences = full.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
+  if (sentences.length < 2) return { first: full || first, continuation: "" };
+  const pivot = Math.ceil(sentences.length / 2);
+  return {
+    first: sentences.slice(0, pivot).join(" "),
+    continuation: sentences.slice(pivot).join(" "),
+  };
+}
+
 export function composeSite(args: {
   briefing: Briefing;
   strategy: Strategy;
@@ -81,6 +96,7 @@ export function composeSite(args: {
 }): CompositionTree {
   const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items } = args;
   const facts = contract.businessFacts;
+  const aboutNarrative = splitAboutNarrative(items?.intro ?? c.sectionCopy?.about?.lead ?? "", items?.story ?? "");
 
   const pages: PageTree[] = architecture.pages.map((page) => {
     const rawVariants = page.sections.map((sec, i) => chooseVariant(sec.type, `${seed}|${page.slug}`, i));
@@ -159,31 +175,17 @@ export function composeSite(args: {
             base("about", {
               title,
               lead: sectionText.lead,
-              // COPY NATIVA: história do negócio escrita a partir do pedido.
-              text:
-                items?.story ||
-                sectionText.closing ||
-                [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
+              // A primeira metade permanece junto à imagem; a continuação usa
+              // a antiga posição de processo, sem repetir este conteúdo.
+              text: aboutNarrative.first || sectionText.closing || [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
               image: media[0] ?? "",
             }),
           );
           break;
         case "process":
-          components.push(
-            base(
-              "process",
-              sectionText,
-              facts.process.length
-                ? facts.process.map((step, k) => {
-                    const parts = step.split(/\s*[—–:]\s*/);
-                    return parts.length > 1 && parts[0]!.length < 40
-                      ? { title: parts[0]!, text: parts.slice(1).join(" — ") }
-                      : { title: `Passo ${k + 1}`, text: step };
-                  })
-                : // COPY NATIVA: passos escritos pelo motor, com título real.
-                  (items?.process ?? []).map((p) => ({ title: p.h.replace(/^\d+\.\s*/, ""), text: p.p })),
-            ),
-          );
+          // A antiga área de passos passa a ser a continuação narrativa de
+          // “Sobre”. Sem texto real suficiente, ela é omitida pelo renderer.
+          components.push(base("about-continuation", { text: aboutNarrative.continuation }));
           break;
         case "testimonials":
           components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));

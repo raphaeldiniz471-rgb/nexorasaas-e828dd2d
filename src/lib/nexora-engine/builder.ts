@@ -120,9 +120,9 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
         `<div class="split${ct.image ? "" : " single"}${sec.variant === "editorial" ? " editorial" : ""}"><div><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}${ct.text ? `<p>${esc(ct.text)}</p>` : ""}</div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
       );
     case "process": {
-      if (data.length < 2) return "";
-      const cls = sec.variant === "timeline" ? "timeline" : sec.variant === "numbered" ? "numbered" : "steps";
-      return sectionShell(sec, head(ct.title, ct.lead) + `<ol class="${cls}">${data.map((d, i) => `<li><span class="step-n">${i + 1}</span><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></li>`).join("")}</ol>` + closing(ct.closing));
+      const continuation = String(ct.text ?? "").trim();
+      if (!continuation) return "";
+      return `<section id="sobre-continuacao" data-section="about-continuation" class="sec sec-about-continuation"><div class="wrap"><p>${esc(continuation)}</p></div></section>`;
     }
     case "testimonials": {
       if (!data.length) return "";
@@ -262,6 +262,8 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .sec-about .split{grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr);gap:clamp(2.5rem,5vw,5rem)}
 .sec-about .split>div:first-child :is(p,.lead){max-width:68ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.7}
 .sec-about .split-media img{aspect-ratio:4/5;height:auto}
+.sec-about-continuation .wrap{max-width:min(1100px,88vw)}
+.sec-about-continuation p{max-width:82ch;font-size:clamp(1.08rem,1.35vw,1.28rem);line-height:1.75;margin:0}
 .steps,.timeline,.numbered{list-style:none;margin:0;padding:0;display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .sec-process .wrap{max-width:min(1100px,88vw)}
 .sec-process :is(.steps,.timeline,.numbered){grid-template-columns:minmax(0,1fr);gap:1rem}
@@ -324,6 +326,8 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-about .split>div:first-child,.sec-about .split-media{width:100%;max-width:100%;margin:0}
  .sec-about .split>div:first-child :is(p,.lead){max-width:none;font-size:1.0625rem;line-height:1.68}
  .sec-about .split-media img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover}
+ .sec-about-continuation .wrap,.sec-about-continuation p{width:100%;max-width:none;margin-inline:0}
+ .sec-about-continuation p{font-size:1.0625rem;line-height:1.68}
  .sec-services :is(.grid,.bento,.showcase,.ed-list,.acc),.sec-faq .acc,.sec-location .split{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:100%;margin-inline:0;padding-inline:0}
  .sec-services :is(.card,.show,.ed-list>li,.acc>details),.sec-faq details,.sec-location :is(.facts,.facts>li){width:100%;max-width:100%;min-width:0;grid-column:1/-1;margin-inline:0}
  .sec-services :is(.card,.show,.ed-list>li){min-height:0;aspect-ratio:auto}

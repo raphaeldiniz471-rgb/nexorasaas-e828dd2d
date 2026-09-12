@@ -269,7 +269,22 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             return new Response("ok");
           }
 
-          if (!ref.startsWith("credits:")) return new Response("ok");
+          if (!ref.startsWith("credits:")) {
+            // Pagamento avulso de assinatura (billing engine) — idempotente lá dentro.
+            try {
+              const { processProviderEvent } = await import("@/lib/billing/subscription.server");
+              const result = await processProviderEvent({
+                eventId: `mp:${eventId}`,
+                type: "payment",
+                resourceId: String(dataId),
+                payload: payload as Record<string, unknown>,
+              });
+              return Response.json(result);
+            } catch (error) {
+              console.error("[mp webhook] falha em pagamento:", (error as Error).message);
+              return new Response("ok");
+            }
+          }
           const purchaseId = ref.slice("credits:".length);
 
           const { data: purchase } = await supabaseAdmin

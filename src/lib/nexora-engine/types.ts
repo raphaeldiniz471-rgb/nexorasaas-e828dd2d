@@ -26,6 +26,15 @@ export type ServiceFact = {
   raw: string;
 };
 
+export type MenuItemFact = { name: string; description: string | null; price: string | null; category: string | null; raw: string };
+export type MenuCategoryFact = { name: string; items: MenuItemFact[] };
+export type PersonFact = { name: string; role: string | null; quote: string | null; imageRequest: string | null };
+export type ReservationFact = { label: string; schedule: string; raw: string };
+export type ExplicitCtaFact = { label: string; message: string | null; target: "whatsapp" | "phone" | "email" | "link" | "anchor" | null; scope: string | null };
+export type NavLinkFact = { label: string; href: string };
+export type PromptSectionFact = { key: string; title: string; lines: string[]; order: number };
+export type InteractionRule = { trigger: string; behavior: string; viewport: "desktop" | "mobile" | "all" };
+
 export type TestimonialFact = { quote: string; author: string };
 
 export type SectionCopy = {
@@ -69,6 +78,15 @@ export type Briefing = {
   factsInferred: Fact[];
   factsMissing: string[];
   specificity: number;
+  /** Estruturas ricas extraídas literalmente de prompts extensos. */
+  menuCategories?: MenuCategoryFact[];
+  people?: PersonFact[];
+  reservations?: ReservationFact[];
+  explicitCtas?: ExplicitCtaFact[];
+  navigation?: NavLinkFact[];
+  promptSections?: PromptSectionFact[];
+  galleryRequests?: string[];
+  interactionRules?: InteractionRule[];
 };
 
 
@@ -189,6 +207,7 @@ export type ComponentNode = {
   style: Record<string, string>;
   responsive: { mobile: string; tablet: string; desktop: string };
   visualIntent: string;
+  richData?: Record<string, unknown[]>;
 };
 
 export type SectionNode = {
@@ -305,6 +324,7 @@ export type SectionContentContract = {
   fallbackStrategy: "omit" | "neutral" | "ask";
   status: "OK" | "REGENERATE" | "RESTRUCTURE" | "REMOVE";
   issues: Array<{ code: string; text: string; reason: string }>;
+  richKind?: "menu" | "people" | "reservations" | "map" | "navigation" | "gallery";
 };
 
 export type WebsiteContentContract = {
@@ -327,6 +347,14 @@ export type WebsiteContentContract = {
     testimonials: TestimonialFact[];
     location: string | null;
     otherVerifiedFacts: Fact[];
+    menuCategories?: MenuCategoryFact[];
+    people?: PersonFact[];
+    reservations?: ReservationFact[];
+    explicitCtas?: ExplicitCtaFact[];
+    navigation?: NavLinkFact[];
+    promptSections?: PromptSectionFact[];
+    galleryRequests?: string[];
+    interactionRules?: InteractionRule[];
   };
   strategicInsights: {
     positioning: string;

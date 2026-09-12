@@ -401,9 +401,22 @@ export function renderSite(args: {
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
   // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a><div style="display:flex;gap:.5rem;align-items:center">${btn(cta.primary.label, cta.primary.href)}</div></div></nav>`;
+  const explicitNavigation = contract.businessFacts.navigation ?? [];
+  const navLinks = explicitNavigation.length
+    ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+    : "";
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
 
-  const body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  let body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  const menuCategories = contract.businessFacts.menuCategories ?? [];
+  if (menuCategories.length && !/data-rich-section="menu"/.test(body)) {
+    const categories = menuCategories.map((category) => `<div class="rich-menu-category"><h3>${esc(category.name)}</h3>${category.items.map((item) => `<article><div><strong>${esc(item.name)}</strong>${item.description ? `<p>${esc(item.description)}</p>` : ""}</div>${item.price ? `<b>${esc(item.price)}</b>` : ""}</article>`).join("")}</div>`).join("");
+    body += `<section class="sec sec-services" id="cardapio" data-rich-section="menu"><div class="wrap"><h2>Cardápio</h2><div class="rich-menu">${categories}</div></div></section>`;
+  }
+  const people = contract.businessFacts.people ?? [];
+  if (people.length && !/data-rich-section="people"/.test(body)) body += people.map((person) => `<section class="sec sec-about" id="chef" data-rich-section="people"><div class="wrap"><h2>${esc(person.role ?? "Equipe")}</h2><h3>${esc(person.name)}</h3>${person.quote ? `<blockquote>“${esc(person.quote)}”</blockquote>` : ""}</div></section>`).join("");
+  const reservations = contract.businessFacts.reservations ?? [];
+  if (reservations.length && !/data-rich-section="reservations"/.test(body)) body += `<section class="sec sec-cta" id="reservas" data-rich-section="reservations"><div class="wrap"><h2>Reservas</h2><div class="rich-schedule">${reservations.map((slot) => `<p><strong>${esc(slot.label)}</strong><span>${esc(slot.schedule)}</span></p>`).join("")}</div>${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></section>`;
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);
   const desc = contract.copyContent.hero.subheadline.slice(0, 155);
 

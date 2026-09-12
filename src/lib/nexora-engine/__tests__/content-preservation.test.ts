@@ -4,6 +4,7 @@ import { extractRequirements } from "../requirements";
 import { buildBriefing } from "../briefing";
 import { setUserSourceOfTruth } from "../user-content";
 import { isPublishable } from "../sanitizer";
+import { parseExplicitCtas, parseMenuCategories, parsePeople, parseReservations } from "../facts-rich";
 
 const servicesPrompt = (n: number) =>
   `Site da Barbearia Atlas.\nServiços:\n${Array.from({ length: n }, (_, i) => `- Serviço ${i + 1} — R$ ${10 + i}`).join("\n")}`;
@@ -88,5 +89,16 @@ describe("CONTENT_PRESERVATION_CHECK", () => {
     const html = `<html><body><main><h2>Serviços</h2><p>Corte R$ 45</p></main></body></html>`;
     const out = enforceContentPreservation(html, "Serviços: Corte R$ 45");
     expect(out.html.match(/Corte/g)?.length).toBe(1);
+  });
+});
+
+describe("prompt extenso permanece estruturado", () => {
+  const prompt = `CARDÁPIO\nENTRADAS\nCroqueta de Costela\nCostela bovina e ervas.\nR$ 32\nPRINCIPAIS\nFilé da Casa\nPurê de mandioquinha e legumes.\nR$ 79\nCHEF\nChef Gabriel Andrade\n“Respeito a origem de cada ingrediente.”\nRESERVAS\nAlmoço\n12:00 — 15:00\nBotão:\nRESERVAR PELO WHATSAPP\nAbrir o WhatsApp com a mensagem:\n“Olá! Gostaria de reservar uma mesa.”`;
+
+  it("preserva cada entidade explícita sem achatar categorias", () => {
+    expect(parseMenuCategories(prompt).flatMap((category) => category.items)).toHaveLength(2);
+    expect(parsePeople(prompt)[0]?.name).toBe("Gabriel Andrade");
+    expect(parseReservations(prompt)[0]?.schedule).toBe("12:00 — 15:00");
+    expect(parseExplicitCtas(prompt).some((cta) => cta.message === "Olá! Gostaria de reservar uma mesa.")).toBe(true);
   });
 });

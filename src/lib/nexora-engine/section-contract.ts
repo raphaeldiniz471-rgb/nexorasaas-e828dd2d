@@ -20,6 +20,9 @@ const REQUIRED: Record<string, (b: Briefing, sec: SectionNode) => { ok: boolean;
   process: (b, sec) => ({ ok: b.processSteps.length > 0 || (sec.components[0]?.data.length ?? 0) >= 3, needs: ["etapas do atendimento"], facts: ["process"] }),
   faq: (_b, sec) => ({ ok: (sec.components[0]?.data.length ?? 0) >= 2, needs: ["perguntas baseadas em fatos"], facts: ["faq"] }),
   contact: (b) => ({ ok: Object.keys(b.contacts).length > 0, needs: ["um canal de contato"], facts: ["contact"] }),
+  menu: (b) => ({ ok: (b.menuCategories?.length ?? 0) > 0 || b.serviceFacts.length > 0, needs: ["categorias e itens do cardápio"], facts: ["menuCategories"] }),
+  chef: (b) => ({ ok: (b.people?.length ?? 0) > 0, needs: ["pessoa e função informadas"], facts: ["people"] }),
+  reservations: (b) => ({ ok: (b.reservations?.length ?? 0) > 0 || !!b.contacts.whatsapp, needs: ["horários ou canal de reserva"], facts: ["reservations", "contact"] }),
 };
 
 const stringsOf = (sec: SectionNode): Array<{ value: string; kind: "headline" | "title" | "body" | "label" }> => {
@@ -67,6 +70,7 @@ export function buildSectionContracts(tree: CompositionTree, b: Briefing, contra
         fallbackStrategy: contract.contentRequirements[sec.type]?.length ? "neutral" : "omit",
         status,
         issues,
+        ...(sec.type === "menu" ? { richKind: "menu" as const } : sec.type === "chef" ? { richKind: "people" as const } : sec.type === "reservations" ? { richKind: "reservations" as const } : {}),
       };
     }),
   );

@@ -47,7 +47,7 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 53;
+export const SITE_ORGANIZATION_VERSION = 54;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
@@ -221,6 +221,7 @@ function detectSectionKind(section: string): string | null {
   if (/^(?:location|localizacao|localização|hours|horarios|horários)$/.test(explicitKind)) return "location";
   if (/^(?:benefits|beneficios|benefícios|features|diferenciais)$/.test(explicitKind)) return "benefits";
   if (/^(?:process|processo|steps|passos|how-it-works)$/.test(explicitKind)) return "process";
+  if (/^(?:about|sobre|historia|história|quem-somos)$/.test(explicitKind)) return "about";
   if (explicitKind === "testimonials") return "testimonials";
   const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   if (/servi(c|ç)os?|products?|produtos?|offers?|ofertas?/i.test(id)) return "services";
@@ -228,6 +229,7 @@ function detectSectionKind(section: string): string | null {
   if (/location|localiza(c|ç)(a|ã)o|endere(c|ç)o|horarios?|horários?|onde-estamos/i.test(id)) return "location";
   if (/benefits?|beneficios?|benefícios?|features?|diferenciais?/i.test(id)) return "benefits";
   if (/process|processo|steps?|passos?|como-funciona/i.test(id)) return "process";
+  if (/about|sobre|hist[oó]ria|quem-somos/i.test(id)) return "about";
   if (/depoimentos?|testimonials?|avalia(c|ç)(o|õ)es/i.test(id)) return "testimonials";
   const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
@@ -236,6 +238,7 @@ function detectSectionKind(section: string): string | null {
   if (/onde estamos|localiza(c|ç)(a|ã)o|endere(c|ç)o|hor[aá]rios?|como chegar/i.test(headingText)) return "location";
   if (/benef[ií]cios?|diferenciais?|vantagens?|por que escolher/i.test(headingText)) return "benefits";
   if (/como funciona|processo|passos?|etapas?|jornada/i.test(headingText)) return "process";
+  if (/sobre(?:\s+(?:a|o))?|nossa hist[oó]ria|quem somos|conhe[cç]a/i.test(headingText)) return "about";
   if (/depoimentos?|o que dizem|quem j[áa] usou|falam os|avalia(c|ç)(o|õ)es|clientes satisfeitos/i.test(headingText)) {
     return "testimonials";
   }

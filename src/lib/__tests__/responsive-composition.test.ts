@@ -12,6 +12,12 @@ const SITE = `<!doctype html><html><head><title>X</title></head><body>
 <section data-nx-section-kind="services"><h2>Serviços</h2><div class="nx-cards"><article>A</article><article>B</article></div></section>
 </main></body></html>`;
 
+const ABOUT_PROCESS_SITE = `<!doctype html><html><head><title>X</title></head><body><main>
+<section><h1>Marca</h1></section>
+<section data-section="about"><div class="split"><div><h2>Sobre o negócio</h2><p>Uma apresentação completa.</p></div><div class="split-media"><img src="https://images.unsplash.com/photo-2?w=1200" alt="Negócio"></div></div></section>
+<section data-section="process"><h2>Como funciona</h2><ol class="steps"><li><span>1</span><h3>Contato</h3><p>Conteúdo</p></li></ol></section>
+</main></body></html>`;
+
 function css(html: string) {
   return html.match(new RegExp(`<style id="${RESPONSIVE_STYLE_ID}">([\\s\\S]*?)</style>`))?.[1] ?? "";
 }
@@ -59,6 +65,24 @@ describe("Responsive Composition Layer", () => {
   it("bloqueia overflow horizontal e largura fixa em px", () => {
     expect(layer).toContain("overflow-x:hidden");
     expect(layer).toContain('main [style*="width:"][style*="px"]{max-width:100%!important}');
+  });
+
+  it("organiza Sobre com texto amplo e imagem à direita", () => {
+    const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
+    expect(organized).toContain('data-nx-section-kind="about"');
+    const responsive = css(organized);
+    expect(responsive).toContain('section[data-nx-section-kind="about"] .split{display:grid!important;grid-template-columns:minmax(0,1.35fr) minmax(18rem,.65fr)');
+    expect(responsive).toContain('section[data-nx-section-kind="about"] .split>div:first-child :is(p,.lead){max-width:68ch!important;font-size:clamp(1.08rem,1.35vw,1.28rem)');
+    expect(responsive).toContain('section[data-nx-section-kind="about"] :is(.split-media,figure,picture){grid-column:2!important');
+  });
+
+  it("organiza Passos em uma fileira vertical central e larga", () => {
+    const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
+    expect(organized).toContain('data-nx-section-kind="process"');
+    const responsive = css(organized);
+    expect(responsive).toContain('section[data-nx-section-kind="process"] .wrap{max-width:min(920px,78vw)!important;margin-inline:auto!important}');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] ol,main>section[data-nx-section-kind="process"] ul{display:grid;grid-template-columns:minmax(0,1fr)!important');
+    expect(responsive).toContain('section[data-nx-section-kind="process"] li{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important');
   });
 
   it("organizeSiteHtml entrega a camada responsiva na versão atual", () => {

@@ -109,7 +109,18 @@ export async function logPaymentAttempt(
       description,
       amount_cents: Math.round(amount * 100),
       currency: String(json["currency_id"] ?? "BRL"),
-      status,
+      status:
+        status === "approved"
+          ? "paid"
+          : status === "rejected"
+            ? "failed"
+            : status === "cancelled"
+              ? "canceled"
+              : status === "refunded" || status === "charged_back"
+                ? "refunded"
+                : "pending",
+      provider_status_raw: undefined,
+
       payment_type: String(json["payment_type_id"] ?? json["payment_method_id"] ?? ""),
       paid_at: status === "approved" ? new Date().toISOString() : null,
       failed_at: status === "rejected" || status === "cancelled" ? new Date().toISOString() : null,

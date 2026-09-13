@@ -119,14 +119,14 @@ export async function logPaymentAttempt(
               : status === "refunded" || status === "charged_back"
                 ? "refunded"
                 : "pending",
-      provider_status_raw: undefined,
-
       payment_type: String(json["payment_type_id"] ?? json["payment_method_id"] ?? ""),
       paid_at: status === "approved" ? new Date().toISOString() : null,
       failed_at: status === "rejected" || status === "cancelled" ? new Date().toISOString() : null,
       failure_reason_safe: status === "approved" ? null : detail || null,
       metadata_safe: {
+        provider_status: status,
         status_detail: detail,
+
         payment_method_id: json["payment_method_id"] ?? null,
         payment_type_id: json["payment_type_id"] ?? null,
         external_reference: json["external_reference"] ?? null,

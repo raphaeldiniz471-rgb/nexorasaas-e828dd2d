@@ -9,23 +9,14 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const origin = () => process.env["PUBLIC_SITE_URL"] ?? "https://mynexora.org";
 
-async function mpPay(body: unknown, deviceId?: string) {
-  const token = process.env["MP_ACCESS_TOKEN"];
-  if (!token) throw new Error("Pagamentos indisponíveis no momento.");
-  const res = await fetch("https://api.mercadopago.com/v1/payments", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "X-Idempotency-Key": crypto.randomUUID(),
-      ...(deviceId ? { "X-Device-Session-Id": deviceId } : {}),
-    },
-    body: JSON.stringify(body),
+async function mpPay(body: Record<string, unknown>, deviceId?: string, idempotencyKey?: string) {
+  const { mpCreatePayment } = await import("@/lib/billing/mp-charge.server");
+  return mpCreatePayment(body, {
+    deviceId,
+    idempotencyKey: idempotencyKey ?? `${String(body["external_reference"] ?? "nexora")}:${String(body["payment_method_id"] ?? "")}`,
   });
-  const json = (await res.json()) as Record<string, any>;
-  if (!res.ok) throw new Error(json?.["message"] || "Falha ao processar pagamento");
-  return json;
 }
+
 
 /** Carrega o pedido do usuário e valida que ainda está aguardando pagamento. */
 async function loadOpenOrder(supabase: any, userId: string, orderId: string) {

@@ -168,14 +168,14 @@ export function CheckoutDialog({
         toast.info("Confirme o pagamento no app/site do seu banco. Aguardando aprovação...");
         return;
       }
+      const msg = (r as { message?: string }).message;
       if (r.status === "in_process" || r.status === "pending") {
         setWatchId(r.paymentId);
-        toast.info("Pagamento em análise. Liberamos assim que for aprovado.");
-      } else if (r.detail === "cc_rejected_high_risk") {
-        toast.error("O banco recusou por segurança. Tente outro cartão, use o Pix ou fale com seu banco para liberar a compra.");
+        toast.info(msg || "Pagamento em análise. Liberamos assim que for aprovado.");
       } else {
-        toast.error(`Pagamento recusado (${r.detail || r.status}).`);
+        toast.error(msg || "Não foi possível aprovar este pagamento. Tente outro cartão ou outro meio de pagamento.");
       }
+
     },
 
     onError: (e: Error) => toast.error(e.message),

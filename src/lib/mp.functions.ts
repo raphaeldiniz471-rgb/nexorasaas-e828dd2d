@@ -384,8 +384,24 @@ async function loadPack(packageId: string) {
   return pkg as { id: string; name: string; credits: number; price_brl: number };
 }
 
+/**
+ * Abre (ou reaproveita) a compra pendente do mesmo pacote.
+ * Evita criar pedidos órfãos e cobranças duplicadas em cliques repetidos.
+ */
 async function openPurchase(userId: string, pkg: { id: string; credits: number; price_brl: number }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data: reuse } = await supabaseAdmin
+    .from("nexora_credit_purchases")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("package_id", pkg.id)
+    .eq("status", "pending")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (reuse?.id) return reuse.id as string;
   const { data, error } = await supabaseAdmin
     .from("nexora_credit_purchases")
     .insert({ user_id: userId, package_id: pkg.id, credits: pkg.credits, amount: pkg.price_brl, status: "pending" })
@@ -394,6 +410,7 @@ async function openPurchase(userId: string, pkg: { id: string; credits: number; 
   if (error) throw new Error(error.message);
   return data.id as string;
 }
+
 
 /** Credita o pacote comprado (idempotente). */
 async function settleCreditPurchase(purchaseId: string, paymentId: string, method: string | null) {

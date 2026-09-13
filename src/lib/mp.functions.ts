@@ -307,7 +307,8 @@ export const payProWithCard = createServerFn({ method: "POST" })
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
+    const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
+    const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });
     const json = await mpPay({
       transaction_amount: PRICE,
       description: PLAN_NAME,
@@ -321,28 +322,29 @@ export const payProWithCard = createServerFn({ method: "POST" })
       capture: true,
       // Em vez de recusar por risco, o provedor pede autenticação do banco (3DS).
       three_d_secure_mode: "optional",
-      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId },
+      metadata: { user_id: userId },
       additional_info: {
-        items: [{ id: "plan_pro", title: PLAN_NAME, quantity: 1, unit_price: PRICE, category_id: "services" }],
-        payer: parts.length
-          ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] }
-          : undefined,
+        items: [{
+          id: "plan_pro", title: PLAN_NAME, description: `${PLAN_NAME} — assinatura mensal`,
+          quantity: 1, unit_price: PRICE, category_id: "services",
+        }],
+        payer: who.additionalPayer,
       },
-      payer: {
-        email,
-        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
-        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
-      },
-    }, data.deviceId);
+      payer: who.payer,
+    }, data.deviceId, `plan_pro:${userId}:${data.cardTokenId}`);
     const status = String(json["status"] ?? "");
+    const detail = String(json["status_detail"] ?? "");
+    await logPaymentAttempt(userId, json, PLAN_NAME);
     if (status === "approved") await activatePro(userId);
     return {
       paymentId: String(json["id"]),
       status,
-      detail: String(json["status_detail"] ?? ""),
+      detail,
+      message: friendlyRejection(detail, status),
       threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
     };
   });
+
 
 
 /** Consulta o status do pagamento e libera o Pro quando aprovado. */

@@ -234,25 +234,14 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
  * da Nexora. Usa a mesma chave MP_ACCESS_TOKEN já conectada.
  * ------------------------------------------------------------------ */
 
-async function mpPay(body: unknown, deviceId?: string) {
-  const token = process.env.MP_ACCESS_TOKEN;
-  if (!token) throw new Error("Pagamentos indisponíveis no momento.");
-  const res = await fetch("https://api.mercadopago.com/v1/payments", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "X-Idempotency-Key": crypto.randomUUID(),
-      // Device fingerprint do provedor: reduz recusa antifraude (high risk).
-      ...(deviceId ? { "X-Device-Session-Id": deviceId } : {}),
-
-    },
-    body: JSON.stringify(body),
+async function mpPay(body: Record<string, unknown>, deviceId?: string, idempotencyKey?: string) {
+  const { mpCreatePayment } = await import("@/lib/billing/mp-charge.server");
+  return mpCreatePayment(body, {
+    deviceId,
+    idempotencyKey: idempotencyKey ?? `${String(body["external_reference"] ?? "nexora")}:${String(body["payment_method_id"] ?? "")}:${String(body["token"] ?? crypto.randomUUID())}`,
   });
-  const json = (await res.json()) as Record<string, any>;
-  if (!res.ok) throw new Error(json?.message || "Falha ao processar pagamento");
-  return json;
 }
+
 
 /** Libera o Plano Pro (idempotente) após pagamento aprovado. */
 async function activatePro(userId: string) {

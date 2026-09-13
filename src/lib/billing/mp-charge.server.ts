@@ -154,9 +154,8 @@ export function payerInfo(input: {
       ...(first ? { first_name: first, last_name: last } : {}),
       identification,
     },
-    additionalPayer: {
-      ...(first ? { first_name: first, last_name: last } : {}),
-      identification,
-    },
+    // Atenção: `additional_info.payer` NÃO aceita `identification` (a API devolve 400).
+    additionalPayer: first ? { first_name: first, last_name: last } : undefined,
   };
+
 }

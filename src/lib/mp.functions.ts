@@ -234,25 +234,14 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
  * da Nexora. Usa a mesma chave MP_ACCESS_TOKEN já conectada.
  * ------------------------------------------------------------------ */
 
-async function mpPay(body: unknown, deviceId?: string) {
-  const token = process.env.MP_ACCESS_TOKEN;
-  if (!token) throw new Error("Pagamentos indisponíveis no momento.");
-  const res = await fetch("https://api.mercadopago.com/v1/payments", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "X-Idempotency-Key": crypto.randomUUID(),
-      // Device fingerprint do provedor: reduz recusa antifraude (high risk).
-      ...(deviceId ? { "X-Device-Session-Id": deviceId } : {}),
-
-    },
-    body: JSON.stringify(body),
+async function mpPay(body: Record<string, unknown>, deviceId?: string, idempotencyKey?: string) {
+  const { mpCreatePayment } = await import("@/lib/billing/mp-charge.server");
+  return mpCreatePayment(body, {
+    deviceId,
+    idempotencyKey: idempotencyKey ?? `${String(body["external_reference"] ?? "nexora")}:${String(body["payment_method_id"] ?? "")}:${String(body["token"] ?? crypto.randomUUID())}`,
   });
-  const json = (await res.json()) as Record<string, any>;
-  if (!res.ok) throw new Error(json?.message || "Falha ao processar pagamento");
-  return json;
 }
+
 
 /** Libera o Plano Pro (idempotente) após pagamento aprovado. */
 async function activatePro(userId: string) {
@@ -318,7 +307,8 @@ export const payProWithCard = createServerFn({ method: "POST" })
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
+    const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
+    const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });
     const json = await mpPay({
       transaction_amount: PRICE,
       description: PLAN_NAME,
@@ -332,28 +322,29 @@ export const payProWithCard = createServerFn({ method: "POST" })
       capture: true,
       // Em vez de recusar por risco, o provedor pede autenticação do banco (3DS).
       three_d_secure_mode: "optional",
-      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId },
+      metadata: { user_id: userId },
       additional_info: {
-        items: [{ id: "plan_pro", title: PLAN_NAME, quantity: 1, unit_price: PRICE, category_id: "services" }],
-        payer: parts.length
-          ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] }
-          : undefined,
+        items: [{
+          id: "plan_pro", title: PLAN_NAME, description: `${PLAN_NAME} — assinatura mensal`,
+          quantity: 1, unit_price: PRICE, category_id: "services",
+        }],
+        payer: who.additionalPayer,
       },
-      payer: {
-        email,
-        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
-        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
-      },
-    }, data.deviceId);
+      payer: who.payer,
+    }, data.deviceId, `plan_pro:${userId}:${data.cardTokenId}`);
     const status = String(json["status"] ?? "");
+    const detail = String(json["status_detail"] ?? "");
+    await logPaymentAttempt(userId, json, PLAN_NAME);
     if (status === "approved") await activatePro(userId);
     return {
       paymentId: String(json["id"]),
       status,
-      detail: String(json["status_detail"] ?? ""),
+      detail,
+      message: friendlyRejection(detail, status),
       threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
     };
   });
+
 
 
 /** Consulta o status do pagamento e libera o Pro quando aprovado. */
@@ -393,8 +384,24 @@ async function loadPack(packageId: string) {
   return pkg as { id: string; name: string; credits: number; price_brl: number };
 }
 
+/**
+ * Abre (ou reaproveita) a compra pendente do mesmo pacote.
+ * Evita criar pedidos órfãos e cobranças duplicadas em cliques repetidos.
+ */
 async function openPurchase(userId: string, pkg: { id: string; credits: number; price_brl: number }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const { data: reuse } = await supabaseAdmin
+    .from("nexora_credit_purchases")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("package_id", pkg.id)
+    .eq("status", "pending")
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (reuse?.id) return reuse.id as string;
   const { data, error } = await supabaseAdmin
     .from("nexora_credit_purchases")
     .insert({ user_id: userId, package_id: pkg.id, credits: pkg.credits, amount: pkg.price_brl, status: "pending" })
@@ -403,6 +410,7 @@ async function openPurchase(userId: string, pkg: { id: string; credits: number; 
   if (error) throw new Error(error.message);
   return data.id as string;
 }
+
 
 /** Credita o pacote comprado (idempotente). */
 async function settleCreditPurchase(purchaseId: string, paymentId: string, method: string | null) {
@@ -467,10 +475,12 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
     const pkg = await loadPack(data.packageId);
     const purchaseId = await openPurchase(userId, pkg);
-    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
+    const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
+    const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });
+    const label = `${pkg.name} — ${pkg.credits} créditos Nexora`;
     const json = await mpPay({
       transaction_amount: Number(pkg.price_brl),
-      description: `${pkg.name} — ${pkg.credits} créditos Nexora`,
+      description: label,
       statement_descriptor: "NEXORA",
       token: data.cardTokenId,
       payment_method_id: data.paymentMethodId,
@@ -480,34 +490,32 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
       notification_url: `${origin}/api/public/webhooks/mp`,
       capture: true,
       three_d_secure_mode: "optional",
-      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId },
+      metadata: { user_id: userId, purchase_id: purchaseId },
       additional_info: {
         items: [{
-          id: String(pkg.id), title: `${pkg.credits} créditos Nexora`, quantity: 1,
-          unit_price: Number(pkg.price_brl), category_id: "services",
+          id: String(pkg.id), title: `${pkg.credits} créditos Nexora`, description: label,
+          quantity: 1, unit_price: Number(pkg.price_brl), category_id: "services",
         }],
-        payer: parts.length
-          ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] }
-          : undefined,
+        payer: who.additionalPayer,
       },
-      payer: {
-        email,
-        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
-        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
-      },
-    }, data.deviceId);
+      payer: who.payer,
+    }, data.deviceId, `credits:${purchaseId}:${data.cardTokenId}`);
     const status = String(json["status"] ?? "");
+    const detail = String(json["status_detail"] ?? "");
+    await logPaymentAttempt(userId, json, label);
     if (status === "approved") {
       await settleCreditPurchase(purchaseId, String(json["id"]), String(json["payment_method_id"] ?? "card"));
     }
     return {
       paymentId: String(json["id"]),
       status,
-      detail: String(json["status_detail"] ?? ""),
+      detail,
+      message: friendlyRejection(detail, status),
       threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
     };
 
   });
+
 
 export const checkCreditPayment = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

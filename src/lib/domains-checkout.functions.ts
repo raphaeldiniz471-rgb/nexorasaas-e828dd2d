@@ -9,23 +9,14 @@ import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 const origin = () => process.env["PUBLIC_SITE_URL"] ?? "https://mynexora.org";
 
-async function mpPay(body: unknown, deviceId?: string) {
-  const token = process.env["MP_ACCESS_TOKEN"];
-  if (!token) throw new Error("Pagamentos indisponíveis no momento.");
-  const res = await fetch("https://api.mercadopago.com/v1/payments", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "X-Idempotency-Key": crypto.randomUUID(),
-      ...(deviceId ? { "X-Device-Session-Id": deviceId } : {}),
-    },
-    body: JSON.stringify(body),
+async function mpPay(body: Record<string, unknown>, deviceId?: string, idempotencyKey?: string) {
+  const { mpCreatePayment } = await import("@/lib/billing/mp-charge.server");
+  return mpCreatePayment(body, {
+    deviceId,
+    idempotencyKey: idempotencyKey ?? `${String(body["external_reference"] ?? "nexora")}:${String(body["payment_method_id"] ?? "")}`,
   });
-  const json = (await res.json()) as Record<string, any>;
-  if (!res.ok) throw new Error(json?.["message"] || "Falha ao processar pagamento");
-  return json;
 }
+
 
 /** Carrega o pedido do usuário e valida que ainda está aguardando pagamento. */
 async function loadOpenOrder(supabase: any, userId: string, orderId: string) {
@@ -81,10 +72,16 @@ export const payDomainWithCard = createServerFn({ method: "POST" })
     const { supabase, userId, claims } = context as any;
     const order = await loadOpenOrder(supabase, userId, data.orderId);
     const amount = Number((order.amount_cents / 100).toFixed(2));
-    const parts = (data.holderName ?? "").trim().split(/\s+/).filter(Boolean);
+    const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
+    const who = payerInfo({
+      email: (claims as { email?: string })?.email ?? "",
+      holderName: data.holderName,
+      docNumber: data.docNumber,
+    });
+    const label = `Domínio ${order.domain}`;
     const json = await mpPay({
       transaction_amount: amount,
-      description: `Domínio ${order.domain}`,
+      description: label,
       statement_descriptor: "NEXORA",
       token: data.cardTokenId,
       payment_method_id: data.paymentMethodId,
@@ -94,14 +91,19 @@ export const payDomainWithCard = createServerFn({ method: "POST" })
       notification_url: `${origin()}/api/public/webhooks/mp`,
       capture: true,
       three_d_secure_mode: "optional",
-      metadata: { ...(data.deviceId ? { device_id: data.deviceId } : {}), user_id: userId, order_id: order.id },
-      payer: {
-        email: (claims as { email?: string })?.email ?? "",
-        ...(parts.length ? { first_name: parts[0], last_name: parts.slice(1).join(" ") || parts[0] } : {}),
-        identification: { type: "CPF", number: data.docNumber.replace(/\D/g, "") },
+      metadata: { user_id: userId, order_id: order.id },
+      additional_info: {
+        items: [{
+          id: String(order.id), title: label, description: `${label} — ${order.years} ano(s)`,
+          quantity: 1, unit_price: amount, category_id: "services",
+        }],
+        payer: who.additionalPayer,
       },
-    }, data.deviceId);
+      payer: who.payer,
+    }, data.deviceId, `domain:${order.id}:${data.cardTokenId}`);
     const status = String(json["status"] ?? "");
+    const detail = String(json["status_detail"] ?? "");
+    await logPaymentAttempt(userId, json, label);
     if (status === "approved") {
       const { settleDomainOrder } = await import("./domains/order-settlement.server");
       await settleDomainOrder({ orderId: order.id, paymentId: String(json["id"]), method: "credit_card" });
@@ -109,10 +111,12 @@ export const payDomainWithCard = createServerFn({ method: "POST" })
     return {
       paymentId: String(json["id"]),
       status,
-      detail: String(json["status_detail"] ?? ""),
+      detail,
+      message: friendlyRejection(detail, status),
       threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
     };
   });
+
 
 /** Consulta o pagamento e, quando aprovado, registra + conecta o domínio. */
 export const checkDomainPayment = createServerFn({ method: "POST" })

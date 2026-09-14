@@ -162,14 +162,14 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
             const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
             if (eligible) {
-              await supabaseAdmin.rpc(
-                "nexora_grant_bonus" as never,
-                {
-                  _user_id: userId,
-                  _amount: 200,
-                  _description: "Bônus Plano Pro",
-                } as never,
-              );
+              const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+              await grantPurchasedCredits({
+                userId,
+                amount: 200,
+                externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+                description: "Bônus Plano Pro",
+                metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+              });
               await supabaseAdmin
                 .from("profiles")
                 .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -236,14 +236,14 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
             const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
             if (eligible) {
-              await supabaseAdmin.rpc(
-                "nexora_grant_bonus" as never,
-                {
-                  _user_id: userId,
-                  _amount: 200,
-                  _description: "Bônus Plano Pro",
-                } as never,
-              );
+              const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+              await grantPurchasedCredits({
+                userId,
+                amount: 200,
+                externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+                description: "Bônus Plano Pro",
+                metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+              });
               await supabaseAdmin
                 .from("profiles")
                 .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -323,14 +323,14 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             .maybeSingle();
           if (!upd) return new Response("duplicate");
 
-          await supabaseAdmin.rpc(
-            "nexora_grant_bonus" as never,
-            {
-              _user_id: purchase.user_id,
-              _amount: purchase.credits,
-              _description: `Compra de ${purchase.credits} créditos`,
-            } as never,
-          );
+          const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+          await grantPurchasedCredits({
+            userId: purchase.user_id,
+            amount: purchase.credits,
+            externalRef: `mp-purchase:${purchaseId}`,
+            description: `Compra de ${purchase.credits} créditos`,
+            metadata: { provider: "mercadopago", paymentId: String(pay.id ?? dataId) },
+          });
 
           return new Response("ok");
         }

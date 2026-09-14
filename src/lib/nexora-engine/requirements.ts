@@ -168,7 +168,7 @@ function extractServices(prompt: string): RequiredService[] {
   }
 
   // 2) Cabeçalhos clássicos.
-  const headerRx = /\b(?:servi[çc]os?|card[áa]pio|menu|procedimentos?|produtos?)\b\s*[:\-–]\s*([^\n]{3,300})/gi;
+  const headerRx = /\b(?:servi[çc]os?|card[áa]pio|menu|procedimentos?|produtos?)\b\s*[:\-–]\s*([^\n]{3,})/gi;
   for (const m of prompt.matchAll(headerRx)) {
     splitList(m[1]!).forEach((item) => {
       const p = item.match(/R\$\s?\d+(?:[.,]\d{1,2})?/);
@@ -215,7 +215,7 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
     null;
 
   const services = extractServices(prompt);
-  const products = services.length ? [] : splitList(prompt.match(/\bprodutos?\s*[:\-]\s*([^\n]{3,300})/i)?.[1] ?? "");
+  const products = services.length ? [] : splitList(prompt.match(/\bprodutos?\s*[:\-]\s*([^\n]{3,})/i)?.[1] ?? "");
 
   const contacts: UserRequirements["contacts"] = {};
   const waRaw = prompt.match(/\bwhats?(?:app)?\D{0,14}(\+?\d[\d\s().-]{8,18})/i)?.[1];

@@ -301,5 +301,5 @@ export const adminReconcileCredits = createServerFn({ method: "POST" })
       _user_id: data.userId,
     } as never);
     if (error) throw new Error(error.message);
-    return (result ?? {}) as Record<string, unknown>;
+    return { report: JSON.stringify(result ?? {}) };
   });

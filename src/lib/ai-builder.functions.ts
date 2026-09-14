@@ -1491,16 +1491,20 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         findings: fidelity.report.findings.map((f) => f.code),
       });
 
-      const finalHtml =
+      const badged =
         (prof as { plan?: string } | null)?.plan === "pro"
           ? structuredHtml
           : injectBadge(structuredHtml);
 
-      const finalTrace = traceSpecification(siteSpecification, finalHtml);
-      if (!specificationPasses(finalTrace)) {
+      const finalEnforced = enforceSpecification(badged, siteSpecification, "final");
+      const finalHtml = finalEnforced.html;
+      if (finalEnforced.blocked) {
         await refund("Estorno · alteração final violou a especificação");
-        throw new Error("FIDELITY_BLOCK_DELIVERY: final_html");
+        throw new Error(
+          `FIDELITY_BLOCK_DELIVERY: ${finalEnforced.trace.missingRequired.map((i) => i.id).join(",") || "final_html"}`,
+        );
       }
+
 
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(

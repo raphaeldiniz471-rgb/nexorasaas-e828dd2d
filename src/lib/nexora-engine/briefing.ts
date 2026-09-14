@@ -49,10 +49,14 @@ function evidence(prompt: string, rx: RegExp): string | undefined {
   return hit ? clean(hit) : undefined;
 }
 
+/** "Seções: produtos, depoimentos" declara estrutura, não conteúdo de lista. */
+const SECTION_DECLARATION = /\bse[çc][ãa]o|se[çc][õo]es\s*:/i;
+
 function listAfter(prompt: string, rx: RegExp): string[] {
   const out: string[] = [];
   for (const line of prompt.split(/\n+/)) {
     if (!rx.test(line)) continue;
+    if (SECTION_DECLARATION.test(line)) continue;
     if (isInstruction(line)) continue; // "Não apresente ... obrigatoriamente como cards"
     const tail = line.replace(rx, "");
     tail

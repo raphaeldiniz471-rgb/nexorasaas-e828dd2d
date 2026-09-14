@@ -12,6 +12,8 @@ import { applyCrossSections, auditCrossSections } from "./cross-section";
 import { auditFactIntegrity } from "./integrity";
 import { auditHtmlLeaks } from "./sanitizer";
 import type { CtaPlan } from "./cta";
+import type { ArtDirection } from "./art-direction";
+import type { MobilePlan } from "./mobile-composition";
 
 export type RepairLog = { code: string; reason: string; action: string };
 

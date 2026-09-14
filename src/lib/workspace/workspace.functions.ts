@@ -247,17 +247,18 @@ export const workspaceOverview = createServerFn({ method: "POST" })
     const wallet = await ensureWallet(ctx.workspace["owner_id"] as string);
 
     const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-    const { data: ops } = await supabaseAdmin
-      .from("credit_operations")
-      .select("actual_cost, estimated_cost, status, created_at, project_id")
-      .gte("created_at", since)
-      .in("status", ["CONSUMED", "SUCCEEDED"]);
     const { data: wsProjects } = await supabase
       .from("ai_builder_projects").select("id").eq("workspace_id", ctx.workspaceId);
     const ids = new Set((wsProjects ?? []).map((p: any) => p.id));
-    const consumed = (ops ?? [])
+    const { data: ledger } = await supabaseAdmin
+      .from("nexora_credit_ledger")
+      .select("delta, entry_type, project_id, created_at")
+      .gte("created_at", since)
+      .eq("entry_type", "CONSUME");
+    const consumed = (ledger ?? [])
       .filter((o: any) => !o.project_id || ids.has(o.project_id))
-      .reduce((s: number, o: any) => s + Number(o.actual_cost ?? o.estimated_cost ?? 0), 0);
+      .reduce((s: number, o: any) => s + Math.abs(Number(o.delta ?? 0)), 0);
+
 
     const { data: assets } = await supabaseAdmin
       .from("nexora_media_bank").select("id").limit(1);

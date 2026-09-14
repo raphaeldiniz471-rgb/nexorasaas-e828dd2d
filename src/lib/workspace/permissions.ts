@@ -31,7 +31,7 @@ export type WorkspaceCapability =
   | "trash.manage"
   | "data.export";
 
-const MATRIX: Record<WorkspaceRole, WorkspaceCapability[]> = {
+export const MATRIX: Record<WorkspaceRole, WorkspaceCapability[]> = {
   owner: [
     "workspace.view", "workspace.update", "workspace.delete", "workspace.transfer",
     "project.view", "project.create", "project.update", "project.delete",
@@ -74,3 +74,34 @@ export const ROLE_LABEL: Record<WorkspaceRole, string> = {
 };
 
 export const ASSIGNABLE_ROLES: WorkspaceRole[] = ["admin", "editor", "member", "viewer"];
+
+export const ROLE_ORDER: WorkspaceRole[] = ["owner", "admin", "editor", "member", "viewer"];
+
+/** Rótulos em linguagem simples para a matriz de permissões. */
+export const CAPABILITY_LABEL: Record<WorkspaceCapability, string> = {
+  "workspace.view": "Ver o workspace",
+  "workspace.update": "Alterar configurações",
+  "workspace.delete": "Excluir o workspace",
+  "workspace.transfer": "Transferir a propriedade",
+  "project.view": "Ver projetos",
+  "project.create": "Criar projetos",
+  "project.update": "Editar projetos",
+  "project.delete": "Excluir projetos",
+  "team.view": "Ver a equipe",
+  "team.manage": "Gerenciar a equipe",
+  "credits.view": "Ver créditos e consumo",
+  "credits.manage": "Gerenciar créditos",
+  "billing.view": "Ver assinatura",
+  "billing.manage": "Alterar assinatura",
+  "domain.manage": "Gerenciar domínios",
+  "integration.manage": "Gerenciar integrações",
+  "automation.manage": "Gerenciar automações",
+  "audit.view": "Ver auditoria e segurança",
+  "knowledge.update": "Editar conhecimento da IA",
+  "library.manage": "Gerenciar biblioteca",
+  "client.manage": "Gerenciar clientes",
+  "comment.create": "Comentar",
+  "share.manage": "Criar links de compartilhamento",
+  "trash.manage": "Gerenciar a lixeira",
+  "data.export": "Exportar dados",
+};

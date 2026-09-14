@@ -1608,6 +1608,162 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_grants: {
+        Row: {
+          amount: number
+          created_at: string
+          cycle_key: string | null
+          expires_at: string | null
+          external_ref: string | null
+          id: string
+          metadata: Json
+          reason: string | null
+          remaining: number
+          source: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          cycle_key?: string | null
+          expires_at?: string | null
+          external_ref?: string | null
+          id?: string
+          metadata?: Json
+          reason?: string | null
+          remaining: number
+          source: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          cycle_key?: string | null
+          expires_at?: string | null
+          external_ref?: string | null
+          id?: string
+          metadata?: Json
+          reason?: string | null
+          remaining?: number
+          source?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      credit_operation_types: {
+        Row: {
+          active: boolean
+          category: string
+          code: string
+          config: Json
+          cost: number
+          created_at: string
+          description: string | null
+          max_cost: number | null
+          min_cost: number | null
+          name: string
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          active?: boolean
+          category?: string
+          code: string
+          config?: Json
+          cost: number
+          created_at?: string
+          description?: string | null
+          max_cost?: number | null
+          min_cost?: number | null
+          name: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          code?: string
+          config?: Json
+          cost?: number
+          created_at?: string
+          description?: string | null
+          max_cost?: number | null
+          min_cost?: number | null
+          name?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      credit_operations: {
+        Row: {
+          ai_reference: string | null
+          allocation: Json
+          consumed_amount: number
+          correlation_id: string | null
+          cost: number
+          created_at: string
+          error: string | null
+          expires_at: string | null
+          id: string
+          idempotency_key: string
+          metadata: Json
+          operation_code: string
+          project_id: string | null
+          released_amount: number
+          reserved_at: string | null
+          settled_at: string | null
+          state: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_reference?: string | null
+          allocation?: Json
+          consumed_amount?: number
+          correlation_id?: string | null
+          cost: number
+          created_at?: string
+          error?: string | null
+          expires_at?: string | null
+          id?: string
+          idempotency_key: string
+          metadata?: Json
+          operation_code: string
+          project_id?: string | null
+          released_amount?: number
+          reserved_at?: string | null
+          settled_at?: string | null
+          state?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_reference?: string | null
+          allocation?: Json
+          consumed_amount?: number
+          correlation_id?: string | null
+          cost?: number
+          created_at?: string
+          error?: string | null
+          expires_at?: string | null
+          id?: string
+          idempotency_key?: string
+          metadata?: Json
+          operation_code?: string
+          project_id?: string | null
+          released_amount?: number
+          reserved_at?: string | null
+          settled_at?: string | null
+          state?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       crm_activities: {
         Row: {
           client_id: string | null
@@ -6951,30 +7107,63 @@ export type Database = {
       }
       nexora_credit_ledger: {
         Row: {
+          actor_id: string | null
+          balance_after: number | null
+          balance_before: number | null
           created_at: string
           delta: number
           description: string | null
+          entry_type: string | null
+          external_ref: string | null
+          free_delta: number
           id: string
+          idempotency_key: string | null
           kind: string
+          metadata: Json
+          operation_id: string | null
           project_id: string | null
+          purchased_delta: number
+          reason: string | null
           user_id: string
         }
         Insert: {
+          actor_id?: string | null
+          balance_after?: number | null
+          balance_before?: number | null
           created_at?: string
           delta: number
           description?: string | null
+          entry_type?: string | null
+          external_ref?: string | null
+          free_delta?: number
           id?: string
+          idempotency_key?: string | null
           kind: string
+          metadata?: Json
+          operation_id?: string | null
           project_id?: string | null
+          purchased_delta?: number
+          reason?: string | null
           user_id: string
         }
         Update: {
+          actor_id?: string | null
+          balance_after?: number | null
+          balance_before?: number | null
           created_at?: string
           delta?: number
           description?: string | null
+          entry_type?: string | null
+          external_ref?: string | null
+          free_delta?: number
           id?: string
+          idempotency_key?: string | null
           kind?: string
+          metadata?: Json
+          operation_id?: string | null
           project_id?: string | null
+          purchased_delta?: number
+          reason?: string | null
           user_id?: string
         }
         Relationships: []
@@ -7064,6 +7253,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }
@@ -7071,6 +7263,9 @@ export type Database = {
           bonus_balance?: number
           daily_balance?: number
           daily_reset_at?: string
+          free_cycle_key?: string | null
+          paid_cycle_key?: string | null
+          reserved_balance?: number
           updated_at?: string
           user_id: string
         }
@@ -7078,6 +7273,9 @@ export type Database = {
           bonus_balance?: number
           daily_balance?: number
           daily_reset_at?: string
+          free_cycle_key?: string | null
+          paid_cycle_key?: string | null
+          reserved_balance?: number
           updated_at?: string
           user_id?: string
         }
@@ -14020,6 +14218,94 @@ export type Database = {
         Args: { _project_id: string; _user_id: string; _version_id: string }
         Returns: undefined
       }
+      credit_admin_adjust: {
+        Args: {
+          _admin_id: string
+          _delta: number
+          _metadata?: Json
+          _reason: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      credit_confirm: {
+        Args: {
+          _actual_cost?: number
+          _ai_reference?: string
+          _operation_id: string
+        }
+        Returns: Json
+      }
+      credit_expire_reservations: {
+        Args: { _older_than_minutes?: number }
+        Returns: number
+      }
+      credit_grant_purchase: {
+        Args: {
+          _amount: number
+          _description?: string
+          _external_ref: string
+          _metadata?: Json
+          _user_id: string
+        }
+        Returns: Json
+      }
+      credit_now_brt: { Args: never; Returns: string }
+      credit_reconcile: { Args: { _user_id?: string }; Returns: Json }
+      credit_release: {
+        Args: { _amount?: number; _operation_id: string; _reason?: string }
+        Returns: Json
+      }
+      credit_reserve: {
+        Args: {
+          _ai_reference?: string
+          _code: string
+          _correlation_id?: string
+          _idempotency_key: string
+          _metadata?: Json
+          _project_id?: string
+          _user_id: string
+        }
+        Returns: Json
+      }
+      credit_wallet_ensure: {
+        Args: { _user_id: string }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      credit_wallet_sync: {
+        Args: { _user_id: string }
+        Returns: {
+          bonus_balance: number
+          daily_balance: number
+          daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nexora_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       current_affiliate_id: { Args: never; Returns: string }
       domain_catalog_public: {
         Args: { _currency?: string }
@@ -14132,6 +14418,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }
@@ -14155,6 +14444,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }
@@ -14213,6 +14505,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }
@@ -14310,6 +14605,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }
@@ -14335,6 +14633,9 @@ export type Database = {
           bonus_balance: number
           daily_balance: number
           daily_reset_at: string
+          free_cycle_key: string | null
+          paid_cycle_key: string | null
+          reserved_balance: number
           updated_at: string
           user_id: string
         }

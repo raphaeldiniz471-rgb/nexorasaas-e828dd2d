@@ -12,6 +12,18 @@ import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type Stag
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
+import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
+
+/**
+ * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
+ * HTML (o que apaga rodapé/seções finais), preserva cabeça e cauda.
+ */
+function chunkedHtmlContext(html: string, limit = 220000) {
+  if (html.length <= limit) return html;
+  const head = Math.floor(limit * 0.6);
+  const tail = limit - head;
+  return `${html.slice(0, head)}\n<!--CHUNK_OMITIDO: ${html.length - limit} caracteres do meio-->\n${html.slice(-tail)}`;
+}
 import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { enforceContentPreservation } from "./nexora-engine/content-preservation";
 import { setUserSourceOfTruth } from "./nexora-engine/user-content";

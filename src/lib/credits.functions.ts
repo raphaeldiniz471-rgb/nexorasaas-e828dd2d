@@ -2,34 +2,40 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 export type CreditsState = {
+  /** Créditos gratuitos do ciclo (não acumulam). */
   daily: number;
+  /** Créditos comprados (nunca expiram na renovação). */
   bonus: number;
+  reserved: number;
   total: number;
   nextResetAt: string;
   plan: "free" | "pro";
+  unlimited: boolean;
+  cycleAllowance: number;
+  cycleLabel: string;
 };
 
+/**
+ * Saldo oficial da carteira. Fonte única: Credit Engine no servidor
+ * (renovação de ciclo garantida no backend, sem depender da interface).
+ */
 export const getCreditsState = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: context.userId } as never);
-    const { data: c } = await supabaseAdmin
-      .from("nexora_credits")
-      .select("daily_balance,bonus_balance,daily_reset_at")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    // Plano efetivo (Pro pago, trial Pro ativo ou owner) resolvido no servidor.
-    const { getBillingState } = await import("@/lib/entitlements.server");
-    const billing = await getBillingState(context.userId);
-    const daily = c?.daily_balance ?? 0;
-    const bonus = c?.bonus_balance ?? 0;
+    const { ensureWallet } = await import("@/lib/credit-engine/engine.server");
+    const { FREE_DAILY_CREDITS, PRO_MONTHLY_CREDITS } = await import("@/lib/credit-engine/policy");
+    const w = await ensureWallet(context.userId);
     return {
-      daily,
-      bonus,
-      total: daily + bonus,
-      nextResetAt: c?.daily_reset_at ?? new Date().toISOString(),
-      plan: billing.plan,
+      daily: w.free,
+      bonus: w.purchased,
+      reserved: w.reserved,
+      total: w.total,
+      nextResetAt: w.nextResetAt,
+      plan: w.plan,
+      unlimited: w.unlimited,
+      cycleAllowance: w.plan === "pro" ? PRO_MONTHLY_CREDITS : FREE_DAILY_CREDITS,
+      cycleLabel:
+        w.plan === "pro" ? "1.000 créditos por mês" : "100 créditos gratuitos todos os dias",
     } satisfies CreditsState;
   });
 

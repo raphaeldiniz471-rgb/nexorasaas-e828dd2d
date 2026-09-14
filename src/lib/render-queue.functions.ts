@@ -41,19 +41,21 @@ export const enqueueRenderJob = createServerFn({ method: "POST" })
       String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
 
     const mode = data.mode ?? "video";
-    const cost = mode === "photo" ? 2 : 4;
-    if (!unlimited) {
-      const { error } = await supabase.rpc("nexora_consume_credits", {
-        _user_id: userId,
-        _amount: cost,
-        _kind: mode === "photo" ? "creative_photo_enqueue" : "creative_render_enqueue",
-        _description: mode === "photo"
-          ? "Fila do Render Service · Nexora Photo"
-          : "Fila do Render Service · Nexora Creative",
-        _project_id: undefined as unknown as string,
-      });
-      if (error) throw new Error("NEXORA_NO_CREDITS");
-    }
+    // CREDIT ENGINE CENTRAL — operação assíncrona: reserva agora, confirma ao enfileirar.
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const queueReservation = await reserveCredits({
+      userId,
+      operation: mode === "photo" ? OPERATION.VISUAL_SIMPLE : OPERATION.COMPONENT,
+      idempotencyKey: buildIdempotencyKey(["render-queue", userId, mode, Date.now()]),
+      correlationId: `render-queue:${userId}:${Date.now()}`,
+      metadata: { surface: "render-queue", mode },
+    });
+    if (!queueReservation.ok) throw new Error("NEXORA_NO_CREDITS");
+    const cost = queueReservation.cost;
+    const queueOperationId = queueReservation.operationId;
 
 
     const spec = planRenderJob(data);
@@ -72,7 +74,11 @@ export const enqueueRenderJob = createServerFn({ method: "POST" })
       } as never)
       .select("id,state,progress")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      await releaseCredits(queueOperationId, "enqueue_failed");
+      throw new Error(error.message);
+    }
+    await confirmCredits(queueOperationId, { aiReference: (job as { id?: string } | null)?.id ?? null });
     return job;
   });
 

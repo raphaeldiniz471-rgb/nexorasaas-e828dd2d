@@ -66,12 +66,17 @@ export const Route = createFileRoute("/api/public/hooks/creative-jobs-reaper")({
             const unlimited = Boolean((j as { unlimited?: boolean }).unlimited ?? false);
             if (cost > 0 && !unlimited && j.user_id) {
               try {
-                await supabaseAdmin.rpc("ai_builder_refund_credits", {
-                  _user_id: j.user_id,
-                  _amount: cost,
-                  _project_id: null as unknown as string,
-                  _description: `Reembolso automático (creative job ${j.id})`,
-                });
+                const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+                const { data: op } = await db
+                  .from("credit_operations" as never)
+                  .select("id")
+                  .eq("user_id", j.user_id)
+                  .eq("ai_reference", j.id)
+                  .in("state", ["RESERVED", "PROCESSING", "CONSUMED"])
+                  .maybeSingle();
+                const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+                const operationId = (op as { id?: string } | null)?.id ?? null;
+                if (operationId) await releaseCredits(operationId, `reaper_refund:${j.id}`);
               } catch (e) {
                 console.warn("[reaper] refund failed", (e as Error).message);
               }
@@ -113,8 +118,20 @@ export const Route = createFileRoute("/api/public/hooks/creative-jobs-reaper")({
           } as never);
         }
 
+        // Reservas de crédito vencidas nunca ficam presas.
+        let expiredReservations = 0;
+        try {
+          const { data: expired } = await supabaseAdmin.rpc(
+            "credit_expire_reservations" as never,
+            { _older_than_minutes: 20 } as never,
+          );
+          expiredReservations = Number(expired ?? 0);
+        } catch (e) {
+          console.warn("[reaper] credit_expire_reservations falhou", (e as Error).message);
+        }
+
         return new Response(
-          JSON.stringify({ ok: true, processed: results.length, results }, null, 2),
+          JSON.stringify({ ok: true, processed: results.length, expiredReservations, results }, null, 2),
           { headers: { "Content-Type": "application/json" } },
         );
       },

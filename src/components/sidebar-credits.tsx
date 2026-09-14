@@ -45,6 +45,8 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
 
   const total = state.data?.total;
   const loading = state.isLoading || total === undefined;
+  const allowance = state.data?.cycleAllowance ?? 0;
+  const unlimited = state.data?.unlimited ?? false;
 
   if (compact) {
     return (
@@ -71,7 +73,11 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
         {loading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : total.toLocaleString("pt-BR")}
       </div>
       <div className="mt-1 text-[11px] text-muted-foreground">
-        {loading ? "carregando saldo…" : "créditos disponíveis"}
+        {loading
+          ? "carregando saldo…"
+          : unlimited
+            ? "uso ilimitado ativo"
+            : `Seus créditos: ${total.toLocaleString("pt-BR")} / ${allowance.toLocaleString("pt-BR")}`}
       </div>
       <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-400">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />

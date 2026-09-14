@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getCreditsState, listPackages, listPurchases, listLedger } from "@/lib/credits.functions";
+import { listCreditEconomy, listCreditOperationTypes } from "@/lib/credit-engine/credit-engine.functions";
 import { reconcileMpPayments } from "@/lib/mp.functions";
 import { CheckoutDialog } from "@/components/billing/checkout-dialog";
 
@@ -31,11 +32,15 @@ function CreditosPage() {
   const purFn = useServerFn(listPurchases);
   const ledFn = useServerFn(listLedger);
   const reconcileFn = useServerFn(reconcileMpPayments);
+  const economyFn = useServerFn(listCreditEconomy);
+  const opsFn = useServerFn(listCreditOperationTypes);
 
   const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
   const packages = useQuery({ queryKey: ["credit-packages"], queryFn: () => pkgFn() });
   const purchases = useQuery({ queryKey: ["credit-purchases"], queryFn: () => purFn(), refetchInterval: 10000 });
   const ledger = useQuery({ queryKey: ["credit-ledger"], queryFn: () => ledFn(), refetchInterval: 10000 });
+  const economy = useQuery({ queryKey: ["credit-economy"], queryFn: () => economyFn(), refetchInterval: 20000 });
+  const opTypes = useQuery({ queryKey: ["credit-operation-types"], queryFn: () => opsFn(), staleTime: 300000 });
 
   const [, force] = useState(0);
   useEffect(() => {
@@ -65,24 +70,37 @@ function CreditosPage() {
         <h1 className="text-3xl md:text-4xl font-bold tracking-tight flex items-center justify-center gap-2">
           <Sparkles className="h-7 w-7 text-violet-500" /> Créditos Nexora
         </h1>
-        <p className="text-muted-foreground">Use a IA da Nexora para criar e evoluir seus sites. Renovação diária às 19:00.</p>
+        <p className="text-muted-foreground">
+          {s?.plan === "pro"
+            ? "1.000 créditos por mês para criar e evoluir seus projetos com a Nexora."
+            : "100 créditos gratuitos todos os dias para criar e evoluir seus projetos com a Nexora."}
+        </p>
       </header>
 
-      <div className="grid sm:grid-cols-3 gap-3">
+      <div className="grid sm:grid-cols-4 gap-3">
         <Card className="p-5 bg-gradient-to-br from-violet-500/10 to-transparent border-violet-500/30">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Zap className="h-3.5 w-3.5" /> Créditos diários</div>
-          <div className="text-3xl font-bold mt-1">{s?.daily ?? "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">Plano {s?.plan === "pro" ? "Pro (20/dia)" : "Free (10/dia)"}</div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Zap className="h-3.5 w-3.5" /> Créditos gratuitos</div>
+          <div className="text-3xl font-bold mt-1">{s ? s.daily : "—"}</div>
+          <div className="text-xs text-muted-foreground mt-1">
+            {s ? `Seus créditos: ${s.daily} / ${s.cycleAllowance}` : "—"}
+          </div>
         </Card>
         <Card className="p-5 bg-gradient-to-br from-amber-500/10 to-transparent border-amber-500/30">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Gift className="h-3.5 w-3.5" /> Bônus</div>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Gift className="h-3.5 w-3.5" /> Comprados</div>
           <div className="text-3xl font-bold mt-1">{s?.bonus ?? "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">Compras + assinatura Pro</div>
+          <div className="text-xs text-muted-foreground mt-1">Não expiram na renovação</div>
+        </Card>
+        <Card className="p-5">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Total disponível</div>
+          <div className="text-3xl font-bold mt-1">{s?.unlimited ? "∞" : (s?.total ?? "—")}</div>
+          <div className="text-xs text-muted-foreground mt-1">
+            {s?.reserved ? `${s.reserved} em uso agora` : "Nada reservado"}
+          </div>
         </Card>
         <Card className="p-5">
           <div className="flex items-center gap-2 text-xs text-muted-foreground"><Clock className="h-3.5 w-3.5" /> Próxima renovação</div>
           <div className="text-2xl font-bold mt-1">{s ? formatCountdown(s.nextResetAt) : "—"}</div>
-          <div className="text-xs text-muted-foreground mt-1">Diariamente às 19:00 (BRT)</div>
+          <div className="text-xs text-muted-foreground mt-1">{s?.cycleLabel ?? "—"}</div>
         </Card>
       </div>
 
@@ -110,6 +128,46 @@ function CreditosPage() {
           pack={pack ?? undefined}
           onPaid={() => { state.refetch(); purchases.refetch(); ledger.refetch(); }}
         />
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">📊 Economia de créditos</h2>
+        <div className="grid lg:grid-cols-2 gap-4">
+          <Card className="p-5">
+            <h3 className="font-semibold mb-3">Operações recentes</h3>
+            <div className="space-y-2 text-sm max-h-80 overflow-auto">
+              {economy.data?.operations?.length ? economy.data.operations.map((o: any) => (
+                <div key={o.id} className="flex items-center justify-between border-b border-border/40 pb-2">
+                  <div>
+                    <div className="font-medium">{o.operation_code}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(o.created_at).toLocaleString("pt-BR")} · {o.state}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono text-xs">
+                    <div>reserva {o.cost}</div>
+                    <div className="text-muted-foreground">
+                      consumido {o.consumed_amount} · estornado {o.released_amount}
+                    </div>
+                  </div>
+                </div>
+              )) : <div className="text-xs text-muted-foreground">Nenhuma operação registrada ainda.</div>}
+            </div>
+          </Card>
+          <Card className="p-5">
+            <h3 className="font-semibold mb-3">Quanto custa cada ação</h3>
+            <div className="space-y-1.5 text-sm max-h-80 overflow-auto">
+              {opTypes.data?.length ? (opTypes.data as any[]).map((t) => (
+                <div key={t.code} className="flex items-center justify-between border-b border-border/30 pb-1.5">
+                  <span>{t.name}</span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {t.min_cost === t.max_cost ? `${t.cost}` : `${t.min_cost}–${t.max_cost}`} ⚡
+                  </span>
+                </div>
+              )) : <div className="text-xs text-muted-foreground">Carregando tabela de custos…</div>}
+            </div>
+          </Card>
+        </div>
       </section>
 
       <div className="grid lg:grid-cols-2 gap-4">

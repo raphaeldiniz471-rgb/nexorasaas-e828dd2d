@@ -748,36 +748,14 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
-    const cost = COST[intent];
-    const { data: adminRole } = await supabaseAdmin
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .eq("role", "admin")
-      .maybeSingle();
-    const hasUnlimitedCredits =
-      adminRole?.role === "admin" ||
-      String(context.claims.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    // Nexora — checa saldo real antes de reservar (somente para log; a fonte de verdade é a RPC).
-    await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: userId } as never);
-    const { data: creditRow } = await supabaseAdmin
-      .from("nexora_credits")
-      .select("daily_balance,bonus_balance")
-      .eq("user_id", userId)
-      .maybeSingle();
-    const dailyBalance = Number(creditRow?.daily_balance ?? 0);
-    const bonusBalance = Number(creditRow?.bonus_balance ?? 0);
-    const totalBalance = dailyBalance + bonusBalance;
-    console.log("[ai-builder][credits]", {
-      userId,
-      intent,
-      cost,
-      dailyBalance,
-      bonusBalance,
-      totalBalance,
-      hasUnlimitedCredits,
-      sufficient: hasUnlimitedCredits || totalBalance >= cost,
-    });
+    // ===== CREDIT ENGINE CENTRAL — autoridade única de consumo =====
+    const { builderIntentOperation } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, ensureWallet, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const operationCode = builderIntentOperation(intent);
+    const wallet = await ensureWallet(userId);
+    const hasUnlimitedCredits = wallet.unlimited;
 
     const { error: rateError } = await supabaseAdmin.rpc(
       "ai_builder_check_rate_limit" as never,
@@ -785,45 +763,34 @@ export const chatBuilder = createServerFn({ method: "POST" })
     );
     if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
 
-    if (!hasUnlimitedCredits && totalBalance < cost) {
-      console.warn("[ai-builder][credits] insuficiente", { userId, cost, totalBalance });
-      return {
-        ok: false as const,
-        code: "NO_CREDITS",
-        message: `Saldo Nexora insuficiente. Você tem ${totalBalance} crédito(s) e esta ação custa ${cost}.`,
-        cost,
-        intent,
-        versionId: null,
-      };
-    }
+    const correlationId = `builder:${data.projectId}:${Date.now()}`;
+    const reservation = await reserveCredits({
+      userId,
+      operation: operationCode,
+      idempotencyKey: buildIdempotencyKey([
+        "builder",
+        data.projectId,
+        operationCode,
+        String(data.message ?? "").slice(0, 80),
+        String(currentVersion?.version_number ?? 0),
+      ]),
+      projectId: data.projectId,
+      correlationId,
+      metadata: { intent, label: INTENT_LABEL[intent], surface: "ai-builder" },
+    });
 
-    const { error: reserveError } = hasUnlimitedCredits
-      ? { error: null }
-      : await supabaseAdmin.rpc(
-          "ai_builder_reserve_credits" as never,
-          {
-            _user_id: userId,
-            _amount: cost,
-            _project_id: data.projectId,
-            _description: `AI Builder · ${INTENT_LABEL[intent]}`,
-          } as never,
-        );
-    if (reserveError) {
-      console.error("[ai-builder][credits] reserve failed", {
-        userId,
-        cost,
-        totalBalance,
-        error: reserveError.message,
-      });
+    if (!reservation.ok) {
       return {
         ok: false as const,
-        code: "NO_CREDITS",
-        message: "Você ficou sem Créditos Nexora.",
-        cost,
+        code: reservation.code === "NO_CREDITS" ? "NO_CREDITS" : reservation.code,
+        message: reservation.message,
+        cost: reservation.cost,
         intent,
         versionId: null,
       };
     }
+    const cost = reservation.cost;
+    const creditOperationId = reservation.operationId;
 
     // Save user msg
     await supabaseAdmin.from("ai_builder_messages").insert({
@@ -1085,16 +1052,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
 
     const refund = async (reason: string) => {
-      if (hasUnlimitedCredits) return;
-      await supabaseAdmin.rpc(
-        "ai_builder_refund_credits" as never,
-        {
-          _user_id: userId,
-          _amount: cost,
-          _project_id: data.projectId,
-          _description: reason,
-        } as never,
-      );
+      const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+      await releaseCredits(creditOperationId, reason);
     };
 
     // Nexora AI Gateway — infra própria (OpenAI/Claude), zero dependência do Lovable.
@@ -1636,6 +1595,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       );
     }
 
+    // Confirma o consumo apenas quando a operação realmente produziu resultado.
+    const { confirmCredits: confirmBuilderCredits, releaseCredits: releaseBuilderCredits } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    if (newVersionId) {
+      await confirmBuilderCredits(creditOperationId, { aiReference: newVersionId });
+    } else {
+      await releaseBuilderCredits(creditOperationId, "no_version_generated");
+    }
     const chargedCost = newVersionId && !hasUnlimitedCredits ? cost : 0;
 
     await supabaseAdmin.from("ai_builder_messages").insert({

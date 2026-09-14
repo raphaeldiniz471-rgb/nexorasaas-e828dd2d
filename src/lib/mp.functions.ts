@@ -186,14 +186,14 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
         .select("id")
         .maybeSingle();
       if (upd) {
-        await supabaseAdmin.rpc(
-          "nexora_grant_bonus" as never,
-          {
-            _user_id: p.user_id,
-            _amount: p.credits,
-            _description: `Compra de ${p.credits} créditos`,
-          } as never,
-        );
+        const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+        await grantPurchasedCredits({
+          userId: p.user_id,
+          amount: p.credits,
+          externalRef: `mp-purchase:${p.id}`,
+          description: `Compra de ${p.credits} créditos`,
+          metadata: { provider: "mercadopago", paymentId: String(approved.id) },
+        });
         updated++;
       }
     }
@@ -214,10 +214,14 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
       const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
       const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
       if (eligible) {
-        await supabaseAdmin.rpc(
-          "nexora_grant_bonus" as never,
-          { _user_id: userId, _amount: 200, _description: "Bônus Plano Pro" } as never,
-        );
+        const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+        await grantPurchasedCredits({
+          userId,
+          amount: 200,
+          externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+          description: "Bônus Plano Pro",
+          metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+        });
         await supabaseAdmin
           .from("profiles")
           .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -255,10 +259,14 @@ async function activatePro(userId: string) {
     .maybeSingle();
   const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
   if (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000) {
-    await supabaseAdmin.rpc(
-      "nexora_grant_bonus" as never,
-      { _user_id: userId, _amount: 200, _description: "Bônus Plano Pro" } as never,
-    );
+    const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+    await grantPurchasedCredits({
+      userId,
+      amount: 200,
+      externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+      description: "Bônus Plano Pro",
+      metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+    });
     await supabaseAdmin
       .from("profiles")
       .update({ pro_bonus_granted_at: new Date().toISOString() })
@@ -423,10 +431,14 @@ async function settleCreditPurchase(purchaseId: string, paymentId: string, metho
     .select("user_id,credits")
     .maybeSingle();
   if (!upd) return false;
-  await supabaseAdmin.rpc(
-    "nexora_grant_bonus" as never,
-    { _user_id: upd.user_id, _amount: upd.credits, _description: `Compra de ${upd.credits} créditos` } as never,
-  );
+  const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
+  await grantPurchasedCredits({
+    userId: upd.user_id,
+    amount: upd.credits,
+    externalRef: `mp-purchase:${purchaseId}`,
+    description: `Compra de ${upd.credits} créditos`,
+    metadata: { provider: "mercadopago", paymentId: String(paymentId), method },
+  });
   return true;
 }
 

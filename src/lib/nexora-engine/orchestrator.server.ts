@@ -78,6 +78,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   const graph = setRequirementGraph(buildRequirementGraph(input.prompt, input.sessionContext));
 
 
+  // 0.2 ART DIRECTION — adjetivos do cliente viram decisões visuais reais.
+  const art = t("art-direction", () => extractArtDirection(input.prompt, input.sessionContext));
+
   // 1. UNDERSTAND
   const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
   // 2. STRATEGIZE
@@ -90,7 +93,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   let attempts = 0;
   let copy = t("copy", () => auditCopyBrief(buildCopyBrief(briefing, strategy, seed)));
   let architecture = t("architecture", () => dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan);
-  let design = t("design", () => generateDesignSystem(briefing, strategy, seed));
+  let design = t("design", () => applyArtDirection(generateDesignSystem(briefing, strategy, seed), art));
   let tokens = fingerprintTokens(architecture, design);
   let similarity = maxSimilarity(tokens, priors);
 
@@ -100,7 +103,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     seed = recomposeSeed(baseSeed, attempts);
     copy = auditCopyBrief(buildCopyBrief(briefing, strategy, seed));
     architecture = dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan;
-    design = generateDesignSystem(briefing, strategy, seed);
+    design = applyArtDirection(generateDesignSystem(briefing, strategy, seed), art);
     tokens = fingerprintTokens(architecture, design);
     similarity = maxSimilarity(tokens, priors);
   }

@@ -4,6 +4,7 @@
  * decisões já tomadas. Inteligência ≠ renderização.
  */
 import type { ArchitecturePlan, AssetPlan, Briefing, CompositionTree, CopyBrief, DesignSystem, Strategy } from "./types";
+import { buildRequirementGraph, graphDirective } from "./requirement-graph";
 
 export function buildEngineDirective(args: {
   briefing: Briefing;

@@ -20,7 +20,7 @@ export type RepairResult = { html: string; applied: string[] };
 export function buildRepairCss(
   violations: TokenViolation[],
   t: ProjectDesignTokens,
-  _constraints?: VisualConstraints,
+  constraints?: VisualConstraints,
 ): { css: string; applied: string[] } {
   const codes = new Set(violations.map((v) => v.code));
   const rules: string[] = [];
@@ -29,9 +29,16 @@ export function buildRepairCss(
     rules.push(css);
     applied.push(code);
   };
+  // FIDELIDADE: o reparo nunca sobrescreve uma escolha explícita do cliente.
+  const explicit = (constraints ?? {}) as Record<string, unknown>;
+  const userWants = (key: string) => explicit[key] === true || explicit[key] === "required";
+  const guard = (key: string, code: string, css: string) => {
+    if (userWants(key)) return;
+    add(code, css);
+  };
 
   if (codes.has("CONSTRAINT_SHADOW") || codes.has("CONSTRAINT_SHADOW_CSS"))
-    add("CONSTRAINT_SHADOW", `html body *{box-shadow:none}`);
+    guard("shadow", "CONSTRAINT_SHADOW", `html body *{box-shadow:none}`);
   if (codes.has("CONSTRAINT_SHADOW_REQUIRED"))
     add("CONSTRAINT_SHADOW_REQUIRED", `html body .nx-card,html body [class*="card"]{box-shadow:${t.shape.shadow}}`);
   if (codes.has("CONSTRAINT_ROUNDED_FORBIDDEN") || codes.has("CONSTRAINT_ROUNDED_FORBIDDEN_CSS") || codes.has("CONSTRAINT_PILL"))

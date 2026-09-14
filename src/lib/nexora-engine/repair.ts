@@ -27,6 +27,9 @@ export function buildWithRepair(args: {
   maxAttempts?: number;
   /** Seções pedidas pelo usuário — imunes a remoção por regra genérica. */
   protectedSections?: string[];
+  /** Direção de arte + composição mobile: entram no render de todas as rodadas. */
+  art?: ArtDirection;
+  mobile?: MobilePlan;
 }): { html: string; qa: QAReport; tree: CompositionTree; repairs: RepairLog[]; integrity: ReturnType<typeof auditFactIntegrity> } {
   const maxAttempts = args.maxAttempts ?? 3;
   const repairs: RepairLog[] = [];

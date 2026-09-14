@@ -50,11 +50,12 @@ function evidence(prompt: string, rx: RegExp): string | undefined {
 }
 
 /** "Seções: produtos, depoimentos" declara estrutura, não conteúdo de lista. */
-const SECTION_DECLARATION = /\bse[çc][ãa]o|se[çc][õo]es\s*:/i;
+const SECTION_DECLARATION = /^\s*se[çc][õoã]es?\s*:/i;
 
 function listAfter(prompt: string, rx: RegExp): string[] {
   const out: string[] = [];
-  for (const line of prompt.split(/\n+/)) {
+  // A declaração de seções vira um trecho próprio mesmo dentro de uma linha só.
+  for (const line of prompt.split(/\n+|(?=\bse[çc][õoã]es?\s*:)/i)) {
     if (!rx.test(line)) continue;
     if (SECTION_DECLARATION.test(line)) continue;
     if (isInstruction(line)) continue; // "Não apresente ... obrigatoriamente como cards"

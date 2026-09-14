@@ -72,11 +72,14 @@ const SECTION_RX: Array<[string, RegExp]> = [
   ["services", /\bservi[çc]os?\b|\bcard[áa]pio\b|\bmenu\b|procedimentos|o que (?:eu )?fa[çc]o/i],
   ["contact", /\bcontato\b|fale conosco|formul[áa]rio|entre em contato/i],
   ["location", /\bendere[çc]o\b|\bmapa\b|localiza[çc][ãa]o|onde (?:estamos|fica)|como chegar|hor[áa]rio de (?:atendimento|funcionamento)/i],
-  ["about", /\bsobre n[óo]s\b|sobre a empresa|sobre mim|nossa hist[óo]ria|nossa cozinha|quem somos/i],
+  ["about", /\bsobre n[óo]s\b|sobre a empresa|sobre mim|nossa hist[óo]ria|nossa cozinha|quem somos|(?:^|[\n,;:•\-])\s*sobre\b/i],
   ["process", /como funciona|\bprocesso\b|\betapas\b|passo a passo/i],
   ["benefits", /\bdiferenciais?\b|\bvantagens\b|por que escolher|benef[íi]cios/i],
   ["blog", /\bblog\b|\bartigos\b|not[íi]cias/i],
+  ["hero", /\bhero\b|banner principal|topo do site|se[çc][ãa]o inicial/i],
+  ["cta", /\bcta\b|chamada para a[çc][ãa]o|call to action/i],
 ];
+
 
 const NEGATION_RX =
   /\b(?:n[ãa]o (?:quero|coloque|crie|use|inclua|fa[çc]a)|sem)\s+(?:uma?\s+|a\s+|o\s+)?([a-zà-ÿ ]{3,28})/gi;

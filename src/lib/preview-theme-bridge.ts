@@ -41,15 +41,36 @@ function hexToRgb(hex: string): [number, number, number] | null {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-/** Escolhe branco/preto com bom contraste em cima de `bg` (WCAG relativo). */
-export function readableForeground(bg: string, dark = "#0b0e14", light = "#ffffff"): string {
-  const rgb = hexToRgb(bg);
-  if (!rgb) return light;
+function luminance(hex: string): number | null {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return null;
   const [r, g, b] = rgb.map((v) => {
     const s = v / 255;
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
   });
-  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/** Razão de contraste WCAG entre duas cores. */
+export function contrastRatio(a: string, b: string): number {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return 21;
+  const [hi, lo] = la > lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Escolhe branco/preto com bom contraste em cima de `bg` (WCAG relativo).
+ *
+ * FIDELIDADE: quando o cliente pediu uma cor de texto explícita (`intent`),
+ * ela é PRESERVADA sempre que o contraste for utilizável (>= 3:1). Só quando
+ * a leitura é realmente impossível o fallback entra.
+ */
+export function readableForeground(bg: string, dark = "#0b0e14", light = "#ffffff", intent?: string): string {
+  if (intent && contrastRatio(bg, intent) >= 3) return intent;
+  const lum = luminance(bg);
+  if (lum === null) return light;
   return lum > 0.5 ? dark : light;
 }
 

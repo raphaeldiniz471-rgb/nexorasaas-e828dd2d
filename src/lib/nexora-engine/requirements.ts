@@ -139,7 +139,8 @@ function splitList(tail: string): string[] {
   return tail
     .split(/[,;•·\u2022\n]|\se\s|\s-\s/gi)
     .map(strip)
-    .filter((x) => x.length > 2 && x.length < 90 && !INSTRUCTION_RX.test(x) && !isContactNoise(x));
+    // FIDELIDADE: tamanho NUNCA elimina conteúdo do cliente.
+    .filter((x) => x.length > 2 && !INSTRUCTION_RX.test(x) && !isContactNoise(x));
 }
 
 /**
@@ -152,7 +153,7 @@ function extractServices(prompt: string): RequiredService[] {
 
   const push = (name: string, price: string | null) => {
     const n = strip(name);
-    if (!n || n.length < 2 || n.length > 80) return;
+    if (!n || n.length < 2) return;
     if (isContactNoise(n)) return;
     const key = n.toLowerCase();
     if (seen.has(key)) return;
@@ -193,13 +194,14 @@ function extractExplicitTexts(prompt: string): UserRequirements["explicit"] {
   const grab = (rx: RegExp): string | undefined => {
     const m = prompt.match(rx);
     const v = m?.[1] ? strip(m[1]) : "";
-    return v && v.length >= 3 && v.length <= 200 && !INSTRUCTION_RX.test(v) ? v : undefined;
+    // FIDELIDADE: texto explícito do cliente não tem limite de tamanho.
+    return v && v.length >= 3 && !INSTRUCTION_RX.test(v) ? v : undefined;
   };
-  out.heroTitle = grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*[:\n]+\s*([^\n]{4,200})/i);
-  out.heroSubtitle = grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,240})/i);
-  out.ctaPrimary = grab(/\bcta\s*(?:principal|prim[áa]ri[oa])?\s*[:\n]+\s*([^\n]{2,60})/i);
-  out.ctaSecondary = grab(/\bcta\s*(?:secund[áa]ri[oa])\s*[:\n]+\s*([^\n]{2,60})/i);
-  out.slogan = grab(/\b(?:slogan|tagline)\s*[:\n]+\s*([^\n]{3,140})/i);
+  out.heroTitle = grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*[:\n]+\s*([^\n]{4,})/i);
+  out.heroSubtitle = grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,})/i);
+  out.ctaPrimary = grab(/\bcta\s*(?:principal|prim[áa]ri[oa])?\s*[:\n]+\s*([^\n]{2,})/i);
+  out.ctaSecondary = grab(/\bcta\s*(?:secund[áa]ri[oa])\s*[:\n]+\s*([^\n]{2,})/i);
+  out.slogan = grab(/\b(?:slogan|tagline)\s*[:\n]+\s*([^\n]{3,})/i);
   return out;
 }
 

@@ -194,9 +194,11 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
           };
           const ref = pay.external_reference ?? "";
 
-          // === Plano Pro via checkout único ===
-          if (ref.startsWith("plan_pro:")) {
-            const userId = ref.slice("plan_pro:".length);
+          // === Planos pagos via checkout único (inclui referência histórica do Pro) ===
+          const modernPlan = ref.match(/^plan:(pro|pro_plus):([0-9a-f-]{36})$/i);
+          if (ref.startsWith("plan_pro:") || modernPlan) {
+            const planSlug = modernPlan?.[1] === "pro_plus" ? "pro_plus" : "pro";
+            const userId = modernPlan?.[2] ?? ref.slice("plan_pro:".length);
 
             const { error: insErr } = await supabaseAdmin.from("payment_webhook_events").insert({
               user_id: userId,
@@ -212,7 +214,7 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
             if (pay.status !== "approved") return new Response("ok");
 
             const { markSubscriptionActive } = await import("@/lib/entitlements.server");
-            await markSubscriptionActive(userId);
+            await markSubscriptionActive(userId, planSlug);
 
             if (typeof pay.transaction_amount === "number" && pay.transaction_amount > 0) {
               await supabaseAdmin.from("nexora_revenue_events").insert({
@@ -239,10 +241,10 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
               const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
               await grantPurchasedCredits({
                 userId,
-                amount: 200,
-                externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
-                description: "Bônus Plano Pro",
-                metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+                amount: planSlug === "pro_plus" ? 600 : 200,
+                externalRef: `${planSlug}-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+                description: `Bônus Plano ${planSlug === "pro_plus" ? "Pro+" : "Pro"}`,
+                metadata: { provider: "mercadopago", kind: `${planSlug}_cycle_bonus` },
               });
               await supabaseAdmin
                 .from("profiles")

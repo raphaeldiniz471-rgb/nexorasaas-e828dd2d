@@ -23,7 +23,7 @@ export const getCreditsState = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { ensureWallet } = await import("@/lib/credit-engine/engine.server");
-    const { FREE_DAILY_CREDITS, PRO_MONTHLY_CREDITS, PRO_PLUS_MONTHLY_CREDITS } = await import("@/lib/credit-engine/policy");
+    const { planCycleLabel, planDailyCredits } = await import("@/lib/credit-engine/policy");
     const w = await ensureWallet(context.userId);
     return {
       daily: w.free,
@@ -33,14 +33,10 @@ export const getCreditsState = createServerFn({ method: "GET" })
       nextResetAt: w.nextResetAt,
       plan: w.plan,
       unlimited: w.unlimited,
-      cycleAllowance: w.plan === "pro_plus" ? PRO_PLUS_MONTHLY_CREDITS : w.plan === "pro" ? PRO_MONTHLY_CREDITS : FREE_DAILY_CREDITS,
-      cycleLabel:
-        w.plan === "pro_plus"
-          ? "3.000 créditos por mês"
-          : w.plan === "pro"
-            ? "1.000 créditos por mês"
-            : "100 créditos gratuitos todos os dias",
+      cycleAllowance: planDailyCredits(w.plan),
+      cycleLabel: planCycleLabel(w.plan),
     } satisfies CreditsState;
+
   });
 
 export const listPackages = createServerFn({ method: "GET" })

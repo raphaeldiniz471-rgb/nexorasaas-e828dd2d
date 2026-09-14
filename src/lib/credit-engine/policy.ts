@@ -6,10 +6,26 @@
  * `credit_operation_types` no banco, lido pelo motor no servidor.
  */
 
-export const FREE_DAILY_CREDITS = 100;
-export const PRO_MONTHLY_CREDITS = 1000;
-export const PRO_PLUS_MONTHLY_CREDITS = 3000;
+/** Economia diária oficial: todo plano renova créditos a cada dia. */
+export const FREE_DAILY_CREDITS = 50;
+export const PRO_DAILY_CREDITS = 150;
+export const PRO_PLUS_DAILY_CREDITS = 300;
 export const CREDIT_TIMEZONE = "America/Sao_Paulo";
+
+export type PlanSlug = "free" | "pro" | "pro_plus";
+
+/** Créditos diários do plano (espelha credit_wallet_ensure no banco). */
+export function planDailyCredits(plan: PlanSlug | string | null | undefined): number {
+  if (plan === "pro_plus") return PRO_PLUS_DAILY_CREDITS;
+  if (plan === "pro") return PRO_DAILY_CREDITS;
+  return FREE_DAILY_CREDITS;
+}
+
+/** Texto humano do ciclo de créditos. */
+export function planCycleLabel(plan: PlanSlug | string | null | undefined): string {
+  return `${planDailyCredits(plan)} créditos por dia`;
+}
+
 
 /** Códigos oficiais (espelham credit_operation_types.code). */
 export const OPERATION = {

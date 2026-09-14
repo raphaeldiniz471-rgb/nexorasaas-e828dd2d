@@ -30,13 +30,14 @@ export const Route = createFileRoute("/_authenticated/planos")({
 });
 
 const PLAN_META: Record<PublicPlan["slug"], { emoji: string; highlight: string; domainIcon: string }> = {
-  free: { emoji: "🆓", highlight: "100 créditos por dia", domainIcon: "🌐" },
-  pro: { emoji: "🚀", highlight: "1.000 créditos por mês", domainIcon: "🌐" },
-  pro_plus: { emoji: "💎", highlight: "3.000 créditos por mês", domainIcon: "🌐" },
+  free: { emoji: "🆓", highlight: "50 créditos por dia", domainIcon: "🌐" },
+  pro: { emoji: "🚀", highlight: "150 créditos por dia", domainIcon: "🌐" },
+  pro_plus: { emoji: "💎", highlight: "300 créditos por dia", domainIcon: "🌐" },
 };
 
 const COMPARE_ROWS: Array<[string, string, string, string]> = [
-  ["Créditos", "100/dia", "1.000/mês", "3.000/mês"],
+  ["Créditos", "50/dia", "150/dia", "300/dia"],
+  ["Renovação", "Diária", "Diária", "Diária"],
   ["Projetos", "✓", "✓", "✓"],
   ["IA Nexora", "✓", "✓", "✓"],
   ["Publicação", "✓", "✓", "✓"],
@@ -45,6 +46,7 @@ const COMPARE_ROWS: Array<[string, string, string, string]> = [
   ["Prioridade", "Normal", "Alta", "Máxima"],
   ["Créditos adicionais", "✓", "✓", "✓"],
 ];
+
 
 const CREDIT_EXAMPLES = [
   ["⚡", "Alterações simples", "poucos créditos"],

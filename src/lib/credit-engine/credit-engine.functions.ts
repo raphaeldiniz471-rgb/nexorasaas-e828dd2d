@@ -4,7 +4,7 @@
  */
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
-import { FREE_DAILY_CREDITS, PRO_MONTHLY_CREDITS, PRO_PLUS_MONTHLY_CREDITS, type OperationCode } from "./policy";
+import { planCycleLabel, planDailyCredits, type OperationCode } from "./policy";
 
 export const getCreditWallet = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
@@ -13,15 +13,11 @@ export const getCreditWallet = createServerFn({ method: "GET" })
     const wallet = await ensureWallet(context.userId);
     return {
       ...wallet,
-      cycleAllowance: wallet.plan === "pro_plus" ? PRO_PLUS_MONTHLY_CREDITS : wallet.plan === "pro" ? PRO_MONTHLY_CREDITS : FREE_DAILY_CREDITS,
-      cycleLabel:
-        wallet.plan === "pro_plus"
-          ? "3.000 créditos por mês"
-          : wallet.plan === "pro"
-            ? "1.000 créditos por mês"
-            : "100 créditos gratuitos todos os dias",
+      cycleAllowance: planDailyCredits(wallet.plan),
+      cycleLabel: planCycleLabel(wallet.plan),
     };
   });
+
 
 export const estimateCreditOperation = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

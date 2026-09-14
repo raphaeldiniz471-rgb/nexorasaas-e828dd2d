@@ -117,6 +117,20 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const { supabase } = context;
+    // CREDIT ENGINE — a resposta da IA só é gerada com reserva aprovada.
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const insightReservation = await reserveCredits({
+      userId: context.userId,
+      operation: OPERATION.AI_QUESTION,
+      idempotencyKey: buildIdempotencyKey(["assistant-insights", context.userId, Date.now()]),
+      metadata: { surface: "assistant-insights" },
+    });
+    if (!insightReservation.ok) throw new Error(insightReservation.message);
+    let insightConsumed = false;
+    try {
     const snapshot = await buildSnapshot(supabase);
     const now = new Date(snapshot.now);
 

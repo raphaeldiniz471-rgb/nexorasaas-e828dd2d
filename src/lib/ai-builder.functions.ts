@@ -1449,21 +1449,25 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // A ESPECIFICAÇÃO governa o artefato real, independentemente de qual
       // gerador produziu o primeiro HTML. Repara e revalida após TODAS as
       // mutações de conteúdo e antes de criar a versão.
-      let specTrace = traceSpecification(siteSpecification, structuredHtml);
+      let enforced = enforceSpecification(structuredHtml, siteSpecification, "post-process");
+      structuredHtml = enforced.html;
+      let specTrace = enforced.trace;
       logFidelity(siteSpecification, specTrace, "post-process");
-      if (!specificationPasses(specTrace)) {
-        const repair = repairSpecification(structuredHtml, specTrace.missingRequired);
-        structuredHtml = repair.html;
-        specTrace = traceSpecification(siteSpecification, structuredHtml);
-        logFidelity(siteSpecification, specTrace, "post-repair");
-      }
 
       // O HTML persistido já é o HTML canônico exibido. Assim, preview e
       // publicação não ganham uma nova oportunidade de remover requisitos.
       structuredHtml = renderCanonicalSiteHtml(structuredHtml, `${data.message}\n${sessionContext}`);
-      specTrace = traceSpecification(siteSpecification, structuredHtml);
+      enforced = enforceSpecification(structuredHtml, siteSpecification, "canonical");
+      structuredHtml = enforced.html;
+      specTrace = enforced.trace;
       logFidelity(siteSpecification, specTrace, "canonical");
-      if (!specificationPasses(specTrace)) {
+      if (specTrace.quantityGaps.length) {
+        console.log("[ai-builder][fidelity-qty-gaps]", {
+          projectId: data.projectId,
+          gaps: specTrace.quantityGaps.map((g) => `${g.target} ${g.found}/${g.expected}`),
+        });
+      }
+      if (enforced.blocked) {
         publishBlocked = true;
         qualityStatus = "failed";
         await refund("Estorno · requisitos obrigatórios ausentes no site final");
@@ -1471,6 +1475,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           `FIDELITY_BLOCK_DELIVERY: ${specTrace.missingRequired.map((item) => item.id).join(",") || "quantidades"}`,
         );
       }
+
       console.log("[ai-builder][preservation]", {
         projectId: data.projectId,
         checked: preservation.report.checked,

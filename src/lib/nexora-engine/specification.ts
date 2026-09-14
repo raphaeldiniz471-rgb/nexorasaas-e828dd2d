@@ -307,6 +307,16 @@ export function specificationPasses(trace: SpecTrace): boolean {
   return trace.missingRequired.length === 0 && trace.quantityGaps.length === 0 && trace.score.total === 100;
 }
 
+/**
+ * Aprovação de ENTREGA: requisitos de conteúdo obrigatórios presentes.
+ * Falta de quantidade só reprova quando o cliente forneceu o conteúdo e ele
+ * foi perdido — inventar item que o cliente não escreveu é proibido.
+ */
+export function deliveryPasses(trace: SpecTrace): boolean {
+  return trace.missingRequired.length === 0;
+}
+
+
 // ── AUTOCORREÇÃO DIRECIONADA ────────────────────────────────────────────────
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 

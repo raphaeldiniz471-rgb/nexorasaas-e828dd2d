@@ -106,7 +106,8 @@ export function auditIntentFidelity(input: FidelityInput): FidelityReport {
   });
 
   // ---------- VISUAL: direção de arte com consequência real ----------
-  if (art.traits.length) {
+  const artCss = artDirectionCss(art);
+  if (art.traits.length && artCss) {
     checked.push("REQ-AD-01");
     if (!/id="nexora-art-direction"/.test(html)) {
       add({

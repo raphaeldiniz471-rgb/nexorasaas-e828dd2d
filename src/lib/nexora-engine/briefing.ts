@@ -146,13 +146,24 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   // Serviços como DADO ESTRUTURADO (nome + preço + descrição), com fallback
   // para listas inline no meio de um parágrafo.
   const structured = parseServiceFacts(prompt);
-  const inlineServices = listAfter(prompt, /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?)\b[:\-–]?/i);
+  const inlineServices = listAfter(
+    prompt,
+    /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?|planos?|pacotes?)\b[:\-–]?/i,
+  );
   const serviceFacts: ServiceFact[] = structured.length
     ? structured
     : inlineServices.map((raw) => {
-        const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)/i);
+        // Preserva a recorrência escrita pelo cliente ("R$49/mês", "R$ 99 por mês").
+        const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)\s*(\/\s*m[êe]s|\/\s*ano|por m[êe]s|por ano|mensa(?:l|is))?/i);
+        const period = p?.[2] ? ` ${clean(p[2]).replace(/^\/\s*/, "/")}` : "";
         const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
-        return { name, price: p ? `R$ ${p[1]}` : null, priceValue: p ? Number(p[1]!.replace(",", ".")) : null, description: null, raw };
+        return {
+          name,
+          price: p ? `R$ ${p[1]}${period}` : null,
+          priceValue: p ? Number(p[1]!.replace(",", ".")) : null,
+          description: null,
+          raw,
+        };
       });
   const cleanServiceFacts = serviceFacts.filter((s) => s.name && !isContactNoise(s.name));
   const services = cleanServiceFacts.map((s) => s.name).filter(Boolean);

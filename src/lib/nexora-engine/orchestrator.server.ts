@@ -123,6 +123,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
   const preserved = t("preservation", () => enforceContentPreservation(built.html, input.prompt));
 
+  // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
+  const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(preserved.html, graph));
+
   const run: EngineRun = {
     version: "NEXORA_GENERATIVE_ENGINE_V1",
     projectId: input.projectId,
@@ -145,6 +148,16 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     contentGates,
     integrity: built.integrity,
     stages,
+    requirementGraph: graph,
+    fidelityAudit,
+    diagnostics: {
+      pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
+      promptVersion: "RAW_INTEGRAL",
+      sourceOfTruthVersion: graph.version,
+      requirementsVersion: graph.extracted.version,
+      architectureVersion: architecture.version,
+      postProcessingVersion: "NGE_PRESERVATION_V1",
+    },
   };
 
   if (input.persist !== false) await persistEngineRun(run);

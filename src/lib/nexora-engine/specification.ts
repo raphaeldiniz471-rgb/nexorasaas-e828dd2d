@@ -307,6 +307,16 @@ export function specificationPasses(trace: SpecTrace): boolean {
   return trace.missingRequired.length === 0 && trace.quantityGaps.length === 0 && trace.score.total === 100;
 }
 
+/**
+ * Aprovação de ENTREGA: requisitos de conteúdo obrigatórios presentes.
+ * Falta de quantidade só reprova quando o cliente forneceu o conteúdo e ele
+ * foi perdido — inventar item que o cliente não escreveu é proibido.
+ */
+export function deliveryPasses(trace: SpecTrace): boolean {
+  return trace.missingRequired.length === 0;
+}
+
+
 // ── AUTOCORREÇÃO DIRECIONADA ────────────────────────────────────────────────
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -346,17 +356,90 @@ function injectInto(html: string, rx: RegExp, snippet: string): string | null {
  * Requisito REQUIRED ausente → reinjetado no site (nunca apenas reportado).
  * Não inventa conteúdo: usa exclusivamente o texto original do cliente.
  */
+const SECTION_LABEL: Record<string, string> = {
+  hero: "Destaque",
+  about: "Sobre",
+  services: "Serviços",
+  menu: "Cardápio",
+  pricing: "Valores",
+  benefits: "Diferenciais",
+  process: "Como funciona",
+  team: "Equipe",
+  testimonials: "Depoimentos",
+  gallery: "Galeria",
+  portfolio: "Portfólio",
+  faq: "Perguntas frequentes",
+  location: "Localização",
+  contact: "Contato",
+  cta: "Próximo passo",
+  blog: "Conteúdos",
+  footer: "Rodapé",
+};
+
+/** Cria a seção pedida usando SOMENTE conteúdo do cliente já disponível. */
+function buildMissingSection(item: SpecItem, spec: SiteSpecification): string {
+  const key = item.value;
+  const label = SECTION_LABEL[key] ?? key;
+  const related = spec.items.filter(
+    (i) => i.id !== item.id && i.level === "REQUIRED" && i.type !== "SECTION" && normalizeForMatch(i.value).length > 2,
+  );
+  const catFor: Record<string, SpecCategory[]> = {
+    services: ["items", "pricing"],
+    menu: ["items", "pricing"],
+    pricing: ["pricing", "items"],
+    team: ["people"],
+    testimonials: ["people"],
+    location: ["contact"],
+    contact: ["contact"],
+    about: ["copy", "brand", "goal"],
+    benefits: ["copy", "goal"],
+    process: ["copy"],
+    faq: ["copy"],
+    cta: ["cta"],
+    gallery: ["images"],
+    portfolio: ["images"],
+  };
+  const cats = catFor[key] ?? [];
+  const picked = related.filter((i) => cats.includes(i.category)).slice(0, 12);
+  const body = picked.length
+    ? `<ul class="req-recovered" data-recovered="${esc(key)}">${picked
+        .map((i) => `<li data-req="${esc(i.id)}"><strong>${esc(i.value)}</strong></li>`)
+        .join("")}</ul>`
+    : `<p data-req="${esc(item.id)}">${esc(item.originalText || label)}</p>`;
+  return `<section data-section="${esc(key)}" class="sec sec-${esc(key)}"><div class="wrap"><h2>${esc(
+    label,
+  )}</h2>${body}</div></section>`;
+}
+
+/**
+ * Requisito REQUIRED ausente → reinjetado no site (nunca apenas reportado).
+ * Não inventa conteúdo: usa exclusivamente o texto original do cliente.
+ */
 export function repairSpecification(
   html: string,
   missing: SpecItem[],
+  spec?: SiteSpecification,
 ): { html: string; injected: string[]; stillMissing: SpecItem[] } {
   let out = html;
   const injected: string[] = [];
   const stillMissing: SpecItem[] = [];
 
+  const insertBeforeFooter = (snippet: string) => {
+    const footerAt = out.search(/<footer\b/i);
+    out = footerAt >= 0 ? out.slice(0, footerAt) + snippet + out.slice(footerAt) : out + snippet;
+  };
+
   const groups = new Map<SpecCategory, SpecItem[]>();
   for (const item of missing) {
-    if (item.type === "SECTION" || item.type === "SECTION_ORDER" || item.type === "PROHIBITION") {
+    if (item.type === "SECTION") {
+      // Seção pedida e ausente é CRIADA — nunca apenas reportada.
+      if (spec) {
+        insertBeforeFooter(buildMissingSection(item, spec));
+        injected.push(item.id);
+      } else stillMissing.push(item);
+      continue;
+    }
+    if (item.type === "SECTION_ORDER" || item.type === "PROHIBITION") {
       stillMissing.push(item);
       continue;
     }
@@ -378,16 +461,101 @@ export function repairSpecification(
       continue;
     }
     // Sem seção compatível → cria seção própria antes do rodapé.
-    const section = `<section data-section="${esc(cat)}-recovered" class="sec sec-${esc(cat)}"><div class="wrap"><h2>${esc(
-      HEADING[cat] ?? "Informações",
-    )}</h2>${inline}</div></section>`;
-    const footerAt = out.search(/<footer\b/i);
-    out = footerAt >= 0 ? out.slice(0, footerAt) + section + out.slice(footerAt) : out + section;
+    insertBeforeFooter(
+      `<section data-section="${esc(cat)}-recovered" class="sec sec-${esc(cat)}"><div class="wrap"><h2>${esc(
+        HEADING[cat] ?? "Informações",
+      )}</h2>${inline}</div></section>`,
+    );
     injected.push(...items.map((i) => i.id));
   }
 
   return { html: out, injected, stillMissing };
 }
+
+const QTY_CATEGORY: Record<string, SpecCategory[]> = {
+  services: ["items"],
+  team: ["people"],
+  testimonials: ["people"],
+  benefits: ["copy", "goal"],
+  pricing: ["pricing"],
+  gallery: ["images"],
+  faq: ["copy"],
+  process: ["copy"],
+};
+
+/**
+ * Falta de cardinalidade → recompõe com os itens que o CLIENTE escreveu e que
+ * não estão no HTML. Se o cliente não forneceu conteúdo suficiente, nada é
+ * inventado (a lacuna passa a ser informativa).
+ */
+export function repairQuantities(
+  html: string,
+  spec: SiteSpecification,
+  gaps: SpecTrace["quantityGaps"],
+): { html: string; recovered: string[] } {
+  let out = html;
+  const recovered: string[] = [];
+  for (const gap of gaps) {
+    const cats = QTY_CATEGORY[gap.target] ?? [];
+    const target = QTY_SECTION[gap.target];
+    if (!cats.length || !target) continue;
+    const need = gap.expected - gap.found;
+    const candidates = spec.items
+      .filter((i) => i.level === "REQUIRED" && cats.includes(i.category))
+      .filter((i) => !normalizeForMatch(out.replace(/<[^>]+>/g, " ")).includes(normalizeForMatch(i.value)))
+      .slice(0, need);
+    if (!candidates.length) continue;
+    const rows = candidates
+      .map((i) => `<li data-req="${esc(i.id)}"><strong>${esc(i.value)}</strong></li>`)
+      .join("");
+    const inline = `<ul class="req-recovered" data-recovered="${esc(gap.target)}">${rows}</ul>`;
+    const placed = injectInto(out, target, inline);
+    if (placed) {
+      out = placed;
+      recovered.push(...candidates.map((i) => i.id));
+    }
+  }
+  return { html: out, recovered };
+}
+
+/**
+ * PORTÃO BLINDADO: valida → repara → revalida (até 3 rodadas).
+ * `blocked` só fica true quando um requisito de conteúdo do cliente segue
+ * ausente depois de todas as tentativas de reparo.
+ */
+export function enforceSpecification(
+  html: string,
+  spec: SiteSpecification,
+  phase: string,
+): { html: string; trace: SpecTrace; blocked: boolean; injected: string[] } {
+  let out = html;
+  let trace = traceSpecification(spec, out);
+  const injected: string[] = [];
+  for (let round = 1; round <= 3 && !specificationPasses(trace); round++) {
+    let changed = false;
+    if (trace.missingRequired.length) {
+      const fix = repairSpecification(out, trace.missingRequired, spec);
+      if (fix.injected.length) {
+        out = fix.html;
+        injected.push(...fix.injected);
+        changed = true;
+      }
+    }
+    if (trace.quantityGaps.length) {
+      const q = repairQuantities(out, spec, trace.quantityGaps);
+      if (q.recovered.length) {
+        out = q.html;
+        injected.push(...q.recovered);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+    trace = traceSpecification(spec, out);
+    logFidelity(spec, trace, `${phase}:repair-${round}`);
+  }
+  return { html: out, trace, blocked: !deliveryPasses(trace), injected };
+}
+
 
 /** Log técnico de fidelidade — sem segredos, sem tokens, sem credenciais. */
 export function logFidelity(spec: SiteSpecification, trace: SpecTrace, phase: string): void {

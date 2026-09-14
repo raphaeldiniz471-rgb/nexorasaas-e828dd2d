@@ -31,12 +31,14 @@ import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import {
   buildSpecification,
+  enforceSpecification,
   logFidelity,
-  repairSpecification,
   requiredSectionPlan,
   specDirective,
+  specificationPasses,
   traceSpecification,
 } from "./specification";
+
 import type { EngineRun } from "./types";
 
 export type EngineInput = {
@@ -138,13 +140,14 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   let specTrace = t("spec-trace", () => traceSpecification(specification, html));
   logFidelity(specification, specTrace, "generated");
   const specRepairs: string[] = [];
-  if (specTrace.missingRequired.length) {
-    const fixed = t("spec-repair", () => repairSpecification(html, specTrace.missingRequired));
+  if (!specificationPasses(specTrace)) {
+    const fixed = t("spec-repair", () => enforceSpecification(html, specification, "engine"));
     html = fixed.html;
     specRepairs.push(...fixed.injected);
-    specTrace = t("spec-revalidate", () => traceSpecification(specification, html));
+    specTrace = fixed.trace;
     logFidelity(specification, specTrace, "repaired");
   }
+
 
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));

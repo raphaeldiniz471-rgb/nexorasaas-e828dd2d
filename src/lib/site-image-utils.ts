@@ -281,10 +281,6 @@ function stripTextOnlySectionMedia(html: string) {
 
 /** Atualiza sites já criados: a segunda parte de “Sobre” ocupa a antiga área
  * de passos. Quando não existe uma segunda parte real, a área é removida. */
-function replaceLegacyProcessWithAboutContinuation(html: string) {
-  return html;
-}
-
 /* ═══ V49 — SANEAMENTO DE BLOCOS DEGENERADOS ═══
  * Três defeitos nunca podem chegar a um site, em qualquer nicho:
  * 1. texto repetido idêntico dentro da mesma seção;

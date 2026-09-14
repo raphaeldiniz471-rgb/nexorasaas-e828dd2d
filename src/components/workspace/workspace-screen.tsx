@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import { LoadingState, EmptyState } from "@/components/project-console/shared";
 import { WorkspaceProvider, useWorkspace } from "@/lib/workspace/context";
@@ -61,25 +60,16 @@ const GROUPS: { group: string; items: Item[] }[] = [
 
 const ALL = GROUPS.flatMap((g) => g.items);
 
-export const Route = createFileRoute("/_authenticated/workspace")({
-  head: () => ({
-    meta: [
-      { title: "Workspace do IA Builder | Nexora" },
-      { name: "description", content: "Gerencie projetos, equipe, créditos, domínios e automações do seu espaço de trabalho no Nexora." },
-      { property: "og:title", content: "Workspace do IA Builder | Nexora" },
-      { property: "og:description", content: "Projetos, equipe, créditos, domínios, automações e auditoria em um só lugar." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: () => (
+/** Tela completa do Workspace, usada dentro do IA Builder. */
+export function WorkspaceScreen({ className }: { className?: string }) {
+  return (
     <WorkspaceProvider>
-      <WorkspaceScreen />
+      <WorkspaceScreenInner className={className} />
     </WorkspaceProvider>
-  ),
-});
+  );
+}
 
-function WorkspaceScreen() {
+function WorkspaceScreenInner({ className }: { className?: string }) {
   const { active, activeId, isLoading, error } = useWorkspace();
   const [selected, setSelected] = useState<string | null>(null);
   const activeTab = selected ?? ALL[0]!.id;
@@ -92,7 +82,7 @@ function WorkspaceScreen() {
   const Panel = item.Panel;
 
   return (
-    <div className="space-y-4">
+    <div className={cn("space-y-4", className)}>
       <header className="space-y-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Workspace</h1>
@@ -172,3 +162,5 @@ function WorkspaceScreen() {
     </div>
   );
 }
+
+export default WorkspaceScreen;

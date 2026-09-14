@@ -1,24 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ensureWorkspaces } from "./workspace.functions";
+import { ensureWorkspaces, type WorkspaceSummary } from "./workspace.functions";
 import type { WorkspaceRole } from "./permissions";
 import { can, type WorkspaceCapability } from "./permissions";
-
-export type WorkspaceSummary = {
-  id: string;
-  name: string;
-  slug: string;
-  prefix: string;
-  description: string | null;
-  logoUrl: string | null;
-  locale: string;
-  timezone: string;
-  status: string;
-  role: WorkspaceRole;
-  isOwner: boolean;
-  createdAt: string;
-};
 
 const STORAGE_KEY = "nexora.workspace.active";
 
@@ -43,11 +28,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const query = useQuery({
     queryKey: ["workspaces"],
-    queryFn: () => ensure({ data: {} }),
+    queryFn: () => ensure(undefined as never),
     staleTime: 30_000,
   });
 
-  const workspaces = (query.data?.workspaces ?? []) as WorkspaceSummary[];
+  const workspaces: WorkspaceSummary[] = query.data?.workspaces ?? [];
 
   useEffect(() => {
     if (!workspaces.length) return;
@@ -103,3 +88,5 @@ export function useWorkspace(): Ctx {
   if (!ctx) throw new Error("useWorkspace precisa estar dentro de WorkspaceProvider");
   return ctx;
 }
+
+export type { WorkspaceSummary };

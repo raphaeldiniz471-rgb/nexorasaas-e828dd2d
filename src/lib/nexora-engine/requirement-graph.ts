@@ -210,8 +210,11 @@ export function buildRequirementGraph(rawPrompt: string, sessionContext?: string
   if (extracted.goal) reqs.push(userReq("GOAL", extracted.goal, extracted.goal));
 
   const forbiddenSections = Array.from(new Set(extracted.forbiddenSections));
+  // "SERVIÇOS" só é menu quando o texto realmente descreve um cardápio.
+  const menuIsReal = /card[áa]pio|menu\b/i.test(rawUserPrompt);
   const richSections = parsePromptSections(rawUserPrompt).map(
-    (section) => ({ chef: "team", reservations: "contact" })[section.key] ?? section.key,
+    (section) =>
+      ({ chef: "team", reservations: "contact", menu: menuIsReal ? "menu" : "services" })[section.key] ?? section.key,
   );
   const explicitlySeparatePricing = richSections.includes("pricing") || /(?:^|\n)\s*(?:\d+[.)-]?\s*)?(?:pre[çc]os|valores|planos|pacotes)\s*[:.]/im.test(rawUserPrompt);
   const requestedSections = Array.from(

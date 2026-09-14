@@ -12,6 +12,10 @@ export type SettleResult = {
   domainId?: string | null;
   state?: string;
   errorCode?: string | null;
+  /** Estado da conexão automática (DNS/SSL) e URL pública resultante. */
+  connectionStatus?: string;
+  sslStatus?: string;
+  publicUrl?: string | null;
 };
 
 export async function settleDomainOrder(args: {

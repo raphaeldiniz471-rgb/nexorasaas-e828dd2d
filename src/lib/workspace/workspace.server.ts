@@ -76,7 +76,7 @@ export async function logActivity(args: {
     target_id: args.targetId ?? null,
     target_label: args.targetLabel ?? null,
     result: args.result ?? "success",
-    metadata: args.metadata ?? {},
+    metadata: (args.metadata ?? {}) as never,
   });
 }
 
@@ -102,7 +102,7 @@ export async function logAudit(args: {
     resource_id: args.resourceId ?? null,
     outcome: args.outcome ?? "success",
     severity: args.severity ?? "info",
-    details: args.details ?? {},
+    details: (args.details ?? {}) as never,
   });
 }
 

@@ -218,7 +218,7 @@ export const broadcastWorkspaceNotice = createServerFn({ method: "POST" })
       .from("nx_ws_members").select("user_id").eq("workspace_id", ctx.workspaceId);
     const targets = new Set<string>([ctx.workspace["owner_id"] as string, ...(members ?? []).map((m: any) => m.user_id)]);
     for (const userId of targets) {
-      await notify({ workspaceId: ctx.workspaceId, userId, category: "team", title: data.title, body: data.body ?? null });
+      await notify({ workspaceId: ctx.workspaceId, userId, category: "team", title: data.title, body: data.body ?? undefined });
     }
     return { ok: true, sent: targets.size };
   });

@@ -97,7 +97,7 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
   // texto entre aspas — aspas costumam guardar CTA/copy, não a marca.
   const ACTION_WORDS = /^(AGENDAR|FALAR|COMPRAR|ASSINAR|CONHECER|QUERO|GARANTIR|VER|SAIBA|CTA|WHATSAPP|HERO|SOBRE|SERVI|GALERIA|DEPOIMENTOS|CONTATO|FAQ|LOCALIZA)/i;
   const caps = prompt.match(
-    /\b(?:para|sobre|de|do|da|dos|das)\s+(?:a|o|as|os)?\s*(?:[A-Za-zÀ-ÿ]{2,24}\s+(?:de\s+)?){0,3}([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{1,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)/,
+    /\b(?:para|sobre|de|do|da|dos|das)\s+(?:a|o|as|os)?\s*(?:(?![A-ZÀ-Ý]{2,}\b)[A-Za-zÀ-ÿ]{2,24}\s+(?:de\s+)?){0,3}([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{1,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)/,
   );
   if (caps?.[1]) {
     const candidate = clean(caps[1]).replace(/[.,;:-]+$/, "");

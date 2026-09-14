@@ -42,18 +42,19 @@ export function buildRepairCss(
   if (codes.has("CONSTRAINT_SHADOW_REQUIRED"))
     add("CONSTRAINT_SHADOW_REQUIRED", `html body .nx-card,html body [class*="card"]{box-shadow:${t.shape.shadow}}`);
   if (codes.has("CONSTRAINT_ROUNDED_FORBIDDEN") || codes.has("CONSTRAINT_ROUNDED_FORBIDDEN_CSS") || codes.has("CONSTRAINT_PILL"))
-    add("CONSTRAINT_ROUNDED", `html body *{border-radius:${t.shape.radius}}`);
+    guard("rounded", "CONSTRAINT_ROUNDED", `html body *{border-radius:${t.shape.radius}}`);
   if (codes.has("CONSTRAINT_SERIF_FORBIDDEN") || codes.has("CONSTRAINT_SERIF_FORBIDDEN_CSS"))
-    add(
+    guard(
+      "serif",
       "CONSTRAINT_SERIF",
       `html body{font-family:${t.typography.bodyFamily},system-ui,sans-serif}html body h1,html body h2,html body h3{font-family:${t.typography.displayFamily},system-ui,sans-serif}`,
     );
   if (codes.has("CONSTRAINT_SERIF_REQUIRED"))
     add("CONSTRAINT_SERIF_REQUIRED", `html body h1,html body h2,html body h3{font-family:${t.typography.displayFamily},Georgia,serif}`);
   if (codes.has("CONSTRAINT_GRADIENT_CSS"))
-    add("CONSTRAINT_GRADIENT", `html body *{background-image:none}`);
+    guard("gradient", "CONSTRAINT_GRADIENT", `html body *{background-image:none}`);
   if (codes.has("CONSTRAINT_MOTION_FORBIDDEN") || codes.has("MOTION_MISMATCH"))
-    add("CONSTRAINT_MOTION", `html body *{animation:none;transition:none}`);
+    guard("animation", "CONSTRAINT_MOTION", `html body *{animation:none;transition:none}`);
   if (codes.has("CONSTRAINT_FULL_BLEED"))
     add("CONSTRAINT_FULL_BLEED", `html body section,html body header,html body footer{width:100%;max-width:100%;padding-left:0;padding-right:0}`);
   if (codes.has("CONSTRAINT_CENTERED") || codes.has("CONSTRAINT_CENTERED_HERO"))

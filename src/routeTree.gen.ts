@@ -33,7 +33,6 @@ import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
 import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
-import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated/workspace'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
@@ -247,11 +246,6 @@ const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
   id: '/api/assistant-chat',
   path: '/api/assistant-chat',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedWorkspaceRoute = AuthenticatedWorkspaceRouteImport.update({
-  id: '/workspace',
-  path: '/workspace',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
   id: '/saude-saas',
@@ -821,7 +815,6 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/workspace': typeof AuthenticatedWorkspaceRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -940,7 +933,6 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/workspace': typeof AuthenticatedWorkspaceRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -1062,7 +1054,6 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
-  '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -1184,7 +1175,6 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
-    | '/workspace'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -1303,7 +1293,6 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
-    | '/workspace'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -1424,7 +1413,6 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
-    | '/_authenticated/workspace'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -1741,13 +1729,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/assistant-chat'
       preLoaderRoute: typeof ApiAssistantChatRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/workspace': {
-      id: '/_authenticated/workspace'
-      path: '/workspace'
-      fullPath: '/workspace'
-      preLoaderRoute: typeof AuthenticatedWorkspaceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/saude-saas': {
       id: '/_authenticated/saude-saas'
@@ -2519,7 +2500,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
-  AuthenticatedWorkspaceRoute: typeof AuthenticatedWorkspaceRoute
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
@@ -2562,7 +2542,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
-  AuthenticatedWorkspaceRoute: AuthenticatedWorkspaceRoute,
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,

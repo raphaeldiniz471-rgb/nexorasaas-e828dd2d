@@ -64,7 +64,7 @@ function InviteScreen() {
             <CheckCircle2 className="mx-auto h-7 w-7 text-emerald-400" />
             <h1 className="text-base font-semibold">Convite aceito</h1>
             <p className="text-sm text-muted-foreground">{message}</p>
-            <Button onClick={() => void navigate({ to: "/workspace" })}>Abrir workspace</Button>
+            <Button onClick={() => void navigate({ to: "/ai-builder", search: { view: "workspace" } })}>Abrir workspace</Button>
           </>
         )}
         {state === "error" && (
@@ -72,7 +72,7 @@ function InviteScreen() {
             <XCircle className="mx-auto h-7 w-7 text-destructive" />
             <h1 className="text-base font-semibold">Não foi possível entrar</h1>
             <p className="text-sm text-muted-foreground">{message}</p>
-            <Button variant="outline" onClick={() => void navigate({ to: "/workspace" })}>Ir para meus workspaces</Button>
+            <Button variant="outline" onClick={() => void navigate({ to: "/ai-builder", search: { view: "workspace" } })}>Ir para meus workspaces</Button>
           </>
         )}
       </Card>

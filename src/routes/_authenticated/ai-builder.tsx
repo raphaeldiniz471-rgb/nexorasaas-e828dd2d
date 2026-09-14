@@ -9,6 +9,7 @@ import { estimateBuilderMessage } from "@/lib/credit-engine/credit-engine.functi
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
+  Library,
   Rocket,
   Plus,
   Search,
@@ -121,6 +122,7 @@ import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builde
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
@@ -365,7 +367,9 @@ export function BuilderPage() {
   const [chatWidth, setChatWidth] = useState(35);
   const [capabilitiesOpen, setCapabilitiesOpen] = useState(false);
   const [attachments, setAttachments] = useState<Array<{ name: string; type: string; url?: string; file?: File }>>([]);
-  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo">(null);
+  const [internalView, setInternalView] = useState<null | "projetos" | "conectores" | "dominios" | "analytics" | "editor" | "paginas" | "estilos" | "midia" | "seo" | "console" | "codigo" | "workspace">(
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "workspace" ? "workspace" : null,
+  );
   const [consoleTab, setConsoleTab] = useState<string>("overview");
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
@@ -1373,6 +1377,14 @@ export function BuilderPage() {
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Site</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setInternalView("workspace")}
+                className="flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
+              >
+                <Library className="h-4 w-4 shrink-0" />
+                <span className="truncate">Workspace</span>
+              </button>
               <Link
                 to="/dominios"
                 className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
@@ -2200,13 +2212,14 @@ export function BuilderPage() {
                     </button>
 
                     <span className="font-semibold text-muted-foreground">
-                      {internalView === "console" ? "Configurações do projeto" : internalView === "codigo" ? "Código" : internalView}
+                      {internalView === "console" ? "Configurações do projeto" : internalView === "codigo" ? "Código" : internalView === "workspace" ? "Workspace" : internalView}
                     </span>
                   </div>
                   {internalView === "console" && activeId && (
                     <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6 px-4 pt-4" />
                   )}
                   {internalView === "codigo" && <ProjectCodeView projectId={activeId} />}
+                  {internalView === "workspace" && <WorkspaceScreen className="px-4 pb-6 pt-4" />}
                   {internalView === "projetos" && (
                     <ProjetosModule
                       onOpenProject={(id) => {

@@ -42,7 +42,17 @@ export function parsePromptSections(prompt: string): PromptSectionFact[] {
     if (key) {
       current = { key, title: line.replace(/:$/, ""), lines: [], order: out.length };
       out.push(current);
-    } else if (current) current.lines.push(line);
+      continue;
+    }
+    // Cabeçalho com conteúdo na MESMA linha: 'SOBRE: "Mais do que um corte."'
+    const inline = line.match(/^([^:]{2,48}):\s*(.+)$/);
+    const inlineKey = inline ? headingKey(`${inline[1]!}:`) : null;
+    if (inline && inlineKey) {
+      current = { key: inlineKey, title: clean(inline[1]!), lines: [inline[2]!], order: out.length };
+      out.push(current);
+      continue;
+    }
+    if (current) current.lines.push(line);
   }
   return out;
 }

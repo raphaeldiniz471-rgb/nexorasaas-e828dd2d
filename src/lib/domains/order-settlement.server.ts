@@ -140,7 +140,7 @@ export async function settleDomainOrder(args: {
       event: "domain.register",
       resource: "custom_domains",
       resourceId: (domainRow as { id?: string } | null)?.id ?? null,
-      details: { domain, state: op.state, code: op.errorCode, paid: true },
+      details: { domain, state: op.state, code: op.errorCode, paid: true, autoConfig },
     });
   } catch {
     /* auditoria nunca quebra a liquidação */
@@ -148,8 +148,11 @@ export async function settleDomainOrder(args: {
 
   return {
     settled: true,
-    domainId: (domainRow as { id?: string } | null)?.id ?? null,
+    domainId: newDomainId,
     state: op.state,
     errorCode: op.errorCode ?? null,
+    ...(autoConfig
+      ? { connectionStatus: autoConfig.status, sslStatus: autoConfig.sslStatus, publicUrl: autoConfig.publicUrl ?? null }
+      : {}),
   };
 }

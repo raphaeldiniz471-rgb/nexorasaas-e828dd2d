@@ -242,10 +242,6 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     /* DESAMBIGUAÇÃO: nada claro para aplicar, mas há alvos possíveis →
      * perguntamos no próprio chat, sem adivinhar e sem salvar nada. */
     if (!ops && pendingQuestions.length) {
-      if (chatEditOperationId) {
-        const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
-        await releaseCredits(chatEditOperationId, "needs_clarification");
-      }
       return {
         status: "needs_clarification" as const,
         planner: "semantic" as const,

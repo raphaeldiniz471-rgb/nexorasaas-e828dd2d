@@ -31,7 +31,7 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
     page.sections.forEach((sec) => {
       const n = itemCount(sec);
       const min = MIN_ITEMS[sec.type];
-      const max = MAX_ITEMS[sec.type];
+      const dense = DENSE_ABOVE[sec.type];
       if (min && n === 0) {
         // Seção pedida pelo usuário NUNCA é removida por regra genérica.
         out.push(
@@ -46,8 +46,13 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
         out.push({ sectionId: sec.id, type: sec.type, action: "REORGANIZE", reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)` });
         return;
       }
-      if (max && n > max) {
-        out.push({ sectionId: sec.id, type: sec.type, action: "REDUCE", reason: `excesso de itens (${n}) prejudica a leitura` });
+      if (dense && n > dense) {
+        out.push({
+          sectionId: sec.id,
+          type: sec.type,
+          action: "ADAPT_PRESENTATION",
+          reason: `${n} itens pedidos pelo cliente: apresentação adaptada (${DENSE_VARIANT[sec.type] ?? "grid"}) sem remover conteúdo`,
+        });
         return;
       }
       out.push({ sectionId: sec.id, type: sec.type, action: "KEEP", reason: "densidade coerente com a função da seção" });

@@ -8,6 +8,7 @@
 
 export const FREE_DAILY_CREDITS = 100;
 export const PRO_MONTHLY_CREDITS = 1000;
+export const PRO_PLUS_MONTHLY_CREDITS = 3000;
 export const CREDIT_TIMEZONE = "America/Sao_Paulo";
 
 /** Códigos oficiais (espelham credit_operation_types.code). */
@@ -67,7 +68,7 @@ export function insufficientCreditsMessage(input: {
   nextResetAt?: string | null;
 }): string {
   const base = `Você ficou sem créditos. Esta ação usa ${input.cost} e você tem ${input.balance}.`;
-  if (input.plan !== "pro" && input.nextResetAt) {
+  if (input.plan === "free" && input.nextResetAt) {
     const hours = Math.max(1, Math.ceil((new Date(input.nextResetAt).getTime() - Date.now()) / 3_600_000));
     return `${base} Seus créditos gratuitos serão renovados em ${hours} hora(s).`;
   }

@@ -37,11 +37,23 @@ async function logEvent(
   });
 }
 
-async function assertPro(supabase: any, userId: string) {
+async function domainAllowance(supabase: any, userId: string) {
   const { data } = await supabase.from("profiles").select("plan,trial_status").eq("id", userId).maybeSingle();
   const plan = (data as { plan?: string; trial_status?: string } | null) ?? null;
-  const pro = plan?.plan === "pro" || plan?.trial_status === "active";
-  if (!pro) throw new Error("Domínios personalizados fazem parte do Plano Pro.");
+  if (plan?.plan === "pro_plus") return 3;
+  if (plan?.plan === "pro" || plan?.trial_status === "active") return 1;
+  throw new Error("Domínios personalizados fazem parte dos planos Pro e Pro+.");
+}
+
+async function assertDomainCapacity(supabase: any, userId: string) {
+  const allowance = await domainAllowance(supabase, userId);
+  const [{ count: connected }, { count: pending }] = await Promise.all([
+    supabase.from("custom_domains").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    supabase.from("domain_orders").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"]),
+  ]);
+  if ((connected ?? 0) + (pending ?? 0) >= allowance) {
+    throw new Error(allowance === 1 ? "O Plano Pro inclui 1 domínio personalizado por conta." : "O Plano Pro+ permite até 3 domínios personalizados por conta.");
+  }
 }
 
 /** Visão consolidada da aba: resumo + domínios + sites + pedidos + atividade. */
@@ -73,7 +85,7 @@ export const getDomainsOverview = createServerFn({ method: "POST" })
       sites: (sitesRes.data ?? []) as Array<{ id: string; name: string }>,
       orders: (ordersRes.data ?? []) as any[],
       events: (eventsRes.data ?? []) as any[],
-      isPro: prof.plan === "pro" || prof.trial_status === "active",
+      isPro: prof.plan === "pro" || prof.plan === "pro_plus" || prof.trial_status === "active",
     };
   });
 
@@ -81,7 +93,7 @@ async function userPlan(supabase: any, userId: string): Promise<"free" | "pro" |
   const { data } = await supabase.from("profiles").select("plan,trial_status").eq("id", userId).maybeSingle();
   const p = (data ?? {}) as { plan?: string; trial_status?: string };
   if (p.plan === "enterprise") return "enterprise";
-  return p.plan === "pro" || p.trial_status === "active" ? "pro" : "free";
+  return p.plan === "pro" || p.plan === "pro_plus" || p.trial_status === "active" ? "pro" : "free";
 }
 
 /**
@@ -257,7 +269,7 @@ export const createDomainOrder = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    await assertPro(supabase, userId);
+    await assertDomainCapacity(supabase, userId);
     const { parseDomainQuery } = await import("./domains/tld-catalog");
     const { checkAvailability } = await import("./domains/provider-adapter.server");
     const engine = await import("./domains/pricing-engine.server");
@@ -358,7 +370,7 @@ export const connectExternalDomain = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    await assertPro(supabase, userId);
+    await assertDomainCapacity(supabase, userId);
     const brain = await import("./project-brains/domain-brain.server");
     const res = await brain.addManagedDomain(supabase, userId, { domain: data.domain, projectId: data.projectId ?? null });
     await supabase.from("custom_domains").update({ dns_mode: data.dnsMode, provider: "external" }).eq("id", res.domain.id).eq("user_id", userId);
@@ -501,7 +513,7 @@ export const startDomainTransfer = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ domain: z.string().trim().min(4).max(253), authCode: z.string().trim().min(4).max(80), idempotencyKey: z.string().trim().min(8).max(80) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context as any;
-    await assertPro(supabase, userId);
+    await domainAllowance(supabase, userId);
     const { parseDomainQuery, findTld } = await import("./domains/tld-catalog");
     const { providerTransfer, friendlyError } = await import("./domains/provider-adapter.server");
     const { sld, tld } = parseDomainQuery(data.domain);

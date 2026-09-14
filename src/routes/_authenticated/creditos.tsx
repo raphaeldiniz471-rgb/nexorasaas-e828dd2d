@@ -71,9 +71,11 @@ function CreditosPage() {
           <Sparkles className="h-7 w-7 text-violet-500" /> Créditos Nexora
         </h1>
         <p className="text-muted-foreground">
-          {s?.plan === "pro"
-            ? "1.000 créditos por mês para criar e evoluir seus projetos com a Nexora."
-            : "100 créditos gratuitos todos os dias para criar e evoluir seus projetos com a Nexora."}
+          {s?.plan === "pro_plus"
+            ? "3.000 créditos por mês para criar e evoluir seus projetos com a Nexora."
+            : s?.plan === "pro"
+              ? "1.000 créditos por mês para criar e evoluir seus projetos com a Nexora."
+              : "100 créditos gratuitos todos os dias para criar e evoluir seus projetos com a Nexora."}
         </p>
       </header>
 

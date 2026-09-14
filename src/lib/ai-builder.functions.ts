@@ -1493,7 +1493,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       });
 
       const badged =
-        (prof as { plan?: string } | null)?.plan === "pro"
+        ["pro", "pro_plus"].includes((prof as { plan?: string } | null)?.plan ?? "")
           ? structuredHtml
           : injectBadge(structuredHtml);
 

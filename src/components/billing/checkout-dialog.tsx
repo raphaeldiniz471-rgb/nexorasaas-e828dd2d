@@ -25,6 +25,7 @@ export function CheckoutDialog({
   onPaid,
   pack,
   domainOrder,
+  plan,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -33,6 +34,8 @@ export function CheckoutDialog({
   pack?: { id: string; name: string; credits: number; price: number };
   /** Quando informado, o checkout paga o registro de um domínio. */
   domainOrder?: { orderId: string; domain: string; amount: number };
+  /** Plano resolvido do catálogo oficial; o servidor valida novamente preço e slug. */
+  plan?: { slug: "pro" | "pro_plus"; name: string; price: number };
 }) {
   const proPix = useServerFn(createProPix);
   const proCard = useServerFn(payProWithCard);
@@ -43,20 +46,20 @@ export function CheckoutDialog({
   const domPix = useServerFn(createDomainPix);
   const domCard = useServerFn(payDomainWithCard);
   const domCheck = useServerFn(checkDomainPayment);
-  const price = domainOrder ? domainOrder.amount : pack ? pack.price : 29.9;
+  const price = domainOrder ? domainOrder.amount : pack ? pack.price : plan?.price ?? 0;
   const successMsg = domainOrder
     ? `Pagamento confirmado! ${domainOrder.domain} foi registrado e conectado ao seu site.`
     : pack
       ? `Pagamento confirmado! +${pack.credits} créditos.`
-      : "Pagamento confirmado! Plano Pro liberado.";
+      : `Pagamento confirmado! Plano ${plan?.name ?? "Pro"} liberado.`;
   const pix = () =>
     domainOrder
       ? domPix({ data: { orderId: domainOrder.orderId } })
       : pack
         ? credPix({ data: { packageId: pack.id } })
-        : proPix();
+        : proPix({ data: { planSlug: plan?.slug ?? "pro" } });
   const check = (args: { data: { paymentId: string } }) =>
-    domainOrder ? domCheck(args) : pack ? credCheck(args) : proCheck(args);
+    domainOrder ? domCheck(args) : pack ? credCheck(args) : proCheck({ data: { ...args.data, planSlug: plan?.slug ?? "pro" } });
 
   const fetchCfg = useServerFn(getCardFormConfig);
   const { data: cfg } = useQuery({ queryKey: ["card-form-config"], queryFn: () => fetchCfg(), enabled: open, retry: false });
@@ -151,7 +154,7 @@ export function CheckoutDialog({
         ? domCard({ data: { ...cardArgs.data, orderId: domainOrder.orderId } })
         : pack
           ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
-          : proCard(cardArgs);
+          : proCard({ data: { ...cardArgs.data, planSlug: plan?.slug ?? "pro" } });
     },
     onSuccess: (r) => {
       if (r.status === "approved") {
@@ -185,7 +188,7 @@ export function CheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : pack ? `Comprar ${pack.credits} créditos` : "Assinar Plano Pro"}</DialogTitle>
+          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : pack ? `Comprar ${pack.credits} créditos` : `Assinar Plano ${plan?.name ?? "Pro"}`}</DialogTitle>
           <DialogDescription>
             {domainOrder
               ? "Pague com Pix ou cartão. Assim que o pagamento for confirmado, o domínio é registrado e conectado ao site escolhido."
@@ -222,7 +225,7 @@ export function CheckoutDialog({
                       <Button
                         variant="outline"
                         size="icon"
-                        onClick={() => { navigator.clipboard.writeText(pixData.qrCode!); toast.success("Código copiado"); }}
+                        onClick={() => { if (pixData.qrCode) void navigator.clipboard.writeText(pixData.qrCode); toast.success("Código copiado"); }}
                       >
                         <Copy className="h-4 w-4" />
                       </Button>

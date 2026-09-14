@@ -26,7 +26,7 @@ export function AdminCreditsPanel() {
   const metricsFn = useServerFn(adminCreditMetrics);
 
   const [q, setQ] = useState("");
-  const [plan, setPlan] = useState<"all" | "free" | "pro">("all");
+  const [plan, setPlan] = useState<"all" | "free" | "pro" | "pro_plus">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openUser, setOpenUser] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);
@@ -76,6 +76,7 @@ export function AdminCreditsPanel() {
             <SelectItem value="all">Todos os planos</SelectItem>
             <SelectItem value="free">Free</SelectItem>
             <SelectItem value="pro">Pro</SelectItem>
+            <SelectItem value="pro_plus">Pro+</SelectItem>
           </SelectContent>
         </Select>
         <Button variant="outline" disabled={!selected.size} onClick={() => setAction("bulk")}>

@@ -16,7 +16,7 @@ export type AdminUserRow = {
   id: string;
   email: string | null;
   full_name: string | null;
-  plan: "free" | "pro";
+  plan: "free" | "pro" | "pro_plus";
   daily: number;
   bonus: number;
   total: number;
@@ -26,7 +26,7 @@ export type AdminUserRow = {
 
 export const adminListUsers = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { q?: string; plan?: "all" | "free" | "pro"; page?: number } | undefined) => ({
+  .inputValidator((d: { q?: string; plan?: "all" | "free" | "pro" | "pro_plus"; page?: number } | undefined) => ({
     q: d?.q?.trim() ?? "",
     plan: d?.plan ?? "all",
     page: Math.max(1, d?.page ?? 1),
@@ -52,7 +52,7 @@ export const adminListUsers = createServerFn({ method: "GET" })
     let rows: AdminUserRow[] = users.map((u) => {
       const p = profMap.get(u.id);
       const c = credMap.get(u.id);
-      const plan = (p?.plan === "pro" ? "pro" : "free") as "free" | "pro";
+      const plan = (p?.plan === "pro_plus" ? "pro_plus" : p?.plan === "pro" ? "pro" : "free") as "free" | "pro" | "pro_plus";
       const daily = c?.daily_balance ?? 0;
       const bonus = c?.bonus_balance ?? 0;
       return {
@@ -95,7 +95,7 @@ export const adminGetUserDetail = createServerFn({ method: "GET" })
       id: data.userId,
       email: u?.user?.email ?? null,
       full_name: prof?.full_name ?? null,
-      plan: (prof?.plan === "pro" ? "pro" : "free") as "free" | "pro",
+      plan: (prof?.plan === "pro_plus" ? "pro_plus" : prof?.plan === "pro" ? "pro" : "free") as "free" | "pro" | "pro_plus",
       credits: cred ?? { daily_balance: 0, bonus_balance: 0, daily_reset_at: null, updated_at: null },
       ledger: ledger ?? [],
       actions: actions ?? [],

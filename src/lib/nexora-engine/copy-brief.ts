@@ -221,6 +221,17 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     formHint: "A equipe responde durante o horário de atendimento",
     galleryHint: "Registros do trabalho",
   };
+  // FIDELIDADE LITERAL: frase entre aspas escrita pelo cliente na seção vira o título dela.
+  for (const section of b.promptSections ?? []) {
+    const key = ({ chef: "team", reservations: "contact", menu: "services" } as Record<string, string>)[section.key] ?? section.key;
+    if (!(key in sectionTitles)) continue;
+    const quoted = section.lines
+      .join(" ")
+      .match(/["“']([^"”']{8,90})["”']/)?.[1]
+      ?.trim();
+    if (quoted && !/^(agendar|falar|ver|comprar|reservar|enviar)/i.test(quoted)) sectionTitles[key] = quoted;
+  }
+
   const sectionCopy = buildSectionCopy(b, s, sectionTitles);
 
   return auditCopyBrief({

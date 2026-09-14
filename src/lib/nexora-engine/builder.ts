@@ -7,6 +7,8 @@
 import type { Briefing, CompositionTree, CopyBrief, DesignSystem, SectionNode, WebsiteContentContract } from "./types";
 import { designSystemCss } from "./design-system";
 import type { CtaPlan } from "./cta";
+import { artDirectionCss, type ArtDirection } from "./art-direction";
+import { mobileCompositionCss, mobileStickyCtaHtml, type MobilePlan } from "./mobile-composition";
 
 const esc = (s: unknown) =>
   String(s ?? "")

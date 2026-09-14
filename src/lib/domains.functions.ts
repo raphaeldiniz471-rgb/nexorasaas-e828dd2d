@@ -526,7 +526,8 @@ export const connectExternalDomain = createServerFn({ method: "POST" })
     let auto: { status: string; sslStatus: string; publicUrl: string | null } | null = null;
     try {
       const { autoConfigureDomain } = await import("./domains/auto-provision.server");
-      auto = await autoConfigureDomain({ domainId: res.domain.id, userId, projectId: data.projectId ?? null });
+      const r = await autoConfigureDomain({ domainId: res.domain.id, userId, projectId: data.projectId ?? null });
+      if (r) auto = { status: r.status, sslStatus: r.sslStatus, publicUrl: r.publicUrl };
     } catch {
       /* a reconciliação automática conclui depois */
     }

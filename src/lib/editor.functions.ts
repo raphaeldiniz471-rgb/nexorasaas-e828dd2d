@@ -281,7 +281,29 @@ export const proposeEdit = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     const spec = await loadSpec(supabase, data.projectId, userId);
     if (!spec) throw new Error("Spec não encontrada para este projeto.");
-    const plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt, userId, data.projectId);
+
+    // CREDIT ENGINE — o planejamento por IA só roda com reserva aprovada.
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const reservation = await reserveCredits({
+      userId,
+      operation: OPERATION.SIMPLE_CHANGE,
+      idempotencyKey: buildIdempotencyKey(["editor-propose", data.projectId, data.prompt.slice(0, 80)]),
+      projectId: data.projectId,
+      metadata: { surface: "editor-propose" },
+    });
+    if (!reservation.ok) throw new Error(reservation.message);
+
+    let plan: Awaited<ReturnType<typeof planPatch>>;
+    try {
+      plan = await planPatch((spec.manifest ?? {}) as Json, data.prompt, userId, data.projectId);
+    } catch (e) {
+      await releaseCredits(reservation.operationId, "editor_plan_failed");
+      throw e;
+    }
+    await confirmCredits(reservation.operationId);
 
     if (plan.requiresConfirm) {
       const { data: pending, error } = await supabase

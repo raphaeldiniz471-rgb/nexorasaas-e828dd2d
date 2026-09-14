@@ -200,6 +200,8 @@ SUGESTAO: ...`;
     }
 
 
+    await confirmCredits(insightReservation.operationId);
+    insightConsumed = true;
     return {
       greeting: greet(now),
       summary,
@@ -209,6 +211,9 @@ SUGESTAO: ...`;
       opportunities: base.opportunities,
       suggestion,
     };
+    } finally {
+      if (!insightConsumed) await releaseCredits(insightReservation.operationId, "assistant_insights_failed");
+    }
   });
 
 const PageSchema = z.object({

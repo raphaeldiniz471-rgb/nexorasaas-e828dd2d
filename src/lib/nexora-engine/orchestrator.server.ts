@@ -29,6 +29,13 @@ import { setUserSourceOfTruth } from "./user-content";
 import { auditGeneratedSiteAgainstSourceOfTruth, buildRequirementGraph, setRequirementGraph } from "./requirement-graph";
 import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
+import {
+  buildSpecification,
+  logFidelity,
+  repairSpecification,
+  specDirective,
+  traceSpecification,
+} from "./specification";
 import type { EngineRun } from "./types";
 
 export type EngineInput = {

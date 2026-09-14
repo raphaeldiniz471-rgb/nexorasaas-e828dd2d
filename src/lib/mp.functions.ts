@@ -230,15 +230,15 @@ export const reconcileMpPayments = createServerFn({ method: "POST" })
       if ((prof as { plan?: string } | null)?.plan !== planSlug) updated++;
       await markSubscriptionActive(userId, planSlug);
       const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
-      const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
+      const eligible = planSlug === "pro" && (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000);
       if (eligible) {
         const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
         await grantPurchasedCredits({
           userId,
-          amount: planSlug === "pro_plus" ? 600 : 200,
-          externalRef: `${planSlug}-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
-          description: `Bônus Plano ${planSlug === "pro_plus" ? "Pro+" : "Pro"}`,
-          metadata: { provider: "mercadopago", kind: `${planSlug}_cycle_bonus` },
+          amount: 200,
+          externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+          description: "Bônus Plano Pro",
+          metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
         });
         await supabaseAdmin
           .from("profiles")
@@ -277,14 +277,14 @@ async function activatePaidPlan(userId: string, planSlug: PaidPlanSlug) {
     .eq("id", userId)
     .maybeSingle();
   const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
-  if (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000) {
+  if (planSlug === "pro" && (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000)) {
     const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
     await grantPurchasedCredits({
       userId,
-      amount: planSlug === "pro_plus" ? 600 : 200,
-      externalRef: `${planSlug}-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
-      description: `Bônus Plano ${planSlug === "pro_plus" ? "Pro+" : "Pro"}`,
-      metadata: { provider: "mercadopago", kind: `${planSlug}_cycle_bonus` },
+      amount: 200,
+      externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+      description: "Bônus Plano Pro",
+      metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
     });
     await supabaseAdmin
       .from("profiles")

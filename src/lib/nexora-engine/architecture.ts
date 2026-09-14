@@ -53,8 +53,12 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
   const req = extractRequirements(b.rawPrompt);
   const forbidden = new Set(req.forbiddenSections);
   // Reconhecimento semântico: intenção vale mesmo sem a palavra exata da seção.
+  // "SERVIÇOS" só vira bloco de menu quando existem itens de menu de fato;
+  // sem isso é a seção de serviços comum (barbearia, clínica, estúdio).
+  const menuIsReal = (b.menuCategories?.length ?? 0) > 0;
   const richSections = parsePromptSections(b.rawPrompt).map(
-    (section) => ({ chef: "team", reservations: "contact" })[section.key] ?? section.key,
+    (section) =>
+      ({ chef: "team", reservations: "contact", menu: menuIsReal ? "menu" : "services" })[section.key] ?? section.key,
   );
   const explicit = Array.from(new Set([...req.requestedSections, ...semanticSections(b.rawPrompt), ...richSections])).filter(
     (k) => !forbidden.has(k),

@@ -25,7 +25,7 @@ const FREE_LIMITS = { pages: 1, projects: 3, tasks: 10, messages: 10 };
 
 const freeFeatures = [
   "1 página publicada", "Até 3 projetos", "Até 10 tarefas",
-  "10 mensagens/dia na Assistente Nexora", "10 Créditos Nexora/dia",
+  "100 Créditos Nexora gratuitos todos os dias",
   "Templates básicos", "Hospedagem Nexora", "Suporte básico",
 ];
 const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Páginas ilimitadas", "Projetos ilimitados", "Assistente Nexora ilimitada", "1.000 Créditos Nexora por mês"];

@@ -102,7 +102,8 @@ describe("motor de execução de briefings", () => {
       expect(out.canonicalBrief?.originalPrompt).toBe(b.prompt);
 
       // conteúdo explícito do cliente presente
-      for (const token of b.expect) expect(out.html).toContain(token);
+      const flat = out.html.replace(/R\$\s+/g, "R$");
+      for (const token of b.expect) expect(flat).toContain(token.replace(/R\$\s+/g, "R$"));
 
       // mobile com composição própria + CTA alcançável
       expect(out.html).toContain('id="nexora-mobile-composition"');

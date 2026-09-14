@@ -33,6 +33,7 @@ import {
   buildSpecification,
   logFidelity,
   repairSpecification,
+  requiredSectionPlan,
   specDirective,
   traceSpecification,
 } from "./specification";
@@ -112,7 +113,8 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
   // Seções pedidas pelo usuário (literal + semântica) nunca são removidas.
-  const requestedSections = graph.requestedSections;
+  const specification = t("specification", () => buildSpecification(graph));
+  const requestedSections = requiredSectionPlan(specification);
   const built = t("build", () =>
     buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
   );
@@ -124,7 +126,6 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity, copyIssues: copyBriefIssues(copy) }),
   );
   // SPECIFICATION LAYER — pedido → requisitos numerados e verificáveis.
-  const specification = t("specification", () => buildSpecification(graph));
   const directive = t("directive", () =>
     `${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
   );

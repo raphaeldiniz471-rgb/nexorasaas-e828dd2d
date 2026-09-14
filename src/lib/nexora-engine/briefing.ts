@@ -92,6 +92,17 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
       .replace(/[.,;:\-]+$/, "");
     if (cut.length >= 2) return { name: cut, ev: clean(explicit[0]) };
   }
+  // FIDELIDADE: nome escrito em CAIXA ALTA ("para a BARBEARIA NORTE",
+  // "do SaaS FLOWDESK", "estúdio de tatuagem INK NOIR") vem antes de qualquer
+  // texto entre aspas — aspas costumam guardar CTA/copy, não a marca.
+  const ACTION_WORDS = /^(AGENDAR|FALAR|COMPRAR|ASSINAR|CONHECER|QUERO|GARANTIR|VER|SAIBA|CTA|WHATSAPP|HERO|SOBRE|SERVI|GALERIA|DEPOIMENTOS|CONTATO|FAQ|LOCALIZA)/i;
+  const caps = prompt.match(
+    /\b(?:para|sobre|de|do|da|dos|das)\s+(?:a|o|as|os)?\s*(?:[A-Za-zÀ-ÿ]{2,24}\s+(?:de\s+)?){0,3}([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{1,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)/,
+  );
+  if (caps?.[1]) {
+    const candidate = clean(caps[1]).replace(/[.,;:-]+$/, "");
+    if (candidate.length >= 3 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(caps[0]) };
+  }
   const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
   if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
   return { name: null };

@@ -817,7 +817,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     // Build prompt
     const contextHtml = currentVersion?.html
-      ? `\n\nPROJETO ATUAL COMPLETO (fonte de verdade; evolua sem remover funcionalidades não solicitadas):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 220000)}\n<!--CURRENT_END-->`
+      ? `\n\nPROJETO ATUAL COMPLETO (fonte de verdade; evolua sem remover funcionalidades não solicitadas):\n<!--CURRENT_START-->\n${chunkedHtmlContext(currentVersion.html)}\n<!--CURRENT_END-->`
       : "\n\n(Não há versão anterior — planeje a arquitetura e crie o projeto do zero.)";
 
     let visualContext = "";
@@ -1059,7 +1059,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // CONTRATO DO PEDIDO: o que o usuário escreveu é lei e vai literal para o modelo.
     const userReq = extractRequirements(`${data.message}\n${sessionContext}`);
     const reqDirective = `\n\n${requirementsDirective(userReq)}`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}`;
+    // PROMPT FIDELITY ENGINE — grafo de requisitos + prompt integral do cliente.
+    const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
+    const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}`;
 
 
     const refund = async (reason: string) => {

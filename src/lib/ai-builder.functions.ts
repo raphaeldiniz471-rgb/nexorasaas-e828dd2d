@@ -13,7 +13,7 @@ import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
 import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
-import { buildSpecification, logFidelity, repairSpecification, requiredSectionPlan, specificationPasses, traceSpecification } from "./nexora-engine/specification";
+import { buildSpecification, enforceSpecification, logFidelity, requiredSectionPlan, traceSpecification } from "./nexora-engine/specification";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
 
 /**

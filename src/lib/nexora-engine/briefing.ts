@@ -178,6 +178,21 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
           raw,
         };
       });
+  // Último recurso: itens com preço escritos livremente no texto
+  // ("Tênis Runner R$399, Tênis Trail R$459") não podem ser perdidos.
+  if (!serviceFacts.length) {
+    for (const m of prompt.matchAll(/([A-ZÀ-Ý][\wÀ-ÿ]*(?:\s+[\wÀ-ÿ]+){0,4}?)\s*[—–\-:]?\s*R\$\s?(\d+(?:[.,]\d{1,2})?)/g)) {
+      const name = clean(m[1]!).replace(/^(?:e|com|de|por)\s+/i, "");
+      if (!name || isContactNoise(name)) continue;
+      serviceFacts.push({
+        name,
+        price: `R$ ${m[2]}`,
+        priceValue: Number(m[2]!.replace(",", ".")),
+        description: null,
+        raw: clean(m[0]!),
+      });
+    }
+  }
   const cleanServiceFacts = serviceFacts.filter((s) => s.name && !isContactNoise(s.name));
   const services = cleanServiceFacts.map((s) => s.name).filter(Boolean);
   const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i).filter((x) => !isContactNoise(x));

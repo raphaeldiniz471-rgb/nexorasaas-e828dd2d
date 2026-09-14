@@ -59,8 +59,8 @@ function formatPrice(cents: number) {
 }
 
 function buttonLabel(slug: PublicPlan["slug"], current: Plan | undefined) {
+  if (slug === "free") return current === "free" ? "Começar grátis" : "Plano gratuito";
   if (slug === current) return "Plano atual";
-  if (slug === "free") return "Plano gratuito";
   if (slug === "pro_plus" && current === "pro") return "Fazer upgrade";
   return slug === "pro_plus" ? "Assinar Pro+" : "Assinar Pro";
 }

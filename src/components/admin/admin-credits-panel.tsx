@@ -26,7 +26,7 @@ export function AdminCreditsPanel() {
   const metricsFn = useServerFn(adminCreditMetrics);
 
   const [q, setQ] = useState("");
-  const [plan, setPlan] = useState<"all" | "free" | "pro">("all");
+  const [plan, setPlan] = useState<"all" | "free" | "pro" | "pro_plus">("all");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [openUser, setOpenUser] = useState<string | null>(null);
   const [action, setAction] = useState<Action | null>(null);

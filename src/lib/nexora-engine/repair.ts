@@ -50,7 +50,17 @@ export function buildWithRepair(args: {
   let design = args.design;
   tree = applyCompleteness(tree, auditCompleteness(tree, args.protectedSections));
 
-  const render = () => renderSite({ tree, design, briefing: args.briefing, copy: args.copy, contract: args.contract, cta: args.cta });
+  const render = () =>
+    renderSite({
+      tree,
+      design,
+      briefing: args.briefing,
+      copy: args.copy,
+      contract: args.contract,
+      cta: args.cta,
+      art: args.art,
+      mobile: args.mobile,
+    });
   let html = render();
   let qa = auditRendered(html, tree, design);
 

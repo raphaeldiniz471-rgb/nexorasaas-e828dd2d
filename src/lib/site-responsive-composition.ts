@@ -103,7 +103,9 @@ main figure img,main picture img{width:100%!important;height:auto!important;obje
 /* MOBILE: sequência natural — contexto, conteúdo, ação e mídia relacionada. */
 @media(max-width:640px){
  main{--nx-page:100%;--nx-reading:100%;--nx-gutter:1.125rem;--nx-section:clamp(3rem,13vw,4.25rem);--nx-flow:.875rem}
- main>section{display:block!important;padding:var(--nx-section) var(--nx-gutter)!important;text-align:left!important}
+ /* Se uma seção surgir no repair final e não estiver no plano mobile original,
+    ela entra depois da jornada principal — nunca antes do hero por order:auto. */
+ main>section{display:block!important;order:50;padding:var(--nx-section) var(--nx-gutter)!important;text-align:left!important}
  main>section:first-child{padding-block:clamp(2.75rem,12vw,4rem)!important}
  main>section>.wrap,main>section>.nx-wrap,main>section>[class*="wrap"],main>section>[class*="container"]{display:block!important;width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important}
  main>section *,main>section>*{max-width:100%!important}

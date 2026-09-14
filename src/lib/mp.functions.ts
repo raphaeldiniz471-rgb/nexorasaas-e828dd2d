@@ -1,15 +1,32 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { z } from "zod";
 
-const PRICE = 29.9;
-const PLAN_NAME = "Nexora Pro";
+const paidPlanSchema = z.object({ planSlug: z.enum(["pro", "pro_plus"]).default("pro") });
+type PaidPlanSlug = z.infer<typeof paidPlanSchema>["planSlug"];
+
+async function loadPaidPlan(userId: string, planSlug: PaidPlanSlug) {
+  const { getPlan } = await import("@/lib/billing/subscription.server");
+  const { getBillingState } = await import("@/lib/entitlements.server");
+  const [plan, billing] = await Promise.all([getPlan(planSlug), getBillingState(userId)]);
+  if (plan.priceCents <= 0) throw new Error("Plano indisponível para assinatura.");
+  if (billing.plan === planSlug && billing.isPaid) throw new Error("Este já é o seu plano atual.");
+  if (billing.plan === "pro_plus" && planSlug === "pro") throw new Error("Sua conta já possui o Plano Pro+.");
+  return { ...plan, price: plan.priceCents / 100 };
+}
+
+function planReference(planSlug: PaidPlanSlug, userId: string) {
+  return `plan:${planSlug}:${userId}`;
+}
 
 export const createMpCheckout = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data) => paidPlanSchema.parse(data ?? {}))
+  .handler(async ({ data, context }) => {
     const token = process.env.MP_ACCESS_TOKEN;
     if (!token) throw new Error("MP_ACCESS_TOKEN não configurado");
     const { userId, claims } = context;
+    const plan = await loadPaidPlan(userId, data.planSlug);
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
 
@@ -17,14 +34,14 @@ export const createMpCheckout = createServerFn({ method: "POST" })
     const body = {
       items: [
         {
-          title: PLAN_NAME,
+          title: plan.name,
           quantity: 1,
-          unit_price: PRICE,
+          unit_price: plan.price,
           currency_id: "BRL",
         },
       ],
       payer: { email },
-      external_reference: `plan_pro:${userId}`,
+      external_reference: planReference(data.planSlug, userId),
       payment_methods: {
         // Permite Pix + cartão de crédito + cartão de débito.
         excluded_payment_types: [{ id: "atm" }],
@@ -248,10 +265,10 @@ async function mpPay(body: Record<string, unknown>, deviceId?: string, idempoten
 
 
 /** Libera o Plano Pro (idempotente) após pagamento aprovado. */
-async function activatePro(userId: string) {
+async function activatePaidPlan(userId: string, planSlug: PaidPlanSlug) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { markSubscriptionActive } = await import("@/lib/entitlements.server");
-  await markSubscriptionActive(userId);
+  await markSubscriptionActive(userId, planSlug);
   const { data: prof } = await supabaseAdmin
     .from("profiles")
     .select("pro_bonus_granted_at")
@@ -262,10 +279,10 @@ async function activatePro(userId: string) {
     const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
     await grantPurchasedCredits({
       userId,
-      amount: 200,
-      externalRef: `pro-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
-      description: "Bônus Plano Pro",
-      metadata: { provider: "mercadopago", kind: "pro_cycle_bonus" },
+      amount: planSlug === "pro_plus" ? 600 : 200,
+      externalRef: `${planSlug}-bonus:${userId}:${new Date().toISOString().slice(0, 7)}`,
+      description: `Bônus Plano ${planSlug === "pro_plus" ? "Pro+" : "Pro"}`,
+      metadata: { provider: "mercadopago", kind: `${planSlug}_cycle_bonus` },
     });
     await supabaseAdmin
       .from("profiles")
@@ -277,15 +294,17 @@ async function activatePro(userId: string) {
 /** Cria a cobrança Pix e devolve QR Code + código copia e cola. */
 export const createProPix = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((data) => paidPlanSchema.parse(data ?? {}))
+  .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const plan = await loadPaidPlan(userId, data.planSlug);
     const json = await mpPay({
-      transaction_amount: PRICE,
-      description: PLAN_NAME,
+      transaction_amount: plan.price,
+      description: plan.name,
       payment_method_id: "pix",
-      external_reference: `plan_pro:${userId}`,
+      external_reference: planReference(data.planSlug, userId),
       notification_url: `${origin}/api/public/webhooks/mp`,
       payer: { email },
     });
@@ -295,7 +314,7 @@ export const createProPix = createServerFn({ method: "POST" })
       status: String(json["status"] ?? "pending"),
       qrCodeBase64: (tx.qr_code_base64 as string | undefined) ?? null,
       qrCode: (tx.qr_code as string | undefined) ?? null,
-      amount: PRICE,
+      amount: plan.price,
     };
   });
 
@@ -303,6 +322,7 @@ export const createProPix = createServerFn({ method: "POST" })
 export const payProWithCard = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: {
+    planSlug?: "pro" | "pro_plus";
     cardTokenId: string;
     paymentMethodId: string;
     installments?: number;
@@ -310,40 +330,41 @@ export const payProWithCard = createServerFn({ method: "POST" })
     issuerId?: string;
     deviceId?: string;
     holderName?: string;
-  }) => d)
+  }) => ({ ...d, planSlug: d.planSlug ?? "pro" }))
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
+    const plan = await loadPaidPlan(userId, data.planSlug);
     const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
     const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });
     const json = await mpPay({
-      transaction_amount: PRICE,
-      description: PLAN_NAME,
+      transaction_amount: plan.price,
+      description: plan.name,
       statement_descriptor: "NEXORA",
       token: data.cardTokenId,
       payment_method_id: data.paymentMethodId,
       ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
       installments: data.installments ?? 1,
-      external_reference: `plan_pro:${userId}`,
+      external_reference: planReference(data.planSlug, userId),
       notification_url: `${origin}/api/public/webhooks/mp`,
       capture: true,
       // Em vez de recusar por risco, o provedor pede autenticação do banco (3DS).
       three_d_secure_mode: "optional",
-      metadata: { user_id: userId },
+      metadata: { user_id: userId, plan_slug: data.planSlug },
       additional_info: {
         items: [{
-          id: "plan_pro", title: PLAN_NAME, description: `${PLAN_NAME} — assinatura mensal`,
-          quantity: 1, unit_price: PRICE, category_id: "services",
+          id: `plan_${data.planSlug}`, title: plan.name, description: `${plan.name} — assinatura mensal`,
+          quantity: 1, unit_price: plan.price, category_id: "services",
         }],
         payer: who.additionalPayer,
       },
       payer: who.payer,
-    }, data.deviceId, `plan_pro:${userId}:${data.cardTokenId}`);
+    }, data.deviceId, `${planReference(data.planSlug, userId)}:${data.cardTokenId}`);
     const status = String(json["status"] ?? "");
     const detail = String(json["status_detail"] ?? "");
-    await logPaymentAttempt(userId, json, PLAN_NAME);
-    if (status === "approved") await activatePro(userId);
+    await logPaymentAttempt(userId, json, plan.name);
+    if (status === "approved") await activatePaidPlan(userId, data.planSlug);
     return {
       paymentId: String(json["id"]),
       status,
@@ -358,7 +379,7 @@ export const payProWithCard = createServerFn({ method: "POST" })
 /** Consulta o status do pagamento e libera o Pro quando aprovado. */
 export const checkProPayment = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { paymentId: string }) => d)
+  .inputValidator((d: { paymentId: string; planSlug?: "pro" | "pro_plus" }) => ({ ...d, planSlug: d.planSlug ?? "pro" }))
   .handler(async ({ data, context }) => {
     const token = process.env.MP_ACCESS_TOKEN;
     if (!token) return { status: "unknown", pro: false };
@@ -368,8 +389,8 @@ export const checkProPayment = createServerFn({ method: "POST" })
     const json = (await res.json()) as Record<string, any>;
     const status = String(json["status"] ?? "unknown");
     const ref = String(json["external_reference"] ?? "");
-    if (status === "approved" && ref === `plan_pro:${context.userId}`) {
-      await activatePro(context.userId);
+    if (status === "approved" && ref === planReference(data.planSlug, context.userId)) {
+      await activatePaidPlan(context.userId, data.planSlug);
       return { status, pro: true };
     }
     return { status, pro: false };

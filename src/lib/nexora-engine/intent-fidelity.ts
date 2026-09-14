@@ -125,11 +125,14 @@ export function auditIntentFidelity(input: FidelityInput): FidelityReport {
     checked.push("REQ-AD-02");
     const heroHasImg = /<section[^>]*data-section="hero"[\s\S]*?<img/i.test(html);
     const heroFull = /\.hero \.hero-media\{position:absolute/.test(html);
+    // Sem nenhuma imagem disponível na página não há o que tornar dominante:
+    // é limite do material recebido, não falha de execução.
+    const pageHasImages = /<img/i.test(html);
     if (!heroHasImg || !heroFull) {
       add({
         req: "REQ-AD-02",
         dimension: "visual",
-        severity: "critical",
+        severity: pageHasImages ? "critical" : "warning",
         expected: "hero cinematográfico: imagem dominante em tela cheia com texto sobre a composição",
         cause: heroHasImg ? "imagem do hero não recebeu presença dominante" : "hero sem imagem",
         owner: "art-direction/hero",

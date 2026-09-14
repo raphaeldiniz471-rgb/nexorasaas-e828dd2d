@@ -60,7 +60,8 @@ function listAfter(prompt: string, rx: RegExp): string[] {
       // corta quando começa uma nova frase/cabeçalho ("... combo. Diferenciais: ...")
       .map((x) => x.split(/\.\s+(?=[A-ZÀ-Ý])/)[0]!)
       .map((x) => clean(x.replace(/^[:\-–—\s]+/, "").replace(/[.;]+$/, "")))
-      .filter((x) => x.length > 2 && x.length < 90 && !isInstruction(x))
+      // FIDELIDADE: nada do cliente é descartado por tamanho.
+      .filter((x) => x.length > 2 && !isInstruction(x))
       .forEach((x) => out.push(x));
   }
   return Array.from(new Set(out));

@@ -20,12 +20,13 @@ import { buildContentContract } from "./content-contract";
 import { buildCtaPlan } from "./cta";
 import { runContentGates } from "./content-qa";
 import { buildWithRepair } from "./repair";
-import { extractRequirements } from "./requirements";
+
 
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";
 import { fnv1a } from "./seed";
 import { setUserSourceOfTruth } from "./user-content";
+import { auditGeneratedSiteAgainstSourceOfTruth, buildRequirementGraph, setRequirementGraph } from "./requirement-graph";
 import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import type { EngineRun } from "./types";
@@ -58,6 +59,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
 
   // 0. SOURCE OF TRUTH — o texto original fica disponível o pipeline inteiro.
   setUserSourceOfTruth(input.prompt, input.sessionContext);
+  // 0.1 REQUIREMENT GRAPH — autoridade central de fidelidade ao pedido.
+  const graph = setRequirementGraph(buildRequirementGraph(input.prompt, input.sessionContext));
+
 
   // 1. UNDERSTAND
   const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
@@ -100,8 +104,8 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
-  // Seções pedidas pelo usuário nunca podem ser removidas por regra genérica.
-  const requestedSections = extractRequirements(briefing.rawPrompt).requestedSections;
+  // Seções pedidas pelo usuário (literal + semântica) nunca são removidas.
+  const requestedSections = graph.requestedSections;
   const built = t("build", () =>
     buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
   );
@@ -118,6 +122,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
 
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
   const preserved = t("preservation", () => enforceContentPreservation(built.html, input.prompt));
+
+  // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
+  const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(preserved.html, graph));
 
   const run: EngineRun = {
     version: "NEXORA_GENERATIVE_ENGINE_V1",
@@ -141,6 +148,16 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     contentGates,
     integrity: built.integrity,
     stages,
+    requirementGraph: graph,
+    fidelityAudit,
+    diagnostics: {
+      pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
+      promptVersion: "RAW_INTEGRAL",
+      sourceOfTruthVersion: graph.version,
+      requirementsVersion: graph.extracted.version,
+      architectureVersion: architecture.version,
+      postProcessingVersion: "NGE_PRESERVATION_V1",
+    },
   };
 
   if (input.persist !== false) await persistEngineRun(run);

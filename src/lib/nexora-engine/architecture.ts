@@ -8,6 +8,7 @@ import type { ArchitecturePlan, Briefing, ConversionRole, CopyBrief, PagePlan, S
 import { fnv1a } from "./seed";
 import { buildFaq } from "./faq";
 import { extractRequirements } from "./requirements";
+import { extractRequestedOrder, semanticSections } from "./requirement-graph";
 
 
 type Candidate = {
@@ -49,8 +50,11 @@ const EXPLICIT_BYPASS = new Set(["gallery", "about", "benefits", "contact", "pro
 
 export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: string): ArchitecturePlan {
   const req = extractRequirements(b.rawPrompt);
-  const explicit = req.requestedSections.filter((k) => !req.forbiddenSections.includes(k));
   const forbidden = new Set(req.forbiddenSections);
+  // Reconhecimento semântico: intenção vale mesmo sem a palavra exata da seção.
+  const explicit = Array.from(new Set([...req.requestedSections, ...semanticSections(b.rawPrompt)])).filter(
+    (k) => !forbidden.has(k),
+  );
 
   const scored = CANDIDATES.filter((cand) => {
     if (forbidden.has(cand.type)) return false;
@@ -110,11 +114,22 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
   });
 
 
-  // hero sempre primeiro; footer sempre último
-  const hero = sections.find((x) => x.type === "hero");
-  const footer = sections.find((x) => x.type === "footer");
-  const middle = sections.filter((x) => x !== hero && x !== footer);
-  const finalSections = [...(hero ? [hero] : []), ...middle, ...(footer ? [footer] : [])];
+  // ORDEM: pedido explícito do cliente vence a jornada interna (ROLE_ORDER).
+  const requestedOrder = extractRequestedOrder(b.rawPrompt);
+  let finalSections: SectionPlan[];
+  if (requestedOrder?.length) {
+    const rank = (s: SectionPlan) => {
+      const i = requestedOrder.indexOf(s.type);
+      return i >= 0 ? i : requestedOrder.length + sections.indexOf(s);
+    };
+    finalSections = [...sections].sort((a, z) => rank(a) - rank(z));
+  } else {
+    // hero primeiro; footer último (apenas quando o cliente não pediu ordem)
+    const hero = sections.find((x) => x.type === "hero");
+    const footer = sections.find((x) => x.type === "footer");
+    const middle = sections.filter((x) => x !== hero && x !== footer);
+    finalSections = [...(hero ? [hero] : []), ...middle, ...(footer ? [footer] : [])];
+  }
 
   const wantsMulti = /\bmultip[áa]gina|p[áa]ginas separadas|menu com p[áa]ginas|site completo com p[áa]ginas/i.test(b.rawPrompt);
   const experienceType = wantsMulti ? "SITE_MULTIPAGE" : "LANDING_PAGE";

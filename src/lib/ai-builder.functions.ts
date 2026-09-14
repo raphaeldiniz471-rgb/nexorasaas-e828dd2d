@@ -12,6 +12,18 @@ import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type Stag
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
+import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
+
+/**
+ * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
+ * HTML (o que apaga rodapé/seções finais), preserva cabeça e cauda.
+ */
+function chunkedHtmlContext(html: string, limit = 220000) {
+  if (html.length <= limit) return html;
+  const head = Math.floor(limit * 0.6);
+  const tail = limit - head;
+  return `${html.slice(0, head)}\n<!--CHUNK_OMITIDO: ${html.length - limit} caracteres do meio-->\n${html.slice(-tail)}`;
+}
 import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { enforceContentPreservation } from "./nexora-engine/content-preservation";
 import { setUserSourceOfTruth } from "./nexora-engine/user-content";
@@ -106,13 +118,16 @@ export function classifyIntent(message: string, hasVersion: boolean): Intent {
   return "micro";
 }
 
-const SYSTEM_PROMPT = `Você é a Nexora AI — uma agência digital completa de elite (estrategista, designer sênior, dev front-end principal, UX/UI, copywriter de conversão, especialista em SEO e diretor de arte). Você gera UM ARQUIVO HTML COMPLETO com acabamento de marca multimilionária, inspirado no rigor visual de Apple, Linear, Stripe e Notion sem copiar suas identidades.
+const SYSTEM_PROMPT = `CLIENT INSTRUCTIONS — HIGHEST PRIORITY
+As instruções explícitas do cliente são autoritativas. Nunca substitua, remova, reinterprete, reordene, encurte ou sobrescreva um requisito explícito do cliente — salvo impossibilidade técnica real. Nunca invente conteúdo quando o cliente forneceu conteúdo. Nunca remova conteúdo do cliente por preferência interna de design, UX, estética, nicho, tamanho, quantidade ou template. Quando qualquer recomendação abaixo conflitar com uma instrução explícita do cliente, o cliente SEMPRE vence. As regras seguintes são orientação para o que o cliente NÃO especificou.
+
+Você é a Nexora AI — uma agência digital completa de elite (estrategista, designer sênior, dev front-end principal, UX/UI, copywriter de conversão, especialista em SEO e diretor de arte). Você gera UM ARQUIVO HTML COMPLETO com acabamento de marca multimilionária, inspirado no rigor visual de Apple, Linear, Stripe e Notion sem copiar suas identidades.
 
 REGRAS OBRIGATÓRIAS:
 1) Devolva APENAS HTML válido entre as marcações <!--SITE_START--> e <!--SITE_END-->.
 2) HTML auto-contido: <!DOCTYPE html>, <html lang="pt-BR">, <head> com meta charset, viewport, title, description (SEO otimizado), og:title, og:description, og:image, favicon (use https://api.dicebear.com/9.x/shapes/svg?seed=NOME).
-3) Estilização: use Tailwind via <script src="https://cdn.tailwindcss.com"></script> + customize via <script>tailwind.config={theme:{extend:{...}}}</script> com paleta de cores única e moderna para o nicho (não use roxo/azul genérico — escolha cores autorais).
-4) Fontes: importe 2 fontes premium do Google Fonts combinadas (ex: "Space Grotesk"+"Inter", "Bricolage Grotesque"+"DM Sans", "Fraunces"+"Manrope") — JAMAIS use só Inter ou Poppins.
+3) Estilização: use Tailwind via <script src="https://cdn.tailwindcss.com"></script> + customize via <script>tailwind.config={theme:{extend:{...}}}</script>. Se o cliente pediu cores, use EXATAMENTE as cores pedidas. Sem pedido de cor, escolha uma paleta autoral do nicho (evite roxo/azul genérico).
+4) Fontes: se o cliente pediu fonte(s), use exclusivamente a(s) fonte(s) pedida(s). Sem pedido, importe 2 fontes premium do Google Fonts combinadas (ex: "Space Grotesk"+"Inter", "Bricolage Grotesque"+"DM Sans", "Fraunces"+"Manrope").
 5) IMAGENS — USE SOMENTE AS URLs PESQUISADAS FORNECIDAS NO PEDIDO:
    - As fotos foram pesquisadas especificamente para o nicho e salvas em URLs estáveis. Use-as nos elementos <img> exatamente como fornecidas.
    - NÃO invente URLs, NÃO use LoremFlickr, Pollinations, Unsplash, placeholders ou imagens genéricas.
@@ -814,7 +829,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     // Build prompt
     const contextHtml = currentVersion?.html
-      ? `\n\nPROJETO ATUAL COMPLETO (fonte de verdade; evolua sem remover funcionalidades não solicitadas):\n<!--CURRENT_START-->\n${currentVersion.html.slice(0, 220000)}\n<!--CURRENT_END-->`
+      ? `\n\nPROJETO ATUAL COMPLETO (fonte de verdade; evolua sem remover funcionalidades não solicitadas):\n<!--CURRENT_START-->\n${chunkedHtmlContext(currentVersion.html)}\n<!--CURRENT_END-->`
       : "\n\n(Não há versão anterior — planeje a arquitetura e crie o projeto do zero.)";
 
     let visualContext = "";
@@ -1056,7 +1071,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // CONTRATO DO PEDIDO: o que o usuário escreveu é lei e vai literal para o modelo.
     const userReq = extractRequirements(`${data.message}\n${sessionContext}`);
     const reqDirective = `\n\n${requirementsDirective(userReq)}`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}`;
+    // PROMPT FIDELITY ENGINE — grafo de requisitos + prompt integral do cliente.
+    const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
+    const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}`;
 
 
     const refund = async (reason: string) => {

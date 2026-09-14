@@ -9,12 +9,16 @@ import type { CompositionTree, SectionNode } from "./types";
 export type CompletenessDecision = {
   sectionId: string;
   type: string;
-  action: "EXPAND" | "REDUCE" | "REORGANIZE" | "ADD" | "REPLACE" | "REMOVE" | "KEEP";
+  /** ADAPT_PRESENTATION = mantém TODO o conteúdo e troca a apresentação. */
+  action: "EXPAND" | "ADAPT_PRESENTATION" | "REORGANIZE" | "ADD" | "REPLACE" | "REMOVE" | "KEEP";
   reason: string;
 };
 
 const MIN_ITEMS: Record<string, number> = { services: 2, benefits: 3, gallery: 3, faq: 2, process: 3, highlights: 2, pricing: 2, team: 2 };
-const MAX_ITEMS: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+/** Acima disso a APRESENTAÇÃO muda (grid/carrossel/accordion) — nunca o conteúdo. */
+const DENSE_ABOVE: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+/** Formato que suporta muitos itens sem apagar nada. */
+const DENSE_VARIANT: Record<string, string> = { gallery: "grid", faq: "accordion", pricing: "table", services: "grid", team: "grid", benefits: "grid", process: "timeline", highlights: "grid" };
 
 function itemCount(sec: SectionNode): number {
   return sec.components.reduce((n, c) => n + c.data.length, 0);
@@ -27,7 +31,7 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
     page.sections.forEach((sec) => {
       const n = itemCount(sec);
       const min = MIN_ITEMS[sec.type];
-      const max = MAX_ITEMS[sec.type];
+      const dense = DENSE_ABOVE[sec.type];
       if (min && n === 0) {
         // Seção pedida pelo usuário NUNCA é removida por regra genérica.
         out.push(
@@ -42,8 +46,13 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
         out.push({ sectionId: sec.id, type: sec.type, action: "REORGANIZE", reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)` });
         return;
       }
-      if (max && n > max) {
-        out.push({ sectionId: sec.id, type: sec.type, action: "REDUCE", reason: `excesso de itens (${n}) prejudica a leitura` });
+      if (dense && n > dense) {
+        out.push({
+          sectionId: sec.id,
+          type: sec.type,
+          action: "ADAPT_PRESENTATION",
+          reason: `${n} itens pedidos pelo cliente: apresentação adaptada (${DENSE_VARIANT[sec.type] ?? "grid"}) sem remover conteúdo`,
+        });
         return;
       }
       out.push({ sectionId: sec.id, type: sec.type, action: "KEEP", reason: "densidade coerente com a função da seção" });
@@ -52,7 +61,7 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
   return out;
 }
 
-/** Aplica as decisões: remove buracos, corta excessos e ajusta geometria. */
+/** Aplica as decisões: valida, preserva e adapta apresentação. Nunca apaga conteúdo do cliente. */
 export function applyCompleteness(tree: CompositionTree, decisions: CompletenessDecision[]): CompositionTree {
   const byId = new Map(decisions.map((d) => [d.sectionId, d]));
   const pages = tree.pages.map((page) => ({
@@ -62,9 +71,9 @@ export function applyCompleteness(tree: CompositionTree, decisions: Completeness
       .map((sec) => {
         const d = byId.get(sec.id);
         if (!d) return sec;
-        if (d.action === "REDUCE") {
-          const max = MAX_ITEMS[sec.type] ?? 8;
-          return { ...sec, components: sec.components.map((c) => ({ ...c, data: c.data.slice(0, max) })) };
+        if (d.action === "ADAPT_PRESENTATION") {
+          const variant = DENSE_VARIANT[sec.type] ?? "grid";
+          return { ...sec, variant, components: sec.components.map((c) => ({ ...c, variant })) };
         }
         if (d.action === "REORGANIZE") {
           const fallback = sec.type === "services" ? "editorial-list" : sec.type === "gallery" ? "grid" : "cards";

@@ -108,13 +108,15 @@ export const adminAdjustCredits = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("nexora_admin_adjust" as never, {
+    // Autoridade única: o ajuste passa pelo Credit Engine (lote + histórico auditável).
+    const delta = Math.trunc(data.dailyDelta ?? 0) + Math.trunc(data.bonusDelta ?? 0);
+    if (delta === 0) return { ok: true };
+    const { error } = await supabaseAdmin.rpc("credit_admin_adjust" as never, {
       _admin_id: context.userId,
       _user_id: data.userId,
-      _daily_delta: Math.trunc(data.dailyDelta ?? 0),
-      _bonus_delta: Math.trunc(data.bonusDelta ?? 0),
-      _reason: data.reason ?? null,
-      _note: data.note ?? null,
+      _delta: delta,
+      _reason: data.reason ?? "Ajuste administrativo",
+      _metadata: { note: data.note ?? null } as never,
     } as never);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -126,13 +128,17 @@ export const adminSetBalance = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await ensureAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.rpc("nexora_admin_set_balance" as never, {
+    const { ensureWallet } = await import("@/lib/credit-engine/engine.server");
+    const wallet = await ensureWallet(data.userId);
+    const target = Math.max(0, Math.trunc(data.daily)) + Math.max(0, Math.trunc(data.bonus));
+    const delta = target - wallet.total;
+    if (delta === 0) return { ok: true };
+    const { error } = await supabaseAdmin.rpc("credit_admin_adjust" as never, {
       _admin_id: context.userId,
       _user_id: data.userId,
-      _daily: Math.max(0, Math.trunc(data.daily)),
-      _bonus: Math.max(0, Math.trunc(data.bonus)),
-      _reason: data.reason ?? null,
-      _note: data.note ?? null,
+      _delta: delta,
+      _reason: data.reason ?? "Definição de saldo",
+      _metadata: { note: data.note ?? null, target } as never,
     } as never);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -146,13 +152,13 @@ export const adminBulkAdjust = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let ok = 0, fail = 0;
     for (const uid of data.userIds) {
-      const { error } = await supabaseAdmin.rpc("nexora_admin_adjust" as never, {
+      const bulkDelta = Math.trunc(data.dailyDelta ?? 0) + Math.trunc(data.bonusDelta ?? 0);
+      const { error } = await supabaseAdmin.rpc("credit_admin_adjust" as never, {
         _admin_id: context.userId,
         _user_id: uid,
-        _daily_delta: Math.trunc(data.dailyDelta ?? 0),
-        _bonus_delta: Math.trunc(data.bonusDelta ?? 0),
+        _delta: bulkDelta,
         _reason: data.reason ?? "Ação em massa",
-        _note: data.note ?? null,
+        _metadata: { note: data.note ?? null } as never,
       } as never);
       if (error) fail++; else ok++;
     }
@@ -175,4 +181,125 @@ export const adminCreditMetrics = createServerFn({ method: "GET" })
     const purchasedCredits = (purchases ?? []).reduce((s, r) => s + (r.credits ?? 0), 0);
     const revenue = (purchases ?? []).reduce((s, r) => s + Number(r.amount ?? 0), 0);
     return { distributed: distributedSum, consumed: consumedSum, purchasedCredits, revenue, topUsers: top ?? [] };
+  });
+
+
+/* ══════════════ ECONOMIA DE CRÉDITOS — CONTROLE ADMINISTRATIVO ══════════════ */
+
+export const adminListOperationTypes = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data } = await supabaseAdmin
+      .from("credit_operation_types" as never)
+      .select("code,name,description,category,cost,min_cost,max_cost,active,version,updated_at")
+      .order("cost");
+    return data ?? [];
+  });
+
+export const adminUpdateOperationType = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { code: string; cost?: number; active?: boolean; name?: string }) => d)
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const patch: Record<string, unknown> = {};
+    if (typeof data.cost === "number") patch["cost"] = Math.max(0, Math.trunc(data.cost));
+    if (typeof data.active === "boolean") patch["active"] = data.active;
+    if (data.name) patch["name"] = data.name;
+    if (!Object.keys(patch).length) return { ok: true };
+    const { error } = await supabaseAdmin
+      .from("credit_operation_types" as never)
+      .update(patch as never)
+      .eq("code", data.code);
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("nexora_credit_ledger").insert({
+      user_id: context.userId,
+      delta: 0,
+      kind: "admin",
+      entry_type: "ADMIN_ADJUSTMENT",
+      description: `Custo/estado alterado: ${data.code}`,
+      actor_id: context.userId,
+      reason: "operation_type_update",
+      metadata: patch as never,
+    } as never);
+    return { ok: true };
+  });
+
+export const adminUpsertCreditPackage = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: {
+    id?: string; name: string; credits: number; price_brl: number; sort_order?: number; active?: boolean;
+  }) => d)
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const row = {
+      ...(data.id ? { id: data.id } : {}),
+      name: data.name,
+      credits: Math.max(1, Math.trunc(data.credits)),
+      price_brl: Number(data.price_brl),
+      sort_order: data.sort_order ?? 0,
+      active: data.active ?? true,
+    };
+    const { error } = await supabaseAdmin
+      .from("nexora_credit_packages")
+      .upsert(row as never, { onConflict: "id" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const adminCreditEngineMetrics = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async ({ context }) => {
+    await ensureAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const [{ data: entries }, { data: ops }] = await Promise.all([
+      supabaseAdmin
+        .from("nexora_credit_ledger")
+        .select("entry_type,delta,free_delta,purchased_delta")
+        .limit(20000),
+      supabaseAdmin
+        .from("credit_operations" as never)
+        .select("operation_code,cost,consumed_amount,released_amount,state")
+        .limit(20000),
+    ]);
+    const byType: Record<string, number> = {};
+    for (const e of (entries ?? []) as Array<{ entry_type: string | null; delta: number | null }>) {
+      const k = e.entry_type ?? "LEGACY";
+      byType[k] = (byType[k] ?? 0) + Math.abs(Number(e.delta ?? 0));
+    }
+    const operations = new Map<string, { code: string; count: number; consumed: number; released: number }>();
+    let failures = 0;
+    for (const o of (ops ?? []) as Array<{ operation_code: string; consumed_amount: number; released_amount: number; state: string }>) {
+      const cur = operations.get(o.operation_code) ?? { code: o.operation_code, count: 0, consumed: 0, released: 0 };
+      cur.count += 1;
+      cur.consumed += Number(o.consumed_amount ?? 0);
+      cur.released += Number(o.released_amount ?? 0);
+      operations.set(o.operation_code, cur);
+      if (o.state === "RELEASED" || o.state === "FAILED") failures += 1;
+    }
+    const list = [...operations.values()].sort((a, b) => b.consumed - a.consumed);
+    const totalOps = (ops ?? []).length;
+    return {
+      byEntryType: byType,
+      mostConsuming: list.slice(0, 10),
+      mostUsed: [...list].sort((a, b) => b.count - a.count).slice(0, 10),
+      totalOperations: totalOps,
+      refundRate: totalOps ? Number((failures / totalOps).toFixed(4)) : 0,
+    };
+  });
+
+export const adminReconcileCredits = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { userId?: string } | undefined) => ({ userId: d?.userId ?? null }))
+  .handler(async ({ data, context }) => {
+    await ensureAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: result, error } = await supabaseAdmin.rpc("credit_reconcile" as never, {
+      _user_id: data.userId,
+    } as never);
+    if (error) throw new Error(error.message);
+    return result as unknown;
   });

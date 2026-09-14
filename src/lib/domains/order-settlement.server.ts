@@ -120,6 +120,19 @@ export async function settleDomainOrder(args: {
     detail: { payment_id: String(args.paymentId), method: args.method ?? null, project_id: projectId },
   } as never);
 
+  // Configuração automática: DNS, SSL, domínio principal do projeto e URL pública.
+  const newDomainId = (domainRow as { id?: string } | null)?.id ?? null;
+  let autoConfig: { status?: string; sslStatus?: string; publicUrl?: string | null } | null = null;
+  if (newDomainId) {
+    try {
+      const { autoConfigureDomain } = await import("./auto-provision.server");
+      const r = await autoConfigureDomain({ domainId: newDomainId, userId, projectId });
+      if (r) autoConfig = { status: r.status, sslStatus: r.sslStatus, publicUrl: r.publicUrl };
+    } catch (e) {
+      console.warn("[domain-settle] auto-config falhou", (e as Error).message);
+    }
+  }
+
   try {
     const { logSecurityAudit } = await import("../security/audit-log.server");
     await logSecurityAudit({

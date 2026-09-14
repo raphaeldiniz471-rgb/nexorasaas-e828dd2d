@@ -141,6 +141,35 @@ export async function providerRegister(args: {
   return { ok: true, state: "REGISTERING", reference: args.idempotencyKey };
 }
 
+/**
+ * Aplica os registros de DNS (A/TXT) no registrador quando a Nexora gerencia o
+ * DNS do domínio. Sem credencial ativa o pedido fica na fila operacional — o
+ * ciclo de reconciliação reaplica automaticamente.
+ */
+export async function providerConfigureDns(args: {
+  domain: string;
+  provider: TldProvider;
+  records: Array<{ type: "A" | "TXT" | "CNAME"; name: string; value: string }>;
+}): Promise<{ applied: boolean; reason?: string }> {
+  if (!registrarConfigured(args.provider)) {
+    return { applied: false, reason: "REGISTRAR_NOT_CONFIGURED" };
+  }
+  const base = process.env["DOMAIN_DNS_API_URL"];
+  const key = args.provider === "br" ? process.env["REGISTROBR_API_KEY"] : process.env["DOMAIN_REGISTRAR_API_KEY"];
+  if (!base) return { applied: false, reason: "DNS_API_NOT_CONFIGURED" };
+  try {
+    const res = await fetch(`${base.replace(/\/$/, "")}/zones/${encodeURIComponent(args.domain)}/records`, {
+      method: "PUT",
+      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({ records: args.records }),
+    });
+    if (!res.ok) return { applied: false, reason: `DNS_API_${res.status}` };
+    return { applied: true };
+  } catch (e) {
+    return { applied: false, reason: `DNS_API_ERROR:${(e as Error).name}` };
+  }
+}
+
 export async function providerRenew(args: { domain: string; provider: TldProvider; years: number }): Promise<ProviderOpResult> {
   if (!registrarConfigured(args.provider)) {
     return { ok: true, state: "PENDING_REGISTRATION", errorCode: "REGISTRAR_NOT_CONFIGURED" };

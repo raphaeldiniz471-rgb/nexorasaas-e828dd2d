@@ -106,6 +106,7 @@ export function parseExplicitCtas(prompt: string): ExplicitCtaFact[] {
   if (message) {
     const wa = [...labels].reverse().find((item) => /whats|reserv/i.test(item.label)) ?? labels.at(-1);
     if (wa) { wa.message = message; wa.target = "whatsapp"; }
+    else labels.push({ label: "WhatsApp", message, target: "whatsapp", scope: "contact" });
   }
   return Array.from(new Map(labels.map((item) => [item.label.toLowerCase(), item])).values());
 }

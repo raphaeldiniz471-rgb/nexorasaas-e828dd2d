@@ -18,9 +18,10 @@ export type CtaPlan = {
 
 export function buildCtaPlan(b: Briefing, s: Strategy): CtaPlan {
   const wa = b.contacts.whatsapp;
+  const explicitWaMessage = b.explicitCtas?.find((item) => item.target === "whatsapp" && item.message)?.message ?? null;
   const channel: CtaPlan["channel"] = wa ? "whatsapp" : b.contacts.phone ? "phone" : b.contacts.email ? "email" : "anchor";
   const base = wa
-    ? `https://wa.me/${wa}`
+    ? `https://wa.me/${wa}${explicitWaMessage ? `?text=${encodeURIComponent(explicitWaMessage)}` : ""}`
     : b.contacts.phone
       ? `tel:+${b.contacts.phone}`
       : b.contacts.email
@@ -41,6 +42,7 @@ export function buildCtaPlan(b: Briefing, s: Strategy): CtaPlan {
 /** Link contextual: leva o serviço escolhido para a conversa. */
 export function contextualHref(plan: CtaPlan, context: string, businessName?: string | null): string {
   if (plan.channel !== "whatsapp" || !context) return plan.base;
+  if (/[?&]text=/.test(plan.base)) return plan.base;
   const msg = businessName ? `Olá! Vim pelo site da ${businessName} e quero ${context}.` : `Olá! Vim pelo site e quero ${context}.`;
   return `${plan.base}?text=${encodeURIComponent(msg)}`;
 }

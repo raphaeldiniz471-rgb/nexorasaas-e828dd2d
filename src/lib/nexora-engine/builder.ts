@@ -73,7 +73,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     case "services": {
       const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
       if (!items.length) return "";
-      const withCta = items.length <= 6;
+      const withCta = true;
       if (sec.variant === "editorial-list" || sec.variant === "table")
         return sectionShell(
           sec,
@@ -109,7 +109,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid icons">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>` + closing(ct.closing));
     }
     case "gallery": {
-      if (data.length < 3) return "";
+      if (!data.length) return "";
       const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
       return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>` + closing(ct.closing));
     }
@@ -120,9 +120,8 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
         `<div class="split${ct.image ? "" : " single"}${sec.variant === "editorial" ? " editorial" : ""}"><div><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}${ct.text ? `<p>${esc(ct.text)}</p>` : ""}</div>${ct.image ? `<div class="split-media">${img(ct.image, `Sobre ${brand}`)}</div>` : ""}</div>`,
       );
     case "process": {
-      const continuation = String(ct.text ?? "").trim();
-      if (!continuation) return "";
-      return `<section id="sobre-continuacao" data-section="about-continuation" class="sec sec-about-continuation"><div class="wrap"><p>${esc(continuation)}</p></div></section>`;
+      if (!data.length) return "";
+      return sectionShell(sec, head(ct.title, ct.lead) + `<ol class="process-list">${data.map((d) => `<li class="card"><h3>${esc(d.title)}</h3>${d.text ? `<p>${esc(d.text)}</p>` : ""}</li>`).join("")}</ol>` + closing(ct.closing));
     }
     case "testimonials": {
       if (!data.length) return "";
@@ -142,7 +141,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     }
     case "faq": {
       const qs = data.filter((d) => String(d.title ?? "").trim().length > 5 && String(d.text ?? "").trim().length > 2);
-      if (qs.length < 2) return "";
+      if (!qs.length) return "";
       return sectionShell(sec, head(ct.title, ct.lead) + `<div class="acc ${sec.variant === "two-col" ? "two-col" : ""}">${qs.map((d) => `<details><summary>${esc(d.title)}</summary><p>${esc(d.text)}</p></details>`).join("")}</div>` + closing(ct.closing));
     }
     case "location": {

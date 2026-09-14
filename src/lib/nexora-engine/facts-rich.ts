@@ -13,15 +13,16 @@ const clean = (value: string) => value.replace(/^\s*[-•*]+\s*/, "").replace(/\
 const divider = (value: string) => /^[-—–_=*\s]+$/.test(value);
 const priceRx = /^R\$\s?\d+(?:[.,]\d{1,2})?$/i;
 const sectionAlias: Array<[string, RegExp]> = [
-  ["hero", /^hero$/i], ["about", /^(nossa hist[oó]ria|sobre)$/i], ["menu", /^card[áa]pio$/i],
-  ["benefits", /^(experi[eê]ncia|diferenciais|benef[ií]cios)$/i], ["chef", /^(chef|equipe)$/i],
-  ["gallery", /^galeria$/i], ["reservations", /^reservas?$/i], ["testimonials", /^(depoimentos|avalia[çc][õo]es)$/i],
-  ["location", /^localiza[çc][ãa]o/i], ["footer", /^footer|rodap[eé]$/i], ["header", /^header|cabe[çc]alho$/i],
+  ["hero", /^hero$/i], ["about", /^(nossa hist[oó]ria|sobre(?: a barbearia)?)$/i], ["menu", /^(card[áa]pio|servi[çc]os)$/i],
+  ["benefits", /^(diferenciais|benef[ií]cios)$/i], ["process", /^(experi[eê]ncia|processo|etapas|como funciona)$/i], ["chef", /^(chef|equipe|barbeiros|profissionais)$/i],
+  ["gallery", /^galeria$/i], ["reservations", /^(reservas?|agendamento)$/i], ["testimonials", /^(depoimentos|avalia[çc][õo]es)$/i],
+  ["cta", /^cta(?: de convers[ãa]o| final)?$/i], ["contact", /^whats?app|contato$/i],
+  ["location", /^localiza[çc][ãa]o/i], ["footer", /^(footer|rodap[eé])$/i], ["header", /^(header|cabe[çc]alho)$/i],
   ["mobile", /^mobile$/i], ["desktop", /^desktop$/i], ["ux", /^ux(?: e convers[ãa]o)?$/i],
 ];
 
 function headingKey(line: string): string | null {
-  const text = clean(line).replace(/:$/, "");
+  const text = clean(line).replace(/^\d{1,2}[.)-]?\s*/, "").replace(/:$/, "");
   if (!text || text.length > 48 || /[.!?]$/.test(text)) return null;
   if (text !== text.toUpperCase()) return null;
   return sectionAlias.find(([, rx]) => rx.test(text))?.[0] ?? null;

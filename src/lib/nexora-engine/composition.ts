@@ -71,15 +71,7 @@ function splitAboutNarrative(intro: string, story: string) {
   const full = sanitizeText(story, { kind: "body" });
   const splitWideIntro = (text: string) => {
     const words = text.split(/\s+/).filter(Boolean);
-    if (words.length <= 58) return { visible: text, overflow: "" };
-    let cut = 58;
-    for (let i = Math.min(words.length - 1, 66); i >= 46; i -= 1) {
-      if (/[.!?]$/.test(words[i] ?? "")) {
-        cut = i + 1;
-        break;
-      }
-    }
-    return { visible: words.slice(0, cut).join(" "), overflow: words.slice(cut).join(" ") };
+    return { visible: words.join(" "), overflow: "" };
   };
   if (first && full && first.toLowerCase() !== full.toLowerCase()) {
     const divided = splitWideIntro(first);
@@ -161,7 +153,7 @@ export function composeSite(args: {
             base(
               "highlights",
               sectionText,
-              c.hooks.map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" })).filter((x) => x.title).slice(0, 3),
+              c.hooks.map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" })).filter((x) => x.title),
             ),
           );
           break;
@@ -199,9 +191,7 @@ export function composeSite(args: {
           );
           break;
         case "process":
-          // A antiga área de passos passa a ser a continuação narrativa de
-          // “Sobre”. Sem texto real suficiente, ela é omitida pelo renderer.
-          components.push(base("about-continuation", { text: aboutNarrative.continuation }));
+          components.push(base("process", sectionText, items?.process.map((step) => ({ title: step.h, text: step.p })) ?? []));
           break;
         case "testimonials":
           components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));

@@ -140,7 +140,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
         ? `${titleize(offer)}${place} com padrão consistente do começo ao fim`
         : titleize(s.valueProposition));
 
-  const namedServices = b.serviceFacts.slice(0, 3).map((x) => x.name.toLowerCase());
+  const namedServices = b.serviceFacts.map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
   const serviceList = namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0] ?? "";
   const subServices = serviceList ? `Entre os serviços: ${serviceList}` : "";
@@ -178,7 +178,7 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   };
   const benefits = s.benefits
     .map((h, i) => ({
-      h: h.length > 60 ? h.slice(0, 60) : h,
+      h,
       p: benefitDetail(h, i),
     }))
     .filter((x) => isPublishable(x.h, { kind: "title" }) && isPublishable(x.p, { kind: "body" }));

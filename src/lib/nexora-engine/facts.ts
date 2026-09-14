@@ -94,7 +94,7 @@ export function readBlock(prompt: string, headerRx: RegExp): string[] {
       .filter(Boolean)
       .forEach((x) => out.push(x));
   lines.forEach((l) => out.push(l));
-  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140 && !isInstruction(x))));
+  return Array.from(new Set(out.filter((x) => x.length > 1 && !isInstruction(x))));
 }
 
 
@@ -193,16 +193,29 @@ export function parseAddress(prompt: string): string[] {
 
 export function parseTeam(prompt: string): string[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
-  return block
-    .filter((x) => /^[A-ZÀ-Ý]/.test(x) && x.length < 70 && !/n[ãa]o (?:temos|informad)/i.test(x));
+  return block.filter(
+    (x) =>
+      /^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(x) &&
+      !/n[ãa]o (?:temos|informad)/i.test(x),
+  );
 }
 
 export function parseTestimonials(prompt: string): TestimonialFact[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(depoimentos?|avalia[çc][õo]es|clientes dizem)\b[^\n]{0,20}:/i);
   const out: TestimonialFact[] = [];
-  for (const line of block) {
+  for (let i = 0; i < block.length; i++) {
+    const line = block[i]!;
     const m = line.match(/^["“'](.+?)["”']\s*[—–\-]\s*(.{2,40})$/) || line.match(/^(.{12,200})\s+[—–\-]\s+([A-ZÀ-Ý][^\n]{1,40})$/);
-    if (m) out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
+    if (m) {
+      out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
+      continue;
+    }
+    const quote = line.match(/^["“'](.+?)["”']$/)?.[1];
+    const author = block[i + 1];
+    if (quote && author && /^[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+){0,4}$/.test(author)) {
+      out.push({ quote: clean(quote), author: clean(author) });
+      i += 1;
+    }
   }
   return out;
 }

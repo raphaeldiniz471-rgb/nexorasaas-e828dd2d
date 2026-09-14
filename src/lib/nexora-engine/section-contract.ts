@@ -122,7 +122,7 @@ export function applySectionContracts(
     ...page,
     sections: page.sections
       .filter((sec) => {
-        const keep = contracts[sec.id]?.status !== "REMOVE";
+        const keep = guarded.has(sec.type) || contracts[sec.id]?.status !== "REMOVE";
         if (!keep) removed.push(sec.type);
         return keep;
       })

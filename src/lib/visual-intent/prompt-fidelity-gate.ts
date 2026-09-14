@@ -33,13 +33,13 @@ export function auditPromptFidelity(html: string, plan: VisualGenerationPlan): Q
   const text = strip(html).toLowerCase();
   const { interpretation: intent, direction, architecture } = plan;
 
-  // 1) Cor pedida precisa existir no CSS final.
+  // 1) Cor pedida precisa existir no CSS final (explícito = FAIL).
   const missingColors = intent.colors.requested.filter((c) => !lower.includes(c.toLowerCase()));
-  if (intent.colors.requested.length && missingColors.length === intent.colors.requested.length) {
+  if (missingColors.length) {
     issues.push({
       code: "color_intent_lost",
-      message: `Paleta pedida ausente (${intent.colors.requested.join(", ")}) — aplique como cor real do site`,
-      weight: 22,
+      message: `Paleta pedida ausente (${missingColors.join(", ")}) — aplique como cor real do site`,
+      weight: 32,
     });
   }
 
@@ -61,14 +61,24 @@ export function auditPromptFidelity(html: string, plan: VisualGenerationPlan): Q
   });
   for (const v of violations) issues.push({ code: "constraint_violation", message: `Pedido explícito desrespeitado: ${v}`, weight: 25 });
 
-  // 4) Estrutura planejada precisa existir de fato.
+  // 4) Seções EXPLÍCITAS do cliente = FAIL. Contagem planejada interna = WARNING.
+  const graph = requirementGraph();
+  if (graph) {
+    const missingSections = graph.requestedSections.filter((kind) => !new RegExp(kind.replace(/_/g, "[ -]?"), "i").test(text));
+    if (missingSections.length)
+      issues.push({
+        code: "requested_section_missing",
+        message: `Seções pedidas pelo cliente ausentes: ${missingSections.join(", ")}`,
+        weight: Math.min(45, 15 * missingSections.length),
+      });
+  }
   const rendered = countSections(html);
   const planned = architecture.sectionCount;
   if (rendered < Math.max(3, Math.ceil(planned * 0.6)))
     issues.push({
       code: "structure_underdelivered",
       message: `Estrutura planejada tinha ${planned} blocos e o HTML entregou ${rendered}`,
-      weight: 18,
+      weight: 8,
     });
   if (intent.density === "ultra-low" && rendered > planned + 3)
     issues.push({ code: "density_violation", message: "Usuário pediu respiro/minimalismo e o site ficou denso", weight: 12 });

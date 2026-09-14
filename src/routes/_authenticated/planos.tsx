@@ -28,7 +28,7 @@ const freeFeatures = [
   "10 mensagens/dia na Assistente Nexora", "10 Créditos Nexora/dia",
   "Templates básicos", "Hospedagem Nexora", "Suporte básico",
 ];
-const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Páginas ilimitadas", "Projetos ilimitados", "Assistente Nexora ilimitada", "20 Créditos Nexora/dia"];
+const freeMissing = ["Domínio personalizado", "Remoção da marca Nexora", "Páginas ilimitadas", "Projetos ilimitados", "Assistente Nexora ilimitada", "1.000 Créditos Nexora por mês"];
 const proFeatures = [
   "Páginas ilimitadas", "Projetos ilimitados", "Tarefas ilimitadas",
   "Assistente Nexora ilimitada (texto e imagens)",
@@ -40,7 +40,7 @@ const proFeatures = [
   "Análises financeiras com gráficos de evolução",
   "Dashboard em tempo real: ganhos, gastos, sobra e metas",
   "Criação de sites e aplicativos com IA (AI Builder)",
-  "20 Créditos Nexora/dia",
+  "1.000 Créditos Nexora por mês",
   "200 Créditos Nexora bônus de boas-vindas",
   "Templates premium", "Domínio personalizado",
   "Remoção da marca Nexora", "Agenda completa", "Central de pagamentos completa",
@@ -50,8 +50,8 @@ const compareRows: Array<[string, string, string]> = [
   ["Páginas publicadas", "1", "Ilimitadas"],
   ["Projetos", "3", "Ilimitados"],
   ["Tarefas", "10", "Ilimitadas"],
-  ["Assistente Nexora", "10/dia", "Ilimitada"],
-  ["Créditos Nexora", "10/dia", "20/dia"],
+  ["Assistente Nexora", "Incluída nos créditos", "Ilimitada"],
+  ["Créditos Nexora", "100/dia", "1.000/mês"],
   ["Templates", "Básicos", "Premium"],
   ["Domínio personalizado", "x", "✓"],
   ["Marca Nexora", "Visível", "Removida"],

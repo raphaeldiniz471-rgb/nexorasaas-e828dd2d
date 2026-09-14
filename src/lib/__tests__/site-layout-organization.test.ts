@@ -2,24 +2,21 @@ import { describe, expect, it } from "vitest";
 import { organizeSiteHtml, sanitizeSiteHtmlImages, SITE_ORGANIZATION_VERSION } from "../site-image-utils";
 
 describe("organização final comum do site", () => {
-  it("mantém uma imagem ao lado do título no hero e distribui no máximo uma imagem por área", () => {
+  it("preserva as imagens existentes e classifica cada área pelo conteúdo real", () => {
     const images = Array.from({ length: 7 }, (_, index) => `<figure><img src="https://cdn.test/${index}.jpg" alt="ambiente ${index}"></figure>`).join("");
     const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2><p>Conteúdo real desta área com informação suficiente para existir no site.</p>${index === 0 ? images : ""}</section>`).join("");
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`);
-    expect(organized.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
-    expect(organized.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
-    expect(organized.match(/<img data-nx-pruned="true"/g)).toHaveLength(8);
+    expect(organized.match(/https:\/\/cdn\.test\//g)).toHaveLength(8);
     const firstSection = organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
-    expect(firstSection).toContain('data-nx-hero-media="true"');
-    expect(firstSection).toContain('data-nx-hero-image="true"');
+    expect(firstSection).toContain('data-nx-flow="hero"');
     for (const section of organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? []) {
       expect(section.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)?.length ?? 0).toBeLessThanOrEqual(1);
     }
-    expect(organized).toContain("figure[data-nx-hero-media");
-    expect(organized).toContain("main section *:has(>h2:first-child)");
+    expect(organized).toContain('--nx-reading:68ch');
+    expect(organized).toContain('data-nx-flow="media"');
   });
 
   it("é idempotente ao carregar uma versão já salva", () => {
@@ -39,13 +36,13 @@ describe("organização final comum do site", () => {
     expect(organized.match(new RegExp(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`, "g"))).toHaveLength(1);
   });
 
-  it("recalcula sem duplicar imagens distribuídas", () => {
+  it("recalcula sem duplicar imagens existentes", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1></section>${Array.from({ length: 5 }, (_, index) => `<section><h2>Área ${index}</h2><img src="https://cdn.test/${index}.jpg" alt="área"></section>`).join("")}</main></body></html>`;
     const once = organizeSiteHtml(html);
     const twice = organizeSiteHtml(once);
 
-    expect(twice.match(/<figure data-nx-hero-media="true">/g)).toHaveLength(1);
-    expect(twice.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)).toHaveLength(3);
+    expect(twice.match(/https:\/\/cdn\.test\//g)).toHaveLength(5);
+    expect(twice.match(/data-nx-flow=/g)).toHaveLength(6);
   });
 
   it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {
@@ -100,15 +97,16 @@ describe("organização final comum do site", () => {
     expect(faq).not.toContain('data-nx-organized-media="true"');
   });
 
-  it("remove a antiga área de passos dos sites existentes", () => {
+  it("preserva passos informados e os organiza como coleção legível", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Diferenciais</h2><div><article>Atendimento marcado</article><article>Corte e barba</article></div></section><section><h2>Como funciona</h2><ol><li><span>1</span><h3>Passo 1</h3><p>Agende pelo WhatsApp</p></li><li><span>2</span><h3>Passo 2</h3><p>Chegue no horário</p></li></ol></section></main></body></html>`;
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain('data-nx-section-kind="benefits"');
     const visible = organized.replace(/<style\b[\s\S]*?<\/style>/gi, "");
-    expect(visible).not.toContain('data-nx-section-kind="process"');
+    expect(visible).toContain('data-nx-section-kind="process"');
+    expect(visible).toContain('data-nx-flow="collection"');
     expect(organized).toContain('main>section[data-nx-section-kind="benefits"] :is(article,li):not(#nx){display:block!important;width:100%!important');
-    expect(visible).not.toContain("Passo 1");
+    expect(visible).toContain("Passo 1");
   });
 
   it("remove definitivamente a imagem dos benefícios e limita seus textos a duas linhas", () => {
@@ -146,8 +144,8 @@ describe("organização final comum do site", () => {
   });
 
 });
-describe("V49 — áreas degeneradas nunca existem", () => {
-  it("remove texto repetido, seção casca e lista de itens de menu/fragmentos", () => {
+describe("preservação estrutural", () => {
+  it("não apaga silenciosamente conteúdo recebido durante a organização", () => {
     const html = `<!doctype html><html><head></head><body><main>
 <section class="hero"><h1>Patas & Cia</h1><p>Cuidado completo para o seu pet em um só lugar.</p></section>
 <section><h2>Sobre a Patas &amp; Cia</h2><p>Profissionais especializados</p><p>Profissionais especializados</p></section>
@@ -155,9 +153,9 @@ describe("V49 — áreas degeneradas nunca existem", () => {
 <section id="servicos"><h2>Serviços</h2><ul><li>Início</li><li>Sobre nós</li><li>serviços pensados para manter seu pet saudável</li><li>confortável</li><li>bem cuidado</li></ul></section>
 </main></body></html>`;
     const organized = organizeSiteHtml(html);
-    expect((organized.match(/Profissionais especializados/g) ?? []).length).toBeLessThanOrEqual(1);
-    expect(organized).not.toContain("Quem atende você");
-    expect(organized).not.toContain("Sobre nós</li>");
-    expect(organized).not.toContain(">Serviços<");
+    expect(organized).toContain("Profissionais especializados");
+    expect(organized).toContain("Quem atende você");
+    expect(organized).toContain("Sobre nós</li>");
+    expect(organized).toContain('data-nx-flow="collection"');
   });
 });

@@ -14,7 +14,7 @@ export const TRIAL_DURATION_MS = TRIAL_DAYS * DAY_MS;
 export type TrialStatus = "none" | "active" | "expired" | "converted";
 export type SubscriptionStatus = "none" | "active" | "canceled" | "past_due";
 export type PlanSource = "free" | "trial" | "paid" | "owner";
-export type Plan = "free" | "pro";
+export type Plan = "free" | "pro" | "pro_plus";
 
 /** Estado bruto persistido no backend (fonte da verdade). */
 export type BillingProfileRow = {
@@ -36,6 +36,7 @@ export type BillingState = {
   trialEndsAt: string | null;
   subscriptionStatus: SubscriptionStatus;
   isPro: boolean;
+  isProPlus: boolean;
   isTrial: boolean;
   isPaid: boolean;
   trialExpired: boolean;
@@ -99,6 +100,8 @@ export function computeBillingState(
   else if (trialStatusRaw === "active" && !trialActive) trialStatus = "expired";
 
   const unlimited = opts.unlimited === true;
+  const persistedPlan: Plan = row?.plan === "pro_plus" ? "pro_plus" : row?.plan === "pro" ? "pro" : "free";
+  const isProPlus = isPaid && persistedPlan === "pro_plus";
   const isPro = unlimited || isPaid || trialActive;
 
   const planSource: PlanSource = unlimited
@@ -110,7 +113,7 @@ export function computeBillingState(
         : "free";
 
   return {
-    plan: isPro ? "pro" : "free",
+    plan: isProPlus ? "pro_plus" : isPro ? "pro" : "free",
     planSource,
     trialStatus,
     trialUsed: row?.trial_used === true || trialStarted != null,
@@ -118,6 +121,7 @@ export function computeBillingState(
     trialEndsAt: row?.trial_ends_at ?? null,
     subscriptionStatus,
     isPro,
+    isProPlus,
     isTrial: trialActive,
     isPaid,
     trialExpired: trialStatus === "expired",

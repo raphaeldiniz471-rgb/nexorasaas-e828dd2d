@@ -26,7 +26,7 @@ export type WalletState = {
   reserved: number;
   total: number;
   nextResetAt: string;
-  plan: "free" | "pro";
+  plan: "free" | "pro" | "pro_plus";
   unlimited: boolean;
 };
 
@@ -81,7 +81,7 @@ export async function ensureWallet(userId: string): Promise<WalletState> {
     reserved: Number(row?.reserved_balance ?? 0),
     total: free + purchased,
     nextResetAt: row?.daily_reset_at ?? new Date().toISOString(),
-    plan: (billing as { plan?: "free" | "pro" }).plan === "pro" ? "pro" : "free",
+    plan: (billing as { plan?: "free" | "pro" | "pro_plus" }).plan ?? "free",
     unlimited: Boolean(unlimited),
   };
 }

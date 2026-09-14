@@ -78,11 +78,14 @@ export async function requirePro(userId: string, entitlement?: Entitlement): Pro
 }
 
 /** Marca assinatura paga ativa (conversão durante ou após o trial). */
-export async function markSubscriptionActive(userId: string): Promise<BillingState> {
+export async function markSubscriptionActive(
+  userId: string,
+  plan: "pro" | "pro_plus" = "pro",
+): Promise<BillingState> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin
     .from("profiles")
-    .update({ plan: "pro", plan_source: "paid", subscription_status: "active" })
+    .update({ plan, plan_source: "paid", subscription_status: "active" })
     .eq("id", userId);
   return getBillingState(userId);
 }

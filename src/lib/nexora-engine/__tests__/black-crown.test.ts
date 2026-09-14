@@ -9,6 +9,7 @@ import {
   buildSpecification,
   extractQuantities,
   repairSpecification,
+  specificationPasses,
   specDirective,
   traceSpecification,
 } from "../specification";
@@ -99,6 +100,20 @@ describe("BLACK CROWN — especificação verificável", () => {
       expect.objectContaining({ target: "team", expected: 3, found: 0 }),
       expect.objectContaining({ target: "testimonials", expected: 4, found: 0 }),
     ]));
+  });
+
+  it("só aprova entrega com conteúdo e cardinalidades completas", () => {
+    const items = Array.from({ length: 6 }, (_, i) => `<article><h3>Serviço ${i + 1}</h3></article>`).join("");
+    const people = ["Lucas Almeida", "Rafael Costa", "Matheus Silva"].map((name) => `<article><h3>${name}</h3></article>`).join("");
+    const testimonials = Array.from({ length: 4 }, (_, i) => `<blockquote>Depoimento ${i + 1}</blockquote>`).join("");
+    const html = `<section data-section="hero"><h1>BLACK CROWN</h1><p>Seu estilo começa aqui.</p><a href="#servicos">CONHECER SERVIÇOS</a><a href="#contato">AGENDAR HORÁRIO</a><p>4.9/5 · +2.000 clientes atendidos</p></section>
+      <section data-section="about"><h2>Mais do que um corte. Uma experiência.</h2></section>
+      <section data-section="services">${items}<p>R$45 R$70 R$35 R$20 R$85</p></section>
+      <section data-section="team">${people}</section><section data-section="gallery"><figure><img src="foto.jpg"></figure></section>
+      <section data-section="testimonials">${testimonials}</section><section data-section="faq"><details><summary>Dúvida</summary></details></section>
+      <section data-section="location">Rua das Palmeiras, 250, Centro — Rio de Janeiro/RJ.</section>
+      <section data-section="cta"><h2>Seu próximo corte começa aqui.</h2><a href="#">AGENDAR MEU HORÁRIO</a><a href="#">FALAR NO WHATSAPP</a></section>`;
+    expect(specificationPasses(traceSpecification(spec, html))).toBe(true);
   });
 
   it("autocorreção reinjeta o requisito ausente sem inventar conteúdo", () => {

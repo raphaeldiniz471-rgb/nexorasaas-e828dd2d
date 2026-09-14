@@ -15,7 +15,7 @@
  */
 import { extractRequirements, SECTION_KEYS, type UserRequirements } from "./requirements";
 import { parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials } from "./facts";
-import { parseExplicitCtas, parseNavigation } from "./facts-rich";
+import { parseExplicitCtas, parseNavigation, parsePromptSections } from "./facts-rich";
 import { normalizeForMatch } from "./user-content";
 
 export type RequirementLayer =
@@ -211,7 +211,11 @@ export function buildRequirementGraph(rawPrompt: string, sessionContext?: string
 
   const forbiddenSections = Array.from(new Set(extracted.forbiddenSections));
   const requestedSections = Array.from(
-    new Set([...extracted.requestedSections, ...semanticSections(rawUserPrompt)].filter((k) => !forbiddenSections.includes(k))),
+    new Set([
+      ...extracted.requestedSections,
+      ...semanticSections(rawUserPrompt),
+      ...parsePromptSections(rawUserPrompt).map((section) => ({ chef: "team", reservations: "contact" })[section.key] ?? section.key),
+    ].filter((k) => !forbiddenSections.includes(k))),
   ).filter((k) => (SECTION_KEYS as readonly string[]).includes(k));
 
   const requestedOrder = extractRequestedOrder(rawUserPrompt);

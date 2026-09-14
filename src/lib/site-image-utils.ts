@@ -456,15 +456,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
     return all.findIndex((candidate) => (candidate.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? candidate) === src) === index;
   });
 
-  // As posições originais nunca governam a composição: todas são podadas e
-  // cópias limpas são recolocadas. A primeira imagem editorial vira a mídia do
-  // hero (ao lado do título principal); as demais são distribuídas, no máximo
-  // uma por seção elegível.
-  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
-    if (!isEditorialImage(tag)) return tag;
-    if (/\sdata-nx-pruned=/i.test(tag)) return tag;
-    return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
-  });
+  // Mídia já produzida pertence à especificação aprovada: nunca é podada,
+  // movida ou reduzida por um orçamento editorial posterior.
 
   const usedSrc = new Set(
     uniqueEditorialTags.map((tag) => tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? ""),
@@ -479,8 +472,9 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
   // full-bleed (foto de fundo + overlay + texto à esquerda) E TAMBÉM ganha uma
   // imagem editorial ao lado do título (lado direito), como nos heroes split.
   const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
-  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
-  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
+  const hasExistingEditorial = uniqueEditorialTags.length > 0;
+  const heroImage = hasExistingEditorial ? null : complement.shift() ?? null;
+  const pool = hasExistingEditorial ? [] : complement;
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.

@@ -109,7 +109,7 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       return sectionShell(sec, head(ct.title, ct.lead) + `<div class="grid icons">${data.map((d) => `<article class="card"><h3>${esc(d.title)}</h3><p>${esc(d.text)}</p></article>`).join("")}</div>` + closing(ct.closing));
     }
     case "gallery": {
-      if (!data.length) return "";
+      if (!data.length) return sectionShell(sec, head(ct.title, ct.lead) + closing(ct.closing));
       const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
       return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>` + closing(ct.closing));
     }

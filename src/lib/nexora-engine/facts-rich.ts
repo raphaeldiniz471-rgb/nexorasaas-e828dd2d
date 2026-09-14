@@ -22,7 +22,10 @@ const sectionAlias: Array<[string, RegExp]> = [
 ];
 
 function headingKey(line: string): string | null {
-  const text = clean(line).replace(/^\d{1,2}[.)-]?\s*/, "").replace(/:$/, "");
+  const text = clean(line)
+    .replace(/^\d{1,2}[.)-]?\s*/, "")
+    .replace(/\s*\(\s*\d+\s+[^)]*\)\s*[:.]?$/, "")
+    .replace(/[:.]$/, "");
   if (!text || text.length > 48 || /[.!?]$/.test(text)) return null;
   if (text !== text.toUpperCase()) return null;
   return sectionAlias.find(([, rx]) => rx.test(text))?.[0] ?? null;

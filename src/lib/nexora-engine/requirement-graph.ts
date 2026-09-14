@@ -210,11 +210,15 @@ export function buildRequirementGraph(rawPrompt: string, sessionContext?: string
   if (extracted.goal) reqs.push(userReq("GOAL", extracted.goal, extracted.goal));
 
   const forbiddenSections = Array.from(new Set(extracted.forbiddenSections));
+  const richSections = parsePromptSections(rawUserPrompt).map(
+    (section) => ({ chef: "team", reservations: "contact" })[section.key] ?? section.key,
+  );
+  const explicitlySeparatePricing = richSections.includes("pricing") || /(?:^|\n)\s*(?:\d+[.)-]?\s*)?(?:pre[çc]os|valores|planos|pacotes)\s*[:.]/im.test(rawUserPrompt);
   const requestedSections = Array.from(
     new Set([
-      ...extracted.requestedSections,
+      ...extracted.requestedSections.filter((key) => key !== "pricing" || explicitlySeparatePricing),
       ...semanticSections(rawUserPrompt),
-      ...parsePromptSections(rawUserPrompt).map((section) => ({ chef: "team", reservations: "contact" })[section.key] ?? section.key),
+      ...richSections,
     ].filter((k) => !forbiddenSections.includes(k))),
   ).filter((k) => (SECTION_KEYS as readonly string[]).includes(k));
 

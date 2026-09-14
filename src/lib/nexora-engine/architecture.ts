@@ -50,8 +50,11 @@ const EXPLICIT_BYPASS = new Set(["gallery", "about", "benefits", "contact", "pro
 
 export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: string): ArchitecturePlan {
   const req = extractRequirements(b.rawPrompt);
-  const explicit = req.requestedSections.filter((k) => !req.forbiddenSections.includes(k));
   const forbidden = new Set(req.forbiddenSections);
+  // Reconhecimento semântico: intenção vale mesmo sem a palavra exata da seção.
+  const explicit = Array.from(new Set([...req.requestedSections, ...semanticSections(b.rawPrompt)])).filter(
+    (k) => !forbidden.has(k),
+  );
 
   const scored = CANDIDATES.filter((cand) => {
     if (forbidden.has(cand.type)) return false;

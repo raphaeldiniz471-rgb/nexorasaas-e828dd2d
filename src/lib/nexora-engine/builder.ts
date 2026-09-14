@@ -395,8 +395,12 @@ export function renderSite(args: {
   copy: CopyBrief;
   contract: WebsiteContentContract;
   cta: CtaPlan;
+  /** Direção de arte pedida pelo cliente (consequências visuais reais). */
+  art?: ArtDirection;
+  /** Composição própria do celular (ordem, escala, CTA fixo). */
+  mobile?: MobilePlan;
 }): string {
-  const { tree, design: ds, briefing: b, contract, cta } = args;
+  const { tree, design: ds, briefing: b, contract, cta, art, mobile } = args;
   const page = tree.pages[0];
   if (!page) return "";
   const brand = b.businessName ?? "";

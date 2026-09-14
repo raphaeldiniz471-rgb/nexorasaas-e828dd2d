@@ -178,6 +178,22 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   }
 
 
+  // INTENT FIDELITY — a intenção virou consequência real? Senão, reparo e revalidação.
+  const intent = t("intent-fidelity", () =>
+    enforceIntentFidelity({
+      html,
+      art,
+      mobile,
+      facts: canonicalBrief.explicitValues,
+      sections: specification.plan,
+      ctaHref: cta.base,
+    }),
+  );
+  html = intent.html;
+  console.log(
+    `[nge][intent-fidelity] ok=${intent.report.ok} total=${intent.report.scores.total} visual=${intent.report.scores.visual} responsive=${intent.report.scores.responsive} intent=${intent.report.scores.intent} repairs=${intent.repairs.length} pendentes=${intent.report.issues.map((i) => i.req).join(",") || "nenhum"}`,
+  );
+
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));
 
@@ -209,6 +225,11 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     specification,
     specTrace,
     specRepairs,
+    artDirection: art,
+    mobilePlan: mobile,
+    canonicalBrief,
+    intentFidelity: intent.report,
+    intentRepairs: intent.repairs,
     diagnostics: {
       pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
       promptVersion: "RAW_INTEGRAL",

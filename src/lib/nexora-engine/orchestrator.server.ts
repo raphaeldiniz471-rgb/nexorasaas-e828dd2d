@@ -161,7 +161,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     design,
     assets,
     composition: built.tree,
-    html: preserved.html,
+    html,
     qa: built.qa,
     score,
     fingerprint: { hash: fingerprintHash(finalTokens), tokens: finalTokens, similarity, recomposeAttempts: attempts },
@@ -173,6 +173,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     stages,
     requirementGraph: graph,
     fidelityAudit,
+    specification,
+    specTrace,
+    specRepairs,
     diagnostics: {
       pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
       promptVersion: "RAW_INTEGRAL",

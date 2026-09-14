@@ -298,15 +298,19 @@ export type Database = {
           architectural_policy_version: number | null
           architecture_plan: Json | null
           architecture_version: number
+          assignee_id: string | null
           category: string | null
           conversion_goal: string | null
           cover_image_url: string | null
           created_at: string
           current_version_id: string | null
+          deleted_at: string | null
           experience_type: string | null
+          folder_id: string | null
           id: string
           intent_lock_active: boolean | null
           is_archived: boolean
+          is_favorite: boolean
           legacy_runtime: boolean
           name: string
           needs_revalidation: boolean
@@ -318,22 +322,28 @@ export type Database = {
           published_version_number: number | null
           source_prompt: string | null
           status: string | null
+          tags: string[]
           updated_at: string
           user_id: string
+          workspace_id: string | null
         }
         Insert: {
           architectural_policy_version?: number | null
           architecture_plan?: Json | null
           architecture_version?: number
+          assignee_id?: string | null
           category?: string | null
           conversion_goal?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
+          deleted_at?: string | null
           experience_type?: string | null
+          folder_id?: string | null
           id?: string
           intent_lock_active?: boolean | null
           is_archived?: boolean
+          is_favorite?: boolean
           legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
@@ -345,22 +355,28 @@ export type Database = {
           published_version_number?: number | null
           source_prompt?: string | null
           status?: string | null
+          tags?: string[]
           updated_at?: string
           user_id: string
+          workspace_id?: string | null
         }
         Update: {
           architectural_policy_version?: number | null
           architecture_plan?: Json | null
           architecture_version?: number
+          assignee_id?: string | null
           category?: string | null
           conversion_goal?: string | null
           cover_image_url?: string | null
           created_at?: string
           current_version_id?: string | null
+          deleted_at?: string | null
           experience_type?: string | null
+          folder_id?: string | null
           id?: string
           intent_lock_active?: boolean | null
           is_archived?: boolean
+          is_favorite?: boolean
           legacy_runtime?: boolean
           name?: string
           needs_revalidation?: boolean
@@ -372,8 +388,10 @@ export type Database = {
           published_version_number?: number | null
           source_prompt?: string | null
           status?: string | null
+          tags?: string[]
           updated_at?: string
           user_id?: string
+          workspace_id?: string | null
         }
         Relationships: [
           {
@@ -384,10 +402,24 @@ export type Database = {
             referencedColumns: ["id", "project_id"]
           },
           {
+            foreignKeyName: "ai_builder_projects_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "nx_ws_folders"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "ai_builder_projects_organization_id_fkey"
             columns: ["organization_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_builder_projects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
             referencedColumns: ["id"]
           },
         ]
@@ -8981,6 +9013,695 @@ export type Database = {
           },
         ]
       }
+      nx_workspaces: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          locale: string
+          logo_url: string | null
+          name: string
+          owner_id: string
+          prefix: string
+          slug: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          locale?: string
+          logo_url?: string | null
+          name: string
+          owner_id: string
+          prefix: string
+          slug: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          locale?: string
+          logo_url?: string | null
+          name?: string
+          owner_id?: string
+          prefix?: string
+          slug?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nx_ws_activity: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          result: string
+          target_id: string | null
+          target_label: string | null
+          target_type: string | null
+          workspace_id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          result?: string
+          target_id?: string | null
+          target_label?: string | null
+          target_type?: string | null
+          workspace_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          result?: string
+          target_id?: string | null
+          target_label?: string | null
+          target_type?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_activity_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_audit: {
+        Row: {
+          actor_id: string | null
+          category: string
+          created_at: string
+          details: Json
+          event: string
+          id: string
+          outcome: string
+          resource: string | null
+          resource_id: string | null
+          severity: string
+          workspace_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          category: string
+          created_at?: string
+          details?: Json
+          event: string
+          id?: string
+          outcome?: string
+          resource?: string | null
+          resource_id?: string | null
+          severity?: string
+          workspace_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          category?: string
+          created_at?: string
+          details?: Json
+          event?: string
+          id?: string
+          outcome?: string
+          resource?: string | null
+          resource_id?: string | null
+          severity?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_audit_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_automation_runs: {
+        Row: {
+          automation_id: string
+          created_at: string
+          id: string
+          message: string | null
+          status: string
+          workspace_id: string
+        }
+        Insert: {
+          automation_id: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          status?: string
+          workspace_id: string
+        }
+        Update: {
+          automation_id?: string
+          created_at?: string
+          id?: string
+          message?: string | null
+          status?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_automation_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "nx_ws_automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nx_ws_automation_runs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_automations: {
+        Row: {
+          action_type: string
+          config: Json
+          created_at: string
+          enabled: boolean
+          id: string
+          last_run_at: string | null
+          name: string
+          trigger_type: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          action_type: string
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name: string
+          trigger_type: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          action_type?: string
+          config?: Json
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          last_run_at?: string | null
+          name?: string
+          trigger_type?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_automations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_clients: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_clients_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_comments: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          id: string
+          mentions: Json
+          resolved_at: string | null
+          resource_id: string
+          resource_type: string
+          status: string
+          workspace_id: string
+        }
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          mentions?: Json
+          resolved_at?: string | null
+          resource_id: string
+          resource_type?: string
+          status?: string
+          workspace_id: string
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          mentions?: Json
+          resolved_at?: string | null
+          resource_id?: string
+          resource_type?: string
+          status?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_comments_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_folders: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_folders_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_invites: {
+        Row: {
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          role: Database["public"]["Enums"]["nx_ws_role"]
+          status: string
+          token: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["nx_ws_role"]
+          status?: string
+          token?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["nx_ws_role"]
+          status?: string
+          token?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_invites_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_knowledge: {
+        Row: {
+          audience: string | null
+          brand_name: string | null
+          colors: Json
+          permanent_instructions: string | null
+          products: string | null
+          references_files: Json
+          rules: string | null
+          services: string | null
+          tone: string | null
+          typography: Json
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          audience?: string | null
+          brand_name?: string | null
+          colors?: Json
+          permanent_instructions?: string | null
+          products?: string | null
+          references_files?: Json
+          rules?: string | null
+          services?: string | null
+          tone?: string | null
+          typography?: Json
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          audience?: string | null
+          brand_name?: string | null
+          colors?: Json
+          permanent_instructions?: string | null
+          products?: string | null
+          references_files?: Json
+          rules?: string | null
+          services?: string | null
+          tone?: string | null
+          typography?: Json
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_knowledge_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_library: {
+        Row: {
+          content: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          kind: string
+          name: string
+          shared: boolean
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind: string
+          name: string
+          shared?: boolean
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          shared?: boolean
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_library_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_members: {
+        Row: {
+          created_at: string
+          group_name: string | null
+          id: string
+          is_guest: boolean
+          last_seen_at: string | null
+          permissions: Json
+          role: Database["public"]["Enums"]["nx_ws_role"]
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          is_guest?: boolean
+          last_seen_at?: string | null
+          permissions?: Json
+          role?: Database["public"]["Enums"]["nx_ws_role"]
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          group_name?: string | null
+          id?: string
+          is_guest?: boolean
+          last_seen_at?: string | null
+          permissions?: Json
+          role?: Database["public"]["Enums"]["nx_ws_role"]
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_notifications: {
+        Row: {
+          body: string | null
+          category: string
+          created_at: string
+          id: string
+          link: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          body?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          body?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_notifications_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_shares: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          mode: string
+          resource_id: string
+          resource_type: string
+          revoked_at: string | null
+          token: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          mode?: string
+          resource_id: string
+          resource_type: string
+          revoked_at?: string | null
+          token?: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          mode?: string
+          resource_id?: string
+          resource_type?: string
+          revoked_at?: string | null
+          token?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_shares_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_ws_webhooks: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          events: Json
+          id: string
+          last_called_at: string | null
+          last_status: string | null
+          name: string
+          secret: string
+          url: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          events?: Json
+          id?: string
+          last_called_at?: string | null
+          last_status?: string | null
+          name: string
+          secret?: string
+          url: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          events?: Json
+          id?: string
+          last_called_at?: string | null
+          last_status?: string | null
+          name?: string
+          secret?: string
+          url?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_ws_webhooks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orbita_audit_logs: {
         Row: {
           action: string
@@ -14694,6 +15415,22 @@ export type Database = {
         Args: { _project_id: string; _version: number }
         Returns: Json
       }
+      nx_ws_can_admin: {
+        Args: { _user_id: string; _workspace_id: string }
+        Returns: boolean
+      }
+      nx_ws_can_write: {
+        Args: { _user_id: string; _workspace_id: string }
+        Returns: boolean
+      }
+      nx_ws_is_member: {
+        Args: { _user_id: string; _workspace_id: string }
+        Returns: boolean
+      }
+      nx_ws_role_of: {
+        Args: { _user_id: string; _workspace_id: string }
+        Returns: Database["public"]["Enums"]["nx_ws_role"]
+      }
       orbita_is_admin: {
         Args: { _organization_id: string; _user_id: string }
         Returns: boolean
@@ -14812,6 +15549,7 @@ export type Database = {
         | "aguardando_cliente"
         | "concluido"
         | "cancelado"
+      nx_ws_role: "owner" | "admin" | "editor" | "member" | "viewer"
       orbita_role: "owner" | "admin" | "manager" | "sales" | "member"
       orbita_status: "active" | "inactive" | "archived" | "deleted"
       orbita_task_status: "backlog" | "todo" | "in_progress" | "review" | "done"
@@ -14984,6 +15722,7 @@ export const Constants = {
         "concluido",
         "cancelado",
       ],
+      nx_ws_role: ["owner", "admin", "editor", "member", "viewer"],
       orbita_role: ["owner", "admin", "manager", "sales", "member"],
       orbita_status: ["active", "inactive", "archived", "deleted"],
       orbita_task_status: ["backlog", "todo", "in_progress", "review", "done"],

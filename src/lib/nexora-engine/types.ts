@@ -304,7 +304,19 @@ export type EngineRun = {
   contentGates?: ContentGateReport;
   integrity?: Array<{ fact: string; expected: string; stage: string; severity: "critical" | "warning" }>;
   stages: Array<{ stage: string; ms: number; ok: boolean }>;
-
+  /** Grafo de requisitos do cliente (autoridade central de fidelidade). */
+  requirementGraph?: import("./requirement-graph").RequirementGraph;
+  /** Auditoria pós-geração: requisitos do cliente × site entregue. */
+  fidelityAudit?: ReturnType<typeof import("./requirement-graph").auditGeneratedSiteAgainstSourceOfTruth>;
+  /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */
+  diagnostics?: {
+    pipelineUsed: string;
+    promptVersion: string;
+    sourceOfTruthVersion: string;
+    requirementsVersion: string;
+    architectureVersion: string;
+    postProcessingVersion: string;
+  };
 };
 
 /** ─────────────── WEBSITE CONTENT CONTRACT ───────────────

@@ -1,0 +1,249 @@
+/**
+ * NEXORA — CONFIGURAÇÃO AUTOMÁTICA DE DOMÍNIO (server-only).
+ *
+ * Depois que a entrega do domínio é confirmada (pagamento aprovado OU resgate
+ * do domínio incluído no plano Pro/Pro+), o sistema configura sozinho:
+ *   1. DNS (A @, A www, TXT de verificação) quando a Nexora gerencia o DNS;
+ *   2. verificação real de propagação e emissão de certificado (SSL);
+ *   3. vínculo do domínio ao projeto escolhido como domínio PRINCIPAL;
+ *   4. atualização da URL pública do site publicado para o novo domínio.
+ *
+ * Nada é marcado como ativo sem checagem real — quando a propagação ainda não
+ * concluiu, o domínio fica em `verifying` e o ciclo de reconciliação
+ * (`/api/public/hooks/domain-auto-configure`) termina o trabalho sozinho.
+ */
+import { NEXORA_A_RECORD } from "../project-brains/domain-brain.server";
+import { invalidatePublicHost } from "../public-site-resolver.server";
+
+export type DnsRecord = { type: "A" | "TXT" | "CNAME"; name: string; value: string };
+
+export type AutoConfigureResult = {
+  domain: string;
+  domainId: string;
+  status: "active" | "verifying" | "failed";
+  sslStatus: "issued" | "pending" | "failed";
+  dnsApplied: boolean;
+  dnsReason?: string;
+  records: DnsRecord[];
+  checks: Array<{ area: "dns" | "ownership" | "ssl" | "http"; ok: boolean; detail: string }>;
+  projectId: string | null;
+  publicUrl: string | null;
+  isPrimary: boolean;
+};
+
+function desiredRecords(domain: string, token: string): DnsRecord[] {
+  return [
+    { type: "A", name: "@", value: NEXORA_A_RECORD },
+    { type: "A", name: "www", value: NEXORA_A_RECORD },
+    { type: "TXT", name: "_nexora", value: `nexora-verify=${token}` },
+  ];
+}
+
+async function resolveDns(name: string, type: "A" | "TXT" | "CNAME"): Promise<string[]> {
+  try {
+    const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, {
+      headers: { accept: "application/dns-json" },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { Answer?: Array<{ data: string }> };
+    return (json.Answer ?? []).map((a) => a.data.replace(/^"|"$/g, ""));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Executa a configuração completa de um domínio já entregue.
+ * Idempotente: pode ser chamada quantas vezes for necessário.
+ */
+export async function autoConfigureDomain(args: {
+  domainId: string;
+  /** Quando informado, garante que o domínio pertence a este usuário. */
+  userId?: string;
+  /** Projeto de destino (usado quando o domínio ainda não está vinculado). */
+  projectId?: string | null;
+}): Promise<AutoConfigureResult | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  let q = supabaseAdmin.from("custom_domains").select("*").eq("id", args.domainId);
+  if (args.userId) q = q.eq("user_id", args.userId);
+  const { data: row } = await q.maybeSingle();
+  if (!row) return null;
+
+  const rec = row as Record<string, any>;
+  const domain = String(rec["domain"]);
+  const userId = String(rec["user_id"]);
+  const token = String(rec["verification_token"] ?? "");
+  const projectId: string | null = (args.projectId ?? rec["project_id"] ?? null) as string | null;
+  const records = desiredRecords(domain, token);
+  const checks: AutoConfigureResult["checks"] = [];
+
+  // Subdomínio Nexora: DNS e SSL já são gerenciados (wildcard).
+  const managed = String(rec["kind"] ?? "custom") === "nexora_subdomain";
+
+  let dnsApplied = managed;
+  let dnsReason: string | undefined;
+
+  if (!managed) {
+    const { providerConfigureDns } = await import("./provider-adapter.server");
+    const applied = await providerConfigureDns({
+      domain,
+      provider: String(rec["provider"] ?? "generic") === "br" ? "br" : "generic",
+      records,
+    });
+    dnsApplied = applied.applied;
+    if (!applied.applied) dnsReason = applied.reason;
+  }
+
+  let status: AutoConfigureResult["status"] = "verifying";
+  let sslStatus: AutoConfigureResult["sslStatus"] = "pending";
+
+  if (managed) {
+    checks.push({ area: "ownership", ok: true, detail: "subdomínio gerenciado pela Nexora" });
+    checks.push({ area: "dns", ok: true, detail: "DNS wildcard Nexora" });
+    checks.push({ area: "ssl", ok: true, detail: "certificado wildcard Nexora" });
+    status = "active";
+    sslStatus = "issued";
+  } else {
+    const [a, cname, txt] = await Promise.all([
+      resolveDns(domain, "A"),
+      resolveDns(domain, "CNAME"),
+      resolveDns(`_nexora.${domain}`, "TXT"),
+    ]);
+    const pointed = a.includes(NEXORA_A_RECORD) || cname.some((c) => c.includes("lovable.app") || c.includes("mynexora.org"));
+    const anyRecord = a.length > 0 || cname.length > 0;
+    const ownership = !!token && txt.some((v) => v.includes(token));
+
+    checks.push({
+      area: "dns",
+      ok: pointed,
+      detail: pointed
+        ? `apontando para a Nexora (${[...a, ...cname].join(", ")})`
+        : anyRecord
+          ? `aponta para ${[...a, ...cname].join(", ")} — esperado ${NEXORA_A_RECORD}`
+          : "DNS ainda propagando",
+    });
+    checks.push({ area: "ownership", ok: ownership, detail: ownership ? "verificação confirmada" : "TXT de verificação ainda não visível" });
+
+    let sslOk = false;
+    let httpOk = false;
+    if (pointed) {
+      try {
+        const res = await fetch(`https://${domain}/`, { method: "HEAD" });
+        sslOk = true;
+        httpOk = res.status < 500;
+      } catch {
+        sslOk = false;
+      }
+    }
+    checks.push({ area: "ssl", ok: sslOk, detail: sslOk ? "certificado ativo (HTTPS)" : "certificado sendo emitido" });
+    if (pointed) checks.push({ area: "http", ok: httpOk, detail: httpOk ? "site respondendo no domínio" : "aguardando primeira resposta" });
+
+    if (pointed && sslOk) {
+      status = "active";
+      sslStatus = "issued";
+    } else {
+      status = "verifying";
+      sslStatus = "pending";
+    }
+  }
+
+  const now = new Date().toISOString();
+  const patch: Record<string, any> = {
+    status,
+    ssl_status: sslStatus,
+    dns_mode: "nexora",
+    last_checked_at: now,
+    health: { state: status === "active" ? "CONNECTED" : "PENDING_DNS", checks, dnsApplied, at: now },
+    updated_at: now,
+  };
+  if (status === "active" && !rec["verified_at"]) patch["verified_at"] = now;
+  if (projectId && rec["project_id"] !== projectId) patch["project_id"] = projectId;
+
+  // O domínio escolhido passa a ser o PRINCIPAL do projeto automaticamente.
+  let isPrimary = !!rec["is_primary"];
+  if (projectId) {
+    await supabaseAdmin
+      .from("custom_domains")
+      .update({ is_primary: false, updated_at: now } as never)
+      .eq("user_id", userId)
+      .eq("project_id", projectId)
+      .neq("id", args.domainId);
+    patch["is_primary"] = true;
+    isPrimary = true;
+  }
+
+  await supabaseAdmin.from("custom_domains").update(patch as never).eq("id", args.domainId);
+
+  // URL pública do site publicado passa a ser o novo domínio.
+  let publicUrl: string | null = null;
+  if (projectId) {
+    const { data: site } = await supabaseAdmin
+      .from("published_sites")
+      .select("id,slug,primary_domain")
+      .eq("project_id", projectId)
+      .maybeSingle();
+    if (site) {
+      const s = site as Record<string, any>;
+      if (status === "active" && s["primary_domain"] !== domain) {
+        await supabaseAdmin
+          .from("published_sites")
+          .update({ primary_domain: domain, updated_at: now } as never)
+          .eq("id", s["id"]);
+      }
+      publicUrl = status === "active" ? `https://${domain}` : `https://${s["slug"]}.mynexora.org`;
+    }
+  }
+
+  invalidatePublicHost(domain);
+  invalidatePublicHost(`www.${domain}`);
+
+  await supabaseAdmin.from("project_domain_events").insert({
+    user_id: userId,
+    domain_id: args.domainId,
+    project_id: projectId,
+    domain,
+    event: "auto_configure",
+    status,
+    detail: { dnsApplied, dnsReason: dnsReason ?? null, checks, ssl: sslStatus, publicUrl },
+  } as never);
+
+  return {
+    domain,
+    domainId: args.domainId,
+    status,
+    sslStatus,
+    dnsApplied,
+    ...(dnsReason ? { dnsReason } : {}),
+    records,
+    checks,
+    projectId,
+    publicUrl,
+    isPrimary,
+  };
+}
+
+/**
+ * Reconciliação: termina automaticamente a configuração dos domínios que ainda
+ * não ficaram ativos (propagação de DNS/SSL leva tempo).
+ */
+export async function reconcilePendingDomains(limit = 25): Promise<AutoConfigureResult[]> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("custom_domains")
+    .select("id,project_id")
+    .in("status", ["pending", "verifying", "failed"])
+    .order("last_checked_at", { ascending: true, nullsFirst: true })
+    .limit(limit);
+
+  const out: AutoConfigureResult[] = [];
+  for (const d of (data ?? []) as Array<{ id: string; project_id: string | null }>) {
+    try {
+      const r = await autoConfigureDomain({ domainId: d.id });
+      if (r) out.push(r);
+    } catch (e) {
+      console.warn("[domain-auto-configure] falhou", d.id, (e as Error).message);
+    }
+  }
+  return out;
+}

@@ -9,12 +9,16 @@ import type { CompositionTree, SectionNode } from "./types";
 export type CompletenessDecision = {
   sectionId: string;
   type: string;
-  action: "EXPAND" | "REDUCE" | "REORGANIZE" | "ADD" | "REPLACE" | "REMOVE" | "KEEP";
+  /** ADAPT_PRESENTATION = mantém TODO o conteúdo e troca a apresentação. */
+  action: "EXPAND" | "ADAPT_PRESENTATION" | "REORGANIZE" | "ADD" | "REPLACE" | "REMOVE" | "KEEP";
   reason: string;
 };
 
 const MIN_ITEMS: Record<string, number> = { services: 2, benefits: 3, gallery: 3, faq: 2, process: 3, highlights: 2, pricing: 2, team: 2 };
-const MAX_ITEMS: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+/** Acima disso a APRESENTAÇÃO muda (grid/carrossel/accordion) — nunca o conteúdo. */
+const DENSE_ABOVE: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+/** Formato que suporta muitos itens sem apagar nada. */
+const DENSE_VARIANT: Record<string, string> = { gallery: "grid", faq: "accordion", pricing: "table", services: "grid", team: "grid", benefits: "grid", process: "timeline", highlights: "grid" };
 
 function itemCount(sec: SectionNode): number {
   return sec.components.reduce((n, c) => n + c.data.length, 0);

@@ -108,6 +108,13 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
     const candidate = clean(caps[1]).replace(/[.,;:-]+$/, "");
     if (candidate.length >= 3 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(caps[0]) };
   }
+  // Marca em CAIXA ALTA na primeira frase, sem preposição ("Loja online LOJA VERTA de tênis").
+  const firstSentence = prompt.split(/(?<=[.!?\n])\s+/)[0] ?? prompt;
+  const bare = firstSentence.match(/\b([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{2,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)\b/);
+  if (bare?.[1]) {
+    const candidate = clean(bare[1]).replace(/[.,;:-]+$/, "");
+    if (candidate.length >= 4 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(firstSentence) };
+  }
   const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
   if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
   return { name: null };

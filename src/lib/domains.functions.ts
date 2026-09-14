@@ -370,6 +370,118 @@ export const createDomainOrder = createServerFn({ method: "POST" })
   });
 
 
+/**
+ * Resgata o domínio gratuito incluído no plano Pro/Pro+.
+ * O usuário ainda precisa informar os dados do titular, mas não paga nada:
+ * a Nexora registra o domínio e conecta ao site escolhido.
+ */
+export const claimPlanDomain = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        domain: z.string().trim().toLowerCase().min(4).max(253),
+        idempotencyKey: z.string().trim().min(8).max(80),
+        projectId: uuid.nullable().optional(),
+        registrant: z
+          .object({
+            type: z.enum(["pf", "pj"]),
+            name: z.string().trim().min(2).max(120),
+            document: z.string().trim().min(11).max(20),
+            company: z.string().trim().max(120).optional(),
+            email: z.string().trim().email().max(160),
+            phone: z.string().trim().min(8).max(24),
+            country: z.string().trim().max(60).default("BR"),
+            state: z.string().trim().max(60).optional(),
+            city: z.string().trim().max(80).optional(),
+            address: z.string().trim().max(160).optional(),
+            zip: z.string().trim().max(16).optional(),
+          })
+          .strict(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context as any;
+    await assertDomainCapacity(supabase, userId);
+
+    const { parseDomainQuery } = await import("./domains/tld-catalog");
+    const { checkAvailability } = await import("./domains/provider-adapter.server");
+    const engine = await import("./domains/pricing-engine.server");
+    const { settleDomainOrder } = await import("./domains/order-settlement.server");
+
+    const { sld, tld } = parseDomainQuery(data.domain);
+    const catalog = await engine.loadPricingCatalog("BRL", true);
+    const entry = tld ? engine.findTldRecord(catalog, tld) : undefined;
+    if (!sld || !entry || !entry.supportsRegistration) throw new Error("Extensão não disponível para registro pela Nexora.");
+
+    let projectId: string | null = data.projectId ?? null;
+    if (projectId) {
+      const { data: proj } = await supabase.from("ai_builder_projects").select("id").eq("id", projectId).eq("user_id", userId).maybeSingle();
+      if (!proj) throw new Error("Site não encontrado na sua conta.");
+    }
+
+    const availability = await checkAvailability(sld, entry.tld);
+    if (availability.available === false && availability.source === "rdap") {
+      throw new Error("Esse domínio acabou de ficar indisponível. Escolha outro.");
+    }
+
+    const writer = await domainOrdersWriter();
+    const { data: order, error } = await writer
+      .from("domain_orders")
+      .insert({
+        user_id: userId,
+        domain: availability.domain,
+        tld: entry.tld,
+        kind: "registration",
+        years: 1,
+        amount_cents: 0,
+        currency: "BRL",
+        plan: await userPlan(supabase, userId),
+        project_id: projectId,
+        provider_cost_cents: 0,
+        discount_cents: 0,
+        subsidy_cents: 0,
+        renewal_price_cents: 0,
+        pricing: {},
+        status: "PENDING_REGISTRATION",
+        payment_status: "paid",
+        paid_at: new Date().toISOString(),
+        provider: entry.provider,
+        idempotency_key: data.idempotencyKey,
+        registrant: data.registrant,
+      })
+      .select("*")
+      .single();
+
+    if (error) {
+      if ((error as { code?: string }).code === "23505") {
+        const { data: dup } = await supabase.from("domain_orders").select("*").eq("user_id", userId).eq("idempotency_key", data.idempotencyKey).maybeSingle();
+        if (dup) {
+          if (dup.payment_status === "paid" && dup.domain_id) {
+            return { order: dup, domainId: dup.domain_id, settled: true };
+          }
+          const settled = await settleDomainOrder({ orderId: dup.id, paymentId: `plan_claim:${userId}`, method: "plan_included" });
+          return { order: dup, domainId: settled.domainId, settled: settled.settled };
+        }
+      }
+      throw new Error("Não foi possível resgatar o domínio do plano.");
+    }
+
+    const settled = await settleDomainOrder({ orderId: order.id, paymentId: `plan_claim:${userId}`, method: "plan_included" });
+    if (!settled.settled && settled.reason !== "already_settled") {
+      throw new Error("Não foi possível conectar o domínio agora. Tente novamente em instantes.");
+    }
+
+    await logEvent(supabase, userId, { domain: availability.domain, projectId }, "plan_domain_claimed", "PAID_REGISTRATION", {
+      domain_id: settled.domainId,
+      order_id: order.id,
+    });
+
+    return { order, domainId: settled.domainId, settled: true };
+  });
+
+
 /** Conectar domínio externo já existente. */
 export const connectExternalDomain = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

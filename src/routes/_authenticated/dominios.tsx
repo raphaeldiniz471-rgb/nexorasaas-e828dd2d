@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { brl } from "@/lib/domains/tld-catalog";
 import {
-  connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
+  claimPlanDomain, connectExternalDomain, createDomainOrder, deleteDnsRecord, getDomainsOverview, listDnsRecords,
   removeDomain, renewDomain, searchDomainAvailability, startDomainTransfer, updateDomainSettings,
   upsertDnsRecord, verifyDomainNow, quoteDomainPrice, getDomainCatalog,
 } from "@/lib/domains.functions";
@@ -135,7 +135,13 @@ function DomainsPage() {
         </TabsList>
 
         <TabsContent value="catalogo" className="mt-4">
-          <CatalogTab onPick={pickTld} sites={data?.sites ?? []} siteId={siteId} onSiteChange={setSiteId} />
+          <CatalogTab
+            onPick={pickTld}
+            sites={data?.sites ?? []}
+            siteId={siteId}
+            onSiteChange={setSiteId}
+            planInfo={data ? { isPro: data.isPro, plan: data.plan, domainAllowance: data.domainAllowance, domainsUsed: data.domainsUsed } : null}
+          />
         </TabsContent>
 
 
@@ -207,13 +213,16 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
 
 /* ── Catálogo de domínios oferecidos ───────────────────────────────────── */
 
+type PlanInfo = { isPro: boolean; plan: string; domainAllowance: number; domainsUsed: number } | null;
+
 function CatalogTab({
-  onPick, sites, siteId, onSiteChange,
+  onPick, sites, siteId, onSiteChange, planInfo,
 }: {
   onPick: (tld: string) => void;
   sites: Array<{ id: string; name: string }>;
   siteId: string;
   onSiteChange: (v: string) => void;
+  planInfo: PlanInfo;
 }) {
   const catalogFn = useServerFn(getDomainCatalog);
   const catalog = useQuery({ queryKey: ["domain-catalog"], queryFn: () => catalogFn({ data: {} } as never) as Promise<any> });
@@ -316,6 +325,7 @@ function CatalogTab({
           sites={sites}
           defaultProjectId={siteId}
           onClose={() => setCompose(null)}
+          planInfo={planInfo}
         />
       )}
     </div>
@@ -330,11 +340,13 @@ function ComposeDomainDialog({
   sites,
   defaultProjectId,
   onClose,
+  planInfo,
 }: {
   entry: any;
   sites: Array<{ id: string; name: string }>;
   defaultProjectId?: string;
   onClose: () => void;
+  planInfo: PlanInfo;
 }) {
   const searchFn = useServerFn(searchDomainAvailability);
   const tld = String(entry.tld).replace(/^\./, "");
@@ -342,6 +354,8 @@ function ComposeDomainDialog({
   const [target, setTarget] = useState<any>(null);
 
   const clean = label.trim().toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+  const freeRemaining = planInfo?.isPro ? Math.max(0, (planInfo.domainAllowance ?? 0) - (planInfo.domainsUsed ?? 0)) : 0;
+  const canClaimFree = freeRemaining > 0;
 
   const check = useMutation({
     mutationFn: () => searchFn({ data: { query: `${clean}.${tld}` } }) as Promise<any>,
@@ -408,8 +422,12 @@ function ComposeDomainDialog({
 
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           {check.isSuccess && result && result.available !== false ? (
-            <Button className="w-full gap-1" onClick={() => setTarget(result)}>
-              <Copy className="h-4 w-4" /> Confirmar e gerar QR Code Pix
+            <Button className="w-full gap-1" onClick={() => setTarget({ ...result, freeClaim: canClaimFree })}>
+              {canClaimFree ? (
+                <><Globe className="h-4 w-4" /> Confirmar e conectar o domínio</>
+              ) : (
+                <><Copy className="h-4 w-4" /> Confirmar e gerar QR Code Pix</>
+              )}
             </Button>
           ) : (
             <Button className="w-full gap-1" disabled={clean.length < 2 || check.isPending} onClick={() => check.mutate()}>
@@ -730,7 +748,9 @@ function RegisterTab({ sites, onChanged, prefill, defaultProjectId }: { sites: A
 }
 
 function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }: { target: any; sites: Array<{ id: string; name: string }>; onClose: () => void; onChanged: () => void; defaultProjectId?: string }) {
+  const freeClaim = !!target.freeClaim;
   const orderFn = useServerFn(createDomainOrder);
+  const claimFn = useServerFn(claimPlanDomain);
   const quoteFn = useServerFn(quoteDomainPrice);
   const idem = useRef(newKey());
   const [f, setF] = useState({ type: "pf", name: "", document: "", company: "", email: "", phone: "", country: "BR", state: "", city: "", address: "", zip: "" });
@@ -743,10 +763,24 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
   const quote = useQuery({
     queryKey: ["domain-quote", target.domain, years],
     queryFn: () => quoteFn({ data: { domain: target.domain, years, kind: "registration" } }) as Promise<any>,
+    enabled: !freeClaim,
   });
   const price = quote.data;
   const total = price?.totalPrice ?? (target.priceCents ?? 0) * years;
 
+  const registrant = {
+    type: f.type as "pf" | "pj",
+    name: f.name.trim(),
+    document: f.document.replace(/\D/g, ""),
+    ...(f.company.trim() ? { company: f.company.trim() } : {}),
+    email: f.email.trim(),
+    phone: f.phone.trim(),
+    country: f.country,
+    ...(f.state ? { state: f.state } : {}),
+    ...(f.city ? { city: f.city } : {}),
+    ...(f.address ? { address: f.address } : {}),
+    ...(f.zip ? { zip: f.zip } : {}),
+  };
 
   const create = useMutation({
     mutationFn: () =>
@@ -756,19 +790,7 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
           years,
           idempotencyKey: idem.current,
           projectId: projectId === "none" ? null : projectId,
-          registrant: {
-            type: f.type as "pf" | "pj",
-            name: f.name.trim(),
-            document: f.document.replace(/\D/g, ""),
-            ...(f.company.trim() ? { company: f.company.trim() } : {}),
-            email: f.email.trim(),
-            phone: f.phone.trim(),
-            country: f.country,
-            ...(f.state ? { state: f.state } : {}),
-            ...(f.city ? { city: f.city } : {}),
-            ...(f.address ? { address: f.address } : {}),
-            ...(f.zip ? { zip: f.zip } : {}),
-          },
+          registrant,
         },
       }) as Promise<any>,
     onSuccess: (res) => {
@@ -784,6 +806,23 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
     onError: (e: Error) => toast.error(e.message || "Não foi possível iniciar a compra. Nenhuma cobrança foi feita."),
   });
 
+  const claim = useMutation({
+    mutationFn: () =>
+      claimFn({
+        data: {
+          domain: target.domain,
+          idempotencyKey: idem.current,
+          projectId: projectId === "none" ? null : projectId,
+          registrant,
+        },
+      }) as Promise<any>,
+    onSuccess: () => {
+      toast.success("Domínio conectado com sucesso usando o benefício do seu plano.");
+      onChanged();
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message || "Não foi possível resgatar o domínio do plano."),
+  });
 
   const valid = f.name.trim().length > 2 && f.document.replace(/\D/g, "").length >= 11 && /.+@.+\..+/.test(f.email) && f.phone.trim().length >= 8 && accepted;
 
@@ -802,8 +841,12 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
     <Dialog open onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>Comprar {target.domain}</DialogTitle>
-          <DialogDescription>Escolha o site, confirme os dados do titular e pague. O domínio é conectado automaticamente após a confirmação.</DialogDescription>
+          <DialogTitle>{freeClaim ? `Conectar ${target.domain}` : `Comprar ${target.domain}`}</DialogTitle>
+          <DialogDescription>
+            {freeClaim
+              ? "Este domínio está incluído no seu plano. Escolha o site e confirme os dados do titular para conectar."
+              : "Escolha o site, confirme os dados do titular e pague. O domínio é conectado automaticamente após a confirmação."}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="grid gap-3">
@@ -828,13 +871,15 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label className="text-xs">Período</Label>
-              <Select value={String(years)} onValueChange={(v) => setYears(Number(v))}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{[1, 2, 3, 5].map((y) => <SelectItem key={y} value={String(y)}>{y} ano{y > 1 ? "s" : ""}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
+            {!freeClaim && (
+              <div>
+                <Label className="text-xs">Período</Label>
+                <Select value={String(years)} onValueChange={(v) => setYears(Number(v))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{[1, 2, 3, 5].map((y) => <SelectItem key={y} value={String(y)}>{y} ano{y > 1 ? "s" : ""}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <Input placeholder="Nome completo do titular" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           {f.type === "pj" && <Input placeholder="Razão social" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} />}
@@ -849,15 +894,22 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
           </div>
 
           <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs">
-            <div>Seu domínio: <strong>{target.domain}</strong> · {years} ano(s)</div>
-            <div>Registro: {price ? brl(price.finalPrice) : "—"} / ano</div>
-            {price?.discount ? <div className="text-emerald-500">Desconto: -{brl(price.discount)}{price.promotionName ? ` (${price.promotionName})` : ""}</div> : null}
-            <div>Total: <strong>{brl(total)}</strong></div>
-            <div>Renovação: {price ? brl(price.renewalPrice) : "—"} / ano. A renovação automática vem ativada e pode ser desligada quando quiser.</div>
+            <div>Seu domínio: <strong>{target.domain}</strong> · {freeClaim ? "1 ano (incluído no plano)" : `${years} ano(s)`}</div>
+            {!freeClaim && (
+              <>
+                <div>Registro: {price ? brl(price.finalPrice) : "—"} / ano</div>
+                {price?.discount ? <div className="text-emerald-500">Desconto: -{brl(price.discount)}{price.promotionName ? ` (${price.promotionName})` : ""}</div> : null}
+                <div>Total: <strong>{brl(total)}</strong></div>
+                <div>Renovação: {price ? brl(price.renewalPrice) : "—"} / ano. A renovação automática vem ativada e pode ser desligada quando quiser.</div>
+              </>
+            )}
+            {freeClaim && (
+              <div className="text-emerald-400">Domínio personalizado gratuito incluído no seu plano. Renovação anual cobrada conforme preço de mercado.</div>
+            )}
             <div className="mt-1 text-muted-foreground">
               {projectId === "none"
-                ? "Você poderá conectar o domínio a um site depois da compra."
-                : `Após o pagamento confirmado, o domínio será conectado a "${sites.find((s) => s.id === projectId)?.name ?? "seu site"}" automaticamente.`}
+                ? "Você poderá conectar o domínio a um site depois."
+                : `Após confirmar, o domínio será conectado a "${sites.find((s) => s.id === projectId)?.name ?? "seu site"}" automaticamente.`}
             </div>
           </div>
           <label className="flex items-start gap-2 text-xs">
@@ -868,9 +920,15 @@ function RegisterDialog({ target, sites, onClose, onChanged, defaultProjectId }:
 
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>Cancelar</Button>
-          <Button disabled={!valid || create.isPending} onClick={() => create.mutate()} className="gap-1">
-            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Gerar QR Code Pix
-          </Button>
+          {freeClaim ? (
+            <Button disabled={!valid || claim.isPending} onClick={() => claim.mutate()} className="gap-1">
+              {claim.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Conectar domínio
+            </Button>
+          ) : (
+            <Button disabled={!valid || create.isPending} onClick={() => create.mutate()} className="gap-1">
+              {create.isPending && <Loader2 className="h-4 w-4 animate-spin" />} Gerar QR Code Pix
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

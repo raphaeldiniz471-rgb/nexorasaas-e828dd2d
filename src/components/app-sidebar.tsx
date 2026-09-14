@@ -27,7 +27,6 @@ export function AppSidebar() {
     { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
     { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
     { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
-    { title: "Workspace", url: "/workspace", icon: Library },
 
 
   ];

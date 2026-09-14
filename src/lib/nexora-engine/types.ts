@@ -308,6 +308,12 @@ export type EngineRun = {
   requirementGraph?: import("./requirement-graph").RequirementGraph;
   /** Auditoria pós-geração: requisitos do cliente × site entregue. */
   fidelityAudit?: ReturnType<typeof import("./requirement-graph").auditGeneratedSiteAgainstSourceOfTruth>;
+  /** Especificação verificável derivada do pedido (REQ-001, REQ-002 …). */
+  specification?: import("./specification").SiteSpecification;
+  /** Rastreio REQUISITO → ONDE FOI IMPLEMENTADO + Fidelity Score. */
+  specTrace?: import("./specification").SpecTrace;
+  /** IDs de requisitos reinjetados pela autocorreção. */
+  specRepairs?: string[];
   /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */
   diagnostics?: {
     pipelineUsed: string;

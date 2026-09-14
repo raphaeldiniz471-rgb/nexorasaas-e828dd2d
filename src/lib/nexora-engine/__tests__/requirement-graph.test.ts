@@ -22,7 +22,7 @@ describe("prompt fidelity engine", () => {
 
   it("respeita ordem explícita das seções", () => {
     const g = buildRequirementGraph("Ordem: contato, depoimentos, servicos");
-    expect(g.requestedOrder.length).toBeGreaterThanOrEqual(2);
+    expect((g.requestedOrder ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
   it("proibição do usuário vence o default", () => {

@@ -76,6 +76,7 @@ export function AdminCreditsPanel() {
             <SelectItem value="all">Todos os planos</SelectItem>
             <SelectItem value="free">Free</SelectItem>
             <SelectItem value="pro">Pro</SelectItem>
+            <SelectItem value="pro_plus">Pro+</SelectItem>
           </SelectContent>
         </Select>
         <Button variant="outline" disabled={!selected.size} onClick={() => setAction("bulk")}>

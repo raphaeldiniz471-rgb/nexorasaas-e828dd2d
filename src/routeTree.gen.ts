@@ -74,6 +74,7 @@ import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
+import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
 import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
@@ -463,6 +464,12 @@ const ApiPublicFitcoreRecoveryRoute =
     path: '/api/public/fitcore-recovery',
     getParentRoute: () => rootRouteImport,
   } as any)
+const AuthenticatedWorkspaceConviteRoute =
+  AuthenticatedWorkspaceConviteRouteImport.update({
+    id: '/workspace_/convite',
+    path: '/workspace/convite',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedWhatsappTemplatesRoute =
   AuthenticatedWhatsappTemplatesRouteImport.update({
     id: '/whatsapp/templates',
@@ -839,6 +846,7 @@ export interface FileRoutesByFullPath {
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -957,6 +965,7 @@ export interface FileRoutesByTo {
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1078,6 +1087,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
+  '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1199,6 +1209,7 @@ export interface FileRouteTypes {
     | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
+    | '/workspace/convite'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1317,6 +1328,7 @@ export interface FileRouteTypes {
     | '/tasks/$taskId'
     | '/tasks/new'
     | '/whatsapp/templates'
+    | '/workspace/convite'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1437,6 +1449,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
+    | '/_authenticated/workspace_/convite'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -2016,6 +2029,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicFitcoreRecoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/workspace_/convite': {
+      id: '/_authenticated/workspace_/convite'
+      path: '/workspace/convite'
+      fullPath: '/workspace/convite'
+      preLoaderRoute: typeof AuthenticatedWorkspaceConviteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/whatsapp/templates': {
       id: '/_authenticated/whatsapp/templates'
       path: '/whatsapp/templates'
@@ -2503,6 +2523,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
+  AuthenticatedWorkspaceConviteRoute: typeof AuthenticatedWorkspaceConviteRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
   AuthenticatedProjetoProjectIdConsoleRoute: typeof AuthenticatedProjetoProjectIdConsoleRoute
@@ -2545,6 +2566,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
+  AuthenticatedWorkspaceConviteRoute: AuthenticatedWorkspaceConviteRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
   AuthenticatedProjetoProjectIdConsoleRoute:

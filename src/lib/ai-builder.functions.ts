@@ -1595,6 +1595,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       );
     }
 
+    // Confirma o consumo apenas quando a operação realmente produziu resultado.
+    const { confirmCredits: confirmBuilderCredits, releaseCredits: releaseBuilderCredits } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    if (newVersionId) {
+      await confirmBuilderCredits(creditOperationId, { aiReference: newVersionId });
+    } else {
+      await releaseBuilderCredits(creditOperationId, "no_version_generated");
+    }
     const chargedCost = newVersionId && !hasUnlimitedCredits ? cost : 0;
 
     await supabaseAdmin.from("ai_builder_messages").insert({

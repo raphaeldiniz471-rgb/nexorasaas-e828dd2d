@@ -242,6 +242,10 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     /* DESAMBIGUAÇÃO: nada claro para aplicar, mas há alvos possíveis →
      * perguntamos no próprio chat, sem adivinhar e sem salvar nada. */
     if (!ops && pendingQuestions.length) {
+      if (chatEditOperationId) {
+        const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+        await releaseCredits(chatEditOperationId, "needs_clarification");
+      }
       return {
         status: "needs_clarification" as const,
         planner: "semantic" as const,
@@ -329,6 +333,28 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     }
 
 
+
+    // CREDIT ENGINE CENTRAL — o planejamento por IA só roda com reserva aprovada.
+    let chatEditOperationId: string | null = null;
+    if (!ops) {
+      const { OPERATION } = await import("@/lib/credit-engine/policy");
+      const { reserveCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
+      const reservation = await reserveCredits({
+        userId: context.userId,
+        operation: OPERATION.SIMPLE_CHANGE,
+        idempotencyKey: buildIdempotencyKey([
+          "chat-edit",
+          project.id,
+          version?.version_number ?? 0,
+          data.prompt.slice(0, 80),
+        ]),
+        projectId: project.id,
+        correlationId: `chat-edit:${project.id}:${Date.now()}`,
+        metadata: { surface: "site-chat-edit" },
+      });
+      if (!reservation.ok) throw new Error(reservation.message);
+      chatEditOperationId = reservation.operationId;
+    }
 
     if (!ops) {
       planner = "ai";
@@ -598,6 +624,12 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     const applied = outcome.results.filter((r) => r.ok).map((r) => r.detail);
     const finalSummary = summary || applied[0] || "Alteração aplicada.";
 
+
+    // Confirma o consumo: a edição gerou uma nova versão real do site.
+    if (chatEditOperationId) {
+      const { confirmCredits } = await import("@/lib/credit-engine/engine.server");
+      await confirmCredits(chatEditOperationId, { aiReference: (newVersionId as string | null) ?? null });
+    }
 
     // 7) Histórico do chat: o pedido e o resultado ficam visíveis para sempre.
     await supabaseAdmin.from("ai_builder_messages").insert([

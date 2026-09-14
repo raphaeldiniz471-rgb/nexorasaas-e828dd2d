@@ -4,9 +4,10 @@
  * quantidades, seções e conteúdo explícito preservados.
  */
 import { describe, expect, it } from "vitest";
-import { buildRequirementGraph } from "../requirement-graph";
+import { buildRequirementGraph, setRequirementGraph } from "../requirement-graph";
 import {
   buildSpecification,
+  enforceSpecification,
   extractQuantities,
   repairSpecification,
   specificationPasses,

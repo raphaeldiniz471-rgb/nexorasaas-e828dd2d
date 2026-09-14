@@ -193,11 +193,15 @@ export function parseAddress(prompt: string): string[] {
 
 export function parseTeam(prompt: string): string[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
-  return block.filter(
-    (x) =>
-      /^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(x) &&
-      !/n[ãa]o (?:temos|informad)/i.test(x),
-  );
+  const members: string[] = [];
+  for (let i = 0; i < block.length; i++) {
+    const name = block[i]!;
+    if (!/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(name)) continue;
+    if (/n[ãa]o (?:temos|informad)/i.test(name)) continue;
+    const role = block[i + 1];
+    members.push(role && !/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(role) ? `${name} — ${role}` : name);
+  }
+  return members;
 }
 
 export function parseTestimonials(prompt: string): TestimonialFact[] {
@@ -221,8 +225,17 @@ export function parseTestimonials(prompt: string): TestimonialFact[] {
 }
 
 export function parseProcess(prompt: string): string[] {
-  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
-    .filter((x) => x.length > 8);
+  const block = readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
+    .filter((x) => x.length > 2);
+  const steps: string[] = [];
+  for (let i = 0; i < block.length; i++) {
+    const line = block[i]!;
+    const numbered = line.match(/^\d{1,2}\s*[—–.-]\s*(.+)$/);
+    if (!numbered) continue;
+    const detail = block[i + 1] && !/^\d{1,2}\s*[—–.-]/.test(block[i + 1]!) ? block[++i]! : "";
+    steps.push([numbered[1], detail].filter(Boolean).join(" — "));
+  }
+  return steps.length ? steps : block.filter((x) => x.length > 8);
 }
 
 

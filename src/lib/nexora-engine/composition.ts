@@ -202,8 +202,8 @@ export function composeSite(args: {
               "team",
               sectionText,
               facts.team.map((name, k) => ({
-                title: name,
-                text: items?.team.find((x) => x.h.toLowerCase() === name.toLowerCase())?.p ?? "",
+                title: name.split(/\s+[—–]\s+/)[0] ?? name,
+                text: name.split(/\s+[—–]\s+/).slice(1).join(" — ") || items?.team[k]?.p || "",
                 image: media[k] ?? "",
               })),
             ),

@@ -64,15 +64,18 @@ export function buildSectionItems(b: Briefing, s: Strategy, c: CopyBrief): SiteS
       }));
 
   const process: CopyItem[] = b.processSteps.length
-    ? b.processSteps.map((step, i) => ({
-        h: clean(`${i + 1}. ${titleize(step)}`, "title"),
-        p: clean(titleize(step)),
-      }))
+    ? b.processSteps.map((step, i) => {
+        const [label, ...detail] = step.split(/\s+[—–]\s+/);
+        return {
+          h: clean(`${i + 1}. ${titleize(label ?? step)}`, "title"),
+          p: clean(titleize(detail.join(" — ") || label || step)),
+        };
+      })
     : [];
 
   const team: CopyItem[] = b.team.map((member) => ({
-    h: clean(titleize(member), "title"),
-    p: clean(`Integra o atendimento de ${brand}.`),
+    h: clean(titleize(member.split(/\s+[—–]\s+/)[0] ?? member), "title"),
+    p: clean(member.split(/\s+[—–]\s+/).slice(1).join(" — ") || `Integra o atendimento de ${brand}.`),
   }));
 
   const pricing: CopyItem[] = facts

@@ -14,7 +14,8 @@
  * exceto por impossibilidade técnica real ou restrição de segurança explícita.
  */
 import { extractRequirements, SECTION_KEYS, type UserRequirements } from "./requirements";
-import { parseAddress, parseHours, parseServiceFacts, parseTestimonials } from "./facts";
+import { parseAddress, parseHours, parseProcess, parseServiceFacts, parseTeam, parseTestimonials } from "./facts";
+import { parseExplicitCtas, parseNavigation } from "./facts-rich";
 import { normalizeForMatch } from "./user-content";
 
 export type RequirementLayer =
@@ -191,6 +192,13 @@ export function buildRequirementGraph(rawPrompt: string, sessionContext?: string
   parseAddress(rawUserPrompt).forEach((a) => reqs.push(userReq("ADDRESS", a, a)));
   parseHours(rawUserPrompt).forEach((h) => reqs.push(userReq("HOURS", h, h)));
   parseTestimonials(rawUserPrompt).forEach((t) => reqs.push(userReq("TESTIMONIAL", `${t.quote} — ${t.author}`, t.quote)));
+  parseTeam(rawUserPrompt).forEach((member) => reqs.push(userReq("TEAM", member, member)));
+  parseProcess(rawUserPrompt).forEach((step) => reqs.push(userReq("PROCESS", step, step)));
+  parseExplicitCtas(rawUserPrompt).forEach((cta) => {
+    reqs.push(userReq("CTA", cta.label, cta.label));
+    if (cta.message) reqs.push(userReq("COPY", cta.message, cta.message));
+  });
+  parseNavigation(rawUserPrompt).forEach((item) => reqs.push(userReq("OTHER", item.label, item.label)));
   extracted.links.forEach((l) => reqs.push(userReq("OTHER", l, l)));
   extracted.colors.forEach((c) => reqs.push(userReq("COLOR", c, c)));
   extracted.fonts.forEach((f) => reqs.push(userReq("FONT", f, f)));

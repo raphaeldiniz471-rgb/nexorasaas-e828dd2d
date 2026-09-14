@@ -13,6 +13,8 @@ import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./
 import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
 import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
 import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
+import { buildSpecification, logFidelity, repairSpecification, requiredSectionPlan, specificationPasses, traceSpecification } from "./nexora-engine/specification";
+import { renderCanonicalSiteHtml } from "./site-canonical-render";
 
 /**
  * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
@@ -1073,6 +1075,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const reqDirective = `\n\n${requirementsDirective(userReq)}`;
     // PROMPT FIDELITY ENGINE — grafo de requisitos + prompt integral do cliente.
     const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
+    const siteSpecification = buildSpecification(fidelityGraph);
     const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
     const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}`;
 
@@ -1135,7 +1138,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       font: projectTokens.typography.displayFamily,
       tokens: projectTokens,
       // Estrutura soberana: seções derivadas do plano canônico (não do contrato universal).
-      plannedSections: visualPlan.architecture.sections.map((sec) => sec.kind),
+      plannedSections: Array.from(new Set([
+        ...requiredSectionPlan(siteSpecification),
+        ...visualPlan.architecture.sections.map((sec) => sec.kind),
+      ])),
       userTestimonials: extractLockedTestimonials(data.message),
     };
     // CONTRATO DINÂMICO: a autoridade estrutural é o plano canônico da geração
@@ -1438,6 +1444,32 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // o que o usuário escreveu precisa estar no site final.
       const preservation = enforceContentPreservation(structuredHtml, `${data.message}\n${sessionContext}`);
       structuredHtml = preservation.html;
+
+      // A ESPECIFICAÇÃO governa o artefato real, independentemente de qual
+      // gerador produziu o primeiro HTML. Repara e revalida após TODAS as
+      // mutações de conteúdo e antes de criar a versão.
+      let specTrace = traceSpecification(siteSpecification, structuredHtml);
+      logFidelity(siteSpecification, specTrace, "post-process");
+      if (!specificationPasses(specTrace)) {
+        const repair = repairSpecification(structuredHtml, specTrace.missingRequired);
+        structuredHtml = repair.html;
+        specTrace = traceSpecification(siteSpecification, structuredHtml);
+        logFidelity(siteSpecification, specTrace, "post-repair");
+      }
+
+      // O HTML persistido já é o HTML canônico exibido. Assim, preview e
+      // publicação não ganham uma nova oportunidade de remover requisitos.
+      structuredHtml = renderCanonicalSiteHtml(structuredHtml, `${data.message}\n${sessionContext}`);
+      specTrace = traceSpecification(siteSpecification, structuredHtml);
+      logFidelity(siteSpecification, specTrace, "canonical");
+      if (!specificationPasses(specTrace)) {
+        publishBlocked = true;
+        qualityStatus = "failed";
+        await refund("Estorno · requisitos obrigatórios ausentes no site final");
+        throw new Error(
+          `FIDELITY_BLOCK_DELIVERY: ${specTrace.missingRequired.map((item) => item.id).join(",") || "quantidades"}`,
+        );
+      }
       console.log("[ai-builder][preservation]", {
         projectId: data.projectId,
         checked: preservation.report.checked,
@@ -1457,6 +1489,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         (prof as { plan?: string } | null)?.plan === "pro"
           ? structuredHtml
           : injectBadge(structuredHtml);
+
+      const finalTrace = traceSpecification(siteSpecification, finalHtml);
+      if (!specificationPasses(finalTrace)) {
+        await refund("Estorno · alteração final violou a especificação");
+        throw new Error("FIDELITY_BLOCK_DELIVERY: final_html");
+      }
 
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(

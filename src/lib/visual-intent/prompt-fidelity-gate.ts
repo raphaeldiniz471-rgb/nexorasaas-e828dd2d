@@ -115,7 +115,7 @@ export function auditPromptFidelity(html: string, plan: VisualGenerationPlan): Q
 
   // 7) Tipografia pedida.
   if (intent.typography.requested && !lower.includes(intent.typography.requested.toLowerCase().slice(0, 6)))
-    issues.push({ code: "typography_intent_lost", message: `Fonte pedida (${intent.typography.requested}) não aplicada`, weight: 10 });
+    issues.push({ code: "typography_intent_lost", message: `Fonte pedida (${intent.typography.requested}) não aplicada`, weight: 25 });
 
   const score = Math.max(0, 100 - issues.reduce((a, i) => a + i.weight, 0));
   return { score, passed: score >= 70, issues };

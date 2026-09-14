@@ -103,12 +103,19 @@ describe("BLACK CROWN — especificação verificável", () => {
   });
 
   it("só aprova entrega com conteúdo e cardinalidades completas", () => {
-    const items = Array.from({ length: 6 }, (_, i) => `<article><h3>Serviço ${i + 1}</h3></article>`).join("");
+    const items = [
+      "Corte Masculino R$45",
+      "Corte + Barba R$70",
+      "Barba Premium R$35",
+      "Corte Infantil R$35",
+      "Sobrancelha R$20",
+      "Combo Black Crown R$85",
+    ].map((item) => `<article><h3>${item}</h3></article>`).join("");
     const people = ["Lucas Almeida", "Rafael Costa", "Matheus Silva"].map((name) => `<article><h3>${name}</h3></article>`).join("");
     const testimonials = Array.from({ length: 4 }, (_, i) => `<blockquote>Depoimento ${i + 1}</blockquote>`).join("");
     const html = `<section data-section="hero"><h1>BLACK CROWN</h1><p>Seu estilo começa aqui.</p><a href="#servicos">CONHECER SERVIÇOS</a><a href="#contato">AGENDAR HORÁRIO</a><p>4.9/5 · +2.000 clientes atendidos</p></section>
       <section data-section="about"><h2>Mais do que um corte. Uma experiência.</h2></section>
-      <section data-section="services">${items}<p>R$45 R$70 R$35 R$20 R$85</p></section>
+      <section data-section="services">${items}</section>
       <section data-section="team">${people}</section><section data-section="gallery"><figure><img src="foto.jpg"></figure></section>
       <section data-section="testimonials">${testimonials}</section><section data-section="faq"><details><summary>Dúvida</summary></details></section>
       <section data-section="location">Rua das Palmeiras, 250, Centro — Rio de Janeiro/RJ.</section>

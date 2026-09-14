@@ -87,5 +87,5 @@ export const estimateBuilderMessage = createServerFn({ method: "POST" })
     const intent = classifyIntent(data.message, data.hasVersion);
     const operation = builderIntentOperation(intent);
     const estimate = await estimateOperation(context.userId, operation);
-    return { intent, operation, ...estimate };
+    return { ...estimate, intent, operation };
   });

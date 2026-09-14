@@ -523,7 +523,7 @@ export const connectExternalDomain = createServerFn({ method: "POST" })
     const res = await brain.addManagedDomain(supabase, userId, { domain: data.domain, projectId: data.projectId ?? null });
     await supabase.from("custom_domains").update({ dns_mode: data.dnsMode, provider: "external" }).eq("id", res.domain.id).eq("user_id", userId);
     // Configuração automática (DNS/SSL/domínio principal do site) sem exigir ação manual.
-    let auto: unknown = null;
+    let auto: { status: string; sslStatus: string; publicUrl: string | null } | null = null;
     try {
       const { autoConfigureDomain } = await import("./domains/auto-provision.server");
       auto = await autoConfigureDomain({ domainId: res.domain.id, userId, projectId: data.projectId ?? null });

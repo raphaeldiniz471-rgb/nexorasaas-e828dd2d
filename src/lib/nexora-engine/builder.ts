@@ -440,12 +440,15 @@ export function renderSite(args: {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(ds.typography.display.split(",")[0]!.replace(/'/g, ""))}:wght@400;600;700&family=${encodeURIComponent(ds.typography.body.split(",")[0]!.replace(/'/g, ""))}:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>${baseCss(ds)}</style>
+${art ? artDirectionCss(art) : ""}
+${mobile ? mobileCompositionCss(mobile) : ""}
 </head>
-<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}">
+<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
 ${nav}
 <main>
 ${body}
 </main>
+${mobile ? mobileStickyCtaHtml(mobile) : ""}
 </body>
 </html>`;
 }

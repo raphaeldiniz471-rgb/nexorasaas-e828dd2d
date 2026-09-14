@@ -7,6 +7,7 @@
  */
 import type { QualityIssue, QualityReport } from "../quality-gate.server";
 import { auditConstraintViolations } from "./constraint-priority";
+import { requirementGraph } from "../nexora-engine/requirement-graph";
 import type { VisualGenerationPlan } from "./types";
 
 const strip = (html: string) =>

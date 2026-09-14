@@ -73,10 +73,20 @@ export function auditIntentFidelity(input: FidelityInput): FidelityReport {
   const add = (i: FidelityIssue) => issues.push(i);
 
   // ---------- CONTENT: dado do cliente aparece literalmente ----------
+  // Só vale checagem literal para conteúdo que o cliente escreveu (nome,
+  // serviços, preços, contato, endereço, horários). Chaves de direção
+  // (tom, intenção, nicho) são decisões, não texto a exibir.
+  const ABSTRACT_KEYS = /^(tone|desiredaction|niche|positioning|audience|goal|style|mood|intent)/i;
   input.facts.forEach((f, i) => {
     checked.push(`REQ-CT-${String(i + 1).padStart(2, "0")}`);
-    const v = norm(String(f.value)).trim();
-    if (v.length >= 3 && !text.includes(v)) {
+    if (ABSTRACT_KEYS.test(String(f.key ?? ""))) return;
+    // Valores compostos ("Corte=R$ 50, Barba=R$ 40") são verificados por item.
+    const tokens = String(f.value)
+      .split(/[,;|]|\s*=\s*/)
+      .map((t) => norm(t).trim())
+      .filter((t) => t.length >= 3);
+    const v = tokens.find((t) => !text.includes(t)) ?? "";
+    if (v) {
       add({
         req: `REQ-CT-${String(i + 1).padStart(2, "0")}`,
         dimension: "content",

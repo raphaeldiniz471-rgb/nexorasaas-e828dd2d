@@ -24,13 +24,17 @@ export function buildEngineDirective(args: {
     )
     .join("\n");
 
-  return `## NEXORA GENERATIVE ENGINE V1 — DECISÕES JÁ TOMADAS (IMPLEMENTE, NÃO REDECIDA)
+  return `${graphDirective(buildRequirementGraph(b.rawPrompt))}
+
+## NEXORA GENERATIVE ENGINE V1 — DECISÕES JÁ TOMADAS (IMPLEMENTE, NÃO REDECIDA)
+As decisões abaixo são orientação de execução. Se qualquer uma contrariar o pedido
+explícito do cliente acima, o cliente vence.
 
 ### BRIEFING
 - Nome: ${b.businessName ?? "(não informado — use o placeholder editável, nunca invente)"}
 - Nicho/subnicho: ${b.niche}${b.subniche ? ` / ${b.subniche}` : ""}
 - Local: ${b.location ?? "não informado"} | Público: ${b.audience ?? "não informado"}
-- Fatos informados: ${b.factsProvided.map((f) => f.key).join(", ") || "nenhum"}
+- Fatos informados (VALORES COMPLETOS, use exatamente assim): ${b.factsProvided.map((f) => `${f.key} = ${f.value}`).join(" | ") || "nenhum"}
 - Fatos AUSENTES (PROIBIDO INVENTAR): ${b.factsMissing.join(", ") || "nenhum"}
 - Restrições do usuário: ${b.constraints.join("; ") || "nenhuma"}
 

@@ -64,8 +64,15 @@ async function assertDomainCapacity(supabase: any, userId: string) {
     supabase.from("domain_orders").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"]),
   ]);
   if ((connected ?? 0) + (pending ?? 0) >= allowance) {
-    throw new Error(allowance === 1 ? "O Plano Pro inclui 1 domínio personalizado por conta." : "O Plano Pro+ permite até 3 domínios personalizados por conta.");
+    throw new Error(
+      allowance > 3
+        ? "Limite de domínios da conta atingido."
+        : allowance === 1
+          ? "O Plano Pro inclui 1 domínio personalizado por conta."
+          : "O Plano Pro+ permite até 3 domínios personalizados por conta.",
+    );
   }
+
 }
 
 /** Visão consolidada da aba: resumo + domínios + sites + pedidos + atividade. */

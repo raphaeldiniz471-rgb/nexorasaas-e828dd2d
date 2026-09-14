@@ -31,12 +31,14 @@ import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import {
   buildSpecification,
+  enforceSpecification,
   logFidelity,
-  repairSpecification,
   requiredSectionPlan,
   specDirective,
+  specificationPasses,
   traceSpecification,
 } from "./specification";
+
 import type { EngineRun } from "./types";
 
 export type EngineInput = {

@@ -39,6 +39,11 @@ import {
   traceSpecification,
 } from "./specification";
 
+import { applyArtDirection, extractArtDirection } from "./art-direction";
+import { buildMobilePlan } from "./mobile-composition";
+import { buildCanonicalBrief, canonicalBriefDirective, logCanonicalBrief } from "./canonical-brief";
+import { enforceIntentFidelity } from "./intent-fidelity";
+
 import type { EngineRun } from "./types";
 
 export type EngineInput = {

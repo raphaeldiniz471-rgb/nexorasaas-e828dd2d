@@ -499,7 +499,14 @@ export const claimPlanDomain = createServerFn({ method: "POST" })
       order_id: order.id,
     });
 
-    return { order, domainId: settled.domainId, settled: true };
+    return {
+      order,
+      domainId: settled.domainId,
+      settled: true,
+      connectionStatus: settled.connectionStatus ?? null,
+      sslStatus: settled.sslStatus ?? null,
+      publicUrl: settled.publicUrl ?? null,
+    };
   });
 
 
@@ -515,7 +522,16 @@ export const connectExternalDomain = createServerFn({ method: "POST" })
     const brain = await import("./project-brains/domain-brain.server");
     const res = await brain.addManagedDomain(supabase, userId, { domain: data.domain, projectId: data.projectId ?? null });
     await supabase.from("custom_domains").update({ dns_mode: data.dnsMode, provider: "external" }).eq("id", res.domain.id).eq("user_id", userId);
-    return res;
+    // Configuração automática (DNS/SSL/domínio principal do site) sem exigir ação manual.
+    let auto: { status: string; sslStatus: string; publicUrl: string | null } | null = null;
+    try {
+      const { autoConfigureDomain } = await import("./domains/auto-provision.server");
+      const r = await autoConfigureDomain({ domainId: res.domain.id, userId, projectId: data.projectId ?? null });
+      if (r) auto = { status: r.status, sslStatus: r.sslStatus, publicUrl: r.publicUrl };
+    } catch {
+      /* a reconciliação automática conclui depois */
+    }
+    return { ...res, auto };
   });
 
 /** Verificação (DNS + propriedade + SSL) real — reutiliza o Domain Brain. */

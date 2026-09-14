@@ -97,6 +97,7 @@ import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
+import { Route as ApiPublicHooksDomainAutoConfigureRouteImport } from './routes/api/public/hooks/domain-auto-configure'
 import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
 import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
 import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
@@ -590,6 +591,12 @@ const ApiPublicHooksPerfMetricsRoute =
     path: '/api/public/hooks/perf-metrics',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksDomainAutoConfigureRoute =
+  ApiPublicHooksDomainAutoConfigureRouteImport.update({
+    id: '/api/public/hooks/domain-auto-configure',
+    path: '/api/public/hooks/domain-auto-configure',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksCreativeJobsReaperRoute =
   ApiPublicHooksCreativeJobsReaperRouteImport.update({
     id: '/api/public/hooks/creative-jobs-reaper',
@@ -850,6 +857,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
+  '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -966,6 +974,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
+  '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -1085,6 +1094,7 @@ export interface FileRoutesById {
   '/api/public/hooks/brain-strategic-planner': typeof ApiPublicHooksBrainStrategicPlannerRoute
   '/api/public/hooks/brain-vertical-select': typeof ApiPublicHooksBrainVerticalSelectRoute
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
+  '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -1204,6 +1214,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
+    | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1320,6 +1331,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
+    | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1438,6 +1450,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/brain-strategic-planner'
     | '/api/public/hooks/brain-vertical-select'
     | '/api/public/hooks/creative-jobs-reaper'
+    | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1508,6 +1521,7 @@ export interface RootRouteChildren {
   ApiPublicHooksBrainStrategicPlannerRoute: typeof ApiPublicHooksBrainStrategicPlannerRoute
   ApiPublicHooksBrainVerticalSelectRoute: typeof ApiPublicHooksBrainVerticalSelectRoute
   ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
+  ApiPublicHooksDomainAutoConfigureRoute: typeof ApiPublicHooksDomainAutoConfigureRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
   ApiPublicHooksVisualReferenceTickRoute: typeof ApiPublicHooksVisualReferenceTickRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
@@ -2151,6 +2165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/domain-auto-configure': {
+      id: '/api/public/hooks/domain-auto-configure'
+      path: '/api/public/hooks/domain-auto-configure'
+      fullPath: '/api/public/hooks/domain-auto-configure'
+      preLoaderRoute: typeof ApiPublicHooksDomainAutoConfigureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/creative-jobs-reaper': {
       id: '/api/public/hooks/creative-jobs-reaper'
       path: '/api/public/hooks/creative-jobs-reaper'
@@ -2561,6 +2582,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksBrainVerticalSelectRoute:
     ApiPublicHooksBrainVerticalSelectRoute,
   ApiPublicHooksCreativeJobsReaperRoute: ApiPublicHooksCreativeJobsReaperRoute,
+  ApiPublicHooksDomainAutoConfigureRoute:
+    ApiPublicHooksDomainAutoConfigureRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
   ApiPublicHooksVisualReferenceTickRoute:
     ApiPublicHooksVisualReferenceTickRoute,

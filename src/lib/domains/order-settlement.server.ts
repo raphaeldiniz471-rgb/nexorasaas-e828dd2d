@@ -12,6 +12,10 @@ export type SettleResult = {
   domainId?: string | null;
   state?: string;
   errorCode?: string | null;
+  /** Estado da conexão automática (DNS/SSL) e URL pública resultante. */
+  connectionStatus?: string;
+  sslStatus?: string;
+  publicUrl?: string | null;
 };
 
 export async function settleDomainOrder(args: {
@@ -120,6 +124,19 @@ export async function settleDomainOrder(args: {
     detail: { payment_id: String(args.paymentId), method: args.method ?? null, project_id: projectId },
   } as never);
 
+  // Configuração automática: DNS, SSL, domínio principal do projeto e URL pública.
+  const newDomainId = (domainRow as { id?: string } | null)?.id ?? null;
+  let autoConfig: { status?: string; sslStatus?: string; publicUrl?: string | null } | null = null;
+  if (newDomainId) {
+    try {
+      const { autoConfigureDomain } = await import("./auto-provision.server");
+      const r = await autoConfigureDomain({ domainId: newDomainId, userId, projectId });
+      if (r) autoConfig = { status: r.status, sslStatus: r.sslStatus, publicUrl: r.publicUrl };
+    } catch (e) {
+      console.warn("[domain-settle] auto-config falhou", (e as Error).message);
+    }
+  }
+
   try {
     const { logSecurityAudit } = await import("../security/audit-log.server");
     await logSecurityAudit({
@@ -127,7 +144,7 @@ export async function settleDomainOrder(args: {
       event: "domain.register",
       resource: "custom_domains",
       resourceId: (domainRow as { id?: string } | null)?.id ?? null,
-      details: { domain, state: op.state, code: op.errorCode, paid: true },
+      details: { domain, state: op.state, code: op.errorCode, paid: true, autoConfig },
     });
   } catch {
     /* auditoria nunca quebra a liquidação */
@@ -135,8 +152,11 @@ export async function settleDomainOrder(args: {
 
   return {
     settled: true,
-    domainId: (domainRow as { id?: string } | null)?.id ?? null,
+    domainId: newDomainId,
     state: op.state,
     errorCode: op.errorCode ?? null,
+    ...(autoConfig
+      ? { connectionStatus: autoConfig.status, sslStatus: autoConfig.sslStatus, publicUrl: autoConfig.publicUrl ?? null }
+      : {}),
   };
 }

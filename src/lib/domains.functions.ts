@@ -79,13 +79,21 @@ export const getDomainsOverview = createServerFn({ method: "POST" })
       ssl: domains.filter((d) => d.ssl_status === "issued").length,
     };
     const prof = (profileRes.data ?? {}) as { plan?: string; trial_status?: string };
+    const planSlug = prof.plan === "pro_plus" ? "pro_plus" : prof.plan === "pro" || prof.trial_status === "active" ? "pro" : "free";
+    const allowance = planSlug === "pro_plus" ? 3 : planSlug === "pro" ? 1 : 0;
+    const pendingOrders = ((ordersRes.data ?? []) as any[]).filter((o) =>
+      ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"].includes(String(o.status)),
+    ).length;
     return {
       summary,
       domains,
       sites: (sitesRes.data ?? []) as Array<{ id: string; name: string }>,
       orders: (ordersRes.data ?? []) as any[],
       events: (eventsRes.data ?? []) as any[],
-      isPro: prof.plan === "pro" || prof.plan === "pro_plus" || prof.trial_status === "active",
+      isPro: planSlug !== "free",
+      plan: planSlug,
+      domainAllowance: allowance,
+      domainsUsed: domains.length + pendingOrders,
     };
   });
 

@@ -108,6 +108,22 @@ function DomainsPage() {
         </Card>
       )}
 
+      {data?.isPro && (
+        <Card className="flex flex-col gap-2 border-sky-500/30 bg-sky-500/5 p-4 text-sm sm:flex-row sm:items-center sm:gap-3">
+          <ShieldCheck className="h-4 w-4 shrink-0 text-sky-300" />
+          <div className="space-y-1">
+            <p className="font-medium">
+              {data.plan === "pro_plus"
+                ? "Escolha até 3 domínios personalizados da sua escolha para os projetos que você quiser."
+                : "Escolha um domínio personalizado da sua escolha para o projeto que você quiser."}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {`Seu plano inclui ${data.domainAllowance === 1 ? "1 domínio personalizado" : `${data.domainAllowance} domínios personalizados`} por conta — ${Math.max(0, (data.domainAllowance ?? 0) - (data.domainsUsed ?? 0))} disponível(is) agora.`}
+            </p>
+          </div>
+        </Card>
+      )}
+
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex w-full flex-wrap justify-start">
           <TabsTrigger value="catalogo">Catálogo</TabsTrigger>

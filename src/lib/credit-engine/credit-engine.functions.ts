@@ -69,3 +69,23 @@ export const listCreditEconomy = createServerFn({ method: "GET" })
       grants: grants.data ?? [],
     };
   });
+
+/**
+ * Estimativa para o pedido do usuário no Construtor: a classificação e o custo
+ * são decididos aqui no servidor — o frontend só exibe o resultado.
+ */
+export const estimateBuilderMessage = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((input: { message: string; hasVersion?: boolean }) => ({
+    message: String(input.message ?? "").slice(0, 4000),
+    hasVersion: Boolean(input.hasVersion),
+  }))
+  .handler(async ({ data, context }) => {
+    const { classifyIntent } = await import("@/lib/ai-builder.functions");
+    const { builderIntentOperation } = await import("./policy");
+    const { estimateOperation } = await import("./engine.server");
+    const intent = classifyIntent(data.message, data.hasVersion);
+    const operation = builderIntentOperation(intent);
+    const estimate = await estimateOperation(context.userId, operation);
+    return { ...estimate, intent, operation };
+  });

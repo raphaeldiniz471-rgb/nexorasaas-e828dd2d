@@ -46,6 +46,19 @@ Seja direto, sem firulas. Responda em português. Retorne SOMENTE o JSON.`;
       suggestion: "Revise sua agenda dos próximos dias.",
     };
 
+    // CREDIT ENGINE — a análise por IA exige reserva aprovada.
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, confirmCredits, releaseCredits, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const reservation = await reserveCredits({
+      userId: context.userId,
+      operation: OPERATION.AI_QUESTION,
+      idempotencyKey: buildIdempotencyKey(["agenda-insights", context.userId, Date.now()]),
+      metadata: { surface: "agenda-insights" },
+    });
+    if (!reservation.ok) throw new Error(reservation.message);
+
     try {
       const { output } = await runWithQualityGate<z.infer<typeof InsightSchema>>({
         flow: "agenda-ai",
@@ -70,8 +83,10 @@ Seja direto, sem firulas. Responda em português. Retorne SOMENTE o JSON.`;
         evaluate: (o) => evaluateAgendaInsight(o),
         meta: { area: "agenda" },
       });
+      await confirmCredits(reservation.operationId);
       return output;
     } catch (err) {
+      await releaseCredits(reservation.operationId, "agenda_insights_failed");
       const reason = err instanceof QualityGateFailure ? "quality_gate_failed" : "gateway_error";
       await logQualityFallback({ flow: "agenda-ai", userId: userId ?? "", reason, startedAt });
       console.error("[agenda-ai] fallback:", (err as Error)?.message);

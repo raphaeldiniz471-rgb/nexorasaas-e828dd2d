@@ -98,8 +98,10 @@ export const getDomainsOverview = createServerFn({ method: "POST" })
       ssl: domains.filter((d) => d.ssl_status === "issued").length,
     };
     const prof = (profileRes.data ?? {}) as { plan?: string; trial_status?: string };
-    const planSlug = prof.plan === "pro_plus" ? "pro_plus" : prof.plan === "pro" || prof.trial_status === "active" ? "pro" : "free";
-    const allowance = planSlug === "pro_plus" ? 3 : planSlug === "pro" ? 1 : 0;
+    const owner = await isOwnerAccount(supabase);
+    const planSlug = owner ? "pro_plus" : prof.plan === "pro_plus" ? "pro_plus" : prof.plan === "pro" || prof.trial_status === "active" ? "pro" : "free";
+    const allowance = owner ? OWNER_DOMAIN_ALLOWANCE : planSlug === "pro_plus" ? 3 : planSlug === "pro" ? 1 : 0;
+
     const pendingOrders = ((ordersRes.data ?? []) as any[]).filter((o) =>
       ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"].includes(String(o.status)),
     ).length;

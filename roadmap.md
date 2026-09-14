@@ -37,5 +37,5 @@
 - [x] Corrigir perdas estruturais de requisitos no extrator, planner, composição e renderer
 - [x] Tornar a especificação verificável a autoridade do HTML efetivamente persistido
 - [x] Bloquear salvamento/conclusão quando requisitos obrigatórios continuarem ausentes
-- [ ] Auditar a versão persistida da BLACK CROWN e criar regressão completa ponta a ponta
+- [x] Auditar a versão persistida da BLACK CROWN e criar regressão completa ponta a ponta
 - [x] Validar geração, persistência, recuperação e preview com diagnóstico por etapa

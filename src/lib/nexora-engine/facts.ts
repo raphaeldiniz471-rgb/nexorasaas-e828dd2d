@@ -6,6 +6,7 @@
  * o que não estiver escrito no pedido simplesmente não é retornado.
  */
 import type { ServiceFact, TestimonialFact } from "./types";
+import { parsePromptSections } from "./facts-rich";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -192,7 +193,10 @@ export function parseAddress(prompt: string): string[] {
 }
 
 export function parseTeam(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
+  const rich = parsePromptSections(prompt).find((section) => section.key === "chef")?.lines ?? [];
+  const block = rich.length
+    ? rich
+    : readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
   const members: string[] = [];
   for (let i = 0; i < block.length; i++) {
     const name = block[i]!;

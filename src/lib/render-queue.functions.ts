@@ -74,7 +74,11 @@ export const enqueueRenderJob = createServerFn({ method: "POST" })
       } as never)
       .select("id,state,progress")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      await releaseCredits(queueOperationId, "enqueue_failed");
+      throw new Error(error.message);
+    }
+    await confirmCredits(queueOperationId, { aiReference: (job as { id?: string } | null)?.id ?? null });
     return job;
   });
 

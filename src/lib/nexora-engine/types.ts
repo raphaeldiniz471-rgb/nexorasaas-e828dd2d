@@ -314,6 +314,15 @@ export type EngineRun = {
   specTrace?: import("./specification").SpecTrace;
   /** IDs de requisitos reinjetados pela autocorreção. */
   specRepairs?: string[];
+  /** Direção de arte extraída do pedido (com as consequências aplicadas). */
+  artDirection?: import("./art-direction").ArtDirection;
+  /** Composição própria do celular (ordem, colapsos, CTA fixo). */
+  mobilePlan?: import("./mobile-composition").MobilePlan;
+  /** Briefing canônico (pedido integral + representação estruturada). */
+  canonicalBrief?: import("./canonical-brief").CanonicalBrief;
+  /** Validação de INTENÇÃO (anti fake compliance) + reparos aplicados. */
+  intentFidelity?: import("./intent-fidelity").FidelityReport;
+  intentRepairs?: string[];
   /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */
   diagnostics?: {
     pipelineUsed: string;

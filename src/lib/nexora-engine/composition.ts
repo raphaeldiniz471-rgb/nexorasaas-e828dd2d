@@ -23,6 +23,7 @@ import { enforceVariantRhythm } from "./diversity";
 import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
 import { sanitizeText } from "./sanitizer";
 import type { SiteSectionItems } from "./section-items";
+import type { ArtDirection } from "./art-direction";
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
@@ -101,14 +102,28 @@ export function composeSite(args: {
   seed: string;
   /** Conteúdo interno de cada seção escrito pelo motor nativo. */
   items?: SiteSectionItems;
+  /** Direção de arte pedida pelo cliente — vence o sorteio determinístico. */
+  art?: ArtDirection;
 }): CompositionTree {
-  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items } = args;
+  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items, art } = args;
   const facts = contract.businessFacts;
   const aboutNarrative = splitAboutNarrative(items?.intro ?? c.sectionCopy?.about?.lead ?? "", items?.story ?? "");
 
   const pages: PageTree[] = architecture.pages.map((page) => {
     const rawVariants = page.sections.map((sec, i) => chooseVariant(sec.type, `${seed}|${page.slug}`, i));
     const variants = enforceVariantRhythm(rawVariants, (i) => VARIANTS[page.sections[i]!.type] ?? ["default"]);
+    // DIREÇÃO DE ARTE: a composição pedida pelo cliente prevalece sobre o template.
+    if (art) {
+      const forced: Record<string, string | null> = {
+        hero: art.heroVariant,
+        gallery: art.galleryVariant,
+        services: art.servicesVariant,
+      };
+      page.sections.forEach((sec, i) => {
+        const wanted = forced[sec.type];
+        if (wanted && (VARIANTS[sec.type] ?? []).includes(wanted)) variants[i] = wanted;
+      });
+    }
 
     const sections: SectionNode[] = page.sections.map((sec, i) => {
       const media = assets.bySection[sec.id] ?? [];

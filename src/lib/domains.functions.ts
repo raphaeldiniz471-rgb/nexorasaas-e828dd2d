@@ -37,13 +37,25 @@ async function logEvent(
   });
 }
 
+const OWNER_EMAIL = "raphaeldiniz471@gmail.com";
+const OWNER_DOMAIN_ALLOWANCE = 1000;
+
+/** Conta do dono (validada no backend com e-mail confirmado). */
+async function isOwnerAccount(supabase: any): Promise<boolean> {
+  const { data } = await supabase.auth.getUser();
+  const u = data?.user as { email?: string | null; email_confirmed_at?: string | null } | undefined;
+  return !!u?.email && u.email.toLowerCase() === OWNER_EMAIL && !!u.email_confirmed_at;
+}
+
 async function domainAllowance(supabase: any, userId: string) {
+  if (await isOwnerAccount(supabase)) return OWNER_DOMAIN_ALLOWANCE;
   const { data } = await supabase.from("profiles").select("plan,trial_status").eq("id", userId).maybeSingle();
   const plan = (data as { plan?: string; trial_status?: string } | null) ?? null;
   if (plan?.plan === "pro_plus") return 3;
   if (plan?.plan === "pro" || plan?.trial_status === "active") return 1;
   throw new Error("Domínios personalizados fazem parte dos planos Pro e Pro+.");
 }
+
 
 async function assertDomainCapacity(supabase: any, userId: string) {
   const allowance = await domainAllowance(supabase, userId);
@@ -52,8 +64,15 @@ async function assertDomainCapacity(supabase: any, userId: string) {
     supabase.from("domain_orders").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"]),
   ]);
   if ((connected ?? 0) + (pending ?? 0) >= allowance) {
-    throw new Error(allowance === 1 ? "O Plano Pro inclui 1 domínio personalizado por conta." : "O Plano Pro+ permite até 3 domínios personalizados por conta.");
+    throw new Error(
+      allowance > 3
+        ? "Limite de domínios da conta atingido."
+        : allowance === 1
+          ? "O Plano Pro inclui 1 domínio personalizado por conta."
+          : "O Plano Pro+ permite até 3 domínios personalizados por conta.",
+    );
   }
+
 }
 
 /** Visão consolidada da aba: resumo + domínios + sites + pedidos + atividade. */
@@ -79,8 +98,10 @@ export const getDomainsOverview = createServerFn({ method: "POST" })
       ssl: domains.filter((d) => d.ssl_status === "issued").length,
     };
     const prof = (profileRes.data ?? {}) as { plan?: string; trial_status?: string };
-    const planSlug = prof.plan === "pro_plus" ? "pro_plus" : prof.plan === "pro" || prof.trial_status === "active" ? "pro" : "free";
-    const allowance = planSlug === "pro_plus" ? 3 : planSlug === "pro" ? 1 : 0;
+    const owner = await isOwnerAccount(supabase);
+    const planSlug = owner ? "pro_plus" : prof.plan === "pro_plus" ? "pro_plus" : prof.plan === "pro" || prof.trial_status === "active" ? "pro" : "free";
+    const allowance = owner ? OWNER_DOMAIN_ALLOWANCE : planSlug === "pro_plus" ? 3 : planSlug === "pro" ? 1 : 0;
+
     const pendingOrders = ((ordersRes.data ?? []) as any[]).filter((o) =>
       ["PENDING_PAYMENT", "PAYMENT_CONFIRMED", "REGISTERING"].includes(String(o.status)),
     ).length;

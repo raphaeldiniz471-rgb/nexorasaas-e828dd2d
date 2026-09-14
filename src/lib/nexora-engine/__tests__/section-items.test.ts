@@ -14,7 +14,7 @@ function make(prompt: string) {
 }
 
 describe("conteúdo nativo por seção", () => {
-  it("escreve serviços, benefícios, passos e dúvidas a partir do pedido", () => {
+  it("escreve serviços e benefícios sem inventar passos ausentes", () => {
     const items = make(
       [
         "Site para a padaria Casa do Sabor em Botafogo.",
@@ -28,8 +28,7 @@ describe("conteúdo nativo por seção", () => {
     expect(items.services.length).toBeGreaterThanOrEqual(2);
     expect(items.services[0]!.p.length).toBeGreaterThan(20);
     expect(items.pricing.length).toBeGreaterThanOrEqual(1);
-    expect(items.process.length).toBe(3);
-    expect(items.process.every((p) => p.p.length > 20)).toBe(true);
+    expect(items.process).toEqual([]);
     expect(items.faq.length).toBeGreaterThan(0);
     expect(items.story).toContain("Casa do Sabor");
   });

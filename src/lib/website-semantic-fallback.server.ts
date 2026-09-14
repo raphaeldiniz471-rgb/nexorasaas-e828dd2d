@@ -327,22 +327,8 @@ function esc(v: string) {
 }
 
 function splitNarrative(text: string) {
-  const sentences = String(text ?? "").match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
   const source = String(text ?? "").trim();
-  const words = source.split(/\s+/).filter(Boolean);
-  if (sentences.length < 2 || words.length > 58) {
-    if (words.length <= 58) return { first: source, continuation: "" };
-    let cut = 58;
-    for (let i = Math.min(words.length - 1, 66); i >= 46; i -= 1) {
-      if (/[.!?]$/.test(words[i] ?? "")) {
-        cut = i + 1;
-        break;
-      }
-    }
-    return { first: words.slice(0, cut).join(" "), continuation: words.slice(cut).join(" ") };
-  }
-  const pivot = Math.ceil(sentences.length / 2);
-  return { first: sentences.slice(0, pivot).join(" "), continuation: sentences.slice(pivot).join(" ") };
+  return { first: source, continuation: "" };
 }
 
 function img(ctx: SiteContext, i: number, alt: string, cls = "") {
@@ -420,22 +406,14 @@ function splitBlock(ctx: SiteContext, kind: string, tag: string, title: string, 
 }
 
 
-/** Depoimentos: usa os do usuário quando existirem; caso contrário, demonstrativos rotulados. */
+/** Depoimentos: usa exclusivamente os dados fornecidos pelo usuário. */
 export function testimonialsSection(ctx: SiteContext, position = 0): string {
   const provided = ctx.userTestimonials ?? [];
-  const isDemo = provided.length === 0;
-  const generated = generateNicheTestimonials(
-    ctx.niche,
-    `${ctx.brand}|${creationVariationSeed()}`,
-    8,
-  );
+  if (!provided.length) return "";
+  const generated = generateNicheTestimonials(ctx.niche, `${ctx.brand}|${creationVariationSeed()}`, provided.length);
   const items: Array<{ name: string; role: string; quote: string; company?: string; avatar?: string }> =
-    provided.length
-      ? provided.map((t, i) => ({ ...t, avatar: generated[i % generated.length]?.avatar }))
-      : generated;
-  const note = isDemo
-    ? `<p class="nx-note">Depoimentos demonstrativos — substitua pelos comentários reais dos seus clientes.</p>`
-    : "";
+    provided.map((t, i) => ({ ...t, avatar: generated[i % Math.max(generated.length, 1)]?.avatar }));
+  const note = "";
   const initials = (n: string) => n.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("");
   return `<section data-section="testimonials" id="depoimentos" class="nx-block"><div class="nx-wrap">${head(
     "testimonials",
@@ -560,9 +538,6 @@ function withSectionCopy(html: string, sc?: { title?: string; lead?: string; clo
 export function buildSectionHtml(rawKind: string, ctx: SiteContext, position = 0): string {
   const kindKey = normalizeSectionKind(rawKind);
   const html = buildSectionBase(rawKind, ctx, position);
-  // A antiga área de processo agora é apenas continuação de “Sobre”; nunca
-  // recebe título, abertura ou fechamento próprios de passos.
-  if (kindKey === "process" || kindKey === "how-it-works") return html;
   return withSectionCopy(html, ctx.sectionCopy?.[kindKey]);
 }
 
@@ -626,8 +601,14 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
       )}${blocks(ctx, "benefits", position, v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
-      return splitNarrative(v.story).continuation
-        ? `<section data-section="about-continuation" id="sobre-continuacao" class="nx-block nx-about-continuation"><div class="nx-wrap"><p>${esc(splitNarrative(v.story).continuation)}</p></div></section>`
+      return v.process.length
+        ? `<section data-section="process" id="processo" class="nx-block"><div class="nx-wrap">${head(
+            "process",
+            "Experiência",
+            ctx.sectionCopy?.process?.title || "Como funciona",
+            ctx,
+            position,
+          )}${blocks(ctx, "process", position, v.process)}</div></section>`
         : "";
     case "proof":
       return splitBlock(

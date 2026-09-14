@@ -7,8 +7,18 @@ import {
   auditGeneratedSiteAgainstSourceOfTruth,
 } from "../requirement-graph";
 import { extractRequirements } from "../requirements";
+import { buildSpecification, specificationPasses, traceSpecification } from "../specification";
 
 describe("prompt fidelity engine", () => {
+  it("reprova quantidade explícita quando a seção inteira está ausente", () => {
+    const spec = buildSpecification(buildRequirementGraph("Crie 3 barbeiros e 4 depoimentos."));
+    const trace = traceSpecification(spec, '<section data-section="hero"><h1>Marca</h1></section>');
+    expect(trace.quantityGaps).toEqual(expect.arrayContaining([
+      expect.objectContaining({ target: "team", expected: 3, found: 0 }),
+      expect.objectContaining({ target: "testimonials", expected: 4, found: 0 }),
+    ]));
+    expect(specificationPasses(trace)).toBe(false);
+  });
   it("preserva o prompt integral", () => {
     const p = "Site para a padaria Pão Dourado ".repeat(60);
     expect(buildRequirementGraph(p).rawUserPrompt).toBe(p);

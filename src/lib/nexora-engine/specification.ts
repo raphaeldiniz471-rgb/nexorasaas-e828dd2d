@@ -121,6 +121,14 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
   };
 }
 
+/** Une a ordem explícita ao conjunto completo de seções pedidas, sem descartes. */
+export function requiredSectionPlan(spec: SiteSpecification): string[] {
+  const sections = spec.items
+    .filter((item) => item.level === "REQUIRED" && item.type === "SECTION")
+    .map((item) => item.value);
+  return Array.from(new Set([...spec.plan, ...sections])).filter(Boolean);
+}
+
 /** Bloco de especificação para o gerador — REQUIRED nunca é tratado como opcional. */
 export function specDirective(spec: SiteSpecification): string {
   const req = spec.items.filter((i) => i.level === "REQUIRED");
@@ -177,7 +185,7 @@ type Block = { section: string; text: string; html: string };
 
 function splitBlocks(html: string): Block[] {
   const out: Block[] = [];
-  const rx = /<(section|footer|header)[^>]*data-section="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/gi;
+  const rx = /<(section|footer|header)[^>]*data-section=["']([^"']+)["'][^>]*>([\s\S]*?)<\/\1>/gi;
   for (const m of html.matchAll(rx)) {
     const inner = m[3] ?? "";
     out.push({ section: m[2] ?? "", html: inner, text: normalizeForMatch(inner.replace(/<[^>]+>/g, " ")) });
@@ -187,23 +195,23 @@ function splitBlocks(html: string): Block[] {
 }
 
 const SECTION_PRESENT: Record<string, RegExp> = {
-  hero: /data-section="hero"/i,
-  services: /data-section="(?:services|menu)"/i,
-  pricing: /data-section="pricing"/i,
-  gallery: /data-section="(?:gallery|portfolio)"/i,
-  testimonials: /data-section="testimonials"/i,
-  team: /data-section="team"/i,
-  faq: /data-section="faq"/i,
-  about: /data-section="about/i,
-  process: /data-section="process"/i,
-  location: /data-section="(?:location|contact)"/i,
-  contact: /data-section="(?:contact|footer)"/i,
-  benefits: /data-section="benefits"/i,
-  cta: /data-section="cta"|<a[^>]+href/i,
-  footer: /data-section="footer"/i,
-  menu: /data-section="(?:menu|services)"/i,
-  portfolio: /data-section="(?:portfolio|gallery)"/i,
-  blog: /data-section="blog"/i,
+  hero: /data-section=["']hero["']/i,
+  services: /data-section=["'](?:services|menu)["']/i,
+  pricing: /data-section=["']pricing["']/i,
+  gallery: /data-section=["'](?:gallery|portfolio)["']/i,
+  testimonials: /data-section=["']testimonials["']/i,
+  team: /data-section=["']team["']/i,
+  faq: /data-section=["']faq["']/i,
+  about: /data-section=["']about["']/i,
+  process: /data-section=["']process["']/i,
+  location: /data-section=["'](?:location|contact)["']/i,
+  contact: /data-section=["'](?:contact|footer)["']/i,
+  benefits: /data-section=["']benefits["']/i,
+  cta: /data-section=["']cta["']|<a[^>]+href/i,
+  footer: /data-section=["']footer["']/i,
+  menu: /data-section=["'](?:menu|services)["']/i,
+  portfolio: /data-section=["'](?:portfolio|gallery)["']/i,
+  blog: /data-section=["']blog["']/i,
 };
 
 const QTY_SECTION: Record<string, RegExp> = {
@@ -223,8 +231,8 @@ function countItems(html: string, target: string): number {
   const blocks = splitBlocks(html).filter((b) => rx.test(`data-section="${b.section}"`));
   let total = 0;
   for (const b of blocks) {
-    const cards = (b.html.match(/<(?:li|article)\b/gi) ?? []).length;
-    total += cards || (b.html.match(/<h3\b/gi) ?? []).length;
+    const semantic = (b.html.match(/<(?:li|article|blockquote)\b/gi) ?? []).length;
+    total += semantic || (b.html.match(/<h3\b/gi) ?? []).length;
   }
   return total;
 }
@@ -274,7 +282,7 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
 
   const quantityGaps = Object.entries(spec.quantities)
     .map(([target, expected]) => ({ target, expected, found: countItems(html, target) }))
-    .filter((g) => g.found > 0 && g.found < g.expected);
+    .filter((g) => g.found < g.expected);
 
   const of = (cats: SpecCategory[]) => {
     const set = rows.filter((r) => r.level === "REQUIRED" && cats.includes(r.category));
@@ -293,6 +301,10 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
   };
 
   return { rows, missingRequired, quantityGaps, score };
+}
+
+export function specificationPasses(trace: SpecTrace): boolean {
+  return trace.missingRequired.length === 0 && trace.quantityGaps.length === 0 && trace.score.total === 100;
 }
 
 // ── AUTOCORREÇÃO DIRECIONADA ────────────────────────────────────────────────

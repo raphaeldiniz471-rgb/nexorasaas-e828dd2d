@@ -85,7 +85,6 @@ main section[data-nx-section-kind="testimonials"]{display:grid!important;grid-te
 main section[data-nx-section-kind="testimonials"]>*:not(figure){grid-column:1/-1!important;width:100%!important}
 main section[data-nx-section-kind="testimonials"]>[data-nx-head],main section[data-nx-section-kind="testimonials"]>h2,main section[data-nx-section-kind="testimonials"]>div:has(>h2){grid-column:1/-1!important}
 main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important}
-main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>div:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid>*:nth-child(n+5),main section[data-nx-section-kind="testimonials"]>[style*="display:grid"]>*:nth-child(n+5){display:none!important}
 main section[data-nx-section-kind="testimonials"] figure[data-nx-organized-media="true"][data-nx-media-side="below"]{grid-column:1/-1!important;grid-row:auto!important;width:100%!important;margin:clamp(1.5rem,3vw,2.5rem) 0 0!important}
 @media(max-width:860px){main section,main section [class*="grid"],main section [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important}main section>[style*="grid-template-columns"]>*,main section [class*="grid"]>*{grid-column:auto!important;grid-row:auto!important;min-width:0!important}main>section:first-child:has(figure[data-nx-hero-media="true"]){grid-template-columns:minmax(0,1fr)!important}main>section:first-child figure[data-nx-hero-media="true"]{grid-column:1!important;grid-row:auto!important}main>section:first-child figure[data-nx-hero-media="true"] img{height:clamp(14rem,58vw,22rem)!important}main section:has(figure[data-nx-organized-media="true"]:not(.img-fallback)){grid-template-columns:minmax(0,1fr)!important}main section:has(figure[data-nx-organized-media="true"]:not(.img-fallback))>*:not(figure[data-nx-organized-media="true"]){grid-column:1!important}figure[data-nx-organized-media="true"],figure[data-nx-organized-media="true"][data-nx-media-side="left"],figure[data-nx-organized-media="true"][data-nx-media-side="right"]{grid-column:1!important;grid-row:auto!important;margin-top:clamp(1rem,3vw,1.5rem)!important}main section h2{font-size:clamp(1.35rem,5.2vw,2rem)!important}.nx-cards,.nx-gallery{grid-template-columns:minmax(0,1fr)!important}figure[data-nx-organized-media="true"] img{height:clamp(12rem,48vw,20rem)!important}}
 @media(max-width:640px){main section[data-nx-section-kind="testimonials"],main section[data-nx-section-kind="testimonials"]>.nx-testimonial-grid,main section[data-nx-section-kind="testimonials"]>[style*="display:grid"],main section[data-nx-section-kind="testimonials"]>div:has(>div:nth-child(2)),main section[data-nx-section-kind="testimonials"]>div>div:has(>div:nth-child(2)){grid-template-columns:minmax(0,1fr)!important}}
@@ -282,23 +281,6 @@ function stripTextOnlySectionMedia(html: string) {
 
 /** Atualiza sites já criados: a segunda parte de “Sobre” ocupa a antiga área
  * de passos. Quando não existe uma segunda parte real, a área é removida. */
-function replaceLegacyProcessWithAboutContinuation(html: string) {
-  const sections = html.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
-  const about = sections.find((section) => detectSectionKind(section) === "about");
-  if (!about) return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => detectSectionKind(section) === "process" ? "" : section);
-
-  const paragraphs = [...about.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)];
-  if (paragraphs.length < 2) {
-    return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => detectSectionKind(section) === "process" ? "" : section);
-  }
-  const continuation = paragraphs[paragraphs.length - 1]?.[0] ?? "";
-  const shortenedAbout = about.replace(continuation, "");
-  const continuationSection = `<section data-section="about-continuation" data-nx-section-kind="about-continuation" class="nx-about-continuation"><div class="nx-wrap">${continuation}</div></section>`;
-  return html
-    .replace(about, shortenedAbout)
-    .replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => detectSectionKind(section) === "process" ? continuationSection : section);
-}
-
 /* ═══ V49 — SANEAMENTO DE BLOCOS DEGENERADOS ═══
  * Três defeitos nunca podem chegar a um site, em qualquer nicho:
  * 1. texto repetido idêntico dentro da mesma seção;
@@ -337,16 +319,17 @@ function stripDegenerateBlocks(html: string) {
     let section = dedupeRepeatedText(rawSection);
 
     // Itens de menu ou fragmentos jamais viram cards/listas de conteúdo.
+    const protectedSection = /data-(?:section|nx-section-kind)=["'](?:services|menu|pricing|team|testimonials|process|benefits|faq|location|contact)["']/i.test(section);
     const itemRe = /<(li|article)\b([^>]*)>([\s\S]*?)<\/\1>/gi;
     const items = section.match(itemRe) ?? [];
     if (items.length >= 2) {
       const cleaned = section.replace(itemRe, (full, _t, _a, inner) => {
         const text = plainText(inner);
-        return isFragmentItem(text) ? "" : full;
+        return !protectedSection && isFragmentItem(text) ? "" : full;
       });
       const remaining = cleaned.match(itemRe) ?? [];
       // Sobrou lixo ou quase nada: a área inteira deixa de existir.
-      if (remaining.length === 0 || (items.length >= 3 && remaining.length < 2)) return "";
+      if (!protectedSection && (remaining.length === 0 || (items.length >= 3 && remaining.length < 2))) return "";
       section = cleaned;
     }
 
@@ -355,7 +338,7 @@ function stripDegenerateBlocks(html: string) {
     const body = plainText(section.replace(/<h[1-6]\b[^>]*>[\s\S]*?<\/h[1-6]>/gi, ""));
     const hasMedia = /<(img|iframe|video)\b/i.test(section);
     const hasForm = /<(form|input|textarea|a|button)\b/i.test(section);
-    if (heading && !hasMedia && !hasForm && body.length < 40) return "";
+    if (!protectedSection && heading && !hasMedia && !hasForm && body.length < 40) return "";
 
     return section;
   });
@@ -455,12 +438,12 @@ function heroBackgroundStyle(bg: SiteBackground) {
 
 
 
-export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
+export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSITIVE_INFINITY, extraImages: string[] = [], heroBackground?: HeroBackground | null) {
   if (!html) return html;
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram por qualquer
   // organização anterior. O CSS antigo precisa sair antes da versão atual.
-  let out = replaceLegacyProcessWithAboutContinuation(stripTextOnlySectionMedia(stripDegenerateBlocks(stripBannedSections(html))))
+  let out = stripTextOnlySectionMedia(html)
     .replace(LEGACY_ORGANIZATION_STYLE_RE, "")
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");
@@ -473,15 +456,8 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
     return all.findIndex((candidate) => (candidate.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? candidate) === src) === index;
   });
 
-  // As posições originais nunca governam a composição: todas são podadas e
-  // cópias limpas são recolocadas. A primeira imagem editorial vira a mídia do
-  // hero (ao lado do título principal); as demais são distribuídas, no máximo
-  // uma por seção elegível.
-  out = out.replace(/<img\b[^>]*>/gi, (tag) => {
-    if (!isEditorialImage(tag)) return tag;
-    if (/\sdata-nx-pruned=/i.test(tag)) return tag;
-    return tag.replace(/<img\b/i, '<img data-nx-pruned="true"');
-  });
+  // Mídia já produzida pertence à especificação aprovada: nunca é podada,
+  // movida ou reduzida por um orçamento editorial posterior.
 
   const usedSrc = new Set(
     uniqueEditorialTags.map((tag) => tag.match(/\bsrc\s*=\s*["']([^"']*)["']/i)?.[1] ?? ""),
@@ -496,12 +472,14 @@ export function organizeSiteHtml(html: string, maxEditorialImages = 4, extraImag
   // full-bleed (foto de fundo + overlay + texto à esquerda) E TAMBÉM ganha uma
   // imagem editorial ao lado do título (lado direito), como nos heroes split.
   const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
-  const heroImage = uniqueEditorialTags[0] ?? complement.shift() ?? null;
-  const pool = [...(heroImage ? uniqueEditorialTags.slice(1) : []), ...complement];
+  const hasExistingEditorial = uniqueEditorialTags.length > 0;
+  const heroImage = hasExistingEditorial ? null : complement.shift() ?? null;
+  const pool = hasExistingEditorial ? [] : complement;
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
   const eligibleCount = Math.max(0, sections.length - 1);
   // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
-  const wanted = Math.min(Math.max(0, maxEditorialImages - 1), eligibleCount, heroImage ? Math.max(2, pool.length) : 0);
+  const requestedBudget = Number.isFinite(maxEditorialImages) ? Math.max(0, maxEditorialImages - 1) : pool.length;
+  const wanted = Math.min(requestedBudget, eligibleCount, heroImage ? pool.length : 0);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;
@@ -719,6 +697,6 @@ export function sanitizeSiteHtmlImages(html: string, allowedImages: string[] = [
       .replace(/<script\b[\s\S]*?<\/script>/gi, " ")
       .replace(/<[^>]+>/g, " "),
   );
-  return applyHamburgerNav(organizeSiteHtml(out, 4, replacements.length ? replacements : fbPack, heroBg));
+  return applyHamburgerNav(organizeSiteHtml(out, Number.POSITIVE_INFINITY, replacements.length ? replacements : fbPack, heroBg));
 
 }

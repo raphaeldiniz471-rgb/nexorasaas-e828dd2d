@@ -6,6 +6,7 @@
  * o que não estiver escrito no pedido simplesmente não é retornado.
  */
 import type { ServiceFact, TestimonialFact } from "./types";
+import { parsePromptSections } from "./facts-rich";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -94,7 +95,7 @@ export function readBlock(prompt: string, headerRx: RegExp): string[] {
       .filter(Boolean)
       .forEach((x) => out.push(x));
   lines.forEach((l) => out.push(l));
-  return Array.from(new Set(out.filter((x) => x.length > 1 && x.length < 140 && !isInstruction(x))));
+  return Array.from(new Set(out.filter((x) => x.length > 1 && !isInstruction(x))));
 }
 
 
@@ -192,24 +193,53 @@ export function parseAddress(prompt: string): string[] {
 }
 
 export function parseTeam(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
-  return block
-    .filter((x) => /^[A-ZÀ-Ý]/.test(x) && x.length < 70 && !/n[ãa]o (?:temos|informad)/i.test(x));
+  const rich = parsePromptSections(prompt).find((section) => section.key === "chef")?.lines ?? [];
+  const block = rich.length
+    ? rich
+    : readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
+  const members: string[] = [];
+  for (let i = 0; i < block.length; i++) {
+    const name = block[i]!;
+    if (!/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(name)) continue;
+    if (/n[ãa]o (?:temos|informad)/i.test(name)) continue;
+    const role = block[i + 1];
+    members.push(role && !/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(role) ? `${name} — ${role}` : name);
+  }
+  return members;
 }
 
 export function parseTestimonials(prompt: string): TestimonialFact[] {
   const block = readBlock(prompt, /^[^\n]{0,20}\b(depoimentos?|avalia[çc][õo]es|clientes dizem)\b[^\n]{0,20}:/i);
   const out: TestimonialFact[] = [];
-  for (const line of block) {
+  for (let i = 0; i < block.length; i++) {
+    const line = block[i]!;
     const m = line.match(/^["“'](.+?)["”']\s*[—–\-]\s*(.{2,40})$/) || line.match(/^(.{12,200})\s+[—–\-]\s+([A-ZÀ-Ý][^\n]{1,40})$/);
-    if (m) out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
+    if (m) {
+      out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
+      continue;
+    }
+    const quote = line.match(/^["“'](.+?)["”']$/)?.[1];
+    const author = block[i + 1];
+    if (quote && author && /^[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+){0,4}$/.test(author)) {
+      out.push({ quote: clean(quote), author: clean(author) });
+      i += 1;
+    }
   }
   return out;
 }
 
 export function parseProcess(prompt: string): string[] {
-  return readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
-    .filter((x) => x.length > 8);
+  const block = readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
+    .filter((x) => x.length > 2);
+  const steps: string[] = [];
+  for (let i = 0; i < block.length; i++) {
+    const line = block[i]!;
+    const numbered = line.match(/^\d{1,2}\s*[—–.-]\s*(.+)$/);
+    if (!numbered) continue;
+    const detail = block[i + 1] && !/^\d{1,2}\s*[—–.-]/.test(block[i + 1]!) ? block[++i]! : "";
+    steps.push([numbered[1], detail].filter(Boolean).join(" — "));
+  }
+  return steps.length ? steps : block.filter((x) => x.length > 8);
 }
 
 

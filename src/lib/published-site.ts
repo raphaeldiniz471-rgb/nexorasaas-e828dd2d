@@ -1,6 +1,6 @@
 import { sanitizeSiteHtmlImages } from "./site-image-utils";
 import { applyHamburgerNav } from "./site-nav-menu";
-import { isCanonicalSiteHtml } from "./site-canonical-render";
+import { isCanonicalSiteHtml, renderCanonicalSiteHtml } from "./site-canonical-render";
 
 
 const leadScript = (slug: string) =>
@@ -8,7 +8,7 @@ const leadScript = (slug: string) =>
 
 export function preparePublishedHtml(html: string, slug: string, canonicalOrigin?: string, shareImage?: string | null) {
   const origin = (canonicalOrigin ?? `https://${slug}.mynexora.org`).replace(/\/$/, "");
-  const base = isCanonicalSiteHtml(html) ? html : applyHamburgerNav(sanitizeSiteHtmlImages(html));
+  const base = isCanonicalSiteHtml(html) ? html : renderCanonicalSiteHtml(html);
   const clean = base
 
     .replace(/<base\b[^>]*>/gi, "")

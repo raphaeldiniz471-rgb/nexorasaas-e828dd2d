@@ -59,30 +59,23 @@ export function buildSectionItems(b: Briefing, s: Strategy, c: CopyBrief): SiteS
   const benefits: CopyItem[] = c.benefits.length
     ? c.benefits.map((x) => ({ h: clean(x.h, "title"), p: clean(x.p) }))
     : b.differentials.map((d) => ({
-        h: clean(titleize(d).slice(0, 60), "title"),
+        h: clean(titleize(d), "title"),
         p: clean(`${titleize(d)} — parte do padrão de atendimento de ${brand}.`),
       }));
 
   const process: CopyItem[] = b.processSteps.length
-    ? b.processSteps.map((step, i) => ({
-        h: clean(`${i + 1}. ${titleize(step).slice(0, 48)}`, "title"),
-        p: clean(titleize(step)),
-      }))
-    : [
-        {
-          h: "1. Contato",
-          p: clean(`Você fala com ${brand} ${channel} e informa o que precisa${services[0] ? ` — por exemplo, ${services[0].h.toLowerCase()}` : ""}.`),
-        },
-        {
-          h: "2. Combinação",
-          p: clean(`Confirmamos o que será feito${facts.some((x) => x.price) ? ", com o valor informado nesta página" : ""}${place ? ` e o atendimento em ${place}` : ""}.`),
-        },
-        { h: "3. Atendimento", p: clean(`${titleize(s.primaryGoal)} — o próximo passo é ${action}.`) },
-      ];
+    ? b.processSteps.map((step, i) => {
+        const [label, ...detail] = step.split(/\s+[—–]\s+/);
+        return {
+          h: clean(`${i + 1}. ${titleize(label ?? step)}`, "title"),
+          p: clean(titleize(detail.join(" — ") || label || step)),
+        };
+      })
+    : [];
 
   const team: CopyItem[] = b.team.map((member) => ({
-    h: clean(titleize(member), "title"),
-    p: clean(`Integra o atendimento de ${brand}.`),
+    h: clean(titleize(member.split(/\s+[—–]\s+/)[0] ?? member), "title"),
+    p: clean(member.split(/\s+[—–]\s+/).slice(1).join(" — ") || `Integra o atendimento de ${brand}.`),
   }));
 
   const pricing: CopyItem[] = facts

@@ -42,15 +42,18 @@ export const generateCreatives = createServerFn({ method: "POST" })
     const unlimited =
       adminRole?.role === "admin" ||
       String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    if (!unlimited) {
-      await supabase.rpc("nexora_consume_credits", {
-        _user_id: userId,
-        _amount: 1,
-        _kind: "creatives_generate",
-        _description: "Geração de criativos",
-        _project_id: undefined as unknown as string,
-      });
-    }
+    // CREDIT ENGINE CENTRAL — reserva antes de qualquer processamento de IA.
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
+    const creativesReservation = await reserveCredits({
+      userId,
+      operation: OPERATION.AI_QUESTION,
+      idempotencyKey: buildIdempotencyKey(["creatives", userId, Date.now()]),
+      correlationId: `creatives:${userId}:${Date.now()}`,
+      metadata: { surface: "creatives" },
+    });
+    if (!creativesReservation.ok) throw new Error(creativesReservation.message);
+    const creativesOperationId = creativesReservation.operationId;
 
     const prompt = `Você é o Cérebro de Criativos da Nexora — diretor criativo sênior especialista em ads de alta conversão para TikTok e Instagram (Reels/Stories/Feed).
 
@@ -128,15 +131,10 @@ ${TASTE_SKILLS_CREATIVE_DIRECTIVE}`;
       if (err instanceof QualityGateFailure) {
         // Falha controlada: nunca entregar criativos reprovados.
         // Estorna o crédito consumido para não penalizar o usuário.
-        if (!unlimited) {
+        {
           try {
-            await supabase.rpc("nexora_consume_credits", {
-              _user_id: userId,
-              _amount: -1,
-              _kind: "creatives_generate_refund",
-              _description: "Estorno · Quality Gate reprovou a geração",
-              _project_id: undefined as unknown as string,
-            });
+            const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+            await releaseCredits(creativesOperationId, "quality_gate_rejected");
           } catch (e) {
             console.warn("[creatives][refund] falhou", (e as Error)?.message);
           }

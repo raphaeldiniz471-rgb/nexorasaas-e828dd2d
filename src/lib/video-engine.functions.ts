@@ -99,15 +99,20 @@ export const generateVideoSpec = createServerFn({ method: "POST" })
     const unlimited =
       adminRole?.role === "admin" ||
       String(claims?.email ?? "").toLowerCase() === "raphaeldiniz471@gmail.com";
-    if (!unlimited) {
-      await supabase.rpc("nexora_consume_credits", {
-        _user_id: userId,
-        _amount: 2,
-        _kind: "video_engine_spec",
-        _description: "Video Generation Engine · geração de spec",
-        _project_id: undefined as unknown as string,
-      });
-    }
+    // CREDIT ENGINE CENTRAL
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const { reserveCredits, confirmCredits, buildIdempotencyKey } = await import(
+      "@/lib/credit-engine/engine.server"
+    );
+    const videoReservation = await reserveCredits({
+      userId,
+      operation: OPERATION.TEXT_SMALL_EDIT,
+      idempotencyKey: buildIdempotencyKey(["video-spec", userId, Date.now()]),
+      correlationId: `video-spec:${userId}:${Date.now()}`,
+      metadata: { surface: "video-engine" },
+    });
+    if (!videoReservation.ok) throw new Error(videoReservation.message);
+    await confirmCredits(videoReservation.operationId);
 
     const prompt = `Você é o Video Generation Engine do Cérebro do Criador de Criativos da Nexora.
 Motor oficial de composição e renderização: npx create-video@latest (Remotion).

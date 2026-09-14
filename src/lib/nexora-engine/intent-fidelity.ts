@@ -56,7 +56,14 @@ export type FidelityInput = {
 };
 
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/** Comparação tolerante a formatação (R$50 = R$ 50), nunca a conteúdo. */
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/r\$\s+/g, "r$")
+    .replace(/\s+/g, " ");
 
 export function auditIntentFidelity(input: FidelityInput): FidelityReport {
   const { html, art, mobile } = input;

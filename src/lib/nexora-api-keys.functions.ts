@@ -30,7 +30,7 @@ export const createApiKey = createServerFn({ method: "POST" })
     const { mintApiKey } = await import("./nexora-public-api.server");
     const { data: prof } = await context.supabase
       .from("profiles").select("plan").eq("id", context.userId).maybeSingle();
-    const plan = (prof as { plan?: string } | null)?.plan === "pro" ? "pro" : "free";
+    const plan = ["pro", "pro_plus"].includes((prof as { plan?: string } | null)?.plan ?? "") ? "pro" : "free";
     const minted = mintApiKey();
     const { data: row, error } = await context.supabase
       .from("nexora_public_api_keys" as never)

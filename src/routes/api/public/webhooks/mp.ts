@@ -160,7 +160,7 @@ export const Route = createFileRoute("/api/public/webhooks/mp")({
               .eq("id", userId)
               .maybeSingle();
             const last = (prof as { pro_bonus_granted_at?: string } | null)?.pro_bonus_granted_at;
-            const eligible = planSlug === "pro" && (!last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000);
+            const eligible = !last || Date.now() - new Date(last).getTime() > 25 * 24 * 3600 * 1000;
             if (eligible) {
               const { grantPurchasedCredits } = await import("@/lib/credit-engine/engine.server");
               await grantPurchasedCredits({

@@ -90,7 +90,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
       if (!u.user) return { plan: "free" as const };
       const { data } = await supabase.from("profiles").select("plan").eq("id", u.user.id).maybeSingle();
       const plan = (data?.plan ?? "free") as string;
-      return { plan: (plan === "pro" || plan === "business" ? "pro" : "free") as "free" | "pro" };
+      return { plan: (plan === "pro" || plan === "pro_plus" || plan === "business" ? "pro" : "free") as "free" | "pro" };
     },
   });
   const isPro = profile.data?.plan === "pro";

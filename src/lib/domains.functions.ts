@@ -37,13 +37,25 @@ async function logEvent(
   });
 }
 
+const OWNER_EMAIL = "raphaeldiniz471@gmail.com";
+const OWNER_DOMAIN_ALLOWANCE = 1000;
+
+/** Conta do dono (validada no backend com e-mail confirmado). */
+async function isOwnerAccount(supabase: any): Promise<boolean> {
+  const { data } = await supabase.auth.getUser();
+  const u = data?.user as { email?: string | null; email_confirmed_at?: string | null } | undefined;
+  return !!u?.email && u.email.toLowerCase() === OWNER_EMAIL && !!u.email_confirmed_at;
+}
+
 async function domainAllowance(supabase: any, userId: string) {
+  if (await isOwnerAccount(supabase)) return OWNER_DOMAIN_ALLOWANCE;
   const { data } = await supabase.from("profiles").select("plan,trial_status").eq("id", userId).maybeSingle();
   const plan = (data as { plan?: string; trial_status?: string } | null) ?? null;
   if (plan?.plan === "pro_plus") return 3;
   if (plan?.plan === "pro" || plan?.trial_status === "active") return 1;
   throw new Error("Domínios personalizados fazem parte dos planos Pro e Pro+.");
 }
+
 
 async function assertDomainCapacity(supabase: any, userId: string) {
   const allowance = await domainAllowance(supabase, userId);

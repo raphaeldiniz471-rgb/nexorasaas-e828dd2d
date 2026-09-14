@@ -158,7 +158,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
   // SPECIFICATION LAYER — pedido → requisitos numerados e verificáveis.
   const directive = t("directive", () =>
-    `${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
+    `${canonicalBriefDirective(canonicalBrief)}\n\n${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
   );
 
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.

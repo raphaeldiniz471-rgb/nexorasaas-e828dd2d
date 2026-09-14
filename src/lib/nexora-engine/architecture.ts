@@ -8,6 +8,7 @@ import type { ArchitecturePlan, Briefing, ConversionRole, CopyBrief, PagePlan, S
 import { fnv1a } from "./seed";
 import { buildFaq } from "./faq";
 import { extractRequirements } from "./requirements";
+import { extractRequestedOrder, semanticSections } from "./requirement-graph";
 
 
 type Candidate = {

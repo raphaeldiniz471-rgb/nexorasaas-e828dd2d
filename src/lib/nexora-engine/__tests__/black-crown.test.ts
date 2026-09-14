@@ -137,3 +137,17 @@ describe("BLACK CROWN — especificação verificável", () => {
     }
   });
 });
+
+describe("portão blindado de fidelidade", () => {
+  it("cria seção pedida e ausente em vez de bloquear a entrega", () => {
+    const prompt =
+      "Site para a Barbearia BLACK CROWN com seções: sobre, serviços, equipe, depoimentos, galeria, contato.";
+    const spec = buildSpecification(setRequirementGraph(buildRequirementGraph(prompt)));
+    const html = `<main><section data-section="hero"><h1>BLACK CROWN</h1></section><footer data-section="footer"><p>Contato</p></footer></main>`;
+    const out = enforceSpecification(html, spec, "test");
+    expect(out.blocked).toBe(false);
+    for (const key of ["about", "services", "team", "testimonials", "gallery"]) {
+      expect(out.html).toContain(`data-section="${key}"`);
+    }
+  });
+});

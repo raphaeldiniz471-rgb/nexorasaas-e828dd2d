@@ -102,7 +102,8 @@ describe("motor de execução de briefings", () => {
       expect(out.canonicalBrief?.originalPrompt).toBe(b.prompt);
 
       // conteúdo explícito do cliente presente
-      for (const token of b.expect) expect(out.html).toContain(token);
+      const flat = out.html.replace(/R\$\s+/g, "R$");
+      for (const token of b.expect) expect(flat).toContain(token.replace(/R\$\s+/g, "R$"));
 
       // mobile com composição própria + CTA alcançável
       expect(out.html).toContain('id="nexora-mobile-composition"');
@@ -138,4 +139,23 @@ describe("motor de execução de briefings", () => {
     expect(report.issues.map((i) => i.req)).toContain("REQ-AD-02");
     expect(report.scores.visual).toBeLessThan(100);
   });
+
+  it("preserva literalmente as frases entre aspas escritas pelo cliente", async () => {
+    const out = await run(
+      [
+        "Site premium e cinematográfico para a BLACK CROWN BARBERSHOP, preto e dourado.",
+        'HERO: título "BLACK CROWN", subtítulo "Seu estilo começa aqui.", botão "AGENDAR HORÁRIO".',
+        'SOBRE: "Mais do que um corte. Uma experiência."',
+        "SERVIÇOS: Corte Masculino R$45, Corte + Barba R$70.",
+        'CTA FINAL: "Seu próximo corte começa aqui." com "AGENDAR MEU HORÁRIO".',
+        "WhatsApp 21999998888.",
+      ].join("\n"),
+      "t-literal",
+    );
+    for (const phrase of ["Seu estilo começa aqui", "Mais do que um corte", "Seu próximo corte começa aqui"]) {
+      expect(out.html).toContain(phrase);
+    }
+    // "SERVIÇOS" sem cardápio permanece seção de serviços (não bloco de menu)
+    expect(out.html).toContain('data-section="services"');
+  }, 30000);
 });

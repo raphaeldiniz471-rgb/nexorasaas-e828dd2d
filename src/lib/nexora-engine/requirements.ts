@@ -200,8 +200,12 @@ function extractExplicitTexts(prompt: string): UserRequirements["explicit"] {
     // FIDELIDADE: texto explícito do cliente não tem limite de tamanho.
     return v && v.length >= 3 && !INSTRUCTION_RX.test(v) ? v : undefined;
   };
-  out.heroTitle = grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*[:\n]+\s*([^\n]{4,})/i);
-  out.heroSubtitle = grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,})/i);
+  // Aceita "título: X" e também 'título "X"' na mesma frase (fidelidade literal).
+  out.heroTitle =
+    grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*["“']([^"”']{3,})["”']/i) ??
+    grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*[:\n]+\s*([^\n]{4,})/i);
+  out.heroSubtitle =
+    grab(/\bsubt[íi]tulo\s*["“']([^"”']{3,})["”']/i) ?? grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,})/i);
   out.ctaPrimary = grab(/\bcta\s*(?:principal|prim[áa]ri[oa])?\s*[:\n]+\s*([^\n]{2,})/i);
   out.ctaSecondary = grab(/\bcta\s*(?:secund[áa]ri[oa])\s*[:\n]+\s*([^\n]{2,})/i);
   out.slogan = grab(/\b(?:slogan|tagline)\s*[:\n]+\s*([^\n]{3,})/i);

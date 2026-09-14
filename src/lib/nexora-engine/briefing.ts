@@ -49,10 +49,15 @@ function evidence(prompt: string, rx: RegExp): string | undefined {
   return hit ? clean(hit) : undefined;
 }
 
+/** "Seções: produtos, depoimentos" declara estrutura, não conteúdo de lista. */
+const SECTION_DECLARATION = /^\s*se[çc][õoã]es?\s*:/i;
+
 function listAfter(prompt: string, rx: RegExp): string[] {
   const out: string[] = [];
-  for (const line of prompt.split(/\n+/)) {
+  // A declaração de seções vira um trecho próprio mesmo dentro de uma linha só.
+  for (const line of prompt.split(/\n+|(?=\bse[çc][õoã]es?\s*:)/i)) {
     if (!rx.test(line)) continue;
+    if (SECTION_DECLARATION.test(line)) continue;
     if (isInstruction(line)) continue; // "Não apresente ... obrigatoriamente como cards"
     const tail = line.replace(rx, "");
     tail
@@ -102,6 +107,13 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
   if (caps?.[1]) {
     const candidate = clean(caps[1]).replace(/[.,;:-]+$/, "");
     if (candidate.length >= 3 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(caps[0]) };
+  }
+  // Marca em CAIXA ALTA na primeira frase, sem preposição ("Loja online LOJA VERTA de tênis").
+  const firstSentence = prompt.split(/(?<=[.!?\n])\s+/)[0] ?? prompt;
+  const bare = firstSentence.match(/\b([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{2,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)\b/);
+  if (bare?.[1]) {
+    const candidate = clean(bare[1]).replace(/[.,;:-]+$/, "");
+    if (candidate.length >= 4 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(firstSentence) };
   }
   const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
   if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
@@ -155,7 +167,8 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     : inlineServices.map((raw) => {
         // Preserva a recorrência escrita pelo cliente ("R$49/mês", "R$ 99 por mês").
         const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)\s*(\/\s*m[êe]s|\/\s*ano|por m[êe]s|por ano|mensa(?:l|is))?/i);
-        const period = p?.[2] ? ` ${clean(p[2]).replace(/^\/\s*/, "/")}` : "";
+        const rawPeriod = p?.[2] ? clean(p[2]).replace(/^\/\s*/, "/") : "";
+        const period = rawPeriod ? (rawPeriod.startsWith("/") ? rawPeriod : ` ${rawPeriod}`) : "";
         const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
         return {
           name,
@@ -165,6 +178,21 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
           raw,
         };
       });
+  // Último recurso: itens com preço escritos livremente no texto
+  // ("Tênis Runner R$399, Tênis Trail R$459") não podem ser perdidos.
+  if (!serviceFacts.length) {
+    for (const m of prompt.matchAll(/([A-ZÀ-Ý][\wÀ-ÿ]*(?:\s+[\wÀ-ÿ]+){0,4}?)\s*[—–\-:]?\s*R\$\s?(\d+(?:[.,]\d{1,2})?)/g)) {
+      const name = clean(m[1]!).replace(/^(?:e|com|de|por)\s+/i, "");
+      if (!name || isContactNoise(name)) continue;
+      serviceFacts.push({
+        name,
+        price: `R$ ${m[2]}`,
+        priceValue: Number(m[2]!.replace(",", ".")),
+        description: null,
+        raw: clean(m[0]!),
+      });
+    }
+  }
   const cleanServiceFacts = serviceFacts.filter((s) => s.name && !isContactNoise(s.name));
   const services = cleanServiceFacts.map((s) => s.name).filter(Boolean);
   const products = listAfter(prompt, /^.*\b(produtos?|pe[çc]as?|itens?)\b[:\-–]?/i).filter((x) => !isContactNoise(x));

@@ -44,3 +44,5 @@
 - [x] Atualizar a aba Planos com Free, Pro e Pro+ usando catálogo oficial
 - [x] Generalizar checkout e estado autoritativo para Pro+ sem afetar assinantes Pro
 - [x] Validar a página de planos no computador e no celular
+- [x] Workspace do IA Builder: banco, RLS, permissões, painéis, seletor e convites reais
+- [x] Validar workspace no computador e no celular, isolamento entre contas e aceite de convite

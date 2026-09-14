@@ -15,10 +15,10 @@ export default function WorkspaceOverviewPanel({ workspaceId }: { workspaceId: s
               <Metric label="Pessoas" value={d.team?.members ?? 1} hint={`${d.team?.pendingInvites ?? 0} convite(s) pendente(s)`} />
               <Metric
                 label="Créditos disponíveis"
-                value={d.credits?.unlimited ? "ILIMITADO" : (d.credits?.total ?? 0)}
-                hint={d.credits?.unlimited ? "conta sem limite" : `${d.credits?.free ?? 0} do dia + ${d.credits?.purchased ?? 0} comprados`}
+                value={d.credits?.unlimited ? "ILIMITADO" : (d.credits?.available ?? 0)}
+                hint={d.credits?.unlimited ? "conta sem limite" : `${d.credits?.daily ?? 0} do dia + ${d.credits?.purchased ?? 0} comprados`}
               />
-              <Metric label="Créditos usados (30d)" value={d.consumed30d ?? 0} hint="somente operações de IA/processamento" />
+              <Metric label="Créditos usados (30d)" value={d.credits?.consumed30d ?? 0} hint="somente operações de IA/processamento" />
             </div>
 
             <Block title="Saúde do espaço" right={health.data ? <StatusPill status={normalizeStatus(health.data.overall)} label={String(health.data.overall ?? "").toUpperCase()} /> : undefined}>

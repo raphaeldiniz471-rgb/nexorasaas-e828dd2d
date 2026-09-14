@@ -286,9 +286,10 @@ async function applySafeFix(err: { id: string; type: string; module_key: string 
     return { ok: true, detail: "Cache invalidado / re-checagem agendada" };
   }
   if (err.module_key === "credits") {
-    // Re-execute ensure_daily for users with stale resets
-    const { error } = await supabaseAdmin.rpc("nexora_ensure_daily" as never, { _user_id: "00000000-0000-0000-0000-000000000000" } as never);
-    return { ok: !error, detail: error ? error.message : "Saldos diários verificados" };
+    // Reconciliação oficial do Credit Engine (saldo x lotes) + reservas órfãs.
+    const { error } = await supabaseAdmin.rpc("credit_reconcile" as never, { _user_id: null } as never);
+    await supabaseAdmin.rpc("credit_expire_reservations" as never, { _older_than_minutes: 30 } as never);
+    return { ok: !error, detail: error ? error.message : "Economia de créditos reconciliada" };
   }
   return { ok: false, detail: "Sem fix automático seguro registrado para esse tipo" };
 }

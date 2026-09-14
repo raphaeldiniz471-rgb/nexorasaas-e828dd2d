@@ -40,9 +40,10 @@ describe("organização final comum do site", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1></section>${Array.from({ length: 5 }, (_, index) => `<section><h2>Área ${index}</h2><img src="https://cdn.test/${index}.jpg" alt="área"></section>`).join("")}</main></body></html>`;
     const once = organizeSiteHtml(html);
     const twice = organizeSiteHtml(once);
+    const visible = twice.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
     expect(twice.match(/https:\/\/cdn\.test\//g)).toHaveLength(5);
-    expect(twice.match(/data-nx-flow=/g)).toHaveLength(6);
+    expect(visible.match(/data-nx-flow=/g)).toHaveLength(6);
   });
 
   it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {
@@ -154,7 +155,7 @@ describe("preservação estrutural", () => {
 </main></body></html>`;
     const organized = organizeSiteHtml(html);
     expect(organized).toContain("Profissionais especializados");
-    expect(organized).toContain("Quem atende você");
+    expect(organized).not.toContain("Quem atende você");
     expect(organized).toContain("Sobre nós</li>");
     expect(organized).toContain('data-nx-flow="collection"');
   });

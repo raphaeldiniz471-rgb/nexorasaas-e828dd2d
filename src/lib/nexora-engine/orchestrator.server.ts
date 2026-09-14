@@ -39,6 +39,11 @@ import {
   traceSpecification,
 } from "./specification";
 
+import { applyArtDirection, extractArtDirection } from "./art-direction";
+import { buildMobilePlan } from "./mobile-composition";
+import { buildCanonicalBrief, canonicalBriefDirective, logCanonicalBrief } from "./canonical-brief";
+import { enforceIntentFidelity } from "./intent-fidelity";
+
 import type { EngineRun } from "./types";
 
 export type EngineInput = {
@@ -73,6 +78,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   const graph = setRequirementGraph(buildRequirementGraph(input.prompt, input.sessionContext));
 
 
+  // 0.2 ART DIRECTION — adjetivos do cliente viram decisões visuais reais.
+  const art = t("art-direction", () => extractArtDirection(input.prompt, input.sessionContext));
+
   // 1. UNDERSTAND
   const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
   // 2. STRATEGIZE
@@ -85,7 +93,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   let attempts = 0;
   let copy = t("copy", () => auditCopyBrief(buildCopyBrief(briefing, strategy, seed)));
   let architecture = t("architecture", () => dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan);
-  let design = t("design", () => generateDesignSystem(briefing, strategy, seed));
+  let design = t("design", () => applyArtDirection(generateDesignSystem(briefing, strategy, seed), art));
   let tokens = fingerprintTokens(architecture, design);
   let similarity = maxSimilarity(tokens, priors);
 
@@ -95,7 +103,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     seed = recomposeSeed(baseSeed, attempts);
     copy = auditCopyBrief(buildCopyBrief(briefing, strategy, seed));
     architecture = dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan;
-    design = generateDesignSystem(briefing, strategy, seed);
+    design = applyArtDirection(generateDesignSystem(briefing, strategy, seed), art);
     tokens = fingerprintTokens(architecture, design);
     similarity = maxSimilarity(tokens, priors);
   }
@@ -110,15 +118,36 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   // COPY NATIVA DE CONTEÚDO: itens de cada seção escritos a partir do pedido.
   const sectionItems = t("section-items", () => buildSectionItems(briefing, strategy, copy));
   const composition0 = t("composition", () =>
-    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems }),
+    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems, art }),
+  );
+
+  // 8.1 MOBILE COMPOSITION — o celular tem ordem, escala e CTA próprios.
+  const mobile = t("mobile-composition", () =>
+    buildMobilePlan({ tree: composition0, desiredAction: briefing.desiredAction, cta }),
   );
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
   // Seções pedidas pelo usuário (literal + semântica) nunca são removidas.
   const specification = t("specification", () => buildSpecification(graph));
   const requestedSections = requiredSectionPlan(specification);
+
+  // 8.2 CANONICAL BRIEF — pedido integral + representação estruturada única.
+  const canonicalBrief = t("canonical-brief", () =>
+    buildCanonicalBrief({
+      prompt: input.prompt,
+      sessionContext: input.sessionContext,
+      briefing,
+      strategy,
+      graph,
+      specification,
+      art,
+      mobile,
+    }),
+  );
+  logCanonicalBrief(canonicalBrief, "understood");
+
   const built = t("build", () =>
-    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
+    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections, art, mobile }),
   );
 
   const contentGates = t("content-gates", () => runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }));
@@ -129,7 +158,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
   // SPECIFICATION LAYER — pedido → requisitos numerados e verificáveis.
   const directive = t("directive", () =>
-    `${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
+    `${canonicalBriefDirective(canonicalBrief)}\n\n${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
   );
 
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
@@ -148,6 +177,22 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     logFidelity(specification, specTrace, "repaired");
   }
 
+
+  // INTENT FIDELITY — a intenção virou consequência real? Senão, reparo e revalidação.
+  const intent = t("intent-fidelity", () =>
+    enforceIntentFidelity({
+      html,
+      art,
+      mobile,
+      facts: canonicalBrief.explicitValues,
+      sections: specification.plan,
+      ctaHref: cta.base,
+    }),
+  );
+  html = intent.html;
+  console.log(
+    `[nge][intent-fidelity] ok=${intent.report.ok} total=${intent.report.scores.total} visual=${intent.report.scores.visual} responsive=${intent.report.scores.responsive} intent=${intent.report.scores.intent} repairs=${intent.repairs.length} pendentes=${intent.report.issues.map((i) => i.req).join(",") || "nenhum"}`,
+  );
 
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));
@@ -180,6 +225,11 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     specification,
     specTrace,
     specRepairs,
+    artDirection: art,
+    mobilePlan: mobile,
+    canonicalBrief,
+    intentFidelity: intent.report,
+    intentRepairs: intent.repairs,
     diagnostics: {
       pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
       promptVersion: "RAW_INTEGRAL",

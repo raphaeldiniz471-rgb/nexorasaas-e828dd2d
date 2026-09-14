@@ -12,6 +12,8 @@ import { applyCrossSections, auditCrossSections } from "./cross-section";
 import { auditFactIntegrity } from "./integrity";
 import { auditHtmlLeaks } from "./sanitizer";
 import type { CtaPlan } from "./cta";
+import type { ArtDirection } from "./art-direction";
+import type { MobilePlan } from "./mobile-composition";
 
 export type RepairLog = { code: string; reason: string; action: string };
 
@@ -25,6 +27,9 @@ export function buildWithRepair(args: {
   maxAttempts?: number;
   /** Seções pedidas pelo usuário — imunes a remoção por regra genérica. */
   protectedSections?: string[];
+  /** Direção de arte + composição mobile: entram no render de todas as rodadas. */
+  art?: ArtDirection;
+  mobile?: MobilePlan;
 }): { html: string; qa: QAReport; tree: CompositionTree; repairs: RepairLog[]; integrity: ReturnType<typeof auditFactIntegrity> } {
   const maxAttempts = args.maxAttempts ?? 3;
   const repairs: RepairLog[] = [];
@@ -45,7 +50,17 @@ export function buildWithRepair(args: {
   let design = args.design;
   tree = applyCompleteness(tree, auditCompleteness(tree, args.protectedSections));
 
-  const render = () => renderSite({ tree, design, briefing: args.briefing, copy: args.copy, contract: args.contract, cta: args.cta });
+  const render = () =>
+    renderSite({
+      tree,
+      design,
+      briefing: args.briefing,
+      copy: args.copy,
+      contract: args.contract,
+      cta: args.cta,
+      art: args.art,
+      mobile: args.mobile,
+    });
   let html = render();
   let qa = auditRendered(html, tree, design);
 

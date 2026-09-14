@@ -7,6 +7,8 @@
 import type { Briefing, CompositionTree, CopyBrief, DesignSystem, SectionNode, WebsiteContentContract } from "./types";
 import { designSystemCss } from "./design-system";
 import type { CtaPlan } from "./cta";
+import { artDirectionCss, type ArtDirection } from "./art-direction";
+import { mobileCompositionCss, mobileStickyCtaHtml, type MobilePlan } from "./mobile-composition";
 
 const esc = (s: unknown) =>
   String(s ?? "")
@@ -393,8 +395,12 @@ export function renderSite(args: {
   copy: CopyBrief;
   contract: WebsiteContentContract;
   cta: CtaPlan;
+  /** Direção de arte pedida pelo cliente (consequências visuais reais). */
+  art?: ArtDirection;
+  /** Composição própria do celular (ordem, escala, CTA fixo). */
+  mobile?: MobilePlan;
 }): string {
-  const { tree, design: ds, briefing: b, contract, cta } = args;
+  const { tree, design: ds, briefing: b, contract, cta, art, mobile } = args;
   const page = tree.pages[0];
   if (!page) return "";
   const brand = b.businessName ?? "";
@@ -434,12 +440,15 @@ export function renderSite(args: {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(ds.typography.display.split(",")[0]!.replace(/'/g, ""))}:wght@400;600;700&family=${encodeURIComponent(ds.typography.body.split(",")[0]!.replace(/'/g, ""))}:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>${baseCss(ds)}</style>
+${art ? artDirectionCss(art) : ""}
+${mobile ? mobileCompositionCss(mobile) : ""}
 </head>
-<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}">
+<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
 ${nav}
 <main>
 ${body}
 </main>
+${mobile ? mobileStickyCtaHtml(mobile) : ""}
 </body>
 </html>`;
 }

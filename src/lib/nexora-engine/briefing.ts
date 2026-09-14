@@ -92,6 +92,17 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
       .replace(/[.,;:\-]+$/, "");
     if (cut.length >= 2) return { name: cut, ev: clean(explicit[0]) };
   }
+  // FIDELIDADE: nome escrito em CAIXA ALTA ("para a BARBEARIA NORTE",
+  // "do SaaS FLOWDESK", "estúdio de tatuagem INK NOIR") vem antes de qualquer
+  // texto entre aspas — aspas costumam guardar CTA/copy, não a marca.
+  const ACTION_WORDS = /^(AGENDAR|FALAR|COMPRAR|ASSINAR|CONHECER|QUERO|GARANTIR|VER|SAIBA|CTA|WHATSAPP|HERO|SOBRE|SERVI|GALERIA|DEPOIMENTOS|CONTATO|FAQ|LOCALIZA)/i;
+  const caps = prompt.match(
+    /\b(?:para|sobre|de|do|da|dos|das)\s+(?:a|o|as|os)?\s*(?:(?![A-ZÀ-Ý]{2,}\b)[A-Za-zÀ-ÿ]{2,24}\s+(?:de\s+)?){0,3}([A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]{1,}(?:\s+[A-ZÀ-Ý][A-ZÀ-Ý0-9&.'-]+)*)/,
+  );
+  if (caps?.[1]) {
+    const candidate = clean(caps[1]).replace(/[.,;:-]+$/, "");
+    if (candidate.length >= 3 && !ACTION_WORDS.test(candidate)) return { name: candidate, ev: clean(caps[0]) };
+  }
   const quoted = prompt.match(/["“']([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']/);
   if (quoted?.[1]) return { name: clean(quoted[1]), ev: clean(quoted[0]) };
   return { name: null };
@@ -135,13 +146,24 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
   // Serviços como DADO ESTRUTURADO (nome + preço + descrição), com fallback
   // para listas inline no meio de um parágrafo.
   const structured = parseServiceFacts(prompt);
-  const inlineServices = listAfter(prompt, /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?)\b[:\-–]?/i);
+  const inlineServices = listAfter(
+    prompt,
+    /^.*\b(servi[çc]os?|cardápio|cardapio|procedimentos?|planos?|pacotes?)\b[:\-–]?/i,
+  );
   const serviceFacts: ServiceFact[] = structured.length
     ? structured
     : inlineServices.map((raw) => {
-        const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)/i);
+        // Preserva a recorrência escrita pelo cliente ("R$49/mês", "R$ 99 por mês").
+        const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)\s*(\/\s*m[êe]s|\/\s*ano|por m[êe]s|por ano|mensa(?:l|is))?/i);
+        const period = p?.[2] ? ` ${clean(p[2]).replace(/^\/\s*/, "/")}` : "";
         const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
-        return { name, price: p ? `R$ ${p[1]}` : null, priceValue: p ? Number(p[1]!.replace(",", ".")) : null, description: null, raw };
+        return {
+          name,
+          price: p ? `R$ ${p[1]}${period}` : null,
+          priceValue: p ? Number(p[1]!.replace(",", ".")) : null,
+          description: null,
+          raw,
+        };
       });
   const cleanServiceFacts = serviceFacts.filter((s) => s.name && !isContactNoise(s.name));
   const services = cleanServiceFacts.map((s) => s.name).filter(Boolean);

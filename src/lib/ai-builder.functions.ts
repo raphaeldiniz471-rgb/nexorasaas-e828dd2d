@@ -15,6 +15,9 @@ import { extractRequirements, requirementsDirective } from "./nexora-engine/requ
 import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
 import { buildSpecification, enforceSpecification, logFidelity, requiredSectionPlan, traceSpecification } from "./nexora-engine/specification";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
+import { extractArtDirection } from "./nexora-engine/art-direction";
+import { enforceIntentFidelity } from "./nexora-engine/intent-fidelity";
+import type { MobilePlan } from "./nexora-engine/mobile-composition";
 
 /**
  * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
@@ -1461,6 +1464,45 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       structuredHtml = enforced.html;
       specTrace = enforced.trace;
       logFidelity(siteSpecification, specTrace, "canonical");
+
+      // INTENT FIDELITY — a intenção visual/mobile/conversão precisa ter
+      // consequência REAL no HTML entregue (não basta a palavra existir).
+      {
+        const art = engineRun?.artDirection ?? extractArtDirection(`${data.message}\n${sessionContext}`);
+        const htmlOrder = Array.from(structuredHtml.matchAll(/data-section="([a-z-]+)"/g)).map((m) => m[1]!);
+        const ctaHref =
+          engineRun?.contract?.ctaDestinations.primary.href ??
+          structuredHtml.match(/href="((?:https?:|tel:|mailto:)[^"]+)"/)?.[1] ??
+          "";
+        const mobile: MobilePlan =
+          engineRun?.mobilePlan ??
+          {
+            version: "NGE_MOBILE_V1",
+            order: Array.from(new Set(htmlOrder)),
+            collapsed: [],
+            stickyCta: ctaHref
+              ? { label: engineRun?.contract?.ctaDestinations.primary.label ?? "Falar agora", href: ctaHref }
+              : null,
+            reasons: ["ordem preservada do artefato entregue; CTA fixo garantido no celular"],
+          };
+        const intent = enforceIntentFidelity({
+          html: structuredHtml,
+          art,
+          mobile,
+          facts: engineRun?.canonicalBrief?.explicitValues ?? [],
+          sections: siteSpecification.plan,
+          ctaHref,
+        });
+        structuredHtml = intent.html;
+        console.log("[ai-builder][intent-fidelity]", {
+          projectId: data.projectId,
+          ok: intent.report.ok,
+          total: intent.report.scores.total,
+          scores: intent.report.scores,
+          repairs: intent.repairs,
+          pending: intent.report.issues.map((i) => `${i.req}:${i.dimension}`),
+        });
+      }
       if (specTrace.quantityGaps.length) {
         console.log("[ai-builder][fidelity-qty-gaps]", {
           projectId: data.projectId,

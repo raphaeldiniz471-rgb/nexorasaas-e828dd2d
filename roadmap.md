@@ -32,3 +32,10 @@
 - [x] Ampliar novamente as linhas e a tipografia da área “Sobre” sem alterar a imagem
 
 - [x] Webhook Mercado Pago produção: endpoint real validado (assinatura, idempotência, planos/créditos/domínios) e URL entregue
+
+- [ ] Mapear o pipeline real de criação de WEBSITE da interface ao preview
+- [ ] Corrigir perdas estruturais de requisitos no extrator, planner, composição e renderer
+- [ ] Tornar a especificação verificável a autoridade do HTML efetivamente persistido
+- [ ] Bloquear salvamento/conclusão quando requisitos obrigatórios continuarem ausentes
+- [ ] Auditar a versão persistida da BLACK CROWN e criar regressão completa ponta a ponta
+- [ ] Validar geração, persistência, recuperação e preview com diagnóstico por etapa

@@ -155,7 +155,8 @@ export function buildBriefing(rawPrompt: string, opts?: { projectName?: string; 
     : inlineServices.map((raw) => {
         // Preserva a recorrência escrita pelo cliente ("R$49/mês", "R$ 99 por mês").
         const p = raw.match(/R\$\s?(\d+(?:[.,]\d{1,2})?)\s*(\/\s*m[êe]s|\/\s*ano|por m[êe]s|por ano|mensa(?:l|is))?/i);
-        const period = p?.[2] ? ` ${clean(p[2]).replace(/^\/\s*/, "/")}` : "";
+        const rawPeriod = p?.[2] ? clean(p[2]).replace(/^\/\s*/, "/") : "";
+        const period = rawPeriod ? (rawPeriod.startsWith("/") ? rawPeriod : ` ${rawPeriod}`) : "";
         const name = clean(p ? raw.slice(0, p.index ?? 0).replace(/[\s—–\-:|(]+$/, "") : raw);
         return {
           name,

@@ -552,7 +552,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
     // Seções de cards (serviços/ofertas): imagem SEMPRE à direita, cards à esquerda.
     // V49: seções com cards NUNCA viram split — a imagem vai abaixo, em largura
     // total. Split lateral com cards criava coluna fantasma vazia.
-    const hasCards = /class=["'][^"']*(nx-cards|card)/i.test(sectionWithKind);
+    const hasCards = /class=["'][^"']*(?:^|\s)(?:nx-cards|cards|card)(?:\s|$)[^"']*["']/i.test(sectionWithKind);
     const side = isTestimonials || hasCards
       ? "below"
       : totalImages === 3 && isLast

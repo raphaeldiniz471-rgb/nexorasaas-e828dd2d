@@ -90,12 +90,10 @@ describe("Responsive Composition Layer", () => {
     expect(css(organized)).toContain('grid-template-columns:minmax(0,1.55fr) minmax(18rem,.75fr)');
   });
 
-  it("substitui Passos pela continuação ampla de Sobre", () => {
+  it("mantém a sequência narrativa em um trilho confortável", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     const visible = visibleHtml(organized);
-    expect(visible).not.toContain('data-nx-section-kind="process"');
-    expect(visible).not.toContain("Como funciona");
-    expect(visible).not.toContain("Contato");
+    expect(visible).toContain('data-nx-section-kind="process"');
     const responsive = css(organized);
     expect(responsive).toContain('main>section[data-nx-flow="narrative"]>.wrap{max-width:min(56rem,100%)!important');
   });
@@ -107,7 +105,8 @@ describe("Responsive Composition Layer", () => {
       ["https://images.unsplash.com/photo-3?w=1200", "https://images.unsplash.com/photo-4?w=1200"],
     );
     const about = organized.match(/<section\b[^>]*data-nx-section-kind="about"[\s\S]*?<\/section>/i)?.[0] ?? "";
-    expect(about).toContain('data-nx-organized-media="true"');
+    expect(about).toContain('data-nx-flow="media"');
+    expect(about).toContain("photo-2");
   });
 
   it("remove linhas divisórias entre áreas", () => {

@@ -118,15 +118,36 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   // COPY NATIVA DE CONTEÚDO: itens de cada seção escritos a partir do pedido.
   const sectionItems = t("section-items", () => buildSectionItems(briefing, strategy, copy));
   const composition0 = t("composition", () =>
-    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems }),
+    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems, art }),
+  );
+
+  // 8.1 MOBILE COMPOSITION — o celular tem ordem, escala e CTA próprios.
+  const mobile = t("mobile-composition", () =>
+    buildMobilePlan({ tree: composition0, desiredAction: briefing.desiredAction, cta }),
   );
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
   // Seções pedidas pelo usuário (literal + semântica) nunca são removidas.
   const specification = t("specification", () => buildSpecification(graph));
   const requestedSections = requiredSectionPlan(specification);
+
+  // 8.2 CANONICAL BRIEF — pedido integral + representação estruturada única.
+  const canonicalBrief = t("canonical-brief", () =>
+    buildCanonicalBrief({
+      prompt: input.prompt,
+      sessionContext: input.sessionContext,
+      briefing,
+      strategy,
+      graph,
+      specification,
+      art,
+      mobile,
+    }),
+  );
+  logCanonicalBrief(canonicalBrief, "understood");
+
   const built = t("build", () =>
-    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
+    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections, art, mobile }),
   );
 
   const contentGates = t("content-gates", () => runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }));

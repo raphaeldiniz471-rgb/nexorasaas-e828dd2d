@@ -11,6 +11,7 @@ import type { ArtDirection } from "./art-direction";
 import { artDirectionCss } from "./art-direction";
 import type { MobilePlan } from "./mobile-composition";
 import { mobileCompositionCss, mobileStickyCtaHtml } from "./mobile-composition";
+import { auditVisualOrganization } from "../site-responsive-composition";
 
 export type FidelityDimension =
   | "content"
@@ -260,6 +261,24 @@ export function auditIntentFidelity(input: FidelityInput): FidelityReport {
       owner: "builder",
       repair: "none",
     });
+  }
+  // O HTML canônico recebe a autoridade geométrica final antes desta auditoria.
+  // Quando presente, ela precisa provar trilho de leitura e experiências
+  // distintas — não basta conter uma media query qualquer.
+  if (/nexora-responsive-composition-v\d+/.test(html)) {
+    checked.push("REQ-QL-03");
+    const organization = auditVisualOrganization(html);
+    if (!organization.ok) {
+      add({
+        req: "REQ-QL-03",
+        dimension: "quality",
+        severity: "critical",
+        expected: "organização profissional com leitura confortável no computador e no celular",
+        cause: organization.issues.join("; "),
+        owner: "responsive-composition",
+        repair: "none",
+      });
+    }
   }
 
   const per = (d: FidelityDimension, base = 100) => {

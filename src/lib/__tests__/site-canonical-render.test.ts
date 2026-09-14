@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NX_CANONICAL_MARK, renderCanonicalSiteHtml } from "../site-canonical-render";
+import { SITE_ORGANIZATION_VERSION } from "../site-image-utils";
 
 describe("render canônico versionado", () => {
   it("atualiza sites marcados pela versão canônica antiga", () => {
@@ -8,7 +9,7 @@ describe("render canônico versionado", () => {
     const visible = rendered.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
     expect(rendered).toContain(NX_CANONICAL_MARK);
-    expect(rendered).toContain('id="nexora-layout-organization-v57"');
+    expect(rendered).toContain(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`);
     expect(rendered).not.toContain("<!--nx-canonical-->");
     expect(rendered).not.toContain('id="nexora-layout-organization-v42"');
   });
@@ -18,9 +19,9 @@ describe("render canônico versionado", () => {
     const rendered = renderCanonicalSiteHtml(html, "barbearia");
     const visible = rendered.replace(/<style\b[\s\S]*?<\/style>/gi, "");
 
-    expect(rendered).toContain("<!--nx-canonical-v57-->");
-    expect(rendered).toContain('id="nexora-layout-organization-v57"');
-    expect(visible).not.toContain('data-nx-section-kind="process"');
+    expect(rendered).toContain(NX_CANONICAL_MARK);
+    expect(rendered).toContain(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`);
+    expect(visible).toContain('data-nx-section-kind="process"');
     expect(rendered).not.toContain("<!--nx-canonical-v2-->");
     expect(rendered).not.toContain(".old{max-width:50%;margin-left:auto}");
   });
@@ -31,6 +32,6 @@ describe("render canônico versionado", () => {
     const twice = renderCanonicalSiteHtml(once);
 
     expect(twice).toBe(once);
-    expect(twice.match(/id="nexora-layout-organization-v57"/g)).toHaveLength(1);
+    expect(twice.match(new RegExp(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`, "g"))).toHaveLength(1);
   });
 });

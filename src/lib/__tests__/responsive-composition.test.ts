@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   applyResponsiveComposition,
+  auditVisualOrganization,
   RESPONSIVE_STYLE_ID,
 } from "@/lib/site-responsive-composition";
 import { organizeSiteHtml, SITE_ORGANIZATION_VERSION } from "@/lib/site-image-utils";
@@ -42,7 +43,7 @@ describe("Responsive Composition Layer", () => {
 
   it("desktop tem composição própria de tela larga", () => {
     expect(layer).toContain("@media(min-width:1025px)");
-    expect(layer).toMatch(/@media\(min-width:1025px\)[\s\S]*repeat\(3,minmax\(0,1fr\)\)/);
+    expect(layer).toContain('main>section[data-nx-flow="media"]{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(19rem,.75fr)');
   });
 
   it("tablet recompõe em 2 colunas", () => {
@@ -53,31 +54,30 @@ describe("Responsive Composition Layer", () => {
   it("mobile reordena o hero em vez de comprimir o desktop", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
     expect(mobile).toContain("flex-direction:column");
-    expect(mobile).toContain('figure[data-nx-hero-media="true"]{order:4}');
-    expect(mobile).toContain("main>section:first-child>*:not(figure)");
+    expect(mobile).toContain('figure[data-nx-hero-media="true"]){order:2!important');
+    expect(mobile).toContain('main>section[data-nx-flow="hero"]');
   });
 
   it("mobile adapta grids, tipografia, toque e imagens", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
     expect(mobile).toContain("grid-template-columns:minmax(0,1fr)!important");
-    expect(mobile).toMatch(/gallery"\] \.nx-gallery,[\s\S]*repeat\(2,minmax\(0,1fr\)\)/);
+    expect(mobile).toMatch(/gallery"\] :is\([\s\S]*repeat\(2,minmax\(0,1fr\)\)/);
     expect(mobile).toContain("min-height:48px!important");
     expect(mobile).toContain("object-fit:cover!important");
-    expect(mobile).toContain(".nx-menu-btn{display:inline-flex!important}");
   });
 
   it("bloqueia overflow horizontal e largura fixa em px", () => {
     expect(layer).toContain("overflow-x:hidden");
-    expect(layer).toContain('main [style*="width:"][style*="px"]{max-width:100%!important}');
+    expect(layer).toContain("main *{min-width:0;box-sizing:border-box}");
   });
 
   it("organiza Sobre com texto amplo e imagem à direita", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     expect(organized).toContain('data-nx-section-kind="about"');
     const responsive = css(organized);
-    expect(responsive).toContain('main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2){display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,2.7fr) minmax(14rem,.7fr)');
-    expect(responsive).toContain('main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split,.nx-grid2)>div:first-child :is(p,.lead){display:block!important;width:100%!important;max-width:none!important;font-size:clamp(1.2rem,1.55vw,1.48rem)');
-    expect(responsive).toContain('main section:is([data-nx-section-kind="about"],[data-section="about"]) :is(.split-media,.nx-figure,figure,picture){grid-column:2!important');
+    expect(responsive).toContain('grid-template-columns:minmax(0,1.55fr) minmax(18rem,.75fr)');
+    expect(responsive).toContain('--nx-reading:68ch');
+    expect(responsive).toContain('max-width:28rem!important');
   });
 
   it("as mesmas regras de Sobre valem para o HTML do caminho alternativo (.nx-grid2)", () => {
@@ -87,18 +87,15 @@ describe("Responsive Composition Layer", () => {
     </main></body></html>`;
     const organized = organizeSiteHtml(fallbackAbout);
     expect(organized).toContain('data-nx-section-kind="about"');
-    expect(css(organized)).toContain(':is(.split,.nx-grid2){display:grid!important;width:100%!important;max-width:none!important;grid-template-columns:minmax(0,2.7fr)');
+    expect(css(organized)).toContain('grid-template-columns:minmax(0,1.55fr) minmax(18rem,.75fr)');
   });
 
-  it("substitui Passos pela continuação ampla de Sobre", () => {
+  it("mantém a sequência narrativa em um trilho confortável", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     const visible = visibleHtml(organized);
-    expect(visible).not.toContain('data-nx-section-kind="process"');
-    expect(visible).not.toContain("Como funciona");
-    expect(visible).not.toContain("Contato");
+    expect(visible).toContain('data-nx-section-kind="process"');
     const responsive = css(organized);
-    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"]>*,main>section[data-section="about-continuation"]>*{width:min(1100px,88vw)!important');
-    expect(responsive).toContain('main>section[data-nx-section-kind="about-continuation"] p,main>section[data-section="about-continuation"] p{width:100%!important;max-width:82ch!important');
+    expect(responsive).toContain('main>section[data-nx-flow="narrative"]>.wrap{max-width:min(56rem,100%)!important');
   });
 
   it("prioriza imagem editorial na área Sobre", () => {
@@ -108,7 +105,8 @@ describe("Responsive Composition Layer", () => {
       ["https://images.unsplash.com/photo-3?w=1200", "https://images.unsplash.com/photo-4?w=1200"],
     );
     const about = organized.match(/<section\b[^>]*data-nx-section-kind="about"[\s\S]*?<\/section>/i)?.[0] ?? "";
-    expect(about).toContain('data-nx-organized-media="true"');
+    expect(about).toContain('data-nx-flow="media"');
+    expect(about).toContain("photo-2");
   });
 
   it("remove linhas divisórias entre áreas", () => {
@@ -126,5 +124,12 @@ describe("Responsive Composition Layer", () => {
     // reorganizar de novo não acumula camadas
     const again = organizeSiteHtml(organized);
     expect((again.match(new RegExp(`<style id="${RESPONSIVE_STYLE_ID}">`, "g")) ?? []).length).toBe(1);
+  });
+
+  it("classifica o conteúdo real e aprova a organização visual final", () => {
+    const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
+    expect(organized).toContain('data-nx-flow="hero"');
+    expect(organized).toContain('data-nx-flow="media"');
+    expect(auditVisualOrganization(organized)).toEqual({ ok: true, score: 100, issues: [] });
   });
 });

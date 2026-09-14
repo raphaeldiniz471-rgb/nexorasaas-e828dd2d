@@ -20,7 +20,7 @@ import { buildContentContract } from "./content-contract";
 import { buildCtaPlan } from "./cta";
 import { runContentGates } from "./content-qa";
 import { buildWithRepair } from "./repair";
-import { extractRequirements } from "./requirements";
+
 
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";

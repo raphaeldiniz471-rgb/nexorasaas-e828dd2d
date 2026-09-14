@@ -123,15 +123,31 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   const score = t("score", () =>
     scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity, copyIssues: copyBriefIssues(copy) }),
   );
+  // SPECIFICATION LAYER — pedido → requisitos numerados e verificáveis.
+  const specification = t("specification", () => buildSpecification(graph));
   const directive = t("directive", () =>
-    buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets }),
+    `${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
   );
 
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
   const preserved = t("preservation", () => enforceContentPreservation(built.html, input.prompt));
 
+  // VALIDAR → CORRIGIR → VALIDAR NOVAMENTE (autocorreção direcionada).
+  let html = preserved.html;
+  let specTrace = t("spec-trace", () => traceSpecification(specification, html));
+  logFidelity(specification, specTrace, "generated");
+  const specRepairs: string[] = [];
+  if (specTrace.missingRequired.length) {
+    const fixed = t("spec-repair", () => repairSpecification(html, specTrace.missingRequired));
+    html = fixed.html;
+    specRepairs.push(...fixed.injected);
+    specTrace = t("spec-revalidate", () => traceSpecification(specification, html));
+    logFidelity(specification, specTrace, "repaired");
+  }
+
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
-  const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(preserved.html, graph));
+  const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));
+
 
   const run: EngineRun = {
     version: "NEXORA_GENERATIVE_ENGINE_V1",

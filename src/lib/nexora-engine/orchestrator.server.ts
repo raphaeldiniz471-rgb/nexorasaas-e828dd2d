@@ -104,8 +104,8 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
 
   // 9-12. BUILD → RENDER → AUDIT → REPAIR
-  // Seções pedidas pelo usuário nunca podem ser removidas por regra genérica.
-  const requestedSections = extractRequirements(briefing.rawPrompt).requestedSections;
+  // Seções pedidas pelo usuário (literal + semântica) nunca são removidas.
+  const requestedSections = graph.requestedSections;
   const built = t("build", () =>
     buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections }),
   );

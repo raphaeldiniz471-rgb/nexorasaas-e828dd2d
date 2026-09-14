@@ -29,4 +29,8 @@ export { buildContentContract } from "./content-contract";
 export { buildSectionContracts, applySectionContracts } from "./section-contract";
 export { auditCrossSections, applyCrossSections } from "./cross-section";
 export { runContentGates } from "./content-qa";
+export { extractArtDirection, applyArtDirection, artDirectionCss, artDirectionDirective, type ArtDirection } from "./art-direction";
+export { buildMobilePlan, mobileCompositionCss, mobileStickyCtaHtml, mobileDirective, type MobilePlan } from "./mobile-composition";
+export { buildCanonicalBrief, canonicalBriefDirective, logCanonicalBrief, type CanonicalBrief } from "./canonical-brief";
+export { auditIntentFidelity, repairIntentFidelity, enforceIntentFidelity, type FidelityReport, type FidelityIssue } from "./intent-fidelity";
 

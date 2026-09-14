@@ -21,12 +21,12 @@ export default function WorkspaceOverviewPanel({ workspaceId }: { workspaceId: s
               <Metric label="Créditos usados (30d)" value={d.consumed30d ?? 0} hint="somente operações de IA/processamento" />
             </div>
 
-            <Block title="Saúde do espaço" right={health.data ? <StatusPill status={normalizeStatus(health.data.worst)} label={String(health.data.worst ?? "").toUpperCase()} /> : undefined}>
+            <Block title="Saúde do espaço" right={health.data ? <StatusPill status={normalizeStatus(health.data.overall)} label={String(health.data.overall ?? "").toUpperCase()} /> : undefined}>
               <AsyncArea query={health}>
                 {(h: any) => (
                   <div className="grid gap-2 sm:grid-cols-2">
                     {(h.checks ?? []).map((c: any) => (
-                      <div key={c.id} className="flex items-start justify-between gap-3 rounded-lg border border-border/50 bg-muted/10 p-3">
+                      <div key={c.key} className="flex items-start justify-between gap-3 rounded-lg border border-border/50 bg-muted/10 p-3">
                         <div className="min-w-0">
                           <div className="text-xs font-medium">{c.label}</div>
                           <div className="text-[11px] text-muted-foreground break-words">{c.detail}</div>

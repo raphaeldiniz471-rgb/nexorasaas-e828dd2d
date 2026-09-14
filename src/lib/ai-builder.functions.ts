@@ -30,6 +30,7 @@ import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
 import { enforceContentPreservation } from "./nexora-engine/content-preservation";
 import { setUserSourceOfTruth } from "./nexora-engine/user-content";
 import { buildSectionItems } from "./nexora-engine/section-items";
+import { parseTestimonials } from "./nexora-engine/facts";
 
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
@@ -229,8 +230,8 @@ function lockedPalette(message: string) {
 
 function extractLockedTestimonials(message: string) {
   const raw = extractBriefLine(message, /Depoimentos?/);
-  if (!raw) return [];
-  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).slice(0, 8).map((line, i) => {
+  if (!raw) return parseTestimonials(message).map((item) => ({ name: item.author, quote: item.quote, role: "Cliente" }));
+  return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).map((line, i) => {
     const [name, quote, role] = line.split("|").map((p) => p.trim());
     return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" };
   });

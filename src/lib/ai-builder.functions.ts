@@ -15,6 +15,9 @@ import { extractRequirements, requirementsDirective } from "./nexora-engine/requ
 import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
 import { buildSpecification, enforceSpecification, logFidelity, requiredSectionPlan, traceSpecification } from "./nexora-engine/specification";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
+import { extractArtDirection } from "./nexora-engine/art-direction";
+import { enforceIntentFidelity } from "./nexora-engine/intent-fidelity";
+import type { MobilePlan } from "./nexora-engine/mobile-composition";
 
 /**
  * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do

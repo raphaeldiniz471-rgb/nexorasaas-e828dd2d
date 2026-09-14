@@ -4,6 +4,8 @@ import { ProjectCodeView } from "@/components/ai-builder/project-code-view";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { CreditConfirmDialog, type CreditEstimate } from "@/components/billing/credit-confirm-dialog";
+import { estimateBuilderMessage } from "@/lib/credit-engine/credit-engine.functions";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -296,6 +298,8 @@ export function BuilderPage() {
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const estimateFn = useServerFn(estimateBuilderMessage);
+  const [pendingCredit, setPendingCredit] = useState<{ estimate: CreditEstimate; text: string } | null>(null);
   const [buildOpen, setBuildOpen] = useState(false);
   const [buildStep, setBuildStep] = useState(0);
   const [buildError, setBuildError] = useState<string | null>(null);
@@ -1781,6 +1785,14 @@ export function BuilderPage() {
                 const t = input.trim();
                 if (!t || sending) return;
                 console.log("[ai-builder] Form submitted:", t);
+                // Estimativa e confirmação antes de consumir créditos (custo vem do servidor).
+                try {
+                  const est = await estimateFn({ data: { message: t, hasVersion: !!activeVersionId } });
+                  if (est && !est.unlimited) {
+                    setPendingCredit({ estimate: est as CreditEstimate, text: t });
+                    return;
+                  }
+                } catch { /* estimativa indisponível: o servidor ainda valida a reserva */ }
                 await send(t);
               }}
               className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border bg-muted/40 p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"

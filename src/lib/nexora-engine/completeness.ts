@@ -61,7 +61,7 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
   return out;
 }
 
-/** Aplica as decisões: remove buracos, corta excessos e ajusta geometria. */
+/** Aplica as decisões: valida, preserva e adapta apresentação. Nunca apaga conteúdo do cliente. */
 export function applyCompleteness(tree: CompositionTree, decisions: CompletenessDecision[]): CompositionTree {
   const byId = new Map(decisions.map((d) => [d.sectionId, d]));
   const pages = tree.pages.map((page) => ({
@@ -71,9 +71,9 @@ export function applyCompleteness(tree: CompositionTree, decisions: Completeness
       .map((sec) => {
         const d = byId.get(sec.id);
         if (!d) return sec;
-        if (d.action === "REDUCE") {
-          const max = MAX_ITEMS[sec.type] ?? 8;
-          return { ...sec, components: sec.components.map((c) => ({ ...c, data: c.data.slice(0, max) })) };
+        if (d.action === "ADAPT_PRESENTATION") {
+          const variant = DENSE_VARIANT[sec.type] ?? "grid";
+          return { ...sec, variant, components: sec.components.map((c) => ({ ...c, variant })) };
         }
         if (d.action === "REORGANIZE") {
           const fallback = sec.type === "services" ? "editorial-list" : sec.type === "gallery" ? "grid" : "cards";

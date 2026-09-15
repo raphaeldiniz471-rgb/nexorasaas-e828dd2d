@@ -9,6 +9,9 @@ import { designSystemCss } from "./design-system";
 import type { CtaPlan } from "./cta";
 import { artDirectionCss, type ArtDirection } from "./art-direction";
 import { mobileCompositionCss, mobileStickyCtaHtml, type MobilePlan } from "./mobile-composition";
+import { interactionCss, interactionScript, mapEmbed, type InteractionNeeds } from "./interactions";
+import { recordEngineError } from "./errors";
+
 
 const esc = (s: unknown) =>
   String(s ?? "")
@@ -113,8 +116,16 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     case "gallery": {
       if (!data.length) return sectionShell(sec, head(ct.title, ct.lead) + closing(ct.closing));
       const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
-      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>` + closing(ct.closing));
+      // GALERIA FUNCIONAL: cada foto abre em tela cheia com teclado e foco.
+      const figures = data
+        .map((d, i) => {
+          const alt = `${brand} — imagem ${i + 1}`;
+          return `<figure class="g-${i % 5}"><button type="button" class="gal-open" data-lightbox="${esc(d.image!)}" data-lightbox-alt="${esc(alt)}" aria-label="Ampliar ${esc(alt)}">${img(d.image!, alt)}</button></figure>`;
+        })
+        .join("");
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${figures}</div>` + closing(ct.closing));
     }
+
     case "about":
       if (!ct.text) return "";
       return sectionShell(
@@ -148,12 +159,18 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     }
     case "location": {
       if (!data.length) return "";
+      // MAPA REAL a partir do endereço informado (sem endereço, sem mapa).
+      const address = data.find((d) => /endere/i.test(String(d.title ?? "")))?.text ?? "";
+      const map = mapEmbed([address, ct.city ?? ""].filter(Boolean).join(", "), brand);
+      const facts = `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`;
       return sectionShell(
         sec,
         head(ct.title, ct.lead) +
-          `<div class="split single"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul></div>` + closing(ct.closing),
+          `<div class="split${map ? "" : " single"}">${facts}${map}</div>` +
+          closing(ct.closing),
       );
     }
+
     case "contact": {
       const rows: string[] = [];
       if (ct.whatsapp) rows.push(`<li><a href="https://wa.me/${esc(ct.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(ct.whatsappPretty || "")}</a></li>`);
@@ -163,6 +180,86 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (!rows.length) return "";
       return `<section id="contato" data-section="contact" data-variant="${esc(sec.variant)}" class="sec sec-contact v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}<div class="split"><ul class="facts">${rows.join("")}</ul><div class="panel">${btn(ct.ctaLabel, ct.ctaHref || cta.base)}</div></div>${closing(ct.closing)}</div></section>`;
     }
+    // FORMULÁRIO REAL: campos verdadeiros, validação, estados e envio de lead.
+    case "contact_form": {
+      const alt: string[] = [];
+      if (ct.whatsapp) alt.push(`<a href="https://wa.me/${esc(ct.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`);
+      if (ct.phone) alt.push(`<a href="tel:+${esc(ct.phone)}">Telefone</a>`);
+      if (ct.email) alt.push(`<a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a>`);
+      const form = `<form class="nx-form" data-nexora-lead-form data-nexora-lead="true" novalidate>
+        <div class="fld"><label for="nx-name">Nome</label><input id="nx-name" name="name" type="text" autocomplete="name" maxlength="120" required /></div>
+        <div class="fld"><label for="nx-email">E-mail</label><input id="nx-email" name="email" type="email" autocomplete="email" maxlength="180" /></div>
+        <div class="fld"><label for="nx-phone">Telefone / WhatsApp</label><input id="nx-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" /></div>
+        <div class="fld"><label for="nx-msg">Mensagem</label><textarea id="nx-msg" name="message" maxlength="1200"></textarea></div>
+        <div class="hp"><label for="nx-site">Não preencha</label><input id="nx-site" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+        <button class="btn btn-primary" type="submit">${esc(ct.submit || "Enviar mensagem")}</button>
+        <p data-nexora-status role="status" aria-live="polite"></p>
+      </form>`;
+      const aside = alt.length
+        ? `<div><ul class="facts">${alt.map((a) => `<li>${a}</li>`).join("")}</ul>${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}</div>`
+        : "";
+      return `<section id="contato" data-section="contact_form" data-variant="${esc(sec.variant)}" class="sec sec-contact sec-contact-form v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}<div class="${aside && sec.variant === "split-form" ? "nx-form-grid" : ""}">${form}${aside}</div>${closing(ct.closing)}</div></section>`;
+    }
+    // AGENDAMENTO: só existe com canal real informado pelo cliente.
+    case "booking": {
+      const href = ct.ctaHref || cta.base;
+      if (!href) {
+        recordEngineError({
+          code: "BOOKING_WITHOUT_CHANNEL",
+          stage: "RENDER",
+          cause: "agendamento pedido sem canal real (WhatsApp, telefone, e-mail ou link)",
+          severity: "critical",
+          recovery: "seção não renderizada para não prometer agendamento inexistente",
+          context: { section: sec.type },
+        });
+        return "";
+      }
+      const slots = data.length
+        ? `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`
+        : "";
+      return sectionShell(
+        sec,
+        head(ct.title, ct.lead) +
+          `<div class="split${slots ? "" : " single"}">${slots}<div class="panel">${btn(ct.ctaLabel || "Agendar", href)}</div></div>` +
+          closing(ct.closing),
+        "sec-booking",
+      );
+    }
+    case "menu": {
+      if (!data.length) return "";
+      const groups = new Map<string, Array<Record<string, string>>>();
+      for (const d of data) {
+        const key = d.category || ct.title || "Cardápio";
+        groups.set(key, [...(groups.get(key) ?? []), d]);
+      }
+      const blocks = Array.from(groups.entries())
+        .map(
+          ([name, rows]) =>
+            `<div class="rich-menu-category"><h3>${esc(name)}</h3>${rows
+              .map(
+                (r) =>
+                  `<article><div><strong>${esc(r.title)}</strong>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>${r.price ? `<b>${esc(r.price)}</b>` : ""}</article>`,
+              )
+              .join("")}</div>`,
+        )
+        .join("");
+      return `<section id="cardapio" data-section="menu" data-rich-section="menu" data-variant="${esc(sec.variant)}" class="sec sec-services sec-menu v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}<div class="rich-menu">${blocks}</div>${closing(ct.closing)}</div></section>`;
+    }
+    case "products": {
+      const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
+      if (!items.length) return "";
+      return sectionShell(
+        sec,
+        head(ct.title, ct.lead) +
+          `<div class="grid cards">${items.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3>${d.text ? `<p>${esc(d.text)}</p>` : ""}</article>`).join("")}</div>` +
+          closing(ct.closing),
+        "sec-products",
+      );
+    }
+    case "stats": {
+      if (!data.length) return "";
+      return sectionShell(sec, head(ct.title, ct.lead) + `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>` + closing(ct.closing));
+    }
     case "cta":
       if (!primaryAllowed) return "";
       return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}<div class="actions">${btn(ct.cta, ct.ctaHref || cta.base)}</div>${closing(ct.closing)}</div>`);
@@ -170,10 +267,25 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       const bits = [ct.address, ct.hours, ct.contact].filter(Boolean).map((x) => `<p class="muted">${esc(x)}</p>`).join("");
       return `<footer data-section="footer" class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p>${bits}<p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
     }
-    default:
-      return ct.title ? sectionShell(sec, head(ct.title)) : "";
+    default: {
+      // Nunca um título pelado: sem conteúdo real a seção não é publicada.
+      const body = [ct.lead, ct.text, ct.closing].filter(Boolean).join(" ");
+      if (!ct.title || !body) {
+        recordEngineError({
+          code: "SECTION_WITHOUT_RENDERER",
+          stage: "RENDER",
+          cause: `tipo "${sec.type}" chegou ao renderizador sem conteúdo aproveitável`,
+          severity: "critical",
+          recovery: "seção descartada (nenhum bloco vazio é publicado)",
+          context: { section: sec.type, variant: sec.variant },
+        });
+        return "";
+      }
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="prose"><p>${esc(body)}</p></div>`);
+    }
   }
 }
+
 
 function baseCss(ds: DesignSystem): string {
   const cardStyle =
@@ -299,7 +411,18 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .nav .btn{padding:.6rem 1.1rem;min-height:44px;white-space:nowrap;font-size:.88rem}
 .nav .brand{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero-media img{max-height:560px}
-.nav-toggle{display:none;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:.55rem .7rem;font-size:1rem}
+.nav-links{display:flex;flex-wrap:wrap;gap:1.15rem;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
+.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--text)}
+.prose p{max-width:70ch;font-size:1.05rem;line-height:1.7}
+.rich-menu{display:grid;gap:calc(var(--gap)*1.15)}
+.rich-menu-category h3{margin:0 0 .75rem}
+.rich-menu-category article{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.85rem 0;border-bottom:1px solid var(--border)}
+.rich-menu-category article p{margin:.25rem 0 0;color:var(--muted);font-size:.95rem}
+.rich-menu-category article b{color:var(--accent);white-space:nowrap}
+.rich-schedule{display:grid;gap:.5rem;margin-bottom:1.25rem}
+.rich-schedule p{display:flex;gap:.75rem;justify-content:space-between;margin:0;border-bottom:1px solid var(--border);padding:.6rem 0}
+.sec-booking .panel{align-items:stretch;flex-direction:column;gap:.75rem}
 @media (max-width:1024px){
  .bento{grid-template-columns:repeat(4,1fr)}.bento .card,.bento .b-0,.bento .b-3,.bento .b-4{grid-column:span 2}
  .mosaic{grid-template-columns:repeat(3,1fr)}.masonry{columns:2}
@@ -311,9 +434,10 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-process .wrap{max-width:min(820px,88vw)}
  .table .row{grid-template-columns:1fr}
  .acc.two-col{columns:1}
- .nav ul{display:none}
- .nav-toggle{display:inline-flex}
- .nav.open ul{display:grid;position:absolute;left:0;right:0;top:64px;background:var(--bg);border-bottom:1px solid var(--border);padding:1rem var(--gutter);gap:.9rem}
+ /* O menu de celular é injetado pela camada de navegação (nx-menu), por isso
+    a lista do topo desaparece aqui sem regras órfãs de toggle. */
+ .nav ul,.nav .nav-links{display:none}
+ .rich-menu-category article{flex-direction:column;align-items:flex-start;gap:.25rem}
 }
 @media (max-width:640px){
  .sec{padding:calc(var(--section-y)*.7) 0}
@@ -401,18 +525,37 @@ export function renderSite(args: {
   mobile?: MobilePlan;
 }): string {
   const { tree, design: ds, briefing: b, contract, cta, art, mobile } = args;
-  const page = tree.pages[0];
-  if (!page) return "";
+  const first = tree.pages[0];
+  if (!first) return "";
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
-  // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
-  const explicitNavigation = contract.businessFacts.navigation ?? [];
-  const navLinks = explicitNavigation.length
-    ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
-    : "";
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
+  const multi = tree.pages.length > 1;
 
-  let body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  // PÁGINAS REAIS: cada página tem slug, título próprio e navegação de verdade.
+  const pageTitle = (p: { name: string; slug: string }) =>
+    p.slug === first.slug ? brand || contract.copyContent.hero.headline : `${p.name} — ${brand || contract.copyContent.hero.headline}`;
+  const pagesNav = multi
+    ? `<div class="nav-links nx-pages">${tree.pages.map((p) => `<a href="#/${esc(p.slug)}">${esc(p.name)}</a>`).join("")}</div>`
+    : "";
+
+  const explicitNavigation = contract.businessFacts.navigation ?? [];
+  const navLinks =
+    pagesNav ||
+    (explicitNavigation.length
+      ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+      : "");
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="${multi ? `#/${esc(first.slug)}` : "#inicio"}">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
+
+  const renderPage = (p: (typeof tree.pages)[number]) => p.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  let body = multi
+    ? tree.pages
+        .map(
+          (p, i) =>
+            `<div data-page="${esc(p.slug)}" data-page-title="${esc(pageTitle(p).slice(0, 60))}" data-page-desc="${esc(p.purpose.slice(0, 155))}"${i === 0 ? ' data-active="true"' : ""}>${renderPage(p)}</div>`,
+        )
+        .join("\n")
+    : renderPage(first);
+
   const menuCategories = contract.businessFacts.menuCategories ?? [];
   if (menuCategories.length && !/data-rich-section="menu"/.test(body)) {
     const categories = menuCategories.map((category) => `<div class="rich-menu-category"><h3>${esc(category.name)}</h3>${category.items.map((item) => `<article><div><strong>${esc(item.name)}</strong>${item.description ? `<p>${esc(item.description)}</p>` : ""}</div>${item.price ? `<b>${esc(item.price)}</b>` : ""}</article>`).join("")}</div>`).join("");
@@ -421,9 +564,17 @@ export function renderSite(args: {
   const people = contract.businessFacts.people ?? [];
   if (people.length && !/data-rich-section="people"/.test(body)) body += people.map((person) => `<section class="sec sec-about" id="chef" data-rich-section="people"><div class="wrap"><h2>${esc(person.role ?? "Equipe")}</h2><h3>${esc(person.name)}</h3>${person.quote ? `<blockquote>“${esc(person.quote)}”</blockquote>` : ""}</div></section>`).join("");
   const reservations = contract.businessFacts.reservations ?? [];
-  if (reservations.length && !/data-rich-section="reservations"/.test(body)) body += `<section class="sec sec-cta" id="reservas" data-rich-section="reservations"><div class="wrap"><h2>Reservas</h2><div class="rich-schedule">${reservations.map((slot) => `<p><strong>${esc(slot.label)}</strong><span>${esc(slot.schedule)}</span></p>`).join("")}</div>${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></section>`;
+  if (reservations.length && !/data-rich-section="reservations"|data-section="booking"/.test(body)) body += `<section class="sec sec-cta" id="reservas" data-rich-section="reservations"><div class="wrap"><h2>Reservas</h2><div class="rich-schedule">${reservations.map((slot) => `<p><strong>${esc(slot.label)}</strong><span>${esc(slot.schedule)}</span></p>`).join("")}</div>${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></section>`;
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);
   const desc = contract.copyContent.hero.subheadline.slice(0, 155);
+
+  // COMPORTAMENTO: só entra o que a página realmente tem.
+  const needs: InteractionNeeds = {
+    lightbox: /data-lightbox=/.test(body),
+    form: /data-nexora-lead-form/.test(body),
+    pages: multi,
+  };
+
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -442,13 +593,15 @@ export function renderSite(args: {
 <style>${baseCss(ds)}</style>
 ${art ? artDirectionCss(art) : ""}
 ${mobile ? mobileCompositionCss(mobile) : ""}
+${interactionCss(needs)}
 </head>
-<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
+<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${multi ? ` data-pages="${tree.pages.length}"` : ""}${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
 ${nav}
 <main>
 ${body}
 </main>
 ${mobile ? mobileStickyCtaHtml(mobile) : ""}
+${interactionScript(needs)}
 </body>
 </html>`;
 }

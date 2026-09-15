@@ -323,6 +323,12 @@ export type EngineRun = {
   /** Validação de INTENÇÃO (anti fake compliance) + reparos aplicados. */
   intentFidelity?: import("./intent-fidelity").FidelityReport;
   intentRepairs?: string[];
+  /** Afirmações do site sem origem no pedido (antialucinação de fato). */
+  inventedFacts?: import("./invented-facts").InventedFactReport;
+  /** Conflitos do pedido, decisões tomadas e motivo. */
+  conflicts?: import("./conflicts").ConflictReport;
+  /** Erros estruturados do motor (estágio, causa, recuperação). */
+  errors?: import("./errors").EngineErrorRecord[];
   /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */
   diagnostics?: {
     pipelineUsed: string;

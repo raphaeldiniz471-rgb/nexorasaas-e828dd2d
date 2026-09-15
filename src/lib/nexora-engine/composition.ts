@@ -24,11 +24,16 @@ import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
 import { sanitizeText } from "./sanitizer";
 import type { SiteSectionItems } from "./section-items";
 import type { ArtDirection } from "./art-direction";
+import { resolveSectionType } from "./catalog";
+import { recordEngineError } from "./errors";
+
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
   highlights: ["strip", "stat-band"],
   services: ["cards", "editorial-list", "table", "showcase", "bento", "accordion"],
+  products: ["cards", "editorial-list"],
+  menu: ["categories", "list"],
   benefits: ["icon-grid", "alternating", "ribbon"],
   gallery: ["mosaic", "grid", "masonry"],
   about: ["split", "editorial"],
@@ -37,8 +42,11 @@ export const VARIANTS: Record<string, string[]> = {
   team: ["cards", "portrait-row"],
   pricing: ["cards", "table"],
   faq: ["accordion", "two-col"],
-  location: ["split", "band"],
+  stats: ["band"],
+  location: ["split", "band", "map-split"],
   contact: ["split-form", "panel"],
+  contact_form: ["split-form", "stacked"],
+  booking: ["panel", "band"],
   cta: ["banner", "split", "centered"],
   footer: ["columns", "minimal"],
 };
@@ -47,6 +55,7 @@ function chooseVariant(type: string, seed: string, bias: number): string {
   const list = VARIANTS[type] ?? ["default"];
   return list[(fnv1a(`${seed}|${type}`) + bias) % list.length]!;
 }
+
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
 function serviceItems(
@@ -313,9 +322,101 @@ export function composeSite(args: {
             }),
           );
           break;
-        default:
-          components.push(base(sec.type, { title }));
+        // FORMULÁRIO REAL: os campos são de verdade e o envio grava lead.
+        case "contact_form":
+          components.push(
+            base("contact_form", {
+              title,
+              lead: sectionText.lead,
+              closing: sectionText.closing,
+              submit: cta.primary.label || "Enviar mensagem",
+              wantsMessage: "1",
+              whatsapp: facts.whatsapp ?? "",
+              phone: facts.phone ?? "",
+              email: facts.email ?? "",
+              hint: cta.displayContact ? `Prefere falar agora? ${cta.displayContact}` : "",
+            }),
+          );
+          break;
+        // AGENDAMENTO: canal real informado pelo cliente + horários reais.
+        case "booking":
+          components.push(
+            base(
+              "booking",
+              {
+                title,
+                lead: sectionText.lead,
+                closing: sectionText.closing,
+                ctaLabel: cta.primary.label,
+                ctaHref: cta.primary.href,
+                channel: cta.channel,
+              },
+              [
+                ...(facts.reservations ?? []).map((r) => ({ title: r.label, text: r.schedule })),
+                ...facts.openingHours.map((h) => ({ title: "Horário", text: h })),
+              ],
+            ),
+          );
+          break;
+        case "menu":
+          components.push(
+            base(
+              "menu",
+              sectionText,
+              (facts.menuCategories ?? []).flatMap((cat) =>
+                cat.items.map((it) => ({
+                  category: cat.name,
+                  title: it.name,
+                  text: it.description ?? "",
+                  ...(it.price ? { price: it.price } : {}),
+                })),
+              ),
+            ),
+          );
+          break;
+        case "products":
+          components.push(
+            base(
+              "products",
+              sectionText,
+              b.products.map((p, k) => ({ title: p, text: "", image: media[k] ?? "" })),
+            ),
+          );
+          break;
+        // NÚMEROS: apenas fatos verificados do cliente (nunca estatística inventada).
+        case "stats":
+          components.push(
+            base(
+              "stats",
+              sectionText,
+              facts.otherVerifiedFacts
+                .filter((f) => /\d/.test(f.value))
+                .map((f) => ({ title: f.value, text: "" })),
+            ),
+          );
+          break;
+        default: {
+          // Nenhum tipo sai do catálogo sem conteúdo real: quando não há texto,
+          // a seção é descartada com erro estruturado em vez de virar título vazio.
+          const resolved = resolveSectionType(sec.type, { stage: "COMPOSITION", requirement: sec.purpose });
+          const body = [sectionText.lead, sectionText.closing].filter(Boolean).join(" ");
+          if (!body) {
+            recordEngineError({
+              code: "SECTION_WITHOUT_CONTENT",
+              stage: "COMPOSITION",
+              cause: `seção "${sec.type}" não recebeu conteúdo real do contrato`,
+              severity: "warning",
+              recovery: "seção descartada (nada é inventado para preenchê-la)",
+              context: { section: sec.type, resolved: resolved.type },
+              requirement: sec.purpose,
+            });
+          }
+          components.push(base(resolved.type === sec.type ? sec.type : "benefits", { ...sectionText, text: body }));
+        }
       }
+
+
+
 
       return {
         id: sec.id,

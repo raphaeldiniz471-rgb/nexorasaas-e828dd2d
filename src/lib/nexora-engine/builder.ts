@@ -4,6 +4,7 @@
  * DESIGN TOKENS do projeto. Inteligência (decisões) e renderização
  * (implementação) ficam separadas.
  */
+import { resolveSectionType } from "./catalog";
 import type {
   Briefing,
   CompositionTree,
@@ -55,6 +56,14 @@ function closing(text?: string) {
 function serviceRow(d: Record<string, string>, showCta: boolean): string {
   const price = d.price ? `<span class="price">${esc(d.price)}</span>` : "";
   return `<div class="svc-head"><h3>${esc(d.title)}</h3>${price}</div>${d.text ? `<p>${esc(d.text)}</p>` : ""}${showCta && d.ctaLabel && d.ctaHref ? `<a class="svc-cta" href="${esc(d.ctaHref)}" target="_blank" rel="noopener">${esc(d.ctaLabel)}</a>` : ""}`;
+}
+
+/** Âncora real de cada seção renderizada (mesma regra usada no HTML). */
+export function sectionAnchorId(type: string): string {
+  if (type === "hero") return "inicio";
+  if (type === "contact" || type === "contact_form") return "contato";
+  if (type === "menu") return "cardapio";
+  return type;
 }
 
 function renderSection(sec: SectionNode, ctx: Ctx): string {
@@ -645,10 +654,27 @@ export function renderSite(args: {
     : "";
 
   const explicitNavigation = contract.businessFacts.navigation ?? [];
+  // NENHUM LINK MORTO: cada item do menu é resolvido contra as âncoras que
+  // realmente existem na página. Sem destino real, o item não é publicado.
+  const renderedAnchors = new Set(
+    tree.pages.flatMap((p) => p.sections.map((sec) => sectionAnchorId(sec.type))),
+  );
+  const resolveNavHref = (item: { label: string; href: string }): string | null => {
+    const href = item.href ?? "";
+    if (!href.startsWith("#")) return href || null;
+    const raw = href.slice(1);
+    if (renderedAnchors.has(raw)) return `#${raw}`;
+    const target = resolveSectionType(raw).type ?? resolveSectionType(item.label).type;
+    const anchor = target ? sectionAnchorId(target) : null;
+    return anchor && renderedAnchors.has(anchor) ? `#${anchor}` : null;
+  };
+  const resolvedNavigation = explicitNavigation
+    .map((item) => ({ label: item.label, href: resolveNavHref(item) }))
+    .filter((item): item is { label: string; href: string } => Boolean(item.href));
   const navLinks =
     pagesNav ||
-    (explicitNavigation.length
-      ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+    (resolvedNavigation.length
+      ? `<div class="nav-links">${resolvedNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
       : "");
   const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="${multi ? `#/${esc(first.slug)}` : "#inicio"}">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
 
@@ -694,7 +720,7 @@ export function renderSite(args: {
     pages: multi,
   };
 
-  return `<!DOCTYPE html>
+  const document = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
@@ -722,4 +748,48 @@ ${mobile ? mobileStickyCtaHtml(mobile) : ""}
 ${interactionScript(needs)}
 </body>
 </html>`;
+
+  return resolveInternalAnchors(document);
+}
+
+/**
+ * NENHUM LINK MORTO NO SITE ENTREGUE.
+ * Toda âncora interna (#alvo) é resolvida contra as âncoras que existem de
+ * fato. Quando o alvo tem equivalente no catálogo de seções, o link é
+ * corrigido; quando não existe destino algum, o link deixa de ser link e o
+ * texto é preservado (nunca um clique que não leva a lugar nenhum).
+ */
+export function resolveInternalAnchors(html: string): string {
+  const ids = new Set(
+    Array.from(html.matchAll(/\bid="([^"]+)"/g)).map((m) => (m[1] ?? "").toLowerCase()),
+  );
+  const pages = new Set(
+    Array.from(html.matchAll(/data-page="([^"]+)"/g)).map((m) => (m[1] ?? "").toLowerCase()),
+  );
+  return html.replace(
+    /<a\b([^>]*?)href="#([^"]*)"([^>]*)>([\s\S]*?)<\/a>/gi,
+    (full, before: string, target: string, after: string, inner: string) => {
+      const raw = target.toLowerCase();
+      if (!raw) return full;
+      if (raw.startsWith("/"))
+        return pages.has(raw.slice(1)) ? full : `<span${before}${after}>${inner}</span>`;
+      if (ids.has(raw)) return full;
+      const variant = (key: string) =>
+        Array.from(ids).find(
+          (id) => id === key || id.startsWith(`${key}-`) || id.endsWith(`-${key}`),
+        );
+      const direct = variant(raw);
+      if (direct) return `<a${before}href="#${direct}"${after}>${inner}</a>`;
+      const canonical = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();
+      const mapped = ids.has(canonical) ? canonical : variant(canonical);
+      if (mapped) return `<a${before}href="#${mapped}"${after}>${inner}</a>`;
+      // Ação sem destino existente é REDIRECIONADA para a seção de conversão
+      // que existe de fato — jamais publicada como clique morto.
+      const fallback = ["contato", "cardapio", "booking", "cta", "services", "inicio"]
+        .map((key) => (ids.has(key) ? key : variant(key)))
+        .find(Boolean);
+      if (fallback) return `<a${before}href="#${fallback}"${after}>${inner}</a>`;
+      return `<span${before}${after}>${inner}</span>`;
+    },
+  );
 }

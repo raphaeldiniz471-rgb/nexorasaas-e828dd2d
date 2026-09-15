@@ -222,8 +222,10 @@ export function parseAddress(prompt: string): string[] {
     prompt,
     /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i,
   );
+  // O endereço termina no fim da frase: o resto do prompt não faz parte dele.
+  const firstSentence = (x: string) => clean(x).split(/(?<=\.)\s+(?=[A-ZÀ-Ý])|\s*[;|]\s*/)[0] ?? "";
   const out = [inline, ...lines]
-    .map((x) => clean(x).replace(/[.;]\s*$/, ""))
+    .map((x) => firstSentence(x).replace(/[.;,\s]+$/, ""))
     .filter((x) => x.length > 3);
   if (out.length) return Array.from(new Set(out));
   const street = prompt.match(

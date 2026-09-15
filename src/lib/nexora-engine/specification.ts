@@ -12,14 +12,27 @@
  * Depois da geração, `traceSpecification` responde REQUISITO → ONDE FOI
  * IMPLEMENTADO e `repairSpecification` reinjeta o que faltou.
  */
+import { resolveSectionType } from "./catalog";
 import type { RequirementGraph, Requirement, RequirementType } from "./requirement-graph";
 import { normalizeForMatch } from "./user-content";
 
 export type SpecLevel = "REQUIRED" | "PREFERRED" | "GENERATED";
 
 export type SpecCategory =
-  | "brand" | "copy" | "cta" | "design" | "sections" | "order"
-  | "items" | "pricing" | "people" | "contact" | "images" | "goal" | "prohibitions" | "other";
+  | "brand"
+  | "copy"
+  | "cta"
+  | "design"
+  | "sections"
+  | "order"
+  | "items"
+  | "pricing"
+  | "people"
+  | "contact"
+  | "images"
+  | "goal"
+  | "prohibitions"
+  | "other";
 
 export type SpecItem = {
   /** REQ-001, REQ-002 … estável dentro de uma geração. */
@@ -45,19 +58,51 @@ export type SiteSpecification = {
 };
 
 const CAT: Partial<Record<RequirementType, SpecCategory>> = {
-  BRAND: "brand", NAME: "brand", COPY: "copy", CTA: "cta",
-  COLOR: "design", FONT: "design", STYLE: "design", BACKGROUND: "design",
-  LAYOUT: "design", ANIMATION: "design",
-  SECTION: "sections", SECTION_ORDER: "order",
-  SERVICE: "items", PRODUCT: "items", PRICE: "pricing", PLAN: "pricing",
-  TEAM: "people", TESTIMONIAL: "people",
-  CONTACT: "contact", PHONE: "contact", EMAIL: "contact", ADDRESS: "contact", HOURS: "contact",
-  IMAGE: "images", GALLERY: "images", GOAL: "goal", PROHIBITION: "prohibitions",
+  BRAND: "brand",
+  NAME: "brand",
+  COPY: "copy",
+  CTA: "cta",
+  COLOR: "design",
+  FONT: "design",
+  STYLE: "design",
+  BACKGROUND: "design",
+  LAYOUT: "design",
+  ANIMATION: "design",
+  SECTION: "sections",
+  SECTION_ORDER: "order",
+  SERVICE: "items",
+  PRODUCT: "items",
+  PRICE: "pricing",
+  PLAN: "pricing",
+  TEAM: "people",
+  TESTIMONIAL: "people",
+  CONTACT: "contact",
+  PHONE: "contact",
+  EMAIL: "contact",
+  ADDRESS: "contact",
+  HOURS: "contact",
+  IMAGE: "images",
+  GALLERY: "images",
+  GOAL: "goal",
+  PROHIBITION: "prohibitions",
 };
 
 const NUM_WORDS: Record<string, number> = {
-  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, "três": 3, quatro: 4, cinco: 5, seis: 6,
-  sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+  um: 1,
+  uma: 1,
+  dois: 2,
+  duas: 2,
+  tres: 3,
+  três: 3,
+  quatro: 4,
+  cinco: 5,
+  seis: 6,
+  sete: 7,
+  oito: 8,
+  nove: 9,
+  dez: 10,
+  onze: 11,
+  doze: 12,
 };
 
 const QTY_TARGETS: Array<[string, RegExp]> = [
@@ -74,10 +119,13 @@ const QTY_TARGETS: Array<[string, RegExp]> = [
 /** "crie 6 serviços", "3 barbeiros", "quatro depoimentos" → quantidade exigida. */
 export function extractQuantities(prompt: string): Record<string, number> {
   const out: Record<string, number> = {};
-  const rx = /\b(\d{1,2}|um|uma|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\s+([a-zà-ú]{3,24}(?:\s+[a-zà-ú]{2,14}){0,2})/gi;
+  const rx =
+    /\b(\d{1,2}|um|uma|dois|duas|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze)\s+([a-zà-ú]{3,24}(?:\s+[a-zà-ú]{2,14}){0,2})/gi;
   for (const m of prompt.matchAll(rx)) {
     const raw = (m[1] ?? "").toLowerCase();
-    const n = /^\d+$/.test(raw) ? Number(raw) : NUM_WORDS[raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] ?? 0;
+    const n = /^\d+$/.test(raw)
+      ? Number(raw)
+      : (NUM_WORDS[raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "")] ?? 0);
     if (!n || n > 30) continue;
     const noun = m[2] ?? "";
     const hit = QTY_TARGETS.find(([, r]) => r.test(noun));
@@ -117,7 +165,9 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
     originalPrompt: graph.rawUserPrompt,
     items,
     quantities: extractQuantities(graph.rawUserPrompt),
-    plan: graph.requestedOrder ?? graph.requestedSections,
+    // Nomes de seção sempre canônicos: "localizacao" e "location" são a mesma
+    // exigência, e não podem gerar duas seções no site entregue.
+    plan: (graph.requestedOrder ?? graph.requestedSections).map(canonicalSection),
   };
 }
 
@@ -125,7 +175,7 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
 export function requiredSectionPlan(spec: SiteSpecification): string[] {
   const sections = spec.items
     .filter((item) => item.level === "REQUIRED" && item.type === "SECTION")
-    .map((item) => item.value);
+    .map((item) => canonicalSection(item.value));
   return Array.from(new Set([...spec.plan, ...sections])).filter(Boolean);
 }
 
@@ -146,7 +196,12 @@ animação e detalhe estético — nunca para remover ou trocar um REQUIRED.
 ${req.map((i) => `${i.id} [${i.category}] ${i.type} = ${i.value}`).join("\n") || "- nenhum"}
 
 ### PREFERRED
-${pref.slice(0, 40).map((i) => `${i.id} [${i.category}] ${i.value}`).join("\n") || "- nenhum"}
+${
+  pref
+    .slice(0, 40)
+    .map((i) => `${i.id} [${i.category}] ${i.value}`)
+    .join("\n") || "- nenhum"
+}
 
 ### QUANTIDADES EXIGIDAS (número exato, nunca menos)
 ${qty.map(([k, v]) => `- ${k}: ${v}`).join("\n") || "- nenhuma"}
@@ -188,10 +243,20 @@ function splitBlocks(html: string): Block[] {
   const rx = /<(section|footer|header)[^>]*data-section=["']([^"']+)["'][^>]*>([\s\S]*?)<\/\1>/gi;
   for (const m of html.matchAll(rx)) {
     const inner = m[3] ?? "";
-    out.push({ section: m[2] ?? "", html: inner, text: normalizeForMatch(inner.replace(/<[^>]+>/g, " ")) });
+    out.push({
+      section: m[2] ?? "",
+      html: inner,
+      text: normalizeForMatch(inner.replace(/<[^>]+>/g, " ")),
+    });
   }
-  if (!out.length) out.push({ section: "document", html, text: normalizeForMatch(html.replace(/<[^>]+>/g, " ")) });
+  if (!out.length)
+    out.push({ section: "document", html, text: normalizeForMatch(html.replace(/<[^>]+>/g, " ")) });
   return out;
+}
+
+/** Nome de seção no vocabulário canônico do catálogo do motor. */
+function canonicalSection(name: string): string {
+  return resolveSectionType(name).type;
 }
 
 const SECTION_PRESENT: Record<string, RegExp> = {
@@ -270,13 +335,21 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
         const tokens = needle.split(" ").filter((w) => w.length > 3);
         const fuzzy =
           tokens.length >= 4
-            ? blocks.find((b) => tokens.filter((w) => b.text.includes(w)).length / tokens.length >= 0.8)
+            ? blocks.find(
+                (b) => tokens.filter((w) => b.text.includes(w)).length / tokens.length >= 0.8,
+              )
             : undefined;
         where = fuzzy ? fuzzy.section : null;
       }
     }
 
-    rows.push({ id: item.id, level: item.level, category: item.category, value: item.value, implementedIn: where });
+    rows.push({
+      id: item.id,
+      level: item.level,
+      category: item.category,
+      value: item.value,
+      implementedIn: where,
+    });
     if (!where && item.level === "REQUIRED") missingRequired.push(item);
   }
 
@@ -304,7 +377,11 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
 }
 
 export function specificationPasses(trace: SpecTrace): boolean {
-  return trace.missingRequired.length === 0 && trace.quantityGaps.length === 0 && trace.score.total === 100;
+  return (
+    trace.missingRequired.length === 0 &&
+    trace.quantityGaps.length === 0 &&
+    trace.score.total === 100
+  );
 }
 
 /**
@@ -316,9 +393,9 @@ export function deliveryPasses(trace: SpecTrace): boolean {
   return trace.missingRequired.length === 0;
 }
 
-
 // ── AUTOCORREÇÃO DIRECIONADA ────────────────────────────────────────────────
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const esc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const TARGET_SECTION: Partial<Record<SpecCategory, RegExp>> = {
   items: /data-section="(?:services|menu)"/i,
@@ -381,7 +458,11 @@ function buildMissingSection(item: SpecItem, spec: SiteSpecification): string {
   const key = item.value;
   const label = SECTION_LABEL[key] ?? key;
   const related = spec.items.filter(
-    (i) => i.id !== item.id && i.level === "REQUIRED" && i.type !== "SECTION" && normalizeForMatch(i.value).length > 2,
+    (i) =>
+      i.id !== item.id &&
+      i.level === "REQUIRED" &&
+      i.type !== "SECTION" &&
+      normalizeForMatch(i.value).length > 2,
   );
   const catFor: Record<string, SpecCategory[]> = {
     services: ["items", "pricing"],
@@ -502,7 +583,10 @@ export function repairQuantities(
     const need = gap.expected - gap.found;
     const candidates = spec.items
       .filter((i) => i.level === "REQUIRED" && cats.includes(i.category))
-      .filter((i) => !normalizeForMatch(out.replace(/<[^>]+>/g, " ")).includes(normalizeForMatch(i.value)))
+      .filter(
+        (i) =>
+          !normalizeForMatch(out.replace(/<[^>]+>/g, " ")).includes(normalizeForMatch(i.value)),
+      )
       .slice(0, need);
     if (!candidates.length) continue;
     const rows = candidates
@@ -555,7 +639,6 @@ export function enforceSpecification(
   }
   return { html: out, trace, blocked: !deliveryPasses(trace), injected };
 }
-
 
 /** Log técnico de fidelidade — sem segredos, sem tokens, sem credenciais. */
 export function logFidelity(spec: SiteSpecification, trace: SpecTrace, phase: string): void {

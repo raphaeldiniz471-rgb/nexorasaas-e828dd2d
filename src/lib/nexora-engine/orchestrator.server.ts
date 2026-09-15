@@ -43,6 +43,13 @@ import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import { detectInventedFacts, stripInventedFacts } from "./invented-facts";
 import { detectConflicts } from "./conflicts";
 import {
+  evidenceLogLine,
+  traceRequirementEvidence,
+  type RequirementEvidenceReport,
+} from "./requirement-evidence";
+import { runDeliveryGate } from "./delivery-gate";
+import { interactionScript } from "./interactions";
+import {
   beginEngineDiagnostics,
   engineErrors,
   engineErrorSummary,
@@ -247,6 +254,28 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     logFidelity(specification, specTrace, "repaired");
   }
 
+  // DESTINO REAL DA AÇÃO: se a seção alvo não foi composta, o CTA passa a
+  // apontar para a âncora de conversão que existe de fato no artefato.
+  let ctaHref = cta.base;
+  if (ctaHref.startsWith("#") && !html.includes(`href="${ctaHref}"`)) {
+    const rendered =
+      html.match(/<a[^>]*class="btn btn-primary"[^>]*href="(#[^"]+)"/i)?.[1] ??
+      html.match(/<a[^>]*href="(#[^"]+)"[^>]*class="btn btn-primary"/i)?.[1] ??
+      html.match(/href="(#[^"/][^"]*)"/i)?.[1] ??
+      "";
+    if (rendered && rendered !== ctaHref) {
+      recordEngineError({
+        code: "CTA_TARGET_RETARGETED",
+        stage: "RENDER",
+        cause: `destino ${ctaHref} não foi composto no artefato`,
+        severity: "warning",
+        recovery: `ação redirecionada para ${rendered} (âncora existente)`,
+        context: { from: ctaHref, to: rendered },
+      });
+      ctaHref = rendered;
+    }
+  }
+
   // INTENT FIDELITY — a intenção virou consequência real? Senão, reparo e revalidação.
   const intent = t("intent-fidelity", () =>
     enforceIntentFidelity({
@@ -255,7 +284,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
       mobile,
       facts: canonicalBrief.explicitValues,
       sections: specification.plan,
-      ctaHref: cta.base,
+      ctaHref,
     }),
   );
   html = intent.html;
@@ -293,6 +322,72 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     console.log(
       `[nge][conflicts] ${conflicts.conflicts.map((c) => `${c.code}->${c.chosen}`).join(" ")}`,
     );
+
+  // EVIDÊNCIA FUNCIONAL — o que o cliente pediu funciona de fato no artefato?
+  const plannedSections = (architecture.pages ?? []).flatMap((pg) =>
+    (pg.sections ?? []).map((sec) => String((sec as { type?: string }).type ?? "")),
+  );
+  let evidence: RequirementEvidenceReport = t("evidence", () =>
+    traceRequirementEvidence({ html, prompt: input.prompt, plannedSections }),
+  );
+  if (!evidence.ok || evidence.pendingClientData.length) {
+    // Reparo por CLASSE: comportamento ausente é recolocado a partir da
+    // estrutura já presente no HTML (nunca um remendo por requisito).
+    const needs = {
+      lightbox: /data-lightbox=/i.test(html),
+      form: /data-nexora-lead-form/i.test(html),
+      pages: (html.match(/data-page="/g) ?? []).length >= 2,
+    };
+    const script = interactionScript(needs);
+    if (script && !/id="nx-behavior-script"/i.test(html)) {
+      html = html.includes("</body>")
+        ? html.replace("</body>", `${script}</body>`)
+        : `${html}${script}`;
+      evidence = traceRequirementEvidence({ html, prompt: input.prompt, plannedSections });
+    }
+    for (const item of [
+      ...evidence.missingRequired,
+      ...evidence.partialRequired,
+      ...evidence.pendingClientData,
+    ])
+      recordEngineError({
+        code: item.pendingClientData
+          ? `REQUIREMENT_PENDING_CLIENT_DATA_${item.code}`
+          : `REQUIREMENT_WITHOUT_EVIDENCE_${item.code}`,
+        stage: "QA",
+        cause: item.pendingClientData
+          ? `falta ${item.pendingClientData}`
+          : item.gaps.join("; ") || "sem evidência verificável",
+        severity: item.pendingClientData
+          ? "warning"
+          : item.status === "MISSING"
+            ? "critical"
+            : "warning",
+        recovery: item.pendingClientData
+          ? "seção omitida em vez de inventar conteúdo; pendência reportada ao cliente"
+          : "requisito reportado ao portão de entrega (nada é entregue como concluído)",
+        context: {
+          requirement: item.id,
+          section: item.section ?? "",
+          component: item.component ?? "",
+        },
+        requirement: item.id,
+      });
+  }
+  console.log(evidenceLogLine(evidence));
+
+  const delivery = t("delivery-gate", () =>
+    runDeliveryGate({
+      evidence,
+      inventedCritical: invented.issues
+        .filter((i) => i.severity === "critical")
+        .map((i) => i.claim.slice(0, 80)),
+      afterRepair: true,
+    }),
+  );
+  console.log(
+    `[nge][delivery] decision=${delivery.decision} fidelity=${delivery.fidelityScore} blocking=${delivery.blocking.join(",") || "nenhum"}`,
+  );
 
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () =>
@@ -345,6 +440,8 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     intentRepairs: intent.repairs,
     inventedFacts: invented,
     conflicts,
+    evidence,
+    delivery,
     errors,
 
     diagnostics: {

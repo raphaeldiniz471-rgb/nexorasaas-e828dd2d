@@ -68,6 +68,8 @@ type Probe = {
   ask: RegExp;
   /** Requisito sempre auditado (mesmo sem pedido explícito). */
   always?: boolean;
+  /** Auditoria obrigatória só quando o artefato tem o recurso em questão. */
+  relevant?: (html: string) => boolean;
   section: (html: string) => string | null;
   component: string;
   implemented: (html: string) => boolean;
@@ -233,9 +235,10 @@ const PROBES: Probe[] = [
     demand: "todos os links do menu levam a um destino existente",
     ask: /./,
     always: true,
+    relevant: (h) => /href="#/i.test(h),
     section: () => "header",
     component: "nav",
-    implemented: (h) => has(h, /<nav/i),
+    implemented: (h) => has(h, /<nav/i) || !has(h, /href="#/i),
     functional: (h) => brokenAnchors(h).length === 0,
     responsive: () => true,
     proof: (h) => {
@@ -294,7 +297,8 @@ export function traceRequirementEvidence(input: {
           : probe.code === "FORM"
             ? planned.has("contact_form")
             : false;
-    const required = Boolean(probe.always || askMatch || plannedMatch);
+    const relevant = probe.relevant ? probe.relevant(html) : true;
+    const required = Boolean((probe.always || askMatch || plannedMatch) && relevant);
 
     const dimensions: Record<EvidenceDimension, boolean> = {
       implemented: probe.implemented(html),

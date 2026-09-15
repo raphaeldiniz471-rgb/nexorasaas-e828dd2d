@@ -167,7 +167,11 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
     quantities: extractQuantities(graph.rawUserPrompt),
     // Nomes de seção sempre canônicos: "localizacao" e "location" são a mesma
     // exigência, e não podem gerar duas seções no site entregue.
-    plan: (graph.requestedOrder ?? graph.requestedSections).map(canonicalSection),
+    // Seção proibida jamais entra no plano, mesmo se aparecer na ordem pedida.
+    plan: (graph.requestedOrder ?? graph.requestedSections)
+      .map(canonicalSection)
+      .filter((k) => !graph.forbiddenSections.map(canonicalSection).includes(k)),
+
   };
 }
 
@@ -279,7 +283,29 @@ const SECTION_PRESENT: Record<string, RegExp> = {
   blog: /data-section=["']blog["']/i,
 };
 
+/**
+ * Marca ESTRUTURAL de uma seção — usada para verificar proibições.
+ * Só considera o marcador real da seção; nunca um sinal genérico.
+ */
+const PROHIBITION_MARK: Record<string, RegExp> = Object.fromEntries(
+  Object.entries(SECTION_PRESENT).map(([key, rx]) => [
+    key,
+    new RegExp(rx.source.replace(/\|<a\[\^>\]\+href/g, ""), "i"),
+  ]),
+);
+
+/** Seções que a proibição deve remover do HTML entregue. */
+const PROHIBITION_ALIASES: Record<string, string[]> = {
+  services: ["services", "menu"],
+  menu: ["menu", "services"],
+  gallery: ["gallery", "portfolio"],
+  portfolio: ["portfolio", "gallery"],
+  location: ["location"],
+  contact: ["contact"],
+};
+
 const QTY_SECTION: Record<string, RegExp> = {
+
   services: /data-section="(?:services|menu)"/i,
   team: /data-section="team"/i,
   testimonials: /data-section="testimonials"/i,
@@ -318,8 +344,12 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
       const rx = SECTION_PRESENT[item.value];
       where = !rx || rx.test(html) ? item.value : null;
     } else if (item.type === "PROHIBITION") {
-      const rx = SECTION_PRESENT[item.value];
+      // Proibição é verificada por AUSÊNCIA de estrutura real (data-section),
+      // nunca por heurística ampla (ex.: qualquer <a href>), o que geraria
+      // falso positivo impossível de corrigir.
+      const rx = PROHIBITION_MARK[item.value];
       where = rx && rx.test(html) ? null : "ausente (correto)";
+
     } else if (item.type === "COLOR" || item.type === "FONT") {
       where = lower.includes(item.value.toLowerCase()) ? "design tokens" : null;
     } else if (item.type === "PHONE") {
@@ -520,10 +550,38 @@ export function repairSpecification(
       } else stillMissing.push(item);
       continue;
     }
-    if (item.type === "SECTION_ORDER" || item.type === "PROHIBITION") {
+    if (item.type === "PROHIBITION") {
+      // Estrutura proibida presente → REMOVIDA de fato (correção por classe),
+      // junto do link de navegação que aponta para ela.
+      const keys = PROHIBITION_ALIASES[item.value] ?? [item.value];
+      let removed = false;
+      for (const key of keys) {
+        const rx = new RegExp(
+          `<(section|footer|header)[^>]*data-section=["']${key}["'][^>]*>[\\s\\S]*?<\\/\\1>`,
+          "gi",
+        );
+        if (rx.test(out)) {
+          out = out.replace(rx, "");
+          removed = true;
+        }
+        out = out.replace(
+          new RegExp(`<li[^>]*>\\s*<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/li>`, "gi"),
+          "",
+        );
+        out = out.replace(
+          new RegExp(`<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/a>`, "gi"),
+          "",
+        );
+      }
+      if (removed) injected.push(item.id);
+      else stillMissing.push(item);
+      continue;
+    }
+    if (item.type === "SECTION_ORDER") {
       stillMissing.push(item);
       continue;
     }
+
     const arr = groups.get(item.category) ?? [];
     arr.push(item);
     groups.set(item.category, arr);

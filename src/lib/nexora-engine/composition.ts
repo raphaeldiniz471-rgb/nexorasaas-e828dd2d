@@ -29,6 +29,8 @@ export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
   highlights: ["strip", "stat-band"],
   services: ["cards", "editorial-list", "table", "showcase", "bento", "accordion"],
+  products: ["cards", "editorial-list"],
+  menu: ["categories", "list"],
   benefits: ["icon-grid", "alternating", "ribbon"],
   gallery: ["mosaic", "grid", "masonry"],
   about: ["split", "editorial"],
@@ -37,8 +39,11 @@ export const VARIANTS: Record<string, string[]> = {
   team: ["cards", "portrait-row"],
   pricing: ["cards", "table"],
   faq: ["accordion", "two-col"],
-  location: ["split", "band"],
+  stats: ["band"],
+  location: ["split", "band", "map-split"],
   contact: ["split-form", "panel"],
+  contact_form: ["split-form", "stacked"],
+  booking: ["panel", "band"],
   cta: ["banner", "split", "centered"],
   footer: ["columns", "minimal"],
 };
@@ -47,6 +52,7 @@ function chooseVariant(type: string, seed: string, bias: number): string {
   const list = VARIANTS[type] ?? ["default"];
   return list[(fnv1a(`${seed}|${type}`) + bias) % list.length]!;
 }
+
 
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
 function serviceItems(

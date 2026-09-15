@@ -176,6 +176,8 @@ function itemHtml(it: PreservationItem): string {
 
 function blockFor(group: string, items: PreservationItem[]): string {
   const id = TARGET_SECTION[group] ?? "informacoes";
+  // Bloco sem conteúdo real é buraco visual: não é publicado.
+  if (!items.some((it) => String(it.value ?? "").trim())) return "";
   return `<section id="${id}-preservado" data-section="${id}" data-nx-preserved="${group}" style="padding:clamp(2rem,5vw,3.5rem) 1.25rem">
   <div style="max-width:var(--container,1160px);margin:0 auto">
     <h2 style="font-family:var(--font-display,inherit);margin:0 0 1rem">${esc(GROUP_TITLE[group] ?? "Informações")}</h2>
@@ -204,7 +206,8 @@ export function enforceContentPreservation(
 
   const blocks = Array.from(groups.entries())
     .filter(([kind]) => kind !== "brand" && kind !== "cta")
-    .map(([kind, items]) => blockFor(kind, items))
+    .map(([kind, items]) => blockFor(kind, items.filter((it) => String(it.value ?? "").trim())))
+    .filter(Boolean)
     .join("\n");
 
   let out = html;

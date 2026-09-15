@@ -92,11 +92,14 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
   const menuIsReal = (b.menuCategories?.length ?? 0) > 0;
   const richSections = parsePromptSections(b.rawPrompt).map(
     (section) =>
-      ({ chef: "team", reservations: "contact", menu: menuIsReal ? "menu" : "services" })[section.key] ?? section.key,
+      ({ chef: "team", reservations: "booking", menu: menuIsReal ? "menu" : "services" })[section.key] ?? section.key,
   );
-  const explicit = Array.from(new Set([...req.requestedSections, ...semanticSections(b.rawPrompt), ...richSections])).filter(
-    (k) => !forbidden.has(k),
-  );
+  // Formulário é funcionalidade, não sinônimo de "contato": só entra se pedido.
+  const formRequested = FORM_RX.test(b.rawPrompt) ? ["contact_form"] : [];
+  const explicit = Array.from(
+    new Set([...req.requestedSections, ...semanticSections(b.rawPrompt), ...richSections, ...formRequested]),
+  ).filter((k) => !forbidden.has(k));
+
 
   const scored = CANDIDATES.filter((cand) => {
     if (forbidden.has(cand.type)) return false;

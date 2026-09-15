@@ -100,6 +100,26 @@ function detectNiche(prompt: string): { niche: string; ev?: string } {
   return { niche: "negocio" };
 }
 
+/**
+ * RAMO REAL DO PEDIDO. O catálogo fixo de nichos nunca cobre todos os negócios
+ * ("marmoraria", "serralheria", "confeitaria"). Em vez de cair em "negocio"
+ * (que gera copy genérica), lemos o SUBSTANTIVO escrito pelo próprio usuário.
+ * Não é invenção: é evidência textual do prompt.
+ */
+const NOUN_STOP =
+  /^(para|minha|meu|nossa|nosso|site|p[áa]gina|landing|projeto|marca|nome|empresa|neg[óo]cio|cliente|moderno|premium|novo|nova)$/i;
+
+function detectBusinessNoun(prompt: string, brand: string | null): { noun: string; ev: string } | null {
+  if (brand) {
+    const escaped = brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = prompt.match(new RegExp(`([A-Za-zÀ-ÿ]{4,24})\\s+${escaped}`, "i"));
+    if (m?.[1] && !NOUN_STOP.test(m[1])) return { noun: m[1].toLowerCase(), ev: m[0] };
+  }
+  const m2 = prompt.match(/\b(?:minha|meu|nossa|nosso)\s+([A-Za-zÀ-ÿ]{4,24})\b/i);
+  if (m2?.[1] && !NOUN_STOP.test(m2[1])) return { noun: m2[1].toLowerCase(), ev: m2[0] };
+  return null;
+}
+
 function extractBusinessName(prompt: string): { name: string | null; ev?: string } {
   const explicit =
     prompt.match(

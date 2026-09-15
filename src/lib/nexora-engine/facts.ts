@@ -149,7 +149,7 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
     if (blk.inline && !isInstruction(blk.inline))
       blk.inline
         .split(/[,;•·]|\s\|\s/)
-        .map(clean)
+        .map(stripInstructionTail)
         .filter(Boolean)
         .forEach((x) => raws.push(x));
     const rawBody = blk.lines.filter(

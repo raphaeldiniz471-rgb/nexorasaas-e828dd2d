@@ -254,6 +254,28 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     logFidelity(specification, specTrace, "repaired");
   }
 
+  // DESTINO REAL DA AÇÃO: se a seção alvo não foi composta, o CTA passa a
+  // apontar para a âncora de conversão que existe de fato no artefato.
+  let ctaHref = cta.base;
+  if (ctaHref.startsWith("#") && !html.includes(`href="${ctaHref}"`)) {
+    const rendered =
+      html.match(/<a[^>]*class="btn btn-primary"[^>]*href="(#[^"]+)"/i)?.[1] ??
+      html.match(/<a[^>]*href="(#[^"]+)"[^>]*class="btn btn-primary"/i)?.[1] ??
+      html.match(/href="(#[^"/][^"]*)"/i)?.[1] ??
+      "";
+    if (rendered && rendered !== ctaHref) {
+      recordEngineError({
+        code: "CTA_TARGET_RETARGETED",
+        stage: "RENDER",
+        cause: `destino ${ctaHref} não foi composto no artefato`,
+        severity: "warning",
+        recovery: `ação redirecionada para ${rendered} (âncora existente)`,
+        context: { from: ctaHref, to: rendered },
+      });
+      ctaHref = rendered;
+    }
+  }
+
   // INTENT FIDELITY — a intenção virou consequência real? Senão, reparo e revalidação.
   const intent = t("intent-fidelity", () =>
     enforceIntentFidelity({
@@ -262,7 +284,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
       mobile,
       facts: canonicalBrief.explicitValues,
       sections: specification.plan,
-      ctaHref: cta.base,
+      ctaHref,
     }),
   );
   html = intent.html;

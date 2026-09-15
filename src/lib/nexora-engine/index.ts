@@ -33,4 +33,10 @@ export { extractArtDirection, applyArtDirection, artDirectionCss, artDirectionDi
 export { buildMobilePlan, mobileCompositionCss, mobileStickyCtaHtml, mobileDirective, type MobilePlan } from "./mobile-composition";
 export { buildCanonicalBrief, canonicalBriefDirective, logCanonicalBrief, type CanonicalBrief } from "./canonical-brief";
 export { auditIntentFidelity, repairIntentFidelity, enforceIntentFidelity, type FidelityReport, type FidelityIssue } from "./intent-fidelity";
+export { SECTION_TYPES, SECTION_CAPABILITY, isSectionType, resolveSectionType, type SectionType } from "./catalog";
+export { beginEngineDiagnostics, recordEngineError, engineErrors, engineErrorSummary, type EngineErrorRecord, type EngineStage } from "./errors";
+export { detectInventedFacts, stripInventedFacts, type InventedFactReport, type InventedFact } from "./invented-facts";
+export { detectConflicts, conflictDirective, CONFLICT_PRIORITY, type ConflictReport, type SiteConflict } from "./conflicts";
+export { interactionCss, interactionScript, mapEmbed, type InteractionNeeds } from "./interactions";
+
 

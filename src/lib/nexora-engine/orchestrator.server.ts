@@ -63,7 +63,10 @@ export type EngineInput = {
 };
 
 export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun> {
+  // Diagnóstico limpo por geração: nenhum erro de execução anterior vaza para cá.
+  beginEngineDiagnostics();
   const stages: EngineRun["stages"] = [];
+
   const t = <T>(stage: string, fn: () => T): T => {
     const t0 = Date.now();
     try {

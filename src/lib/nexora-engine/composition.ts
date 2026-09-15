@@ -147,7 +147,17 @@ export function composeSite(args: {
     items?.story ?? "",
   );
 
-  const pages: PageTree[] = architecture.pages.map((page) => {
+  // CATÁLOGO CANÔNICO: nenhum nome de seção fora do catálogo entra na
+  // composição (evita que "localizacao"/"sobre" caiam em fallback genérico).
+  const canonicalPages = architecture.pages.map((page) => ({
+    ...page,
+    sections: page.sections.map((sec) => ({
+      ...sec,
+      type: resolveSectionType(sec.type, { stage: "COMPOSITION", requirement: sec.purpose }).type,
+    })),
+  }));
+
+  const pages: PageTree[] = canonicalPages.map((page) => {
     const rawVariants = page.sections.map((sec, i) =>
       chooseVariant(sec.type, `${seed}|${page.slug}`, i),
     );

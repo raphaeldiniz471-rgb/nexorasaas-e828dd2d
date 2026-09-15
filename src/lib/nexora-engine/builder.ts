@@ -116,8 +116,16 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     case "gallery": {
       if (!data.length) return sectionShell(sec, head(ct.title, ct.lead) + closing(ct.closing));
       const cls = sec.variant === "mosaic" ? "mosaic" : sec.variant === "masonry" ? "masonry" : "grid gal";
-      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${data.map((d, i) => `<figure class="g-${i % 5}">${img(d.image!, `${brand} — imagem ${i + 1}`)}</figure>`).join("")}</div>` + closing(ct.closing));
+      // GALERIA FUNCIONAL: cada foto abre em tela cheia com teclado e foco.
+      const figures = data
+        .map((d, i) => {
+          const alt = `${brand} — imagem ${i + 1}`;
+          return `<figure class="g-${i % 5}"><button type="button" class="gal-open" data-lightbox="${esc(d.image!)}" data-lightbox-alt="${esc(alt)}" aria-label="Ampliar ${esc(alt)}">${img(d.image!, alt)}</button></figure>`;
+        })
+        .join("");
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="${cls}">${figures}</div>` + closing(ct.closing));
     }
+
     case "about":
       if (!ct.text) return "";
       return sectionShell(

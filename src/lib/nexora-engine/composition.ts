@@ -540,9 +540,25 @@ export function composeSite(args: {
     return { slug: page.slug, name: page.name, purpose: page.purpose, sections };
   });
 
+  // ZERO BURACOS: página sem conteúdo real (só rodapé) não é publicada nem
+  // aparece no menu — o pedido pendente é reportado, nunca preenchido à força.
+  const substantial = pages.filter(
+    (p, i) => i === 0 || p.sections.some((sec) => sec.type !== "footer"),
+  );
+  for (const dropped of pages.filter((p) => !substantial.includes(p))) {
+    recordEngineError({
+      code: "PAGE_WITHOUT_CONTENT",
+      stage: "COMPOSITION",
+      cause: `página "${dropped.slug}" ficou sem conteúdo real`,
+      severity: "warning",
+      recovery: "página removida do site e do menu (nada é inventado para preenchê-la)",
+      context: { page: dropped.slug },
+    });
+  }
+
   return {
     version: "NGE_COMPOSITION_V1",
-    pages,
-    variantsUsed: pages.flatMap((p) => p.sections.map((s2) => `${s2.type}:${s2.variant}`)),
+    pages: substantial,
+    variantsUsed: substantial.flatMap((p) => p.sections.map((s2) => `${s2.type}:${s2.variant}`)),
   };
 }

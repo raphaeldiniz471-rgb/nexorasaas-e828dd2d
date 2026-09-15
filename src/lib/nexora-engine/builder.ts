@@ -434,9 +434,10 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
  .sec-process .wrap{max-width:min(820px,88vw)}
  .table .row{grid-template-columns:1fr}
  .acc.two-col{columns:1}
- .nav ul{display:none}
- .nav-toggle{display:inline-flex}
- .nav.open ul{display:grid;position:absolute;left:0;right:0;top:64px;background:var(--bg);border-bottom:1px solid var(--border);padding:1rem var(--gutter);gap:.9rem}
+ /* O menu de celular é injetado pela camada de navegação (nx-menu), por isso
+    a lista do topo desaparece aqui sem regras órfãs de toggle. */
+ .nav ul,.nav .nav-links{display:none}
+ .rich-menu-category article{flex-direction:column;align-items:flex-start;gap:.25rem}
 }
 @media (max-width:640px){
  .sec{padding:calc(var(--section-y)*.7) 0}

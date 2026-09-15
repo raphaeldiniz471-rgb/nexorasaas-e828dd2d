@@ -141,7 +141,7 @@ describe("organização final comum do site", () => {
     const dark = light.replace("#ffffff", "#0a0b14");
     const outDark = organizeSiteHtml(dark);
     expect(outDark).toContain('id="nexora-hero-bg"');
-    expect(outDark).toContain("rgba(255,255,255,.88)");
+    expect(outDark).toContain("rgba(247,243,234,.84)");
   });
 
 });

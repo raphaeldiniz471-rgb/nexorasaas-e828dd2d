@@ -77,8 +77,9 @@ header:has(.nx-menu-btn),nav:has(.nx-menu-btn){display:flex!important;flex-direc
 const MENU_SCRIPT = `<script id="nx-menu-script">(function(){
 var menu=document.getElementById('nx-menu');if(!menu)return;
 var panel=menu.querySelector('.nx-menu-panel'),last=null;
-function open(){last=document.activeElement;menu.setAttribute('data-open','true');document.body.style.overflow='hidden';var f=panel.querySelector('a,button');if(f)f.focus()}
-function close(){menu.removeAttribute('data-open');document.body.style.overflow='';if(last&&last.focus)last.focus()}
+function mark(v){var b=document.querySelectorAll('[data-nx-menu-toggle]');for(var i=0;i<b.length;i++)b[i].setAttribute('aria-expanded',v?'true':'false')}
+function open(){last=document.activeElement;menu.setAttribute('data-open','true');mark(true);document.body.style.overflow='hidden';var f=panel.querySelector('a,button');if(f)f.focus()}
+function close(){menu.removeAttribute('data-open');mark(false);document.body.style.overflow='';if(last&&last.focus)last.focus()}
 document.addEventListener('click',function(e){
   var t=e.target.closest?e.target.closest('[data-nx-menu-toggle]'):null;if(t){e.preventDefault();open();return}
   if(e.target.closest&&e.target.closest('[data-nx-menu-close]')){e.preventDefault();close();return}
@@ -151,7 +152,7 @@ export function applySiteNavigation(html: string): string {
   const nav = `<nav class="nx-primary-nav" data-nx-primary-nav aria-label="Navegação principal">${items
     .map((item) => `<a href="${item.href}">${item.label}</a>`)
     .join("")}</nav>`;
-  const toggle = `<button type="button" class="nx-menu-btn" data-nx-menu-toggle aria-label="Abrir menu" aria-controls="nx-menu" aria-haspopup="dialog"><span></span></button>`;
+  const toggle = `<button type="button" class="nx-menu-btn nav-toggle" data-nx-menu-toggle aria-label="Abrir menu" aria-controls="nx-menu" aria-haspopup="dialog" aria-expanded="false"><span></span></button>`;
   const closeTag = original.match(/<\/(header|nav)>$/i)?.[0] ?? "</header>";
 
   // A navegação entra antes do CTA principal, que permanece sempre visível.

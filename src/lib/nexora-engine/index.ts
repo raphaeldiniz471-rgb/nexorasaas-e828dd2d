@@ -124,3 +124,16 @@ export {
   type SiteConflict,
 } from "./conflicts";
 export { interactionCss, interactionScript, mapEmbed, type InteractionNeeds } from "./interactions";
+export {
+  traceRequirementEvidence,
+  evidenceLogLine,
+  brokenAnchors,
+  type RequirementEvidence,
+  type RequirementEvidenceReport,
+  type FunctionalRequirementCode,
+} from "./requirement-evidence";
+export {
+  runDeliveryGate,
+  type DeliveryDecision,
+  type DeliveryGateResult,
+} from "./delivery-gate";

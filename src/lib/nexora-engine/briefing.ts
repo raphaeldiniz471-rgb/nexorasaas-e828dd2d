@@ -86,7 +86,13 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
     // negócio em minúsculas seguido do nome próprio do usuário.
     prompt.match(/\b(?:para|d[aeo]|sobre)\s+a?o?\s+[a-zà-ÿ]{3,22}\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/) ||
     // "site para a Casa do Sabor" — nome próprio direto após o artigo.
-    prompt.match(/\b(?:site|p[áa]gina|landing)\s+(?:para|d[ao])\s+a?o?\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/);
+    prompt.match(/\b(?:site|p[áa]gina|landing)\s+(?:para|d[ao])\s+a?o?\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/) ||
+    // "para a Clínica Vitta", "da Barbearia Norte" — tipo de negócio já capitalizado
+    // junto do nome próprio informado pelo usuário.
+    prompt.match(
+      /\b(?:para|d[aeo]|sobre)\s+(?:a|o|as|os)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-']{2,20}(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-']{1,20}){0,2})/,
+    );
+
 
   if (explicit?.[1]) {
     // Corta o nome no primeiro delimitador real: pontuação, quebra de frase ou

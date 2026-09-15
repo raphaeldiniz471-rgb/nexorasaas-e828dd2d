@@ -664,7 +664,7 @@ export function renderSite(args: {
     if (!href.startsWith("#")) return href || null;
     const raw = href.slice(1);
     if (renderedAnchors.has(raw)) return `#${raw}`;
-    const target = resolveSectionType(raw) ?? resolveSectionType(item.label);
+    const target = resolveSectionType(raw).type ?? resolveSectionType(item.label).type;
     const anchor = target ? sectionAnchorId(target) : null;
     return anchor && renderedAnchors.has(anchor) ? `#${anchor}` : null;
   };

@@ -37,7 +37,7 @@ describe("regra global de navegação", () => {
 
   it("é idempotente", () => {
     const twice = applySiteNavigation(out);
-    expect((twice.match(/class="nx-menu-btn"/g) ?? []).length).toBe(1);
+    expect((twice.match(/class="nx-menu-btn[^"]*"/g) ?? []).length).toBe(1);
     expect((twice.match(/id="nx-menu-script"/g) ?? []).length).toBe(1);
   });
 

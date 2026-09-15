@@ -720,7 +720,7 @@ export function renderSite(args: {
     pages: multi,
   };
 
-  return `<!DOCTYPE html>
+  const document = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
@@ -748,4 +748,34 @@ ${mobile ? mobileStickyCtaHtml(mobile) : ""}
 ${interactionScript(needs)}
 </body>
 </html>`;
+
+  return resolveInternalAnchors(document);
+}
+
+/**
+ * NENHUM LINK MORTO NO SITE ENTREGUE.
+ * Toda âncora interna (#alvo) é resolvida contra as âncoras que existem de
+ * fato. Quando o alvo tem equivalente no catálogo de seções, o link é
+ * corrigido; quando não existe destino algum, o link deixa de ser link e o
+ * texto é preservado (nunca um clique que não leva a lugar nenhum).
+ */
+export function resolveInternalAnchors(html: string): string {
+  const ids = new Set(
+    Array.from(html.matchAll(/\bid="([^"]+)"/g)).map((m) => (m[1] ?? "").toLowerCase()),
+  );
+  const pages = new Set(
+    Array.from(html.matchAll(/data-page="([^"]+)"/g)).map((m) => (m[1] ?? "").toLowerCase()),
+  );
+  return html.replace(
+    /<a\b([^>]*?)href="#([^"]*)"([^>]*)>([\s\S]*?)<\/a>/gi,
+    (full, before: string, target: string, after: string, inner: string) => {
+      const raw = target.toLowerCase();
+      if (!raw) return full;
+      if (raw.startsWith("/")) return pages.has(raw.slice(1)) ? full : `<span${before}${after}>${inner}</span>`;
+      if (ids.has(raw)) return full;
+      const candidate = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();
+      if (ids.has(candidate)) return `<a${before}href="#${candidate}"${after}>${inner}</a>`;
+      return `<span${before}${after}>${inner}</span>`;
+    },
+  );
 }

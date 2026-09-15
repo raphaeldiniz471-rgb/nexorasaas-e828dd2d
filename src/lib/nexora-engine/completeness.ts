@@ -4,6 +4,7 @@
  * REORGANIZAR / ADICIONAR / SUBSTITUIR / REMOVER.
  * Nunca preenche espaço só para aumentar a página.
  */
+import { recordEngineError } from "./errors";
 import type { CompositionTree, SectionNode } from "./types";
 
 export type CompletenessDecision = {
@@ -82,5 +83,22 @@ export function applyCompleteness(tree: CompositionTree, decisions: Completeness
         return sec;
       }),
   }));
-  return { ...tree, pages, variantsUsed: pages.flatMap((p) => p.sections.map((s) => `${s.type}:${s.variant}`)) };
+  // ZERO BURACOS: página que perdeu todo o conteúdo real não é publicada nem
+  // fica no menu (a pendência é reportada, nunca preenchida com invenção).
+  const kept = pages.filter((p, i) => i === 0 || p.sections.some((sec) => sec.type !== "footer"));
+  for (const dropped of pages.filter((p) => !kept.includes(p))) {
+    recordEngineError({
+      code: "PAGE_WITHOUT_CONTENT",
+      stage: "COMPOSITION",
+      cause: `página "${dropped.slug}" ficou sem conteúdo real`,
+      severity: "warning",
+      recovery: "página removida do site e do menu",
+      context: { page: dropped.slug },
+    });
+  }
+  return {
+    ...tree,
+    pages: kept,
+    variantsUsed: kept.flatMap((p) => p.sections.map((s) => `${s.type}:${s.variant}`)),
+  };
 }

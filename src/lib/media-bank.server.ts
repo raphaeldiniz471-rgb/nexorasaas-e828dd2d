@@ -306,7 +306,7 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   }
 
   const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
-  const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));
+  const results = await Promise.all(queries.map((q) => providerSearch(q, niche)));
   const seen = new Set<string>();
   const images: BankImage[] = [...curated];
   for (const img of curated) seen.add(img.url);

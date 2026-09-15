@@ -1,4 +1,5 @@
-/**
+/* eslint-disable @typescript-eslint/consistent-type-imports */
+
  * NEXORA GENERATIVE EXPERIENCE ENGINE (NGE) — contratos de todas as etapas.
  *
  * UNDERSTAND → STRATEGIZE → WRITE → ARCHITECT → ART DIRECT → COMPOSE

@@ -29,6 +29,10 @@ import { setUserSourceOfTruth } from "./user-content";
 import { auditGeneratedSiteAgainstSourceOfTruth, buildRequirementGraph, setRequirementGraph } from "./requirement-graph";
 import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
+import { detectInventedFacts, stripInventedFacts } from "./invented-facts";
+import { detectConflicts } from "./conflicts";
+import { beginEngineDiagnostics, engineErrors, engineErrorSummary, recordEngineError } from "./errors";
+
 import {
   buildSpecification,
   enforceSpecification,

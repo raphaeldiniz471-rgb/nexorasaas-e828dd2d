@@ -152,7 +152,7 @@ export function applySiteNavigation(html: string): string {
   const nav = `<nav class="nx-primary-nav" data-nx-primary-nav aria-label="Navegação principal">${items
     .map((item) => `<a href="${item.href}">${item.label}</a>`)
     .join("")}</nav>`;
-  const toggle = `<button type="button" class="nx-menu-btn" data-nx-menu-toggle aria-label="Abrir menu" aria-controls="nx-menu" aria-haspopup="dialog"><span></span></button>`;
+  const toggle = `<button type="button" class="nx-menu-btn nav-toggle" data-nx-menu-toggle aria-label="Abrir menu" aria-controls="nx-menu" aria-haspopup="dialog" aria-expanded="false"><span></span></button>`;
   const closeTag = original.match(/<\/(header|nav)>$/i)?.[0] ?? "</header>";
 
   // A navegação entra antes do CTA principal, que permanece sempre visível.

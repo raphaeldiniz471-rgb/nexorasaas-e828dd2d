@@ -43,7 +43,9 @@ describe("Responsive Composition Layer", () => {
 
   it("desktop tem composição própria de tela larga", () => {
     expect(layer).toContain("@media(min-width:1025px)");
-    expect(layer).toContain('main>section[data-nx-flow="media"]{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(19rem,.75fr)');
+    expect(layer).toContain('main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
+    expect(layer).toContain('data-nx-layout="media-left"');
+    expect(layer).toContain('data-nx-layout="media-right"');
   });
 
   it("tablet recompõe em 2 colunas", () => {
@@ -55,7 +57,7 @@ describe("Responsive Composition Layer", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
     expect(mobile).toContain("flex-direction:column");
     expect(mobile).toContain('figure[data-nx-hero-media="true"]){order:2!important');
-    expect(mobile).toContain('main>section[data-nx-flow="hero"]');
+    expect(mobile).toContain('main>section[data-nx-layout="hero-split"]');
   });
 
   it("mobile adapta grids, tipografia, toque e imagens", () => {
@@ -75,9 +77,10 @@ describe("Responsive Composition Layer", () => {
     const organized = organizeSiteHtml(ABOUT_PROCESS_SITE);
     expect(organized).toContain('data-nx-section-kind="about"');
     const responsive = css(organized);
-    expect(responsive).toContain('grid-template-columns:minmax(0,1.55fr) minmax(18rem,.75fr)');
-    expect(responsive).toContain('--nx-reading:68ch');
-    expect(responsive).toContain('max-width:28rem!important');
+    expect(organized).toMatch(/data-nx-layout="media-(?:left|right)"/);
+    expect(responsive).toContain('grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
+    expect(responsive).toContain('--nx-reading:66ch');
+    expect(responsive).toContain('max-width:34rem!important');
   });
 
   it("as mesmas regras de Sobre valem para o HTML do caminho alternativo (.nx-grid2)", () => {
@@ -87,7 +90,8 @@ describe("Responsive Composition Layer", () => {
     </main></body></html>`;
     const organized = organizeSiteHtml(fallbackAbout);
     expect(organized).toContain('data-nx-section-kind="about"');
-    expect(css(organized)).toContain('grid-template-columns:minmax(0,1.55fr) minmax(18rem,.75fr)');
+    expect(organized).toMatch(/data-nx-layout="media-(?:left|right)"/);
+    expect(css(organized)).toContain('grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
   });
 
   it("mantém a sequência narrativa em um trilho confortável", () => {
@@ -95,7 +99,8 @@ describe("Responsive Composition Layer", () => {
     const visible = visibleHtml(organized);
     expect(visible).toContain('data-nx-section-kind="process"');
     const responsive = css(organized);
-    expect(responsive).toContain('main>section[data-nx-flow="narrative"]>.wrap{max-width:min(56rem,100%)!important');
+    expect(responsive).toContain('main>section[data-nx-layout="text"]>.wrap');
+    expect(responsive).toContain('max-width:56rem!important');
   });
 
   it("prioriza imagem editorial na área Sobre", () => {

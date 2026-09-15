@@ -485,7 +485,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
   const requestedBudget = Number.isFinite(maxEditorialImages)
     ? Math.max(0, maxEditorialImages - (heroImage || hasHeroEditorial ? 1 : 0))
     : Math.min(4, Math.ceil(eligibleCount / 2));
-  const wanted = Math.min(requestedBudget, eligibleCount, heroImage ? pool.length : 0);
+  const wanted = Math.min(requestedBudget, eligibleCount, pool.length);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
   const budget = bodyImages.length;

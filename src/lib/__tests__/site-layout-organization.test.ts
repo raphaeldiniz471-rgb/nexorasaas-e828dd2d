@@ -15,7 +15,7 @@ describe("organização final comum do site", () => {
     for (const section of organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? []) {
       expect(section.match(/<figure data-nx-organized-media="true" data-nx-media-side=/g)?.length ?? 0).toBeLessThanOrEqual(1);
     }
-    expect(organized).toContain('--nx-reading:68ch');
+    expect(organized).toContain('--nx-reading:66ch');
     expect(organized).toContain('data-nx-flow="media"');
   });
 
@@ -135,7 +135,7 @@ describe("organização final comum do site", () => {
     const out = organizeSiteHtml(light);
     expect(out).toContain('id="nexora-hero-bg"');
     expect(out).toContain("body::before");
-    expect(out).toContain("#0b0f14");
+    expect(out).toContain("#17202a");
     expect(out).not.toContain("color:#f8fafc");
 
     const dark = light.replace("#ffffff", "#0a0b14");

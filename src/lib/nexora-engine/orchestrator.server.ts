@@ -194,8 +194,38 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     `[nge][intent-fidelity] ok=${intent.report.ok} total=${intent.report.scores.total} visual=${intent.report.scores.visual} responsive=${intent.report.scores.responsive} intent=${intent.report.scores.intent} repairs=${intent.repairs.length} pendentes=${intent.report.issues.map((i) => i.req).join(",") || "nenhum"}`,
   );
 
+  // FATO INVENTADO — o site afirmou algo que o cliente nunca informou?
+  let invented = t("invented-facts", () => detectInventedFacts({ html, prompt: input.prompt, briefing, contract }));
+  if (!invented.ok) {
+    const cleaned = t("invented-facts-repair", () => stripInventedFacts(html, invented));
+    html = cleaned.html;
+    invented = detectInventedFacts({ html, prompt: input.prompt, briefing, contract });
+    for (const issue of invented.issues)
+      recordEngineError({
+        code: issue.code,
+        stage: "QA",
+        cause: issue.reason,
+        severity: issue.severity,
+        recovery: "afirmação sinalizada para remoção/confirmação (nada é publicado como verdade)",
+        context: { claim: issue.claim.slice(0, 80), kind: issue.kind },
+      });
+  }
+  console.log(`[nge][invented-facts] ok=${invented.ok} checked=${invented.checked} issues=${invented.issues.map((i) => i.code).join(",") || "nenhum"}`);
+
+  // CONFLITOS — exigências incompatíveis são decididas por hierarquia, nunca em silêncio.
+  const conflicts = t("conflicts", () => detectConflicts({ prompt: input.prompt, briefing, graph }));
+  if (conflicts.conflicts.length)
+    console.log(`[nge][conflicts] ${conflicts.conflicts.map((c) => `${c.code}->${c.chosen}`).join(" ")}`);
+
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));
+
+  const errors = engineErrors();
+  const errorSummary = engineErrorSummary();
+  if (errorSummary.total)
+    console.log(`[nge][errors] total=${errorSummary.total} critical=${errorSummary.critical} ${JSON.stringify(errorSummary.byCode)}`);
+
+
 
 
   const run: EngineRun = {

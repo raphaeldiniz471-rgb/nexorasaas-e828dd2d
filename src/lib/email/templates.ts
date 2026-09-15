@@ -1,0 +1,251 @@
+/**
+ * NEXORA EMAIL ENGINE — templates.
+ *
+ * Moldura global escura + conteúdo de cada evento. Sem dependência de
+ * runtime: são funções puras de string, seguras para rodar no servidor.
+ * Todas as variáveis passam por escape antes de entrar no HTML.
+ */
+
+export type EmailEventType =
+  | "USER_CREATED"
+  | "SUBSCRIPTION_CREATED"
+  | "SUBSCRIPTION_RENEWAL_REMINDER"
+  | "SUBSCRIPTION_RENEWED"
+  | "PAYMENT_FAILED"
+  | "SUBSCRIPTION_CANCELED";
+
+export type TemplateVars = Record<string, string | number | null | undefined>;
+
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Substitui {{var}} com escape. Variáveis ausentes viram string vazia. */
+export function interpolate(template: string, vars: TemplateVars): string {
+  return template.replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (_m, key: string) => {
+    const raw = vars[key];
+    if (raw === null || raw === undefined) return "";
+    return escapeHtml(String(raw));
+  });
+}
+
+const LAYOUT = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>__SUBJECT__</title>
+</head>
+<body style="margin:0;padding:0;background:#0a0a0a;font-family:Arial, Helvetica, sans-serif;color:#ffffff;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0a0a0a;">
+    <tr>
+      <td align="center" style="padding:40px 20px;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#111111;border:1px solid #242424;border-radius:16px;overflow:hidden;">
+          <tr>
+            <td align="center" style="padding:32px 30px 20px;">
+              <div style="font-size:28px;font-weight:700;letter-spacing:-1px;color:#ffffff;">Nexora</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:20px 40px 40px;">
+__CONTENT__
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:25px 40px;border-top:1px solid #242424;">
+              <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
+                &copy; __YEAR__ Nexora. Todos os direitos reservados.
+              </p>
+              <p style="margin:0;font-size:11px;line-height:17px;color:#555555;text-align:center;">
+                Este é um e-mail automático. Por favor, não responda diretamente.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+const H1 = (text: string) =>
+  `<h1 style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+const P = (text: string, marginBottom = 18) =>
+  `<p style="margin:0 0 ${marginBottom}px;font-size:16px;line-height:26px;color:#b5b5b5;">${text}</p>`;
+const SPACER = (h: number) => `<div style="height:${h}px;"></div>`;
+const BUTTON = (href: string, label: string) =>
+  `<a href="${href}" style="display:inline-block;padding:14px 28px;background:#ffffff;color:#000000;text-decoration:none;font-size:14px;font-weight:700;border-radius:10px;">${label}</a>`;
+const BUTTON_CENTER = (href: string, label: string) =>
+  `<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${BUTTON(href, label)}</td></tr></table>`;
+
+const CARD = (rows: Array<[string, string]>) => {
+  const body = rows
+    .map(
+      ([label, value], i) =>
+        `<p style="margin:0 0 8px;color:#888888;font-size:13px;">${label}</p>` +
+        `<p style="margin:0 0 ${i === rows.length - 1 ? 0 : 20}px;color:#ffffff;font-size:17px;font-weight:700;">${value}</p>`,
+    )
+    .join("");
+  return `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#181818;border:1px solid #292929;border-radius:12px;"><tr><td style="padding:24px;">${body}</td></tr></table>`;
+};
+
+export type EmailTemplate = {
+  key: string;
+  subject: (vars: TemplateVars) => string;
+  content: string;
+};
+
+const welcome: EmailTemplate = {
+  key: "welcome",
+  subject: () => "Bem-vindo à Nexora",
+  content:
+    H1("Bem-vindo à Nexora, {{user_name}}.") +
+    P(
+      "Sua conta foi criada com sucesso. Agora você já pode começar a transformar suas ideias em projetos dentro da Nexora.",
+    ) +
+    P(
+      "Explore a plataforma, crie seu primeiro projeto e descubra tudo o que a Nexora pode fazer por você.",
+      28,
+    ) +
+    BUTTON_CENTER("{{dashboard_url}}", "Acessar minha Nexora") +
+    SPACER(32) +
+    `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#181818;border:1px solid #292929;border-radius:12px;"><tr><td style="padding:24px;">` +
+    `<p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#ffffff;">Quer desbloquear mais?</p>` +
+    `<p style="margin:0 0 20px;font-size:14px;line-height:22px;color:#999999;">Conheça o Nexora Pro e tenha acesso a uma experiência ainda mais completa.</p>` +
+    `<a href="{{pro_url}}" style="font-size:14px;font-weight:700;color:#ffffff;text-decoration:underline;">Conhecer o Nexora Pro &rarr;</a>` +
+    `</td></tr></table>`,
+};
+
+const subscriptionCreated: EmailTemplate = {
+  key: "subscription-created",
+  subject: () => "Seu Nexora Pro está ativo",
+  content:
+    H1("Seu Nexora Pro está ativo.") +
+    P(
+      "Olá, {{user_name}}. Sua assinatura foi confirmada com sucesso. Agora você tem acesso ao seu plano {{plan_name}}.",
+      24,
+    ) +
+    CARD([
+      ["Plano", "{{plan_name}}"],
+      ["Valor", "{{plan_price}}"],
+      ["Ciclo", "{{billing_cycle}}"],
+    ]) +
+    SPACER(28) +
+    BUTTON("{{dashboard_url}}", "Acessar minha Nexora"),
+};
+
+const renewalReminder: EmailTemplate = {
+  key: "renewal-reminder",
+  subject: () => "Sua assinatura Nexora será renovada em breve",
+  content:
+    `<h1 style="margin:0 0 18px;font-size:28px;line-height:36px;color:#ffffff;">Sua assinatura será renovada em breve.</h1>` +
+    P(
+      "Olá, {{user_name}}. Este é um lembrete de que sua assinatura {{plan_name}} será renovada em {{renewal_date}}.",
+      24,
+    ) +
+    CARD([
+      ["Plano", "{{plan_name}}"],
+      ["Valor", "{{plan_price}}"],
+      ["Próxima cobrança", "{{renewal_date}}"],
+    ]) +
+    SPACER(28) +
+    `<p style="margin:0;font-size:14px;line-height:23px;color:#888888;">Nenhuma ação é necessária se seus dados de pagamento estiverem atualizados.</p>` +
+    SPACER(25) +
+    BUTTON("{{dashboard_url}}", "Acessar minha conta"),
+};
+
+const subscriptionRenewed: EmailTemplate = {
+  key: "subscription-renewed",
+  subject: () => "Sua assinatura Nexora foi renovada",
+  content:
+    H1("Sua assinatura foi renovada.") +
+    P(
+      "Olá, {{user_name}}. A renovação do seu plano {{plan_name}} foi concluída com sucesso.",
+      24,
+    ) +
+    CARD([
+      ["Plano", "{{plan_name}}"],
+      ["Valor cobrado", "{{amount}}"],
+      ["Renovado em", "{{renewal_date}}"],
+      ["Próxima renovação", "{{next_renewal_date}}"],
+    ]) +
+    SPACER(28) +
+    BUTTON("{{dashboard_url}}", "Acessar minha Nexora"),
+};
+
+const paymentFailed: EmailTemplate = {
+  key: "payment-failed",
+  subject: () => "Não conseguimos concluir seu pagamento",
+  content:
+    H1("Não conseguimos concluir seu pagamento.") +
+    P(
+      "Olá, {{user_name}}. A cobrança do seu plano {{plan_name}} não foi concluída. Para manter seu acesso, atualize os dados de pagamento.",
+      24,
+    ) +
+    CARD([
+      ["Plano", "{{plan_name}}"],
+      ["Valor", "{{amount}}"],
+      ["Motivo", "{{failure_reason}}"],
+    ]) +
+    SPACER(28) +
+    BUTTON("{{payment_url}}", "Atualizar pagamento") +
+    SPACER(20) +
+    `<p style="margin:0;font-size:14px;line-height:23px;color:#888888;">Você também pode revisar sua assinatura em <a href="{{dashboard_url}}" style="color:#ffffff;">sua conta Nexora</a>.</p>`,
+};
+
+const subscriptionCanceled: EmailTemplate = {
+  key: "subscription-canceled",
+  subject: () => "Sua assinatura Nexora foi cancelada",
+  content:
+    H1("Sua assinatura foi cancelada.") +
+    P(
+      "Olá, {{user_name}}. Confirmamos o cancelamento do seu plano {{plan_name}}. Obrigado por ter feito parte da Nexora.",
+      24,
+    ) +
+    CARD([
+      ["Plano", "{{plan_name}}"],
+      ["Acesso até", "{{access_until}}"],
+    ]) +
+    SPACER(28) +
+    P("Sua conta continua ativa e você pode voltar quando quiser.", 24) +
+    BUTTON("{{dashboard_url}}", "Voltar para a Nexora"),
+};
+
+export const TEMPLATES: Record<string, EmailTemplate> = {
+  [welcome.key]: welcome,
+  [subscriptionCreated.key]: subscriptionCreated,
+  [renewalReminder.key]: renewalReminder,
+  [subscriptionRenewed.key]: subscriptionRenewed,
+  [paymentFailed.key]: paymentFailed,
+  [subscriptionCanceled.key]: subscriptionCanceled,
+};
+
+/** Template usado por cada evento de domínio. */
+export const EVENT_TEMPLATE: Record<EmailEventType, string> = {
+  USER_CREATED: welcome.key,
+  SUBSCRIPTION_CREATED: subscriptionCreated.key,
+  SUBSCRIPTION_RENEWAL_REMINDER: renewalReminder.key,
+  SUBSCRIPTION_RENEWED: subscriptionRenewed.key,
+  PAYMENT_FAILED: paymentFailed.key,
+  SUBSCRIPTION_CANCELED: subscriptionCanceled.key,
+};
+
+export function renderEmail(
+  templateKey: string,
+  vars: TemplateVars,
+): { subject: string; html: string } {
+  const template = TEMPLATES[templateKey];
+  if (!template) throw new Error(`EMAIL_TEMPLATE_NOT_FOUND: ${templateKey}`);
+  const year = String(vars["current_year"] ?? new Date().getFullYear());
+  const subject = template.subject(vars);
+  const content = interpolate(template.content, vars);
+  const html = LAYOUT.replace("__CONTENT__", content)
+    .replace("__SUBJECT__", escapeHtml(subject))
+    .replace("__YEAR__", escapeHtml(year));
+  return { subject, html };
+}

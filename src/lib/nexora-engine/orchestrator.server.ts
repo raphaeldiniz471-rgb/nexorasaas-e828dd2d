@@ -308,7 +308,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   let evidence: RequirementEvidenceReport = t("evidence", () =>
     traceRequirementEvidence({ html, prompt: input.prompt, plannedSections }),
   );
-  if (!evidence.ok) {
+  if (!evidence.ok || evidence.pendingClientData.length) {
     // Reparo por CLASSE: comportamento ausente é recolocado a partir da
     // estrutura já presente no HTML (nunca um remendo por requisito).
     const needs = {

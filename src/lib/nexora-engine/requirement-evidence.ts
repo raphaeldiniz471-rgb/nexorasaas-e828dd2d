@@ -78,6 +78,8 @@ type Probe = {
   relevant?: (html: string) => boolean;
   /** Conteúdo real do cliente sem o qual a funcionalidade não pode existir. */
   dataDependency?: string;
+  /** O cliente forneceu esse dado? Se sim, a falha é do motor e bloqueia. */
+  dataAvailable?: (ask: string) => boolean;
   section: (html: string) => string | null;
   component: string;
   implemented: (html: string) => boolean;
@@ -125,6 +127,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "MAP",
+    dataAvailable: (ask) => /\b(?:rua|avenida|av\.?|travessa|rodovia|estrada|pra[çc]a|alameda)\b/i.test(ask),
     dataDependency: "endereço completo",
     demand: "mapa real da localização",
     ask: /\bmapa\b|google maps|maps? incorporado|localiza[çc][ãa]o no mapa|como chegar/i,
@@ -210,6 +213,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "WHATSAPP",
+    dataAvailable: (ask) => /(?:\(?\d{2}\)?\s?)?9?\d{4}[-\s]?\d{4}/.test(ask),
     dataDependency: "número de WhatsApp",
     demand: "contato por WhatsApp",
     ask: /whatsapp|whats\b|zap\b/i,
@@ -222,6 +226,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "PHONE_CALL",
+    dataAvailable: (ask) => /(?:\(?\d{2}\)?\s?)?9?\d{4}[-\s]?\d{4}/.test(ask),
     dataDependency: "telefone",
     demand: "ligação direta pelo telefone informado",
     ask: /(?:bot[ãa]o|link) de liga[çc][ãa]o|ligar (?:direto|para)|clique para ligar/i,
@@ -234,6 +239,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "EMAIL_LINK",
+    dataAvailable: (ask) => /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(ask),
     dataDependency: "e-mail",
     demand: "contato por e-mail clicável",
     ask: /e-?mail (?:de )?contato|escrever (?:um )?e-?mail|mailto/i,
@@ -328,7 +334,9 @@ export function traceRequirementEvidence(input: {
 
     const status: EvidenceStatus = gaps.length === 0 ? "COMPLETE" : dimensions.implemented ? "PARTIAL" : "MISSING";
 
-    const pendingClientData = status !== "COMPLETE" && probe.dataDependency ? probe.dataDependency : null;
+    const dataMissing = probe.dataAvailable ? !probe.dataAvailable(ask) : true;
+    const pendingClientData =
+      status !== "COMPLETE" && probe.dataDependency && dataMissing ? probe.dataDependency : null;
 
     items.push({
       id: `REQ-F${String(index + 1).padStart(3, "0")}`,

@@ -84,7 +84,7 @@ export function buildSectionCopy(
     ),
     services: make(
       "services",
-      `Conheça ${offerSummary} na ${brand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
+      `Conheça ${offerSummary} ${withBrand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
       b.serviceFacts.some((item) => item.price)
         ? "Os valores informados ficam visíveis para facilitar sua decisão."
         : `Para confirmar detalhes e disponibilidade, fale ${contactChannel}.`,

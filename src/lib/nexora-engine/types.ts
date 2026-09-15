@@ -368,6 +368,10 @@ export type EngineRun = {
   inventedFacts?: import("./invented-facts").InventedFactReport;
   /** Conflitos do pedido, decisões tomadas e motivo. */
   conflicts?: import("./conflicts").ConflictReport;
+  /** Evidência verificável por requisito funcional (implementado/funcional/responsivo). */
+  evidence?: import("./requirement-evidence").RequirementEvidenceReport;
+  /** Decisão final do portão de entrega (APPROVED/REPAIR/BLOCKED). */
+  delivery?: import("./delivery-gate").DeliveryGateResult;
   /** Erros estruturados do motor (estágio, causa, recuperação). */
   errors?: import("./errors").EngineErrorRecord[];
   /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */

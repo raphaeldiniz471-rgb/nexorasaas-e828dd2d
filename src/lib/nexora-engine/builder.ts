@@ -411,7 +411,18 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .nav .btn{padding:.6rem 1.1rem;min-height:44px;white-space:nowrap;font-size:.88rem}
 .nav .brand{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hero-media img{max-height:560px}
-.nav-toggle{display:none;background:transparent;border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);padding:.55rem .7rem;font-size:1rem}
+.nav-links{display:flex;flex-wrap:wrap;gap:1.15rem;align-items:center}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
+.nav-links a:hover,.nav-links a[aria-current="page"]{color:var(--text)}
+.prose p{max-width:70ch;font-size:1.05rem;line-height:1.7}
+.rich-menu{display:grid;gap:calc(var(--gap)*1.15)}
+.rich-menu-category h3{margin:0 0 .75rem}
+.rich-menu-category article{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.85rem 0;border-bottom:1px solid var(--border)}
+.rich-menu-category article p{margin:.25rem 0 0;color:var(--muted);font-size:.95rem}
+.rich-menu-category article b{color:var(--accent);white-space:nowrap}
+.rich-schedule{display:grid;gap:.5rem;margin-bottom:1.25rem}
+.rich-schedule p{display:flex;gap:.75rem;justify-content:space-between;margin:0;border-bottom:1px solid var(--border);padding:.6rem 0}
+.sec-booking .panel{align-items:stretch;flex-direction:column;gap:.75rem}
 @media (max-width:1024px){
  .bento{grid-template-columns:repeat(4,1fr)}.bento .card,.bento .b-0,.bento .b-3,.bento .b-4{grid-column:span 2}
  .mosaic{grid-template-columns:repeat(3,1fr)}.masonry{columns:2}

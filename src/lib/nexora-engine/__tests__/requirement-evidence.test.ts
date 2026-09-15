@@ -35,12 +35,24 @@ describe("requirement evidence", () => {
     expect(r.items.find((i) => i.code === "MAP")!.required).toBe(false);
   });
 
-  it("detecta requisito pedido e ausente", () => {
-    const r = traceRequirementEvidence({ html: FORM_OK, prompt: "site com mapa da localização" });
+  it("detecta requisito pedido e ausente quando o dado existe", () => {
+    const r = traceRequirementEvidence({
+      html: FORM_OK,
+      prompt: "site com mapa da localização. Endereço: Rua das Flores, 120 — São Paulo",
+    });
     const map = r.items.find((i) => i.code === "MAP")!;
     expect(map.required).toBe(true);
     expect(map.status).toBe("MISSING");
     expect(r.score).toBeLessThan(100);
+  });
+
+  it("pendência de conteúdo do cliente não bloqueia a entrega", () => {
+    const r = traceRequirementEvidence({ html: FORM_OK, prompt: "quero uma galeria de fotos" });
+    const gallery = r.items.find((i) => i.code === "GALLERY")!;
+    expect(gallery.required).toBe(true);
+    expect(gallery.pendingClientData).toBe("fotos reais do negócio");
+    expect(gallery.blocking).toBe(false);
+    expect(runDeliveryGate({ evidence: r, afterRepair: true }).decision).toBe("APPROVED");
   });
 
   it("encontra âncoras quebradas", () => {
@@ -51,7 +63,10 @@ describe("requirement evidence", () => {
   it("portão de entrega bloqueia sem evidência e aprova com evidência", () => {
     const ok = traceRequirementEvidence({ html: FORM_OK, prompt: "formulário de contato" });
     expect(runDeliveryGate({ evidence: ok }).decision).toBe("APPROVED");
-    const bad = traceRequirementEvidence({ html: FORM_OK, prompt: "site com mapa" });
+    const bad = traceRequirementEvidence({
+      html: FORM_OK,
+      prompt: "site com mapa. Endereço: Avenida Brasil, 90 — Rio de Janeiro",
+    });
     expect(runDeliveryGate({ evidence: bad, afterRepair: true }).decision).toBe("BLOCKED");
     expect(runDeliveryGate({ evidence: bad }).decision).toBe("REPAIR");
   });

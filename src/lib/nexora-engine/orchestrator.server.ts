@@ -7,6 +7,7 @@
  * Cada etapa é independente, testável e substituível. Nenhuma etapa
  * reinterpreta o prompt bruto de outra. Zero Math.random() no caminho criativo.
  */
+import { pickBankImages } from "../media-bank.server";
 import { buildBriefing } from "./briefing";
 import { buildStrategy } from "./strategy";
 import { auditCopyBrief, buildCopyBrief, copyBriefIssues } from "./copy-brief";

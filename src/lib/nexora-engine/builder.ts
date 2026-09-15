@@ -4,6 +4,7 @@
  * DESIGN TOKENS do projeto. Inteligência (decisões) e renderização
  * (implementação) ficam separadas.
  */
+import { resolveSectionType } from "./catalog";
 import type {
   Briefing,
   CompositionTree,
@@ -55,6 +56,14 @@ function closing(text?: string) {
 function serviceRow(d: Record<string, string>, showCta: boolean): string {
   const price = d.price ? `<span class="price">${esc(d.price)}</span>` : "";
   return `<div class="svc-head"><h3>${esc(d.title)}</h3>${price}</div>${d.text ? `<p>${esc(d.text)}</p>` : ""}${showCta && d.ctaLabel && d.ctaHref ? `<a class="svc-cta" href="${esc(d.ctaHref)}" target="_blank" rel="noopener">${esc(d.ctaLabel)}</a>` : ""}`;
+}
+
+/** Âncora real de cada seção renderizada (mesma regra usada no HTML). */
+export function sectionAnchorId(type: string): string {
+  if (type === "hero") return "inicio";
+  if (type === "contact" || type === "contact_form") return "contato";
+  if (type === "menu") return "cardapio";
+  return type;
 }
 
 function renderSection(sec: SectionNode, ctx: Ctx): string {
@@ -645,10 +654,27 @@ export function renderSite(args: {
     : "";
 
   const explicitNavigation = contract.businessFacts.navigation ?? [];
+  // NENHUM LINK MORTO: cada item do menu é resolvido contra as âncoras que
+  // realmente existem na página. Sem destino real, o item não é publicado.
+  const renderedAnchors = new Set(
+    tree.pages.flatMap((p) => p.sections.map((sec) => sectionAnchorId(sec.type))),
+  );
+  const resolveNavHref = (item: { label: string; href: string }): string | null => {
+    const href = item.href ?? "";
+    if (!href.startsWith("#")) return href || null;
+    const raw = href.slice(1);
+    if (renderedAnchors.has(raw)) return `#${raw}`;
+    const target = resolveSectionType(raw) ?? resolveSectionType(item.label);
+    const anchor = target ? sectionAnchorId(target) : null;
+    return anchor && renderedAnchors.has(anchor) ? `#${anchor}` : null;
+  };
+  const resolvedNavigation = explicitNavigation
+    .map((item) => ({ label: item.label, href: resolveNavHref(item) }))
+    .filter((item): item is { label: string; href: string } => Boolean(item.href));
   const navLinks =
     pagesNav ||
-    (explicitNavigation.length
-      ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+    (resolvedNavigation.length
+      ? `<div class="nav-links">${resolvedNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
       : "");
   const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="${multi ? `#/${esc(first.slug)}` : "#inicio"}">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
 

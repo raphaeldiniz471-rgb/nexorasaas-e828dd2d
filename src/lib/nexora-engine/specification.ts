@@ -12,6 +12,7 @@
  * Depois da geração, `traceSpecification` responde REQUISITO → ONDE FOI
  * IMPLEMENTADO e `repairSpecification` reinjeta o que faltou.
  */
+import { resolveSectionType } from "./catalog";
 import type { RequirementGraph, Requirement, RequirementType } from "./requirement-graph";
 import { normalizeForMatch } from "./user-content";
 
@@ -117,7 +118,9 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
     originalPrompt: graph.rawUserPrompt,
     items,
     quantities: extractQuantities(graph.rawUserPrompt),
-    plan: graph.requestedOrder ?? graph.requestedSections,
+    // Nomes de seção sempre canônicos: "localizacao" e "location" são a mesma
+    // exigência, e não podem gerar duas seções no site entregue.
+    plan: (graph.requestedOrder ?? graph.requestedSections).map(canonicalSection),
   };
 }
 
@@ -125,7 +128,7 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
 export function requiredSectionPlan(spec: SiteSpecification): string[] {
   const sections = spec.items
     .filter((item) => item.level === "REQUIRED" && item.type === "SECTION")
-    .map((item) => item.value);
+    .map((item) => canonicalSection(item.value));
   return Array.from(new Set([...spec.plan, ...sections])).filter(Boolean);
 }
 
@@ -192,6 +195,11 @@ function splitBlocks(html: string): Block[] {
   }
   if (!out.length) out.push({ section: "document", html, text: normalizeForMatch(html.replace(/<[^>]+>/g, " ")) });
   return out;
+}
+
+/** Nome de seção no vocabulário canônico do catálogo do motor. */
+function canonicalSection(name: string): string {
+  return resolveSectionType(name).type;
 }
 
 const SECTION_PRESENT: Record<string, RegExp> = {

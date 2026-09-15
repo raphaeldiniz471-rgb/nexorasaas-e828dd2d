@@ -205,7 +205,12 @@ export function buildBriefing(
   if (businessName) push(provided, "businessName", businessName, "provided", nameHit.ev);
   else missing.push("businessName");
 
-  const nicheHit = detectNiche(prompt);
+  const nicheHit = (() => {
+    const hit = detectNiche(prompt);
+    if (hit.niche !== "negocio") return hit;
+    const noun = detectBusinessNoun(prompt, businessName);
+    return noun ? { niche: noun.noun, ev: clean(noun.ev) } : hit;
+  })();
   push(
     nicheHit.ev ? provided : inferred,
     "niche",

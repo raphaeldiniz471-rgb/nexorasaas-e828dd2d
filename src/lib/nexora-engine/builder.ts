@@ -159,12 +159,18 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
     }
     case "location": {
       if (!data.length) return "";
+      // MAPA REAL a partir do endereço informado (sem endereço, sem mapa).
+      const address = data.find((d) => /endere/i.test(String(d.title ?? "")))?.text ?? "";
+      const map = mapEmbed([address, ct.city ?? ""].filter(Boolean).join(", "), brand);
+      const facts = `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`;
       return sectionShell(
         sec,
         head(ct.title, ct.lead) +
-          `<div class="split single"><ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul></div>` + closing(ct.closing),
+          `<div class="split${map ? "" : " single"}">${facts}${map}</div>` +
+          closing(ct.closing),
       );
     }
+
     case "contact": {
       const rows: string[] = [];
       if (ct.whatsapp) rows.push(`<li><a href="https://wa.me/${esc(ct.whatsapp)}" target="_blank" rel="noopener">WhatsApp ${esc(ct.whatsappPretty || "")}</a></li>`);

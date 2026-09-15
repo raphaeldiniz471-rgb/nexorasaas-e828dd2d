@@ -327,7 +327,7 @@ p{margin:0 0 1em;overflow-wrap:anywhere}
 .hint{color:var(--muted);font-size:.85rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:${ds.button.paddingY} ${ds.button.paddingX};border-radius:${ds.button.radius};font-weight:${ds.button.weight};text-decoration:none;transition:transform var(--motion) var(--ease),opacity var(--motion) var(--ease);${ds.button.uppercase ? "text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;" : ""}}
 .btn:hover{transform:translateY(-2px)}
-.btn-primary{${btnPrimary}}
+.btn-primary,.btn-book{${btnPrimary}}
 .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
 .actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
 .card{${cardStyle}border-radius:${ds.card.radius};padding:${ds.card.padding}}

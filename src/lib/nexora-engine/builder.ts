@@ -581,13 +581,15 @@ export function renderSite(args: {
 <style>${baseCss(ds)}</style>
 ${art ? artDirectionCss(art) : ""}
 ${mobile ? mobileCompositionCss(mobile) : ""}
+${interactionCss(needs)}
 </head>
-<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
+<body data-engine="NEXORA_GENERATIVE_ENGINE_V1" data-fingerprint="${esc(ds.fingerprint)}"${multi ? ` data-pages="${tree.pages.length}"` : ""}${art && art.traits.length ? ` data-art-direction="${esc(art.traits.join(" "))}"` : ""}>
 ${nav}
 <main>
 ${body}
 </main>
 ${mobile ? mobileStickyCtaHtml(mobile) : ""}
+${interactionScript(needs)}
 </body>
 </html>`;
 }

@@ -546,10 +546,38 @@ export function repairSpecification(
       } else stillMissing.push(item);
       continue;
     }
-    if (item.type === "SECTION_ORDER" || item.type === "PROHIBITION") {
+    if (item.type === "PROHIBITION") {
+      // Estrutura proibida presente → REMOVIDA de fato (correção por classe),
+      // junto do link de navegação que aponta para ela.
+      const keys = PROHIBITION_ALIASES[item.value] ?? [item.value];
+      let removed = false;
+      for (const key of keys) {
+        const rx = new RegExp(
+          `<(section|footer|header)[^>]*data-section=["']${key}["'][^>]*>[\\s\\S]*?<\\/\\1>`,
+          "gi",
+        );
+        if (rx.test(out)) {
+          out = out.replace(rx, "");
+          removed = true;
+        }
+        out = out.replace(
+          new RegExp(`<li[^>]*>\\s*<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/li>`, "gi"),
+          "",
+        );
+        out = out.replace(
+          new RegExp(`<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/a>`, "gi"),
+          "",
+        );
+      }
+      if (removed) injected.push(item.id);
+      else stillMissing.push(item);
+      continue;
+    }
+    if (item.type === "SECTION_ORDER") {
       stillMissing.push(item);
       continue;
     }
+
     const arr = groups.get(item.category) ?? [];
     arr.push(item);
     groups.set(item.category, arr);

@@ -773,8 +773,13 @@ export function resolveInternalAnchors(html: string): string {
       if (!raw) return full;
       if (raw.startsWith("/")) return pages.has(raw.slice(1)) ? full : `<span${before}${after}>${inner}</span>`;
       if (ids.has(raw)) return full;
-      const candidate = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();
-      if (ids.has(candidate)) return `<a${before}href="#${candidate}"${after}>${inner}</a>`;
+      const variant = (key: string) =>
+        Array.from(ids).find((id) => id === key || id.startsWith(`${key}-`) || id.endsWith(`-${key}`));
+      const direct = variant(raw);
+      if (direct) return `<a${before}href="#${direct}"${after}>${inner}</a>`;
+      const canonical = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();
+      const mapped = ids.has(canonical) ? canonical : variant(canonical);
+      if (mapped) return `<a${before}href="#${mapped}"${after}>${inner}</a>`;
       return `<span${before}${after}>${inner}</span>`;
     },
   );

@@ -953,6 +953,14 @@ export function BuilderPage() {
       const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
 
       if (!isSaas) {
+        // PERGUNTA DE CORES AO VIVO: sem cor no pedido, o chat pergunta antes de
+        // gerar. Com cor já informada, nada é perguntado (o pedido manda).
+        if (!hasColorHint(t)) {
+          setColorAsk({ prompt: t, category: intent || "website" });
+          setColorFree("");
+          setInput("");
+          return;
+        }
         await runSend(t, intent || "website", true);
         return;
       }

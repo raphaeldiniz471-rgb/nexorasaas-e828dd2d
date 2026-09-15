@@ -27,7 +27,6 @@ import type { ArtDirection } from "./art-direction";
 import { resolveSectionType } from "./catalog";
 import { recordEngineError } from "./errors";
 
-
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
   highlights: ["strip", "stat-band"],
@@ -56,7 +55,6 @@ function chooseVariant(type: string, seed: string, bias: number): string {
   return list[(fnv1a(`${seed}|${type}`) + bias) % list.length]!;
 }
 
-
 /** Itens de serviço: nome e preço vêm do contrato; só a descrição é copy. */
 function serviceItems(
   contract: WebsiteContentContract,
@@ -64,16 +62,26 @@ function serviceItems(
   cta: CtaPlan,
   items?: SiteSectionItems,
 ): Array<Record<string, string>> {
-  return contract.businessFacts.services.filter((s) => (s.name ?? "").trim().length >= 2).map((s) => {
-    // COPY NATIVA: descrição escrita pelo motor quando o cliente não informou.
-    const written = items?.services.find((x) => x.h.toLowerCase() === s.name.toLowerCase())?.p ?? "";
-    const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? written;
-    const row: Record<string, string> = { title: s.name, text: sanitizeText(desc, { kind: "body" }) || written };
-    if (s.price) row.price = s.price;
-    row.ctaLabel = contextualLabel(b.desiredAction, s.name);
-    row.ctaHref = contextualHref(cta, `${contextualLabel(b.desiredAction, s.name).toLowerCase()}`, b.businessName);
-    return row;
-  });
+  return contract.businessFacts.services
+    .filter((s) => (s.name ?? "").trim().length >= 2)
+    .map((s) => {
+      // COPY NATIVA: descrição escrita pelo motor quando o cliente não informou.
+      const written =
+        items?.services.find((x) => x.h.toLowerCase() === s.name.toLowerCase())?.p ?? "";
+      const desc = s.description ?? contract.copyContent.serviceDescriptions[s.name] ?? written;
+      const row: Record<string, string> = {
+        title: s.name,
+        text: sanitizeText(desc, { kind: "body" }) || written,
+      };
+      if (s.price) row.price = s.price;
+      row.ctaLabel = contextualLabel(b.desiredAction, s.name);
+      row.ctaHref = contextualHref(
+        cta,
+        `${contextualLabel(b.desiredAction, s.name).toLowerCase()}`,
+        b.businessName,
+      );
+      return row;
+    });
 }
 
 function splitAboutNarrative(intro: string, story: string) {
@@ -85,9 +93,16 @@ function splitAboutNarrative(intro: string, story: string) {
   };
   if (first && full && first.toLowerCase() !== full.toLowerCase()) {
     const divided = splitWideIntro(first);
-    return { first: divided.visible, continuation: [divided.overflow, full].filter(Boolean).join(" ") };
+    return {
+      first: divided.visible,
+      continuation: [divided.overflow, full].filter(Boolean).join(" "),
+    };
   }
-  const sentences = full.match(/[^.!?]+[.!?]+|[^.!?]+$/g)?.map((part) => part.trim()).filter(Boolean) ?? [];
+  const sentences =
+    full
+      .match(/[^.!?]+[.!?]+|[^.!?]+$/g)
+      ?.map((part) => part.trim())
+      .filter(Boolean) ?? [];
   if (sentences.length < 2) {
     const divided = splitWideIntro(full || first);
     return { first: divided.visible, continuation: divided.overflow };
@@ -114,13 +129,32 @@ export function composeSite(args: {
   /** Direção de arte pedida pelo cliente — vence o sorteio determinístico. */
   art?: ArtDirection;
 }): CompositionTree {
-  const { briefing: b, copy: c, strategy: s, architecture, assets, contract, cta, seed, items, art } = args;
+  const {
+    briefing: b,
+    copy: c,
+    strategy: s,
+    architecture,
+    assets,
+    contract,
+    cta,
+    seed,
+    items,
+    art,
+  } = args;
   const facts = contract.businessFacts;
-  const aboutNarrative = splitAboutNarrative(items?.intro ?? c.sectionCopy?.about?.lead ?? "", items?.story ?? "");
+  const aboutNarrative = splitAboutNarrative(
+    items?.intro ?? c.sectionCopy?.about?.lead ?? "",
+    items?.story ?? "",
+  );
 
   const pages: PageTree[] = architecture.pages.map((page) => {
-    const rawVariants = page.sections.map((sec, i) => chooseVariant(sec.type, `${seed}|${page.slug}`, i));
-    const variants = enforceVariantRhythm(rawVariants, (i) => VARIANTS[page.sections[i]!.type] ?? ["default"]);
+    const rawVariants = page.sections.map((sec, i) =>
+      chooseVariant(sec.type, `${seed}|${page.slug}`, i),
+    );
+    const variants = enforceVariantRhythm(
+      rawVariants,
+      (i) => VARIANTS[page.sections[i]!.type] ?? ["default"],
+    );
     // DIREÇÃO DE ARTE: a composição pedida pelo cliente prevalece sobre o template.
     if (art) {
       const forced: Record<string, string | null> = {
@@ -145,7 +179,11 @@ export function composeSite(args: {
         closing: narrative?.closing ?? "",
       };
 
-      const base = (type: string, content: Record<string, unknown>, data: Array<Record<string, string>> = []): ComponentNode => ({
+      const base = (
+        type: string,
+        content: Record<string, unknown>,
+        data: Array<Record<string, string>> = [],
+      ): ComponentNode => ({
         id: `${sec.id}-${type}`,
         type,
         variant: variants[i]!,
@@ -153,7 +191,11 @@ export function composeSite(args: {
         content,
         data,
         style: { density: sec.density },
-        responsive: { mobile: "stack", tablet: "2-col", desktop: variants[i] === "editorial-list" ? "list" : "grid" },
+        responsive: {
+          mobile: "stack",
+          tablet: "2-col",
+          desktop: variants[i] === "editorial-list" ? "list" : "grid",
+        },
         visualIntent: sec.visual_role,
       });
 
@@ -167,7 +209,9 @@ export function composeSite(args: {
               ctaPrimary: cta.primary.label,
               ctaPrimaryHref: cta.primary.href,
               ctaSecondary: cta.secondary.label,
-              hint: cta.displayContact ? `Atendimento por ${cta.channel === "whatsapp" ? "WhatsApp" : "telefone"}: ${cta.displayContact}` : "",
+              hint: cta.displayContact
+                ? `Atendimento por ${cta.channel === "whatsapp" ? "WhatsApp" : "telefone"}: ${cta.displayContact}`
+                : "",
               image: media[0] ?? "",
             }),
           );
@@ -177,7 +221,9 @@ export function composeSite(args: {
             base(
               "highlights",
               sectionText,
-              c.hooks.map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" })).filter((x) => x.title),
+              c.hooks
+                .map((h) => ({ title: sanitizeText(h, { kind: "title" }), text: "" }))
+                .filter((x) => x.title),
             ),
           );
           break;
@@ -187,20 +233,31 @@ export function composeSite(args: {
         case "benefits": {
           // COPY NATIVA: quando o contrato não tem benefícios, o motor escreve.
           const written = (items?.benefits ?? []).map((x) => ({ h: x.h, p: x.p }));
-          const source = contract.copyContent.benefits.length ? contract.copyContent.benefits : written;
+          const source = contract.copyContent.benefits.length
+            ? contract.copyContent.benefits
+            : written;
           components.push(
             base(
               "benefits",
               { ...sectionText, image: media[0] ?? "" },
               source
-                .map((x) => ({ title: sanitizeText(x.h, { kind: "title" }) || x.h, text: sanitizeText(x.p, { kind: "body" }) || x.p }))
+                .map((x) => ({
+                  title: sanitizeText(x.h, { kind: "title" }) || x.h,
+                  text: sanitizeText(x.p, { kind: "body" }) || x.p,
+                }))
                 .filter((x) => x.title && x.text),
             ),
           );
           break;
         }
         case "gallery":
-          components.push(base("gallery", sectionText, media.map((m) => ({ image: m }))));
+          components.push(
+            base(
+              "gallery",
+              sectionText,
+              media.map((m) => ({ image: m })),
+            ),
+          );
           break;
         case "about":
           components.push(
@@ -209,16 +266,31 @@ export function composeSite(args: {
               lead: sectionText.lead,
               // A primeira metade permanece junto à imagem; a continuação usa
               // a antiga posição de processo, sem repetir este conteúdo.
-              text: aboutNarrative.first || sectionText.closing || [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
+              text:
+                aboutNarrative.first ||
+                sectionText.closing ||
+                [s.valueProposition, facts.differentiators[0] ?? ""].filter(Boolean).join(" "),
               image: media[0] ?? "",
             }),
           );
           break;
         case "process":
-          components.push(base("process", sectionText, items?.process.map((step) => ({ title: step.h, text: step.p })) ?? []));
+          components.push(
+            base(
+              "process",
+              sectionText,
+              items?.process.map((step) => ({ title: step.h, text: step.p })) ?? [],
+            ),
+          );
           break;
         case "testimonials":
-          components.push(base("testimonials", sectionText, facts.testimonials.map((t) => ({ title: t.author, text: t.quote }))));
+          components.push(
+            base(
+              "testimonials",
+              sectionText,
+              facts.testimonials.map((t) => ({ title: t.author, text: t.quote })),
+            ),
+          );
           break;
         case "team":
           components.push(
@@ -227,7 +299,13 @@ export function composeSite(args: {
               sectionText,
               facts.team.map((name, k) => ({
                 title: name.split(/\s+[—–]\s+/)[0] ?? name,
-                text: name.split(/\s+[—–]\s+/).slice(1).join(" — ") || items?.team[k]?.p || "",
+                text:
+                  name
+                    .split(/\s+[—–]\s+/)
+                    .slice(1)
+                    .join(" — ") ||
+                  items?.team[k]?.p ||
+                  "",
                 image: media[k] ?? "",
               })),
             ),
@@ -244,11 +322,18 @@ export function composeSite(args: {
                   title: x.name,
                   price: x.price!,
                   text:
-                    sanitizeText(x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "", { kind: "body" }) ||
+                    sanitizeText(
+                      x.description ?? contract.copyContent.serviceDescriptions[x.name] ?? "",
+                      { kind: "body" },
+                    ) ||
                     items?.pricing.find((p) => p.h.toLowerCase() === x.name.toLowerCase())?.p ||
                     "",
                   ctaLabel: contextualLabel(b.desiredAction, x.name),
-                  ctaHref: contextualHref(cta, contextualLabel(b.desiredAction, x.name).toLowerCase(), b.businessName),
+                  ctaHref: contextualHref(
+                    cta,
+                    contextualLabel(b.desiredAction, x.name).toLowerCase(),
+                    b.businessName,
+                  ),
                 })),
             ),
           );
@@ -398,7 +483,10 @@ export function composeSite(args: {
         default: {
           // Nenhum tipo sai do catálogo sem conteúdo real: quando não há texto,
           // a seção é descartada com erro estruturado em vez de virar título vazio.
-          const resolved = resolveSectionType(sec.type, { stage: "COMPOSITION", requirement: sec.purpose });
+          const resolved = resolveSectionType(sec.type, {
+            stage: "COMPOSITION",
+            requirement: sec.purpose,
+          });
           const body = [sectionText.lead, sectionText.closing].filter(Boolean).join(" ");
           if (!body) {
             recordEngineError({
@@ -411,12 +499,14 @@ export function composeSite(args: {
               requirement: sec.purpose,
             });
           }
-          components.push(base(resolved.type === sec.type ? sec.type : "benefits", { ...sectionText, text: body }));
+          components.push(
+            base(resolved.type === sec.type ? sec.type : "benefits", {
+              ...sectionText,
+              text: body,
+            }),
+          );
         }
       }
-
-
-
 
       return {
         id: sec.id,

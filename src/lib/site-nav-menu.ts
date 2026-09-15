@@ -24,9 +24,19 @@ const AREAS = [
   { key: "galeria", canonical: "gallery", label: "Galeria", rx: /galeria|portf[oó]lio/i },
   { key: "sobre", canonical: "about", label: "Sobre", rx: /sobre|quem somos|nossa hist[oó]ria/i },
   { key: "equipe", canonical: "team", label: "Equipe", rx: /equipe|profissionais/i },
-  { key: "depoimentos", canonical: "testimonials", label: "Depoimentos", rx: /depoimentos?|avalia[cç][oõ]es/i },
+  {
+    key: "depoimentos",
+    canonical: "testimonials",
+    label: "Depoimentos",
+    rx: /depoimentos?|avalia[cç][oõ]es/i,
+  },
   { key: "faq", canonical: "faq", label: "Dúvidas", rx: /perguntas frequentes|d[uú]vidas|faq/i },
-  { key: "localizacao", canonical: "location", label: "Localização", rx: /localiza[cç][aã]o|onde estamos|endere[cç]o/i },
+  {
+    key: "localizacao",
+    canonical: "location",
+    label: "Localização",
+    rx: /localiza[cç][aã]o|onde estamos|endere[cç]o/i,
+  },
   { key: "contato", canonical: "contact", label: "Contato", rx: /contatos?|fale conosco|contact/i },
 ] as const;
 
@@ -88,7 +98,11 @@ document.addEventListener('keydown',function(e){
 });
 })();</script>`;
 
-const stripTags = (value: string) => value.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const stripTags = (value: string) =>
+  value
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /**
  * Aplica a navegação completa: links visíveis no desktop, hambúrguer no mobile,
@@ -122,7 +136,8 @@ export function applySiteNavigation(html: string): string {
     const label = stripTags(m[2]);
     if (!label || label.length > 22) continue;
     if (/\bnx-btn\b/.test(m[0])) continue;
-    if (items.some((i) => i.href === href || i.label.toLowerCase() === label.toLowerCase())) continue;
+    if (items.some((i) => i.href === href || i.label.toLowerCase() === label.toLowerCase()))
+      continue;
     if (!AREAS.some((a) => a.rx.test(label))) continue;
     items.push({ label, href });
   }
@@ -151,7 +166,9 @@ export function applySiteNavigation(html: string): string {
   const links = items.map((item) => `<a href="${item.href}">${item.label}</a>`).join("");
   const overlay = `<div id="nx-menu" role="dialog" aria-modal="true" aria-label="Menu de navegação"><div class="nx-menu-scrim" data-nx-menu-close></div><div class="nx-menu-panel"><div class="nx-menu-top"><span class="nx-menu-title">Menu</span><button type="button" class="nx-menu-close" data-nx-menu-close aria-label="Fechar menu">×</button></div><nav aria-label="Áreas do site">${links}</nav></div></div>`;
   const injection = `<!--nx-menu-->${MENU_STYLE}${overlay}${MENU_SCRIPT}<!--/nx-menu-->`;
-  out = /<\/body>/i.test(out) ? out.replace(/<\/body>/i, `${injection}</body>`) : `${out}${injection}`;
+  out = /<\/body>/i.test(out)
+    ? out.replace(/<\/body>/i, `${injection}</body>`)
+    : `${out}${injection}`;
   return out;
 }
 

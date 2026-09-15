@@ -26,14 +26,34 @@ export type ServiceFact = {
   raw: string;
 };
 
-export type MenuItemFact = { name: string; description: string | null; price: string | null; category: string | null; raw: string };
+export type MenuItemFact = {
+  name: string;
+  description: string | null;
+  price: string | null;
+  category: string | null;
+  raw: string;
+};
 export type MenuCategoryFact = { name: string; items: MenuItemFact[] };
-export type PersonFact = { name: string; role: string | null; quote: string | null; imageRequest: string | null };
+export type PersonFact = {
+  name: string;
+  role: string | null;
+  quote: string | null;
+  imageRequest: string | null;
+};
 export type ReservationFact = { label: string; schedule: string; raw: string };
-export type ExplicitCtaFact = { label: string; message: string | null; target: "whatsapp" | "phone" | "email" | "link" | "anchor" | null; scope: string | null };
+export type ExplicitCtaFact = {
+  label: string;
+  message: string | null;
+  target: "whatsapp" | "phone" | "email" | "link" | "anchor" | null;
+  scope: string | null;
+};
 export type NavLinkFact = { label: string; href: string };
 export type PromptSectionFact = { key: string; title: string; lines: string[]; order: number };
-export type InteractionRule = { trigger: string; behavior: string; viewport: "desktop" | "mobile" | "all" };
+export type InteractionRule = {
+  trigger: string;
+  behavior: string;
+  viewport: "desktop" | "mobile" | "all";
+};
 
 export type TestimonialFact = { quote: string; author: string };
 
@@ -89,7 +109,6 @@ export type Briefing = {
   interactionRules?: InteractionRule[];
 };
 
-
 export type Strategy = {
   version: "NGE_STRATEGY_V1";
   primaryGoal: string;
@@ -128,7 +147,15 @@ export type CopyBrief = {
   contentNeeds: Record<string, string[]>;
 };
 
-export type ConversionRole = "attention" | "interest" | "value" | "trust" | "proof" | "objection" | "action" | "utility";
+export type ConversionRole =
+  | "attention"
+  | "interest"
+  | "value"
+  | "trust"
+  | "proof"
+  | "objection"
+  | "action"
+  | "utility";
 
 export type SectionPlan = {
   id: string;
@@ -186,7 +213,14 @@ export type DesignSystem = {
   container: { max: string; gutter: string };
   radius: { sm: string; md: string; lg: string; pill: string };
   shadow: { sm: string; md: string; lg: string };
-  button: { style: "solid" | "outline" | "ghost" | "gradient"; radius: string; paddingY: string; paddingX: string; weight: number; uppercase: boolean };
+  button: {
+    style: "solid" | "outline" | "ghost" | "gradient";
+    radius: string;
+    paddingY: string;
+    paddingX: string;
+    weight: number;
+    uppercase: boolean;
+  };
   card: { style: "flat" | "bordered" | "elevated" | "glass"; padding: string; radius: string };
   imageTreatment: { ratio: string; radius: string; filter: string; overlay: string };
   rhythm: string[];
@@ -302,12 +336,19 @@ export type EngineRun = {
   directive: string;
   contract?: WebsiteContentContract;
   contentGates?: ContentGateReport;
-  integrity?: Array<{ fact: string; expected: string; stage: string; severity: "critical" | "warning" }>;
+  integrity?: Array<{
+    fact: string;
+    expected: string;
+    stage: string;
+    severity: "critical" | "warning";
+  }>;
   stages: Array<{ stage: string; ms: number; ok: boolean }>;
   /** Grafo de requisitos do cliente (autoridade central de fidelidade). */
   requirementGraph?: import("./requirement-graph").RequirementGraph;
   /** Auditoria pós-geração: requisitos do cliente × site entregue. */
-  fidelityAudit?: ReturnType<typeof import("./requirement-graph").auditGeneratedSiteAgainstSourceOfTruth>;
+  fidelityAudit?: ReturnType<
+    typeof import("./requirement-graph").auditGeneratedSiteAgainstSourceOfTruth
+  >;
   /** Especificação verificável derivada do pedido (REQ-001, REQ-002 …). */
   specification?: import("./specification").SiteSpecification;
   /** Rastreio REQUISITO → ONDE FOI IMPLEMENTADO + Fidelity Score. */

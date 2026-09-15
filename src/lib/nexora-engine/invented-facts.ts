@@ -15,7 +15,15 @@ import type { Briefing, WebsiteContentContract } from "./types";
 
 export type InventedFact = {
   code: string;
-  kind: "price" | "rating" | "count" | "years" | "award" | "certification" | "testimonial" | "guarantee";
+  kind:
+    | "price"
+    | "rating"
+    | "count"
+    | "years"
+    | "award"
+    | "certification"
+    | "testimonial"
+    | "guarantee";
   claim: string;
   severity: "critical" | "warning";
   reason: string;
@@ -48,16 +56,57 @@ const textOf = (html: string) =>
     .trim();
 
 /** Afirmações verificáveis: se aparecerem, precisam ter origem no pedido. */
-const CLAIM_RULES: Array<{ kind: InventedFact["kind"]; rx: RegExp; code: string; reason: string }> = [
-  { kind: "price", code: "INVENTED_PRICE", rx: /R\$\s?\d+(?:[.,]\d{1,2})?/g, reason: "preço que o cliente não informou" },
-  { kind: "rating", code: "INVENTED_RATING", rx: /\b\d(?:[.,]\d)\s*(?:estrelas?|\/\s*5|de\s*5)\b/gi, reason: "nota/avaliação sem origem" },
-  { kind: "count", code: "INVENTED_COUNT", rx: /\b(?:mais de|\+)\s?\d{2,}(?:\s?mil)?\s+(?:clientes?|atendimentos?|pessoas|projetos?|pacientes?|alunos?|cortes?|vendas?)\b/gi, reason: "quantidade de clientes/atendimentos sem origem" },
-  { kind: "years", code: "INVENTED_YEARS", rx: /\b(?:h[áa]|com)\s+(?:mais de\s+)?\d{1,3}\s+anos?\s+(?:de\s+)?(?:experi[êe]ncia|mercado|hist[óo]ria|atua[çc][ãa]o)\b/gi, reason: "tempo de experiência sem origem" },
-  { kind: "award", code: "INVENTED_AWARD", rx: /\b(?:pr[êe]mi[oa]s?|premiad[oa]s?|eleit[oa]\s+(?:o|a)\s+melhor|melhor\s+d[oa]\s+(?:cidade|estado|pa[íi]s|bairro))\b/gi, reason: "prêmio/eleição sem origem" },
-  { kind: "certification", code: "INVENTED_CERTIFICATION", rx: /\b(?:certificad[oa]s?\s+(?:pel[oa]|por|em)|certifica[çc][ãa]o\s+\w+|ISO\s?\d{4,5}|credenciad[oa]\s+(?:pel[oa]|por))\b/gi, reason: "certificação sem origem" },
-  { kind: "guarantee", code: "INVENTED_GUARANTEE", rx: /\bgarantia\s+de\s+(?:\d+\s+(?:dias?|meses|anos?)|satisfa[çc][ãa]o\s+total|devolu[çc][ãa]o\s+do\s+dinheiro)\b/gi, reason: "garantia comercial sem origem" },
-  { kind: "count", code: "INVENTED_PERCENT", rx: /\b\d{2,3}\s?%\s+(?:de\s+)?(?:satisfa[çc][ãa]o|aprova[çc][ãa]o|clientes?|resultados?|retorno)\b/gi, reason: "estatística sem origem" },
-];
+const CLAIM_RULES: Array<{ kind: InventedFact["kind"]; rx: RegExp; code: string; reason: string }> =
+  [
+    {
+      kind: "price",
+      code: "INVENTED_PRICE",
+      rx: /R\$\s?\d+(?:[.,]\d{1,2})?/g,
+      reason: "preço que o cliente não informou",
+    },
+    {
+      kind: "rating",
+      code: "INVENTED_RATING",
+      rx: /\b\d(?:[.,]\d)\s*(?:estrelas?|\/\s*5|de\s*5)\b/gi,
+      reason: "nota/avaliação sem origem",
+    },
+    {
+      kind: "count",
+      code: "INVENTED_COUNT",
+      rx: /\b(?:mais de|\+)\s?\d{2,}(?:\s?mil)?\s+(?:clientes?|atendimentos?|pessoas|projetos?|pacientes?|alunos?|cortes?|vendas?)\b/gi,
+      reason: "quantidade de clientes/atendimentos sem origem",
+    },
+    {
+      kind: "years",
+      code: "INVENTED_YEARS",
+      rx: /\b(?:h[áa]|com)\s+(?:mais de\s+)?\d{1,3}\s+anos?\s+(?:de\s+)?(?:experi[êe]ncia|mercado|hist[óo]ria|atua[çc][ãa]o)\b/gi,
+      reason: "tempo de experiência sem origem",
+    },
+    {
+      kind: "award",
+      code: "INVENTED_AWARD",
+      rx: /\b(?:pr[êe]mi[oa]s?|premiad[oa]s?|eleit[oa]\s+(?:o|a)\s+melhor|melhor\s+d[oa]\s+(?:cidade|estado|pa[íi]s|bairro))\b/gi,
+      reason: "prêmio/eleição sem origem",
+    },
+    {
+      kind: "certification",
+      code: "INVENTED_CERTIFICATION",
+      rx: /\b(?:certificad[oa]s?\s+(?:pel[oa]|por|em)|certifica[çc][ãa]o\s+\w+|ISO\s?\d{4,5}|credenciad[oa]\s+(?:pel[oa]|por))\b/gi,
+      reason: "certificação sem origem",
+    },
+    {
+      kind: "guarantee",
+      code: "INVENTED_GUARANTEE",
+      rx: /\bgarantia\s+de\s+(?:\d+\s+(?:dias?|meses|anos?)|satisfa[çc][ãa]o\s+total|devolu[çc][ãa]o\s+do\s+dinheiro)\b/gi,
+      reason: "garantia comercial sem origem",
+    },
+    {
+      kind: "count",
+      code: "INVENTED_PERCENT",
+      rx: /\b\d{2,3}\s?%\s+(?:de\s+)?(?:satisfa[çc][ãa]o|aprova[çc][ãa]o|clientes?|resultados?|retorno)\b/gi,
+      reason: "estatística sem origem",
+    },
+  ];
 
 /** Fonte da verdade: pedido original + tudo o que o contrato registrou como fato. */
 function buildTruth(prompt: string, b: Briefing, contract?: WebsiteContentContract): string {
@@ -65,12 +114,23 @@ function buildTruth(prompt: string, b: Briefing, contract?: WebsiteContentContra
   const bits: string[] = [prompt ?? "", b.rawPrompt ?? ""];
   b.serviceFacts.forEach((s) => bits.push(s.name, s.price ?? "", s.description ?? "", s.raw));
   b.testimonials.forEach((t) => bits.push(t.quote, t.author));
-  bits.push(...b.services, ...b.products, ...b.differentials, ...b.processSteps, ...b.team, ...b.addressLines, ...b.hoursLines, ...b.constraints);
+  bits.push(
+    ...b.services,
+    ...b.products,
+    ...b.differentials,
+    ...b.processSteps,
+    ...b.team,
+    ...b.addressLines,
+    ...b.hoursLines,
+    ...b.constraints,
+  );
   if (f) {
     f.services.forEach((s) => bits.push(s.name, s.price ?? "", s.description ?? ""));
     f.testimonials.forEach((t) => bits.push(t.quote, t.author));
     bits.push(...f.address, ...f.openingHours, ...f.differentiators, ...f.process, ...f.team);
-    (f.menuCategories ?? []).forEach((c) => c.items.forEach((i) => bits.push(i.name, i.price ?? "", i.description ?? "")));
+    (f.menuCategories ?? []).forEach((c) =>
+      c.items.forEach((i) => bits.push(i.name, i.price ?? "", i.description ?? "")),
+    );
     (f.reservations ?? []).forEach((r) => bits.push(r.label, r.schedule, r.raw));
     f.otherVerifiedFacts.forEach((x) => bits.push(x.value));
   }
@@ -110,7 +170,13 @@ export function detectInventedFacts(args: {
       if (seen.has(key)) continue;
       seen.add(key);
       if (hasOrigin(truth, claim)) continue;
-      issues.push({ code: rule.code, kind: rule.kind, claim, severity: "critical", reason: rule.reason });
+      issues.push({
+        code: rule.code,
+        kind: rule.kind,
+        claim,
+        severity: "critical",
+        reason: rule.reason,
+      });
     }
   }
 
@@ -136,7 +202,10 @@ export function detectInventedFacts(args: {
 }
 
 /** Remove do HTML os blocos cuja única razão de existir era um fato inventado. */
-export function stripInventedFacts(html: string, report: InventedFactReport): { html: string; removed: string[] } {
+export function stripInventedFacts(
+  html: string,
+  report: InventedFactReport,
+): { html: string; removed: string[] } {
   const removed: string[] = [];
   let out = html;
   for (const issue of report.issues) {

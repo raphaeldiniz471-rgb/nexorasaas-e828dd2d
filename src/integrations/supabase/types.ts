@@ -2701,6 +2701,69 @@ export type Database = {
         }
         Relationships: []
       }
+      email_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          email: string
+          error_message: string | null
+          event_type: string
+          failed_at: string | null
+          id: string
+          payload: Json
+          provider: string
+          provider_message_id: string | null
+          reference_id: string
+          scheduled_date: string | null
+          scheduled_for: string
+          sent_at: string | null
+          status: string
+          template_key: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          email: string
+          error_message?: string | null
+          event_type: string
+          failed_at?: string | null
+          id?: string
+          payload?: Json
+          provider?: string
+          provider_message_id?: string | null
+          reference_id?: string
+          scheduled_date?: string | null
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          template_key: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          email?: string
+          error_message?: string | null
+          event_type?: string
+          failed_at?: string | null
+          id?: string
+          payload?: Json
+          provider?: string
+          provider_message_id?: string | null
+          reference_id?: string
+          scheduled_date?: string | null
+          scheduled_for?: string
+          sent_at?: string | null
+          status?: string
+          template_key?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string

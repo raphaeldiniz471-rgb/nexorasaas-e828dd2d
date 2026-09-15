@@ -35,8 +35,16 @@ export function buildSectionCopy(
   s: Strategy,
   titles: Record<string, string>,
 ): Record<string, SectionCopy> {
-  const brand = b.businessName?.trim() || `este ${b.subniche ?? b.niche}`;
   const category = b.subniche ?? b.niche;
+  // Sem nome informado, o texto fala do RAMO escrito pelo usuário com a
+  // concordância correta — nunca "de este negocio".
+  const noun = category === "negocio" ? "negócio" : category;
+  const fem = /a$/i.test(noun);
+  const brand = b.businessName?.trim() || `${fem ? "esta" : "este"} ${noun}`;
+  // "na Granitos Silva" não existe: com nome próprio a preposição muda.
+  const withBrand = b.businessName?.trim()
+    ? `com ${b.businessName.trim()}`
+    : `${fem ? "nesta" : "neste"} ${noun}`;
   const offerNames = b.serviceFacts
     .map((item) => item.name)
     .filter((n) => Boolean(n) && !isContactNoise(n));

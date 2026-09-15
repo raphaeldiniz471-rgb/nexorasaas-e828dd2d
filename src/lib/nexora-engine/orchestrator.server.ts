@@ -163,7 +163,7 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     if (searchImages.length === 0)
       recordEngineError({
         code: "MEDIA_POOL_EMPTY",
-        stage: "ASSETS",
+        stage: "COMPOSITION",
         cause: "nenhuma imagem do usuário, da busca ou do banco de mídia disponível",
         severity: "warning",
         recovery: "seções de imagem omitidas; pendência de fotos reportada ao cliente",

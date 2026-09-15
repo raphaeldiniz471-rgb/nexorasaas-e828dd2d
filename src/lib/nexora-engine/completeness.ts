@@ -15,17 +15,47 @@ export type CompletenessDecision = {
   reason: string;
 };
 
-const MIN_ITEMS: Record<string, number> = { services: 2, benefits: 3, gallery: 3, faq: 2, process: 3, highlights: 2, pricing: 2, team: 2 };
+const MIN_ITEMS: Record<string, number> = {
+  services: 2,
+  benefits: 3,
+  gallery: 3,
+  faq: 2,
+  process: 3,
+  highlights: 2,
+  pricing: 2,
+  team: 2,
+};
 /** Acima disso a APRESENTAÇÃO muda (grid/carrossel/accordion) — nunca o conteúdo. */
-const DENSE_ABOVE: Record<string, number> = { services: 8, benefits: 6, gallery: 9, faq: 6, process: 5, highlights: 4, pricing: 4, team: 6 };
+const DENSE_ABOVE: Record<string, number> = {
+  services: 8,
+  benefits: 6,
+  gallery: 9,
+  faq: 6,
+  process: 5,
+  highlights: 4,
+  pricing: 4,
+  team: 6,
+};
 /** Formato que suporta muitos itens sem apagar nada. */
-const DENSE_VARIANT: Record<string, string> = { gallery: "grid", faq: "accordion", pricing: "table", services: "grid", team: "grid", benefits: "grid", process: "timeline", highlights: "grid" };
+const DENSE_VARIANT: Record<string, string> = {
+  gallery: "grid",
+  faq: "accordion",
+  pricing: "table",
+  services: "grid",
+  team: "grid",
+  benefits: "grid",
+  process: "timeline",
+  highlights: "grid",
+};
 
 function itemCount(sec: SectionNode): number {
   return sec.components.reduce((n, c) => n + c.data.length, 0);
 }
 
-export function auditCompleteness(tree: CompositionTree, protectedTypes: string[] = []): CompletenessDecision[] {
+export function auditCompleteness(
+  tree: CompositionTree,
+  protectedTypes: string[] = [],
+): CompletenessDecision[] {
   const guarded = new Set(protectedTypes);
   const out: CompletenessDecision[] = [];
   tree.pages.forEach((page) => {
@@ -37,14 +67,30 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
         // Seção pedida pelo usuário NUNCA é removida por regra genérica.
         out.push(
           guarded.has(sec.type)
-            ? { sectionId: sec.id, type: sec.type, action: "KEEP", reason: "seção pedida explicitamente pelo usuário — prioridade máxima" }
-            : { sectionId: sec.id, type: sec.type, action: "REMOVE", reason: "seção sem conteúdo real disponível — melhor não existir do que ficar vazia" },
+            ? {
+                sectionId: sec.id,
+                type: sec.type,
+                action: "KEEP",
+                reason: "seção pedida explicitamente pelo usuário — prioridade máxima",
+              }
+            : {
+                sectionId: sec.id,
+                type: sec.type,
+                action: "REMOVE",
+                reason:
+                  "seção sem conteúdo real disponível — melhor não existir do que ficar vazia",
+              },
         );
         return;
       }
 
       if (min && n < min) {
-        out.push({ sectionId: sec.id, type: sec.type, action: "REORGANIZE", reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)` });
+        out.push({
+          sectionId: sec.id,
+          type: sec.type,
+          action: "REORGANIZE",
+          reason: `conteúdo insuficiente (${n}) para a geometria escolhida; muda para um formato que respeite ${n} item(ns)`,
+        });
         return;
       }
       if (dense && n > dense) {
@@ -56,14 +102,22 @@ export function auditCompleteness(tree: CompositionTree, protectedTypes: string[
         });
         return;
       }
-      out.push({ sectionId: sec.id, type: sec.type, action: "KEEP", reason: "densidade coerente com a função da seção" });
+      out.push({
+        sectionId: sec.id,
+        type: sec.type,
+        action: "KEEP",
+        reason: "densidade coerente com a função da seção",
+      });
     });
   });
   return out;
 }
 
 /** Aplica as decisões: valida, preserva e adapta apresentação. Nunca apaga conteúdo do cliente. */
-export function applyCompleteness(tree: CompositionTree, decisions: CompletenessDecision[]): CompositionTree {
+export function applyCompleteness(
+  tree: CompositionTree,
+  decisions: CompletenessDecision[],
+): CompositionTree {
   const byId = new Map(decisions.map((d) => [d.sectionId, d]));
   const pages = tree.pages.map((page) => ({
     ...page,
@@ -77,8 +131,13 @@ export function applyCompleteness(tree: CompositionTree, decisions: Completeness
           return { ...sec, variant, components: sec.components.map((c) => ({ ...c, variant })) };
         }
         if (d.action === "REORGANIZE") {
-          const fallback = sec.type === "services" ? "editorial-list" : sec.type === "gallery" ? "grid" : "cards";
-          return { ...sec, variant: fallback, components: sec.components.map((c) => ({ ...c, variant: fallback })) };
+          const fallback =
+            sec.type === "services" ? "editorial-list" : sec.type === "gallery" ? "grid" : "cards";
+          return {
+            ...sec,
+            variant: fallback,
+            components: sec.components.map((c) => ({ ...c, variant: fallback })),
+          };
         }
         return sec;
       }),

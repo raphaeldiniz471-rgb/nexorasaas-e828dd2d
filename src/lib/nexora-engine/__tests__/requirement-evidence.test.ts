@@ -56,7 +56,9 @@ describe("requirement evidence", () => {
   });
 
   it("encontra âncoras quebradas", () => {
-    expect(brokenAnchors('<a href="#servicos">x</a><section id="contato"></section>')).toEqual(["#servicos"]);
+    expect(brokenAnchors('<a href="#servicos">x</a><section id="contato"></section>')).toEqual([
+      "#servicos",
+    ]);
     expect(brokenAnchors('<a href="#contato">x</a><section id="contato"></section>')).toEqual([]);
   });
 

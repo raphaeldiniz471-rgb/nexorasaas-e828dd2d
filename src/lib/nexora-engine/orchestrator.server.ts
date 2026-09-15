@@ -340,7 +340,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     };
     const script = interactionScript(needs);
     if (script && !/id="nx-behavior-script"/i.test(html)) {
-      html = html.includes("</body>") ? html.replace("</body>", `${script}</body>`) : `${html}${script}`;
+      html = html.includes("</body>")
+        ? html.replace("</body>", `${script}</body>`)
+        : `${html}${script}`;
       evidence = traceRequirementEvidence({ html, prompt: input.prompt, plannedSections });
     }
     for (const item of [
@@ -356,11 +358,19 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
         cause: item.pendingClientData
           ? `falta ${item.pendingClientData}`
           : item.gaps.join("; ") || "sem evidência verificável",
-        severity: item.pendingClientData ? "warning" : item.status === "MISSING" ? "critical" : "warning",
+        severity: item.pendingClientData
+          ? "warning"
+          : item.status === "MISSING"
+            ? "critical"
+            : "warning",
         recovery: item.pendingClientData
           ? "seção omitida em vez de inventar conteúdo; pendência reportada ao cliente"
           : "requisito reportado ao portão de entrega (nada é entregue como concluído)",
-        context: { requirement: item.id, section: item.section ?? "", component: item.component ?? "" },
+        context: {
+          requirement: item.id,
+          section: item.section ?? "",
+          component: item.component ?? "",
+        },
         requirement: item.id,
       });
   }

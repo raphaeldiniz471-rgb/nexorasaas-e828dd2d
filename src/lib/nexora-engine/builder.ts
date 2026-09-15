@@ -771,10 +771,13 @@ export function resolveInternalAnchors(html: string): string {
     (full, before: string, target: string, after: string, inner: string) => {
       const raw = target.toLowerCase();
       if (!raw) return full;
-      if (raw.startsWith("/")) return pages.has(raw.slice(1)) ? full : `<span${before}${after}>${inner}</span>`;
+      if (raw.startsWith("/"))
+        return pages.has(raw.slice(1)) ? full : `<span${before}${after}>${inner}</span>`;
       if (ids.has(raw)) return full;
       const variant = (key: string) =>
-        Array.from(ids).find((id) => id === key || id.startsWith(`${key}-`) || id.endsWith(`-${key}`));
+        Array.from(ids).find(
+          (id) => id === key || id.startsWith(`${key}-`) || id.endsWith(`-${key}`),
+        );
       const direct = variant(raw);
       if (direct) return `<a${before}href="#${direct}"${after}>${inner}</a>`;
       const canonical = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();

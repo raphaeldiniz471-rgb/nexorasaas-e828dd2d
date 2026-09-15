@@ -38,7 +38,13 @@ export type UserRequirements = {
 };
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
-const strip = (s: string) => clean(s.replace(/^[\s:•\-–—*"“”']+/, "").replace(/["“”']+$/, "").replace(/[.;,]+$/, ""));
+const strip = (s: string) =>
+  clean(
+    s
+      .replace(/^[\s:•\-–—*"“”']+/, "")
+      .replace(/["“”']+$/, "")
+      .replace(/[.;,]+$/, ""),
+  );
 
 /** Trechos que são instrução para a IA, não conteúdo do site. */
 const INSTRUCTION_RX =
@@ -71,15 +77,20 @@ const SECTION_RX: Array<[string, RegExp]> = [
   ["faq", /\bfaq\b|d[úu]vidas frequentes|perguntas frequentes/i],
   ["services", /\bservi[çc]os?\b|\bcard[áa]pio\b|\bmenu\b|procedimentos|o que (?:eu )?fa[çc]o/i],
   ["contact", /\bcontato\b|fale conosco|formul[áa]rio|entre em contato/i],
-  ["location", /\bendere[çc]o\b|\bmapa\b|localiza[çc][ãa]o|onde (?:estamos|fica)|como chegar|hor[áa]rio de (?:atendimento|funcionamento)/i],
-  ["about", /\bsobre n[óo]s\b|sobre a empresa|sobre mim|nossa hist[óo]ria|nossa cozinha|quem somos|(?:^|[\n,;:•\-])\s*sobre\b/i],
+  [
+    "location",
+    /\bendere[çc]o\b|\bmapa\b|localiza[çc][ãa]o|onde (?:estamos|fica)|como chegar|hor[áa]rio de (?:atendimento|funcionamento)/i,
+  ],
+  [
+    "about",
+    /\bsobre n[óo]s\b|sobre a empresa|sobre mim|nossa hist[óo]ria|nossa cozinha|quem somos|(?:^|[\n,;:•\-])\s*sobre\b/i,
+  ],
   ["process", /como funciona|\bprocesso\b|\betapas\b|passo a passo/i],
   ["benefits", /\bdiferenciais?\b|\bvantagens\b|por que escolher|benef[íi]cios/i],
   ["blog", /\bblog\b|\bartigos\b|not[íi]cias/i],
   ["hero", /\bhero\b|banner principal|topo do site|se[çc][ãa]o inicial/i],
   ["cta", /\bcta\b|chamada para a[çc][ãa]o|call to action/i],
 ];
-
 
 const NEGATION_RX =
   /\b(?:n[ãa]o (?:quero|coloque|crie|use|inclua|fa[çc]a)|sem)\s+(?:uma?\s+|a\s+|o\s+)?([a-zà-ÿ ]{3,28})/gi;
@@ -88,11 +99,42 @@ const COLOR_WORDS =
   /\b(vermelh\w*|laranja|amarel\w*|dourad\w*|verde|azul|ciano|turquesa|roxo|violeta|rosa|magenta|marrom|terracota|creme|bege|preto|branco|cinza|grafite|navy|gold|teal|purple|pink|green|blue|red|black|white)\b/gi;
 
 const FONT_NAMES = [
-  "Inter", "Poppins", "Montserrat", "Roboto", "Lato", "Open Sans", "Raleway", "Nunito",
-  "Playfair Display", "Merriweather", "Lora", "Cormorant", "Cormorant Garamond", "Libre Baskerville",
-  "Space Grotesk", "DM Sans", "DM Serif Display", "Work Sans", "Manrope", "Outfit", "Sora", "Syne",
-  "Figtree", "Plus Jakarta Sans", "IBM Plex Sans", "Archivo", "Fraunces", "Bricolage Grotesque",
-  "Bebas Neue", "Oswald", "Rubik", "Karla", "Epilogue", "Urbanist", "Instrument Serif", "Georgia",
+  "Inter",
+  "Poppins",
+  "Montserrat",
+  "Roboto",
+  "Lato",
+  "Open Sans",
+  "Raleway",
+  "Nunito",
+  "Playfair Display",
+  "Merriweather",
+  "Lora",
+  "Cormorant",
+  "Cormorant Garamond",
+  "Libre Baskerville",
+  "Space Grotesk",
+  "DM Sans",
+  "DM Serif Display",
+  "Work Sans",
+  "Manrope",
+  "Outfit",
+  "Sora",
+  "Syne",
+  "Figtree",
+  "Plus Jakarta Sans",
+  "IBM Plex Sans",
+  "Archivo",
+  "Fraunces",
+  "Bricolage Grotesque",
+  "Bebas Neue",
+  "Oswald",
+  "Rubik",
+  "Karla",
+  "Epilogue",
+  "Urbanist",
+  "Instrument Serif",
+  "Georgia",
 ];
 
 function digitsOnly(s: string) {
@@ -139,11 +181,13 @@ function isContactNoise(text: string): boolean {
 }
 
 function splitList(tail: string): string[] {
-  return tail
-    .split(/[,;•·\u2022\n]|\se\s|\s-\s/gi)
-    .map(strip)
-    // FIDELIDADE: tamanho NUNCA elimina conteúdo do cliente.
-    .filter((x) => x.length > 2 && !INSTRUCTION_RX.test(x) && !isContactNoise(x));
+  return (
+    tail
+      .split(/[,;•·\u2022\n]|\se\s|\s-\s/gi)
+      .map(strip)
+      // FIDELIDADE: tamanho NUNCA elimina conteúdo do cliente.
+      .filter((x) => x.length > 2 && !INSTRUCTION_RX.test(x) && !isContactNoise(x))
+  );
 }
 
 /**
@@ -166,12 +210,15 @@ function extractServices(prompt: string): RequiredService[] {
 
   // 1) Linhas/itens com preço explícito (formato livre: "Corte — R$ 45").
   for (const line of prompt.split(/\n+/)) {
-    const m = line.match(/^[\s\-–—*\d.)]*([A-Za-zÀ-ÿ][^:\n]{2,60}?)\s*[—–\-:|]?\s*(R\$\s?\d+(?:[.,]\d{1,2})?)/);
+    const m = line.match(
+      /^[\s\-–—*\d.)]*([A-Za-zÀ-ÿ][^:\n]{2,60}?)\s*[—–\-:|]?\s*(R\$\s?\d+(?:[.,]\d{1,2})?)/,
+    );
     if (m && !INSTRUCTION_RX.test(m[1]!)) push(m[1]!, clean(m[2]!));
   }
 
   // 2) Cabeçalhos clássicos.
-  const headerRx = /\b(?:servi[çc]os?|card[áa]pio|menu|procedimentos?|produtos?)\b\s*[:\-–]\s*([^\n]{3,})/gi;
+  const headerRx =
+    /\b(?:servi[çc]os?|card[áa]pio|menu|procedimentos?|produtos?)\b\s*[:\-–]\s*([^\n]{3,})/gi;
   for (const m of prompt.matchAll(headerRx)) {
     splitList(m[1]!).forEach((item) => {
       const p = item.match(/R\$\s?\d+(?:[.,]\d{1,2})?/);
@@ -205,7 +252,8 @@ function extractExplicitTexts(prompt: string): UserRequirements["explicit"] {
     grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*["“']([^"”']{3,})["”']/i) ??
     grab(/\bt[íi]tulo\s*(?:principal|do hero)?\s*[:\n]+\s*([^\n]{4,})/i);
   out.heroSubtitle =
-    grab(/\bsubt[íi]tulo\s*["“']([^"”']{3,})["”']/i) ?? grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,})/i);
+    grab(/\bsubt[íi]tulo\s*["“']([^"”']{3,})["”']/i) ??
+    grab(/\bsubt[íi]tulo\s*[:\n]+\s*([^\n]{4,})/i);
   out.ctaPrimary = grab(/\bcta\s*(?:principal|prim[áa]ri[oa])?\s*[:\n]+\s*([^\n]{2,})/i);
   out.ctaSecondary = grab(/\bcta\s*(?:secund[áa]ri[oa])\s*[:\n]+\s*([^\n]{2,})/i);
   out.slogan = grab(/\b(?:slogan|tagline)\s*[:\n]+\s*([^\n]{3,})/i);
@@ -217,19 +265,28 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
 
   const brandName = extractBrand(prompt);
   const location =
-    prompt.match(/\b(?:fica em|localizad[oa] (?:em|n[ao])|no bairro (?:de\s+)?|na cidade de|atende em)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,38})/)?.[1] ??
+    prompt.match(
+      /\b(?:fica em|localizad[oa] (?:em|n[ao])|no bairro (?:de\s+)?|na cidade de|atende em)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,38})/,
+    )?.[1] ??
     prompt.match(/\b(?:em|na cidade de)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,30})(?=[.,;\n]|$)/)?.[1] ??
     // Endereço nunca engole a frase seguinte do prompt.
     prompt.match(/\bendere[çc]o\s*[:\-]\s*([^\n.;]{4,90})/i)?.[1] ??
     null;
 
   const services = extractServices(prompt);
-  const products = services.length ? [] : splitList(prompt.match(/\bprodutos?\s*[:\-]\s*([^\n]{3,})/i)?.[1] ?? "");
+  const products = services.length
+    ? []
+    : splitList(prompt.match(/\bprodutos?\s*[:\-]\s*([^\n]{3,})/i)?.[1] ?? "");
 
   const contacts: UserRequirements["contacts"] = {};
   const waRaw = prompt.match(/\bwhats?(?:app)?\D{0,14}(\+?\d[\d\s().-]{8,18})/i)?.[1];
-  const phoneRaw = prompt.match(/\b(?:tel(?:efone)?|fone|celular)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
-  const looseNumber = !waRaw && !phoneRaw ? prompt.match(/(?:^|\s)(\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4})(?:\s|$)/)?.[1] : undefined;
+  const phoneRaw = prompt.match(
+    /\b(?:tel(?:efone)?|fone|celular)\D{0,10}(\+?\d[\d\s().-]{8,18})/i,
+  )?.[1];
+  const looseNumber =
+    !waRaw && !phoneRaw
+      ? prompt.match(/(?:^|\s)(\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4})(?:\s|$)/)?.[1]
+      : undefined;
   const wa = waRaw ? waNumber(waRaw) : looseNumber ? waNumber(looseNumber) : null;
   if (wa) contacts.whatsapp = wa;
   if (phoneRaw) contacts.phone = waNumber(phoneRaw) ?? digitsOnly(phoneRaw);
@@ -258,14 +315,17 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
   const colors = Array.from(
     new Set([
       ...(prompt.match(/#[0-9a-fA-F]{3,8}\b/g) ?? []),
-      ...((prompt.match(/\b(?:cor(?:es)?|paleta|tons?)\b[^.\n]{0,160}/gi) ?? []).flatMap(
+      ...(prompt.match(/\b(?:cor(?:es)?|paleta|tons?)\b[^.\n]{0,160}/gi) ?? []).flatMap(
         (chunk) => chunk.match(COLOR_WORDS) ?? [],
-      )),
+      ),
     ]),
   );
 
   const fonts = FONT_NAMES.filter((f) =>
-    new RegExp(`\\b(?:fonte|tipografia|font)\\b[^.\\n]{0,60}\\b${f.replace(/ /g, "\\s+")}\\b`, "i").test(prompt),
+    new RegExp(
+      `\\b(?:fonte|tipografia|font)\\b[^.\\n]{0,60}\\b${f.replace(/ /g, "\\s+")}\\b`,
+      "i",
+    ).test(prompt),
   );
 
   const goal =
@@ -319,7 +379,9 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
 /** Destino real do CTA principal — nunca /signup ou /login genéricos. */
 export function primaryCtaHref(req: UserRequirements, contextMessage?: string): string {
   if (req.contacts.whatsapp) {
-    const text = contextMessage ?? (req.brandName ? `Olá! Vim pelo site da ${req.brandName}.` : "Olá! Vim pelo site.");
+    const text =
+      contextMessage ??
+      (req.brandName ? `Olá! Vim pelo site da ${req.brandName}.` : "Olá! Vim pelo site.");
     return `https://wa.me/${req.contacts.whatsapp}?text=${encodeURIComponent(text)}`;
   }
   if (req.links.length) return req.links[0]!;
@@ -331,7 +393,10 @@ export function primaryCtaHref(req: UserRequirements, contextMessage?: string): 
 /** Bloco de LEI para a diretiva do gerador: o que não pode ser alterado. */
 export function requirementsDirective(req: UserRequirements): string {
   const lines: string[] = [];
-  if (req.brandName) lines.push(`- Nome do negócio (use EXATAMENTE assim, em header, hero, footer, <title> e meta): ${req.brandName}`);
+  if (req.brandName)
+    lines.push(
+      `- Nome do negócio (use EXATAMENTE assim, em header, hero, footer, <title> e meta): ${req.brandName}`,
+    );
   if (req.location) lines.push(`- Localização informada: ${req.location}`);
   if (req.services.length)
     lines.push(
@@ -339,22 +404,36 @@ export function requirementsDirective(req: UserRequirements): string {
         .map((s) => (s.price ? `${s.name} (${s.price})` : s.name))
         .join(" | ")}`,
     );
-  if (req.contacts.whatsapp) lines.push(`- WhatsApp: ${req.contacts.whatsapp} → todo botão de ação usa https://wa.me/${req.contacts.whatsapp}`);
+  if (req.contacts.whatsapp)
+    lines.push(
+      `- WhatsApp: ${req.contacts.whatsapp} → todo botão de ação usa https://wa.me/${req.contacts.whatsapp}`,
+    );
   if (req.contacts.phone) lines.push(`- Telefone: ${req.contacts.phone}`);
   if (req.contacts.email) lines.push(`- E-mail: ${req.contacts.email}`);
   if (req.contacts.instagram) lines.push(`- Instagram: ${req.contacts.instagram}`);
-  if (req.links.length) lines.push(`- Links informados (use como href reais): ${req.links.join(" | ")}`);
-  if (req.explicit.heroTitle) lines.push(`- H1 do hero (literal, sem reescrever): ${req.explicit.heroTitle}`);
-  if (req.explicit.heroSubtitle) lines.push(`- Subtítulo do hero (literal): ${req.explicit.heroSubtitle}`);
-  if (req.explicit.ctaPrimary) lines.push(`- Texto do botão principal (literal): ${req.explicit.ctaPrimary}`);
-  if (req.explicit.ctaSecondary) lines.push(`- Texto do botão secundário (literal): ${req.explicit.ctaSecondary}`);
+  if (req.links.length)
+    lines.push(`- Links informados (use como href reais): ${req.links.join(" | ")}`);
+  if (req.explicit.heroTitle)
+    lines.push(`- H1 do hero (literal, sem reescrever): ${req.explicit.heroTitle}`);
+  if (req.explicit.heroSubtitle)
+    lines.push(`- Subtítulo do hero (literal): ${req.explicit.heroSubtitle}`);
+  if (req.explicit.ctaPrimary)
+    lines.push(`- Texto do botão principal (literal): ${req.explicit.ctaPrimary}`);
+  if (req.explicit.ctaSecondary)
+    lines.push(`- Texto do botão secundário (literal): ${req.explicit.ctaSecondary}`);
   if (req.explicit.slogan) lines.push(`- Slogan (literal): ${req.explicit.slogan}`);
-  if (req.colors.length) lines.push(`- Cores pedidas (a paleta nasce delas): ${req.colors.join(", ")}`);
-  if (req.fonts.length) lines.push(`- Fonte pedida (obrigatória, carregue no <head>): ${req.fonts.join(", ")}`);
-  if (req.requestedSections.length) lines.push(`- Seções OBRIGATÓRIAS pedidas pelo usuário: ${req.requestedSections.join(", ")}`);
-  if (req.forbiddenSections.length) lines.push(`- Seções PROIBIDAS (o usuário recusou): ${req.forbiddenSections.join(", ")}`);
+  if (req.colors.length)
+    lines.push(`- Cores pedidas (a paleta nasce delas): ${req.colors.join(", ")}`);
+  if (req.fonts.length)
+    lines.push(`- Fonte pedida (obrigatória, carregue no <head>): ${req.fonts.join(", ")}`);
+  if (req.requestedSections.length)
+    lines.push(`- Seções OBRIGATÓRIAS pedidas pelo usuário: ${req.requestedSections.join(", ")}`);
+  if (req.forbiddenSections.length)
+    lines.push(`- Seções PROIBIDAS (o usuário recusou): ${req.forbiddenSections.join(", ")}`);
   if (req.goal) lines.push(`- Objetivo declarado: ${req.goal}`);
-  lines.push(`- CTA principal aponta para: ${primaryCtaHref(req)} (proibido /signup, /login ou href="#" quando existe destino real)`);
+  lines.push(
+    `- CTA principal aponta para: ${primaryCtaHref(req)} (proibido /signup, /login ou href="#" quando existe destino real)`,
+  );
 
   return `## CONTRATO DO USUÁRIO — LEI ABSOLUTA (NÃO ALTERE, NÃO "MELHORE", NÃO SUBSTITUA)
 ${lines.join("\n")}

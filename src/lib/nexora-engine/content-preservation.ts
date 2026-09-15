@@ -55,7 +55,11 @@ function visibleText(html: string): string {
 export function collectUserContent(prompt: string): PreservationItem[] {
   const req = extractRequirements(prompt);
   const items: PreservationItem[] = [];
-  const add = (kind: PreservationItem["kind"], value: string | null | undefined, priority: PreservationItem["priority"]) => {
+  const add = (
+    kind: PreservationItem["kind"],
+    value: string | null | undefined,
+    priority: PreservationItem["priority"],
+  ) => {
     const v = (value ?? "").trim();
     if (v.length > 1) items.push({ kind, value: v, priority });
   };
@@ -122,7 +126,9 @@ export function checkContentPreservation(html: string, prompt: string): Preserva
     checked: items.length,
     missing,
     ok: missing.length === 0,
-    coverage: items.length ? Number(((items.length - missing.length) / items.length).toFixed(3)) : 1,
+    coverage: items.length
+      ? Number(((items.length - missing.length) / items.length).toFixed(3))
+      : 1,
   };
 }
 
@@ -164,12 +170,14 @@ const TARGET_SECTION: Record<string, string> = {
 };
 
 function itemHtml(it: PreservationItem): string {
-  if (it.kind === "link") return `<li><a href="${esc(it.value)}" target="_blank" rel="noopener">${esc(it.value)}</a></li>`;
+  if (it.kind === "link")
+    return `<li><a href="${esc(it.value)}" target="_blank" rel="noopener">${esc(it.value)}</a></li>`;
   if (it.kind === "whatsapp") {
     const d = it.value.replace(/\D+/g, "");
     return `<li><a href="https://wa.me/${d}" target="_blank" rel="noopener">WhatsApp ${esc(it.value)}</a></li>`;
   }
-  if (it.kind === "phone") return `<li><a href="tel:+${it.value.replace(/\D+/g, "")}">${esc(it.value)}</a></li>`;
+  if (it.kind === "phone")
+    return `<li><a href="tel:+${it.value.replace(/\D+/g, "")}">${esc(it.value)}</a></li>`;
   if (it.kind === "email") return `<li><a href="mailto:${esc(it.value)}">${esc(it.value)}</a></li>`;
   return `<li>${esc(it.value)}</li>`;
 }
@@ -206,7 +214,12 @@ export function enforceContentPreservation(
 
   const blocks = Array.from(groups.entries())
     .filter(([kind]) => kind !== "brand" && kind !== "cta")
-    .map(([kind, items]) => blockFor(kind, items.filter((it) => String(it.value ?? "").trim())))
+    .map(([kind, items]) =>
+      blockFor(
+        kind,
+        items.filter((it) => String(it.value ?? "").trim()),
+      ),
+    )
     .filter(Boolean)
     .join("\n");
 

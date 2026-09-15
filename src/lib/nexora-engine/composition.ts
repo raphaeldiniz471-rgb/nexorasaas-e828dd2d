@@ -445,7 +445,6 @@ export function composeSite(args: {
                   .filter((h) => h.trim())
                   .map((h) => ({ title: /^hor[áa]rio/i.test(h.trim()) ? "" : "Horário", text: h })),
               ],
-
             ),
           );
           break;

@@ -112,6 +112,12 @@ import {
 } from "@/lib/site-publish.functions";
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import {
+  COLOR_CHOICES,
+  appendColorChoice,
+  appendColorText,
+  hasColorHint,
+} from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";

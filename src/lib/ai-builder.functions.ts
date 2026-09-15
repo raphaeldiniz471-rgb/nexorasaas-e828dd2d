@@ -1471,7 +1471,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           html: structuredHtml,
           prompt: data.message,
           sessionContext,
-          plannedSections: siteSpecification.plan.map((p: { type?: string }) => p.type ?? ""),
+          plannedSections: (siteSpecification.plan as unknown as Array<string | { type?: string }>).map(
+            (p) => (typeof p === "string" ? p : (p.type ?? "")),
+          ),
         });
         const gate = runDeliveryGate({ evidence, afterRepair: true });
         console.log("[ai-builder][evidence]", {

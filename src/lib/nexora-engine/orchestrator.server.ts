@@ -302,7 +302,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     );
 
   // EVIDÊNCIA FUNCIONAL — o que o cliente pediu funciona de fato no artefato?
-  const plannedSections = (architecture.sections ?? []).map((s: { type: string }) => s.type);
+  const plannedSections = (architecture.pages ?? []).flatMap((pg) =>
+    (pg.sections ?? []).map((sec) => String((sec as { type?: string }).type ?? "")),
+  );
   let evidence: RequirementEvidenceReport = t("evidence", () =>
     traceRequirementEvidence({ html, prompt: input.prompt, plannedSections }),
   );

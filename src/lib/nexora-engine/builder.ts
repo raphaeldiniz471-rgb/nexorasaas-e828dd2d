@@ -513,18 +513,37 @@ export function renderSite(args: {
   mobile?: MobilePlan;
 }): string {
   const { tree, design: ds, briefing: b, contract, cta, art, mobile } = args;
-  const page = tree.pages[0];
-  if (!page) return "";
+  const first = tree.pages[0];
+  if (!first) return "";
   const brand = b.businessName ?? "";
   const ctx: Ctx = { b, contract, cta };
-  // topo limpo: marca + ação principal (sem lista de atalhos que quebra em telas pequenas)
-  const explicitNavigation = contract.businessFacts.navigation ?? [];
-  const navLinks = explicitNavigation.length
-    ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
-    : "";
-  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="#inicio">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
+  const multi = tree.pages.length > 1;
 
-  let body = page.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  // PÁGINAS REAIS: cada página tem slug, título próprio e navegação de verdade.
+  const pageTitle = (p: { name: string; slug: string }) =>
+    p.slug === first.slug ? brand || contract.copyContent.hero.headline : `${p.name} — ${brand || contract.copyContent.hero.headline}`;
+  const pagesNav = multi
+    ? `<div class="nav-links nx-pages">${tree.pages.map((p) => `<a href="#/${esc(p.slug)}">${esc(p.name)}</a>`).join("")}</div>`
+    : "";
+
+  const explicitNavigation = contract.businessFacts.navigation ?? [];
+  const navLinks =
+    pagesNav ||
+    (explicitNavigation.length
+      ? `<div class="nav-links">${explicitNavigation.map((item) => `<a href="${esc(item.href)}">${esc(item.label)}</a>`).join("")}</div>`
+      : "");
+  const nav = `<nav class="nav" id="nav"><div class="wrap"><a class="brand" href="${multi ? `#/${esc(first.slug)}` : "#inicio"}">${esc(brand || "Início")}</a>${navLinks}<div class="nav-action">${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></div></nav>`;
+
+  const renderPage = (p: (typeof tree.pages)[number]) => p.sections.map((sec) => renderSection(sec, ctx)).join("\n");
+  let body = multi
+    ? tree.pages
+        .map(
+          (p, i) =>
+            `<div data-page="${esc(p.slug)}" data-page-title="${esc(pageTitle(p).slice(0, 60))}" data-page-desc="${esc(p.purpose.slice(0, 155))}"${i === 0 ? ' data-active="true"' : ""}>${renderPage(p)}</div>`,
+        )
+        .join("\n")
+    : renderPage(first);
+
   const menuCategories = contract.businessFacts.menuCategories ?? [];
   if (menuCategories.length && !/data-rich-section="menu"/.test(body)) {
     const categories = menuCategories.map((category) => `<div class="rich-menu-category"><h3>${esc(category.name)}</h3>${category.items.map((item) => `<article><div><strong>${esc(item.name)}</strong>${item.description ? `<p>${esc(item.description)}</p>` : ""}</div>${item.price ? `<b>${esc(item.price)}</b>` : ""}</article>`).join("")}</div>`).join("");
@@ -533,9 +552,17 @@ export function renderSite(args: {
   const people = contract.businessFacts.people ?? [];
   if (people.length && !/data-rich-section="people"/.test(body)) body += people.map((person) => `<section class="sec sec-about" id="chef" data-rich-section="people"><div class="wrap"><h2>${esc(person.role ?? "Equipe")}</h2><h3>${esc(person.name)}</h3>${person.quote ? `<blockquote>“${esc(person.quote)}”</blockquote>` : ""}</div></section>`).join("");
   const reservations = contract.businessFacts.reservations ?? [];
-  if (reservations.length && !/data-rich-section="reservations"/.test(body)) body += `<section class="sec sec-cta" id="reservas" data-rich-section="reservations"><div class="wrap"><h2>Reservas</h2><div class="rich-schedule">${reservations.map((slot) => `<p><strong>${esc(slot.label)}</strong><span>${esc(slot.schedule)}</span></p>`).join("")}</div>${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></section>`;
+  if (reservations.length && !/data-rich-section="reservations"|data-section="booking"/.test(body)) body += `<section class="sec sec-cta" id="reservas" data-rich-section="reservations"><div class="wrap"><h2>Reservas</h2><div class="rich-schedule">${reservations.map((slot) => `<p><strong>${esc(slot.label)}</strong><span>${esc(slot.schedule)}</span></p>`).join("")}</div>${btn(contract.ctaDestinations.primary.label, contract.ctaDestinations.primary.href)}</div></section>`;
   const title = `${brand || contract.copyContent.hero.headline}`.slice(0, 60);
   const desc = contract.copyContent.hero.subheadline.slice(0, 155);
+
+  // COMPORTAMENTO: só entra o que a página realmente tem.
+  const needs: InteractionNeeds = {
+    lightbox: /data-lightbox=/.test(body),
+    form: /data-nexora-lead-form/.test(body),
+    pages: multi,
+  };
+
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">

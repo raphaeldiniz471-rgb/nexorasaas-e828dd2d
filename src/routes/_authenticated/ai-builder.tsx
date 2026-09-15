@@ -374,6 +374,10 @@ export function BuilderPage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
   const [clarification, setClarification] = useState<any>(null);
+  // CORES ESCOLHIDAS PELA PESSOA: quando o pedido não diz a cor, o chat pergunta
+  // antes de gerar e a resposta entra no prompt (o motor usa exatamente ela).
+  const [colorAsk, setColorAsk] = useState<{ prompt: string; category: string } | null>(null);
+  const [colorFree, setColorFree] = useState("");
   /** DESAMBIGUAÇÃO DO EDITOR: perguntas com opções reais do projeto. */
   const [editAsk, setEditAsk] = useState<{
     prompt: string;

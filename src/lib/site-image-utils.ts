@@ -47,12 +47,12 @@ const HIDE_ON_ERROR =
 const FALLBACK_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1' y1='0' y2='1'%3E%3Cstop stop-color='%23f8fafc'/%3E%3Cstop offset='1' stop-color='%23e2e8f0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3Cpath d='M250 560 470 350l150 130 120-95 210 175H250Z' fill='%23cbd5e1'/%3E%3Ccircle cx='790' cy='260' r='70' fill='%2394a3b8' opacity='.75'/%3E%3C/svg%3E";
 
-export const SITE_ORGANIZATION_VERSION = 61;
+export const SITE_ORGANIZATION_VERSION = 62;
 const ORGANIZATION_STYLE_ID = `nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}`;
 const LEGACY_ORGANIZATION_STYLE_RE = /<style\b[^>]*id=["']nexora-layout-organization-v\d+(?:\.\d+)?["'][^>]*>[\s\S]*?<\/style>/gi;
 const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
 /* V41.4: hero split (título + imagem ao lado), uma mídia por área e hierarquia legível. */
-main>section:first-child img:not([data-nx-hero-image="true"]),main>section:first-child picture:has(img:not([data-nx-hero-image="true"])),main>section:first-child figure:not([data-nx-hero-media="true"]),main>section:first-child div:has(>img:only-child:not([data-nx-hero-image="true"])){display:none!important}
+main>section:first-child img:not([data-nx-hero-image="true"]):not(.hero-media img),main>section:first-child picture:has(img:not([data-nx-hero-image="true"]):not(.hero-media img)),main>section:first-child figure:not([data-nx-hero-media="true"]):not(:has(img[data-nx-hero-image="true"])),main>section:first-child div:has(>img:only-child:not([data-nx-hero-image="true"]):not(.hero-media img)){display:none!important}
 main>section:first-child:has(figure[data-nx-hero-media="true"]){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1.5rem,4vw,4rem)!important;align-items:center!important}
 main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}
 main>section:first-child figure[data-nx-hero-media="true"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
@@ -415,20 +415,22 @@ function heroBackgroundStyle(bg: SiteBackground) {
   const light = bg.tone === "light";
   // BOM SENSO DE CONTRASTE — fundo claro exige texto escuro; fundo escuro,
   // texto claro. Nunca texto claro sobre fundo claro (ilegível).
-  const pageBase = light ? "#eef1f6" : "#07090c";
-  const strong = light ? "#0b0f14" : "#ffffff";
-  const soft = light ? "rgba(15,20,25,.84)" : "rgba(255,255,255,.88)";
-  const bandTint = light ? "rgba(255,255,255,.58)" : "rgba(7,9,12,.45)";
+  const pageBase = light ? "#e8edf1" : "#0b0d10";
+  const strong = light ? "#17202a" : "#f7f3ea";
+  const soft = light ? "rgba(23,32,42,.82)" : "rgba(247,243,234,.84)";
+  const bandTint = light ? "rgba(248,250,252,.68)" : "rgba(11,13,16,.58)";
+  const cardBg = light ? "rgba(248,250,252,.82)" : "rgba(17,20,24,.82)";
+  const cardBorder = light ? "rgba(23,32,42,.15)" : "rgba(247,243,234,.16)";
   return `<style id="${HERO_BG_STYLE_ID}">` +
     `html{background:${pageBase}}` +
-    `body{background:transparent!important;color:${strong}!important}` +
+    `body{--nx-page-text:${strong};--nx-page-soft:${soft};--nx-band:${bandTint};--nx-card-bg:${cardBg};--nx-card-text:${strong};--nx-card-border:${cardBorder};background:transparent!important;color:${strong}!important}` +
     `body::before{content:"";position:fixed;inset:0;z-index:-1;background-image:${bg.layers};background-size:cover;background-position:${bg.position};background-repeat:no-repeat}` +
     `body>*,main,main>section,header,footer{background-color:transparent!important;background-image:none!important}` +
     `main>section{position:relative}` +
-    `main>section:nth-of-type(even){background-color:${bandTint}!important}` +
+    `main>section:nth-of-type(even){background-color:transparent!important}` +
     // LEGIBILIDADE INEGOCIÁVEL — sobrescreve cor inline, gradiente em texto e
     // truques de background-clip que apagavam títulos em fundo claro.
-    `main h1,main h2,main h3,main h4,main h5,header a,header span,footer a,footer p,footer h3,footer h4{color:${strong}!important;-webkit-text-fill-color:${strong}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;text-shadow:none!important}` +
+    `main h1,main h2,main h3,main h4,main h5,header a,header span,footer a,footer p,footer h3,footer h4{color:${strong}!important;-webkit-text-fill-color:${strong}!important;background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;text-shadow:0 1px 18px rgba(0,0,0,.16)!important}` +
     `main p,main li,main span,main dd,main dt,footer li,footer span{color:${soft}!important;-webkit-text-fill-color:${soft}!important;opacity:1!important}` +
     `main a[class*="btn"],main button,main .btn,main [role="button"]{-webkit-text-fill-color:currentColor!important}` +
     `main>section[data-nx-hero-bg="true"]{min-height:clamp(30rem,84vh,54rem);display:flex;flex-direction:column;justify-content:center}` +
@@ -472,13 +474,17 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
   // full-bleed (foto de fundo + overlay + texto à esquerda) E TAMBÉM ganha uma
   // imagem editorial ao lado do título (lado direito), como nos heroes split.
   const useHeroBackground = !!heroBackground && /<section\b/i.test(out);
-  const hasExistingEditorial = uniqueEditorialTags.length > 0;
-  const heroImage = hasExistingEditorial ? null : complement.shift() ?? null;
-  const pool = hasExistingEditorial ? [] : complement;
   const sections = out.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
+  const firstSection = sections[0] ?? "";
+  const hasHeroEditorial = (firstSection.match(/<img\b[^>]*>/gi) ?? []).some(isEditorialImage);
+  const heroImage = hasHeroEditorial ? null : complement.shift() ?? null;
+  const pool = complement;
   const eligibleCount = Math.max(0, sections.length - 1);
-  // Mínimo de 3 imagens no site (hero + 2 no corpo); máximo definido pelo chamador.
-  const requestedBudget = Number.isFinite(maxEditorialImages) ? Math.max(0, maxEditorialImages - 1) : pool.length;
+  // Uma mídia editorial a cada duas áreas, no máximo quatro inserções. Imagens
+  // já renderizadas permanecem onde nasceram e não entram nesse orçamento.
+  const requestedBudget = Number.isFinite(maxEditorialImages)
+    ? Math.max(0, maxEditorialImages - (heroImage || hasHeroEditorial ? 1 : 0))
+    : Math.min(4, Math.ceil(eligibleCount / 2));
   const wanted = Math.min(requestedBudget, eligibleCount, heroImage ? pool.length : 0);
   const bodyImages: string[] = [];
   if (pool.length) for (let k = 0; k < wanted; k += 1) bodyImages.push(pool[k % pool.length]!);
@@ -517,6 +523,15 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
       );
     }
     if (sectionIndex === 0) {
+      // O renderer principal já entrega um hero com mídia própria. Marque essa
+      // mídia em vez de escondê-la ou duplicá-la com uma imagem do banco.
+      if (hasHeroEditorial) {
+        let markedNative = sectionWithKind.replace(/<img\b(?![^>]*data-nx-hero-image)/i, '<img data-nx-hero-image="true"');
+        if (/<figure\b/i.test(markedNative)) {
+          markedNative = markedNative.replace(/<figure\b(?![^>]*data-nx-hero-media)/i, '<figure data-nx-hero-media="true"');
+        }
+        sectionWithKind = markedNative;
+      }
       if (useHeroBackground) {
         // Marca a primeira seção como hero de fundo (imagem/overlay vivem no
         // <style> dedicado, idempotente) e encaixa a imagem editorial ao lado

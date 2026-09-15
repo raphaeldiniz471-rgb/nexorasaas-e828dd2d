@@ -220,7 +220,9 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       return sectionShell(
         sec,
         head(ct.title, ct.lead) +
-          `<div class="split${slots ? "" : " single"}">${slots}<div class="panel">${btn(ct.ctaLabel || "Agendar", href)}</div></div>` +
+          // Ação própria da seção (não é repetição do CTA global): classe dedicada.
+          `<div class="split${slots ? "" : " single"}">${slots}<div class="panel"><a class="btn btn-book" href="${href}">${esc(ct.ctaLabel || "Agendar")}</a></div></div>` +
+
           closing(ct.closing),
         "sec-booking",
       );

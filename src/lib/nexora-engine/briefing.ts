@@ -128,7 +128,7 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
     // "para a padaria Casa do Sabor", "do salão Bela Arte" — qualquer tipo de
     // negócio em minúsculas seguido do nome próprio do usuário.
     prompt.match(
-      /\b(?:para|d[aeo]|sobre)\s+a?o?\s+[a-zà-ÿ]{3,22}\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/,
+      /\b(?:para|d[aeo]|sobre)\s+(?:(?:a|o|as|os|meu|minha|meus|minhas|nosso|nossa|um|uma)\s+)?[a-zà-ÿ]{3,22}\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ0-9&.\-' ]{1,40})/,
     ) ||
     // "site para a Casa do Sabor" — nome próprio direto após o artigo.
     prompt.match(

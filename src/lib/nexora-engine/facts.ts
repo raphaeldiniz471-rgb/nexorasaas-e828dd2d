@@ -35,14 +35,19 @@ export function isInstruction(raw: string): boolean {
   )
     return true;
   if (
-    /\b(obrigatoriamente|briefing|template|headline|subt[íi]tulo|cta\b|copy\b|layout|paleta|se[çc][ãa]o|composi[çc][ãa]o da p[áa]gina|hero\b|card[s]?\b|invente|gen[ée]ric)/i.test(t)
+    /\b(obrigatoriamente|briefing|template|headline|subt[íi]tulo|cta\b|copy\b|layout|paleta|se[çc][ãa]o|composi[çc][ãa]o da p[áa]gina|hero\b|card[s]?\b|invente|gen[ée]ric)/i.test(
+      t,
+    )
   )
     return true;
   return false;
 }
 
 /** Linhas cruas do bloco, na ordem em que foram escritas. */
-export function readBlockLines(prompt: string, headerRx: RegExp): { inline: string; lines: string[] } {
+export function readBlockLines(
+  prompt: string,
+  headerRx: RegExp,
+): { inline: string; lines: string[] } {
   const lines = prompt.split(/\n/).filter((l) => !DECOR.test(l));
   type Cand = { i: number; inline: string; bare: boolean };
   const cands: Cand[] = [];
@@ -57,10 +62,11 @@ export function readBlockLines(prompt: string, headerRx: RegExp): { inline: stri
     const standalone =
       !/^[-–—•*\d]/.test(t) && t.length <= 46 && t.replace(/[:：]$/, "").split(/\s+/).length <= 4;
     cands.push({ i, inline, bare: !inline && standalone });
-
-
   }
-  const chosen = cands.find((c) => c.bare) ?? cands.find((c) => c.inline && !isInstruction(c.inline)) ?? cands[0];
+  const chosen =
+    cands.find((c) => c.bare) ??
+    cands.find((c) => c.inline && !isInstruction(c.inline)) ??
+    cands[0];
   if (!chosen) {
     // prompt em parágrafo único: "… Serviços: a, b, c. Diferenciais: …"
     const kw = headerRx.source.match(/\(([^()]+)\)/)?.[1];
@@ -79,7 +85,14 @@ export function readBlockLines(prompt: string, headerRx: RegExp): { inline: stri
     const l = clean(lines[j]!);
     if (!l) continue;
     if (HEADER_ANY.test(l) || (BARE_HEADER.test(l) && !/\d/.test(l))) break;
-    out.push(clean(l.replace(/^[-–—•*]+\s*/, "").replace(/^\d+[.)]\s*/, "").replace(/[;.]+$/, "")));
+    out.push(
+      clean(
+        l
+          .replace(/^[-–—•*]+\s*/, "")
+          .replace(/^\d+[.)]\s*/, "")
+          .replace(/[;.]+$/, ""),
+      ),
+    );
   }
   return { inline: chosen.inline, lines: out };
 }
@@ -98,7 +111,6 @@ export function readBlock(prompt: string, headerRx: RegExp): string[] {
   return Array.from(new Set(out.filter((x) => x.length > 1 && !isInstruction(x))));
 }
 
-
 const PRICE_RX = /R\$\s?(\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:[.,]\d{1,2})?)/i;
 
 function toNumber(raw: string): number | null {
@@ -109,7 +121,10 @@ function toNumber(raw: string): number | null {
 /** Serviços com nome, preço e descrição preservados exatamente como informados. */
 export function parseServiceFacts(prompt: string): ServiceFact[] {
   const blocks = [
-    readBlockLines(prompt, /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i),
+    readBlockLines(
+      prompt,
+      /^[^\n]{0,30}\b(servi[çc]os?|card[áa]pio|procedimentos?)\b[^\n]{0,20}:/i,
+    ),
     readBlockLines(prompt, /^[^\n]{0,30}\b(pre[çc]os?|valores|tabela de pre[çc]os)\b[^\n]{0,20}:/i),
   ];
   const raws: string[] = [];
@@ -118,14 +133,23 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
     // o bloco de preços só complementa: se os serviços já vieram com valor, não repete
     if (idx === 1 && priced) return;
     if (blk.inline && !isInstruction(blk.inline))
-      blk.inline.split(/[,;•·]|\s\|\s/).map(clean).filter(Boolean).forEach((x) => raws.push(x));
-    const rawBody = blk.lines.filter((l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l));
+      blk.inline
+        .split(/[,;•·]|\s\|\s/)
+        .map(clean)
+        .filter(Boolean)
+        .forEach((x) => raws.push(x));
+    const rawBody = blk.lines.filter(
+      (l) => l.length > 1 && !isInstruction(l) && !BARE_HEADER.test(l),
+    );
     // preço solto numa linha pertence ao serviço da linha anterior (nunca vira card sem nome)
     const body: string[] = [];
     for (const line of rawBody) {
-      const onlyPrice = PRICE_RX.test(line) && clean(line.replace(PRICE_RX, "").replace(/^[\s\-–—:|)]+|[\s\-–—:|(]+$/g, "")).length < 2;
+      const onlyPrice =
+        PRICE_RX.test(line) &&
+        clean(line.replace(PRICE_RX, "").replace(/^[\s\-–—:|)]+|[\s\-–—:|(]+$/g, "")).length < 2;
       const prev = body[body.length - 1];
-      if (onlyPrice && prev && !PRICE_RX.test(prev)) body[body.length - 1] = `${prev} — ${clean(line)}`;
+      if (onlyPrice && prev && !PRICE_RX.test(prev))
+        body[body.length - 1] = `${prev} — ${clean(line)}`;
       else body.push(line);
     }
     const structured = body.some((l) => PRICE_RX.test(l) || /\s[—–]\s/.test(l));
@@ -136,12 +160,13 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
       const next = body[i + 1];
       // descrição na linha seguinte (sem preço e sem travessão) pertence a este serviço
       const desc =
-        structured && next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12 ? next : null;
+        structured && next && !PRICE_RX.test(next) && !/\s[—–]\s/.test(next) && next.length > 12
+          ? next
+          : null;
       raws.push(desc ? `${line} — ${desc}` : line);
       if (desc) i++;
     }
   });
-
 
   const seen = new Map<string, ServiceFact>();
   for (const raw of raws) {
@@ -150,7 +175,9 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
     let description: string | null = null;
     if (priceHit) {
       name = clean(raw.slice(0, priceHit.index ?? 0).replace(/[\s—–\-:|(]+$/, ""));
-      const tail = clean(raw.slice((priceHit.index ?? 0) + priceHit[0].length).replace(/^[\s)\-–—:|]+/, ""));
+      const tail = clean(
+        raw.slice((priceHit.index ?? 0) + priceHit[0].length).replace(/^[\s)\-–—:|]+/, ""),
+      );
       if (tail.length > 8) description = tail;
     }
     const dash = name.match(/^(.{2,60}?)\s+[—–]\s+(.{6,110})$/);
@@ -176,19 +203,32 @@ export function parseServiceFacts(prompt: string): ServiceFact[] {
 
 /** Horários exatamente como informados (uma linha por regra). */
 export function parseHours(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,30}\b(hor[áa]rios?|funcionamento|atendimento)\b[^\n]{0,20}:/i);
-  const inline = (prompt.match(
-    /\b(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)[^\n.]{0,60}?\d{1,2}[h:]\d{0,2}[^\n.]{0,40}/gi,
-  ) ?? []).map(clean);
+  const block = readBlock(
+    prompt,
+    /^[^\n]{0,30}\b(hor[áa]rios?|funcionamento|atendimento)\b[^\n]{0,20}:/i,
+  );
+  const inline = (
+    prompt.match(
+      /\b(?:segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)[^\n.]{0,60}?\d{1,2}[h:]\d{0,2}[^\n.]{0,40}/gi,
+    ) ?? []
+  ).map(clean);
   const all = [...block, ...inline].filter((l) => /\d/.test(l) || /fechad/i.test(l));
   return Array.from(new Set(all.map((x) => clean(x.replace(/[.;]+$/, "")))));
 }
 
-/** Endereço em linhas, preservando a grafia. */
+/** Endereço em linhas, preservando a grafia (vírgulas fazem parte do endereço). */
 export function parseAddress(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i);
-  if (block.length) return block;
-  const street = prompt.match(/\b(?:rua|avenida|av\.|travessa|alameda|estrada)\s[^\n.]{4,90}/i)?.[0];
+  const { inline, lines } = readBlockLines(
+    prompt,
+    /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i,
+  );
+  const out = [inline, ...lines]
+    .map((x) => clean(x).replace(/[.;]\s*$/, ""))
+    .filter((x) => x.length > 3);
+  if (out.length) return Array.from(new Set(out));
+  const street = prompt.match(
+    /\b(?:rua|avenida|av\.|travessa|alameda|estrada)\s[^\n.]{4,90}/i,
+  )?.[0];
   return street ? [clean(street)] : [];
 }
 
@@ -196,31 +236,47 @@ export function parseTeam(prompt: string): string[] {
   const rich = parsePromptSections(prompt).find((section) => section.key === "chef")?.lines ?? [];
   const block = rich.length
     ? rich
-    : readBlock(prompt, /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i);
+    : readBlock(
+        prompt,
+        /^[^\n]{0,20}\b(equipe|time|profissionais|barbeiros?|m[ée]dicos?)\b[^\n]{0,20}:/i,
+      );
   const members: string[] = [];
   for (let i = 0; i < block.length; i++) {
     const name = block[i]!;
     if (!/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(name)) continue;
     if (/n[ãa]o (?:temos|informad)/i.test(name)) continue;
     const role = block[i + 1];
-    members.push(role && !/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(role) ? `${name} — ${role}` : name);
+    members.push(
+      role && !/^[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’-]+){1,4}$/.test(role)
+        ? `${name} — ${role}`
+        : name,
+    );
   }
   return members;
 }
 
 export function parseTestimonials(prompt: string): TestimonialFact[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(depoimentos?|avalia[çc][õo]es|clientes dizem)\b[^\n]{0,20}:/i);
+  const block = readBlock(
+    prompt,
+    /^[^\n]{0,20}\b(depoimentos?|avalia[çc][õo]es|clientes dizem)\b[^\n]{0,20}:/i,
+  );
   const out: TestimonialFact[] = [];
   for (let i = 0; i < block.length; i++) {
     const line = block[i]!;
-    const m = line.match(/^["“'](.+?)["”']\s*[—–\-]\s*(.{2,40})$/) || line.match(/^(.{12,200})\s+[—–\-]\s+([A-ZÀ-Ý][^\n]{1,40})$/);
+    const m =
+      line.match(/^["“'](.+?)["”']\s*[—–\-]\s*(.{2,40})$/) ||
+      line.match(/^(.{12,200})\s+[—–\-]\s+([A-ZÀ-Ý][^\n]{1,40})$/);
     if (m) {
       out.push({ quote: clean(m[1]!), author: clean(m[2]!) });
       continue;
     }
     const quote = line.match(/^["“'](.+?)["”']$/)?.[1];
     const author = block[i + 1];
-    if (quote && author && /^[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+){0,4}$/.test(author)) {
+    if (
+      quote &&
+      author &&
+      /^[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+(?:\s+[A-ZÀ-Ý][A-Za-zÀ-ÿ.'’-]+){0,4}$/.test(author)
+    ) {
       out.push({ quote: clean(quote), author: clean(author) });
       i += 1;
     }
@@ -229,8 +285,10 @@ export function parseTestimonials(prompt: string): TestimonialFact[] {
 }
 
 export function parseProcess(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i)
-    .filter((x) => x.length > 2);
+  const block = readBlock(
+    prompt,
+    /^[^\n]{0,20}\b(processo|etapas|como funciona|passo a passo|experi[êe]ncia|jornada)\b[^\n]{0,20}:/i,
+  ).filter((x) => x.length > 2);
   const steps: string[] = [];
   for (let i = 0; i < block.length; i++) {
     const line = block[i]!;
@@ -241,7 +299,6 @@ export function parseProcess(prompt: string): string[] {
   }
   return steps.length ? steps : block.filter((x) => x.length > 8);
 }
-
 
 /** Número brasileiro só com dígitos, pronto para wa.me. */
 export function waDigits(raw: string): string {
@@ -275,6 +332,11 @@ export function looksLikeAddress(raw: string): boolean {
   const t = clean(raw);
   if (!t || isContactNoise(t)) return false;
   if (/^["“']/.test(t)) return false;
-  if (/\b(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|bairro|cep|n[ºo°]|andar|sala|loja|shopping)\b/i.test(t)) return true;
+  if (
+    /\b(rua|r\.|avenida|av\.|travessa|alameda|estrada|rodovia|pra[çc]a|bairro|cep|n[ºo°]|andar|sala|loja|shopping)\b/i.test(
+      t,
+    )
+  )
+    return true;
   return /\d{2,}/.test(t) && /,/.test(t);
 }

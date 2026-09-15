@@ -57,30 +57,81 @@ export type SectionCapability = {
 export const SECTION_CAPABILITY: Record<SectionType, SectionCapability> = {
   hero: { label: "abertura", functional: false, needs: [], fallback: null },
   highlights: { label: "faixa de reforço", functional: false, needs: [], fallback: null },
-  services: { label: "serviços", functional: false, needs: ["serviços ou produtos"], fallback: null },
+  services: {
+    label: "serviços",
+    functional: false,
+    needs: ["serviços ou produtos"],
+    fallback: null,
+  },
   products: { label: "produtos", functional: false, needs: ["produtos"], fallback: "services" },
-  menu: { label: "cardápio", functional: false, needs: ["itens de cardápio"], fallback: "services" },
+  menu: {
+    label: "cardápio",
+    functional: false,
+    needs: ["itens de cardápio"],
+    fallback: "services",
+  },
   benefits: { label: "diferenciais", functional: false, needs: [], fallback: null },
   gallery: { label: "galeria", functional: true, needs: ["imagens"], fallback: null },
   about: { label: "sobre", functional: false, needs: [], fallback: null },
   process: { label: "como funciona", functional: false, needs: [], fallback: null },
-  testimonials: { label: "depoimentos", functional: false, needs: ["depoimentos reais"], fallback: null },
+  testimonials: {
+    label: "depoimentos",
+    functional: false,
+    needs: ["depoimentos reais"],
+    fallback: null,
+  },
   team: { label: "equipe", functional: false, needs: ["nomes da equipe"], fallback: null },
-  pricing: { label: "preços", functional: false, needs: ["preços informados"], fallback: "services" },
+  pricing: {
+    label: "preços",
+    functional: false,
+    needs: ["preços informados"],
+    fallback: "services",
+  },
   faq: { label: "dúvidas", functional: true, needs: ["perguntas e respostas"], fallback: null },
-  stats: { label: "números", functional: false, needs: ["números informados pelo cliente"], fallback: "benefits" },
-  location: { label: "localização e mapa", functional: true, needs: ["endereço ou horário"], fallback: null },
-  contact: { label: "canais de contato", functional: true, needs: ["um canal de contato"], fallback: null },
-  contact_form: { label: "formulário de contato", functional: true, needs: [], fallback: "contact" },
-  booking: { label: "agendamento", functional: true, needs: ["canal de agendamento"], fallback: "contact" },
+  stats: {
+    label: "números",
+    functional: false,
+    needs: ["números informados pelo cliente"],
+    fallback: "benefits",
+  },
+  location: {
+    label: "localização e mapa",
+    functional: true,
+    needs: ["endereço ou horário"],
+    fallback: null,
+  },
+  contact: {
+    label: "canais de contato",
+    functional: true,
+    needs: ["um canal de contato"],
+    fallback: null,
+  },
+  contact_form: {
+    label: "formulário de contato",
+    functional: true,
+    needs: [],
+    fallback: "contact",
+  },
+  booking: {
+    label: "agendamento",
+    functional: true,
+    needs: ["canal de agendamento"],
+    fallback: "contact",
+  },
   cta: { label: "chamada final", functional: false, needs: [], fallback: null },
   footer: { label: "rodapé", functional: false, needs: [], fallback: null },
 };
 
 /** Apelidos que o cliente usa e que precisam cair no tipo certo do catálogo. */
 const ALIASES: Array<[SectionType, RegExp]> = [
-  ["contact_form", /^(contact_?form|form|formulario|formulário|lead|newsletter|inscricao|inscrição)$/i],
-  ["booking", /^(booking|agendamento|agendar|reservas?|reservations|calendario|calendário|schedule)$/i],
+  [
+    "contact_form",
+    /^(contact_?form|form|formulario|formulário|lead|newsletter|inscricao|inscrição)$/i,
+  ],
+  [
+    "booking",
+    /^(booking|agendamento|agendar|reservas?|reservations|calendario|calendário|schedule)$/i,
+  ],
   ["location", /^(map|mapa|maps|localizacao|localização|endereco|endereço|onde_estamos)$/i],
   ["menu", /^(menu|cardapio|cardápio)$/i],
   ["products", /^(products?|produtos?|catalogo|catálogo|loja|shop)$/i],
@@ -88,7 +139,10 @@ const ALIASES: Array<[SectionType, RegExp]> = [
   ["testimonials", /^(testimonials?|depoimentos?|avaliacoes|avaliações|reviews?)$/i],
   ["stats", /^(stats|numeros|números|metricas|métricas|resultados)$/i],
   ["team", /^(team|equipe|chef|profissionais|barbeiros)$/i],
-  ["services", /^(services?|servicos?|serviços?|tratamentos|procedimentos|features?|blog|articles|artigos|logos|clientes)$/i],
+  [
+    "services",
+    /^(services?|servicos?|serviços?|tratamentos|procedimentos|features?|blog|articles|artigos|logos|clientes)$/i,
+  ],
   ["contact", /^(contact|contato|whatsapp|fale_conosco)$/i],
   ["faq", /^(faq|duvidas|dúvidas|perguntas)$/i],
   ["about", /^(about|sobre|historia|história|quem_somos)$/i],
@@ -113,7 +167,10 @@ export type ResolvedSectionType = {
  * renderizador não saiba desenhar; quando há substituição, registra o erro
  * estruturado com o requisito responsável.
  */
-export function resolveSectionType(raw: string, opts?: { stage?: "PLANNING" | "COMPOSITION" | "RENDER"; requirement?: string }): ResolvedSectionType {
+export function resolveSectionType(
+  raw: string,
+  opts?: { stage?: "PLANNING" | "COMPOSITION" | "RENDER"; requirement?: string },
+): ResolvedSectionType {
   const key = String(raw ?? "").trim();
   const normalized = key
     .normalize("NFD")

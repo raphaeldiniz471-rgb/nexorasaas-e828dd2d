@@ -9,7 +9,6 @@ import { CLICHE_PATTERNS, isPublishable, sanitizeText } from "./sanitizer";
 import { extractRequirements } from "./requirements";
 import { isContactNoise } from "./facts";
 
-
 const CONCEPTS = [
   "clareza absoluta sobre a oferta",
   "prova antes da promessa",
@@ -31,10 +30,16 @@ const sentence = (value: string): string => {
  * Copy da página inteira. Os fatos vêm exclusivamente do briefing; a criação
  * conecta esses fatos ao objetivo comercial sem fabricar atributos do negócio.
  */
-export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string, string>): Record<string, SectionCopy> {
+export function buildSectionCopy(
+  b: Briefing,
+  s: Strategy,
+  titles: Record<string, string>,
+): Record<string, SectionCopy> {
   const brand = b.businessName?.trim() || `este ${b.subniche ?? b.niche}`;
   const category = b.subniche ?? b.niche;
-  const offerNames = b.serviceFacts.map((item) => item.name).filter((n) => Boolean(n) && !isContactNoise(n));
+  const offerNames = b.serviceFacts
+    .map((item) => item.name)
+    .filter((n) => Boolean(n) && !isContactNoise(n));
   const offerSummary = offerNames.length
     ? offerNames.length === 1
       ? offerNames[0]!
@@ -49,7 +54,13 @@ export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string
   const action = s.ctaPrimary.toLowerCase();
   const objective = b.goal ? sentence(b.goal) : `${titleize(s.primaryGoal)}.`;
   const differential = b.differentials[0] ? sentence(b.differentials[0]) : "";
-  const contactChannel = b.contacts.whatsapp ? "pelo WhatsApp" : b.contacts.phone ? "por telefone" : b.contacts.email ? "por e-mail" : "pelos canais disponíveis";
+  const contactChannel = b.contacts.whatsapp
+    ? "pelo WhatsApp"
+    : b.contacts.phone
+      ? "por telefone"
+      : b.contacts.email
+        ? "por e-mail"
+        : "pelos canais disponíveis";
 
   const make = (type: string, lead: string, closing = ""): SectionCopy => ({
     title: titles[type] ?? titleize(type),
@@ -59,7 +70,10 @@ export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string
 
   return {
     hero: make("hero", ""),
-    highlights: make("highlights", `Os pontos centrais de ${brand} para quem procura ${offerSummary}.`),
+    highlights: make(
+      "highlights",
+      `Os pontos centrais de ${brand} para quem procura ${offerSummary}.`,
+    ),
     services: make(
       "services",
       `Conheça ${offerSummary} na ${brand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
@@ -109,15 +123,23 @@ export function buildSectionCopy(b: Briefing, s: Strategy, titles: Record<string
     ),
     location: make(
       "location",
-      place ? `Encontre ${brand} em ${place} e consulte abaixo as informações fornecidas para sua visita.` : `Consulte as informações fornecidas para encontrar ${brand}.`,
-      b.hoursLines.length ? "Confira o horário informado antes de sair." : `Confirme o atendimento ${contactChannel}.`,
+      place
+        ? `Encontre ${brand} em ${place} e consulte abaixo as informações fornecidas para sua visita.`
+        : `Consulte as informações fornecidas para encontrar ${brand}.`,
+      b.hoursLines.length
+        ? "Confira o horário informado antes de sair."
+        : `Confirme o atendimento ${contactChannel}.`,
     ),
     contact: make(
       "contact",
       `Escolha o canal mais conveniente para falar com ${brand} e ${action}.`,
       place ? `${brand} atende em ${place}.` : "",
     ),
-    cta: make("cta", `Dê o próximo passo com as informações que você já viu sobre ${brand}.`, objective),
+    cta: make(
+      "cta",
+      `Dê o próximo passo com as informações que você já viu sobre ${brand}.`,
+      objective,
+    ),
     footer: make("footer", `${brand}${place ? ` em ${place}` : ""}.`),
   };
 }
@@ -142,22 +164,32 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
 
   const namedServices = b.serviceFacts.map((x) => x.name.toLowerCase());
   const subLead = titleize(b.differentials[0] ?? s.valueProposition);
-  const serviceList = namedServices.length > 1 ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}` : namedServices[0] ?? "";
+  const serviceList =
+    namedServices.length > 1
+      ? `${namedServices.slice(0, -1).join(", ")} e ${namedServices.at(-1)}`
+      : (namedServices[0] ?? "");
   const subServices = serviceList ? `Entre os serviços: ${serviceList}` : "";
 
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
   const subheadline =
     req.explicit.heroSubtitle ??
-    (sanitizeText([`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose].filter(Boolean).join(" "), { kind: "body" }) ||
+    (sanitizeText(
+      [`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose]
+        .filter(Boolean)
+        .join(" "),
+      { kind: "body" },
+    ) ||
       s.whyTheyAct);
-
-
 
   const priced = b.serviceFacts.filter((x) => x.price);
   const hooks = [
     s.mainArgument,
-    namedServices.length ? `${titleize(namedServices[0]!)}${namedServices[1] ? ` e ${namedServices[1]}` : ""} com hora marcada` : "",
-    priced.length ? `Valores a partir de ${priced.reduce((a, x) => (x.priceValue! < a.priceValue! ? x : a)).price}` : "",
+    namedServices.length
+      ? `${titleize(namedServices[0]!)}${namedServices[1] ? ` e ${namedServices[1]}` : ""} com hora marcada`
+      : "",
+    priced.length
+      ? `Valores a partir de ${priced.reduce((a, x) => (x.priceValue! < a.priceValue! ? x : a)).price}`
+      : "",
     b.hoursLines.length ? `Atendimento ${b.hoursLines[0]!.toLowerCase()}` : "",
     b.differentials[0] ?? "",
   ]
@@ -165,15 +197,17 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     .filter(Boolean);
   const uniqueHooks = Array.from(new Set(hooks.map((h) => h.trim())));
 
-
   // Benefício = fato + consequência concreta para o cliente. Sem molde fixo.
   const benefitDetail = (h: string, i: number): string => {
     const fact = b.serviceFacts[i] ?? b.serviceFacts[0];
     if (b.differentials[i] && b.differentials[i] !== h) return `${titleize(b.differentials[i]!)}.`;
     if (fact?.description) return `${titleize(fact.description)}.`;
-    if (fact?.price) return `${titleize(fact.name)}: ${fact.price}, valor combinado antes de começar.`;
-    if (b.hoursLines.length) return `${titleize(h)} — atendimento ${b.hoursLines[0]!.toLowerCase()}.`;
-    if (b.location) return `${titleize(h)} — atendimento ${b.location ? `em ${b.location}` : "com hora marcada"}.`;
+    if (fact?.price)
+      return `${titleize(fact.name)}: ${fact.price}, valor combinado antes de começar.`;
+    if (b.hoursLines.length)
+      return `${titleize(h)} — atendimento ${b.hoursLines[0]!.toLowerCase()}.`;
+    if (b.location)
+      return `${titleize(h)} — atendimento ${b.location ? `em ${b.location}` : "com hora marcada"}.`;
     return `${titleize(h)}.`;
   };
   const benefits = s.benefits
@@ -183,12 +217,12 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     }))
     .filter((x) => isPublishable(x.h, { kind: "title" }) && isPublishable(x.p, { kind: "body" }));
 
-
   const objections = s.objections.map((q) => ({
     q,
-    a: b.hoursLines.length && /hor[áa]rio|chego|onde/i.test(q)
-      ? `Atendemos ${b.hoursLines.join(" · ")}.`
-      : "Combinamos tudo antes de começar: o que será feito, quanto tempo leva e quanto custa.",
+    a:
+      b.hoursLines.length && /hor[áa]rio|chego|onde/i.test(q)
+        ? `Atendemos ${b.hoursLines.join(" · ")}.`
+        : "Combinamos tudo antes de começar: o que será feito, quanto tempo leva e quanto custa.",
   }));
 
   const sectionTitles: Record<string, string> = {
@@ -206,12 +240,19 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     cta: `Pronto para ${s.ctaPrimary.toLowerCase()}?`,
     pricing: "Valores",
     highlights: "Em resumo",
+    // Seções funcionais: título humano, nunca o propósito interno do motor.
+    contact_form: "Envie uma mensagem",
+    booking: `Agende seu ${b.serviceFacts.length ? "atendimento" : "horário"}`,
+    menu: "Cardápio",
+    products: "Produtos",
+    stats: "Números do trabalho",
   };
 
   const contentNeeds: Record<string, string[]> = {
     services: b.serviceFacts.length ? ["serviços informados pelo usuário"] : [],
     testimonials: b.testimonials.length ? ["depoimentos reais"] : [],
-    location: b.addressLines.length || b.hoursLines.length ? ["endereço e horários informados"] : [],
+    location:
+      b.addressLines.length || b.hoursLines.length ? ["endereço e horários informados"] : [],
     pricing: b.serviceFacts.some((x) => x.price) ? ["preços informados"] : [],
     team: b.team.length ? ["equipe informada"] : [],
   };
@@ -223,13 +264,17 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   };
   // FIDELIDADE LITERAL: frase entre aspas escrita pelo cliente na seção vira o título dela.
   for (const section of b.promptSections ?? []) {
-    const key = ({ chef: "team", reservations: "contact", menu: "services" } as Record<string, string>)[section.key] ?? section.key;
+    const key =
+      ({ chef: "team", reservations: "contact", menu: "services" } as Record<string, string>)[
+        section.key
+      ] ?? section.key;
     if (!(key in sectionTitles)) continue;
     const quoted = section.lines
       .join(" ")
       .match(/["“']([^"”']{8,90})["”']/)?.[1]
       ?.trim();
-    if (quoted && !/^(agendar|falar|ver|comprar|reservar|enviar)/i.test(quoted)) sectionTitles[key] = quoted;
+    if (quoted && !/^(agendar|falar|ver|comprar|reservar|enviar)/i.test(quoted))
+      sectionTitles[key] = quoted;
   }
 
   const sectionCopy = buildSectionCopy(b, s, sectionTitles);
@@ -271,8 +316,11 @@ export function copyBriefIssues(c: CopyBrief): string[] {
   if (!c.headline || c.headline.length < 12) out.push("headline curta demais");
   if (c.headline === c.subheadline) out.push("headline e subheadline repetidas");
   if (c.hooks.length < 2) out.push("poucos ganchos");
-  if (!isPublishable(c.headline, { kind: "headline" })) out.push("headline reprovada no gate de copy");
-  if (!isPublishable(c.subheadline, { kind: "body" })) out.push("subtítulo reprovado no gate de copy");
-  if (CLICHE_PATTERNS.some((rx) => rx.test(`${c.headline} ${c.subheadline} ${c.hooks.join(" ")}`))) out.push("copy genérica detectada");
+  if (!isPublishable(c.headline, { kind: "headline" }))
+    out.push("headline reprovada no gate de copy");
+  if (!isPublishable(c.subheadline, { kind: "body" }))
+    out.push("subtítulo reprovado no gate de copy");
+  if (CLICHE_PATTERNS.some((rx) => rx.test(`${c.headline} ${c.subheadline} ${c.hooks.join(" ")}`)))
+    out.push("copy genérica detectada");
   return out;
 }

@@ -12,7 +12,15 @@ import { buildStrategy } from "./strategy";
 import { auditCopyBrief, buildCopyBrief, copyBriefIssues } from "./copy-brief";
 import { buildArchitecture } from "./architecture";
 import { generateDesignSystem } from "./design-system";
-import { dedupeSemantics, fingerprintHash, fingerprintTokens, maxSimilarity, recomposeSeed, SIMILARITY_LIMIT, type PriorSignature } from "./diversity";
+import {
+  dedupeSemantics,
+  fingerprintHash,
+  fingerprintTokens,
+  maxSimilarity,
+  recomposeSeed,
+  SIMILARITY_LIMIT,
+  type PriorSignature,
+} from "./diversity";
 import { planAssets } from "./assets";
 import { composeSite } from "./composition";
 import { buildSectionItems } from "./section-items";
@@ -21,17 +29,25 @@ import { buildCtaPlan } from "./cta";
 import { runContentGates } from "./content-qa";
 import { buildWithRepair } from "./repair";
 
-
 import { scoreRun } from "./score";
 import { buildEngineDirective } from "./directive";
 import { fnv1a } from "./seed";
 import { setUserSourceOfTruth } from "./user-content";
-import { auditGeneratedSiteAgainstSourceOfTruth, buildRequirementGraph, setRequirementGraph } from "./requirement-graph";
+import {
+  auditGeneratedSiteAgainstSourceOfTruth,
+  buildRequirementGraph,
+  setRequirementGraph,
+} from "./requirement-graph";
 import { enforceContentPreservation } from "./content-preservation";
 import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import { detectInventedFacts, stripInventedFacts } from "./invented-facts";
 import { detectConflicts } from "./conflicts";
-import { beginEngineDiagnostics, engineErrors, engineErrorSummary, recordEngineError } from "./errors";
+import {
+  beginEngineDiagnostics,
+  engineErrors,
+  engineErrorSummary,
+  recordEngineError,
+} from "./errors";
 
 import {
   buildSpecification,
@@ -84,12 +100,13 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   // 0.1 REQUIREMENT GRAPH — autoridade central de fidelidade ao pedido.
   const graph = setRequirementGraph(buildRequirementGraph(input.prompt, input.sessionContext));
 
-
   // 0.2 ART DIRECTION — adjetivos do cliente viram decisões visuais reais.
   const art = t("art-direction", () => extractArtDirection(input.prompt, input.sessionContext));
 
   // 1. UNDERSTAND
-  const briefing = t("briefing", () => buildBriefing(input.prompt, { projectName: input.projectName }));
+  const briefing = t("briefing", () =>
+    buildBriefing(input.prompt, { projectName: input.projectName }),
+  );
   // 2. STRATEGIZE
   const strategy = t("strategy", () => buildStrategy(briefing));
 
@@ -99,8 +116,13 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   let seed = baseSeed;
   let attempts = 0;
   let copy = t("copy", () => auditCopyBrief(buildCopyBrief(briefing, strategy, seed)));
-  let architecture = t("architecture", () => dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan);
-  let design = t("design", () => applyArtDirection(generateDesignSystem(briefing, strategy, seed), art));
+  let architecture = t(
+    "architecture",
+    () => dedupeSemantics(buildArchitecture(briefing, strategy, copy, seed)).plan,
+  );
+  let design = t("design", () =>
+    applyArtDirection(generateDesignSystem(briefing, strategy, seed), art),
+  );
   let tokens = fingerprintTokens(architecture, design);
   let similarity = maxSimilarity(tokens, priors);
 
@@ -118,14 +140,34 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
 
   // 8. ASSETS + COMPOSITION
   const assets = t("assets", () =>
-    planAssets({ architecture, design, userImages: input.userImages ?? [], searchImages: input.searchImages ?? [], seed }),
+    planAssets({
+      architecture,
+      design,
+      userImages: input.userImages ?? [],
+      searchImages: input.searchImages ?? [],
+      seed,
+    }),
   );
   const cta = t("cta", () => buildCtaPlan(briefing, strategy));
-  const contract = t("contract", () => buildContentContract({ briefing, strategy, copy, architecture, design, assets }));
+  const contract = t("contract", () =>
+    buildContentContract({ briefing, strategy, copy, architecture, design, assets }),
+  );
   // COPY NATIVA DE CONTEÚDO: itens de cada seção escritos a partir do pedido.
   const sectionItems = t("section-items", () => buildSectionItems(briefing, strategy, copy));
   const composition0 = t("composition", () =>
-    composeSite({ briefing, strategy, copy, architecture, design, assets, contract, cta, seed, items: sectionItems, art }),
+    composeSite({
+      briefing,
+      strategy,
+      copy,
+      architecture,
+      design,
+      assets,
+      contract,
+      cta,
+      seed,
+      items: sectionItems,
+      art,
+    }),
   );
 
   // 8.1 MOBILE COMPOSITION — o celular tem ordem, escala e CTA próprios.
@@ -154,18 +196,39 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   logCanonicalBrief(canonicalBrief, "understood");
 
   const built = t("build", () =>
-    buildWithRepair({ tree: composition0, design, briefing, copy, contract, cta, protectedSections: requestedSections, art, mobile }),
+    buildWithRepair({
+      tree: composition0,
+      design,
+      briefing,
+      copy,
+      contract,
+      cta,
+      protectedSections: requestedSections,
+      art,
+      mobile,
+    }),
   );
 
-  const contentGates = t("content-gates", () => runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }));
+  const contentGates = t("content-gates", () =>
+    runContentGates({ html: built.html, tree: built.tree, briefing, contract, design }),
+  );
 
   const finalTokens = fingerprintTokens(architecture, design, built.tree);
   const score = t("score", () =>
-    scoreRun({ qa: built.qa, tree: built.tree, briefing, copy, similarity, copyIssues: copyBriefIssues(copy) }),
+    scoreRun({
+      qa: built.qa,
+      tree: built.tree,
+      briefing,
+      copy,
+      similarity,
+      copyIssues: copyBriefIssues(copy),
+    }),
   );
   // SPECIFICATION LAYER — pedido → requisitos numerados e verificáveis.
-  const directive = t("directive", () =>
-    `${canonicalBriefDirective(canonicalBrief)}\n\n${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
+  const directive = t(
+    "directive",
+    () =>
+      `${canonicalBriefDirective(canonicalBrief)}\n\n${specDirective(specification)}\n\n${buildEngineDirective({ briefing, strategy, copy, architecture, design, composition: built.tree, assets })}`,
   );
 
   // CONTENT_PRESERVATION_CHECK — nada do pedido pode ficar de fora.
@@ -184,7 +247,6 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     logFidelity(specification, specTrace, "repaired");
   }
 
-
   // INTENT FIDELITY — a intenção virou consequência real? Senão, reparo e revalidação.
   const intent = t("intent-fidelity", () =>
     enforceIntentFidelity({
@@ -202,7 +264,9 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   );
 
   // FATO INVENTADO — o site afirmou algo que o cliente nunca informou?
-  let invented = t("invented-facts", () => detectInventedFacts({ html, prompt: input.prompt, briefing, contract }));
+  let invented = t("invented-facts", () =>
+    detectInventedFacts({ html, prompt: input.prompt, briefing, contract }),
+  );
   if (!invented.ok) {
     const cleaned = t("invented-facts-repair", () => stripInventedFacts(html, invented));
     html = cleaned.html;
@@ -217,23 +281,30 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
         context: { claim: issue.claim.slice(0, 80), kind: issue.kind },
       });
   }
-  console.log(`[nge][invented-facts] ok=${invented.ok} checked=${invented.checked} issues=${invented.issues.map((i) => i.code).join(",") || "nenhum"}`);
+  console.log(
+    `[nge][invented-facts] ok=${invented.ok} checked=${invented.checked} issues=${invented.issues.map((i) => i.code).join(",") || "nenhum"}`,
+  );
 
   // CONFLITOS — exigências incompatíveis são decididas por hierarquia, nunca em silêncio.
-  const conflicts = t("conflicts", () => detectConflicts({ prompt: input.prompt, briefing, graph }));
+  const conflicts = t("conflicts", () =>
+    detectConflicts({ prompt: input.prompt, briefing, graph }),
+  );
   if (conflicts.conflicts.length)
-    console.log(`[nge][conflicts] ${conflicts.conflicts.map((c) => `${c.code}->${c.chosen}`).join(" ")}`);
+    console.log(
+      `[nge][conflicts] ${conflicts.conflicts.map((c) => `${c.code}->${c.chosen}`).join(" ")}`,
+    );
 
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
-  const fidelityAudit = t("fidelity-audit", () => auditGeneratedSiteAgainstSourceOfTruth(html, graph));
+  const fidelityAudit = t("fidelity-audit", () =>
+    auditGeneratedSiteAgainstSourceOfTruth(html, graph),
+  );
 
   const errors = engineErrors();
   const errorSummary = engineErrorSummary();
   if (errorSummary.total)
-    console.log(`[nge][errors] total=${errorSummary.total} critical=${errorSummary.critical} ${JSON.stringify(errorSummary.byCode)}`);
-
-
-
+    console.log(
+      `[nge][errors] total=${errorSummary.total} critical=${errorSummary.critical} ${JSON.stringify(errorSummary.byCode)}`,
+    );
 
   const run: EngineRun = {
     version: "NEXORA_GENERATIVE_ENGINE_V1",
@@ -250,7 +321,12 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     html,
     qa: built.qa,
     score,
-    fingerprint: { hash: fingerprintHash(finalTokens), tokens: finalTokens, similarity, recomposeAttempts: attempts },
+    fingerprint: {
+      hash: fingerprintHash(finalTokens),
+      tokens: finalTokens,
+      similarity,
+      recomposeAttempts: attempts,
+    },
     repairs: built.repairs,
     directive,
     contract,

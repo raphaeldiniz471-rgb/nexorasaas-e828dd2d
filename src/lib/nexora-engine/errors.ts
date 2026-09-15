@@ -59,8 +59,16 @@ export function engineErrors(): EngineErrorRecord[] {
   return [...sink];
 }
 
-export function engineErrorSummary(): { total: number; critical: number; byCode: Record<string, number> } {
+export function engineErrorSummary(): {
+  total: number;
+  critical: number;
+  byCode: Record<string, number>;
+} {
   const byCode: Record<string, number> = {};
   for (const e of sink) byCode[e.code] = (byCode[e.code] ?? 0) + 1;
-  return { total: sink.length, critical: sink.filter((e) => e.severity === "critical").length, byCode };
+  return {
+    total: sink.length,
+    critical: sink.filter((e) => e.severity === "critical").length,
+    byCode,
+  };
 }

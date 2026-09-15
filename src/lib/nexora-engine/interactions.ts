@@ -150,5 +150,6 @@ export function mapEmbed(address: string, label: string): string {
   if (query.length < 6) return "";
   const enc = encodeURIComponent(query);
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
-  return `<div class="nx-map-wrap"><iframe class="nx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de ${esc(label || query)}" src="https://www.openstreetmap.org/export/embed.html?bbox=&layer=mapnik&marker=&query=${enc}"></iframe><a class="nx-map-link" href="https://www.google.com/maps/search/?api=1&query=${enc}" target="_blank" rel="noopener">Abrir rota no mapa</a></div>`;
+  // O mapa é geocodificado pelo próprio endereço informado (sem coordenadas inventadas).
+  return `<div class="nx-map-wrap"><iframe class="nx-map" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Mapa de ${esc(label || query)}" src="https://maps.google.com/maps?q=${enc}&amp;z=16&amp;output=embed"></iframe><a class="nx-map-link" href="https://www.google.com/maps/search/?api=1&amp;query=${enc}" target="_blank" rel="noopener">Abrir rota no mapa</a></div>`;
 }

@@ -70,14 +70,18 @@ function decide(
 
 const has = (p: string, rx: RegExp) => rx.test(p);
 
-export function detectConflicts(args: { prompt: string; briefing: Briefing; graph?: RequirementGraph }): ConflictReport {
+export function detectConflicts(args: {
+  prompt: string;
+  briefing: Briefing;
+  graph?: RequirementGraph;
+}): ConflictReport {
   const p = args.prompt ?? "";
   const b = args.briefing;
   const conflicts: SiteConflict[] = [];
 
   const minimal = has(p, /\bminimalista|clean|limpo|pouco conte[úu]do|enxuto|sem excesso\b/i);
   const manyBlocks =
-    (b.services.length + b.products.length >= 12) ||
+    b.services.length + b.products.length >= 12 ||
     has(p, /\b(?:1[0-9]|[2-9][0-9])\s+(?:cards?|blocos?|se[çc][õo]es|itens)\b/i);
   if (minimal && manyBlocks) {
     conflicts.push(
@@ -87,7 +91,8 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
         { statement: "muito conteúdo listado no pedido", layer: "CONTENT_REALITY" },
         { statement: "visual minimalista", layer: "AESTHETIC_PREFERENCE" },
         {
-          decisionA: "Todo o conteúdo é mantido; o minimalismo é aplicado em respiro, tipografia e menos ornamento por bloco.",
+          decisionA:
+            "Todo o conteúdo é mantido; o minimalismo é aplicado em respiro, tipografia e menos ornamento por bloco.",
           decisionB: "Conteúdo reduzido.",
           needsUserDecision: true,
         },
@@ -105,7 +110,8 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
         { statement: "contraste legível garantido (WCAG)", layer: "SAFETY_ACCESSIBILITY" },
         { statement: "duas paletas opostas pedidas", layer: "AESTHETIC_PREFERENCE" },
         {
-          decisionA: "Uma base única é adotada (a citada primeiro no pedido) e a outra vira contraste de seção, preservando legibilidade.",
+          decisionA:
+            "Uma base única é adotada (a citada primeiro no pedido) e a outra vira contraste de seção, preservando legibilidade.",
           decisionB: "Alternância de temas.",
           needsUserDecision: true,
         },
@@ -114,7 +120,8 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
   }
 
   const noImages = has(p, /\bsem imagens?|sem fotos?|nada de imagem\b/i);
-  const wantsGallery = !!args.graph?.requestedSections.includes("gallery") || (b.galleryRequests?.length ?? 0) > 0;
+  const wantsGallery =
+    !!args.graph?.requestedSections.includes("gallery") || (b.galleryRequests?.length ?? 0) > 0;
   if (noImages && wantsGallery) {
     conflicts.push(
       decide(
@@ -123,7 +130,8 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
         { statement: "galeria pedida explicitamente", layer: "EXPLICIT_REQUEST" },
         { statement: "site sem imagens", layer: "AESTHETIC_PREFERENCE" },
         {
-          decisionA: "A galeria é mantida porque é um pedido explícito; o resto do site fica sem imagens decorativas.",
+          decisionA:
+            "A galeria é mantida porque é um pedido explícito; o resto do site fica sem imagens decorativas.",
           decisionB: "Nenhuma imagem no site.",
           needsUserDecision: true,
         },
@@ -132,7 +140,10 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
   }
 
   const onePage = has(p, /\b(?:uma|1)\s+(?:[úu]nica\s+)?p[áa]gina|one ?page|p[áa]gina [úu]nica\b/i);
-  const multiPage = has(p, /\bv[áa]rias p[áa]ginas|multi ?p[áa]gina|p[áa]ginas separadas|\b[2-9]\s+p[áa]ginas\b/i);
+  const multiPage = has(
+    p,
+    /\bv[áa]rias p[áa]ginas|multi ?p[áa]gina|p[áa]ginas separadas|\b[2-9]\s+p[áa]ginas\b/i,
+  );
   if (onePage && multiPage) {
     conflicts.push(
       decide(
@@ -176,7 +187,8 @@ export function detectConflicts(args: { prompt: string; briefing: Briefing; grap
         { statement: "nenhum depoimento real disponível", layer: "CONTENT_REALITY" },
         { statement: "seção de depoimentos pedida", layer: "EXPLICIT_REQUEST" },
         {
-          decisionA: "A seção não é inventada: fica de fora até o cliente enviar depoimentos reais.",
+          decisionA:
+            "A seção não é inventada: fica de fora até o cliente enviar depoimentos reais.",
           decisionB: "Depoimentos genéricos.",
           needsUserDecision: true,
         },

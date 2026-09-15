@@ -9,6 +9,9 @@ import { designSystemCss } from "./design-system";
 import type { CtaPlan } from "./cta";
 import { artDirectionCss, type ArtDirection } from "./art-direction";
 import { mobileCompositionCss, mobileStickyCtaHtml, type MobilePlan } from "./mobile-composition";
+import { interactionCss, interactionScript, mapEmbed, type InteractionNeeds } from "./interactions";
+import { recordEngineError } from "./errors";
+
 
 const esc = (s: unknown) =>
   String(s ?? "")

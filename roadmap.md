@@ -39,7 +39,7 @@
 - [x] Bloquear salvamento/conclusão quando requisitos obrigatórios continuarem ausentes
 - [x] Auditar a versão persistida da BLACK CROWN e criar regressão completa ponta a ponta
 - [x] Validar geração, persistência, recuperação e preview com diagnóstico por etapa
-- [ ] Unificar e profissionalizar a organização visual dos sites gerados no computador e no celular
+- [x] Unificar e profissionalizar a organização visual dos sites gerados no computador e no celular
 - [ ] Validar ritmo, leitura, imagens e ausência de vazios com regressões e prévias reais
 - [x] Atualizar a aba Planos com Free, Pro e Pro+ usando catálogo oficial
 - [x] Generalizar checkout e estado autoritativo para Pro+ sem afetar assinantes Pro

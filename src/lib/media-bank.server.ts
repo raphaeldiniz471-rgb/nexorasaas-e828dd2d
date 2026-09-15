@@ -249,7 +249,18 @@ export async function pickBankImages(opts: {
   const limit = opts.limit ?? 40;
   const seed = opts.seed || opts.niche || "nexora";
   const resolved = resolveBankNiche(opts.niche, opts.prompt);
-  if (!resolved) return { niche: null, images: [] };
+  // RAMO FORA DO CATÁLOGO (marmoraria, serralheria...): busca ao vivo pelo termo
+  // do próprio usuário em vez de devolver pool vazio.
+  if (!resolved) {
+    const q = (opts.niche ?? "").trim();
+    if (!q) return { niche: null, images: [] };
+    const key = `q:${q.toLowerCase()}`;
+    const hit = CACHE.get(key);
+    const images =
+      hit && Date.now() - hit.at < TTL_MS ? hit.images : await pexelsSearch(q, key, 40);
+    if (images.length > 0 && !hit) CACHE.set(key, { at: Date.now(), images });
+    return { niche: q, images: seededShuffle(images, seed).slice(0, limit) };
+  }
 
   const primary = await loadNicheImages(resolved);
   const picked = seededShuffle(primary, seed).slice(0, limit);

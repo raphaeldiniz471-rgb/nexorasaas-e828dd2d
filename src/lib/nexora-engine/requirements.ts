@@ -181,8 +181,14 @@ function isContactNoise(text: string): boolean {
 }
 
 function splitList(tail: string): string[] {
+  // Um cabeçalho inline termina quando começa uma nova frase de instrução.
+  // Ex.: "Serviços: corte, barba. Use preto e dourado" não pode transformar
+  // a paleta em oferta comercial.
+  const factualTail = tail.split(
+    /[.!?]\s+(?=(?:n[ãa]o|nunca|evite|crie|utilize|use|priorize|inclua|adicione|estruture|mantenha|escreva|fa[çc]a|quero|prefiro|o site deve|o resultado)\b)/i,
+  )[0] ?? tail;
   return (
-    tail
+    factualTail
       .split(/[,;•·\u2022\n]|\se\s|\s-\s/gi)
       .map(strip)
       // FIDELIDADE: tamanho NUNCA elimina conteúdo do cliente.

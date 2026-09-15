@@ -27,7 +27,7 @@ const BARE_HEADER = /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9\s/&.\-]{2,44}$/;
 export function stripInstructionTail(raw: string): string {
   const kept: string[] = [];
   for (const part of clean(raw).split(/(?<=[.!?])\s+/)) {
-    if (kept.length && isInstruction(part)) break;
+    if (isInstruction(part)) break;
     kept.push(part);
   }
   return clean(kept.join(" ")).replace(/[.;,]+$/, "");

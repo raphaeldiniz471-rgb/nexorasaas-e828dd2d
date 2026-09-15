@@ -35,4 +35,18 @@ describe("PROHIBITION_ENFORCEMENT", () => {
     expect(out.trace.missingRequired.filter((i) => i.type === "PROHIBITION")).toHaveLength(0);
     expect(out.blocked).toBe(false);
   });
+
+  it("remove também variantes qualificadas criadas pelo renderer", () => {
+    const qualified = html
+      .replaceAll('testimonials"', 'testimonials-preserved"')
+      .replaceAll('#testimonials"', '#testimonials-preserved"');
+    const before = traceSpecification(spec, qualified);
+    expect(before.missingRequired.some((i) => i.type === "PROHIBITION")).toBe(true);
+
+    const out = enforceSpecification(qualified, spec, "test-qualified");
+    expect(out.html).not.toMatch(/data-section="testimonials(?:[-_:][^"]+)?"/);
+    expect(out.html).not.toMatch(/href="#testimonials(?:[-_:][^"]+)?"/);
+    expect(out.trace.missingRequired.filter((i) => i.type === "PROHIBITION")).toHaveLength(0);
+    expect(out.blocked).toBe(false);
+  });
 });

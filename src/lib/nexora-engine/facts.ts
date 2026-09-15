@@ -184,13 +184,15 @@ export function parseHours(prompt: string): string[] {
   return Array.from(new Set(all.map((x) => clean(x.replace(/[.;]+$/, "")))));
 }
 
-/** Endereço em linhas, preservando a grafia. */
+/** Endereço em linhas, preservando a grafia (vírgulas fazem parte do endereço). */
 export function parseAddress(prompt: string): string[] {
-  const block = readBlock(prompt, /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i);
-  if (block.length) return block;
+  const { inline, lines } = readBlockLines(prompt, /^[^\n]{0,20}\b(endere[çc]o|localiza[çc][ãa]o)\b[^\n]{0,20}:/i);
+  const out = [inline, ...lines].map((x) => clean(x).replace(/[.;]\s*$/, "")).filter((x) => x.length > 3);
+  if (out.length) return Array.from(new Set(out));
   const street = prompt.match(/\b(?:rua|avenida|av\.|travessa|alameda|estrada)\s[^\n.]{4,90}/i)?.[0];
   return street ? [clean(street)] : [];
 }
+
 
 export function parseTeam(prompt: string): string[] {
   const rich = parsePromptSections(prompt).find((section) => section.key === "chef")?.lines ?? [];

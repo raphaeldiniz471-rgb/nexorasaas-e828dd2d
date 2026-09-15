@@ -341,9 +341,21 @@ export async function pickBankImages(opts: {
     if (!q) return { niche: null, images: [] };
     const key = `q:${q.toLowerCase()}`;
     const hit = CACHE.get(key);
-    const images =
-      hit && Date.now() - hit.at < TTL_MS ? hit.images : await pexelsSearch(q, key, 40);
-    if (images.length > 0 && !hit) CACHE.set(key, { at: Date.now(), images });
+    let images = hit && Date.now() - hit.at < TTL_MS ? hit.images : [];
+    if (images.length === 0) {
+      const queries = await visualQueriesFor(q);
+      const seen = new Set<string>();
+      for (const query of queries) {
+        for (const img of await providerSearch(query, key, 20)) {
+          if (seen.has(img.url)) continue;
+          seen.add(img.url);
+          images.push(img);
+        }
+        if (images.length >= 24) break;
+      }
+      if (images.length > 0) CACHE.set(key, { at: Date.now(), images });
+    }
+    images = images.slice();
     return { niche: q, images: seededShuffle(images, seed).slice(0, limit) };
   }
 

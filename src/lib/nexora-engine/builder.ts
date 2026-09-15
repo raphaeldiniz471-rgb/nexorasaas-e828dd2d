@@ -749,7 +749,9 @@ ${interactionScript(needs)}
 </body>
 </html>`;
 
-  return resolveInternalAnchors(document);
+  // NAVEGAÇÃO REAL NO CELULAR: o mesmo layer usado na publicação entra já aqui,
+  // para que o site entregue tenha menu hambúrguer funcional (não só desenho).
+  return resolveInternalAnchors(applyHamburgerNav(document));
 }
 
 /**

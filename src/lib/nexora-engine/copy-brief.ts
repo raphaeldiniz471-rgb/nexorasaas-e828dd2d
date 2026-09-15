@@ -35,8 +35,16 @@ export function buildSectionCopy(
   s: Strategy,
   titles: Record<string, string>,
 ): Record<string, SectionCopy> {
-  const brand = b.businessName?.trim() || `este ${b.subniche ?? b.niche}`;
   const category = b.subniche ?? b.niche;
+  // Sem nome informado, o texto fala do RAMO escrito pelo usuário com a
+  // concordância correta — nunca "de este negocio".
+  const noun = category === "negocio" ? "negócio" : category;
+  const fem = /a$/i.test(noun);
+  const brand = b.businessName?.trim() || `${fem ? "esta" : "este"} ${noun}`;
+  // "na Granitos Silva" não existe: com nome próprio a preposição muda.
+  const withBrand = b.businessName?.trim()
+    ? `com ${b.businessName.trim()}`
+    : `${fem ? "nesta" : "neste"} ${noun}`;
   const offerNames = b.serviceFacts
     .map((item) => item.name)
     .filter((n) => Boolean(n) && !isContactNoise(n));
@@ -76,7 +84,7 @@ export function buildSectionCopy(
     ),
     services: make(
       "services",
-      `Conheça ${offerSummary} na ${brand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
+      `Conheça ${offerSummary} ${withBrand}${place ? `, com atendimento em ${place}` : ""}. Cada opção abaixo ajuda você a entender o que escolher antes de ${action}.`,
       b.serviceFacts.some((item) => item.price)
         ? "Os valores informados ficam visíveis para facilitar sua decisão."
         : `Para confirmar detalhes e disponibilidade, fale ${contactChannel}.`,

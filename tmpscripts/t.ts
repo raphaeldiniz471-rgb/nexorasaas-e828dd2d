@@ -1,0 +1,12 @@
+import { runGenerativeEngine } from "../src/lib/nexora-engine/orchestrator.server";
+const prompt = "Quero um site para minha marmoraria Granitos Silva em Belo Horizonte. Vendemos bancadas de granito e mármore sob medida. WhatsApp 31988887777. Serviços: bancada de cozinha, pia esculpida, escada. Quero um site moderno.";
+const r: any = await runGenerativeEngine({ projectId: "p1", prompt, priors: [], persist: false } as any);
+const html: string = r.html;
+console.log("len", html.length);
+console.log("imgs", (html.match(/<img/g)||[]).length);
+console.log("bg-image", (html.match(/background-image/g)||[]).length);
+console.log("hero-media", html.includes("hero-media"));
+const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+console.log("H1:", h1);
+for (const m of html.matchAll(/<p class="lead"[^>]*>([\s\S]*?)<\/p>/g)) console.log("LEAD:", m[1]);
+for (const m of html.matchAll(/<h2[^>]*>([\s\S]*?)<\/h2>/g)) console.log("H2:", m[1]?.slice(0,90));

@@ -112,6 +112,12 @@ import {
 } from "@/lib/site-publish.functions";
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import {
+  COLOR_CHOICES,
+  appendColorChoice,
+  appendColorText,
+  hasColorHint,
+} from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
@@ -374,6 +380,10 @@ export function BuilderPage() {
   const [moreOpen, setMoreOpen] = useState(false);
   const navigate = useNavigate();
   const [clarification, setClarification] = useState<any>(null);
+  // CORES ESCOLHIDAS PELA PESSOA: quando o pedido não diz a cor, o chat pergunta
+  // antes de gerar e a resposta entra no prompt (o motor usa exatamente ela).
+  const [colorAsk, setColorAsk] = useState<{ prompt: string; category: string } | null>(null);
+  const [colorFree, setColorFree] = useState("");
   /** DESAMBIGUAÇÃO DO EDITOR: perguntas com opções reais do projeto. */
   const [editAsk, setEditAsk] = useState<{
     prompt: string;
@@ -949,6 +959,14 @@ export function BuilderPage() {
       const isSaas = intent === "application" ? false : requiresDiscoveryInterview(t, detail.data?.systemSpec);
 
       if (!isSaas) {
+        // PERGUNTA DE CORES AO VIVO: sem cor no pedido, o chat pergunta antes de
+        // gerar. Com cor já informada, nada é perguntado (o pedido manda).
+        if (!hasColorHint(t)) {
+          setColorAsk({ prompt: t, category: intent || "website" });
+          setColorFree("");
+          setInput("");
+          return;
+        }
         await runSend(t, intent || "website", true);
         return;
       }
@@ -1921,6 +1939,76 @@ export function BuilderPage() {
                       className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[11px] text-muted-foreground hover:bg-accent"
                     >
                       Cancelar
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+              {colorAsk ? (
+                <div className="mb-3 space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+                  <div className="text-xs font-semibold text-foreground">
+                    Quais cores você quer no seu site?
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {COLOR_CHOICES.map((choice) => (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        disabled={sending}
+                        onClick={async () => {
+                          const next = appendColorChoice(colorAsk.prompt, choice);
+                          const category = colorAsk.category;
+                          setColorAsk(null);
+                          await runSend(next, category, true);
+                        }}
+                        className="flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-[11px] text-foreground transition hover:bg-accent disabled:opacity-40"
+                      >
+                        <span className="flex">
+                          <span
+                            className="h-3 w-3 rounded-full border border-black/20"
+                            style={{ background: choice.primary }}
+                          />
+                          <span
+                            className="-ml-1 h-3 w-3 rounded-full border border-black/20"
+                            style={{ background: choice.support }}
+                          />
+                        </span>
+                        {choice.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={colorFree}
+                      onChange={(e) => setColorFree(e.target.value)}
+                      placeholder="Outra cor (ex.: azul escuro com laranja)"
+                      className="min-w-48 flex-1 rounded-md border border-border bg-background/60 px-2 py-1 text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
+                    />
+                    <button
+                      type="button"
+                      disabled={sending || !colorFree.trim()}
+                      onClick={async () => {
+                        const next = appendColorText(colorAsk.prompt, colorFree);
+                        const category = colorAsk.category;
+                        setColorAsk(null);
+                        setColorFree("");
+                        await runSend(next, category, true);
+                      }}
+                      className="rounded-full border border-border bg-background/60 px-3 py-1 text-[11px] text-foreground transition hover:bg-accent disabled:opacity-40"
+                    >
+                      Usar esta cor
+                    </button>
+                    <button
+                      type="button"
+                      disabled={sending}
+                      onClick={async () => {
+                        const original = colorAsk.prompt;
+                        const category = colorAsk.category;
+                        setColorAsk(null);
+                        await runSend(original, category, true);
+                      }}
+                      className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[11px] text-muted-foreground hover:bg-accent disabled:opacity-40"
+                    >
+                      Você escolhe
                     </button>
                   </div>
                 </div>

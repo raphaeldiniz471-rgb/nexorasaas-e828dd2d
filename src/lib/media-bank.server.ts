@@ -183,7 +183,92 @@ async function pexelsSearch(query: string, niche: string, perPage = 40): Promise
   }
 }
 
-/** Fotos de um nicho: tabela nexora_media_bank primeiro, Pexels ao vivo como reserva. */
+/**
+ * OPENVERSE — fonte sem chave. Entra quando o Pexels falha (chave ausente,
+ * inválida ou cota estourada), para que o site NUNCA fique sem fundo real.
+ */
+async function openverseSearch(query: string, niche: string, perPage = 40): Promise<BankImage[]> {
+  try {
+    const res = await fetch(
+      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=${Math.min(perPage, 50)}&mature=false&aspect_ratio=wide&size=large`,
+      { headers: { "User-Agent": "NexoraSiteEngine/1.0" } },
+    );
+    if (!res.ok) return [];
+    const json = (await res.json()) as {
+      results?: Array<{ url?: string; title?: string; license?: string }>;
+    };
+    return (json.results ?? [])
+      .filter((r) => Boolean(r.url) && /^https:\/\//.test(r.url!))
+      .map(
+        (r) =>
+          ({
+            url: r.url!,
+            description: (r.title || query).trim(),
+            category: niche,
+            tags: query.split(/\s+/).filter(Boolean),
+            niche,
+          }) satisfies BankImage,
+      );
+  } catch {
+    return [];
+  }
+}
+
+/** Busca real com cadeia de provedores: Pexels primeiro, Openverse como reserva. */
+async function providerSearch(query: string, niche: string, perPage = 40): Promise<BankImage[]> {
+  const pexels = await pexelsSearch(query, niche, perPage);
+  if (pexels.length > 0) return pexels;
+  return openverseSearch(query, niche, perPage);
+}
+
+/**
+ * Termos de busca em inglês para um ramo fora do catálogo. Fotografia é
+ * indexada em inglês: "marmoraria" não encontra nada, "granite countertop
+ * workshop" encontra. A tradução vem da IA nativa e fica em cache.
+ */
+const QUERY_CACHE = new Map<string, string[]>();
+
+async function visualQueriesFor(term: string): Promise<string[]> {
+  const key = term.toLowerCase().trim();
+  if (!key) return [];
+  const hit = QUERY_CACHE.get(key);
+  if (hit) return hit;
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey) return [key];
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Lovable-API-Key": apiKey,
+        "X-Lovable-AIG-SDK": "fetch",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3.1-flash-lite",
+        messages: [
+          {
+            role: "user",
+            content: `Ramo de negócio em português: "${term}". Responda APENAS com 3 termos de busca de banco de fotos em inglês, separados por ";", que mostrem esse tipo de negócio, produto ou ambiente real. Sem explicação.`,
+          },
+        ],
+      }),
+    });
+    if (!res.ok) return [key];
+    const json = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+    const queries = (json.choices?.[0]?.message?.content ?? "")
+      .split(/[;\n]/)
+      .map((s) => s.replace(/^[\s\-–*\d.]+/, "").trim())
+      .filter((s) => s.length > 2 && s.length < 60)
+      .slice(0, 3);
+    const out = queries.length > 0 ? queries : [key];
+    QUERY_CACHE.set(key, out);
+    return out;
+  } catch {
+    return [key];
+  }
+}
+
+/** Fotos de um nicho: tabela nexora_media_bank primeiro, busca ao vivo como reserva. */
 export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   const cached = CACHE.get(niche);
   if (cached && Date.now() - cached.at < TTL_MS) return cached.images;
@@ -221,7 +306,7 @@ export async function loadNicheImages(niche: string): Promise<BankImage[]> {
   }
 
   const queries = NICHE_QUERIES[niche] ?? [niche.replace(/_/g, " ")];
-  const results = await Promise.all(queries.map((q) => pexelsSearch(q, niche)));
+  const results = await Promise.all(queries.map((q) => providerSearch(q, niche)));
   const seen = new Set<string>();
   const images: BankImage[] = [...curated];
   for (const img of curated) seen.add(img.url);
@@ -249,7 +334,30 @@ export async function pickBankImages(opts: {
   const limit = opts.limit ?? 40;
   const seed = opts.seed || opts.niche || "nexora";
   const resolved = resolveBankNiche(opts.niche, opts.prompt);
-  if (!resolved) return { niche: null, images: [] };
+  // RAMO FORA DO CATÁLOGO (marmoraria, serralheria...): busca ao vivo pelo termo
+  // do próprio usuário em vez de devolver pool vazio.
+  if (!resolved) {
+    const q = (opts.niche ?? "").trim();
+    if (!q) return { niche: null, images: [] };
+    const key = `q:${q.toLowerCase()}`;
+    const hit = CACHE.get(key);
+    let images = hit && Date.now() - hit.at < TTL_MS ? hit.images : [];
+    if (images.length === 0) {
+      const queries = await visualQueriesFor(q);
+      const seen = new Set<string>();
+      for (const query of queries) {
+        for (const img of await providerSearch(query, key, 20)) {
+          if (seen.has(img.url)) continue;
+          seen.add(img.url);
+          images.push(img);
+        }
+        if (images.length >= 24) break;
+      }
+      if (images.length > 0) CACHE.set(key, { at: Date.now(), images });
+    }
+    images = images.slice();
+    return { niche: q, images: seededShuffle(images, seed).slice(0, limit) };
+  }
 
   const primary = await loadNicheImages(resolved);
   const picked = seededShuffle(primary, seed).slice(0, limit);

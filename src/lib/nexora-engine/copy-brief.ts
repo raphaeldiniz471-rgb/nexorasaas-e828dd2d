@@ -206,7 +206,14 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     cta: `Pronto para ${s.ctaPrimary.toLowerCase()}?`,
     pricing: "Valores",
     highlights: "Em resumo",
+    // Seções funcionais: título humano, nunca o propósito interno do motor.
+    contact_form: "Envie uma mensagem",
+    booking: `Agende seu ${b.serviceFacts.length ? "atendimento" : "horário"}`,
+    menu: "Cardápio",
+    products: "Produtos",
+    stats: "Números do trabalho",
   };
+
 
   const contentNeeds: Record<string, string[]> = {
     services: b.serviceFacts.length ? ["serviços informados pelo usuário"] : [],

@@ -43,6 +43,13 @@ import { loadPriorSignatures, persistEngineRun } from "./memory.server";
 import { detectInventedFacts, stripInventedFacts } from "./invented-facts";
 import { detectConflicts } from "./conflicts";
 import {
+  evidenceLogLine,
+  traceRequirementEvidence,
+  type RequirementEvidenceReport,
+} from "./requirement-evidence";
+import { runDeliveryGate } from "./delivery-gate";
+import { interactionScript } from "./interactions";
+import {
   beginEngineDiagnostics,
   engineErrors,
   engineErrorSummary,
@@ -294,6 +301,50 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
       `[nge][conflicts] ${conflicts.conflicts.map((c) => `${c.code}->${c.chosen}`).join(" ")}`,
     );
 
+  // EVIDÊNCIA FUNCIONAL — o que o cliente pediu funciona de fato no artefato?
+  const plannedSections = (architecture.sections ?? []).map((s: { type: string }) => s.type);
+  let evidence: RequirementEvidenceReport = t("evidence", () =>
+    traceRequirementEvidence({ html, prompt: input.prompt, plannedSections }),
+  );
+  if (!evidence.ok) {
+    // Reparo por CLASSE: comportamento ausente é recolocado a partir da
+    // estrutura já presente no HTML (nunca um remendo por requisito).
+    const needs = {
+      lightbox: /data-lightbox=/i.test(html),
+      form: /data-nexora-lead-form/i.test(html),
+      pages: (html.match(/data-page="/g) ?? []).length >= 2,
+    };
+    const script = interactionScript(needs);
+    if (script && !/id="nx-behavior-script"/i.test(html)) {
+      html = html.includes("</body>") ? html.replace("</body>", `${script}</body>`) : `${html}${script}`;
+      evidence = traceRequirementEvidence({ html, prompt: input.prompt, plannedSections });
+    }
+    for (const item of [...evidence.missingRequired, ...evidence.partialRequired])
+      recordEngineError({
+        code: `REQUIREMENT_WITHOUT_EVIDENCE_${item.code}`,
+        stage: "QA",
+        cause: item.gaps.join("; ") || "sem evidência verificável",
+        severity: item.status === "MISSING" ? "critical" : "warning",
+        recovery: "requisito reportado ao portão de entrega (nada é entregue como concluído)",
+        context: { requirement: item.id, section: item.section ?? "", component: item.component ?? "" },
+        requirement: item.id,
+      });
+  }
+  console.log(evidenceLogLine(evidence));
+
+  const delivery = t("delivery-gate", () =>
+    runDeliveryGate({
+      evidence,
+      inventedCritical: invented.issues
+        .filter((i) => i.severity === "critical")
+        .map((i) => i.claim.slice(0, 80)),
+      afterRepair: true,
+    }),
+  );
+  console.log(
+    `[nge][delivery] decision=${delivery.decision} fidelity=${delivery.fidelityScore} blocking=${delivery.blocking.join(",") || "nenhum"}`,
+  );
+
   // AUDITORIA PÓS-GERAÇÃO — requisitos explícitos do cliente × site entregue.
   const fidelityAudit = t("fidelity-audit", () =>
     auditGeneratedSiteAgainstSourceOfTruth(html, graph),
@@ -345,6 +396,8 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     intentRepairs: intent.repairs,
     inventedFacts: invented,
     conflicts,
+    evidence,
+    delivery,
     errors,
 
     diagnostics: {

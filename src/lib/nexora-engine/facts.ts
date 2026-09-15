@@ -20,6 +20,20 @@ const DECOR = /^[\s━─═\-=*_·•]+$/;
 const BARE_HEADER = /^[A-ZÀ-Ý0-9][A-ZÀ-Ý0-9\s/&.\-]{2,44}$/;
 
 /**
+ * ITEM ≠ ITEM + INSTRUÇÃO. "escada. Quero um site moderno" é UM fato seguido de
+ * UMA instrução: a instrução é cortada por CLASSE (frase imperativa/pedido),
+ * nunca por exceção pontual. O que sobra é apenas o fato do usuário.
+ */
+export function stripInstructionTail(raw: string): string {
+  const kept: string[] = [];
+  for (const part of clean(raw).split(/(?<=[.!?])\s+/)) {
+    if (kept.length && isInstruction(part)) break;
+    kept.push(part);
+  }
+  return clean(kept.join(" ")).replace(/[.;,]+$/, "");
+}
+
+/**
  * INSTRUÇÃO ≠ FATO. Frases que orientam a construção do site (imperativos,
  * proibições, pedidos de layout) nunca podem virar serviço, diferencial ou
  * texto publicado.

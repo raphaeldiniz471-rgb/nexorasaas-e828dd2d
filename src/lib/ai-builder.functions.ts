@@ -17,6 +17,8 @@ import { buildSpecification, enforceSpecification, logFidelity, requiredSectionP
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
 import { extractArtDirection } from "./nexora-engine/art-direction";
 import { enforceIntentFidelity } from "./nexora-engine/intent-fidelity";
+import { evidenceLogLine, traceRequirementEvidence } from "./nexora-engine/requirement-evidence";
+import { runDeliveryGate } from "./nexora-engine/delivery-gate";
 import type { MobilePlan } from "./nexora-engine/mobile-composition";
 
 /**
@@ -1462,6 +1464,32 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           pending: intent.report.issues.map((i) => `${i.req}:${i.dimension}`),
         });
       }
+      // PORTÃO DE ENTREGA FUNCIONAL: requisito pedido sem evidência real no
+      // artefato final nunca é entregue como concluído.
+      {
+        const evidence = traceRequirementEvidence({
+          html: structuredHtml,
+          prompt: data.message,
+          sessionContext,
+          plannedSections: siteSpecification.plan.map((p: { type?: string }) => p.type ?? ""),
+        });
+        const gate = runDeliveryGate({ evidence, afterRepair: true });
+        console.log("[ai-builder][evidence]", {
+          projectId: data.projectId,
+          line: evidenceLogLine(evidence),
+          decision: gate.decision,
+          blocking: gate.blocking,
+        });
+        if (evidence.missingRequired.length) {
+          publishBlocked = true;
+          qualityStatus = "failed";
+          await refund("Estorno · funcionalidade pedida ausente no site final");
+          throw new Error(
+            `FIDELITY_BLOCK_DELIVERY: ${evidence.missingRequired.map((i) => `${i.id}:${i.code}`).join(",")}`,
+          );
+        }
+      }
+
       if (specTrace.quantityGaps.length) {
         console.log("[ai-builder][fidelity-qty-gaps]", {
           projectId: data.projectId,

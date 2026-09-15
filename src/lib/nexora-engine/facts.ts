@@ -118,7 +118,7 @@ export function readBlock(prompt: string, headerRx: RegExp): string[] {
   if (inline && !isInstruction(inline))
     inline
       .split(/[,;•·]|\s\|\s/)
-      .map(clean)
+      .map(stripInstructionTail)
       .filter(Boolean)
       .forEach((x) => out.push(x));
   lines.forEach((l) => out.push(l));

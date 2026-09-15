@@ -228,7 +228,14 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       // MAPA REAL a partir do endereço informado (sem endereço, sem mapa).
       const address = data.find((d) => /endere/i.test(String(d.title ?? "")))?.text ?? "";
       const map = mapEmbed([address, ct.city ?? ""].filter(Boolean).join(", "), brand);
-      const facts = `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`;
+      const factItem = (d: { title?: unknown; text?: unknown }) => {
+        const label = String(d.title ?? "").trim();
+        const text = String(d.text ?? "").trim();
+        if (!text) return "";
+        return `<li>${label ? `<strong>${esc(label)}:</strong> ` : ""}${esc(text)}</li>`;
+      };
+      const facts = `<ul class="facts">${data.map(factItem).join("")}</ul>`;
+
       return sectionShell(
         sec,
         head(ct.title, ct.lead) +

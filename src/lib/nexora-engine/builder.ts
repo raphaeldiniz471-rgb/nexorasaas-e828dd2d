@@ -297,8 +297,16 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
         return "";
       }
       const slots = data.length
-        ? `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`
+        ? `<ul class="facts">${data
+            .map((d) => {
+              const label = String(d.title ?? "").trim();
+              const text = String(d.text ?? "").trim();
+              if (!text) return "";
+              return `<li>${label ? `<strong>${esc(label)}:</strong> ` : ""}${esc(text)}</li>`;
+            })
+            .join("")}</ul>`
         : "";
+
       return sectionShell(
         sec,
         head(ct.title, ct.lead) +

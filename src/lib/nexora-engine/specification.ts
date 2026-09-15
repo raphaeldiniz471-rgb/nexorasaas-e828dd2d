@@ -167,7 +167,11 @@ export function buildSpecification(graph: RequirementGraph): SiteSpecification {
     quantities: extractQuantities(graph.rawUserPrompt),
     // Nomes de seção sempre canônicos: "localizacao" e "location" são a mesma
     // exigência, e não podem gerar duas seções no site entregue.
-    plan: (graph.requestedOrder ?? graph.requestedSections).map(canonicalSection),
+    // Seção proibida jamais entra no plano, mesmo se aparecer na ordem pedida.
+    plan: (graph.requestedOrder ?? graph.requestedSections)
+      .map(canonicalSection)
+      .filter((k) => !graph.forbiddenSections.map(canonicalSection).includes(k)),
+
   };
 }
 

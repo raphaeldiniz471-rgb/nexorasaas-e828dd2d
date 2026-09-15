@@ -180,6 +180,86 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       if (!rows.length) return "";
       return `<section id="contato" data-section="contact" data-variant="${esc(sec.variant)}" class="sec sec-contact v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}<div class="split"><ul class="facts">${rows.join("")}</ul><div class="panel">${btn(ct.ctaLabel, ct.ctaHref || cta.base)}</div></div>${closing(ct.closing)}</div></section>`;
     }
+    // FORMULÁRIO REAL: campos verdadeiros, validação, estados e envio de lead.
+    case "contact_form": {
+      const alt: string[] = [];
+      if (ct.whatsapp) alt.push(`<a href="https://wa.me/${esc(ct.whatsapp)}" target="_blank" rel="noopener">WhatsApp</a>`);
+      if (ct.phone) alt.push(`<a href="tel:+${esc(ct.phone)}">Telefone</a>`);
+      if (ct.email) alt.push(`<a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a>`);
+      const form = `<form class="nx-form" data-nexora-lead-form data-nexora-lead="true" novalidate>
+        <div class="fld"><label for="nx-name">Nome</label><input id="nx-name" name="name" type="text" autocomplete="name" maxlength="120" required /></div>
+        <div class="fld"><label for="nx-email">E-mail</label><input id="nx-email" name="email" type="email" autocomplete="email" maxlength="180" /></div>
+        <div class="fld"><label for="nx-phone">Telefone / WhatsApp</label><input id="nx-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" /></div>
+        <div class="fld"><label for="nx-msg">Mensagem</label><textarea id="nx-msg" name="message" maxlength="1200"></textarea></div>
+        <div class="hp"><label for="nx-site">Não preencha</label><input id="nx-site" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+        <button class="btn btn-primary" type="submit">${esc(ct.submit || "Enviar mensagem")}</button>
+        <p data-nexora-status role="status" aria-live="polite"></p>
+      </form>`;
+      const aside = alt.length
+        ? `<div><ul class="facts">${alt.map((a) => `<li>${a}</li>`).join("")}</ul>${ct.hint ? `<p class="hint">${esc(ct.hint)}</p>` : ""}</div>`
+        : "";
+      return `<section id="contato" data-section="contact_form" data-variant="${esc(sec.variant)}" class="sec sec-contact sec-contact-form v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}<div class="${aside && sec.variant === "split-form" ? "nx-form-grid" : ""}">${form}${aside}</div>${closing(ct.closing)}</div></section>`;
+    }
+    // AGENDAMENTO: só existe com canal real informado pelo cliente.
+    case "booking": {
+      const href = ct.ctaHref || cta.base;
+      if (!href) {
+        recordEngineError({
+          code: "BOOKING_WITHOUT_CHANNEL",
+          stage: "RENDER",
+          cause: "agendamento pedido sem canal real (WhatsApp, telefone, e-mail ou link)",
+          severity: "critical",
+          recovery: "seção não renderizada para não prometer agendamento inexistente",
+          context: { section: sec.type },
+        });
+        return "";
+      }
+      const slots = data.length
+        ? `<ul class="facts">${data.map((d) => `<li><strong>${esc(d.title)}:</strong> ${esc(d.text)}</li>`).join("")}</ul>`
+        : "";
+      return sectionShell(
+        sec,
+        head(ct.title, ct.lead) +
+          `<div class="split${slots ? "" : " single"}">${slots}<div class="panel">${btn(ct.ctaLabel || "Agendar", href)}</div></div>` +
+          closing(ct.closing),
+        "sec-booking",
+      );
+    }
+    case "menu": {
+      if (!data.length) return "";
+      const groups = new Map<string, Array<Record<string, string>>>();
+      for (const d of data) {
+        const key = d.category || ct.title || "Cardápio";
+        groups.set(key, [...(groups.get(key) ?? []), d]);
+      }
+      const blocks = Array.from(groups.entries())
+        .map(
+          ([name, rows]) =>
+            `<div class="rich-menu-category"><h3>${esc(name)}</h3>${rows
+              .map(
+                (r) =>
+                  `<article><div><strong>${esc(r.title)}</strong>${r.text ? `<p>${esc(r.text)}</p>` : ""}</div>${r.price ? `<b>${esc(r.price)}</b>` : ""}</article>`,
+              )
+              .join("")}</div>`,
+        )
+        .join("");
+      return `<section id="cardapio" data-section="menu" data-rich-section="menu" data-variant="${esc(sec.variant)}" class="sec sec-services sec-menu v-${esc(sec.variant)}"><div class="wrap">${head(ct.title, ct.lead)}<div class="rich-menu">${blocks}</div>${closing(ct.closing)}</div></section>`;
+    }
+    case "products": {
+      const items = data.filter((d) => String(d.title ?? "").trim().length >= 2);
+      if (!items.length) return "";
+      return sectionShell(
+        sec,
+        head(ct.title, ct.lead) +
+          `<div class="grid cards">${items.map((d) => `<article class="card">${d.image ? img(d.image, esc(d.title)) : ""}<h3>${esc(d.title)}</h3>${d.text ? `<p>${esc(d.text)}</p>` : ""}</article>`).join("")}</div>` +
+          closing(ct.closing),
+        "sec-products",
+      );
+    }
+    case "stats": {
+      if (!data.length) return "";
+      return sectionShell(sec, head(ct.title, ct.lead) + `<ul class="strip">${data.map((d) => `<li><span>${esc(d.title)}</span></li>`).join("")}</ul>` + closing(ct.closing));
+    }
     case "cta":
       if (!primaryAllowed) return "";
       return sectionShell(sec, `<div class="cta-block"><h2>${esc(ct.title)}</h2>${ct.lead ? `<p class="lead">${esc(ct.lead)}</p>` : ""}<div class="actions">${btn(ct.cta, ct.ctaHref || cta.base)}</div>${closing(ct.closing)}</div>`);
@@ -187,10 +267,25 @@ function renderSection(sec: SectionNode, ctx: Ctx): string {
       const bits = [ct.address, ct.hours, ct.contact].filter(Boolean).map((x) => `<p class="muted">${esc(x)}</p>`).join("");
       return `<footer data-section="footer" class="site-footer"><div class="wrap"><p>${esc(brand)}${ct.city ? ` · ${esc(ct.city)}` : ""}</p>${bits}<p class="muted">© ${new Date().getFullYear()} ${esc(brand)}. Todos os direitos reservados.</p></div></footer>`;
     }
-    default:
-      return ct.title ? sectionShell(sec, head(ct.title)) : "";
+    default: {
+      // Nunca um título pelado: sem conteúdo real a seção não é publicada.
+      const body = [ct.lead, ct.text, ct.closing].filter(Boolean).join(" ");
+      if (!ct.title || !body) {
+        recordEngineError({
+          code: "SECTION_WITHOUT_RENDERER",
+          stage: "RENDER",
+          cause: `tipo "${sec.type}" chegou ao renderizador sem conteúdo aproveitável`,
+          severity: "critical",
+          recovery: "seção descartada (nenhum bloco vazio é publicado)",
+          context: { section: sec.type, variant: sec.variant },
+        });
+        return "";
+      }
+      return sectionShell(sec, head(ct.title, ct.lead) + `<div class="prose"><p>${esc(body)}</p></div>`);
+    }
   }
 }
+
 
 function baseCss(ds: DesignSystem): string {
   const cardStyle =

@@ -24,6 +24,16 @@ describe("contact noise nunca vira serviço", () => {
     const req = extractRequirements("Serviços: 11 98888-7766, limpeza de pele");
     expect(req.services.map((s) => s.name).join(" ")).not.toMatch(/98888/);
   });
+
+  it("cores de uma instrução seguinte nunca viram serviços", () => {
+    const req = extractRequirements(
+      "Serviços: corte masculino R$ 45, barba R$ 35, corte e barba R$ 70. Use preto e dourado, visual clássico profissional.",
+    );
+    const names = req.services.map((s) => s.name).join(" | ");
+    expect(names).not.toMatch(/preto|dourado|visual clássico/i);
+    expect(names).toContain("corte masculino");
+    expect(names).toContain("barba");
+  });
 });
 
 import { describe as d2, expect as e2, it as i2 } from "vitest";

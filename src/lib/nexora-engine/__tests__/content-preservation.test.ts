@@ -77,6 +77,12 @@ describe("CONTENT_PRESERVATION_CHECK", () => {
     expect(checkContentPreservation(emptyHtml, short).missing.length).toBe(0);
   });
 
+  it("não preserva instrução de paleta como conteúdo comercial", () => {
+    const prompt = "Serviços: corte R$ 45, barba R$ 35. Use preto e dourado.";
+    const items = collectUserContent(prompt);
+    expect(items.some((item) => /preto|dourado/i.test(item.value))).toBe(false);
+  });
+
   it("prompt longo com 50 serviços é recuperável no fallback", () => {
     const long = servicesPrompt(50);
     expect(collectUserContent(long).length).toBeGreaterThan(50);

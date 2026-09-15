@@ -780,6 +780,12 @@ export function resolveInternalAnchors(html: string): string {
       const canonical = sectionAnchorId(resolveSectionType(raw).type).toLowerCase();
       const mapped = ids.has(canonical) ? canonical : variant(canonical);
       if (mapped) return `<a${before}href="#${mapped}"${after}>${inner}</a>`;
+      // Ação sem destino existente é REDIRECIONADA para a seção de conversão
+      // que existe de fato — jamais publicada como clique morto.
+      const fallback = ["contato", "cardapio", "booking", "cta", "services", "inicio"]
+        .map((key) => (ids.has(key) ? key : variant(key)))
+        .find(Boolean);
+      if (fallback) return `<a${before}href="#${fallback}"${after}>${inner}</a>`;
       return `<span${before}${after}>${inner}</span>`;
     },
   );

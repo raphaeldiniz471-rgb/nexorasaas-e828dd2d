@@ -73,7 +73,10 @@ document.addEventListener('click',function(e){
   var t=e.target.closest?e.target.closest('[data-nx-menu-toggle]'):null;if(t){e.preventDefault();open();return}
   if(e.target.closest&&e.target.closest('[data-nx-menu-close]')){e.preventDefault();close();return}
   var link=e.target.closest?e.target.closest('#nx-menu a'):null;
-  if(link){var href=link.getAttribute('href')||'';close();if(href.charAt(0)==='#'){var el=document.querySelector(href);if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'})}}}
+  if(link){var href=link.getAttribute('href')||'';close();
+    /* Links de página (#/slug) são tratados pelo roteador do site; aqui só fechamos o menu. */
+    if(href.indexOf('#/')===0)return;
+    if(href.charAt(0)==='#'&&href.length>1){var el=document.getElementById(href.slice(1));if(el){e.preventDefault();el.scrollIntoView({behavior:'smooth',block:'start'})}}}
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&menu.getAttribute('data-open')==='true'){close();return}

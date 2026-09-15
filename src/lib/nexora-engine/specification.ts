@@ -287,13 +287,6 @@ const SECTION_PRESENT: Record<string, RegExp> = {
  * Marca ESTRUTURAL de uma seção — usada para verificar proibições.
  * Só considera o marcador real da seção; nunca um sinal genérico.
  */
-const PROHIBITION_MARK: Record<string, RegExp> = Object.fromEntries(
-  Object.entries(SECTION_PRESENT).map(([key, rx]) => [
-    key,
-    new RegExp(rx.source.replace(/\|<a\[\^>\]\+href/g, ""), "i"),
-  ]),
-);
-
 /** Seções que a proibição deve remover do HTML entregue. */
 const PROHIBITION_ALIASES: Record<string, string[]> = {
   services: ["services", "menu"],
@@ -303,6 +296,19 @@ const PROHIBITION_ALIASES: Record<string, string[]> = {
   location: ["location"],
   contact: ["contact"],
 };
+
+/**
+ * Uma seção continua sendo da mesma classe quando recebe um qualificador
+ * interno do renderer (ex.: testimonials-preserved ou gallery-recovered).
+ */
+function prohibitionSectionPattern(value: string): RegExp {
+  const keys = PROHIBITION_ALIASES[value] ?? [value];
+  const alternatives = keys.map((key) => key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
+  return new RegExp(
+    `data-section\\s*=\\s*["'](?:${alternatives})(?:[-_:][a-z0-9_-]+)?["']`,
+    "i",
+  );
+}
 
 const QTY_SECTION: Record<string, RegExp> = {
 
@@ -347,8 +353,8 @@ export function traceSpecification(spec: SiteSpecification, html: string): SpecT
       // Proibição é verificada por AUSÊNCIA de estrutura real (data-section),
       // nunca por heurística ampla (ex.: qualquer <a href>), o que geraria
       // falso positivo impossível de corrigir.
-      const rx = PROHIBITION_MARK[item.value];
-      where = rx && rx.test(html) ? null : "ausente (correto)";
+      const rx = prohibitionSectionPattern(item.value);
+      where = rx.test(html) ? null : "ausente (correto)";
 
     } else if (item.type === "COLOR" || item.type === "FONT") {
       where = lower.includes(item.value.toLowerCase()) ? "design tokens" : null;
@@ -557,7 +563,7 @@ export function repairSpecification(
       let removed = false;
       for (const key of keys) {
         const rx = new RegExp(
-          `<(section|footer|header)[^>]*data-section=["']${key}["'][^>]*>[\\s\\S]*?<\\/\\1>`,
+          `<(section|footer|header)[^>]*data-section\\s*=\\s*["']${key}(?:[-_:][a-z0-9_-]+)?["'][^>]*>[\\s\\S]*?<\\/\\1>`,
           "gi",
         );
         if (rx.test(out)) {
@@ -565,11 +571,11 @@ export function repairSpecification(
           removed = true;
         }
         out = out.replace(
-          new RegExp(`<li[^>]*>\\s*<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/li>`, "gi"),
+          new RegExp(`<li[^>]*>\\s*<a[^>]+href=["']#${key}(?:[-_:][a-z0-9_-]+)?["'][^>]*>[\\s\\S]*?<\\/li>`, "gi"),
           "",
         );
         out = out.replace(
-          new RegExp(`<a[^>]+href=["']#${key}["'][^>]*>[\\s\\S]*?<\\/a>`, "gi"),
+          new RegExp(`<a[^>]+href=["']#${key}(?:[-_:][a-z0-9_-]+)?["'][^>]*>[\\s\\S]*?<\\/a>`, "gi"),
           "",
         );
       }

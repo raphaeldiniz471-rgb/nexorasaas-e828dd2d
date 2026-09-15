@@ -4,6 +4,7 @@
  * DESIGN TOKENS do projeto. Inteligência (decisões) e renderização
  * (implementação) ficam separadas.
  */
+import { applyHamburgerNav } from "../site-nav-menu";
 import { resolveSectionType } from "./catalog";
 import type {
   Briefing,

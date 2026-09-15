@@ -218,7 +218,9 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
   const brandName = extractBrand(prompt);
   const location =
     prompt.match(/\b(?:fica em|localizad[oa] (?:em|n[ao])|no bairro (?:de\s+)?|na cidade de|atende em)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,38})/)?.[1] ??
-    prompt.match(/\bendere[çc]o\s*[:\-]\s*([^\n]{4,90})/i)?.[1] ??
+    prompt.match(/\b(?:em|na cidade de)\s+([A-ZÀ-Ý][A-Za-zÀ-ÿ' ]{2,30})(?=[.,;\n]|$)/)?.[1] ??
+    // Endereço nunca engole a frase seguinte do prompt.
+    prompt.match(/\bendere[çc]o\s*[:\-]\s*([^\n.;]{4,90})/i)?.[1] ??
     null;
 
   const services = extractServices(prompt);

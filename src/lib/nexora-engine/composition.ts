@@ -24,6 +24,9 @@ import { contextualHref, contextualLabel, type CtaPlan } from "./cta";
 import { sanitizeText } from "./sanitizer";
 import type { SiteSectionItems } from "./section-items";
 import type { ArtDirection } from "./art-direction";
+import { resolveSectionType } from "./catalog";
+import { recordEngineError } from "./errors";
+
 
 export const VARIANTS: Record<string, string[]> = {
   hero: ["split-media", "centered-statement", "full-bleed", "editorial-overlap"],
@@ -410,6 +413,9 @@ export function composeSite(args: {
           }
           components.push(base(resolved.type === sec.type ? sec.type : "benefits", { ...sectionText, text: body }));
         }
+      }
+
+
 
 
       return {

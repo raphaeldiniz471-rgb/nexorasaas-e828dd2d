@@ -176,25 +176,52 @@ export function buildArchitecture(b: Briefing, s: Strategy, c: CopyBrief, seed: 
     finalSections = [...(hero ? [hero] : []), ...middle, ...(footer ? [footer] : [])];
   }
 
-  const wantsMulti = /\bmultip[áa]gina|p[áa]ginas separadas|menu com p[áa]ginas|site completo com p[áa]ginas/i.test(b.rawPrompt);
-  const experienceType = wantsMulti ? "SITE_MULTIPAGE" : "LANDING_PAGE";
+  const wantsMulti = MULTIPAGE_RX.test(b.rawPrompt);
 
-  const home: PagePlan = {
-    slug: "home",
-    name: b.businessName ?? "Início",
-    purpose: s.primaryGoal,
-    sections: finalSections,
-  };
+  // MULTIPÁGINA REAL: cada página recebe suas seções, título e propósito.
+  // Só é multipágina quando sobram páginas com conteúdo de verdade.
+  let pages: PagePlan[] = [];
+  if (wantsMulti) {
+    const used = new Set<string>();
+    const footer = finalSections.find((x) => x.type === "footer");
+    const planned = PAGE_BLUEPRINT.map((blueprint) => {
+      const owned = finalSections.filter((x) => blueprint.types.includes(x.type) && !used.has(x.id));
+      owned.forEach((x) => used.add(x.id));
+      return { blueprint, owned };
+    }).filter((p) => p.owned.length > 0);
+    const leftovers = finalSections.filter((x) => !used.has(x.id) && x.type !== "footer");
+    if (planned.length >= 2) {
+      const firstPage = planned[0]!;
+      firstPage.owned = [...firstPage.owned, ...leftovers];
+      leftovers.forEach((x) => used.add(x.id));
+      pages = planned.map(({ blueprint, owned }) => ({
+        slug: blueprint.slug,
+        name: blueprint.slug === "home" ? (b.businessName ?? blueprint.name) : blueprint.name,
+        purpose: blueprint.slug === "home" ? s.primaryGoal : blueprint.purpose,
+        sections: [...owned, ...(footer ? [footer] : [])],
+      }));
+    }
+  }
 
+  if (!pages.length) {
+    pages = [{ slug: "home", name: b.businessName ?? "Início", purpose: s.primaryGoal, sections: finalSections }];
+  }
+
+  const isMulti = pages.length > 1;
   return {
     version: "NGE_ARCHITECTURE_V1",
-    experienceType,
-    reason: wantsMulti
-      ? "o usuário pediu páginas separadas"
-      : "a decisão do visitante cabe em uma jornada única e contínua",
-    pages: [home],
-    navigation: finalSections
-      .filter((x) => ["services", "gallery", "about", "testimonials", "faq", "contact"].includes(x.type))
-      .map((x) => x.type),
+    experienceType: isMulti ? "SITE_MULTIPAGE" : "LANDING_PAGE",
+    reason: isMulti
+      ? "o usuário pediu páginas separadas e existe conteúdo real para cada página"
+      : wantsMulti
+        ? "páginas separadas foram pedidas, mas o conteúdo informado só sustenta uma página"
+        : "a decisão do visitante cabe em uma jornada única e contínua",
+    pages,
+    navigation: isMulti
+      ? pages.map((p) => p.slug)
+      : finalSections
+          .filter((x) => ["services", "menu", "gallery", "about", "testimonials", "faq", "contact", "contact_form", "booking"].includes(x.type))
+          .map((x) => x.type),
   };
+
 }

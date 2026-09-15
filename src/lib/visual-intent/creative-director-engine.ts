@@ -107,8 +107,10 @@ export function runCreativeDirector(
   say("hierarquia", hierarchy, "imagery", findConstraint(intent, "require", "typography-first") ? "user_explicit" : "nexora_intelligence");
 
   // ── TIPOGRAFIA ──────────────────────────────────────────────────────────
-  // VARIAÇÃO: mesmo prompt/seed nunca repete a mesma família — entropia por geração.
-  const typoSeed = facetSeed(intent, `${seed}|typo-${Math.random().toString(36).slice(2, 10)}`, "typography");
+  // VARIAÇÃO DETERMINÍSTICA: a entropia vem do seed da geração (nunca de Math.random),
+  // então projetos diferentes divergem e a mesma geração é sempre reproduzível.
+  const typoSeed = facetSeed(intent, `${seed}|typo`, "typography");
+
   const family = resolve<string>([
     intent.typography.requested
       ? { value: intent.typography.requested, layer: "user_explicit", why: "fonte pedida no prompt" }

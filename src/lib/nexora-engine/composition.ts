@@ -437,9 +437,15 @@ export function composeSite(args: {
                 channel: cta.channel,
               },
               [
-                ...(facts.reservations ?? []).map((r) => ({ title: r.label, text: r.schedule })),
-                ...facts.openingHours.map((h) => ({ title: "Horário", text: h })),
+                ...(facts.reservations ?? [])
+                  .filter((r) => r.schedule?.trim())
+                  .map((r) => ({ title: r.label, text: r.schedule })),
+                // O horário informado já vem rotulado: não duplicar o rótulo.
+                ...facts.openingHours
+                  .filter((h) => h.trim())
+                  .map((h) => ({ title: /^hor[áa]rio/i.test(h.trim()) ? "" : "Horário", text: h })),
               ],
+
             ),
           );
           break;

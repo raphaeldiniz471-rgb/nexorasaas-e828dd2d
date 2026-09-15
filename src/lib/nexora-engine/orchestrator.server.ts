@@ -146,12 +146,35 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
   stages.push({ stage: "diversity", ms: 0, ok: true });
 
   // 8. ASSETS + COMPOSITION
+  // FUNDOS SEMPRE REAIS: se o pedido não trouxe fotos e a busca externa voltou
+  // vazia, o banco de mídia por nicho abastece o pool. Sem pool, o motor
+  // registra a falha — nunca entrega seções de imagem vazias em silêncio.
+  const userImages = input.userImages ?? [];
+  let searchImages = input.searchImages ?? [];
+  if (userImages.length === 0 && searchImages.length === 0) {
+    const bank = await pickBankImages({
+      niche: briefing.subniche ?? briefing.niche,
+      prompt: input.prompt,
+      seed,
+      limit: 16,
+    });
+    searchImages = bank.images.map((i) => i.url).filter(Boolean);
+    if (searchImages.length === 0)
+      recordEngineError({
+        code: "MEDIA_POOL_EMPTY",
+        stage: "ASSETS",
+        cause: "nenhuma imagem do usuário, da busca ou do banco de mídia disponível",
+        severity: "warning",
+        recovery: "seções de imagem omitidas; pendência de fotos reportada ao cliente",
+        context: { niche: briefing.niche },
+      });
+  }
   const assets = t("assets", () =>
     planAssets({
       architecture,
       design,
-      userImages: input.userImages ?? [],
-      searchImages: input.searchImages ?? [],
+      userImages,
+      searchImages,
       seed,
     }),
   );

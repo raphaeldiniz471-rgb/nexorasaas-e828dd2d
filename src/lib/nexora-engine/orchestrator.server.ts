@@ -260,6 +260,10 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
     canonicalBrief,
     intentFidelity: intent.report,
     intentRepairs: intent.repairs,
+    inventedFacts: invented,
+    conflicts,
+    errors,
+
     diagnostics: {
       pipelineUsed: "NEXORA_GENERATIVE_ENGINE_V1",
       promptVersion: "RAW_INTEGRAL",

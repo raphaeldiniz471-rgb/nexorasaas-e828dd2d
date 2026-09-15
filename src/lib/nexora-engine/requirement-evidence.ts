@@ -41,6 +41,10 @@ export type RequirementEvidence = {
   /** Trecho do pedido que originou o requisito (nunca inventado). */
   origin: string;
   required: boolean;
+  /** Impede a entrega? Falso quando depende de dado que o cliente não forneceu. */
+  blocking: boolean;
+  /** Dado real que falta do cliente (nada é inventado no lugar). */
+  pendingClientData: string | null;
   status: EvidenceStatus;
   section: string | null;
   component: string | null;
@@ -58,6 +62,8 @@ export type RequirementEvidenceReport = {
   items: RequirementEvidence[];
   missingRequired: RequirementEvidence[];
   partialRequired: RequirementEvidence[];
+  /** Pedidos que só ficam completos com conteúdo real do cliente. */
+  pendingClientData: RequirementEvidence[];
   directive: string;
 };
 
@@ -70,6 +76,8 @@ type Probe = {
   always?: boolean;
   /** Auditoria obrigatória só quando o artefato tem o recurso em questão. */
   relevant?: (html: string) => boolean;
+  /** Conteúdo real do cliente sem o qual a funcionalidade não pode existir. */
+  dataDependency?: string;
   section: (html: string) => string | null;
   component: string;
   implemented: (html: string) => boolean;
@@ -117,6 +125,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "MAP",
+    dataDependency: "endereço completo",
     demand: "mapa real da localização",
     ask: /\bmapa\b|google maps|maps? incorporado|localiza[çc][ãa]o no mapa|como chegar/i,
     section: (h) => sectionOf(h, "location") ?? sectionOf(h, "contact"),
@@ -177,6 +186,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "GALLERY",
+    dataDependency: "fotos reais do negócio",
     demand: "galeria de imagens",
     ask: /galeria|portf[óo]lio|nossas fotos|fotos d[oa]s? (?:trabalhos?|ambiente|espa[çc]o)/i,
     section: (h) => sectionOf(h, "gallery"),
@@ -188,6 +198,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "LIGHTBOX",
+    dataDependency: "fotos reais do negócio",
     demand: "ampliar as fotos da galeria",
     ask: /ampliar (?:as )?(?:fotos|imagens)|lightbox|clicar na foto/i,
     section: (h) => sectionOf(h, "gallery"),
@@ -199,6 +210,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "WHATSAPP",
+    dataDependency: "número de WhatsApp",
     demand: "contato por WhatsApp",
     ask: /whatsapp|whats\b|zap\b/i,
     section: () => null,
@@ -210,6 +222,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "PHONE_CALL",
+    dataDependency: "telefone",
     demand: "ligação direta pelo telefone informado",
     ask: /(?:bot[ãa]o|link) de liga[çc][ãa]o|ligar (?:direto|para)|clique para ligar/i,
     section: () => null,
@@ -221,6 +234,7 @@ const PROBES: Probe[] = [
   },
   {
     code: "EMAIL_LINK",
+    dataDependency: "e-mail",
     demand: "contato por e-mail clicável",
     ask: /e-?mail (?:de )?contato|escrever (?:um )?e-?mail|mailto/i,
     section: () => null,
@@ -314,9 +328,13 @@ export function traceRequirementEvidence(input: {
 
     const status: EvidenceStatus = gaps.length === 0 ? "COMPLETE" : dimensions.implemented ? "PARTIAL" : "MISSING";
 
+    const pendingClientData = status !== "COMPLETE" && probe.dataDependency ? probe.dataDependency : null;
+
     items.push({
       id: `REQ-F${String(index + 1).padStart(3, "0")}`,
       code: probe.code,
+      blocking: required && !pendingClientData,
+      pendingClientData,
       demand: probe.demand,
       origin: askMatch ? askMatch[0] : probe.always ? "auditoria obrigatória de navegação" : plannedMatch ? "seção aprovada no plano do site" : "",
       required,
@@ -330,8 +348,10 @@ export function traceRequirementEvidence(input: {
   });
 
   const requiredItems = items.filter((i) => i.required);
-  const missingRequired = requiredItems.filter((i) => i.status === "MISSING");
-  const partialRequired = requiredItems.filter((i) => i.status === "PARTIAL");
+  const blockingItems = requiredItems.filter((i) => i.blocking);
+  const missingRequired = blockingItems.filter((i) => i.status === "MISSING");
+  const partialRequired = blockingItems.filter((i) => i.status === "PARTIAL");
+  const pendingClientData = requiredItems.filter((i) => i.pendingClientData);
   const score = requiredItems.length
     ? Math.round(
         (requiredItems.reduce(
@@ -343,6 +363,12 @@ export function traceRequirementEvidence(input: {
       )
     : 100;
 
+  const pendingNote = pendingClientData.length
+    ? [
+        "PENDENTE DE CONTEÚDO REAL DO CLIENTE (nada foi inventado no lugar):",
+        ...pendingClientData.map((i) => `- ${i.id} ${i.demand} → falta ${i.pendingClientData}`),
+      ].join("\n")
+    : "";
   const directive = missingRequired.length || partialRequired.length
     ? [
         "CORREÇÃO OBRIGATÓRIA DE FUNCIONALIDADE (pedido do cliente sem evidência real):",
@@ -350,7 +376,7 @@ export function traceRequirementEvidence(input: {
           (i) => `- ${i.id} ${i.demand} → ${i.gaps.join("; ")}`,
         ),
       ].join("\n")
-    : "";
+    : pendingNote;
 
   return {
     version: "NEXORA_REQUIREMENT_EVIDENCE_V1",
@@ -359,6 +385,7 @@ export function traceRequirementEvidence(input: {
     items,
     missingRequired,
     partialRequired,
+    pendingClientData,
     directive,
   };
 }

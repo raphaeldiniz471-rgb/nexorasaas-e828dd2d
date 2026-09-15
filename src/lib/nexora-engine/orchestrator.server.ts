@@ -321,13 +321,23 @@ export async function runGenerativeEngine(input: EngineInput): Promise<EngineRun
       html = html.includes("</body>") ? html.replace("</body>", `${script}</body>`) : `${html}${script}`;
       evidence = traceRequirementEvidence({ html, prompt: input.prompt, plannedSections });
     }
-    for (const item of [...evidence.missingRequired, ...evidence.partialRequired])
+    for (const item of [
+      ...evidence.missingRequired,
+      ...evidence.partialRequired,
+      ...evidence.pendingClientData,
+    ])
       recordEngineError({
-        code: `REQUIREMENT_WITHOUT_EVIDENCE_${item.code}`,
+        code: item.pendingClientData
+          ? `REQUIREMENT_PENDING_CLIENT_DATA_${item.code}`
+          : `REQUIREMENT_WITHOUT_EVIDENCE_${item.code}`,
         stage: "QA",
-        cause: item.gaps.join("; ") || "sem evidência verificável",
-        severity: item.status === "MISSING" ? "critical" : "warning",
-        recovery: "requisito reportado ao portão de entrega (nada é entregue como concluído)",
+        cause: item.pendingClientData
+          ? `falta ${item.pendingClientData}`
+          : item.gaps.join("; ") || "sem evidência verificável",
+        severity: item.pendingClientData ? "warning" : item.status === "MISSING" ? "critical" : "warning",
+        recovery: item.pendingClientData
+          ? "seção omitida em vez de inventar conteúdo; pendência reportada ao cliente"
+          : "requisito reportado ao portão de entrega (nada é entregue como concluído)",
         context: { requirement: item.id, section: item.section ?? "", component: item.component ?? "" },
         requirement: item.id,
       });

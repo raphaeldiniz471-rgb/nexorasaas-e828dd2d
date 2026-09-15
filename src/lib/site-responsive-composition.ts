@@ -46,7 +46,7 @@ function annotateCompositionSignals(html: string) {
     const collection = COLLECTION_KINDS.test(kind) || items >= 2;
     const hasMedia = images > 0 && kind !== "gallery";
     const flow = index === 0 ? "hero" : kind === "gallery" || collection ? "collection" : hasMedia ? "media" : "narrative";
-    let layout = index === 0 ? "hero-split" : collection ? "cards" : CENTERED_KINDS.test(kind) || (!hasMedia && words < 70) ? "center" : "text";
+    let layout = index === 0 ? (hasMedia ? "hero-split" : "hero-overlay") : collection ? "cards" : CENTERED_KINDS.test(kind) || (!hasMedia && words < 70) ? "center" : "text";
     if (hasMedia && index > 0) {
       layout = mediaIndex % 2 === 0 ? "media-left" : "media-right";
       mediaIndex += 1;
@@ -71,6 +71,8 @@ main img,main video,main iframe{display:block;max-width:100%}
 main table{display:block;max-width:100%;overflow-x:auto}
 main pre,main code{white-space:pre-wrap;overflow-wrap:anywhere}
 main>section{position:relative!important;width:100%!important;max-width:none!important;min-height:0!important;margin:0!important;padding:var(--nx-section) max(var(--nx-gutter),calc((100% - 76rem)/2))!important;box-sizing:border-box!important}
+main>section:first-child{min-height:min(44rem,76vh)!important}
+.nx-mobile-cta{display:none!important}
 main>section>.wrap,main>section>.nx-wrap,main>section>[class*="container"]{width:100%!important;max-width:76rem!important;margin-inline:auto!important;padding-inline:0!important}
 main section h1,main section h2,main section h3{width:auto!important;max-width:100%!important;letter-spacing:0!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important;text-wrap:balance}
 main section p,main section li{overflow-wrap:break-word;text-wrap:pretty}
@@ -87,6 +89,9 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
 main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-category) :is(h3,h4,strong,b,p,span,li,summary){color:inherit!important;-webkit-text-fill-color:currentColor!important}
 
 @media(min-width:1025px){
+ main>section[data-nx-layout="hero-overlay"]{display:flex!important;align-items:center!important}
+ main>section[data-nx-layout="hero-overlay"]>.wrap,main>section[data-nx-layout="hero-overlay"]>.nx-wrap{width:100%!important;max-width:58rem!important;margin-inline:auto!important}
+ main>section[data-nx-layout="hero-overlay"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="hero-split"]>.wrap,main>section[data-nx-layout="hero-split"]>.nx-wrap,main>section[data-nx-layout="hero-split"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)!important;gap:clamp(2.5rem,6vw,6rem)!important;align-items:center!important}
  main>section[data-nx-layout="hero-split"] :is(.hero-grid,.nx-grid2){display:contents!important}
  main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]){grid-column:1!important;grid-row:1!important;width:100%!important;max-width:34rem!important;justify-self:start!important}
@@ -117,6 +122,7 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
 @media(max-width:640px){
  main{--nx-page:100%;--nx-reading:100%;--nx-gutter:1.125rem;--nx-section:clamp(3rem,13vw,4.25rem);--nx-gap:.875rem}
  main>section{display:block!important;min-height:0!important;padding:var(--nx-section) var(--nx-gutter)!important;text-align:left!important}
+ main>section:first-child{min-height:0!important}
  main>section:nth-of-type(even)::before{inset:.4rem;border-radius:.75rem}
  main>section>.wrap,main>section>.nx-wrap,main>section>[class*="wrap"],main>section>[class*="container"]{display:block!important;width:100%!important;max-width:100%!important;margin-inline:0!important;padding-inline:0!important}
  main>section *,main>section>*{max-width:100%!important}
@@ -147,7 +153,7 @@ export function auditVisualOrganization(html: string): VisualOrganizationAudit {
   const issues: string[] = [];
   if (!html.includes(RESPONSIVE_STYLE_ID)) issues.push("autoridade responsiva ausente");
   if (!/data-nx-flow=["'](?:hero|media|collection|narrative)["']/.test(html)) issues.push("seções sem classificação de fluxo");
-  if (!/data-nx-layout=["'](?:hero-split|media-left|media-right|center|cards|text)["']/.test(html)) issues.push("seções sem direção editorial");
+  if (!/data-nx-layout=["'](?:hero-split|hero-overlay|media-left|media-right|center|cards|text)["']/.test(html)) issues.push("seções sem direção editorial");
   if (!/--nx-reading:66ch/.test(html)) issues.push("largura de leitura não controlada");
   if (!/@media\(min-width:1025px\)/.test(html) || !/@media\(max-width:640px\)/.test(html)) issues.push("experiências desktop/mobile incompletas");
   if (/min-height:\s*(?:100vh|[6-9]\drem)/i.test(html)) issues.push("altura rígida capaz de criar vazio excessivo");

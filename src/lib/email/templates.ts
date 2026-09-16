@@ -68,14 +68,14 @@ const LAYOUT = `<!DOCTYPE html>
               <img src="${BRAND_EMAIL_LOGO_URL}" width="220" alt="Nexora" class="nx-logo" style="display:block;width:220px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none;">
             </td>
           </tr>
-
           <tr>
-            <td style="padding:20px 40px 40px;">
+            <td class="nx-body" style="padding:20px 40px 40px;">
 __CONTENT__
             </td>
           </tr>
           <tr>
-            <td style="padding:25px 40px;border-top:1px solid #242424;">
+            <td class="nx-foot" style="padding:25px 40px;border-top:1px solid #242424;">
+
               <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
                 &copy; __YEAR__ Nexora. Todos os direitos reservados.
               </p>

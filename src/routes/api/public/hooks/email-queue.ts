@@ -13,13 +13,17 @@ export const Route = createFileRoute("/api/public/hooks/email-queue")({
           request.headers.get("x-email-queue-secret") ??
           request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") ??
           request.headers.get("apikey");
-        const expected = process.env["EMAIL_QUEUE_SECRET"];
-        if (!expected || !token || token !== expected) {
+        const accepted = [
+          process.env["EMAIL_QUEUE_SECRET"],
+          process.env["SUPABASE_PUBLISHABLE_KEY"],
+        ].filter(Boolean) as string[];
+        if (!token || !accepted.includes(token)) {
           return new Response(JSON.stringify({ error: "unauthorized" }), {
             status: 401,
             headers: { "Content-Type": "application/json" },
           });
         }
+
 
         const { scheduleRenewalReminders } = await import("@/lib/email/renewal-scheduler.server");
         const { processEmailQueue } = await import("@/lib/email/engine.server");

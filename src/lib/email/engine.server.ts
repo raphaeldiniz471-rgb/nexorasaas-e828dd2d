@@ -155,7 +155,16 @@ export async function deliverEvent(row: EmailEventRow): Promise<"sent" | "failed
       ...(row.payload as TemplateVars),
       email_subject: undefined,
     });
-    const result = await sendWithResend({ to: row.email, subject, html });
+    const identity =
+      row.event_type === "USER_CREATED" ? ("default" as const) : ("billing" as const);
+    const result = await sendWithResend({
+      to: row.email,
+      subject,
+      html,
+      identity,
+      label: row.event_type,
+    });
+
 
     if (result.ok) {
       await supabaseAdmin

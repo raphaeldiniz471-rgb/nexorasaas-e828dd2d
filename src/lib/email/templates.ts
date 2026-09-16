@@ -34,30 +34,48 @@ export function interpolate(template: string, vars: TemplateVars): string {
   });
 }
 
+/** Base pública dos assets de marca (HTTPS, sem autenticação). */
+export const BRAND_BASE_URL = (process.env["PUBLIC_SITE_URL"] || "https://mynexora.org").replace(/\/+$/, "");
+export const BRAND_EMAIL_LOGO_URL = `${BRAND_BASE_URL}/brand/nexora-email-logo.png`;
+export const BRAND_BIMI_SVG_URL = `${BRAND_BASE_URL}/brand/nexora-bimi.svg`;
+
 const LAYOUT = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <meta name="supported-color-schemes" content="dark light">
   <title>__SUBJECT__</title>
+  <style>
+    @media only screen and (max-width:600px) {
+      .nx-shell { padding:24px 12px !important; }
+      .nx-body { padding:16px 22px 30px !important; }
+      .nx-head { padding:26px 22px 14px !important; }
+      .nx-foot { padding:20px 22px !important; }
+      .nx-logo { width:180px !important; }
+      .nx-h1 { font-size:24px !important; line-height:32px !important; }
+    }
+  </style>
 </head>
 <body style="margin:0;padding:0;background:#0a0a0a;font-family:Arial, Helvetica, sans-serif;color:#ffffff;">
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0a0a0a;">
     <tr>
-      <td align="center" style="padding:40px 20px;">
+      <td align="center" class="nx-shell" style="padding:40px 20px;">
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#111111;border:1px solid #242424;border-radius:16px;overflow:hidden;">
           <tr>
-            <td align="center" style="padding:32px 30px 20px;">
-              <div style="font-size:28px;font-weight:700;letter-spacing:-1px;color:#ffffff;">Nexora</div>
+            <td align="center" class="nx-head" style="padding:32px 30px 20px;">
+              <img src="${BRAND_EMAIL_LOGO_URL}" width="220" alt="Nexora" class="nx-logo" style="display:block;width:220px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none;">
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 40px 40px;">
+            <td class="nx-body" style="padding:20px 40px 40px;">
 __CONTENT__
             </td>
           </tr>
           <tr>
-            <td style="padding:25px 40px;border-top:1px solid #242424;">
+            <td class="nx-foot" style="padding:25px 40px;border-top:1px solid #242424;">
+
               <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
                 &copy; __YEAR__ Nexora. Todos os direitos reservados.
               </p>
@@ -74,7 +92,8 @@ __CONTENT__
 </html>`;
 
 const H1 = (text: string) =>
-  `<h1 style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+  `<h1 class="nx-h1" style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+
 const P = (text: string, marginBottom = 18) =>
   `<p style="margin:0 0 ${marginBottom}px;font-size:16px;line-height:26px;color:#b5b5b5;">${text}</p>`;
 const SPACER = (h: number) => `<div style="height:${h}px;"></div>`;

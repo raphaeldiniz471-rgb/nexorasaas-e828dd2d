@@ -13,19 +13,51 @@ export function resendConfigured(): boolean {
   return Boolean(process.env["RESEND_API_KEY"]);
 }
 
-export function defaultFrom(): string {
-  return process.env["EMAIL_FROM"] || "Nexora <naoresponda@mynexora.org>";
+/** Endereço remetente único e autorizado no Resend. */
+function senderAddress(): string {
+  const configured = process.env["EMAIL_FROM"];
+  if (configured) {
+    const match = configured.match(/<([^>]+)>/);
+    return match ? match[1] : configured;
+  }
+  return "naoresponda@mynexora.org";
 }
+
+/** Identidades oficiais — mesmo endereço verificado, nome profissional. */
+export type SenderIdentity = "default" | "security" | "billing" | "support";
+const IDENTITY_NAME: Record<SenderIdentity, string> = {
+  default: "Nexora",
+  security: "Nexora — Segurança",
+  billing: "Nexora — Billing",
+  support: "Nexora — Suporte",
+};
+
+export function senderFrom(identity: SenderIdentity = "default"): string {
+  return `${IDENTITY_NAME[identity]} <${senderAddress()}>`;
+}
+
+export function defaultFrom(): string {
+  return senderFrom("default");
+}
+
 
 export async function sendWithResend(input: {
   to: string;
   subject: string;
   html: string;
   replyTo?: string;
+  identity?: SenderIdentity;
+  /** Rótulo do tipo de e-mail, apenas para log estruturado. */
+  label?: string;
 }): Promise<ResendSendResult> {
+  const label = input.label ?? "transactional";
   const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) return { ok: false, retryable: false, error: "RESEND_API_KEY_NOT_CONFIGURED" };
+  if (!apiKey) {
+    console.error("[email] provider=resend label=%s status=misconfigured", label);
+    return { ok: false, retryable: false, error: "RESEND_API_KEY_NOT_CONFIGURED" };
+  }
 
+  console.info("[email] provider=resend label=%s status=attempt", label);
   let response: Response;
   try {
     response = await fetch(RESEND_URL, {
@@ -35,7 +67,8 @@ export async function sendWithResend(input: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: defaultFrom(),
+        from: senderFrom(input.identity),
+
         to: [input.to],
         subject: input.subject,
         html: input.html,
@@ -43,6 +76,7 @@ export async function sendWithResend(input: {
       }),
     });
   } catch (error) {
+    console.error("[email] provider=resend label=%s status=network_error", label);
     return { ok: false, retryable: true, error: `NETWORK: ${(error as Error).message}` };
   }
 
@@ -50,6 +84,12 @@ export async function sendWithResend(input: {
   if (!response.ok) {
     // 429 e 5xx são temporários; 4xx restantes são definitivos.
     const retryable = response.status === 429 || response.status >= 500;
+    console.error(
+      "[email] provider=resend label=%s status=failed http=%d retryable=%s",
+      label,
+      response.status,
+      retryable,
+    );
     return {
       ok: false,
       retryable,
@@ -63,5 +103,7 @@ export async function sendWithResend(input: {
   } catch {
     id = "";
   }
+  console.info("[email] provider=resend label=%s status=sent message_id=%s", label, id || "none");
   return { ok: true, id };
+
 }

@@ -46,10 +46,18 @@ export async function sendWithResend(input: {
   subject: string;
   html: string;
   replyTo?: string;
+  identity?: SenderIdentity;
+  /** Rótulo do tipo de e-mail, apenas para log estruturado. */
+  label?: string;
 }): Promise<ResendSendResult> {
+  const label = input.label ?? "transactional";
   const apiKey = process.env["RESEND_API_KEY"];
-  if (!apiKey) return { ok: false, retryable: false, error: "RESEND_API_KEY_NOT_CONFIGURED" };
+  if (!apiKey) {
+    console.error("[email] provider=resend label=%s status=misconfigured", label);
+    return { ok: false, retryable: false, error: "RESEND_API_KEY_NOT_CONFIGURED" };
+  }
 
+  console.info("[email] provider=resend label=%s status=attempt", label);
   let response: Response;
   try {
     response = await fetch(RESEND_URL, {
@@ -59,7 +67,8 @@ export async function sendWithResend(input: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: defaultFrom(),
+        from: senderFrom(input.identity),
+
         to: [input.to],
         subject: input.subject,
         html: input.html,

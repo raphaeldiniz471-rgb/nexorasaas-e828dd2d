@@ -280,6 +280,15 @@ export async function cancelSubscription(userId: string) {
     .eq("user_id", userId);
   await syncProfileFromSubscription(userId);
   await logEvent(userId, "subscription_canceled", { subscription_id: sub.id });
+  {
+    const { emitSubscriptionCanceledEmail } = await import("@/lib/email/billing-events.server");
+    await emitSubscriptionCanceledEmail({
+      userId,
+      subscriptionId: sub.id,
+      planSlug: sub.plan_slug,
+      accessUntil: sub.current_period_end ?? sub.trial_ends_at,
+    });
+  }
   return { ok: true, canceledAt: nowIso };
 }
 

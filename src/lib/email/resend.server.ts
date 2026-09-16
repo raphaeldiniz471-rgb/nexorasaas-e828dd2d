@@ -76,6 +76,7 @@ export async function sendWithResend(input: {
       }),
     });
   } catch (error) {
+    console.error("[email] provider=resend label=%s status=network_error", label);
     return { ok: false, retryable: true, error: `NETWORK: ${(error as Error).message}` };
   }
 
@@ -83,6 +84,12 @@ export async function sendWithResend(input: {
   if (!response.ok) {
     // 429 e 5xx são temporários; 4xx restantes são definitivos.
     const retryable = response.status === 429 || response.status >= 500;
+    console.error(
+      "[email] provider=resend label=%s status=failed http=%d retryable=%s",
+      label,
+      response.status,
+      retryable,
+    );
     return {
       ok: false,
       retryable,
@@ -96,5 +103,7 @@ export async function sendWithResend(input: {
   } catch {
     id = "";
   }
+  console.info("[email] provider=resend label=%s status=sent message_id=%s", label, id || "none");
   return { ok: true, id };
+
 }

@@ -2,30 +2,23 @@ import { createServerFn } from '@tanstack/react-start'
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware'
 
 /**
- * Envia o e-mail de boas-vindas para a conta autenticada.
- * A chave de idempotência (por usuário) garante um único envio real,
- * mesmo que a chamada aconteça em vários logins.
+ * Dispara o evento USER_CREATED no Email Engine central.
+ * A identidade do destinatário vem sempre da sessão autenticada
+ * (nunca do frontend) e a idempotência garante um único envio real.
  */
 export const sendWelcomeEmail = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const email = (context.claims as { email?: string }).email
-    if (!email) return { sent: false as const }
-
-    const { sendTemplateEmail } = await import('@/lib/email-templates/send-email')
-
-    const name =
-      ((context.claims as { user_metadata?: { full_name?: string } })
-        .user_metadata?.full_name || email.split('@')[0]) ?? 'por aqui'
-
+    const { sendEmailEventNow } = await import('@/lib/email/engine.server')
     try {
-      const result = await sendTemplateEmail('welcome', email, {
-        templateData: { name, appUrl: 'https://mynexora.org' },
-        idempotencyKey: `welcome-${context.userId}`,
+      const result = await sendEmailEventNow({
+        userId: context.userId,
+        eventType: 'USER_CREATED',
+        referenceId: context.userId,
       })
-      return { sent: result.sent }
+      return { sent: result.queued }
     } catch (error) {
-      console.error('[welcome-email] falha ao enviar', error)
+      console.error('[welcome-email] falha ao enfileirar', (error as Error).message)
       return { sent: false as const }
     }
   })

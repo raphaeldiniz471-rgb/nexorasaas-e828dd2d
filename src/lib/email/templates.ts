@@ -92,7 +92,8 @@ __CONTENT__
 </html>`;
 
 const H1 = (text: string) =>
-  `<h1 style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+  `<h1 class="nx-h1" style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+
 const P = (text: string, marginBottom = 18) =>
   `<p style="margin:0 0 ${marginBottom}px;font-size:16px;line-height:26px;color:#b5b5b5;">${text}</p>`;
 const SPACER = (h: number) => `<div style="height:${h}px;"></div>`;

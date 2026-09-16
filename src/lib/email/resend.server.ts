@@ -13,9 +13,33 @@ export function resendConfigured(): boolean {
   return Boolean(process.env["RESEND_API_KEY"]);
 }
 
-export function defaultFrom(): string {
-  return process.env["EMAIL_FROM"] || "Nexora <naoresponda@mynexora.org>";
+/** Endereço remetente único e autorizado no Resend. */
+function senderAddress(): string {
+  const configured = process.env["EMAIL_FROM"];
+  if (configured) {
+    const match = configured.match(/<([^>]+)>/);
+    return match ? match[1] : configured;
+  }
+  return "naoresponda@mynexora.org";
 }
+
+/** Identidades oficiais — mesmo endereço verificado, nome profissional. */
+export type SenderIdentity = "default" | "security" | "billing" | "support";
+const IDENTITY_NAME: Record<SenderIdentity, string> = {
+  default: "Nexora",
+  security: "Nexora — Segurança",
+  billing: "Nexora — Billing",
+  support: "Nexora — Suporte",
+};
+
+export function senderFrom(identity: SenderIdentity = "default"): string {
+  return `${IDENTITY_NAME[identity]} <${senderAddress()}>`;
+}
+
+export function defaultFrom(): string {
+  return senderFrom("default");
+}
+
 
 export async function sendWithResend(input: {
   to: string;

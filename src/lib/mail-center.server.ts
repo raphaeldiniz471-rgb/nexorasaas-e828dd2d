@@ -11,18 +11,18 @@ import { sendWithResend, senderAddress } from "@/lib/email/resend.server";
 export const OFFICIAL_ADDRESS = () => senderAddress();
 
 /**
- * Endereço que recebe respostas. O MX de inbound do provedor fica no
- * subdomínio `enviar.` (registro criado no DNS), então respostas só chegam
- * a <local>@enviar.<domínio>. Configurável por EMAIL_INBOUND_ADDRESS.
+ * Endereço que recebe respostas. O provedor entrega o inbound no endereço
+ * hospedado por ele (`<algo>@ousioshua.resend.app`), sem depender de MX
+ * próprio. Configurável por EMAIL_INBOUND_ADDRESS.
  */
+export const DEFAULT_INBOUND_ADDRESS = "nexora@ousioshua.resend.app";
+
 export const INBOUND_REPLY_ADDRESS = (): string => {
   const configured = process.env["EMAIL_INBOUND_ADDRESS"];
   if (configured) return configured.trim().toLowerCase();
-  const official = OFFICIAL_ADDRESS();
-  const at = official.lastIndexOf("@");
-  if (at <= 0) return official;
-  return `${official.slice(0, at)}@enviar.${official.slice(at + 1)}`;
+  return DEFAULT_INBOUND_ADDRESS;
 };
+
 
 /** Conteúdo do proprietário: só transformação técnica de transporte. */
 export function ownerContentToHtml(content: string): string {
@@ -439,4 +439,177 @@ export async function refreshCampaignCounters(campaignId: string) {
       ...(done ? { sent_at: new Date().toISOString() } : {}),
     } as never)
     .eq("id", campaignId);
+}
+
+/* --------------------------- Inbound (eventos) ----------------------------- */
+
+export type InboundEventInput = {
+  eventId: string;
+  eventType: string;
+  from: string;
+  fromName?: string | null;
+  to: string;
+  toAll?: string[];
+  subject?: string | null;
+  text?: string | null;
+  html?: string | null;
+  messageId?: string | null;
+  inReplyTo?: string | null;
+  references?: string | null;
+  receivedAt?: string | null;
+};
+
+const INBOUND_MAX_ATTEMPTS = 3;
+
+/**
+ * Grava o evento cru e devolve imediatamente (resposta rápida ao provedor).
+ * Idempotente pelo event_id: reenvio não cria registro novo.
+ */
+export async function recordInboundEvent(
+  input: InboundEventInput,
+): Promise<{ recorded: boolean; duplicate: boolean }> {
+  const { error } = await supabaseAdmin.from("email_inbound_events").insert({
+    event_id: input.eventId,
+    event_type: input.eventType || "email.received",
+    message_id: norm(input.messageId) || null,
+    from_email: input.from,
+    from_name: input.fromName ?? null,
+    to_emails: input.toAll?.length ? input.toAll : [input.to],
+    subject: input.subject?.trim() || "",
+    received_at: input.receivedAt ?? new Date().toISOString(),
+    status: "pending",
+    payload: {
+      to: input.to,
+      text: input.text ?? null,
+      html: input.html ?? null,
+      inReplyTo: input.inReplyTo ?? null,
+      references: input.references ?? null,
+    },
+  } as never);
+
+  if (error) {
+    if (String((error as { code?: string }).code) === "23505") {
+      return { recorded: false, duplicate: true };
+    }
+    throw new Error(`MAIL_INBOUND_RECORD_FAILED: ${error.message}`);
+  }
+  return { recorded: true, duplicate: false };
+}
+
+type InboundRow = {
+  id: string;
+  event_id: string;
+  event_type: string;
+  message_id: string | null;
+  from_email: string;
+  from_name: string | null;
+  to_emails: string[] | null;
+  subject: string | null;
+  attempts: number;
+  payload: {
+    to?: string;
+    text?: string | null;
+    html?: string | null;
+    inReplyTo?: string | null;
+    references?: string | null;
+  } | null;
+};
+
+async function processInboundRow(row: InboundRow) {
+  const payload = row.payload ?? {};
+  const to = norm(payload.to) || norm(row.to_emails?.[0]) || INBOUND_REPLY_ADDRESS();
+  try {
+    if (row.event_type && !/received|inbound/i.test(row.event_type)) {
+      await supabaseAdmin
+        .from("email_inbound_events")
+        .update({
+          status: "ignored",
+          attempts: row.attempts + 1,
+          processed_at: new Date().toISOString(),
+        } as never)
+        .eq("id", row.id);
+      return { processed: false, ignored: true };
+    }
+
+    const result = await storeInboundMessage({
+      from: row.from_email,
+      fromName: row.from_name,
+      to,
+      subject: row.subject ?? "",
+      text: payload.text ?? null,
+      html: payload.html ?? null,
+      messageId: row.message_id,
+      inReplyTo: payload.inReplyTo ?? null,
+      references: payload.references ?? null,
+    });
+
+    await supabaseAdmin
+      .from("email_inbound_events")
+      .update({
+        status: result.duplicate ? "duplicate" : "processed",
+        attempts: row.attempts + 1,
+        error: null,
+        thread_id: result.threadId ?? null,
+        processed_at: new Date().toISOString(),
+      } as never)
+      .eq("id", row.id);
+
+    console.info(
+      "[mail-center] inbound event=%s stored=%s duplicate=%s",
+      row.event_id,
+      String(result.stored),
+      String(Boolean(result.duplicate)),
+    );
+    return { processed: result.stored, ignored: false };
+  } catch (error) {
+    const attempts = row.attempts + 1;
+    const message = (error as Error).message.slice(0, 500);
+    await supabaseAdmin
+      .from("email_inbound_events")
+      .update({
+        status: attempts >= INBOUND_MAX_ATTEMPTS ? "failed" : "pending",
+        attempts,
+        error: message,
+      } as never)
+      .eq("id", row.id);
+    console.error("[mail-center] inbound event=%s erro=%s", row.event_id, message);
+    return { processed: false, ignored: false, failed: true };
+  }
+}
+
+/** Processa a fila de eventos recebidos (chamado pelo cron do Mail Center). */
+export async function processInboundEvents(limit = 50) {
+  const { data } = await supabaseAdmin
+    .from("email_inbound_events")
+    .select("id, event_id, event_type, message_id, from_email, from_name, to_emails, subject, attempts, payload")
+    .eq("status", "pending")
+    .lt("attempts", INBOUND_MAX_ATTEMPTS)
+    .order("received_at", { ascending: true })
+    .limit(limit);
+
+  const rows = (data as unknown as InboundRow[] | null) ?? [];
+  let stored = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const r = await processInboundRow(row);
+    if (r.processed) stored += 1;
+    if ((r as { failed?: boolean }).failed) failed += 1;
+  }
+  return { inboundProcessed: rows.length, inboundStored: stored, inboundFailed: failed };
+}
+
+/** Reprocessa manualmente um evento (usado pelo painel do proprietário). */
+export async function reprocessInboundEvent(id: string) {
+  const { data } = await supabaseAdmin
+    .from("email_inbound_events")
+    .select("id, event_id, event_type, message_id, from_email, from_name, to_emails, subject, attempts, payload")
+    .eq("id", id)
+    .maybeSingle();
+  const row = data as unknown as InboundRow | null;
+  if (!row) throw new Error("INBOUND_EVENT_NOT_FOUND");
+  await supabaseAdmin
+    .from("email_inbound_events")
+    .update({ attempts: 0, error: null, status: "pending" } as never)
+    .eq("id", id);
+  return processInboundRow({ ...row, attempts: 0 });
 }

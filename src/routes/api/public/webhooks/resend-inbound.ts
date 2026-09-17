@@ -94,12 +94,7 @@ export const Route = createFileRoute("/api/public/webhooks/resend-inbound")({
         }
 
         const data = payload.data ?? {};
-        const type = payload.type ?? "";
-        if (type && !/received|inbound/i.test(type)) {
-          return new Response(JSON.stringify({ ok: true, ignored: type }), {
-            headers: { "Content-Type": "application/json" },
-          });
-        }
+        const type = payload.type ?? "email.received";
 
         const rawFrom = typeof data.from === "string" ? data.from : data.from?.address ?? "";
         const emailMatch = rawFrom.match(/<([^>]+)>/);
@@ -108,29 +103,50 @@ export const Route = createFileRoute("/api/public/webhooks/resend-inbound")({
           (typeof data.from === "string"
             ? rawFrom.replace(/<[^>]+>/, "").replace(/"/g, "").trim()
             : data.from?.name) || null;
-        const to = (Array.isArray(data.to) ? data.to[0] : data.to ?? "").trim().toLowerCase();
+        const recipients = (Array.isArray(data.to) ? data.to : [data.to ?? ""])
+          .map((v) => (v ?? "").trim().toLowerCase())
+          .filter(Boolean);
+        const to = recipients[0] ?? "";
 
+        if (!/received|inbound/i.test(type)) {
+          // Outros eventos do provedor não pertencem ao inbound.
+          return new Response(JSON.stringify({ ok: true, ignored: type }), {
+            headers: { "Content-Type": "application/json" },
+          });
+        }
         if (!from || !to) {
           return new Response(JSON.stringify({ error: "missing_participants" }), { status: 400 });
         }
 
-        const { storeInboundMessage } = await import("@/lib/mail-center.server");
+        const providerMessageId = data.message_id ?? headerValue(data.headers, "message-id");
+        const eventId =
+          request.headers.get("svix-id") ??
+          request.headers.get("webhook-id") ??
+          providerMessageId ??
+          `${from}|${to}|${data.subject ?? ""}`;
+
+        const { recordInboundEvent } = await import("@/lib/mail-center.server");
         try {
-          const result = await storeInboundMessage({
+          // Resposta rápida: só persiste o evento; o processamento é assíncrono.
+          const result = await recordInboundEvent({
+            eventId,
+            eventType: type,
             from,
             fromName,
             to,
+            toAll: recipients,
             subject: data.subject ?? "",
             text: data.text ?? null,
             html: data.html ?? null,
-            messageId: data.message_id ?? headerValue(data.headers, "message-id"),
+            messageId: providerMessageId,
             inReplyTo: headerValue(data.headers, "in-reply-to"),
             references: headerValue(data.headers, "references"),
           });
           console.info(
-            "[mail-center] inbound processado stored=%s duplicate=%s",
-            String(result.stored),
-            String(Boolean(result.duplicate)),
+            "[mail-center] inbound recebido event=%s recorded=%s duplicate=%s",
+            eventId,
+            String(result.recorded),
+            String(result.duplicate),
           );
           return new Response(JSON.stringify({ ok: true, ...result }), {
             headers: { "Content-Type": "application/json" },
@@ -139,6 +155,7 @@ export const Route = createFileRoute("/api/public/webhooks/resend-inbound")({
           console.error("[mail-center] falha no inbound: %s", (error as Error).message);
           return new Response(JSON.stringify({ error: "processing_failed" }), { status: 500 });
         }
+
       },
     },
   },

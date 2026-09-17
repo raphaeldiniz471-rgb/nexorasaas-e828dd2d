@@ -977,7 +977,7 @@ function MasterTab() {
             <div className="text-sm font-medium text-slate-100">Usuários & Permissões</div>
             <p className="mt-1 text-xs text-slate-500">Gerencie planos, roles e créditos.</p>
             <Button asChild size="sm" className="mt-3 w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950">
-              <Link to="/owner">Abrir painel</Link>
+              <Link to="/owner" search={{}}>Abrir painel</Link>
             </Button>
           </Card>
           <Card className="p-4 bg-black/60 border-white/5">

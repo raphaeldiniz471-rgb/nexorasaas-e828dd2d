@@ -36,7 +36,7 @@ function OwnerUserPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="sm"><Link to="/owner"><ArrowLeft className="mr-1 h-4 w-4" />Voltar</Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/owner" search={{}}><ArrowLeft className="mr-1 h-4 w-4" />Voltar</Link></Button>
       </div>
 
       <Card className="p-6">

@@ -22,15 +22,19 @@ import {
 } from "@/lib/owner-panel.functions";
 import { MailCenter } from "@/components/owner/mail-center";
 
-export const Route = createFileRoute("/_authenticated/owner")({
-  component: OwnerPanel,
-  head: () => ({ meta: [{ title: "Painel do Proprietário — Nexora" }, { name: "robots", content: "noindex" }] }),
-});
-
 type SectionKey =
   | "overview" | "users" | "monitoring" | "visitors" | "projects" | "credits"
   | "finance" | "analytics" | "errors" | "security" | "notifications" | "settings"
   | "mailcenter";
+
+export const Route = createFileRoute("/_authenticated/owner")({
+  validateSearch: (search: Record<string, unknown>): { projectId?: string; section?: SectionKey } => ({
+    projectId: typeof search.projectId === "string" ? search.projectId : undefined,
+    section: typeof search.section === "string" ? (search.section as SectionKey) : undefined,
+  }),
+  component: OwnerPanel,
+  head: () => ({ meta: [{ title: "Painel do Proprietário — Nexora" }, { name: "robots", content: "noindex" }] }),
+});
 
 const NAV: { key: SectionKey; label: string; icon: any; badge?: string }[] = [
   { key: "overview", label: "Visão Geral", icon: LayoutDashboard },
@@ -53,7 +57,7 @@ const num = (n: number) => Number(n).toLocaleString("pt-BR");
 
 function OwnerPanel() {
   const navigate = useNavigate();
-  const { projectId } = Route.useSearch() as { projectId?: string };
+  const { projectId, section } = Route.useSearch() as { projectId?: string; section?: SectionKey };
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
   const [unlocked, setUnlocked] = useState(() =>
@@ -114,12 +118,12 @@ function OwnerPanel() {
       </div>
     );
   }
-  return <OwnerShell projectId={projectId} />;
+  return <OwnerShell projectId={projectId} initialSection={section} />;
 }
 
-function OwnerShell({ projectId }: { projectId?: string }) {
+function OwnerShell({ projectId, initialSection }: { projectId?: string; initialSection?: SectionKey }) {
   const navigate = useNavigate();
-  const [section, setSection] = useState<SectionKey>("overview");
+  const [section, setSection] = useState<SectionKey>(initialSection ?? "overview");
   return (
     <div className="-m-3 sm:-m-4 md:-m-6 min-h-[calc(100dvh-3.5rem)] bg-[#0a0a0f] text-white">
       <div className="flex min-h-[calc(100dvh-3.5rem)]">

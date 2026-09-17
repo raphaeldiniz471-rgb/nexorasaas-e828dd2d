@@ -114,3 +114,29 @@ describe("Nexora Email Engine — regras", () => {
     expect(formatDateBR(null)).toBe("");
   });
 });
+
+describe("Nexora Email Identity — marca e DNS", () => {
+  it("usa o logo oficial no cabeçalho e é responsivo", () => {
+    const { html } = renderEmail("welcome", EVENT_VARS["USER_CREATED"]!);
+    expect(html).toContain("/brand/nexora-email-logo.png");
+    expect(html).toContain('alt="Nexora"');
+    expect(html).toContain("@media only screen and (max-width:600px)");
+    expect(html).toContain('name="color-scheme"');
+  });
+
+  it("gera o valor BIMI a partir do SVG real e lista as pendências", async () => {
+    const { bimiRecordValue, emailDnsRequirements, pendingEmailDnsRequirements } = await import(
+      "../brand-dns"
+    );
+    expect(bimiRecordValue()).toBe("v=BIMI1; l=https://mynexora.org/brand/nexora-bimi.svg; a=;");
+    expect(emailDnsRequirements()).toHaveLength(4);
+    expect(pendingEmailDnsRequirements().map((r) => r.purpose)).toEqual(["DMARC", "BIMI"]);
+  });
+
+  it("padroniza os remetentes oficiais no mesmo endereço verificado", async () => {
+    const { senderFrom } = await import("../resend.server");
+    expect(senderFrom()).toBe("Nexora <naoresponda@mynexora.org>");
+    expect(senderFrom("billing")).toBe("Nexora — Billing <naoresponda@mynexora.org>");
+    expect(senderFrom("security")).toBe("Nexora — Segurança <naoresponda@mynexora.org>");
+  });
+});

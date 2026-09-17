@@ -638,3 +638,40 @@ export const mailSettings = createServerFn({ method: "GET" })
       dispatchEndpoint: "/api/public/hooks/mail-center-dispatch",
     };
   });
+
+/* --------------------------- Inbound (eventos) ----------------------------- */
+
+export const mailInboundEvents = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { status?: string; search?: string; limit?: number }) => d)
+  .handler(async ({ context, data }) => {
+    const db = await owner(context.userId);
+    let query = db
+      .from("email_inbound_events")
+      .select(
+        "id, event_id, event_type, message_id, from_email, from_name, to_emails, subject, received_at, status, attempts, error, thread_id, processed_at",
+      )
+      .order("received_at", { ascending: false })
+      .limit(Math.min(Math.max(data.limit ?? 100, 1), 200));
+
+    if (data.status && data.status !== "all") query = query.eq("status", data.status);
+    const term = data.search?.trim();
+    if (term) query = query.or(`from_email.ilike.%${term}%,subject.ilike.%${term}%`);
+
+    const { data: rows, error } = await query;
+    if (error) throw new Error(error.message);
+    return { events: rows ?? [] };
+  });
+
+export const mailReprocessInboundEvent = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: { id: string }) => d)
+  .handler(async ({ context, data }) => {
+    await owner(context.userId);
+    const { reprocessInboundEvent, auditMail } = await import("@/lib/mail-center.server");
+    const result = await reprocessInboundEvent(data.id);
+    await auditMail(context.userId, "mail.inbound.reprocess", "email_inbound_events", data.id, {
+      processed: result.processed,
+    });
+    return { ok: true, ...result };
+  });

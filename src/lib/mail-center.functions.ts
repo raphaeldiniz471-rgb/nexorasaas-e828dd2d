@@ -396,17 +396,17 @@ export const mailCampaigns = createServerFn({ method: "GET" })
       .limit(100);
     if (error) throw new Error(error.message);
 
-    const rows = (data ?? []) as unknown as Array<Record<string, unknown> & { event_id?: string | null }>;
+    type CampaignRow = Record<string, string | number | boolean | null | string[]> & {
+      event_id?: string | null;
+    };
+    const rows = (data ?? []) as unknown as CampaignRow[];
     const eventIds = [...new Set(rows.map((row) => row.event_id).filter((id): id is string => Boolean(id)))];
-    if (!eventIds.length) return { campaigns: rows };
-
-    const { data: events, error: eventsError } = await db
-      .from("mail_events")
-      .select("id, name")
-      .in("id", eventIds);
-    if (eventsError) throw new Error(eventsError.message);
+    const events = eventIds.length
+      ? await db.from("mail_events").select("id, name").in("id", eventIds)
+      : { data: [], error: null };
+    if (events.error) throw new Error(events.error.message);
     const names = new Map(
-      ((events ?? []) as unknown as { id: string; name: string }[]).map((event) => [event.id, event.name]),
+      ((events.data ?? []) as unknown as { id: string; name: string }[]).map((event) => [event.id, event.name]),
     );
     return {
       campaigns: rows.map((row) => ({

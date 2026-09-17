@@ -11,7 +11,7 @@ import {
   LayoutDashboard, Users, Activity, Eye, FolderKanban, Coins, DollarSign,
   BarChart3, AlertTriangle, ShieldCheck, Bell, Settings, Crown, Loader2,
   TrendingUp, TrendingDown, ArrowUpRight, Search, Circle, Sparkles, Globe,
-  FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap, Rocket,
+  Mail, FileText, ShoppingBag, Smartphone, Image as ImageIcon, Zap, Rocket,
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend } from "recharts";
 import { ownerCheck, ownerListUsers, ownerSecurityEvents } from "@/lib/owner.functions";
@@ -20,6 +20,7 @@ import {
   ownerPanelRevenueSeries, ownerPanelCredits, ownerPanelFinance,
   ownerPanelAudit, ownerPanelErrors, ownerPanelNotifications,
 } from "@/lib/owner-panel.functions";
+import { MailCenter } from "@/components/owner/mail-center";
 
 export const Route = createFileRoute("/_authenticated/owner")({
   component: OwnerPanel,
@@ -28,7 +29,8 @@ export const Route = createFileRoute("/_authenticated/owner")({
 
 type SectionKey =
   | "overview" | "users" | "monitoring" | "visitors" | "projects" | "credits"
-  | "finance" | "analytics" | "errors" | "security" | "notifications" | "settings";
+  | "finance" | "analytics" | "errors" | "security" | "notifications" | "settings"
+  | "mailcenter";
 
 const NAV: { key: SectionKey; label: string; icon: any; badge?: string }[] = [
   { key: "overview", label: "Visão Geral", icon: LayoutDashboard },
@@ -41,6 +43,7 @@ const NAV: { key: SectionKey; label: string; icon: any; badge?: string }[] = [
   { key: "analytics", label: "Analytics", icon: BarChart3 },
   { key: "errors", label: "Erros do Sistema", icon: AlertTriangle },
   { key: "security", label: "Segurança", icon: ShieldCheck },
+  { key: "mailcenter", label: "Mail Center", icon: Mail },
   { key: "notifications", label: "Notificações", icon: Bell },
   { key: "settings", label: "Configurações", icon: Settings },
 ];
@@ -204,6 +207,7 @@ function OwnerShell({ projectId }: { projectId?: string }) {
             {section === "analytics" && <AnalyticsSection />}
             {section === "errors" && <ErrorsSection />}
             {section === "security" && <SecuritySection />}
+            {section === "mailcenter" && <MailCenter />}
             {section === "notifications" && <NotificationsSection />}
             {section === "settings" && <SettingsSection />}
           </div>

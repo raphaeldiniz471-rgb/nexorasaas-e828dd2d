@@ -69,25 +69,28 @@ const STATUS_LABEL: Record<string, string> = {
 export function MailCenter() {
   const [section, setSection] = useState<SectionKey>("inbox");
   return (
-    <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
-      <Card className="p-2 h-fit lg:sticky lg:top-4">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <Card className="h-fit min-w-0 p-2 lg:sticky lg:top-4">
         <div className="px-3 py-3">
           <p className="text-xs uppercase tracking-wider text-muted-foreground">Nexora</p>
           <p className="font-semibold">Mail Center</p>
         </div>
-        <nav className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
+        <nav className="grid grid-cols-1 gap-1">
           {NAV.map((n) => (
-            <button
+            <Button
               key={n.key}
+              type="button"
+              variant="ghost"
               onClick={() => setSection(n.key)}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
+              className={`h-auto w-full min-w-0 justify-start gap-2 px-3 py-2 text-left text-sm ${
                 section === n.key
-                  ? "bg-white/10 text-foreground"
-                  : "text-muted-foreground hover:bg-white/5"
+                  ? "bg-white/10 text-foreground hover:bg-white/10"
+                  : "text-muted-foreground"
               }`}
             >
-              <n.icon className="h-4 w-4" /> {n.label}
-            </button>
+              <n.icon className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 whitespace-normal">{n.label}</span>
+            </Button>
           ))}
         </nav>
       </Card>
@@ -131,8 +134,8 @@ function MailboxSection({ folderScope }: { folderScope: "inbox" | "sent" }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
+        <div className="relative min-w-0 sm:flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9"
@@ -144,25 +147,28 @@ function MailboxSection({ folderScope }: { folderScope: "inbox" | "sent" }) {
         <Button variant="outline" size="sm" onClick={refresh}>
           <RefreshCw className="h-4 w-4" />
         </Button>
-        <Button size="sm" onClick={() => setComposing(true)}>
+        <Button className="col-span-2 w-full sm:col-span-1 sm:w-auto" size="sm" onClick={() => setComposing(true)}>
           <Plus className="mr-1 h-4 w-4" /> Novo e-mail
         </Button>
       </div>
 
       {folderScope === "inbox" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           {FOLDERS.map((f) => (
-            <button
+            <Button
               key={f.key}
+              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setFolder(f.key)}
-              className={`rounded-full border px-3 py-1 text-xs transition ${
+              className={`min-w-0 justify-center text-xs ${
                 folder === f.key
                   ? "border-white/20 bg-white/10"
-                  : "border-white/10 text-muted-foreground hover:bg-white/5"
+                  : "border-white/10 text-muted-foreground"
               }`}
             >
               {f.label}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -193,7 +199,7 @@ function MailboxSection({ folderScope }: { folderScope: "inbox" | "sent" }) {
                 if (m.thread_id) setOpenThread(m.thread_id);
               }}
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">
                     {m.direction === "inbound"
@@ -357,7 +363,7 @@ function ComposerDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) reset(); }}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>Novo e-mail</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <Input placeholder="Destinatário" value={to} onChange={(e) => setTo(e.target.value)} />
@@ -376,7 +382,7 @@ function ComposerDialog({
             />
           )}
         </div>
-        <DialogFooter className="flex-wrap gap-2">
+        <DialogFooter className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
           <Button variant="ghost" onClick={() => { onOpenChange(false); reset(); }}>Descartar</Button>
           <Button variant="outline" onClick={() => setPreview((v) => !v)}>
             <Eye className="mr-1 h-4 w-4" /> {preview ? "Editar" : "Visualizar"}
@@ -424,10 +430,17 @@ function CampaignsSection({ onlyScheduled }: { onlyScheduled?: boolean }) {
   const [creating, setCreating] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
 
-  const q = useQuery({ queryKey: ["mail-campaigns"], queryFn: () => listFn() });
+  const q = useQuery({
+    queryKey: ["mail-campaigns"],
+    queryFn: () => listFn(),
+    refetchInterval: 15_000,
+  });
   const detail = useQuery({
     queryKey: ["mail-campaign", detailId],
-    queryFn: () => detailFn({ data: { id: detailId! } }),
+    queryFn: () => {
+      if (!detailId) throw new Error("Disparo não selecionado");
+      return detailFn({ data: { id: detailId } });
+    },
     enabled: Boolean(detailId),
   });
 
@@ -437,24 +450,31 @@ function CampaignsSection({ onlyScheduled }: { onlyScheduled?: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">{onlyScheduled ? "Agendados" : "Histórico de disparos"}</h2>
-        <Button size="sm" onClick={() => setCreating(true)}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <h2 className="min-w-0 text-lg font-semibold">{onlyScheduled ? "Agendados" : "Histórico de disparos"}</h2>
+        <Button className="w-full sm:w-auto" size="sm" onClick={() => setCreating(true)}>
           <Plus className="mr-1 h-4 w-4" /> Novo disparo
         </Button>
       </div>
 
       {q.isLoading ? (
         <Skeleton className="h-32 w-full" />
+      ) : q.isError ? (
+        <Card className="space-y-3 p-6 text-center">
+          <p className="text-sm text-destructive">Não foi possível carregar o histórico de disparos.</p>
+          <Button variant="outline" size="sm" onClick={() => q.refetch()}>
+            <RefreshCw className="mr-1 h-4 w-4" /> Tentar novamente
+          </Button>
+        </Card>
       ) : !rows.length ? (
-        <Card className="p-10 text-center text-sm text-muted-foreground">
+        <Card className="p-6 text-center text-sm text-muted-foreground sm:p-10">
           Nenhum disparo {onlyScheduled ? "agendado" : "registrado"} ainda.
         </Card>
       ) : (
         <div className="space-y-2">
           {rows.map((c) => (
             <Card key={c.id} className="p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
+               <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{c.subject}</p>
                   <p className="text-xs text-muted-foreground">
@@ -467,7 +487,7 @@ function CampaignsSection({ onlyScheduled }: { onlyScheduled?: boolean }) {
                     {c.scheduled_at ? ` · agendado para ${dt(c.scheduled_at)}` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                 <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
                   <Badge variant={c.status === "failed" ? "destructive" : "secondary"}>
                     {STATUS_LABEL[c.status] ?? c.status}
                   </Badge>
@@ -497,7 +517,7 @@ function CampaignsSection({ onlyScheduled }: { onlyScheduled?: boolean }) {
       <NewCampaignDialog open={creating} onOpenChange={setCreating} />
 
       <Dialog open={Boolean(detailId)} onOpenChange={(v) => !v && setDetailId(null)}>
-        <DialogContent className="max-w-2xl">
+         <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Detalhes do disparo</DialogTitle></DialogHeader>
           {detail.isLoading ? (
             <Skeleton className="h-40 w-full" />
@@ -588,7 +608,7 @@ function NewCampaignDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-auto">
+         <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Novo disparo</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -686,7 +706,7 @@ function NewCampaignDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             </div>
           </div>
 
-          <DialogFooter className="flex-wrap gap-2">
+           <DialogFooter className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             <Button variant="outline" onClick={() => setPreview((v) => !v)}>
               <Eye className="mr-1 h-4 w-4" /> {preview ? "Editar" : "Visualizar e-mail"}
             </Button>
@@ -737,7 +757,7 @@ function NewCampaignDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       </Dialog>
 
       <Dialog open={confirm} onOpenChange={setConfirm}>
-        <DialogContent>
+         <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto">
           <DialogHeader><DialogTitle>Confirmar disparo</DialogTitle></DialogHeader>
           <div className="space-y-2 text-sm">
             <p><span className="text-muted-foreground">Evento:</span>{" "}
@@ -752,7 +772,7 @@ function NewCampaignDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               {content.slice(0, 600)}
             </Card>
           </div>
-          <DialogFooter>
+           <DialogFooter className="grid grid-cols-1 gap-2 sm:flex">
             <Button variant="ghost" onClick={() => setConfirm(false)}>Cancelar</Button>
             <Button disabled={busy} onClick={() => submit("now")}>
               {busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : null} Confirmar e enviar
@@ -783,14 +803,14 @@ function DraftsSection() {
       ) : (
         <div className="space-y-2">
           {(q.data.drafts as any[]).map((d) => (
-            <Card key={d.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+             <Card key={d.id} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{d.subject || "(sem assunto)"}</p>
                 <p className="truncate text-xs text-muted-foreground">
                   {d.recipient ? `Para ${d.recipient}` : d.audience_type ? "Disparo" : "Sem destinatário"} · {dt(d.updated_at)}
                 </p>
               </div>
-              <div className="flex gap-2">
+               <div className="flex min-w-0 flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => setEditing(d)}>Continuar</Button>
                 <Button
                   variant="ghost" size="sm"
@@ -808,7 +828,7 @@ function DraftsSection() {
       )}
 
       <Dialog open={Boolean(editing)} onOpenChange={(v) => !v && setEditing(null)}>
-        <DialogContent className="max-w-2xl">
+         <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl overflow-y-auto">
           <DialogHeader><DialogTitle>Rascunho</DialogTitle></DialogHeader>
           {editing && (
             <div className="space-y-3">
@@ -829,7 +849,7 @@ function DraftsSection() {
               />
             </div>
           )}
-          <DialogFooter className="flex-wrap gap-2">
+           <DialogFooter className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
             <Button
               variant="outline"
               onClick={async () => {
@@ -908,7 +928,7 @@ function EventsSection() {
       {q.isLoading ? <Skeleton className="h-24 w-full" /> : (
         <div className="space-y-2">
           {((q.data?.events ?? []) as any[]).map((e) => (
-            <Card key={e.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+             <Card key={e.id} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div>
                 <p className="text-sm font-medium">{e.name}</p>
                 <p className="text-xs text-muted-foreground">{e.category} · {e.description ?? "sem descrição"}</p>
@@ -954,7 +974,7 @@ function TemplatesSection() {
         </div>
         <Input placeholder="Assunto" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
         <Textarea className="min-h-[160px]" placeholder="Conteúdo" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
-        <div className="flex gap-2">
+         <div className="grid grid-cols-1 gap-2 sm:flex">
           <Button
             size="sm"
             onClick={async () => {
@@ -981,12 +1001,12 @@ function TemplatesSection() {
       ) : (
         <div className="space-y-2">
           {(q.data.templates as any[]).map((t) => (
-            <Card key={t.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
+             <Card key={t.id} className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">{t.name}</p>
                 <p className="truncate text-xs text-muted-foreground">{t.subject}</p>
               </div>
-              <div className="flex gap-2">
+               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <Button variant="outline" size="sm" onClick={() => setForm({ id: t.id, name: t.name, category: t.category ?? "", subject: t.subject, content: t.content })}>
                   Editar
                 </Button>
@@ -1069,9 +1089,9 @@ function SettingsSection() {
       <h2 className="text-lg font-semibold">Configurações</h2>
       <Card className="divide-y divide-white/5">
         {rows.map(([label, value]) => (
-          <div key={label} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+           <div key={label} className="grid grid-cols-1 gap-1 p-4 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-2">
             <span className="text-muted-foreground">{label}</span>
-            <span className="font-medium break-all">{value}</span>
+             <span className="min-w-0 break-all font-medium sm:text-right">{value}</span>
           </div>
         ))}
       </Card>

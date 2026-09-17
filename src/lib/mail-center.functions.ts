@@ -389,12 +389,31 @@ export const mailCampaigns = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
   .handler(async ({ context }) => {
     const db = await owner(context.userId);
-    const { data } = await db
+    const { data, error } = await db
       .from("mail_campaigns")
-      .select("*, mail_events(name)")
+      .select("*")
       .order("created_at", { ascending: false })
       .limit(100);
-    return { campaigns: data ?? [] };
+    if (error) throw new Error(error.message);
+
+    type CampaignRow = Record<string, string | number | boolean | null | string[]> & {
+      event_id?: string | null;
+    };
+    const rows = (data ?? []) as unknown as CampaignRow[];
+    const eventIds = [...new Set(rows.map((row) => row.event_id).filter((id): id is string => Boolean(id)))];
+    const events = eventIds.length
+      ? await db.from("mail_events").select("id, name").in("id", eventIds)
+      : { data: [], error: null };
+    if (events.error) throw new Error(events.error.message);
+    const names = new Map(
+      ((events.data ?? []) as unknown as { id: string; name: string }[]).map((event) => [event.id, event.name]),
+    );
+    return {
+      campaigns: rows.map((row) => ({
+        ...row,
+        mail_events: row.event_id ? { name: names.get(row.event_id) ?? "Evento removido" } : null,
+      })),
+    };
   });
 
 export const mailCampaignDetail = createServerFn({ method: "POST" })

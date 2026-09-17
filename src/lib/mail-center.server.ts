@@ -187,7 +187,7 @@ export async function sendOfficialMessage(input: {
     subject: input.subject,
     html,
     identity: "support",
-    replyTo: OFFICIAL_ADDRESS(),
+    replyTo: INBOUND_REPLY_ADDRESS(),
     label: input.label ?? "MAIL_CENTER_REPLY",
     headers,
   });
@@ -370,7 +370,7 @@ export async function processMailCampaigns(): Promise<{
         subject: row.subject,
         html,
         identity: "default",
-        replyTo: OFFICIAL_ADDRESS(),
+        replyTo: INBOUND_REPLY_ADDRESS(),
         label: "MAIL_CENTER_CAMPAIGN",
       });
       const attempts = r.attempts + 1;

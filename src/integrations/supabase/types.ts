@@ -2764,6 +2764,66 @@ export type Database = {
         }
         Relationships: []
       }
+      email_inbound_events: {
+        Row: {
+          attempts: number
+          created_at: string
+          error: string | null
+          event_id: string
+          event_type: string
+          from_email: string
+          from_name: string | null
+          id: string
+          message_id: string | null
+          payload: Json
+          processed_at: string | null
+          received_at: string
+          status: string
+          subject: string
+          thread_id: string | null
+          to_emails: string[]
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          event_id: string
+          event_type?: string
+          from_email?: string
+          from_name?: string | null
+          id?: string
+          message_id?: string | null
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+          subject?: string
+          thread_id?: string | null
+          to_emails?: string[]
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          event_id?: string
+          event_type?: string
+          from_email?: string
+          from_name?: string | null
+          id?: string
+          message_id?: string | null
+          payload?: Json
+          processed_at?: string | null
+          received_at?: string
+          status?: string
+          subject?: string
+          thread_id?: string | null
+          to_emails?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           created_at: string

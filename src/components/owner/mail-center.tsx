@@ -33,11 +33,12 @@ import {
 } from "@/lib/mail-center.functions";
 
 type SectionKey =
-  | "inbox" | "sent" | "campaigns" | "drafts" | "scheduled"
+  | "inbox" | "inbound" | "sent" | "campaigns" | "drafts" | "scheduled"
   | "events" | "templates" | "metrics" | "settings";
 
 const NAV: { key: SectionKey; label: string; icon: typeof Inbox }[] = [
   { key: "inbox", label: "Caixa de entrada", icon: Inbox },
+  { key: "inbound", label: "Entrada (eventos)", icon: Download },
   { key: "sent", label: "Enviados", icon: Send },
   { key: "campaigns", label: "Disparos", icon: Megaphone },
   { key: "drafts", label: "Rascunhos", icon: FileEdit },
@@ -47,6 +48,7 @@ const NAV: { key: SectionKey; label: string; icon: typeof Inbox }[] = [
   { key: "metrics", label: "Métricas", icon: BarChart3 },
   { key: "settings", label: "Configurações", icon: Settings },
 ];
+
 
 const FOLDERS: { key: MailFolder; label: string }[] = [
   { key: "inbox", label: "Todos" },

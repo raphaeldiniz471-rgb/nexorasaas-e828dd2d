@@ -28,7 +28,7 @@ type SectionKey =
   | "mailcenter";
 
 export const Route = createFileRoute("/_authenticated/owner")({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { projectId?: string; section?: SectionKey } => ({
     projectId: typeof search.projectId === "string" ? search.projectId : undefined,
     section: typeof search.section === "string" ? (search.section as SectionKey) : undefined,
   }),

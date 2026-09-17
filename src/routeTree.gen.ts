@@ -89,6 +89,7 @@ import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as ApiPublicWebhooksResendInboundRouteImport } from './routes/api/public/webhooks/resend-inbound'
 import { Route as ApiPublicWebhooksNexoraBillingRouteImport } from './routes/api/public/webhooks/nexora-billing'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
@@ -98,6 +99,7 @@ import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api
 import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
 import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
+import { Route as ApiPublicHooksMailCenterDispatchRouteImport } from './routes/api/public/hooks/mail-center-dispatch'
 import { Route as ApiPublicHooksEmailQueueRouteImport } from './routes/api/public/hooks/email-queue'
 import { Route as ApiPublicHooksDomainAutoConfigureRouteImport } from './routes/api/public/hooks/domain-auto-configure'
 import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
@@ -549,6 +551,12 @@ const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   path: '/lovable/email/auth/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksResendInboundRoute =
+  ApiPublicWebhooksResendInboundRouteImport.update({
+    id: '/api/public/webhooks/resend-inbound',
+    path: '/api/public/webhooks/resend-inbound',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicWebhooksNexoraBillingRoute =
   ApiPublicWebhooksNexoraBillingRouteImport.update({
     id: '/api/public/webhooks/nexora-billing',
@@ -597,6 +605,12 @@ const ApiPublicHooksPerfMetricsRoute =
   ApiPublicHooksPerfMetricsRouteImport.update({
     id: '/api/public/hooks/perf-metrics',
     path: '/api/public/hooks/perf-metrics',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksMailCenterDispatchRoute =
+  ApiPublicHooksMailCenterDispatchRouteImport.update({
+    id: '/api/public/hooks/mail-center-dispatch',
+    path: '/api/public/hooks/mail-center-dispatch',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksEmailQueueRoute =
@@ -874,6 +888,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -883,6 +898,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
+  '/api/public/webhooks/resend-inbound': typeof ApiPublicWebhooksResendInboundRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -993,6 +1009,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -1002,6 +1019,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
+  '/api/public/webhooks/resend-inbound': typeof ApiPublicWebhooksResendInboundRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1115,6 +1133,7 @@ export interface FileRoutesById {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
   '/api/public/preview/$projectId': typeof ApiPublicPreviewProjectIdRoute
@@ -1124,6 +1143,7 @@ export interface FileRoutesById {
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
+  '/api/public/webhooks/resend-inbound': typeof ApiPublicWebhooksResendInboundRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -1237,6 +1257,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1246,6 +1267,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
+    | '/api/public/webhooks/resend-inbound'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1356,6 +1378,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1365,6 +1388,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
+    | '/api/public/webhooks/resend-inbound'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1477,6 +1501,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
     | '/api/public/preview/$projectId'
@@ -1486,6 +1511,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/openapi'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
+    | '/api/public/webhooks/resend-inbound'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -1549,6 +1575,7 @@ export interface RootRouteChildren {
   ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
   ApiPublicHooksDomainAutoConfigureRoute: typeof ApiPublicHooksDomainAutoConfigureRoute
   ApiPublicHooksEmailQueueRoute: typeof ApiPublicHooksEmailQueueRoute
+  ApiPublicHooksMailCenterDispatchRoute: typeof ApiPublicHooksMailCenterDispatchRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
   ApiPublicHooksVisualReferenceTickRoute: typeof ApiPublicHooksVisualReferenceTickRoute
   ApiPublicPreviewProjectIdRoute: typeof ApiPublicPreviewProjectIdRoute
@@ -1558,6 +1585,7 @@ export interface RootRouteChildren {
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicWebhooksNexoraBillingRoute: typeof ApiPublicWebhooksNexoraBillingRoute
+  ApiPublicWebhooksResendInboundRoute: typeof ApiPublicWebhooksResendInboundRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -2136,6 +2164,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/resend-inbound': {
+      id: '/api/public/webhooks/resend-inbound'
+      path: '/api/public/webhooks/resend-inbound'
+      fullPath: '/api/public/webhooks/resend-inbound'
+      preLoaderRoute: typeof ApiPublicWebhooksResendInboundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/webhooks/nexora-billing': {
       id: '/api/public/webhooks/nexora-billing'
       path: '/api/public/webhooks/nexora-billing'
@@ -2197,6 +2232,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/hooks/perf-metrics'
       fullPath: '/api/public/hooks/perf-metrics'
       preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/mail-center-dispatch': {
+      id: '/api/public/hooks/mail-center-dispatch'
+      path: '/api/public/hooks/mail-center-dispatch'
+      fullPath: '/api/public/hooks/mail-center-dispatch'
+      preLoaderRoute: typeof ApiPublicHooksMailCenterDispatchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/email-queue': {
@@ -2628,6 +2670,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksDomainAutoConfigureRoute:
     ApiPublicHooksDomainAutoConfigureRoute,
   ApiPublicHooksEmailQueueRoute: ApiPublicHooksEmailQueueRoute,
+  ApiPublicHooksMailCenterDispatchRoute: ApiPublicHooksMailCenterDispatchRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
   ApiPublicHooksVisualReferenceTickRoute:
     ApiPublicHooksVisualReferenceTickRoute,
@@ -2638,6 +2681,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicWebhooksNexoraBillingRoute: ApiPublicWebhooksNexoraBillingRoute,
+  ApiPublicWebhooksResendInboundRoute: ApiPublicWebhooksResendInboundRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

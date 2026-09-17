@@ -3011,6 +3011,360 @@ export type Database = {
         }
         Relationships: []
       }
+      mail_campaign_recipients: {
+        Row: {
+          attempts: number
+          campaign_id: string
+          created_at: string
+          delivered_at: string | null
+          email: string
+          error_message: string | null
+          failed_at: string | null
+          id: string
+          provider_message_id: string | null
+          sent_at: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          campaign_id: string
+          created_at?: string
+          delivered_at?: string | null
+          email: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          campaign_id?: string
+          created_at?: string
+          delivered_at?: string | null
+          email?: string
+          error_message?: string | null
+          failed_at?: string | null
+          id?: string
+          provider_message_id?: string | null
+          sent_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_campaign_recipients_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "mail_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_campaigns: {
+        Row: {
+          audience_type: string
+          audience_user_id: string | null
+          content: string
+          created_at: string
+          created_by: string | null
+          delivered_count: number
+          event_id: string | null
+          failed_count: number
+          id: string
+          locked_until: string | null
+          recipient_count: number
+          scheduled_at: string | null
+          sent_at: string | null
+          sent_count: number
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          audience_type?: string
+          audience_user_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          delivered_count?: number
+          event_id?: string | null
+          failed_count?: number
+          id?: string
+          locked_until?: string | null
+          recipient_count?: number
+          scheduled_at?: string | null
+          sent_at?: string | null
+          sent_count?: number
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          audience_type?: string
+          audience_user_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          delivered_count?: number
+          event_id?: string | null
+          failed_count?: number
+          id?: string
+          locked_until?: string | null
+          recipient_count?: number
+          scheduled_at?: string | null
+          sent_at?: string | null
+          sent_count?: number
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_campaigns_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "mail_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_drafts: {
+        Row: {
+          audience_type: string | null
+          audience_user_id: string | null
+          content: string
+          created_at: string
+          created_by: string | null
+          event_id: string | null
+          id: string
+          recipient: string | null
+          subject: string
+          thread_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          audience_type?: string | null
+          audience_user_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          recipient?: string | null
+          subject?: string
+          thread_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          audience_type?: string | null
+          audience_user_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          event_id?: string | null
+          id?: string
+          recipient?: string | null
+          subject?: string
+          thread_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_drafts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "mail_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mail_drafts_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "mail_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_events: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mail_messages: {
+        Row: {
+          content_html: string | null
+          content_text: string | null
+          created_at: string
+          direction: string
+          id: string
+          in_reply_to: string | null
+          is_archived: boolean
+          is_read: boolean
+          is_starred: boolean
+          labels: string[]
+          message_id: string | null
+          provider_message_id: string | null
+          received_at: string | null
+          recipient_email: string
+          refs: string | null
+          sender_email: string
+          sender_name: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          thread_id: string | null
+        }
+        Insert: {
+          content_html?: string | null
+          content_text?: string | null
+          created_at?: string
+          direction: string
+          id?: string
+          in_reply_to?: string | null
+          is_archived?: boolean
+          is_read?: boolean
+          is_starred?: boolean
+          labels?: string[]
+          message_id?: string | null
+          provider_message_id?: string | null
+          received_at?: string | null
+          recipient_email: string
+          refs?: string | null
+          sender_email: string
+          sender_name?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          thread_id?: string | null
+        }
+        Update: {
+          content_html?: string | null
+          content_text?: string | null
+          created_at?: string
+          direction?: string
+          id?: string
+          in_reply_to?: string | null
+          is_archived?: boolean
+          is_read?: boolean
+          is_starred?: boolean
+          labels?: string[]
+          message_id?: string | null
+          provider_message_id?: string | null
+          received_at?: string | null
+          recipient_email?: string
+          refs?: string | null
+          sender_email?: string
+          sender_name?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          thread_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mail_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "mail_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mail_templates: {
+        Row: {
+          category: string | null
+          content: string
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mail_threads: {
+        Row: {
+          created_at: string
+          id: string
+          last_message_at: string
+          participants: string[]
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          participants?: string[]
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          participants?: string[]
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       modules: {
         Row: {
           created_at: string

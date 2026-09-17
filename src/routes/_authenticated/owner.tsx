@@ -178,29 +178,33 @@ function OwnerShell({ projectId, initialSection }: { projectId?: string; initial
         </aside>
 
         <div className="flex-1 min-w-0">
-          <div className="md:hidden border-b border-white/5 p-2 overflow-x-auto flex items-center gap-2">
+          <div className="md:hidden border-b border-white/5 p-3">
             <button 
               onClick={() => {
                 sessionStorage.removeItem("nx_owner_unlocked");
                 window.location.href = "/dashboard";
               }}
-              className="p-1.5 shrink-0 rounded-md bg-white/5 text-white/40"
+              className="mb-3 flex w-full items-center gap-2 rounded-md bg-white/5 px-3 py-2 text-left text-xs text-white/60"
             >
-              <Rocket className="h-4 w-4" />
+              <Rocket className="h-4 w-4 shrink-0" />
+              Voltar para a Nexora
             </button>
-            <div className="flex gap-1 w-max">
+            <nav className="grid grid-cols-1 gap-1">
               {NAV.map((n) => {
+                const Icon = n.icon;
                 const active = section === n.key;
                 return (
                   <button key={n.key} onClick={() => setSection(n.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs whitespace-nowrap ${active ? "bg-amber-500/10 text-amber-300" : "text-white/60"}`}>
-                    {n.label}
+                    className={`flex min-w-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ${active ? "bg-amber-500/10 text-amber-300" : "text-white/60"}`}>
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="min-w-0 flex-1">{n.label}</span>
+                    {n.badge && <span className="shrink-0 text-[9px] font-bold text-red-400">{n.badge}</span>}
                   </button>
                 );
               })}
-            </div>
+            </nav>
           </div>
-          <div className="p-4 md:p-8">
+          <div className="min-w-0 p-3 sm:p-4 md:p-8">
             {section === "overview" && <OverviewSection />}
             {section === "users" && <UsersSection />}
             {section === "monitoring" && <MonitoringSection />}

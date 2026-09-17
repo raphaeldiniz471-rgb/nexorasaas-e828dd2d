@@ -100,7 +100,9 @@ export function MailCenter() {
       </Card>
       <div className="min-w-0">
         {section === "inbox" && <MailboxSection folderScope="inbox" />}
+        {section === "inbound" && <InboundEventsSection />}
         {section === "sent" && <MailboxSection folderScope="sent" />}
+
         {section === "campaigns" && <CampaignsSection />}
         {section === "drafts" && <DraftsSection />}
         {section === "scheduled" && <CampaignsSection onlyScheduled />}

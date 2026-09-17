@@ -57,7 +57,7 @@ const num = (n: number) => Number(n).toLocaleString("pt-BR");
 
 function OwnerPanel() {
   const navigate = useNavigate();
-  const { projectId } = Route.useSearch() as { projectId?: string };
+  const { projectId, section } = Route.useSearch() as { projectId?: string; section?: SectionKey };
   const checkFn = useServerFn(ownerCheck);
   const check = useQuery({ queryKey: ["owner-check"], queryFn: () => checkFn() });
   const [unlocked, setUnlocked] = useState(() =>
@@ -118,7 +118,7 @@ function OwnerPanel() {
       </div>
     );
   }
-  return <OwnerShell projectId={projectId} />;
+  return <OwnerShell projectId={projectId} initialSection={section} />;
 }
 
 function OwnerShell({ projectId, initialSection }: { projectId?: string; initialSection?: SectionKey }) {

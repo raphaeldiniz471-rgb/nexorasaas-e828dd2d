@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, TrendingUp, MessageCircle, Crown,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, TrendingUp, MessageCircle, Crown, Mail,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -177,6 +177,14 @@ export function AppSidebar() {
                     >
                       <Crown className="h-4 w-4 text-amber-300" />
                       {!collapsed && <span>🧠 Owner Core</span>}
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={isActive("/owner")}>
+                    <Link to="/owner" search={{ section: "mailcenter" }} className="flex items-center gap-2">
+                      <Mail className="h-4 w-4 text-sky-400" />
+                      {!collapsed && <span>📧 Mail Center</span>}
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

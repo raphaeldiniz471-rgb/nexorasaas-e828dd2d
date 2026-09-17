@@ -24,12 +24,16 @@ export const Route = createFileRoute("/api/public/hooks/mail-center-dispatch")({
           });
         }
 
-        const { processMailCampaigns } = await import("@/lib/mail-center.server");
+        const { processMailCampaigns, processInboundEvents } = await import(
+          "@/lib/mail-center.server"
+        );
         try {
           const result = await processMailCampaigns();
-          return new Response(JSON.stringify({ ok: true, ...result }), {
+          const inbound = await processInboundEvents();
+          return new Response(JSON.stringify({ ok: true, ...result, ...inbound }), {
             headers: { "Content-Type": "application/json" },
           });
+
         } catch (error) {
           console.error("[mail-center] dispatch falhou: %s", (error as Error).message);
           return new Response(JSON.stringify({ error: "dispatch_failed" }), { status: 500 });

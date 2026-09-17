@@ -268,3 +268,13 @@ export function renderEmail(
     .replace("__YEAR__", escapeHtml(year));
   return { subject, html };
 }
+
+/**
+ * Moldura oficial aplicada a conteúdo escrito manualmente pelo proprietário.
+ * O conteúdo NÃO é reescrito: apenas recebe a estrutura de transporte do e-mail.
+ */
+export function renderOwnerEmail(subject: string, contentHtml: string): string {
+  return LAYOUT.replace("__CONTENT__", contentHtml)
+    .replace("__SUBJECT__", escapeHtml(subject))
+    .replace("__YEAR__", escapeHtml(String(new Date().getFullYear())));
+}

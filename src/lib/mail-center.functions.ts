@@ -629,13 +629,16 @@ export const mailSettings = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await owner(context.userId);
     const { senderAddress } = await import("@/lib/email/resend.server");
+    const { INBOUND_REPLY_ADDRESS } = await import("@/lib/mail-center.server");
     return {
       provider: "resend",
       officialAddress: senderAddress(),
       providerConfigured: Boolean(process.env["RESEND_API_KEY"]),
       inboundConfigured: Boolean(process.env["RESEND_INBOUND_SECRET"]),
+      inboundAddress: INBOUND_REPLY_ADDRESS(),
       inboundEndpoint: "/api/public/webhooks/resend-inbound",
       dispatchEndpoint: "/api/public/hooks/mail-center-dispatch",
+
     };
   });
 

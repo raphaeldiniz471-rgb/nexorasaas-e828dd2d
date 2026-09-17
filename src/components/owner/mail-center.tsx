@@ -21,7 +21,7 @@ import {
 import {
   Inbox, Send, Megaphone, FileEdit, CalendarClock, Tag, LayoutTemplate,
   BarChart3, Settings, Star, Archive, Trash2, RefreshCw, Loader2, Search,
-  Mail, ArrowLeft, Plus, Eye, XCircle,
+  Mail, ArrowLeft, Plus, Eye, XCircle, Download,
 } from "lucide-react";
 import {
   mailList, mailThread, mailUpdateMessage, mailDeleteMessage, mailSend, mailReply,
@@ -29,8 +29,10 @@ import {
   mailTemplates, mailSaveTemplate, mailDeleteTemplate, mailAudiencePreview,
   mailSearchUsers, mailCampaigns, mailCampaignDetail, mailCampaignCreate,
   mailCampaignSendTest, mailCampaignCancel, mailMetrics, mailSettings,
+  mailInboundEvents, mailReprocessInboundEvent,
   type MailFolder,
 } from "@/lib/mail-center.functions";
+
 
 type SectionKey =
   | "inbox" | "inbound" | "sent" | "campaigns" | "drafts" | "scheduled"

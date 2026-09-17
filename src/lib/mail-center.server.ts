@@ -10,6 +10,20 @@ import { sendWithResend, senderAddress } from "@/lib/email/resend.server";
 
 export const OFFICIAL_ADDRESS = () => senderAddress();
 
+/**
+ * Endereço que recebe respostas. O MX de inbound do provedor fica no
+ * subdomínio `enviar.` (registro criado no DNS), então respostas só chegam
+ * a <local>@enviar.<domínio>. Configurável por EMAIL_INBOUND_ADDRESS.
+ */
+export const INBOUND_REPLY_ADDRESS = (): string => {
+  const configured = process.env["EMAIL_INBOUND_ADDRESS"];
+  if (configured) return configured.trim().toLowerCase();
+  const official = OFFICIAL_ADDRESS();
+  const at = official.lastIndexOf("@");
+  if (at <= 0) return official;
+  return `${official.slice(0, at)}@enviar.${official.slice(at + 1)}`;
+};
+
 /** Conteúdo do proprietário: só transformação técnica de transporte. */
 export function ownerContentToHtml(content: string): string {
   const trimmed = content.replace(/\r\n/g, "\n");
@@ -173,7 +187,7 @@ export async function sendOfficialMessage(input: {
     subject: input.subject,
     html,
     identity: "support",
-    replyTo: OFFICIAL_ADDRESS(),
+    replyTo: INBOUND_REPLY_ADDRESS(),
     label: input.label ?? "MAIL_CENTER_REPLY",
     headers,
   });
@@ -356,7 +370,7 @@ export async function processMailCampaigns(): Promise<{
         subject: row.subject,
         html,
         identity: "default",
-        replyTo: OFFICIAL_ADDRESS(),
+        replyTo: INBOUND_REPLY_ADDRESS(),
         label: "MAIL_CENTER_CAMPAIGN",
       });
       const attempts = r.attempts + 1;

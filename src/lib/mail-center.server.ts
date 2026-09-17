@@ -11,18 +11,18 @@ import { sendWithResend, senderAddress } from "@/lib/email/resend.server";
 export const OFFICIAL_ADDRESS = () => senderAddress();
 
 /**
- * Endereço que recebe respostas. O MX de inbound do provedor fica no
- * subdomínio `enviar.` (registro criado no DNS), então respostas só chegam
- * a <local>@enviar.<domínio>. Configurável por EMAIL_INBOUND_ADDRESS.
+ * Endereço que recebe respostas. O provedor entrega o inbound no endereço
+ * hospedado por ele (`<algo>@ousioshua.resend.app`), sem depender de MX
+ * próprio. Configurável por EMAIL_INBOUND_ADDRESS.
  */
+export const DEFAULT_INBOUND_ADDRESS = "nexora@ousioshua.resend.app";
+
 export const INBOUND_REPLY_ADDRESS = (): string => {
   const configured = process.env["EMAIL_INBOUND_ADDRESS"];
   if (configured) return configured.trim().toLowerCase();
-  const official = OFFICIAL_ADDRESS();
-  const at = official.lastIndexOf("@");
-  if (at <= 0) return official;
-  return `${official.slice(0, at)}@enviar.${official.slice(at + 1)}`;
+  return DEFAULT_INBOUND_ADDRESS;
 };
+
 
 /** Conteúdo do proprietário: só transformação técnica de transporte. */
 export function ownerContentToHtml(content: string): string {

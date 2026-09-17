@@ -14,7 +14,7 @@ export function resendConfigured(): boolean {
 }
 
 /** Endereço remetente único e autorizado no Resend. */
-function senderAddress(): string {
+export function senderAddress(): string {
   const configured = process.env["EMAIL_FROM"];
   if (configured) {
     const match = configured.match(/<([^>]+)>/);
@@ -49,6 +49,8 @@ export async function sendWithResend(input: {
   identity?: SenderIdentity;
   /** Rótulo do tipo de e-mail, apenas para log estruturado. */
   label?: string;
+  /** Headers técnicos (threading: In-Reply-To / References). */
+  headers?: Record<string, string>;
 }): Promise<ResendSendResult> {
   const label = input.label ?? "transactional";
   const apiKey = process.env["RESEND_API_KEY"];
@@ -73,6 +75,7 @@ export async function sendWithResend(input: {
         subject: input.subject,
         html: input.html,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        ...(input.headers && Object.keys(input.headers).length ? { headers: input.headers } : {}),
       }),
     });
   } catch (error) {

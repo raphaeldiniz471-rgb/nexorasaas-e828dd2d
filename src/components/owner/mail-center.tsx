@@ -1107,3 +1107,167 @@ function SettingsSection() {
     </div>
   );
 }
+
+/* --------------------------- Entrada (eventos) ----------------------------- */
+
+const INBOUND_STATUS: Record<string, string> = {
+  pending: "Aguardando",
+  processed: "Processado",
+  duplicate: "Duplicado",
+  ignored: "Ignorado",
+  failed: "Falhou",
+};
+
+type InboundEventRow = {
+  id: string;
+  event_id: string;
+  event_type: string;
+  message_id: string | null;
+  from_email: string;
+  from_name: string | null;
+  to_emails: string[] | null;
+  subject: string | null;
+  received_at: string;
+  status: string;
+  attempts: number;
+  error: string | null;
+  processed_at: string | null;
+};
+
+function InboundEventsSection() {
+  const qc = useQueryClient();
+  const list = useServerFn(mailInboundEvents);
+  const reprocess = useServerFn(mailReprocessInboundEvent);
+  const [status, setStatus] = useState("all");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const query = useQuery({
+    queryKey: ["mail-inbound", status, search],
+    queryFn: () => list({ data: { status, search, limit: 100 } }),
+    refetchInterval: 15_000,
+  });
+
+  const rows = (query.data?.events ?? []) as InboundEventRow[];
+
+  const onReprocess = async (id: string) => {
+    setBusy(id);
+    try {
+      await reprocess({ data: { id } });
+      toast.success("Evento reprocessado.");
+      await qc.invalidateQueries({ queryKey: ["mail-inbound"] });
+      await qc.invalidateQueries({ queryKey: ["mail-list"] });
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Card className="min-w-0 p-4">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold">Entrada (eventos)</p>
+          <p className="text-xs text-muted-foreground">
+            Cada e-mail recebido pelo provedor é registrado aqui antes de virar mensagem.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => query.refetch()}
+          disabled={query.isFetching}
+        >
+          {query.isFetching ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+        </Button>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="col-span-2 flex min-w-0 items-center gap-2 rounded-md border border-white/10 px-2 sm:col-span-1">
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar remetente ou assunto"
+            className="border-0 bg-transparent px-0 focus-visible:ring-0"
+          />
+        </div>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="col-span-2 sm:col-span-1">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos os status</SelectItem>
+            <SelectItem value="pending">Aguardando</SelectItem>
+            <SelectItem value="processed">Processado</SelectItem>
+            <SelectItem value="duplicate">Duplicado</SelectItem>
+            <SelectItem value="failed">Falhou</SelectItem>
+            <SelectItem value="ignored">Ignorado</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="mt-4 grid gap-2">
+        {query.isLoading && <Skeleton className="h-20 w-full" />}
+        {query.isError && (
+          <div className="grid gap-2 rounded-md border border-white/10 p-4 text-sm">
+            <p>Não foi possível carregar os eventos recebidos.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => query.refetch()}>
+              Tentar novamente
+            </Button>
+          </div>
+        )}
+        {!query.isLoading && !query.isError && rows.length === 0 && (
+          <p className="rounded-md border border-white/10 p-4 text-sm text-muted-foreground">
+            Nenhum e-mail recebido ainda.
+          </p>
+        )}
+        {rows.map((row) => (
+          <div key={row.id} className="grid min-w-0 gap-1 rounded-md border border-white/10 p-3">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <Badge variant="outline" className="shrink-0">
+                {INBOUND_STATUS[row.status] ?? row.status}
+              </Badge>
+              <span className="min-w-0 break-words text-sm font-medium">
+                {row.subject?.trim() || "(sem assunto)"}
+              </span>
+            </div>
+            <p className="break-words text-xs text-muted-foreground">
+              De {row.from_email} para {(row.to_emails ?? []).join(", ") || "—"}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Recebido em {dt(row.received_at)}
+              {row.attempts > 0 ? ` · tentativas: ${row.attempts}` : ""}
+            </p>
+            {row.error && (
+              <p className="break-words text-xs text-red-400">Erro: {row.error}</p>
+            )}
+            {(row.status === "failed" || row.status === "pending") && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-1 w-full sm:w-auto"
+                disabled={busy === row.id}
+                onClick={() => onReprocess(row.id)}
+              >
+                {busy === row.id ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                )}
+                Reprocessar
+              </Button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

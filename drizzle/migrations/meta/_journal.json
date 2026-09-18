@@ -64,6 +64,13 @@
       "when": 1789772711744,
       "tag": "0008_restrict_brain_strategy_reputation_analysis_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1789773621310,
+      "tag": "0009_restrict_internal_brain_reads_owner_admin",
+      "breakpoints": true
     }
   ]
 }

@@ -86,7 +86,7 @@ export async function startConnection(
       .eq("user_id", userId)
       .maybeSingle();
     itemId = conn?.provider_item_id ?? undefined;
-    institution = conn?.institution_name ?? null;
+    institution = conn?.institution_name ?? institution;
   }
 
   let accessToken: string;

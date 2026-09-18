@@ -121,12 +121,38 @@ export const financeSetCategory = createServerFn({ method: "POST" })
   });
 
 /** Inicia a autorização: devolve apenas a URL oficial do provedor. */
+/** Instituições reais suportadas pelo provedor (sem lista fictícia). */
+export const financeInstitutions = createServerFn({ method: "GET" })
+  .middleware([requireVerifiedAuth])
+  .handler(async () => {
+    const { activeBankingProvider } = await import("./provider/pluggy-adapter.server");
+    const provider = activeBankingProvider();
+    if (!provider.isConfigured()) return { available: false as const, institutions: [] };
+    try {
+      return { available: true as const, institutions: await provider.listInstitutions() };
+    } catch {
+      return { available: false as const, institutions: [] };
+    }
+  });
+
 export const financeStartConnection = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: unknown) => z.object({ connectionId: z.string().uuid().optional() }).parse(d ?? {}))
+  .inputValidator((d: unknown) =>
+    z
+      .object({
+        connectionId: z.string().uuid().optional(),
+        institutionId: z.string().min(1).max(40).optional(),
+        institutionName: z.string().min(1).max(120).optional(),
+      })
+      .parse(d ?? {}),
+  )
   .handler(async ({ data, context }) => {
     const { startConnection } = await import("./connect.server");
-    return startConnection(context.supabase, context.userId, { connectionId: data.connectionId });
+    return startConnection(context.supabase, context.userId, {
+      connectionId: data.connectionId,
+      institutionId: data.institutionId,
+      institutionName: data.institutionName,
+    });
   });
 
 /** Conclui a autorização no servidor. O identificador nunca vem do usuário. */

@@ -93,6 +93,7 @@ import { Route as ApiPublicWebhooksResendInboundRouteImport } from './routes/api
 import { Route as ApiPublicWebhooksResendRouteImport } from './routes/api/public/webhooks/resend'
 import { Route as ApiPublicWebhooksNexoraBillingRouteImport } from './routes/api/public/webhooks/nexora-billing'
 import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
+import { Route as ApiPublicWebhooksBankingRouteImport } from './routes/api/public/webhooks/banking'
 import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
 import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
 import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
@@ -574,6 +575,12 @@ const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
   path: '/api/public/webhooks/mp',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicWebhooksBankingRoute =
+  ApiPublicWebhooksBankingRouteImport.update({
+    id: '/api/public/webhooks/banking',
+    path: '/api/public/webhooks/banking',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
   id: '/api/public/v1/openapi',
   path: '/api/public/v1/openapi',
@@ -902,6 +909,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
+  '/api/public/webhooks/banking': typeof ApiPublicWebhooksBankingRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/api/public/webhooks/resend': typeof ApiPublicWebhooksResendRoute
@@ -1024,6 +1032,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
+  '/api/public/webhooks/banking': typeof ApiPublicWebhooksBankingRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/api/public/webhooks/resend': typeof ApiPublicWebhooksResendRoute
@@ -1149,6 +1158,7 @@ export interface FileRoutesById {
   '/api/public/v1/account': typeof ApiPublicV1AccountRoute
   '/api/public/v1/creative': typeof ApiPublicV1CreativeRoute
   '/api/public/v1/openapi': typeof ApiPublicV1OpenapiRoute
+  '/api/public/webhooks/banking': typeof ApiPublicWebhooksBankingRoute
   '/api/public/webhooks/mp': typeof ApiPublicWebhooksMpRoute
   '/api/public/webhooks/nexora-billing': typeof ApiPublicWebhooksNexoraBillingRoute
   '/api/public/webhooks/resend': typeof ApiPublicWebhooksResendRoute
@@ -1274,6 +1284,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/account'
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
+    | '/api/public/webhooks/banking'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
     | '/api/public/webhooks/resend'
@@ -1396,6 +1407,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/account'
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
+    | '/api/public/webhooks/banking'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
     | '/api/public/webhooks/resend'
@@ -1520,6 +1532,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/account'
     | '/api/public/v1/creative'
     | '/api/public/v1/openapi'
+    | '/api/public/webhooks/banking'
     | '/api/public/webhooks/mp'
     | '/api/public/webhooks/nexora-billing'
     | '/api/public/webhooks/resend'
@@ -1595,6 +1608,7 @@ export interface RootRouteChildren {
   ApiPublicV1AccountRoute: typeof ApiPublicV1AccountRoute
   ApiPublicV1CreativeRoute: typeof ApiPublicV1CreativeRoute
   ApiPublicV1OpenapiRoute: typeof ApiPublicV1OpenapiRoute
+  ApiPublicWebhooksBankingRoute: typeof ApiPublicWebhooksBankingRoute
   ApiPublicWebhooksMpRoute: typeof ApiPublicWebhooksMpRoute
   ApiPublicWebhooksNexoraBillingRoute: typeof ApiPublicWebhooksNexoraBillingRoute
   ApiPublicWebhooksResendRoute: typeof ApiPublicWebhooksResendRoute
@@ -2205,6 +2219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/webhooks/banking': {
+      id: '/api/public/webhooks/banking'
+      path: '/api/public/webhooks/banking'
+      fullPath: '/api/public/webhooks/banking'
+      preLoaderRoute: typeof ApiPublicWebhooksBankingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/v1/openapi': {
       id: '/api/public/v1/openapi'
       path: '/api/public/v1/openapi'
@@ -2699,6 +2720,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicV1AccountRoute: ApiPublicV1AccountRoute,
   ApiPublicV1CreativeRoute: ApiPublicV1CreativeRoute,
   ApiPublicV1OpenapiRoute: ApiPublicV1OpenapiRoute,
+  ApiPublicWebhooksBankingRoute: ApiPublicWebhooksBankingRoute,
   ApiPublicWebhooksMpRoute: ApiPublicWebhooksMpRoute,
   ApiPublicWebhooksNexoraBillingRoute: ApiPublicWebhooksNexoraBillingRoute,
   ApiPublicWebhooksResendRoute: ApiPublicWebhooksResendRoute,

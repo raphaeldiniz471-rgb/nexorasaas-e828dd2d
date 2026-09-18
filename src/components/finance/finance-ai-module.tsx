@@ -1099,19 +1099,11 @@ function useBankConnectFlow() {
       sessionState.current = r.state;
       setAuthUrl(r.authorizationUrl);
       setState("redirecting");
-      setTimeout(() => setState((s) => (s === "redirecting" ? "waiting" : s)), 1500);
-
+      setDetail("Abrindo o ambiente oficial da sua instituição financeira...");
       clearTimers();
-      // Reconciliação no servidor: o identificador é descoberto sozinho.
-      const poll = setInterval(() => void finalize({}), 8000);
-      timers.current.push(poll);
-      // Nunca deixa a interface presa: tempo limite explícito.
-      const timeout = setInterval(() => {
-        close();
-        setState("error");
-        setDetail("A autorização demorou demais. Tente conectar novamente.");
-      }, 8 * 60000);
-      timers.current.push(timeout);
+      // Redirecionamento real para o ambiente do banco. O retorno é
+      // concluído na rota de callback, no servidor.
+      window.location.assign(r.authorizationUrl);
     } catch {
       setState("error");
       setDetail("Não conseguimos preparar a conexão agora.");
@@ -1137,9 +1129,14 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
     staleTime: 10 * 60_000,
   });
 
-  const options = (institutions.data?.institutions ?? []).filter((i) =>
-    i.name.toLowerCase().includes(term.trim().toLowerCase()),
-  );
+  const fold = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const all = institutions.data?.institutions ?? [];
+  const options = term.trim() ? all.filter((i) => fold(i.name).includes(fold(term))) : all;
 
   const choose = (institution?: { id: string; name: string }) => {
     setPicking(false);
@@ -1212,6 +1209,12 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
                 oficial.
               </p>
             )}
+            {!institutions.isLoading && all.length > 0 && all.length < 5 && (
+              <p className="text-[11px] text-amber-300">
+                Sua conta de Open Finance ainda libera poucos bancos. Quando a liberação de produção
+                estiver ativa, todos os bancos aparecem aqui automaticamente.
+              </p>
+            )}
             {options.map((inst) => (
               <button
                 key={inst.id}
@@ -1244,27 +1247,6 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={Boolean(flow.authUrl)}
-        onOpenChange={(open) => {
-          if (!open) flow.cancel();
-        }}
-      >
-        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
-          <DialogHeader className="px-4 pt-4">
-            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
-            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
-          </DialogHeader>
-          {flow.authUrl && (
-            <iframe
-              title="Autorização da instituição financeira"
-              src={flow.authUrl}
-              className="h-[70vh] w-full border-0 bg-background"
-              allow="clipboard-write"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
@@ -1343,27 +1325,6 @@ function ConnectionCard({ connection }: { connection: OverviewData["connections"
         </div>
         {flow.detail && <p className="mt-2 text-[11px] text-amber-300">{flow.detail}</p>}
       </Card>
-
-      <Dialog
-        open={Boolean(flow.authUrl)}
-        onOpenChange={(open) => {
-          if (!open) flow.cancel();
-        }}
-      >
-        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
-          <DialogHeader className="px-4 pt-4">
-            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
-            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
-          </DialogHeader>
-          {flow.authUrl && (
-            <iframe
-              title="Autorização da instituição financeira"
-              src={flow.authUrl}
-              className="h-[70vh] w-full border-0 bg-background"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="max-w-[min(100vw-1rem,420px)]">

@@ -51,6 +51,6 @@
 - [x] Preservar detalhes e ações em painéis contextuais
 - [x] Validar a nova experiência no computador e no celular
 - [x] Restringir leituras amplas em três tabelas internas sinalizadas pela auditoria
-- [ ] Refatorar Comprar créditos com cápsula dinâmica, oito pacotes e quantidade personalizada
-- [ ] Restringir a compra de créditos ao PIX e validar confirmação idempotente
-- [ ] Validar a nova experiência de créditos no computador e no celular
+- [x] Refatorar Comprar créditos com cápsula dinâmica, oito pacotes e quantidade personalizada
+- [x] Restringir a compra de créditos ao PIX e validar confirmação idempotente
+- [x] Validar a nova experiência de créditos no computador e no celular

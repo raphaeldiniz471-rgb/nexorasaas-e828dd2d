@@ -71,82 +71,6 @@ export const createMpCheckout = createServerFn({ method: "POST" })
     return { init_point: json.init_point };
   });
 
-export const createCreditCheckout = createServerFn({ method: "POST" })
-  .middleware([requireVerifiedAuth])
-  .inputValidator((d: { packageId: string }) => d)
-  .handler(async ({ data, context }) => {
-    const token = process.env.MP_ACCESS_TOKEN;
-    if (!token) throw new Error("MP_ACCESS_TOKEN não configurado");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { userId, claims } = context;
-    const email = (claims as { email?: string })?.email ?? "";
-    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-
-    const { data: pkg } = await supabaseAdmin
-      .from("nexora_credit_packages")
-      .select("id,name,credits,price_brl")
-      .eq("id", data.packageId)
-      .eq("active", true)
-      .maybeSingle();
-    if (!pkg) throw new Error("Pacote não encontrado");
-
-    const { data: purchase, error: pErr } = await supabaseAdmin
-      .from("nexora_credit_purchases")
-      .insert({
-        user_id: userId,
-        package_id: pkg.id,
-        credits: pkg.credits,
-        amount: pkg.price_brl,
-        status: "pending",
-      })
-      .select("id")
-      .single();
-    if (pErr) throw new Error(pErr.message);
-
-    const body = {
-      items: [
-        {
-          title: pkg.name,
-          quantity: 1,
-          unit_price: Number(pkg.price_brl),
-          currency_id: "BRL",
-        },
-      ],
-      payer: { email },
-      external_reference: `credits:${purchase.id}`,
-      payment_methods: {
-        excluded_payment_types: [{ id: "atm" }],
-        installments: 12,
-      },
-      back_urls: {
-        success: `${origin}/creditos?status=ok`,
-        failure: `${origin}/creditos?status=fail`,
-        pending: `${origin}/creditos?status=pending`,
-      },
-      auto_return: "approved",
-      notification_url: `${origin}/api/public/webhooks/mp`,
-    };
-
-    const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-    const json = (await res.json()) as { init_point?: string; id?: string; message?: string };
-    if (!res.ok || !json.init_point) throw new Error(json.message || "Falha ao criar pagamento");
-
-    if (json.id) {
-      await supabaseAdmin
-        .from("nexora_credit_purchases")
-        .update({ mp_preference_id: json.id })
-        .eq("id", purchase.id);
-    }
-    return { init_point: json.init_point };
-  });
-
 /**
  * Reconciliação: quando webhook do MP não chega, consulta a API pelo external_reference
  * e aplica o mesmo efeito colateral (liberar Pro / creditar pacote).
@@ -399,8 +323,8 @@ export const checkProPayment = createServerFn({ method: "POST" })
   });
 
 /* ------------------------------------------------------------------ *
- * Pagamento nativo de pacotes de crédito (Pix + cartão) — sem sair da
- * Nexora. Reutiliza a mesma chave MP_ACCESS_TOKEN.
+ * Pagamento nativo de pacotes de crédito exclusivamente por PIX.
+ * Reutiliza a mesma chave MP_ACCESS_TOKEN somente no servidor.
  * ------------------------------------------------------------------ */
 
 const creditQuoteSchema = z.object({
@@ -458,18 +382,6 @@ export const quoteCreditPurchase = createServerFn({ method: "POST" })
     const pack = await loadPack(data);
     return { packageId: pack.id, credits: pack.credits, amount: pack.price_brl };
   });
-
-async function loadPackLegacy(packageId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: pkg } = await supabaseAdmin
-    .from("nexora_credit_packages")
-    .select("id,name,credits,price_brl")
-    .eq("id", packageId)
-    .eq("active", true)
-    .maybeSingle();
-  if (!pkg) throw new Error("Pacote não encontrado");
-  return pkg as { id: string; name: string; credits: number; price_brl: number };
-}
 
 /**
  * Abre (ou reaproveita) a compra pendente do mesmo pacote.
@@ -550,66 +462,6 @@ export const createCreditPix = createServerFn({ method: "POST" })
       expiresAt: (json["date_of_expiration"] as string | undefined) ?? null,
     };
   });
-
-export const payCreditWithCard = createServerFn({ method: "POST" })
-  .middleware([requireVerifiedAuth])
-  .inputValidator((d: {
-    packageId: string;
-    cardTokenId: string;
-    paymentMethodId: string;
-    installments?: number;
-    docNumber: string;
-    issuerId?: string;
-    deviceId?: string;
-    holderName?: string;
-  }) => d)
-  .handler(async ({ data, context }) => {
-    const { userId, claims } = context;
-    const email = (claims as { email?: string })?.email ?? "";
-    const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-    const pkg = await loadPackLegacy(data.packageId);
-    const purchaseId = await openPurchase(userId, pkg);
-    const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
-    const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });
-    const label = `${pkg.name} — ${pkg.credits} créditos Nexora`;
-    const json = await mpPay({
-      transaction_amount: Number(pkg.price_brl),
-      description: label,
-      statement_descriptor: "NEXORA",
-      token: data.cardTokenId,
-      payment_method_id: data.paymentMethodId,
-      ...(data.issuerId ? { issuer_id: data.issuerId } : {}),
-      installments: data.installments ?? 1,
-      external_reference: `credits:${purchaseId}`,
-      notification_url: `${origin}/api/public/webhooks/mp`,
-      capture: true,
-      three_d_secure_mode: "optional",
-      metadata: { user_id: userId, purchase_id: purchaseId },
-      additional_info: {
-        items: [{
-          id: String(pkg.id), title: `${pkg.credits} créditos Nexora`, description: label,
-          quantity: 1, unit_price: Number(pkg.price_brl), category_id: "services",
-        }],
-        payer: who.additionalPayer,
-      },
-      payer: who.payer,
-    }, data.deviceId, `credits:${purchaseId}:${data.cardTokenId}`);
-    const status = String(json["status"] ?? "");
-    const detail = String(json["status_detail"] ?? "");
-    await logPaymentAttempt(userId, json, label);
-    if (status === "approved") {
-      await settleCreditPurchase(purchaseId, String(json["id"]), String(json["payment_method_id"] ?? "card"));
-    }
-    return {
-      paymentId: String(json["id"]),
-      status,
-      detail,
-      message: friendlyRejection(detail, status),
-      threeDsUrl: (json["three_ds_info"]?.external_resource_url as string | undefined) ?? null,
-    };
-
-  });
-
 
 export const checkCreditPayment = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])

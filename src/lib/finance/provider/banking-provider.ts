@@ -39,12 +39,30 @@ export type ProviderFetchResult = {
   institutionName: string;
 };
 
+export type ProviderItem = {
+  externalId: string;
+  institutionName: string;
+  status: string;
+  /** true quando o provedor indica que é necessária nova autorização. */
+  needsReauthorization: boolean;
+  createdAt?: string | null;
+};
+
 export type BankingProvider = {
   readonly id: string;
   /** Credenciais presentes no ambiente do servidor. */
   isConfigured(): boolean;
   /** Token de consentimento para o fluxo oficial do provedor. */
   createConsentToken(input: { userId: string; itemId?: string }): Promise<{ accessToken: string }>;
+  /**
+   * URL oficial de autorização do provedor. Nenhuma credencial do cliente
+   * trafega aqui: apenas o token de consentimento de uso único.
+   */
+  authorizationUrl(input: { accessToken: string; state: string; itemId?: string }): string;
+  /** Conexões existentes do usuário no provedor (descoberta automática do identificador). */
+  listUserItems(input: { userId: string }): Promise<ProviderItem[]>;
+  /** Situação de uma conexão específica. */
+  getItem(input: { itemId: string }): Promise<ProviderItem | null>;
   /** Busca contas e movimentações autorizadas. */
   fetchData(input: { itemId: string; sinceDays?: number }): Promise<ProviderFetchResult>;
   /** Revoga a conexão no provedor, quando suportado. */

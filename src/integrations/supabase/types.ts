@@ -3349,6 +3349,51 @@ export type Database = {
           },
         ]
       }
+      financial_connect_sessions: {
+        Row: {
+          connection_id: string | null
+          created_at: string
+          error: string | null
+          expires_at: string
+          id: string
+          institution_name: string | null
+          provider: string
+          provider_item_id: string | null
+          state: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string
+          id?: string
+          institution_name?: string | null
+          provider?: string
+          provider_item_id?: string | null
+          state: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          expires_at?: string
+          id?: string
+          institution_name?: string | null
+          provider?: string
+          provider_item_id?: string | null
+          state?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       financial_connections: {
         Row: {
           consent_granted_at: string | null

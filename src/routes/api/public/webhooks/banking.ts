@@ -68,6 +68,23 @@ export const Route = createFileRoute("/api/public/webhooks/banking")({
           return new Response("storage error", { status: 500 });
         }
 
+        // Reconciliação automática: conclui a autorização sem o usuário
+        // precisar informar nenhum identificador técnico.
+        if (itemId) {
+          const clientUserId = String(
+            payload["clientUserId"] ?? payload["client_user_id"] ?? conn?.user_id ?? "",
+          );
+          if (clientUserId) {
+            try {
+              const { reconcileSessionByItem, runSync } = await import("@/lib/finance/connect.server");
+              if (conn?.id) await runSync(supabaseAdmin as never, clientUserId, conn.id);
+              else await reconcileSessionByItem(supabaseAdmin as never, { userId: clientUserId, itemId });
+            } catch (e) {
+              console.error("[banking-webhook] reconciliação falhou:", (e as Error).message);
+            }
+          }
+        }
+
         return new Response(JSON.stringify({ ok: true, recorded: true }), {
           headers: { "Content-Type": "application/json" },
         });

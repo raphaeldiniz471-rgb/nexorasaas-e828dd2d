@@ -54,9 +54,29 @@ import {
 } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from "framer-motion";
 
+import { FinanceAIModule } from "@/components/finance/finance-ai-module";
+
 export const Route = createFileRoute("/_authenticated/financas")({
-  component: FinanceAssistant,
+  component: FinanceAIPage,
 });
+
+function FinanceAIPage() {
+  const [view, setView] = useState<"ai" | "documents">("ai");
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-md">
+        <Button variant={view === "ai" ? "default" : "outline"} onClick={() => setView("ai")} className="w-full">
+          Nexora Finance AI
+        </Button>
+        <Button variant={view === "documents" ? "default" : "outline"} onClick={() => setView("documents")} className="w-full">
+          Documentos
+        </Button>
+      </div>
+      {view === "ai" ? <FinanceAIModule /> : <FinanceAssistant />}
+    </div>
+  );
+}
+
 
 function FinanceAssistant() {
   const [file, setFile] = useState<File | null>(null);

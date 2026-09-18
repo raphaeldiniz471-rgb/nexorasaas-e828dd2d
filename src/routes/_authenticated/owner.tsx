@@ -21,6 +21,7 @@ import {
   ownerPanelAudit, ownerPanelErrors, ownerPanelNotifications,
 } from "@/lib/owner-panel.functions";
 import { MailCenter } from "@/components/owner/mail-center";
+import { FinanceAIOps } from "@/components/owner/finance-ai-ops";
 
 type SectionKey =
   | "overview" | "users" | "monitoring" | "visitors" | "projects" | "credits"
@@ -537,9 +538,13 @@ function FinanceSection() {
           <MetricCard icon={DollarSign} iconTint="bg-amber-500/15 text-amber-400" label="Ticket médio" value={brl(d.avgTicket)} />
         </div>
       )}
+      <div className="mt-6">
+        <FinanceAIOps />
+      </div>
     </div>
   );
 }
+
 
 function AnalyticsSection() {
   const seriesFn = useServerFn(ownerPanelRevenueSeries);

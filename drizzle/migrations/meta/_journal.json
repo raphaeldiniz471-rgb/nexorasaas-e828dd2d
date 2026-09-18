@@ -8,6 +8,13 @@
       "when": 1789740513023,
       "tag": "0000_create_finance_ai_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789743712386,
+      "tag": "0001_restrict_brain_read_policies",
+      "breakpoints": true
     }
   ]
 }

@@ -403,7 +403,63 @@ export const checkProPayment = createServerFn({ method: "POST" })
  * Nexora. Reutiliza a mesma chave MP_ACCESS_TOKEN.
  * ------------------------------------------------------------------ */
 
-async function loadPack(packageId: string) {
+const creditQuoteSchema = z.object({
+  packageId: z.string().uuid().optional(),
+  credits: z.number().int().min(500).max(100_000).optional(),
+}).refine((value) => Boolean(value.packageId) !== Boolean(value.credits), {
+  message: "Escolha um pacote ou informe uma quantidade personalizada.",
+});
+
+type CreditPack = { id: string | null; name: string; credits: number; price_brl: number };
+
+async function loadPack(input: z.infer<typeof creditQuoteSchema>): Promise<CreditPack> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (input.packageId) {
+    const { data: pkg } = await supabaseAdmin
+      .from("nexora_credit_packages")
+      .select("id,name,credits,price_brl")
+      .eq("id", input.packageId)
+      .eq("active", true)
+      .maybeSingle();
+    if (!pkg) throw new Error("Pacote não encontrado");
+    return { id: pkg.id, name: pkg.name, credits: pkg.credits, price_brl: Number(pkg.price_brl) };
+  }
+
+  const credits = input.credits;
+  if (!credits) throw new Error("Quantidade de créditos inválida.");
+  const { data: exact } = await supabaseAdmin
+    .from("nexora_credit_packages")
+    .select("id,name,credits,price_brl")
+    .eq("credits", credits)
+    .eq("active", true)
+    .maybeSingle();
+  if (exact) return { id: exact.id, name: exact.name, credits: exact.credits, price_brl: Number(exact.price_brl) };
+
+  const { data: reference } = await supabaseAdmin
+    .from("nexora_credit_packages")
+    .select("price_brl,credits")
+    .eq("credits", 1000)
+    .eq("active", true)
+    .maybeSingle();
+  if (!reference) throw new Error("O cálculo de créditos está temporariamente indisponível.");
+  const unitPrice = Number(reference.price_brl) / Number(reference.credits);
+  return {
+    id: null,
+    name: `${credits.toLocaleString("pt-BR")} Créditos Nexora`,
+    credits,
+    price_brl: Math.round(credits * unitPrice * 100) / 100,
+  };
+}
+
+export const quoteCreditPurchase = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((data: unknown) => creditQuoteSchema.parse(data))
+  .handler(async ({ data }) => {
+    const pack = await loadPack(data);
+    return { packageId: pack.id, credits: pack.credits, amount: pack.price_brl };
+  });
+
+async function loadPackLegacy(packageId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: pkg } = await supabaseAdmin
     .from("nexora_credit_packages")
@@ -419,14 +475,15 @@ async function loadPack(packageId: string) {
  * Abre (ou reaproveita) a compra pendente do mesmo pacote.
  * Evita criar pedidos órfãos e cobranças duplicadas em cliques repetidos.
  */
-async function openPurchase(userId: string, pkg: { id: string; credits: number; price_brl: number }) {
+async function openPurchase(userId: string, pkg: CreditPack) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   const { data: reuse } = await supabaseAdmin
     .from("nexora_credit_purchases")
     .select("id")
     .eq("user_id", userId)
-    .eq("package_id", pkg.id)
+    .eq("credits", pkg.credits)
+    .eq("amount", pkg.price_brl)
     .eq("status", "pending")
     .gte("created_at", since)
     .order("created_at", { ascending: false })
@@ -435,7 +492,7 @@ async function openPurchase(userId: string, pkg: { id: string; credits: number; 
   if (reuse?.id) return reuse.id as string;
   const { data, error } = await supabaseAdmin
     .from("nexora_credit_purchases")
-    .insert({ user_id: userId, package_id: pkg.id, credits: pkg.credits, amount: pkg.price_brl, status: "pending" })
+    .insert({ user_id: userId, package_id: pkg.id, credits: pkg.credits, amount: pkg.price_brl, status: "pending", method: "pix" })
     .select("id")
     .single();
   if (error) throw new Error(error.message);
@@ -467,12 +524,12 @@ async function settleCreditPurchase(purchaseId: string, paymentId: string, metho
 
 export const createCreditPix = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
-  .inputValidator((d: { packageId: string }) => d)
+  .inputValidator((data: unknown) => creditQuoteSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-    const pkg = await loadPack(data.packageId);
+    const pkg = await loadPack(data);
     const purchaseId = await openPurchase(userId, pkg);
     const json = await mpPay({
       transaction_amount: Number(pkg.price_brl),
@@ -489,6 +546,8 @@ export const createCreditPix = createServerFn({ method: "POST" })
       qrCodeBase64: (tx.qr_code_base64 as string | undefined) ?? null,
       qrCode: (tx.qr_code as string | undefined) ?? null,
       amount: Number(pkg.price_brl),
+      credits: pkg.credits,
+      expiresAt: (json["date_of_expiration"] as string | undefined) ?? null,
     };
   });
 
@@ -508,7 +567,7 @@ export const payCreditWithCard = createServerFn({ method: "POST" })
     const { userId, claims } = context;
     const email = (claims as { email?: string })?.email ?? "";
     const origin = process.env.PUBLIC_SITE_URL ?? "https://mynexora.org";
-    const pkg = await loadPack(data.packageId);
+    const pkg = await loadPackLegacy(data.packageId);
     const purchaseId = await openPurchase(userId, pkg);
     const { payerInfo, logPaymentAttempt, friendlyRejection } = await import("@/lib/billing/mp-charge.server");
     const who = payerInfo({ email, holderName: data.holderName, docNumber: data.docNumber });

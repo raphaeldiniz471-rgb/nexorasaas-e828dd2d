@@ -102,6 +102,7 @@ import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/publ
 import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
 import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
 import { Route as ApiPublicHooksMailCenterDispatchRouteImport } from './routes/api/public/hooks/mail-center-dispatch'
+import { Route as ApiPublicHooksFinanceJobsRouteImport } from './routes/api/public/hooks/finance-jobs'
 import { Route as ApiPublicHooksEmailQueueRouteImport } from './routes/api/public/hooks/email-queue'
 import { Route as ApiPublicHooksDomainAutoConfigureRouteImport } from './routes/api/public/hooks/domain-auto-configure'
 import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
@@ -626,6 +627,12 @@ const ApiPublicHooksMailCenterDispatchRoute =
     path: '/api/public/hooks/mail-center-dispatch',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksFinanceJobsRoute =
+  ApiPublicHooksFinanceJobsRouteImport.update({
+    id: '/api/public/hooks/finance-jobs',
+    path: '/api/public/hooks/finance-jobs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksEmailQueueRoute =
   ApiPublicHooksEmailQueueRouteImport.update({
     id: '/api/public/hooks/email-queue',
@@ -901,6 +908,7 @@ export interface FileRoutesByFullPath {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/finance-jobs': typeof ApiPublicHooksFinanceJobsRoute
   '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
@@ -1024,6 +1032,7 @@ export interface FileRoutesByTo {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/finance-jobs': typeof ApiPublicHooksFinanceJobsRoute
   '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
@@ -1150,6 +1159,7 @@ export interface FileRoutesById {
   '/api/public/hooks/creative-jobs-reaper': typeof ApiPublicHooksCreativeJobsReaperRoute
   '/api/public/hooks/domain-auto-configure': typeof ApiPublicHooksDomainAutoConfigureRoute
   '/api/public/hooks/email-queue': typeof ApiPublicHooksEmailQueueRoute
+  '/api/public/hooks/finance-jobs': typeof ApiPublicHooksFinanceJobsRoute
   '/api/public/hooks/mail-center-dispatch': typeof ApiPublicHooksMailCenterDispatchRoute
   '/api/public/hooks/perf-metrics': typeof ApiPublicHooksPerfMetricsRoute
   '/api/public/hooks/visual-reference-tick': typeof ApiPublicHooksVisualReferenceTickRoute
@@ -1276,6 +1286,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/finance-jobs'
     | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
@@ -1399,6 +1410,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/finance-jobs'
     | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
@@ -1524,6 +1536,7 @@ export interface FileRouteTypes {
     | '/api/public/hooks/creative-jobs-reaper'
     | '/api/public/hooks/domain-auto-configure'
     | '/api/public/hooks/email-queue'
+    | '/api/public/hooks/finance-jobs'
     | '/api/public/hooks/mail-center-dispatch'
     | '/api/public/hooks/perf-metrics'
     | '/api/public/hooks/visual-reference-tick'
@@ -1600,6 +1613,7 @@ export interface RootRouteChildren {
   ApiPublicHooksCreativeJobsReaperRoute: typeof ApiPublicHooksCreativeJobsReaperRoute
   ApiPublicHooksDomainAutoConfigureRoute: typeof ApiPublicHooksDomainAutoConfigureRoute
   ApiPublicHooksEmailQueueRoute: typeof ApiPublicHooksEmailQueueRoute
+  ApiPublicHooksFinanceJobsRoute: typeof ApiPublicHooksFinanceJobsRoute
   ApiPublicHooksMailCenterDispatchRoute: typeof ApiPublicHooksMailCenterDispatchRoute
   ApiPublicHooksPerfMetricsRoute: typeof ApiPublicHooksPerfMetricsRoute
   ApiPublicHooksVisualReferenceTickRoute: typeof ApiPublicHooksVisualReferenceTickRoute
@@ -2282,6 +2296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksMailCenterDispatchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/finance-jobs': {
+      id: '/api/public/hooks/finance-jobs'
+      path: '/api/public/hooks/finance-jobs'
+      fullPath: '/api/public/hooks/finance-jobs'
+      preLoaderRoute: typeof ApiPublicHooksFinanceJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/email-queue': {
       id: '/api/public/hooks/email-queue'
       path: '/api/public/hooks/email-queue'
@@ -2711,6 +2732,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHooksDomainAutoConfigureRoute:
     ApiPublicHooksDomainAutoConfigureRoute,
   ApiPublicHooksEmailQueueRoute: ApiPublicHooksEmailQueueRoute,
+  ApiPublicHooksFinanceJobsRoute: ApiPublicHooksFinanceJobsRoute,
   ApiPublicHooksMailCenterDispatchRoute: ApiPublicHooksMailCenterDispatchRoute,
   ApiPublicHooksPerfMetricsRoute: ApiPublicHooksPerfMetricsRoute,
   ApiPublicHooksVisualReferenceTickRoute:

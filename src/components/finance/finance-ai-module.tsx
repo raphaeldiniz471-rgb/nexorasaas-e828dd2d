@@ -61,6 +61,7 @@ import {
   financeCategories,
   financeSetCategory,
   financeStartConnection,
+  financeInstitutions,
   financeCompleteConnection,
   financeSync,
   financeDisconnect,
@@ -1081,11 +1082,13 @@ function useBankConnectFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const begin = async (connectionId?: string) => {
+  const begin = async (
+    opts: { connectionId?: string; institutionId?: string; institutionName?: string } = {},
+  ) => {
     setDetail(null);
     setState("connecting");
     try {
-      const r = await start({ data: connectionId ? { connectionId } : {} });
+      const r = await start({ data: opts });
       if (r.status !== "ready") {
         setState("error");
         setDetail(
@@ -1120,27 +1123,30 @@ function useBankConnectFlow() {
   return { state, detail, authUrl, begin, cancel, close, label: CONNECT_LABEL[state] };
 }
 
-const BANK_OPTIONS = [
-  "Nubank",
-  "Banco Inter",
-  "Mercado Pago",
-  "PicPay",
-  "C6 Bank",
-  "Banco do Brasil",
-  "Itaú",
-  "Bradesco",
-  "Santander",
-  "Caixa",
-] as const;
-
 function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) {
   const flow = useBankConnectFlow();
   const [picking, setPicking] = useState(false);
+  const [term, setTerm] = useState("");
+  const listInstitutions = useServerFn(financeInstitutions);
   const busy = ["connecting", "redirecting", "waiting", "syncing"].includes(flow.state);
 
-  const choose = () => {
+  const institutions = useQuery({
+    queryKey: ["fai", "institutions"],
+    queryFn: () => listInstitutions({}),
+    enabled: picking,
+    staleTime: 10 * 60_000,
+  });
+
+  const options = (institutions.data?.institutions ?? []).filter((i) =>
+    i.name.toLowerCase().includes(term.trim().toLowerCase()),
+  );
+
+  const choose = (institution?: { id: string; name: string }) => {
     setPicking(false);
-    void flow.begin();
+    setTerm("");
+    void flow.begin(
+      institution ? { institutionId: institution.id, institutionName: institution.name } : {},
+    );
   };
 
   return (
@@ -1184,31 +1190,56 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
       <Dialog open={picking} onOpenChange={setPicking}>
         <DialogContent className="max-w-[min(100vw-1rem,420px)]">
           <DialogHeader>
-            <DialogTitle className="text-sm">Escolha sua instituição</DialogTitle>
+            <DialogTitle className="text-sm">Escolha seu banco</DialogTitle>
             <DialogDescription className="text-xs">
-              Selecione seu banco para autorizar a conexão com segurança.
+              Selecione sua instituição. Em seguida você preenche os dados de acesso na tela oficial
+              dela, com segurança.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid grid-cols-1 gap-2 max-h-[52vh] overflow-y-auto pr-1">
-            {BANK_OPTIONS.map((bank) => (
+          <Input
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="Buscar banco"
+            className="h-10 text-sm"
+          />
+          <div className="grid grid-cols-1 gap-2 max-h-[48vh] overflow-y-auto pr-1">
+            {institutions.isLoading && (
+              <p className="text-xs text-muted-foreground">Carregando bancos disponíveis...</p>
+            )}
+            {!institutions.isLoading && options.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Nenhum banco encontrado com esse nome. Use o botão abaixo para escolher na tela
+                oficial.
+              </p>
+            )}
+            {options.map((inst) => (
               <button
-                key={bank}
+                key={inst.id}
                 type="button"
-                onClick={choose}
+                onClick={() => choose(inst)}
                 className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-left text-sm transition hover:bg-muted/40"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-xs font-semibold text-primary">
-                  {bank.replace("Banco ", "").charAt(0)}
-                </span>
-                <span className="truncate">{bank}</span>
+                {inst.logoUrl ? (
+                  <img
+                    src={inst.logoUrl}
+                    alt={inst.name}
+                    className="h-8 w-8 shrink-0 rounded-lg object-contain bg-white/5"
+                  />
+                ) : (
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-xs font-semibold text-primary">
+                    {inst.name.charAt(0)}
+                  </span>
+                )}
+                <span className="truncate">{inst.name}</span>
               </button>
             ))}
           </div>
-          <Button className="h-11 w-full text-sm" onClick={choose}>
+          <Button className="h-11 w-full text-sm" onClick={() => choose()}>
             <Landmark className="h-4 w-4 mr-2" /> O meu banco
           </Button>
           <p className="text-[11px] text-muted-foreground">
-            🔒 Você autoriza direto na sua instituição. A Nexora nunca pede senha, PIN ou código.
+            🔒 Os dados de acesso são informados direto na instituição. A Nexora nunca vê sua senha,
+            PIN ou código.
           </p>
         </DialogContent>
       </Dialog>
@@ -1298,7 +1329,7 @@ function ConnectionCard({ connection }: { connection: OverviewData["connections"
             )}
             {busy ? "Sincronizando..." : "Sincronizar agora"}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => void flow.begin(c.id)}>
+          <Button size="sm" variant="outline" onClick={() => void flow.begin({ connectionId: c.id })}>
             <Link2 className="h-4 w-4 mr-2" /> Reconectar
           </Button>
           <Button

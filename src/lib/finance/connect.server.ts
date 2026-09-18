@@ -64,7 +64,7 @@ export type StartResult =
 export async function startConnection(
   db: Db,
   userId: string,
-  opts: { connectionId?: string } = {},
+  opts: { connectionId?: string; institutionId?: string; institutionName?: string } = {},
 ): Promise<StartResult> {
   const provider = activeBankingProvider();
   if (!provider.isConfigured()) return { status: "unavailable" };
@@ -77,7 +77,7 @@ export async function startConnection(
   });
 
   let itemId: string | undefined;
-  let institution: string | null = null;
+  let institution: string | null = opts.institutionName ?? null;
   if (opts.connectionId) {
     const { data: conn } = await db
       .from("financial_connections")
@@ -86,7 +86,7 @@ export async function startConnection(
       .eq("user_id", userId)
       .maybeSingle();
     itemId = conn?.provider_item_id ?? undefined;
-    institution = conn?.institution_name ?? null;
+    institution = conn?.institution_name ?? institution;
   }
 
   let accessToken: string;
@@ -127,7 +127,12 @@ export async function startConnection(
   return {
     status: "ready",
     state,
-    authorizationUrl: provider.authorizationUrl({ accessToken, state, itemId }),
+    authorizationUrl: provider.authorizationUrl({
+      accessToken,
+      state,
+      itemId,
+      institutionId: opts.institutionId,
+    }),
     reconnect: Boolean(itemId),
   };
 }

@@ -94,9 +94,26 @@ export const pluggyProvider: BankingProvider = {
     return { accessToken: json.accessToken };
   },
 
-  authorizationUrl({ accessToken, state, itemId }) {
+  async listInstitutions() {
+    const key = await apiKey();
+    const res = await fetch(`${PLUGGY_API}/connectors?countries=BR&sandbox=false&pageSize=200`, {
+      headers: { "X-API-KEY": key },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results?: Record<string, unknown>[] };
+    return (json.results ?? []).map((c) => ({
+      id: String(c["id"] ?? ""),
+      name: String(c["name"] ?? "Instituição"),
+      logoUrl: (c["imageUrl"] as string) ?? null,
+      color: (c["primaryColor"] as string) ?? null,
+      kind: String(c["type"] ?? "").toUpperCase(),
+    }));
+  },
+
+  authorizationUrl({ accessToken, state, itemId, institutionId }) {
     const params = new URLSearchParams({ connect_token: accessToken, state });
     if (itemId) params.set("updateItem", itemId);
+    if (institutionId) params.set("connectorIds", institutionId);
     return `${PLUGGY_CONNECT}/?${params.toString()}`;
   },
 

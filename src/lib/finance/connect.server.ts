@@ -77,7 +77,7 @@ export async function startConnection(
   });
 
   let itemId: string | undefined;
-  let institution: string | null = null;
+  let institution: string | null = opts.institutionName ?? null;
   if (opts.connectionId) {
     const { data: conn } = await db
       .from("financial_connections")

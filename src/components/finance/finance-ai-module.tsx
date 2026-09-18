@@ -1129,9 +1129,14 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
     staleTime: 10 * 60_000,
   });
 
-  const options = (institutions.data?.institutions ?? []).filter((i) =>
-    i.name.toLowerCase().includes(term.trim().toLowerCase()),
-  );
+  const fold = (v: string) =>
+    v
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const all = institutions.data?.institutions ?? [];
+  const options = term.trim() ? all.filter((i) => fold(i.name).includes(fold(term))) : all;
 
   const choose = (institution?: { id: string; name: string }) => {
     setPicking(false);

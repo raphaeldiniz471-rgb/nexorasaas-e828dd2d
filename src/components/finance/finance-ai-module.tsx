@@ -1099,19 +1099,11 @@ function useBankConnectFlow() {
       sessionState.current = r.state;
       setAuthUrl(r.authorizationUrl);
       setState("redirecting");
-      setTimeout(() => setState((s) => (s === "redirecting" ? "waiting" : s)), 1500);
-
+      setDetail("Abrindo o ambiente oficial da sua instituição financeira...");
       clearTimers();
-      // Reconciliação no servidor: o identificador é descoberto sozinho.
-      const poll = setInterval(() => void finalize({}), 8000);
-      timers.current.push(poll);
-      // Nunca deixa a interface presa: tempo limite explícito.
-      const timeout = setInterval(() => {
-        close();
-        setState("error");
-        setDetail("A autorização demorou demais. Tente conectar novamente.");
-      }, 8 * 60000);
-      timers.current.push(timeout);
+      // Redirecionamento real para o ambiente do banco. O retorno é
+      // concluído na rota de callback, no servidor.
+      window.location.assign(r.authorizationUrl);
     } catch {
       setState("error");
       setDetail("Não conseguimos preparar a conexão agora.");

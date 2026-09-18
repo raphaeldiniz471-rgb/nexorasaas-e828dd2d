@@ -1122,27 +1122,30 @@ function useBankConnectFlow() {
   return { state, detail, authUrl, begin, cancel, close, label: CONNECT_LABEL[state] };
 }
 
-const BANK_OPTIONS = [
-  "Nubank",
-  "Banco Inter",
-  "Mercado Pago",
-  "PicPay",
-  "C6 Bank",
-  "Banco do Brasil",
-  "Itaú",
-  "Bradesco",
-  "Santander",
-  "Caixa",
-] as const;
-
 function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) {
   const flow = useBankConnectFlow();
   const [picking, setPicking] = useState(false);
+  const [term, setTerm] = useState("");
+  const listInstitutions = useServerFn(financeInstitutions);
   const busy = ["connecting", "redirecting", "waiting", "syncing"].includes(flow.state);
 
-  const choose = () => {
+  const institutions = useQuery({
+    queryKey: ["fai", "institutions"],
+    queryFn: () => listInstitutions({}),
+    enabled: picking,
+    staleTime: 10 * 60_000,
+  });
+
+  const options = (institutions.data?.institutions ?? []).filter((i) =>
+    i.name.toLowerCase().includes(term.trim().toLowerCase()),
+  );
+
+  const choose = (institution?: { id: string; name: string }) => {
     setPicking(false);
-    void flow.begin();
+    setTerm("");
+    void flow.begin(
+      institution ? { institutionId: institution.id, institutionName: institution.name } : {},
+    );
   };
 
   return (

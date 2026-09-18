@@ -64,7 +64,7 @@ export type StartResult =
 export async function startConnection(
   db: Db,
   userId: string,
-  opts: { connectionId?: string } = {},
+  opts: { connectionId?: string; institutionId?: string; institutionName?: string } = {},
 ): Promise<StartResult> {
   const provider = activeBankingProvider();
   if (!provider.isConfigured()) return { status: "unavailable" };

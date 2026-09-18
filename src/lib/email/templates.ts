@@ -12,7 +12,17 @@ export type EmailEventType =
   | "SUBSCRIPTION_RENEWAL_REMINDER"
   | "SUBSCRIPTION_RENEWED"
   | "PAYMENT_FAILED"
-  | "SUBSCRIPTION_CANCELED";
+  | "SUBSCRIPTION_CANCELED"
+  | "FINANCE_NEW_TRANSACTION"
+  | "FINANCE_UNUSUAL_SPENDING"
+  | "FINANCE_BUDGET_NEAR"
+  | "FINANCE_BUDGET_EXCEEDED"
+  | "FINANCE_RECURRING_CHARGE"
+  | "FINANCE_WEEKLY_SUMMARY"
+  | "FINANCE_MONTHLY_SUMMARY"
+  | "FINANCE_GOAL_PROGRESS"
+  | "FINANCE_CONNECTION_CREATED"
+  | "FINANCE_SYNC_FAILED";
 
 export type TemplateVars = Record<string, string | number | null | undefined>;
 
@@ -235,6 +245,110 @@ const subscriptionCanceled: EmailTemplate = {
     BUTTON("{{dashboard_url}}", "Voltar para a Nexora"),
 };
 
+// ===================== NEXORA FINANCE AI =====================
+// Modelos de aviso financeiro. Nenhum dado é inventado: todos os valores
+// vêm das variáveis calculadas pelo motor sobre movimentações reais.
+
+const financeTemplate = (
+  key: string,
+  subject: string,
+  heading: string,
+  intro: string,
+  rows: Array<[string, string]>,
+  cta: [string, string] = ["{{finance_url}}", "Abrir Finance AI"],
+): EmailTemplate => ({
+  key,
+  subject: () => subject,
+  content:
+    H1(heading) +
+    P(intro, 26) +
+    CARD(rows) +
+    SPACER(28) +
+    BUTTON_CENTER(cta[0], cta[1]),
+});
+
+const financeNewTransaction = financeTemplate(
+  "finance_new_transaction",
+  "Nexora Finance AI — Nova movimentação identificada",
+  "Nova movimentação identificada",
+  "Identificamos uma nova movimentação na sua conta conectada.",
+  [["Valor", "{{amount}}"], ["Categoria", "{{category}}"], ["Método", "{{method}}"], ["Data", "{{date}}"]],
+  ["{{finance_url}}", "Ver movimentação"],
+);
+
+const financeUnusual = financeTemplate(
+  "finance_unusual_spending",
+  "Nexora Finance AI — Gasto fora do seu padrão",
+  "Possível gasto fora do padrão",
+  "Esta movimentação está acima do seu padrão recente nesta categoria. Vale uma conferência.",
+  [["Valor", "{{amount}}"], ["Categoria", "{{category}}"], ["Média recente", "{{average}}"], ["Data", "{{date}}"]],
+);
+
+const financeBudgetNear = financeTemplate(
+  "finance_budget_near",
+  "Nexora Finance AI — Orçamento próximo do limite",
+  "Orçamento próximo do limite",
+  "Você já usou boa parte do orçamento definido para esta categoria.",
+  [["Categoria", "{{category}}"], ["Utilizado", "{{used}}"], ["Orçamento", "{{budget}}"], ["Percentual", "{{percent}}"]],
+);
+
+const financeBudgetExceeded = financeTemplate(
+  "finance_budget_exceeded",
+  "Nexora Finance AI — Orçamento atingido",
+  "Orçamento atingido",
+  "O orçamento definido para esta categoria foi atingido no período atual.",
+  [["Categoria", "{{category}}"], ["Utilizado", "{{used}}"], ["Orçamento", "{{budget}}"], ["Percentual", "{{percent}}"]],
+);
+
+const financeRecurring = financeTemplate(
+  "finance_recurring_charge",
+  "Nexora Finance AI — Possível cobrança recorrente",
+  "Possível cobrança recorrente identificada",
+  "Encontramos lançamentos parecidos repetindo ao longo dos meses. Confirme se ainda faz sentido para você.",
+  [["Descrição", "{{description}}"], ["Valor médio", "{{amount}}"], ["Ocorrências", "{{occurrences}}"], ["Última vez", "{{date}}"]],
+);
+
+const financeWeekly = financeTemplate(
+  "finance_weekly_summary",
+  "Nexora Finance AI — Seu resumo da semana",
+  "Seu resumo da semana",
+  "Este é o panorama das suas movimentações nos últimos 7 dias.",
+  [["Entradas", "{{income}}"], ["Saídas", "{{expense}}"], ["Economia", "{{balance}}"], ["Movimentações", "{{tx_count}}"]],
+);
+
+const financeMonthly = financeTemplate(
+  "finance_monthly_summary",
+  "Nexora Finance AI — Seu resumo do mês",
+  "Seu resumo do mês",
+  "Este é o panorama das suas movimentações no mês.",
+  [["Entradas", "{{income}}"], ["Saídas", "{{expense}}"], ["Economia", "{{balance}}"], ["Maior categoria", "{{top_category}}"]],
+);
+
+const financeGoal = financeTemplate(
+  "finance_goal_progress",
+  "Nexora Finance AI — Sua meta financeira",
+  "Progresso da sua meta",
+  "Acompanhe como está o seu plano para economizar.",
+  [["Meta", "{{goal_title}}"], ["Acumulado", "{{saved}}"], ["Objetivo", "{{target}}"], ["Progresso", "{{percent}}"]],
+);
+
+const financeConnection = financeTemplate(
+  "finance_connection_created",
+  "Nexora Finance AI — Conta conectada",
+  "Conta conectada com sucesso",
+  "A conexão foi autorizada e suas movimentações começaram a ser sincronizadas.",
+  [["Instituição", "{{institution}}"], ["Data", "{{date}}"]],
+);
+
+const financeSyncFailed = financeTemplate(
+  "finance_sync_failed",
+  "Nexora Finance AI — Falha na sincronização",
+  "Não conseguimos sincronizar agora",
+  "A última tentativa de sincronização não foi concluída. Você pode tentar novamente ou reconectar a conta.",
+  [["Instituição", "{{institution}}"], ["Motivo", "{{reason}}"], ["Data", "{{date}}"]],
+  ["{{finance_url}}", "Verificar conexão"],
+);
+
 export const TEMPLATES: Record<string, EmailTemplate> = {
   [welcome.key]: welcome,
   [subscriptionCreated.key]: subscriptionCreated,
@@ -242,6 +356,16 @@ export const TEMPLATES: Record<string, EmailTemplate> = {
   [subscriptionRenewed.key]: subscriptionRenewed,
   [paymentFailed.key]: paymentFailed,
   [subscriptionCanceled.key]: subscriptionCanceled,
+  [financeNewTransaction.key]: financeNewTransaction,
+  [financeUnusual.key]: financeUnusual,
+  [financeBudgetNear.key]: financeBudgetNear,
+  [financeBudgetExceeded.key]: financeBudgetExceeded,
+  [financeRecurring.key]: financeRecurring,
+  [financeWeekly.key]: financeWeekly,
+  [financeMonthly.key]: financeMonthly,
+  [financeGoal.key]: financeGoal,
+  [financeConnection.key]: financeConnection,
+  [financeSyncFailed.key]: financeSyncFailed,
 };
 
 /** Template usado por cada evento de domínio. */
@@ -252,7 +376,18 @@ export const EVENT_TEMPLATE: Record<EmailEventType, string> = {
   SUBSCRIPTION_RENEWED: subscriptionRenewed.key,
   PAYMENT_FAILED: paymentFailed.key,
   SUBSCRIPTION_CANCELED: subscriptionCanceled.key,
+  FINANCE_NEW_TRANSACTION: financeNewTransaction.key,
+  FINANCE_UNUSUAL_SPENDING: financeUnusual.key,
+  FINANCE_BUDGET_NEAR: financeBudgetNear.key,
+  FINANCE_BUDGET_EXCEEDED: financeBudgetExceeded.key,
+  FINANCE_RECURRING_CHARGE: financeRecurring.key,
+  FINANCE_WEEKLY_SUMMARY: financeWeekly.key,
+  FINANCE_MONTHLY_SUMMARY: financeMonthly.key,
+  FINANCE_GOAL_PROGRESS: financeGoal.key,
+  FINANCE_CONNECTION_CREATED: financeConnection.key,
+  FINANCE_SYNC_FAILED: financeSyncFailed.key,
 };
+
 
 export function renderEmail(
   templateKey: string,

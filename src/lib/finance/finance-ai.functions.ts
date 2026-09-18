@@ -407,7 +407,8 @@ export const financeConsultant = createServerFn({ method: "POST" })
     z.object({ question: z.string().max(400).optional(), transactionId: z.string().uuid().optional() }).parse(d ?? {}),
   )
   .handler(async ({ data, context }) => {
-    const { buildOverview, budgetStatus, deterministicInsights, aiConsultant } = await import("./intelligence.server");
+    const { buildOverview, budgetStatus, deterministicInsights } = await import("./intelligence.server");
+    const { deterministicAnswer } = await import("./advisor.server");
     const db = context.supabase;
     const overview = await buildOverview(db, context.userId, 0);
     const budgets = await budgetStatus(db, context.userId);
@@ -420,22 +421,14 @@ export const financeConsultant = createServerFn({ method: "POST" })
       };
     }
 
-    // Somente agregados. Nenhum dado bancário completo é enviado.
-    const aggregates: Record<string, unknown> = {
-      periodo: overview.period,
-      entradas: overview.income,
-      saidas: overview.expense,
-      economia: overview.saved,
-      movimentacoes: overview.txCount,
-      variacao_percentual_vs_periodo_anterior: overview.variation,
-      por_categoria: overview.byCategory.slice(0, 8).map((c) => ({
-        categoria: c.name,
-        total: c.total,
-        percentual: Number(c.percentage.toFixed(1)),
-      })),
-      orcamentos: budgets.map((b) => ({ nome: b.name, usado: b.used, limite: b.amount, percentual: Number(b.percent.toFixed(1)) })),
-    };
+    const { data: recurringRows } = await db
+      .from("financial_recurring_transactions")
+      .select("description, average_amount, occurrences")
+      .eq("user_id", context.userId)
+      .order("average_amount", { ascending: false })
+      .limit(20);
 
+    let transaction: Record<string, unknown> | null = null;
     if (data.transactionId) {
       const { data: tx } = await db
         .from("financial_transactions")
@@ -443,14 +436,21 @@ export const financeConsultant = createServerFn({ method: "POST" })
         .eq("id", data.transactionId)
         .eq("user_id", context.userId)
         .maybeSingle();
-      if (tx) aggregates["movimentacao_em_analise"] = tx;
+      transaction = tx ?? null;
     }
 
-    const answer = await aiConsultant(aggregates, data.question);
+    const { answer } = deterministicAnswer({
+      overview,
+      budgets,
+      recurring: (recurringRows ?? []) as never,
+      transaction: transaction as never,
+      question: data.question,
+    });
+
     return {
       answer,
       insights: deterministicInsights(overview, budgets),
-      reason: answer ? null : "O consultor com IA está indisponível agora; mostramos a análise determinística.",
+      reason: null,
     };
   });
 

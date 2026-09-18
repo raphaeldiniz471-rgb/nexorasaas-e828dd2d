@@ -1,21 +1,45 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Sparkles, Zap, Gift, Clock } from "lucide-react";
+import { Sparkles, Zap, Gift, Clock, QrCode, Loader2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { getCreditsState, listPackages, listPurchases, listLedger } from "@/lib/credits.functions";
 import { listCreditEconomy, listCreditOperationTypes } from "@/lib/credit-engine/credit-engine.functions";
-import { reconcileMpPayments } from "@/lib/mp.functions";
-import { CheckoutDialog } from "@/components/billing/checkout-dialog";
+import { quoteCreditPurchase, reconcileMpPayments } from "@/lib/mp.functions";
+import { CreditCapsule } from "@/components/billing/credit-capsule";
+import { CreditPixDialog, type CreditSelection } from "@/components/billing/credit-pix-dialog";
 
 export const Route = createFileRoute("/_authenticated/creditos")({
   component: CreditosPage,
-  head: () => ({ meta: [{ title: "Créditos Nexora" }] }),
+  head: () => ({ meta: [
+    { title: "Comprar créditos | Nexora" },
+    { name: "description", content: "Escolha seus créditos Nexora e pague com PIX em uma experiência segura." },
+    { property: "og:title", content: "Comprar créditos | Nexora" },
+    { property: "og:description", content: "Escolha seus créditos Nexora e pague com PIX em uma experiência segura." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
+
+const PACKAGE_COPY: Record<number, string> = {
+  500: "Para experimentar a Nexora",
+  1000: "Para projetos pequenos",
+  2500: "Para criadores",
+  5000: "Para uso frequente",
+  10000: "Para negócios",
+  25000: "Para projetos maiores",
+  50000: "Para pequenas startups",
+  100000: "Para grandes empresas",
+};
+
+const formatMoney = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function formatCountdown(target: string): string {
   const diff = new Date(target).getTime() - Date.now();
@@ -34,6 +58,7 @@ function CreditosPage() {
   const reconcileFn = useServerFn(reconcileMpPayments);
   const economyFn = useServerFn(listCreditEconomy);
   const opsFn = useServerFn(listCreditOperationTypes);
+  const quoteFn = useServerFn(quoteCreditPurchase);
 
   const state = useQuery({ queryKey: ["credits-state"], queryFn: () => stateFn(), refetchInterval: 15000 });
   const packages = useQuery({ queryKey: ["credit-packages"], queryFn: () => pkgFn() });
@@ -60,7 +85,25 @@ function CreditosPage() {
   }, []);
 
 
-  const [pack, setPack] = useState<{ id: string; name: string; credits: number; price: number } | null>(null);
+  const [selection, setSelection] = useState<CreditSelection | null>(null);
+  const [customCredits, setCustomCredits] = useState(500);
+  const [customQuote, setCustomQuote] = useState<number | null>(null);
+  const [selectedCredits, setSelectedCredits] = useState<number | null>(null);
+  const customValid = customCredits >= 500 && customCredits <= 100_000;
+  const quote = useMutation({
+    mutationFn: (credits: number) => quoteFn({ data: { credits } }),
+    onSuccess: (result) => setCustomQuote(result.amount),
+    onError: (error: Error) => { setCustomQuote(null); toast.error(error.message); },
+  });
+
+  useEffect(() => {
+    if (!customValid) { setCustomQuote(null); return; }
+    setCustomQuote(null);
+    const timer = setTimeout(() => quote.mutate(customCredits), 350);
+    return () => clearTimeout(timer);
+  }, [customCredits, customValid]);
+
+  const sortedPackages = useMemo(() => [...(packages.data ?? [])].sort((a, b) => a.credits - b.credits), [packages.data]);
 
   const s = state.data;
 
@@ -103,30 +146,88 @@ function CreditosPage() {
         </Card>
       </div>
 
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">💎 Comprar créditos</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          {packages.data?.map((p) => (
-            <Card key={p.id} className="p-5 flex flex-col gap-3 hover:border-violet-500/60 transition">
-              <div className="text-sm text-muted-foreground">{p.name}</div>
-              <div className="text-2xl font-bold">⚡ {p.credits}</div>
-              <div className="text-lg">R$ {Number(p.price_brl).toFixed(2).replace(".", ",")}</div>
-              <Button
-                onClick={() => setPack({ id: p.id, name: p.name, credits: p.credits, price: Number(p.price_brl) })}
-                className="bg-gradient-to-r from-violet-500 to-blue-500"
-              >
-                Comprar
-              </Button>
-            </Card>
-          ))}
+      <section className="credit-store space-y-6" aria-labelledby="credit-store-title">
+        <div className="space-y-2">
+          <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">NÚCLEOS DE CRÉDITO</Badge>
+          <h2 id="credit-store-title" className="font-display text-2xl font-semibold md:text-3xl">Carregue sua cápsula Nexora</h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">Quanto mais créditos você escolhe, mais carregado fica o núcleo. Créditos comprados não expiram na renovação diária.</p>
         </div>
-        <p className="text-xs text-muted-foreground">Métodos: Pix (QR Code + copia e cola) e cartão de crédito/débito, sem sair da Nexora.</p>
-        <CheckoutDialog
-          open={!!pack}
-          onOpenChange={(v) => { if (!v) setPack(null); }}
-          pack={pack ?? undefined}
-          onPaid={() => { state.refetch(); purchases.refetch(); ledger.refetch(); }}
-        />
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {sortedPackages.map((p) => {
+            const active = selectedCredits === p.credits;
+            return (
+              <Card
+                key={p.id}
+                className={`credit-package-card group overflow-hidden p-0 ${active ? "is-selected" : ""}`}
+                onMouseEnter={() => setSelectedCredits(p.credits)}
+                onMouseLeave={() => setSelectedCredits(null)}
+                onTouchStart={() => setSelectedCredits(p.credits)}
+              >
+                <div className="credit-package-card__visual"><CreditCapsule credits={p.credits} active={active} /></div>
+                <div className="flex flex-1 flex-col p-5 pt-2">
+                  <div className="text-3xl font-bold tabular-nums">{p.credits.toLocaleString("pt-BR")}</div>
+                  <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Créditos</div>
+                  <p className="mt-3 min-h-10 text-sm text-muted-foreground">{PACKAGE_COPY[p.credits] ?? "Créditos para criar com a Nexora"}</p>
+                  <div className="mt-4 text-xl font-semibold">{formatMoney(Number(p.price_brl))}</div>
+                  <Button
+                    className="mt-4 h-11 w-full"
+                    onClick={() => { setSelectedCredits(p.credits); setSelection({ packageId: p.id, credits: p.credits, amount: Number(p.price_brl) }); }}
+                  >
+                    <QrCode className="size-4" /> Comprar com PIX
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+
+        <Card className="credit-custom-card overflow-hidden p-0">
+          <div className="grid items-center gap-2 lg:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.2fr)]">
+            <div className="credit-custom-card__visual"><CreditCapsule credits={Math.min(100_000, Math.max(500, customCredits || 500))} active /></div>
+            <div className="space-y-5 p-5 sm:p-7">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Quantidade personalizada</div>
+                <h3 className="mt-2 text-2xl font-semibold">Defina o nível da cápsula</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Escolha entre 500 e 100.000 créditos. O preço definitivo é calculado no servidor.</p>
+              </div>
+              <div className="space-y-3">
+                <Label htmlFor="custom-credits">Quantidade de créditos</Label>
+                <Input
+                  id="custom-credits"
+                  type="number"
+                  inputMode="numeric"
+                  min={500}
+                  max={100000}
+                  step={100}
+                  value={customCredits}
+                  onChange={(event) => setCustomCredits(Number(event.target.value))}
+                  aria-invalid={!customValid}
+                  className="h-12 text-lg tabular-nums"
+                />
+                <Slider min={500} max={100000} step={500} value={[Math.min(100000, Math.max(500, customCredits || 500))]} onValueChange={([value]) => setCustomCredits(value ?? 500)} aria-label="Quantidade personalizada de créditos" />
+                <div className="flex justify-between text-xs text-muted-foreground"><span>500</span><span>100.000</span></div>
+                {!customValid && <p className="text-sm text-destructive">Informe uma quantidade entre 500 e 100.000 créditos.</p>}
+              </div>
+              <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="text-xs text-muted-foreground">Valor calculado</div>
+                  <div className="mt-1 text-2xl font-bold tabular-nums">{quote.isPending || customQuote === null ? <span className="inline-flex items-center gap-2 text-base text-muted-foreground"><Loader2 className="size-4 animate-spin" /> Calculando…</span> : formatMoney(customQuote)}</div>
+                </div>
+                <Button
+                  className="h-12 sm:min-w-52"
+                  disabled={!customValid || customQuote === null || quote.isPending}
+                  onClick={() => { if (customQuote !== null) setSelection({ credits: customCredits, amount: customQuote }); }}
+                >
+                  <QrCode className="size-4" /> Comprar com PIX
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <p className="text-center text-xs text-muted-foreground">Pagamento exclusivo por PIX. A liberação acontece automaticamente após a confirmação.</p>
+        <CreditPixDialog selection={selection} onOpenChange={(open) => { if (!open) setSelection(null); }} onPaid={() => { state.refetch(); purchases.refetch(); ledger.refetch(); economy.refetch(); }} />
       </section>
 
       <section className="space-y-4">

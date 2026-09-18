@@ -1081,11 +1081,13 @@ function useBankConnectFlow() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const begin = async (connectionId?: string) => {
+  const begin = async (
+    opts: { connectionId?: string; institutionId?: string; institutionName?: string } = {},
+  ) => {
     setDetail(null);
     setState("connecting");
     try {
-      const r = await start({ data: connectionId ? { connectionId } : {} });
+      const r = await start({ data: opts });
       if (r.status !== "ready") {
         setState("error");
         setDetail(

@@ -49,5 +49,5 @@
 - [x] Substituir as abas do Finance AI por uma central contextual única
 - [x] Integrar o consultor financeiro à tela principal
 - [x] Preservar detalhes e ações em painéis contextuais
-- [ ] Validar a nova experiência no computador e no celular
+- [x] Validar a nova experiência no computador e no celular
 - [x] Restringir leituras amplas em três tabelas internas sinalizadas pela auditoria

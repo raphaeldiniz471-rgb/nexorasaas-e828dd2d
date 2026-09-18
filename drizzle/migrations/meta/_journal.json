@@ -50,6 +50,13 @@
       "when": 1789766157315,
       "tag": "0006_restrict_internal_brain_reads_owner_only_batch3",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789770089366,
+      "tag": "0007_restrict_internal_brain_reads_owner_only_batch4",
+      "breakpoints": true
     }
   ]
 }

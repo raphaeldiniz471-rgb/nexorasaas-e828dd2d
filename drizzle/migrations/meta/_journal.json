@@ -15,6 +15,13 @@
       "when": 1789743712386,
       "tag": "0001_restrict_brain_read_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789745796598,
+      "tag": "0002_restrict_internal_brain_reads_to_owner",
+      "breakpoints": true
     }
   ]
 }

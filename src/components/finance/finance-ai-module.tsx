@@ -61,6 +61,7 @@ import {
   financeCategories,
   financeSetCategory,
   financeStartConnection,
+  financeInstitutions,
   financeCompleteConnection,
   financeSync,
   financeDisconnect,
@@ -1328,7 +1329,7 @@ function ConnectionCard({ connection }: { connection: OverviewData["connections"
             )}
             {busy ? "Sincronizando..." : "Sincronizar agora"}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => void flow.begin(c.id)}>
+          <Button size="sm" variant="outline" onClick={() => void flow.begin({ connectionId: c.id })}>
             <Link2 className="h-4 w-4 mr-2" /> Reconectar
           </Button>
           <Button

@@ -70,6 +70,76 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.546 0.215 262);
+  --credit-blue: oklch(0.69 0.2 255);
+  --credit-violet: oklch(0.67 0.25 300);
+  --credit-magenta: oklch(0.68 0.25 335);
+  --credit-surface: oklch(0.17 0.035 275);
+  --credit-glow: oklch(0.67 0.24 275 / 35%);
+}
+
+@keyframes credit-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
+  50% { transform: translate3d(0, -5px, 0) rotate(2deg); }
+}
+
+@keyframes credit-orbit {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+@keyframes credit-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 0.9; transform: scale(1.03); }
+}
+
+@keyframes credit-complete {
+  0% { transform: scale(0.96); opacity: 0; }
+  70% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@layer components {
+  .credit-store { isolation: isolate; }
+  .credit-package-card,
+  .credit-custom-card {
+    border-color: color-mix(in oklab, var(--credit-blue) 18%, var(--border));
+    background: linear-gradient(155deg, color-mix(in oklab, var(--credit-surface) 92%, transparent), color-mix(in oklab, var(--background) 96%, transparent));
+    box-shadow: 0 20px 55px -38px var(--credit-glow);
+  }
+  .credit-package-card { display: flex; min-height: 465px; flex-direction: column; transition: border-color 300ms ease, box-shadow 300ms ease, transform 300ms ease; }
+  .credit-package-card:hover,
+  .credit-package-card.is-selected { border-color: color-mix(in oklab, var(--credit-violet) 55%, var(--border)); box-shadow: 0 24px 70px -34px var(--credit-glow); transform: translateY(-3px); }
+  .credit-package-card__visual { min-height: 225px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 58%, color-mix(in oklab, var(--credit-blue) 13%, transparent), transparent 58%); }
+  .credit-custom-card__visual { min-height: 320px; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 55%, color-mix(in oklab, var(--credit-violet) 15%, transparent), transparent 62%); }
+
+  .credit-capsule { --capsule-fill: 50%; position: relative; width: min(100%, 230px); aspect-ratio: 1 / 1; display: grid; place-items: center; contain: layout paint; }
+  .credit-capsule--compact { width: 100px; }
+  .credit-capsule__halo { position: absolute; inset: 15%; border-radius: 50%; background: radial-gradient(circle, var(--credit-glow), transparent 68%); filter: blur(12px); animation: credit-breathe 5s ease-in-out infinite; }
+  .credit-capsule__base,
+  .credit-capsule__charge img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .credit-capsule__base { opacity: 0.42; filter: saturate(0.65) brightness(0.65); }
+  .credit-capsule__charge { position: absolute; inset: 0; overflow: hidden; clip-path: inset(calc(100% - var(--capsule-fill)) 0 0 0); transition: clip-path 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .credit-capsule__charge img { filter: saturate(1.08) brightness(calc(0.82 + var(--capsule-fill) / 650)); animation: credit-float 6s ease-in-out infinite; }
+  .credit-capsule__tokens { position: absolute; inset: 22% 24% 19%; z-index: 2; }
+  .credit-capsule__token { position: absolute; display: grid; width: 20%; aspect-ratio: 1; place-items: center; border: 1px solid color-mix(in oklab, var(--credit-blue) 65%, transparent); border-radius: 24%; background: color-mix(in oklab, var(--credit-violet) 30%, transparent); color: var(--foreground); font-size: clamp(7px, 1.2vw, 11px); font-weight: 800; box-shadow: 0 0 12px color-mix(in oklab, var(--credit-blue) 45%, transparent); animation: credit-float 5s ease-in-out infinite; opacity: 0.88; }
+  .token-0 { left: 16%; bottom: 9%; } .token-1 { left: 48%; bottom: 4%; animation-delay: -1s; }
+  .token-2 { left: 69%; bottom: 21%; animation-delay: -2s; } .token-3 { left: 2%; bottom: 34%; animation-delay: -3s; }
+  .token-4 { left: 35%; bottom: 30%; animation-delay: -4s; } .token-5 { left: 62%; bottom: 45%; animation-delay: -2.5s; }
+  .token-6 { left: 16%; bottom: 57%; animation-delay: -1.5s; } .token-7 { left: 43%; bottom: 62%; animation-delay: -3.5s; }
+  .token-8 { left: 73%; bottom: 68%; animation-delay: -0.5s; } .token-9 { left: 5%; bottom: 78%; animation-delay: -4.5s; }
+  .token-10 { left: 34%; bottom: 83%; animation-delay: -2.2s; } .token-11 { left: 63%; bottom: 88%; animation-delay: -3.2s; }
+  .credit-capsule__orbits { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .credit-capsule__orbits i { position: absolute; left: 50%; top: 50%; width: 86%; height: 29%; border: 1px solid color-mix(in oklab, var(--credit-blue) 48%, transparent); border-radius: 50%; transform: translate(-50%, -50%); animation: credit-orbit 15s linear infinite; }
+  .credit-capsule__orbits .orbit-b { width: 72%; height: 42%; animation-duration: 21s; animation-direction: reverse; border-color: color-mix(in oklab, var(--credit-violet) 48%, transparent); }
+  .credit-capsule__orbits .orbit-c { width: 92%; height: 19%; animation-duration: 27s; border-color: color-mix(in oklab, var(--credit-magenta) 35%, transparent); }
+  .credit-capsule__meter { position: absolute; bottom: 8%; left: 24%; right: 24%; height: 3px; overflow: hidden; border-radius: 999px; background: color-mix(in oklab, var(--muted) 72%, transparent); }
+  .credit-capsule__meter span { display: block; width: var(--capsule-fill); height: 100%; background: linear-gradient(90deg, var(--credit-blue), var(--credit-violet)); box-shadow: 0 0 12px var(--credit-glow); transition: width 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .credit-capsule.is-active .credit-capsule__halo { opacity: 1; }
+  .credit-capsule.is-active .credit-capsule__token { animation-duration: 3.8s; }
+  .credit-payment-success { animation: credit-complete 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credit-capsule *, .credit-payment-success { animation: none !important; transition-duration: 0.01ms !important; }
 }
 
 

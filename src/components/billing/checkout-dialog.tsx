@@ -10,7 +10,6 @@ import { toast } from "sonner";
 import { Copy, QrCode, CreditCard, Loader2 } from "lucide-react";
 import {
   createProPix, payProWithCard, checkProPayment,
-  createCreditPix, payCreditWithCard, checkCreditPayment,
 } from "@/lib/mp.functions";
 import { createDomainPix, payDomainWithCard, checkDomainPayment } from "@/lib/domains-checkout.functions";
 import { getCardFormConfig } from "@/lib/billing-subscription.functions";
@@ -23,15 +22,12 @@ export function CheckoutDialog({
   open,
   onOpenChange,
   onPaid,
-  pack,
   domainOrder,
   plan,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   onPaid: () => void;
-  /** Quando informado, o checkout compra um pacote de créditos. */
-  pack?: { id: string; name: string; credits: number; price: number };
   /** Quando informado, o checkout paga o registro de um domínio. */
   domainOrder?: { orderId: string; domain: string; amount: number };
   /** Plano resolvido do catálogo oficial; o servidor valida novamente preço e slug. */
@@ -40,26 +36,19 @@ export function CheckoutDialog({
   const proPix = useServerFn(createProPix);
   const proCard = useServerFn(payProWithCard);
   const proCheck = useServerFn(checkProPayment);
-  const credPix = useServerFn(createCreditPix);
-  const credCard = useServerFn(payCreditWithCard);
-  const credCheck = useServerFn(checkCreditPayment);
   const domPix = useServerFn(createDomainPix);
   const domCard = useServerFn(payDomainWithCard);
   const domCheck = useServerFn(checkDomainPayment);
-  const price = domainOrder ? domainOrder.amount : pack ? pack.price : plan?.price ?? 0;
+  const price = domainOrder ? domainOrder.amount : plan?.price ?? 0;
   const successMsg = domainOrder
     ? `Pagamento confirmado! ${domainOrder.domain} foi registrado e conectado ao seu site.`
-    : pack
-      ? `Pagamento confirmado! +${pack.credits} créditos.`
-      : `Pagamento confirmado! Plano ${plan?.name ?? "Pro"} liberado.`;
+    : `Pagamento confirmado! Plano ${plan?.name ?? "Pro"} liberado.`;
   const pix = () =>
     domainOrder
       ? domPix({ data: { orderId: domainOrder.orderId } })
-      : pack
-        ? credPix({ data: { packageId: pack.id } })
-        : proPix({ data: { planSlug: plan?.slug ?? "pro" } });
+      : proPix({ data: { planSlug: plan?.slug ?? "pro" } });
   const check = (args: { data: { paymentId: string } }) =>
-    domainOrder ? domCheck(args) : pack ? credCheck(args) : proCheck({ data: { ...args.data, planSlug: plan?.slug ?? "pro" } });
+    domainOrder ? domCheck(args) : proCheck({ data: { ...args.data, planSlug: plan?.slug ?? "pro" } });
 
   const fetchCfg = useServerFn(getCardFormConfig);
   const { data: cfg } = useQuery({ queryKey: ["card-form-config"], queryFn: () => fetchCfg(), enabled: open, retry: false });
@@ -152,9 +141,7 @@ export function CheckoutDialog({
       };
       return domainOrder
         ? domCard({ data: { ...cardArgs.data, orderId: domainOrder.orderId } })
-        : pack
-          ? credCard({ data: { ...cardArgs.data, packageId: pack.id } })
-          : proCard({ data: { ...cardArgs.data, planSlug: plan?.slug ?? "pro" } });
+        : proCard({ data: { ...cardArgs.data, planSlug: plan?.slug ?? "pro" } });
     },
     onSuccess: (r) => {
       if (r.status === "approved") {
@@ -188,7 +175,7 @@ export function CheckoutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : pack ? `Comprar ${pack.credits} créditos` : `Assinar Plano ${plan?.name ?? "Pro"}`}</DialogTitle>
+          <DialogTitle>{domainOrder ? `Comprar ${domainOrder.domain}` : `Assinar Plano ${plan?.name ?? "Pro"}`}</DialogTitle>
           <DialogDescription>
             {domainOrder
               ? "Pague com Pix ou cartão. Assim que o pagamento for confirmado, o domínio é registrado e conectado ao site escolhido."

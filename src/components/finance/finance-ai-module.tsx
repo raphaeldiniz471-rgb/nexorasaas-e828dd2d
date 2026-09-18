@@ -1209,6 +1209,12 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
                 oficial.
               </p>
             )}
+            {!institutions.isLoading && all.length > 0 && all.length < 5 && (
+              <p className="text-[11px] text-amber-300">
+                Sua conta de Open Finance ainda libera poucos bancos. Quando a liberação de produção
+                estiver ativa, todos os bancos aparecem aqui automaticamente.
+              </p>
+            )}
             {options.map((inst) => (
               <button
                 key={inst.id}

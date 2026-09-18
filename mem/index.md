@@ -66,6 +66,7 @@ Idioma: português. Respostas compactas. Editar mínimo.
 - [Security & Trust Architecture](mem://features/security-trust-architecture.md) — Zero-Trust, Tenant Isolation, Capability Tokens.
 - [Time Awareness Layer](mem://features/time-awareness-layer) — Consciência temporal, ciclos mensais e reset engine.
 - [Soberania Técnica](mem://constraints/soberania-tecnica) — IA externa expurgada.
+- [Nexora Finance AI](mem://features/nexora-finance-ai.md) — Módulo financeiro: provedor bancário, sincronização idempotente, categorização, orçamentos, metas, alertas por e-mail e consultor IA sobre agregados.
 - [Arquitetura Nexora](mem://architecture/nexora-overview) — 4 pilares, fluxos de criação/edição/publicação.
 - [SaaS 3 Camadas](mem://architecture/saas-three-layers) — Marketing+Auth+Product obrigatórios.
 - [Financial Adaptive Intelligence](mem://features/financial-adaptive-intelligence) — Terminologia adaptativa, essencial vs discricionário, economia determinística, gráfico consistente.

@@ -57,6 +57,16 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FinanceAIModule } from "@/components/finance/finance-ai-module";
 
 export const Route = createFileRoute("/_authenticated/financas")({
+  head: () => ({
+    meta: [
+      { title: "Nexora Finance AI | Central financeira inteligente" },
+      { name: "description", content: "Acompanhe sua vida financeira, prioridades e análises inteligentes em uma única experiência Nexora." },
+      { property: "og:title", content: "Nexora Finance AI | Central financeira inteligente" },
+      { property: "og:description", content: "Acompanhe sua vida financeira, prioridades e análises inteligentes em uma única experiência Nexora." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: FinanceAIPage,
 });
 

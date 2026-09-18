@@ -21,6 +21,7 @@ import {
   ownerPanelAudit, ownerPanelErrors, ownerPanelNotifications,
 } from "@/lib/owner-panel.functions";
 import { MailCenter } from "@/components/owner/mail-center";
+import { FinanceAIOps } from "@/components/owner/finance-ai-ops";
 
 type SectionKey =
   | "overview" | "users" | "monitoring" | "visitors" | "projects" | "credits"

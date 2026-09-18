@@ -127,7 +127,12 @@ export async function startConnection(
   return {
     status: "ready",
     state,
-    authorizationUrl: provider.authorizationUrl({ accessToken, state, itemId }),
+    authorizationUrl: provider.authorizationUrl({
+      accessToken,
+      state,
+      itemId,
+      institutionId: opts.institutionId,
+    }),
     reconnect: Boolean(itemId),
   };
 }

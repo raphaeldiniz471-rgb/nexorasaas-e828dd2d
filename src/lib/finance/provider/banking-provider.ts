@@ -1,0 +1,59 @@
+/**
+ * NEXORA FINANCE AI — abstração de provedor bancário (Open Finance).
+ *
+ * Qualquer provedor (Pluggy hoje, outros depois) implementa esta interface.
+ * O módulo Finance AI nunca fala com um provedor diretamente.
+ */
+
+export type ProviderAccount = {
+  externalId: string;
+  name: string;
+  kind: "checking" | "savings" | "payment" | "credit_card" | "other";
+  institutionName?: string;
+  maskedNumber?: string | null;
+  balance?: number | null;
+  currency?: string;
+  creditLimit?: number | null;
+  availableLimit?: number | null;
+  brand?: string | null;
+};
+
+export type ProviderTransaction = {
+  externalId: string;
+  accountExternalId: string;
+  date: string; // YYYY-MM-DD
+  description: string;
+  merchant?: string | null;
+  amount: number; // sempre positivo
+  direction: "inflow" | "outflow";
+  kind: string; // pix, debit, credit, transfer, payment, withdrawal, other
+  paymentMethod?: string | null;
+  currency?: string;
+  status?: string;
+  providerCategory?: string | null;
+};
+
+export type ProviderFetchResult = {
+  accounts: ProviderAccount[];
+  transactions: ProviderTransaction[];
+  institutionName: string;
+};
+
+export type BankingProvider = {
+  readonly id: string;
+  /** Credenciais presentes no ambiente do servidor. */
+  isConfigured(): boolean;
+  /** Token de consentimento para o fluxo oficial do provedor. */
+  createConsentToken(input: { userId: string; itemId?: string }): Promise<{ accessToken: string }>;
+  /** Busca contas e movimentações autorizadas. */
+  fetchData(input: { itemId: string; sinceDays?: number }): Promise<ProviderFetchResult>;
+  /** Revoga a conexão no provedor, quando suportado. */
+  revoke(input: { itemId: string }): Promise<{ revoked: boolean }>;
+};
+
+export class ProviderUnavailableError extends Error {
+  constructor(message = "PROVIDER_UNAVAILABLE") {
+    super(message);
+    this.name = "ProviderUnavailableError";
+  }
+}

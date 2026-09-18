@@ -1120,9 +1120,28 @@ function useBankConnectFlow() {
   return { state, detail, authUrl, begin, cancel, close, label: CONNECT_LABEL[state] };
 }
 
+const BANK_OPTIONS = [
+  "Nubank",
+  "Banco Inter",
+  "Mercado Pago",
+  "PicPay",
+  "C6 Bank",
+  "Banco do Brasil",
+  "Itaú",
+  "Bradesco",
+  "Santander",
+  "Caixa",
+] as const;
+
 function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) {
   const flow = useBankConnectFlow();
+  const [picking, setPicking] = useState(false);
   const busy = ["connecting", "redirecting", "waiting", "syncing"].includes(flow.state);
+
+  const choose = () => {
+    setPicking(false);
+    void flow.begin();
+  };
 
   return (
     <>
@@ -1138,7 +1157,7 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
         <Button
           className="mt-3 h-11 w-full text-sm"
           disabled={busy}
-          onClick={() => void flow.begin()}
+          onClick={() => setPicking(true)}
         >
           {busy ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -1161,6 +1180,38 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
           </p>
         )}
       </Card>
+
+      <Dialog open={picking} onOpenChange={setPicking}>
+        <DialogContent className="max-w-[min(100vw-1rem,420px)]">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Escolha sua instituição</DialogTitle>
+            <DialogDescription className="text-xs">
+              Selecione seu banco para autorizar a conexão com segurança.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-1 gap-2 max-h-[52vh] overflow-y-auto pr-1">
+            {BANK_OPTIONS.map((bank) => (
+              <button
+                key={bank}
+                type="button"
+                onClick={choose}
+                className="flex w-full items-center gap-3 rounded-xl border border-border/60 bg-muted/20 px-3 py-3 text-left text-sm transition hover:bg-muted/40"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-xs font-semibold text-primary">
+                  {bank.replace("Banco ", "").charAt(0)}
+                </span>
+                <span className="truncate">{bank}</span>
+              </button>
+            ))}
+          </div>
+          <Button className="h-11 w-full text-sm" onClick={choose}>
+            <Landmark className="h-4 w-4 mr-2" /> O meu banco
+          </Button>
+          <p className="text-[11px] text-muted-foreground">
+            🔒 Você autoriza direto na sua instituição. A Nexora nunca pede senha, PIN ou código.
+          </p>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={Boolean(flow.authUrl)}

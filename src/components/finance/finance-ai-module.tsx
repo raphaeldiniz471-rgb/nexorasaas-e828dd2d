@@ -2,7 +2,7 @@
  * NEXORA FINANCE AI — central financeira contextual.
  * Dados → prioridade → ação. Nenhum número é inventado.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
@@ -60,8 +60,8 @@ import {
   financeTransactions,
   financeCategories,
   financeSetCategory,
-  financeConnectToken,
-  financeRegisterConnection,
+  financeStartConnection,
+  financeCompleteConnection,
   financeSync,
   financeDisconnect,
   financeAlerts,
@@ -961,147 +961,376 @@ function Field({ label, value }: { label: string; value: string }) {
 
 /* --------------------------- Contas e cartões --------------------------- */
 
-function AccountsTab({ data }: { data: OverviewData }) {
-  const qc = useQueryClient();
-  const token = useServerFn(financeConnectToken);
-  const register = useServerFn(financeRegisterConnection);
-  const sync = useServerFn(financeSync);
-  const disconnect = useServerFn(financeDisconnect);
-  const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [itemId, setItemId] = useState("");
+type ConnectState =
+  | "idle"
+  | "connecting"
+  | "redirecting"
+  | "waiting"
+  | "syncing"
+  | "connected"
+  | "reconnect_required"
+  | "cancelled"
+  | "error";
 
-  const connect = async () => {
-    setBusy(true);
+const CONNECT_LABEL: Record<ConnectState, string> = {
+  idle: "Conectar conta",
+  connecting: "Preparando conexão segura...",
+  redirecting: "Redirecionando para sua instituição financeira...",
+  waiting: "Aguardando autorização...",
+  syncing: "Sincronizando seus dados...",
+  connected: "Conta conectada",
+  reconnect_required: "É necessário reconectar sua conta",
+  cancelled: "Conexão cancelada",
+  error: "Não foi possível conectar sua conta",
+};
+
+function useBankConnectFlow() {
+  const qc = useQueryClient();
+  const start = useServerFn(financeStartConnection);
+  const complete = useServerFn(financeCompleteConnection);
+  const [state, setState] = useState<ConnectState>("idle");
+  const [authUrl, setAuthUrl] = useState<string | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
+  const sessionState = useRef<string | null>(null);
+  const timers = useRef<ReturnType<typeof setInterval>[]>([]);
+
+  const clearTimers = () => {
+    for (const t of timers.current) clearInterval(t);
+    timers.current = [];
+  };
+
+  const close = () => {
+    clearTimers();
+    setAuthUrl(null);
+    sessionState.current = null;
+  };
+
+  const finalize = async (payload: { itemId?: string; cancelled?: boolean }) => {
+    const st = sessionState.current;
+    if (!st) return;
+    setState("syncing");
     try {
-      const t = await token({ data: {} });
-      if (!t.available) {
-        toast.error("A conexão bancária está indisponível agora. Nenhum dado foi inventado.");
+      const r = await complete({
+        data: {
+          state: st,
+          ...(payload.itemId ? { itemId: payload.itemId } : {}),
+          ...(payload.cancelled ? { cancelled: true } : {}),
+        },
+      });
+      if (r.status === "connected") {
+        close();
+        setState("connected");
+        setDetail(`${r.institution} conectada. ${r.imported} movimentações importadas.`);
+        toast.success("Conta conectada com sucesso.");
+      } else if (r.status === "reconnect_required") {
+        close();
+        setState("reconnect_required");
+        setDetail("Precisamos que você autorize novamente a conexão com sua instituição financeira.");
+      } else if (r.status === "cancelled") {
+        close();
+        setState("cancelled");
+        setDetail("A autorização foi cancelada.");
+      } else if (r.status === "expired") {
+        close();
+        setState("error");
+        setDetail("A conexão expirou. Reconecte sua conta.");
+      } else if (r.status === "waiting") {
+        setState("waiting");
+        setDetail("Seu banco ainda não concluiu a autorização.");
+        return;
+      } else if (r.status === "unavailable") {
+        close();
+        setState("error");
+        setDetail("A conexão bancária está indisponível agora.");
+      } else {
+        close();
+        setState("error");
+        setDetail("Não conseguimos concluir a conexão.");
+      }
+    } catch {
+      close();
+      setState("error");
+      setDetail("Não conseguimos concluir a conexão.");
+    } finally {
+      qc.invalidateQueries({ queryKey: ["fai"] });
+    }
+  };
+
+  // Retorno do fluxo oficial do provedor (mensagem da própria janela segura).
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!sessionState.current) return;
+      const raw = event.data as unknown;
+      if (!raw || typeof raw !== "object") return;
+      const msg = raw as Record<string, unknown>;
+      const kind = String(msg["event"] ?? msg["type"] ?? "").toUpperCase();
+      const nested = (msg["data"] ?? msg["item"] ?? {}) as Record<string, unknown>;
+      const item = (nested["item"] ?? nested) as Record<string, unknown>;
+      const itemId = typeof item["id"] === "string" ? item["id"] : undefined;
+      if (kind.includes("SUCCESS") || (itemId && kind.includes("ITEM"))) {
+        void finalize(itemId ? { itemId } : {});
+      } else if (kind.includes("EXIT") || kind.includes("CLOSE") || kind.includes("CANCEL")) {
+        void finalize({ cancelled: true });
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      clearTimers();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const begin = async (connectionId?: string) => {
+    setDetail(null);
+    setState("connecting");
+    try {
+      const r = await start({ data: connectionId ? { connectionId } : {} });
+      if (r.status !== "ready") {
+        setState("error");
+        setDetail(
+          "A conexão bancária está indisponível agora. Nenhum dado foi criado ou simulado.",
+        );
         return;
       }
-      toast.success("Consentimento liberado. Conclua a autorização no fluxo oficial do provedor.");
+      sessionState.current = r.state;
+      setAuthUrl(r.authorizationUrl);
+      setState("redirecting");
+      setTimeout(() => setState((s) => (s === "redirecting" ? "waiting" : s)), 1500);
+
+      clearTimers();
+      // Reconciliação no servidor: o identificador é descoberto sozinho.
+      const poll = setInterval(() => void finalize({}), 8000);
+      timers.current.push(poll);
+      // Nunca deixa a interface presa: tempo limite explícito.
+      const timeout = setInterval(() => {
+        close();
+        setState("error");
+        setDetail("A autorização demorou demais. Tente conectar novamente.");
+      }, 8 * 60000);
+      timers.current.push(timeout);
+    } catch {
+      setState("error");
+      setDetail("Não conseguimos preparar a conexão agora.");
+    }
+  };
+
+  const cancel = () => void finalize({ cancelled: true });
+
+  return { state, detail, authUrl, begin, cancel, close, label: CONNECT_LABEL[state] };
+}
+
+function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) {
+  const flow = useBankConnectFlow();
+  const busy = ["connecting", "redirecting", "waiting", "syncing"].includes(flow.state);
+
+  return (
+    <>
+      <Card>
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Landmark className="h-4 w-4" /> Conectar conta bancária
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Conecte sua conta com segurança para permitir que a Nexora organize seus saldos, contas e
+          movimentações autorizadas. Você autoriza direto na sua instituição financeira: a Nexora
+          nunca pede senha, PIN ou código do banco.
+        </p>
+        <Button
+          className="mt-3 h-11 w-full text-sm"
+          disabled={busy}
+          onClick={() => void flow.begin()}
+        >
+          {busy ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Link2 className="h-4 w-4 mr-2" />
+          )}
+          {flow.state === "idle" ? "+ Conectar conta" : flow.label}
+        </Button>
+        <p className="mt-2 text-[11px] text-muted-foreground">🔒 Conexão segura</p>
+        {flow.detail && (
+          <p
+            className={`mt-2 text-[11px] ${flow.state === "connected" ? "text-emerald-300" : "text-amber-300"}`}
+          >
+            {flow.detail}
+          </p>
+        )}
+        {!providerAvailable && (
+          <p className="mt-2 text-[11px] text-amber-300">
+            A conexão bancária está indisponível no momento.
+          </p>
+        )}
+      </Card>
+
+      <Dialog
+        open={Boolean(flow.authUrl)}
+        onOpenChange={(open) => {
+          if (!open) flow.cancel();
+        }}
+      >
+        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
+            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
+          </DialogHeader>
+          {flow.authUrl && (
+            <iframe
+              title="Autorização da instituição financeira"
+              src={flow.authUrl}
+              className="h-[70vh] w-full border-0 bg-background"
+              allow="clipboard-write"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function ConnectionCard({ connection }: { connection: OverviewData["connections"][number] }) {
+  const qc = useQueryClient();
+  const sync = useServerFn(financeSync);
+  const disconnect = useServerFn(financeDisconnect);
+  const flow = useBankConnectFlow();
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const c = connection;
+
+  const doSync = async () => {
+    setBusy(true);
+    try {
+      const r = await sync({ data: { connectionId: c.id } });
+      if (r.status === "synced") toast.success("Dados atualizados agora.");
+      else if (r.status === "unavailable")
+        toast.error("A conexão bancária está indisponível agora.");
+      else
+        toast.error("Não conseguimos atualizar seus dados agora. Tente novamente mais tarde.");
+      qc.invalidateQueries({ queryKey: ["fai"] });
+    } catch {
+      toast.error("Não conseguimos atualizar seus dados agora. Tente novamente mais tarde.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="space-y-4">
+    <>
       <Card>
-        <h3 className="text-sm font-semibold">Conectar conta bancária</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          A Nexora acessa apenas: contas, saldos quando disponíveis e histórico de movimentações.
-          Não guardamos senha, PIN ou código do banco. Você pode desconectar quando quiser, e a
-          sincronização para na hora.
-        </p>
-        <label className="mt-3 flex items-start gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            className="mt-0.5"
-          />
-          <span>Autorizo a Nexora a receber os dados acima, pelo fluxo seguro do provedor.</span>
-        </label>
-        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <Input
-            value={itemId}
-            onChange={(e) => setItemId(e.target.value)}
-            placeholder="Identificador da conexão autorizada"
-          />
-          <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button
-              disabled={!consent || busy}
-              onClick={connect}
-              variant="outline"
-              className="w-full sm:w-auto"
-            >
-              <Link2 className="h-4 w-4 mr-2" /> Autorizar
-            </Button>
-            <Button
-              disabled={!consent || !itemId || busy}
-              className="w-full sm:w-auto"
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  const r = await register({ data: { itemId: itemId.trim() } });
-                  if (r.status === "unavailable")
-                    toast.error("O provedor bancário está indisponível agora.");
-                  else if (r.status === "error")
-                    toast.error("Não foi possível concluir a conexão.");
-                  else toast.success(`Conexão pronta. ${r.imported} movimentações importadas.`);
-                  qc.invalidateQueries({ queryKey: ["fai"] });
-                } catch {
-                  toast.error("Não foi possível concluir a conexão.");
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              Concluir conexão
-            </Button>
+        <div className="flex items-start gap-2">
+          <Landmark className="h-4 w-4 mt-0.5 shrink-0" />
+          <div className="min-w-0">
+            <div className="text-sm font-semibold truncate">{c.institution_name}</div>
+            <div className="text-[11px] text-muted-foreground">
+              ● {statusLabel(c.status)} ·{" "}
+              {c.last_synced_at
+                ? `Última sincronização: ${new Date(c.last_synced_at).toLocaleString("pt-BR")}`
+                : "Ainda não sincronizada"}
+            </div>
+            {c.status === "reconnect_required" && (
+              <p className="mt-1 text-[11px] text-amber-300">
+                Precisamos que você autorize novamente a conexão com sua instituição financeira.
+              </p>
+            )}
+            {c.status === "error" && (
+              <p className="mt-1 text-[11px] text-amber-300">
+                Não conseguimos sincronizar os dados neste momento. Tentaremos novamente.
+              </p>
+            )}
           </div>
         </div>
-        {!data.providerAvailable && (
-          <p className="mt-2 text-[11px] text-amber-300">
-            Conexão bancária indisponível: as credenciais do provedor ainda não estão configuradas.
-          </p>
-        )}
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void doSync()}>
+            {busy ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
+            {busy ? "Sincronizando..." : "Sincronizar agora"}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => void flow.begin(c.id)}>
+            <Link2 className="h-4 w-4 mr-2" /> Reconectar
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-rose-300"
+            onClick={() => setConfirming(true)}
+          >
+            Desconectar
+          </Button>
+        </div>
+        {flow.detail && <p className="mt-2 text-[11px] text-amber-300">{flow.detail}</p>}
       </Card>
 
-      {data.connections.length === 0 ? (
-        <Empty text="Nenhuma conexão bancária ainda." />
-      ) : (
+      <Dialog
+        open={Boolean(flow.authUrl)}
+        onOpenChange={(open) => {
+          if (!open) flow.cancel();
+        }}
+      >
+        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
+          <DialogHeader className="px-4 pt-4">
+            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
+            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
+          </DialogHeader>
+          {flow.authUrl && (
+            <iframe
+              title="Autorização da instituição financeira"
+              src={flow.authUrl}
+              className="h-[70vh] w-full border-0 bg-background"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent className="max-w-[min(100vw-1rem,420px)]">
+          <DialogHeader>
+            <DialogTitle className="text-sm">Desconectar esta conta?</DialogTitle>
+            <DialogDescription className="text-xs">
+              Isso interromperá a sincronização automática dos dados desta instituição com a
+              Nexora. Seu histórico já registrado é preservado.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" onClick={() => setConfirming(false)}>
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              className="bg-rose-500/90 hover:bg-rose-500"
+              onClick={async () => {
+                setConfirming(false);
+                await disconnect({ data: { connectionId: c.id, removeData: false } });
+                toast.success("Conexão desconectada. A sincronização foi interrompida.");
+                qc.invalidateQueries({ queryKey: ["fai"] });
+              }}
+            >
+              Desconectar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+function AccountsTab({ data }: { data: OverviewData }) {
+  const active = data.connections.filter((c) => c.status !== "revoked");
+
+  return (
+    <div className="space-y-4">
+      {active.length === 0 && <BankConnectCard providerAvailable={data.providerAvailable} />}
+
+      {active.length > 0 && (
         <div className="grid gap-3 lg:grid-cols-2">
-          {data.connections.map((c) => (
-            <Card key={c.id}>
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold truncate">{c.institution_name}</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    Situação: {statusLabel(c.status)} ·{" "}
-                    {c.last_synced_at
-                      ? `Última sincronização: ${new Date(c.last_synced_at).toLocaleString("pt-BR")}`
-                      : "Ainda não sincronizada"}
-                  </div>
-                  {c.last_error && (
-                    <div className="text-[11px] text-amber-300 mt-1">
-                      A última tentativa não foi concluída. Tente sincronizar novamente.
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    const r = await sync({ data: { connectionId: c.id } });
-                    if (r.status === "synced")
-                      toast.success(`Sincronizado. ${r.imported} novas movimentações.`);
-                    else toast.error("Não foi possível sincronizar agora.");
-                    qc.invalidateQueries({ queryKey: ["fai"] });
-                  }}
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" /> Sincronizar
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-rose-300"
-                  onClick={async () => {
-                    await disconnect({ data: { connectionId: c.id, removeData: false } });
-                    toast.success("Conexão desconectada. A sincronização foi interrompida.");
-                    qc.invalidateQueries({ queryKey: ["fai"] });
-                  }}
-                >
-                  Desconectar
-                </Button>
-              </div>
-            </Card>
+          {active.map((c) => (
+            <ConnectionCard key={c.id} connection={c} />
           ))}
         </div>
       )}
+
+      {active.length > 0 && <BankConnectCard providerAvailable={data.providerAvailable} />}
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
@@ -1183,6 +1412,8 @@ function statusLabel(s: string): string {
       return "erro na última tentativa";
     case "revoked":
       return "conexão revogada";
+    case "reconnect_required":
+      return "reconexão necessária";
     case "unavailable":
       return "conexão indisponível";
     default:

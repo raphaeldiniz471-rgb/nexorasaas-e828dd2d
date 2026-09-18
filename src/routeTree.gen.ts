@@ -121,6 +121,7 @@ import { Route as ApiPublicExecutionHeartbeatRouteImport } from './routes/api/pu
 import { Route as ApiPublicExecutionEventsRouteImport } from './routes/api/public/execution/events'
 import { Route as ApiPublicExecutionClaimRouteImport } from './routes/api/public/execution/claim'
 import { Route as AuthenticatedProjetoProjectIdConsoleRouteImport } from './routes/_authenticated/projeto.$projectId.console'
+import { Route as AuthenticatedFinanceiroBankCallbackRouteImport } from './routes/_authenticated/financeiro.bank.callback'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
@@ -740,6 +741,12 @@ const AuthenticatedProjetoProjectIdConsoleRoute =
     path: '/projeto/$projectId/console',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedFinanceiroBankCallbackRoute =
+  AuthenticatedFinanceiroBankCallbackRouteImport.update({
+    id: '/financeiro/bank/callback',
+    path: '/financeiro/bank/callback',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedCrmIdEditarRoute =
   AuthenticatedCrmIdEditarRouteImport.update({
     id: '/editar',
@@ -890,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/financeiro/bank/callback': typeof AuthenticatedFinanceiroBankCallbackRoute
   '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
@@ -1014,6 +1022,7 @@ export interface FileRoutesByTo {
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/financeiro/bank/callback': typeof AuthenticatedFinanceiroBankCallbackRoute
   '/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
@@ -1141,6 +1150,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
+  '/_authenticated/financeiro/bank/callback': typeof AuthenticatedFinanceiroBankCallbackRoute
   '/_authenticated/projeto/$projectId/console': typeof AuthenticatedProjetoProjectIdConsoleRoute
   '/api/public/execution/claim': typeof ApiPublicExecutionClaimRoute
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
@@ -1268,6 +1278,7 @@ export interface FileRouteTypes {
     | '/tasks/'
     | '/whatsapp/'
     | '/crm/$id/editar'
+    | '/financeiro/bank/callback'
     | '/projeto/$projectId/console'
     | '/api/public/execution/claim'
     | '/api/public/execution/events'
@@ -1392,6 +1403,7 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/whatsapp'
     | '/crm/$id/editar'
+    | '/financeiro/bank/callback'
     | '/projeto/$projectId/console'
     | '/api/public/execution/claim'
     | '/api/public/execution/events'
@@ -1518,6 +1530,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
+    | '/_authenticated/financeiro/bank/callback'
     | '/_authenticated/projeto/$projectId/console'
     | '/api/public/execution/claim'
     | '/api/public/execution/events'
@@ -2429,6 +2442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjetoProjectIdConsoleRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/financeiro/bank/callback': {
+      id: '/_authenticated/financeiro/bank/callback'
+      path: '/financeiro/bank/callback'
+      fullPath: '/financeiro/bank/callback'
+      preLoaderRoute: typeof AuthenticatedFinanceiroBankCallbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/crm/$id/editar': {
       id: '/_authenticated/crm/$id/editar'
       path: '/editar'
@@ -2631,6 +2651,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceConviteRoute: typeof AuthenticatedWorkspaceConviteRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
+  AuthenticatedFinanceiroBankCallbackRoute: typeof AuthenticatedFinanceiroBankCallbackRoute
   AuthenticatedProjetoProjectIdConsoleRoute: typeof AuthenticatedProjetoProjectIdConsoleRoute
 }
 
@@ -2673,6 +2694,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceConviteRoute: AuthenticatedWorkspaceConviteRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
+  AuthenticatedFinanceiroBankCallbackRoute:
+    AuthenticatedFinanceiroBankCallbackRoute,
   AuthenticatedProjetoProjectIdConsoleRoute:
     AuthenticatedProjetoProjectIdConsoleRoute,
 }

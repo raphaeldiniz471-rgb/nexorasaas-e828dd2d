@@ -120,105 +120,39 @@ export const financeSetCategory = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const financeConnectToken = createServerFn({ method: "POST" })
+/** Inicia a autorização: devolve apenas a URL oficial do provedor. */
+export const financeStartConnection = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ connectionId: z.string().uuid().optional() }).parse(d ?? {}))
   .handler(async ({ data, context }) => {
-    const { activeBankingProvider } = await import("./provider/pluggy-adapter.server");
-    const provider = activeBankingProvider();
-    if (!provider.isConfigured()) return { available: false as const, accessToken: null };
-
-    let itemId: string | undefined;
-    if (data.connectionId) {
-      const { data: conn } = await context.supabase
-        .from("financial_connections")
-        .select("provider_item_id")
-        .eq("id", data.connectionId)
-        .eq("user_id", context.userId)
-        .maybeSingle();
-      itemId = conn?.provider_item_id ?? undefined;
-    }
-
-    try {
-      const token = await provider.createConsentToken({ userId: context.userId, itemId });
-      return { available: true as const, accessToken: token.accessToken };
-    } catch (e) {
-      console.warn("[finance-ai] token de consentimento indisponível:", (e as Error).message);
-      return { available: false as const, accessToken: null };
-    }
+    const { startConnection } = await import("./connect.server");
+    return startConnection(context.supabase, context.userId, { connectionId: data.connectionId });
   });
 
-export const financeRegisterConnection = createServerFn({ method: "POST" })
+/** Conclui a autorização no servidor. O identificador nunca vem do usuário. */
+export const financeCompleteConnection = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) =>
     z
       .object({
-        itemId: z.string().min(3).max(120),
-        institutionName: z.string().max(160).optional(),
-        consentScopes: z.array(z.string().max(60)).max(20).optional(),
+        state: z.string().min(8).max(80),
+        itemId: z.string().min(3).max(120).optional(),
+        cancelled: z.boolean().optional(),
       })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    const db = context.supabase;
-    const { activeBankingProvider } = await import("./provider/pluggy-adapter.server");
-    const provider = activeBankingProvider();
-
-    const { data: existing } = await db
-      .from("financial_connections")
-      .select("id")
-      .eq("user_id", context.userId)
-      .eq("provider", provider.id)
-      .eq("provider_item_id", data.itemId)
-      .maybeSingle();
-
-    let connectionId = existing?.id;
-    if (!connectionId) {
-      const { data: created, error } = await db
-        .from("financial_connections")
-        .insert({
-          user_id: context.userId,
-          provider: provider.id,
-          provider_item_id: data.itemId,
-          institution_name: data.institutionName || "Instituição financeira",
-          status: "pending",
-          consent_granted_at: new Date().toISOString(),
-          consent_scopes: data.consentScopes ?? ["accounts", "transactions", "balances"],
-        })
-        .select("id")
-        .maybeSingle();
-      if (error || !created) throw new Error(error?.message ?? "CONNECTION_NOT_CREATED");
-      connectionId = created.id;
-
-      try {
-        const { enqueueEmailEvent, siteUrl } = await import("@/lib/email/engine.server");
-        await enqueueEmailEvent({
-          userId: context.userId,
-          eventType: "FINANCE_CONNECTION_CREATED",
-          referenceId: `connection:${connectionId}`,
-          payload: {
-            institution: data.institutionName || "Instituição financeira",
-            date: new Date().toLocaleDateString("pt-BR"),
-            finance_url: `${siteUrl()}/financas`,
-          },
-        });
-      } catch {
-        /* e-mail nunca bloqueia a conexão */
-      }
-    }
-
-    const { syncConnection } = await import("./sync.server");
-    const result = await syncConnection(db, context.userId, connectionId);
-    return { connectionId, ...result };
+    const { completeConnection } = await import("./connect.server");
+    return completeConnection(context.supabase, context.userId, data);
   });
 
 export const financeSync = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ connectionId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { syncConnection } = await import("./sync.server");
+    const { runSync } = await import("./connect.server");
     const { checkBudgets } = await import("./intelligence.server");
-    const result = await syncConnection(context.supabase, context.userId, data.connectionId);
+    const result = await runSync(context.supabase, context.userId, data.connectionId);
     try {
       await checkBudgets(context.supabase, context.userId);
     } catch {
@@ -267,6 +201,20 @@ export const financeDisconnect = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .eq("connection_id", conn.id);
     }
+
+    await db
+      .from("financial_connect_sessions")
+      .update({ status: "disconnected" })
+      .eq("user_id", context.userId)
+      .eq("connection_id", conn.id);
+
+    const { logConnectEvent } = await import("./connect.server");
+    await logConnectEvent(db, {
+      userId: context.userId,
+      connectionId: conn.id,
+      event: "connection_disconnected",
+      result: { revoked, removeData: data.removeData },
+    });
 
     try {
       const { logSecurityAudit } = await import("@/lib/security/audit-log.server");

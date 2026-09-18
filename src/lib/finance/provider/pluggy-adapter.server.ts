@@ -7,11 +7,37 @@ import type {
   BankingProvider,
   ProviderAccount,
   ProviderFetchResult,
+  ProviderItem,
   ProviderTransaction,
 } from "./banking-provider";
 import { ProviderUnavailableError } from "./banking-provider";
 
 const PLUGGY_API = "https://api.pluggy.ai";
+const PLUGGY_CONNECT = "https://connect.pluggy.ai";
+
+const REAUTH_STATUSES = new Set([
+  "LOGIN_ERROR",
+  "WAITING_USER_INPUT",
+  "WAITING_USER_ACTION",
+  "USER_AUTHORIZATION_PENDING",
+  "USER_AUTHORIZATION_NOT_GRANTED",
+  "USER_INPUT_TIMEOUT",
+  "CONSENT_REVOKED",
+  "ALREADY_LOGGED_IN",
+]);
+
+function mapItem(raw: Record<string, unknown>): ProviderItem {
+  const connector = (raw["connector"] ?? {}) as Record<string, unknown>;
+  const status = String(raw["status"] ?? "UNKNOWN").toUpperCase();
+  const execution = String(raw["executionStatus"] ?? "").toUpperCase();
+  return {
+    externalId: String(raw["id"] ?? ""),
+    institutionName: String(connector["name"] ?? raw["name"] ?? "Instituição financeira"),
+    status,
+    needsReauthorization: REAUTH_STATUSES.has(status) || REAUTH_STATUSES.has(execution),
+    createdAt: (raw["createdAt"] as string) ?? null,
+  };
+}
 
 async function apiKey(): Promise<string> {
   const clientId = process.env["PLUGGY_CLIENT_ID"];
@@ -66,6 +92,31 @@ export const pluggyProvider: BankingProvider = {
     if (!res.ok) throw new ProviderUnavailableError(`PROVIDER_TOKEN_${res.status}`);
     const json = (await res.json()) as { accessToken: string };
     return { accessToken: json.accessToken };
+  },
+
+  authorizationUrl({ accessToken, state, itemId }) {
+    const params = new URLSearchParams({ connect_token: accessToken, state });
+    if (itemId) params.set("updateItem", itemId);
+    return `${PLUGGY_CONNECT}/?${params.toString()}`;
+  },
+
+  async listUserItems({ userId }) {
+    const key = await apiKey();
+    const res = await fetch(`${PLUGGY_API}/items?clientUserId=${encodeURIComponent(userId)}&pageSize=50`, {
+      headers: { "X-API-KEY": key },
+    });
+    if (!res.ok) return [];
+    const json = (await res.json()) as { results?: Record<string, unknown>[] };
+    return (json.results ?? []).map(mapItem);
+  },
+
+  async getItem({ itemId }) {
+    const key = await apiKey();
+    const res = await fetch(`${PLUGGY_API}/items/${encodeURIComponent(itemId)}`, {
+      headers: { "X-API-KEY": key },
+    });
+    if (!res.ok) return null;
+    return mapItem((await res.json()) as Record<string, unknown>);
   },
 
   async fetchData({ itemId, sinceDays = 90 }): Promise<ProviderFetchResult> {

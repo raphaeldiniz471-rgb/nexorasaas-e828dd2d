@@ -269,11 +269,14 @@ export const financeDisconnect = createServerFn({ method: "POST" })
     }
 
     try {
-      const { logAudit } = await import("@/lib/security/audit-log.server");
-      await logAudit({
+      const { logSecurityAudit } = await import("@/lib/security/audit-log.server");
+      await logSecurityAudit({
         actorId: context.userId,
-        action: "finance.connection.revoked",
-        metadata: { connectionId: conn.id, revoked, removeData: data.removeData },
+        event: "finance.connection.revoked",
+        resource: "financial_connections",
+        resourceId: conn.id,
+        outcome: "allowed",
+        details: { revoked, removeData: data.removeData },
       });
     } catch {
       /* auditoria opcional */

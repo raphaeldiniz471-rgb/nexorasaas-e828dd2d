@@ -1,9 +1,9 @@
 /**
- * NEXORA FINANCE AI — interface do módulo.
- * Clareza → informação → ação. Nada é inventado: cada número vem do backend.
+ * NEXORA FINANCE AI — central financeira contextual.
+ * Dados → prioridade → ação. Nenhum número é inventado.
  */
-import { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,52 +11,102 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Progress } from "@/components/ui/progress";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
+import {
+  PromptInput,
+  PromptInputFooter,
+  PromptInputSubmit,
+  PromptInputTextarea,
+} from "@/components/ai-elements/prompt-input";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import { Shimmer } from "@/components/ai-elements/shimmer";
 import { toast } from "sonner";
 import {
-  Activity, AlertTriangle, Bell, Bot, CreditCard, Landmark, LayoutDashboard,
-  Link2, Loader2, PiggyBank, RefreshCw, Search, Settings, Target, Wallet,
+  Activity,
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Bell,
+  Bot,
+  CircleDollarSign,
+  CreditCard,
+  Landmark,
+  Link2,
+  Loader2,
+  PiggyBank,
+  RefreshCw,
+  Search,
+  Settings,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import {
-  financeOverview, financeTransactions, financeCategories, financeSetCategory,
-  financeConnectToken, financeRegisterConnection, financeSync, financeDisconnect,
-  financeAlerts, financeMarkAlertRead, financeSaveBudget, financeDeleteBudget,
-  financeGoals, financeSaveGoal, financePreferences, financeSavePreferences,
-  financeConsultant, financeRecurring,
+  financeOverview,
+  financeTransactions,
+  financeCategories,
+  financeSetCategory,
+  financeConnectToken,
+  financeRegisterConnection,
+  financeSync,
+  financeDisconnect,
+  financeAlerts,
+  financeMarkAlertRead,
+  financeSaveBudget,
+  financeDeleteBudget,
+  financeGoals,
+  financeSaveGoal,
+  financePreferences,
+  financeSavePreferences,
+  financeConsultant,
+  financeRecurring,
 } from "@/lib/finance/finance-ai.functions";
 
 const brl = (v: number | null | undefined) =>
-  v == null ? "—" : `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  v == null
+    ? "—"
+    : `R$ ${Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dateBR = (d: string) => (d ? d.split("-").reverse().join("/") : "—");
 
-type Tab = "overview" | "transactions" | "accounts" | "budgets" | "goals" | "consultant" | "alerts" | "settings";
-
-const TABS: { key: Tab; label: string; icon: typeof LayoutDashboard }[] = [
-  { key: "overview", label: "Visão geral", icon: LayoutDashboard },
-  { key: "transactions", label: "Movimentações", icon: Activity },
-  { key: "accounts", label: "Contas e cartões", icon: Landmark },
-  { key: "budgets", label: "Orçamentos", icon: Wallet },
-  { key: "goals", label: "Metas", icon: Target },
-  { key: "consultant", label: "Consultor", icon: Bot },
-  { key: "alerts", label: "Alertas", icon: Bell },
-  { key: "settings", label: "Configurações", icon: Settings },
-];
+type PanelKey =
+  | "transactions"
+  | "accounts"
+  | "budgets"
+  | "goals"
+  | "alerts"
+  | "settings"
+  | "recurring";
+type OverviewData = Awaited<ReturnType<typeof financeOverview>>;
+type PriorityCard = {
+  id: string;
+  priority: number;
+  eyebrow: string;
+  title: string;
+  body: string;
+  evidence: string;
+  tone: "danger" | "warning" | "positive" | "neutral";
+  panel?: PanelKey;
+};
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border/60 bg-card/60 p-4 sm:p-5 ${className}`}>{children}</div>;
-}
-
-function Metric({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card>
-      <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-xl sm:text-2xl font-bold break-words">{value}</div>
-      {hint && <div className="mt-1 text-[11px] text-muted-foreground">{hint}</div>}
-    </Card>
+    <div className={`rounded-lg border border-border/60 bg-card/60 p-4 sm:p-5 ${className}`}>
+      {children}
+    </div>
   );
 }
 
@@ -65,156 +115,573 @@ function Empty({ text }: { text: string }) {
 }
 
 export function FinanceAIModule() {
-  const [tab, setTab] = useState<Tab>("overview");
-  const overviewQuery = useQuery({ queryKey: ["fai", "overview"], queryFn: () => financeOverview() });
+  const [panel, setPanel] = useState<PanelKey | null>(null);
+  const overviewQuery = useQuery({
+    queryKey: ["fai", "overview"],
+    queryFn: () => financeOverview(),
+    refetchInterval: 60_000,
+  });
+  const recentQuery = useQuery({
+    queryKey: ["fai", "command-center", "recent"],
+    queryFn: () => financeTransactions({ data: { page: 0, pageSize: 5, order: "date" } }),
+  });
+  const alertsQuery = useQuery({
+    queryKey: ["fai", "alerts"],
+    queryFn: () => financeAlerts(),
+    refetchInterval: 30_000,
+  });
+  const goalsQuery = useQuery({ queryKey: ["fai", "goals"], queryFn: () => financeGoals() });
+  const recurringQuery = useQuery({
+    queryKey: ["fai", "recurring"],
+    queryFn: () => financeRecurring(),
+  });
+
+  if (overviewQuery.isLoading) {
+    return (
+      <Card className="flex items-center gap-3 text-sm text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" /> A Nexora está organizando sua vida financeira…
+      </Card>
+    );
+  }
+  if (overviewQuery.isError || !overviewQuery.data) {
+    return (
+      <Card className="text-sm">
+        <div className="flex items-center gap-2 text-rose-300">
+          <AlertTriangle className="h-4 w-4" /> Não foi possível carregar sua central financeira
+          agora.
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-3"
+          onClick={() => overviewQuery.refetch()}
+        >
+          Tentar novamente
+        </Button>
+      </Card>
+    );
+  }
+
+  const data = overviewQuery.data;
+  const priorityCards = buildPriorityCards(
+    data,
+    alertsQuery.data ?? [],
+    goalsQuery.data ?? [],
+    recurringQuery.data ?? [],
+  );
 
   return (
-    <div className="space-y-4">
-      <nav className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = tab === t.key;
-          return (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm w-full text-left transition-colors ${
-                active
-                  ? "border-primary/50 bg-primary/10 text-foreground"
-                  : "border-border/60 bg-card/40 text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{t.label}</span>
-              {t.key === "alerts" && (overviewQuery.data?.unreadAlerts ?? 0) > 0 && (
-                <span className="ml-auto rounded-full bg-rose-500/20 text-rose-300 text-[10px] px-2 py-0.5">
-                  {overviewQuery.data?.unreadAlerts}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+    <div className="mx-auto max-w-6xl space-y-5 pb-20 sm:space-y-6 sm:pb-8">
+      <FinancialBrief data={data} onOpen={setPanel} />
+      <ConsultantComposer />
 
-      {overviewQuery.isLoading && (
-        <Card className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Carregando seus dados…
-        </Card>
-      )}
-      {overviewQuery.isError && (
-        <Card className="text-sm">
-          <div className="flex items-center gap-2 text-rose-300">
-            <AlertTriangle className="h-4 w-4" /> Não foi possível carregar o Finance AI agora.
+      <section aria-labelledby="priority-title" className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium text-primary">Agora</p>
+            <h2 id="priority-title" className="text-lg font-semibold">
+              O que merece sua atenção
+            </h2>
           </div>
-          <Button size="sm" variant="outline" className="mt-3" onClick={() => overviewQuery.refetch()}>
-            Tentar novamente
-          </Button>
-        </Card>
-      )}
+          {(data.unreadAlerts ?? 0) > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setPanel("alerts")}>
+              {data.unreadAlerts} não lidos
+            </Button>
+          )}
+        </div>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {priorityCards.slice(0, 4).map((item, index) => (
+            <PriorityInsight key={item.id} item={item} prominent={index === 0} onOpen={setPanel} />
+          ))}
+        </div>
+      </section>
 
-      {overviewQuery.data && (
-        <>
-          {tab === "overview" && <OverviewTab data={overviewQuery.data} />}
-          {tab === "transactions" && <TransactionsTab />}
-          {tab === "accounts" && <AccountsTab data={overviewQuery.data} />}
-          {tab === "budgets" && <BudgetsTab />}
-          {tab === "goals" && <GoalsTab />}
-          {tab === "consultant" && <ConsultantTab />}
-          {tab === "alerts" && <AlertsTab />}
-          {tab === "settings" && <SettingsTab />}
-        </>
-      )}
+      <div className="grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
+        <RecentActivity
+          rows={recentQuery.data?.rows ?? []}
+          loading={recentQuery.isLoading}
+          onOpen={() => setPanel("transactions")}
+        />
+        <FinancialContext
+          data={data}
+          goals={goalsQuery.data ?? []}
+          recurringCount={recurringQuery.data?.length ?? 0}
+          onOpen={setPanel}
+        />
+      </div>
+
+      <ContextPanel panel={panel} onClose={() => setPanel(null)} data={data} />
     </div>
   );
 }
 
-/* ------------------------------- Visão geral ------------------------------ */
-
-type OverviewData = Awaited<ReturnType<typeof financeOverview>>;
-
-function OverviewTab({ data }: { data: OverviewData }) {
+function FinancialBrief({
+  data,
+  onOpen,
+}: {
+  data: OverviewData;
+  onOpen: (panel: PanelKey) => void;
+}) {
   const o = data.overview;
   const hasData = o.txCount > 0;
+  const top = o.byCategory
+    .slice(0, 3)
+    .map((c) => c.name)
+    .join(", ");
+  const summary = hasData
+    ? `${o.saved >= 0 ? "Seu mês está sob controle." : "Suas saídas pedem atenção."} Você recebeu ${brl(o.income)}, gastou ${brl(o.expense)} e ${o.saved >= 0 ? `preservou ${brl(o.saved)}` : `ficou com fluxo de ${brl(o.saved)}`}.${top ? ` Seus maiores gastos foram ${top}.` : ""}`
+    : "Ainda não há movimentações suficientes para interpretar seu mês. Conecte uma conta ou importe um documento para começar.";
 
   return (
-    <div className="space-y-4">
-      {!hasData && (
-        <Card className="border-primary/30 bg-primary/5">
-          <h3 className="text-lg font-semibold">Transforme a Nexora no seu consultor financeiro.</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Conecte uma conta bancária ou importe um documento na aba Documentos. A partir dos seus dados reais, a
-            Nexora organiza, categoriza e mostra o que merece atenção.
-          </p>
-        </Card>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Saldo consolidado" value={brl(o.balance)} hint={o.balance == null ? "Sem saldo disponível nas contas" : "Contas conectadas"} />
-        <Metric label="Entradas do período" value={brl(o.income)} />
-        <Metric label="Saídas do período" value={brl(o.expense)} />
-        <Metric
-          label="Economia"
-          value={brl(o.saved)}
-          hint={o.variation == null ? undefined : `Gastos ${o.variation >= 0 ? "acima" : "abaixo"} ${Math.abs(o.variation).toFixed(0)}% do período anterior`}
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">Distribuição de gastos por categoria</h3>
-          {o.byCategory.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma saída registrada no período.</p>
-          ) : (
-            <div className="space-y-3">
-              {o.byCategory.slice(0, 7).map((c) => (
-                <div key={c.name}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="truncate">{c.name}</span>
-                    <span className="text-muted-foreground shrink-0 ml-2">{brl(c.total)} · {c.percentage.toFixed(0)}%</span>
-                  </div>
-                  <Progress value={c.percentage} className="h-1.5" />
-                </div>
-              ))}
+    <section className="relative overflow-hidden rounded-lg border border-border/70 bg-card/80 p-5 sm:p-7">
+      <div className="absolute inset-y-0 left-0 w-1 bg-primary" />
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs font-medium text-primary">
+              <span className="h-2 w-2 rounded-full bg-primary animate-pulse" /> Leitura atualizada
+              do período
             </div>
-          )}
-        </Card>
-
-        <Card>
-          <h3 className="text-sm font-semibold mb-3">Evolução das saídas</h3>
-          {o.timeline.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Sem dados suficientes para a evolução do período.</p>
-          ) : (
-            <div className="flex items-end gap-1 h-32">
-              {o.timeline.map((p) => {
-                const max = Math.max(...o.timeline.map((x) => x.amount)) || 1;
-                return (
-                  <div
-                    key={p.date}
-                    title={`${dateBR(p.date)} · ${brl(p.amount)}`}
-                    className="flex-1 min-w-[3px] rounded-t bg-primary/60"
-                    style={{ height: `${Math.max(4, (p.amount / max) * 100)}%` }}
-                  />
-                );
-              })}
-            </div>
-          )}
-        </Card>
-      </div>
-
-      <Card>
-        <h3 className="text-sm font-semibold mb-3">🤖 Consultor Nexora</h3>
-        <div className="space-y-2">
-          {data.insights.map((i, idx) => (
-            <div key={idx} className="rounded-lg border border-border/50 bg-background/40 p-3">
-              <div className="text-sm font-medium">{i.title}</div>
-              <div className="text-xs text-muted-foreground mt-1">{i.body}</div>
-              <div className="text-[11px] text-muted-foreground/70 mt-2">
-                Origem: {i.evidence} · {i.confidence === "fact" ? "dado confirmado" : "hipótese"}
-              </div>
-            </div>
-          ))}
+            <h2 className="mt-2 max-w-3xl text-xl font-semibold leading-snug sm:text-2xl">
+              {summary}
+            </h2>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Baseado em {o.txCount} movimentações entre {dateBR(o.period.start)} e{" "}
+              {dateBR(o.period.end)}.
+            </p>
+          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Configurar avisos financeiros"
+            onClick={() => onOpen("settings")}
+          >
+            <Settings className="h-4 w-4" />
+          </Button>
         </div>
+        <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-4">
+          <BriefMetric label="Disponível" value={brl(o.balance)} icon={Wallet} />
+          <BriefMetric label="Entradas" value={brl(o.income)} icon={ArrowUpRight} positive />
+          <BriefMetric label="Saídas" value={brl(o.expense)} icon={ArrowDownRight} />
+          <BriefMetric
+            label="Fluxo"
+            value={brl(o.saved)}
+            icon={o.saved >= 0 ? TrendingUp : TrendingDown}
+            positive={o.saved >= 0}
+          />
+        </div>
+        {!hasData && (
+          <Button className="w-full sm:w-fit" onClick={() => onOpen("accounts")}>
+            <Link2 className="mr-2 h-4 w-4" /> Conectar conta bancária
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function BriefMetric({
+  label,
+  value,
+  icon: Icon,
+  positive = false,
+}: {
+  label: string;
+  value: string;
+  icon: typeof Wallet;
+  positive?: boolean;
+}) {
+  return (
+    <div className="min-w-0 border-l border-border/60 pl-3">
+      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <Icon className={`h-3.5 w-3.5 ${positive ? "text-emerald-400" : "text-primary"}`} />
+        {label}
+      </div>
+      <div className="mt-1 truncate text-base font-semibold sm:text-xl" title={value}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function ConsultantComposer() {
+  const ask = useServerFn(financeConsultant);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const [question, setQuestion] = useState("");
+  const [result, setResult] = useState<Awaited<ReturnType<typeof financeConsultant>> | null>(null);
+  const [status, setStatus] = useState<"ready" | "submitted" | "error">("ready");
+
+  const submit = async (text: string) => {
+    const clean = text.trim();
+    if (!clean || status === "submitted") return;
+    setQuestion(clean);
+    setStatus("submitted");
+    try {
+      setResult(await ask({ data: { question: clean } }));
+      setStatus("ready");
+    } catch {
+      setStatus("error");
+      toast.error("Não foi possível consultar suas finanças agora.");
+    } finally {
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="consultant-title"
+      className="rounded-lg border border-primary/30 bg-primary/5 p-4 sm:p-5"
+    >
+      <div className="mb-3 flex items-center gap-3">
+        <div className="grid h-9 w-9 place-items-center rounded-md bg-primary text-primary-foreground">
+          <Bot className="h-5 w-5" />
+        </div>
+        <div>
+          <h2 id="consultant-title" className="font-semibold">
+            Consultor Nexora
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Pergunte usando seus dados financeiros reais.
+          </p>
+        </div>
+      </div>
+      {question && (
+        <div className="mb-4 space-y-3" aria-live="polite">
+          <Message from="user">
+            <MessageContent>{question}</MessageContent>
+          </Message>
+          <Message from="assistant">
+            <MessageContent>
+              {status === "submitted" ? (
+                <Shimmer>Consultando seus dados…</Shimmer>
+              ) : result?.answer ? (
+                <MessageResponse>{result.answer}</MessageResponse>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {result?.reason ?? "Não foi possível concluir a análise."}
+                </p>
+              )}
+            </MessageContent>
+          </Message>
+        </div>
+      )}
+      <PromptInput onSubmit={(message) => submit(message.text)} className="bg-background/80">
+        <PromptInputTextarea
+          ref={inputRef}
+          value={question && status === "submitted" ? "" : undefined}
+          onChange={(e) => {
+            if (question && status !== "submitted") setQuestion("");
+          }}
+          placeholder="Pergunte qualquer coisa sobre suas finanças..."
+          autoFocus
+        />
+        <PromptInputFooter className="justify-end">
+          <PromptInputSubmit status={status} disabled={status === "submitted"} />
+        </PromptInputFooter>
+      </PromptInput>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {[
+          "Quanto gastei este mês?",
+          "Quais são meus maiores gastos?",
+          "Como posso economizar?",
+        ].map((suggestion) => (
+          <Button
+            key={suggestion}
+            size="sm"
+            variant="ghost"
+            className="h-auto whitespace-normal px-2 py-1 text-left text-xs text-muted-foreground"
+            onClick={() => submit(suggestion)}
+          >
+            {suggestion}
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PriorityInsight({
+  item,
+  prominent,
+  onOpen,
+}: {
+  item: PriorityCard;
+  prominent: boolean;
+  onOpen: (panel: PanelKey) => void;
+}) {
+  const tone =
+    item.tone === "danger"
+      ? "border-rose-500/35 bg-rose-500/5"
+      : item.tone === "warning"
+        ? "border-amber-500/30 bg-amber-500/5"
+        : item.tone === "positive"
+          ? "border-emerald-500/25 bg-emerald-500/5"
+          : "border-border/60 bg-card/60";
+  return (
+    <Card className={`${tone} ${prominent ? "lg:col-span-2" : ""}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[11px] font-medium text-muted-foreground">{item.eyebrow}</p>
+          <h3 className={`${prominent ? "text-lg" : "text-base"} mt-1 font-semibold`}>
+            {item.title}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+          <p className="mt-3 text-[11px] text-muted-foreground/80">Origem: {item.evidence}</p>
+        </div>
+        {item.panel && (
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label={`Abrir detalhes: ${item.title}`}
+            onClick={() => onOpen(item.panel as PanelKey)}
+          >
+            <ArrowRight className="h-4 w-4" />
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function RecentActivity({
+  rows,
+  loading,
+  onOpen,
+}: {
+  rows: Awaited<ReturnType<typeof financeTransactions>>["rows"];
+  loading: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <section aria-labelledby="recent-title" className="space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 id="recent-title" className="text-lg font-semibold">
+          Movimentações recentes
+        </h2>
+        <Button size="sm" variant="ghost" onClick={onOpen}>
+          Ver detalhes <ArrowRight className="ml-1 h-4 w-4" />
+        </Button>
+      </div>
+      <Card className="p-0 overflow-hidden">
+        {loading ? (
+          <div className="p-4 text-sm text-muted-foreground">Atualizando movimentações…</div>
+        ) : rows.length === 0 ? (
+          <div className="p-5 text-sm text-muted-foreground">
+            Nenhuma movimentação registrada. A Nexora não exibirá dados fictícios.
+          </div>
+        ) : (
+          <ul className="divide-y divide-border/50">
+            {rows.map((tx) => (
+              <li key={tx.id} className="flex items-center justify-between gap-3 p-3 sm:p-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{tx.description}</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {dateBR(tx.transaction_date)} · {tx.payment_method || tx.kind}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 text-sm font-semibold ${tx.direction === "inflow" ? "text-emerald-400" : "text-foreground"}`}
+                >
+                  {tx.direction === "inflow" ? "+" : "−"} {brl(Number(tx.amount))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
+    </section>
+  );
+}
+
+function FinancialContext({
+  data,
+  goals,
+  recurringCount,
+  onOpen,
+}: {
+  data: OverviewData;
+  goals: Awaited<ReturnType<typeof financeGoals>>;
+  recurringCount: number;
+  onOpen: (panel: PanelKey) => void;
+}) {
+  const items: { label: string; value: string; icon: typeof Wallet; panel: PanelKey }[] = [
+    {
+      label: "Orçamentos ativos",
+      value: String(data.budgets.length),
+      icon: CircleDollarSign,
+      panel: "budgets",
+    },
+    { label: "Metas em andamento", value: String(goals.length), icon: Target, panel: "goals" },
+    {
+      label: "Contas e cartões",
+      value: String(data.accounts.length + data.cards.length),
+      icon: CreditCard,
+      panel: "accounts",
+    },
+    {
+      label: "Possíveis recorrências",
+      value: String(recurringCount),
+      icon: RefreshCw,
+      panel: "recurring",
+    },
+  ];
+  return (
+    <section aria-labelledby="context-title" className="space-y-3">
+      <h2 id="context-title" className="text-lg font-semibold">
+        Seu contexto
+      </h2>
+      <div className="grid grid-cols-2 gap-2">
+        {items.map(({ label, value, icon: Icon, panel }) => (
+          <Button
+            key={panel}
+            variant="outline"
+            className="h-auto min-h-24 flex-col items-start gap-2 whitespace-normal p-3 text-left"
+            onClick={() => onOpen(panel)}
+          >
+            <div className="flex w-full items-center justify-between">
+              <Icon className="h-4 w-4 text-primary" />
+              <span className="text-xl font-semibold">{value}</span>
+            </div>
+            <span className="text-xs text-muted-foreground">{label}</span>
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function buildPriorityCards(
+  data: OverviewData,
+  alerts: Awaited<ReturnType<typeof financeAlerts>>,
+  goals: Awaited<ReturnType<typeof financeGoals>>,
+  recurring: Awaited<ReturnType<typeof financeRecurring>>,
+): PriorityCard[] {
+  const cards: PriorityCard[] = [];
+  for (const alert of alerts.filter((a) => !a.read_at).slice(0, 2))
+    cards.push({
+      id: `alert-${alert.id}`,
+      priority: alert.priority === "high" ? 1 : 2,
+      eyebrow: "Alerta importante",
+      title: alert.title,
+      body: alert.message,
+      evidence: `alerta registrado em ${new Date(alert.created_at).toLocaleDateString("pt-BR")}`,
+      tone: alert.priority === "high" ? "danger" : "warning",
+      panel: "alerts",
+    });
+  for (const budget of data.budgets.filter((b) => b.level !== "ok"))
+    cards.push({
+      id: `budget-${budget.id}`,
+      priority: budget.level === "exceeded" ? 1 : 3,
+      eyebrow: "Orçamento",
+      title:
+        budget.level === "exceeded"
+          ? `Você ultrapassou o orçamento de ${budget.name}`
+          : `${budget.name} está próximo do limite`,
+      body: `${brl(budget.used)} utilizados de ${brl(budget.amount)} (${budget.percent.toFixed(0)}%).`,
+      evidence: "soma das saídas desta categoria no mês",
+      tone: budget.level === "exceeded" ? "danger" : "warning",
+      panel: "budgets",
+    });
+  if (recurring.length)
+    cards.push({
+      id: "recurring",
+      priority: 3,
+      eyebrow: "Compromissos",
+      title: `${recurring.length} possível${recurring.length === 1 ? " cobrança recorrente" : " cobranças recorrentes"}`,
+      body: "A recorrência é uma hipótese baseada na repetição observada no seu histórico.",
+      evidence: "padrões repetidos em três ou mais meses",
+      tone: "warning",
+      panel: "recurring",
+    });
+  for (const insight of data.insights)
+    cards.push({
+      id: `insight-${cards.length}`,
+      priority:
+        insight.title.includes("superaram") || insight.title.includes("aumentaram")
+          ? 2
+          : insight.title.includes("positivo")
+            ? 6
+            : 4,
+      eyebrow: insight.confidence === "fact" ? "Leitura confirmada" : "Possível oportunidade",
+      title: insight.title,
+      body: insight.body,
+      evidence: insight.evidence,
+      tone: insight.title.includes("positivo") ? "positive" : "neutral",
+    });
+  for (const goal of goals.slice(0, 1)) {
+    const target = Number(goal.target_amount);
+    const saved = Number(goal.saved_amount ?? 0);
+    const pct = target > 0 ? Math.min(100, (saved / target) * 100) : 0;
+    cards.push({
+      id: `goal-${goal.id}`,
+      priority: pct >= 80 ? 5 : 6,
+      eyebrow: "Meta financeira",
+      title: `${goal.title}: ${pct.toFixed(0)}% concluída`,
+      body: `Faltam ${brl(Math.max(0, target - saved))} para atingir o objetivo.`,
+      evidence: `${brl(saved)} acumulados de ${brl(target)}`,
+      tone: pct >= 80 ? "positive" : "neutral",
+      panel: "goals",
+    });
+  }
+  return cards.sort((a, b) => a.priority - b.priority).slice(0, 6);
+}
+
+function ContextPanel({
+  panel,
+  onClose,
+  data,
+}: {
+  panel: PanelKey | null;
+  onClose: () => void;
+  data: OverviewData;
+}) {
+  const title: Record<PanelKey, string> = {
+    transactions: "Movimentações",
+    accounts: "Contas e cartões",
+    budgets: "Orçamentos",
+    goals: "Metas",
+    alerts: "Alertas",
+    settings: "Preferências de avisos",
+    recurring: "Compromissos recorrentes",
+  };
+  return (
+    <Dialog open={panel !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>{panel ? title[panel] : "Detalhes"}</DialogTitle>
+          <DialogDescription>
+            Informações e ações abertas no contexto da sua central financeira.
+          </DialogDescription>
+        </DialogHeader>
+        {panel === "transactions" && <TransactionsTab />}
+        {panel === "accounts" && <AccountsTab data={data} />}
+        {panel === "budgets" && <BudgetsTab />}
+        {panel === "goals" && <GoalsTab />}
+        {panel === "alerts" && <AlertsTab />}
+        {panel === "settings" && <SettingsTab />}
+        {panel === "recurring" && <RecurringPanel />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RecurringPanel() {
+  const recurring = useQuery({ queryKey: ["fai", "recurring"], queryFn: () => financeRecurring() });
+  if (recurring.isLoading)
+    return <p className="text-sm text-muted-foreground">Analisando recorrências…</p>;
+  if (!recurring.data?.length)
+    return <Empty text="Nenhum padrão recorrente identificado até agora." />;
+  return (
+    <div className="space-y-2">
+      {recurring.data.map((item) => (
+        <Card key={item.id}>
+          <div className="text-sm font-medium">{item.description}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            Valor médio {brl(Number(item.average_amount))} · {item.occurrences} lançamentos ·
+            hipótese de recorrência
+          </div>
+        </Card>
+      ))}
     </div>
   );
 }
@@ -262,27 +729,53 @@ function TransactionsTab() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") { setTerm(search); setPage(0); }
+                if (e.key === "Enter") {
+                  setTerm(search);
+                  setPage(0);
+                }
               }}
               placeholder="Buscar por descrição ou estabelecimento"
               className="pl-9"
             />
           </div>
-          <Button variant="outline" className="w-full sm:w-auto" onClick={() => { setTerm(search); setPage(0); }}>
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={() => {
+              setTerm(search);
+              setPage(0);
+            }}
+          >
             Buscar
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-2">
-          <Select value={direction} onValueChange={(v) => { setDirection(v as typeof direction); setPage(0); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select
+            value={direction}
+            onValueChange={(v) => {
+              setDirection(v as typeof direction);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Entradas e saídas</SelectItem>
               <SelectItem value="inflow">Somente entradas</SelectItem>
               <SelectItem value="outflow">Somente saídas</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={order} onValueChange={(v) => { setOrder(v as typeof order); setPage(0); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+          <Select
+            value={order}
+            onValueChange={(v) => {
+              setOrder(v as typeof order);
+              setPage(0);
+            }}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="date">Mais recentes</SelectItem>
               <SelectItem value="amount">Maiores valores</SelectItem>
@@ -291,9 +784,15 @@ function TransactionsTab() {
         </div>
       </Card>
 
-      {query.isLoading && <Card className="text-sm text-muted-foreground">Carregando movimentações…</Card>}
-      {query.isError && <Card className="text-sm text-rose-300">Não foi possível carregar as movimentações.</Card>}
-      {query.data && query.data.rows.length === 0 && <Empty text="Nenhuma movimentação encontrada com estes filtros." />}
+      {query.isLoading && (
+        <Card className="text-sm text-muted-foreground">Carregando movimentações…</Card>
+      )}
+      {query.isError && (
+        <Card className="text-sm text-rose-300">Não foi possível carregar as movimentações.</Card>
+      )}
+      {query.data && query.data.rows.length === 0 && (
+        <Empty text="Nenhuma movimentação encontrada com estes filtros." />
+      )}
 
       {query.data && query.data.rows.length > 0 && (
         <Card className="p-0 overflow-hidden">
@@ -301,7 +800,10 @@ function TransactionsTab() {
             {query.data.rows.map((t) => (
               <li key={t.id}>
                 <button
-                  onClick={() => { setDetail(t as unknown as Record<string, unknown>); setAnswer(null); }}
+                  onClick={() => {
+                    setDetail(t as unknown as Record<string, unknown>);
+                    setAnswer(null);
+                  }}
                   className="w-full text-left p-3 sm:p-4 hover:bg-background/40 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -311,7 +813,9 @@ function TransactionsTab() {
                         {dateBR(t.transaction_date)} · {t.payment_method || t.kind}
                       </div>
                     </div>
-                    <div className={`text-sm font-semibold shrink-0 ${t.direction === "inflow" ? "text-emerald-400" : "text-foreground"}`}>
+                    <div
+                      className={`text-sm font-semibold shrink-0 ${t.direction === "inflow" ? "text-emerald-400" : "text-foreground"}`}
+                    >
                       {t.direction === "inflow" ? "+" : "−"} {brl(Number(t.amount))}
                     </div>
                   </div>
@@ -324,16 +828,34 @@ function TransactionsTab() {
 
       {total > 25 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>Anterior</Button>
-          <span>Página {page + 1} de {pages} · {total} movimentações</span>
-          <Button size="sm" variant="outline" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>Próxima</Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page === 0}
+            onClick={() => setPage((p) => p - 1)}
+          >
+            Anterior
+          </Button>
+          <span>
+            Página {page + 1} de {pages} · {total} movimentações
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page + 1 >= pages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Próxima
+          </Button>
         </div>
       )}
 
       <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
         <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="break-words">{String(detail?.["description"] ?? "")}</DialogTitle>
+            <DialogTitle className="break-words">
+              {String(detail?.["description"] ?? "")}
+            </DialogTitle>
             <DialogDescription>Detalhes da movimentação registrada.</DialogDescription>
           </DialogHeader>
           {detail && (
@@ -341,8 +863,14 @@ function TransactionsTab() {
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Valor" value={brl(Number(detail["amount"]))} />
                 <Field label="Data" value={dateBR(String(detail["transaction_date"]))} />
-                <Field label="Tipo" value={detail["direction"] === "inflow" ? "Entrada" : "Saída"} />
-                <Field label="Método" value={String(detail["payment_method"] ?? detail["kind"] ?? "—")} />
+                <Field
+                  label="Tipo"
+                  value={detail["direction"] === "inflow" ? "Entrada" : "Saída"}
+                />
+                <Field
+                  label="Método"
+                  value={String(detail["payment_method"] ?? detail["kind"] ?? "—")}
+                />
                 <Field label="Estabelecimento" value={String(detail["merchant"] ?? "—")} />
                 <Field label="Situação" value={String(detail["status"] ?? "—")} />
                 <Field label="Origem" value={String(detail["source"] ?? "—")} />
@@ -355,19 +883,27 @@ function TransactionsTab() {
                   value={String(detail["category_id"] ?? "")}
                   onValueChange={async (v) => {
                     try {
-                      await setCategory({ data: { transactionId: String(detail["id"]), categoryId: v } });
+                      await setCategory({
+                        data: { transactionId: String(detail["id"]), categoryId: v },
+                      });
                       setDetail({ ...detail, category_id: v, category_source: "user" });
                       qc.invalidateQueries({ queryKey: ["fai"] });
-                      toast.success("Categoria atualizada. A Nexora vai usar essa correção nas próximas vezes.");
+                      toast.success(
+                        "Categoria atualizada. A Nexora vai usar essa correção nas próximas vezes.",
+                      );
                     } catch {
                       toast.error("Não foi possível atualizar a categoria.");
                     }
                   }}
                 >
-                  <SelectTrigger><SelectValue placeholder="Escolher categoria" /></SelectTrigger>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Escolher categoria" />
+                  </SelectTrigger>
                   <SelectContent>
                     {(categories.data ?? []).map((c) => (
-                      <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.name}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -380,7 +916,12 @@ function TransactionsTab() {
                 onClick={async () => {
                   setAsking(true);
                   try {
-                    const r = await askConsultant({ data: { transactionId: String(detail["id"]), question: "Explique esta movimentação com base nos meus dados." } });
+                    const r = await askConsultant({
+                      data: {
+                        transactionId: String(detail["id"]),
+                        question: "Explique esta movimentação com base nos meus dados.",
+                      },
+                    });
                     setAnswer(r.answer ?? r.reason ?? null);
                   } catch {
                     setAnswer("Não foi possível consultar agora.");
@@ -389,10 +930,18 @@ function TransactionsTab() {
                   }
                 }}
               >
-                {asking ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Bot className="h-4 w-4 mr-2" />}
+                {asking ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Bot className="h-4 w-4 mr-2" />
+                )}
                 Perguntar à Nexora sobre esta movimentação
               </Button>
-              {answer && <div className="rounded-lg border border-border/50 bg-background/40 p-3 text-xs whitespace-pre-wrap">{answer}</div>}
+              {answer && (
+                <div className="rounded-lg border border-border/50 bg-background/40 p-3 text-xs whitespace-pre-wrap">
+                  {answer}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
@@ -441,17 +990,32 @@ function AccountsTab({ data }: { data: OverviewData }) {
       <Card>
         <h3 className="text-sm font-semibold">Conectar conta bancária</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          A Nexora acessa apenas: contas, saldos quando disponíveis e histórico de movimentações. Não guardamos senha,
-          PIN ou código do banco. Você pode desconectar quando quiser, e a sincronização para na hora.
+          A Nexora acessa apenas: contas, saldos quando disponíveis e histórico de movimentações.
+          Não guardamos senha, PIN ou código do banco. Você pode desconectar quando quiser, e a
+          sincronização para na hora.
         </p>
         <label className="mt-3 flex items-start gap-2 text-xs">
-          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5" />
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            className="mt-0.5"
+          />
           <span>Autorizo a Nexora a receber os dados acima, pelo fluxo seguro do provedor.</span>
         </label>
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <Input value={itemId} onChange={(e) => setItemId(e.target.value)} placeholder="Identificador da conexão autorizada" />
+          <Input
+            value={itemId}
+            onChange={(e) => setItemId(e.target.value)}
+            placeholder="Identificador da conexão autorizada"
+          />
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button disabled={!consent || busy} onClick={connect} variant="outline" className="w-full sm:w-auto">
+            <Button
+              disabled={!consent || busy}
+              onClick={connect}
+              variant="outline"
+              className="w-full sm:w-auto"
+            >
               <Link2 className="h-4 w-4 mr-2" /> Autorizar
             </Button>
             <Button
@@ -461,8 +1025,10 @@ function AccountsTab({ data }: { data: OverviewData }) {
                 setBusy(true);
                 try {
                   const r = await register({ data: { itemId: itemId.trim() } });
-                  if (r.status === "unavailable") toast.error("O provedor bancário está indisponível agora.");
-                  else if (r.status === "error") toast.error("Não foi possível concluir a conexão.");
+                  if (r.status === "unavailable")
+                    toast.error("O provedor bancário está indisponível agora.");
+                  else if (r.status === "error")
+                    toast.error("Não foi possível concluir a conexão.");
                   else toast.success(`Conexão pronta. ${r.imported} movimentações importadas.`);
                   qc.invalidateQueries({ queryKey: ["fai"] });
                 } catch {
@@ -494,25 +1060,41 @@ function AccountsTab({ data }: { data: OverviewData }) {
                   <div className="text-sm font-semibold truncate">{c.institution_name}</div>
                   <div className="text-[11px] text-muted-foreground">
                     Situação: {statusLabel(c.status)} ·{" "}
-                    {c.last_synced_at ? `Última sincronização: ${new Date(c.last_synced_at).toLocaleString("pt-BR")}` : "Ainda não sincronizada"}
+                    {c.last_synced_at
+                      ? `Última sincronização: ${new Date(c.last_synced_at).toLocaleString("pt-BR")}`
+                      : "Ainda não sincronizada"}
                   </div>
-                  {c.last_error && <div className="text-[11px] text-amber-300 mt-1">A última tentativa não foi concluída. Tente sincronizar novamente.</div>}
+                  {c.last_error && (
+                    <div className="text-[11px] text-amber-300 mt-1">
+                      A última tentativa não foi concluída. Tente sincronizar novamente.
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button size="sm" variant="outline" onClick={async () => {
-                  const r = await sync({ data: { connectionId: c.id } });
-                  if (r.status === "synced") toast.success(`Sincronizado. ${r.imported} novas movimentações.`);
-                  else toast.error("Não foi possível sincronizar agora.");
-                  qc.invalidateQueries({ queryKey: ["fai"] });
-                }}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    const r = await sync({ data: { connectionId: c.id } });
+                    if (r.status === "synced")
+                      toast.success(`Sincronizado. ${r.imported} novas movimentações.`);
+                    else toast.error("Não foi possível sincronizar agora.");
+                    qc.invalidateQueries({ queryKey: ["fai"] });
+                  }}
+                >
                   <RefreshCw className="h-4 w-4 mr-2" /> Sincronizar
                 </Button>
-                <Button size="sm" variant="ghost" className="text-rose-300" onClick={async () => {
-                  await disconnect({ data: { connectionId: c.id, removeData: false } });
-                  toast.success("Conexão desconectada. A sincronização foi interrompida.");
-                  qc.invalidateQueries({ queryKey: ["fai"] });
-                }}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-rose-300"
+                  onClick={async () => {
+                    await disconnect({ data: { connectionId: c.id, removeData: false } });
+                    toast.success("Conexão desconectada. A sincronização foi interrompida.");
+                    qc.invalidateQueries({ queryKey: ["fai"] });
+                  }}
+                >
                   Desconectar
                 </Button>
               </div>
@@ -523,7 +1105,9 @@ function AccountsTab({ data }: { data: OverviewData }) {
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card>
-          <h3 className="text-sm font-semibold mb-2 flex items-center gap-2"><Landmark className="h-4 w-4" /> Contas</h3>
+          <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+            <Landmark className="h-4 w-4" /> Contas
+          </h3>
           {data.accounts.length === 0 ? (
             <p className="text-xs text-muted-foreground">Nenhuma conta sincronizada.</p>
           ) : (
@@ -537,7 +1121,9 @@ function AccountsTab({ data }: { data: OverviewData }) {
                         {a.institution_name ?? "—"} {a.masked_number ? `· ${a.masked_number}` : ""}
                       </div>
                     </div>
-                    <div className="text-sm font-semibold shrink-0">{brl(a.balance == null ? null : Number(a.balance))}</div>
+                    <div className="text-sm font-semibold shrink-0">
+                      {brl(a.balance == null ? null : Number(a.balance))}
+                    </div>
                   </div>
                 </li>
               ))}
@@ -545,7 +1131,9 @@ function AccountsTab({ data }: { data: OverviewData }) {
           )}
         </Card>
         <Card>
-          <h3 className="text-sm font-semibold mb-2 flex items-center gap-2"><CreditCard className="h-4 w-4" /> Cartões</h3>
+          <h3 className="text-sm font-semibold mb-2 flex items-center gap-2">
+            <CreditCard className="h-4 w-4" /> Cartões
+          </h3>
           {data.cards.length === 0 ? (
             <p className="text-xs text-muted-foreground">Nenhum cartão sincronizado.</p>
           ) : (
@@ -553,15 +1141,23 @@ function AccountsTab({ data }: { data: OverviewData }) {
               {data.cards.map((c) => {
                 const limit = c.credit_limit == null ? null : Number(c.credit_limit);
                 const available = c.available_limit == null ? null : Number(c.available_limit);
-                const usage = limit && available != null ? ((limit - available) / limit) * 100 : null;
+                const usage =
+                  limit && available != null ? ((limit - available) / limit) * 100 : null;
                 return (
-                  <li key={c.id} className="rounded-lg border border-border/50 bg-background/40 p-3">
+                  <li
+                    key={c.id}
+                    className="rounded-lg border border-border/50 bg-background/40 p-3"
+                  >
                     <div className="flex justify-between gap-2">
                       <div className="min-w-0">
                         <div className="text-sm truncate">{c.name}</div>
-                        <div className="text-[11px] text-muted-foreground">{c.brand ?? c.institution_name ?? "—"}</div>
+                        <div className="text-[11px] text-muted-foreground">
+                          {c.brand ?? c.institution_name ?? "—"}
+                        </div>
                       </div>
-                      <div className="text-xs shrink-0">{limit == null ? "Limite não informado" : `Limite ${brl(limit)}`}</div>
+                      <div className="text-xs shrink-0">
+                        {limit == null ? "Limite não informado" : `Limite ${brl(limit)}`}
+                      </div>
                     </div>
                     {usage != null && <Progress value={usage} className="h-1.5 mt-2" />}
                   </li>
@@ -577,13 +1173,20 @@ function AccountsTab({ data }: { data: OverviewData }) {
 
 function statusLabel(s: string): string {
   switch (s) {
-    case "synced": return "sincronizado";
-    case "syncing": return "sincronizando";
-    case "pending": return "aguardando";
-    case "error": return "erro na última tentativa";
-    case "revoked": return "conexão revogada";
-    case "unavailable": return "conexão indisponível";
-    default: return s;
+    case "synced":
+      return "sincronizado";
+    case "syncing":
+      return "sincronizando";
+    case "pending":
+      return "aguardando";
+    case "error":
+      return "erro na última tentativa";
+    case "revoked":
+      return "conexão revogada";
+    case "unavailable":
+      return "conexão indisponível";
+    default:
+      return s;
   }
 }
 
@@ -591,7 +1194,10 @@ function statusLabel(s: string): string {
 
 function BudgetsTab() {
   const qc = useQueryClient();
-  const budgets = useQuery({ queryKey: ["fai", "budgets"], queryFn: () => financeSaveBudgetsList() });
+  const budgets = useQuery({
+    queryKey: ["fai", "budgets"],
+    queryFn: () => financeSaveBudgetsList(),
+  });
   const categories = useQuery({ queryKey: ["fai", "cats"], queryFn: () => financeCategories() });
   const save = useServerFn(financeSaveBudget);
   const remove = useServerFn(financeDeleteBudget);
@@ -604,12 +1210,24 @@ function BudgetsTab() {
         <h3 className="text-sm font-semibold">Novo orçamento mensal</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_auto]">
           <Select value={categoryId} onValueChange={setCategoryId}>
-            <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="Categoria" />
+            </SelectTrigger>
             <SelectContent>
-              {(categories.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+              {(categories.data ?? []).map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
-          <Input type="number" min={1} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Valor (R$)" />
+          <Input
+            type="number"
+            min={1}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="Valor (R$)"
+          />
           <Button
             disabled={!categoryId || !Number(amount)}
             onClick={async () => {
@@ -622,11 +1240,17 @@ function BudgetsTab() {
             Salvar
           </Button>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">Avisos em 70%, 85% e 100% do valor definido.</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Avisos em 70%, 85% e 100% do valor definido.
+        </p>
       </Card>
 
-      {budgets.isLoading && <Card className="text-sm text-muted-foreground">Carregando orçamentos…</Card>}
-      {budgets.data && budgets.data.length === 0 && <Empty text="Nenhum orçamento definido ainda." />}
+      {budgets.isLoading && (
+        <Card className="text-sm text-muted-foreground">Carregando orçamentos…</Card>
+      )}
+      {budgets.data && budgets.data.length === 0 && (
+        <Empty text="Nenhum orçamento definido ainda." />
+      )}
       {(budgets.data ?? []).map((b) => (
         <Card key={b.id}>
           <div className="flex items-start justify-between gap-2">
@@ -636,10 +1260,17 @@ function BudgetsTab() {
                 {brl(b.used)} de {brl(b.amount)} · restam {brl(b.remaining)}
               </div>
             </div>
-            <Button size="sm" variant="ghost" className="text-rose-300" onClick={async () => {
-              await remove({ data: { id: b.id } });
-              qc.invalidateQueries({ queryKey: ["fai"] });
-            }}>Remover</Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-rose-300"
+              onClick={async () => {
+                await remove({ data: { id: b.id } });
+                qc.invalidateQueries({ queryKey: ["fai"] });
+              }}
+            >
+              Remover
+            </Button>
           </div>
           <Progress value={Math.min(100, b.percent)} className="h-1.5 mt-3" />
           <div className="text-[11px] mt-1 text-muted-foreground">
@@ -673,18 +1304,41 @@ function GoalsTab() {
   return (
     <div className="space-y-4">
       <Card>
-        <h3 className="text-sm font-semibold flex items-center gap-2"><PiggyBank className="h-4 w-4" /> Plano para economizar</h3>
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <PiggyBank className="h-4 w-4" /> Plano para economizar
+        </h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nome da meta" />
-          <Input type="number" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Objetivo total (R$)" />
-          <Input type="number" value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="Por mês (R$)" />
+          <Input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Nome da meta"
+          />
+          <Input
+            type="number"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            placeholder="Objetivo total (R$)"
+          />
+          <Input
+            type="number"
+            value={monthly}
+            onChange={(e) => setMonthly(e.target.value)}
+            placeholder="Por mês (R$)"
+          />
         </div>
         <Button
           className="mt-3 w-full sm:w-auto"
           disabled={!title || !Number(target)}
           onClick={async () => {
-            await save({ data: { title, targetAmount: Number(target), monthlyTarget: Number(monthly) || undefined } });
-            setTarget(""); setMonthly("");
+            await save({
+              data: {
+                title,
+                targetAmount: Number(target),
+                monthlyTarget: Number(monthly) || undefined,
+              },
+            });
+            setTarget("");
+            setMonthly("");
             qc.invalidateQueries({ queryKey: ["fai"] });
             toast.success("Meta criada.");
           }}
@@ -705,7 +1359,9 @@ function GoalsTab() {
               {brl(saved)} de {brl(targetAmount)} · faltam {brl(Math.max(0, targetAmount - saved))}
             </div>
             <Progress value={pct} className="h-1.5 mt-3" />
-            <div className="text-[11px] text-muted-foreground mt-1">{pct.toFixed(0)}% do objetivo</div>
+            <div className="text-[11px] text-muted-foreground mt-1">
+              {pct.toFixed(0)}% do objetivo
+            </div>
           </Card>
         );
       })}
@@ -725,13 +1381,19 @@ function ConsultantTab() {
   return (
     <div className="space-y-4">
       <Card>
-        <h3 className="text-sm font-semibold flex items-center gap-2"><Bot className="h-4 w-4" /> Consultor Nexora</h3>
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <Bot className="h-4 w-4" /> Consultor Nexora
+        </h3>
         <p className="text-xs text-muted-foreground mt-1">
-          A análise usa somente totais e variações do seu período. Nenhum dado bancário completo é enviado, e nada é
-          inventado: sem dados suficientes, a Nexora avisa.
+          A análise usa somente totais e variações do seu período. Nenhum dado bancário completo é
+          enviado, e nada é inventado: sem dados suficientes, a Nexora avisa.
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <Input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Pergunte algo sobre suas finanças" />
+          <Input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Pergunte algo sobre suas finanças"
+          />
           <Button
             disabled={busy}
             onClick={async () => {
@@ -749,7 +1411,9 @@ function ConsultantTab() {
           </Button>
         </div>
         {result?.answer && (
-          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm whitespace-pre-wrap">{result.answer}</div>
+          <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm whitespace-pre-wrap">
+            {result.answer}
+          </div>
         )}
         {result && !result.answer && result.reason && (
           <div className="mt-3 text-xs text-amber-300">{result.reason}</div>
@@ -772,14 +1436,17 @@ function ConsultantTab() {
       <Card>
         <h3 className="text-sm font-semibold">Possíveis cobranças recorrentes</h3>
         {recurring.data && recurring.data.length === 0 && (
-          <p className="text-xs text-muted-foreground mt-1">Nenhum padrão recorrente identificado até agora.</p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Nenhum padrão recorrente identificado até agora.
+          </p>
         )}
         <ul className="mt-2 space-y-2">
           {(recurring.data ?? []).map((r) => (
             <li key={r.id} className="rounded-lg border border-border/50 bg-background/40 p-3">
               <div className="text-sm truncate">{r.description}</div>
               <div className="text-[11px] text-muted-foreground">
-                Valor médio {brl(Number(r.average_amount))} · {r.occurrences} lançamentos · hipótese de recorrência
+                Valor médio {brl(Number(r.average_amount))} · {r.occurrences} lançamentos · hipótese
+                de recorrência
               </div>
             </li>
           ))}
@@ -793,20 +1460,30 @@ function ConsultantTab() {
 
 function AlertsTab() {
   const qc = useQueryClient();
-  const alerts = useQuery({ queryKey: ["fai", "alerts"], queryFn: () => financeAlerts(), refetchInterval: 30_000 });
+  const alerts = useQuery({
+    queryKey: ["fai", "alerts"],
+    queryFn: () => financeAlerts(),
+    refetchInterval: 30_000,
+  });
   const markRead = useServerFn(financeMarkAlertRead);
 
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <Button size="sm" variant="outline" onClick={async () => {
-          await markRead({ data: {} });
-          qc.invalidateQueries({ queryKey: ["fai"] });
-        }}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={async () => {
+            await markRead({ data: {} });
+            qc.invalidateQueries({ queryKey: ["fai"] });
+          }}
+        >
           Marcar tudo como lido
         </Button>
       </div>
-      {alerts.isLoading && <Card className="text-sm text-muted-foreground">Carregando alertas…</Card>}
+      {alerts.isLoading && (
+        <Card className="text-sm text-muted-foreground">Carregando alertas…</Card>
+      )}
       {alerts.data && alerts.data.length === 0 && <Empty text="Nenhum alerta registrado ainda." />}
       {(alerts.data ?? []).map((a) => (
         <Card key={a.id} className={a.read_at ? "opacity-70" : "border-primary/30"}>
@@ -815,14 +1492,21 @@ function AlertsTab() {
               <div className="text-sm font-medium">{a.title}</div>
               <div className="text-xs text-muted-foreground mt-1 break-words">{a.message}</div>
               <div className="text-[11px] text-muted-foreground/70 mt-1">
-                {new Date(a.created_at).toLocaleString("pt-BR")} · prioridade {a.priority} · {a.read_at ? "lido" : "não lido"}
+                {new Date(a.created_at).toLocaleString("pt-BR")} · prioridade {a.priority} ·{" "}
+                {a.read_at ? "lido" : "não lido"}
               </div>
             </div>
             {!a.read_at && (
-              <Button size="sm" variant="ghost" onClick={async () => {
-                await markRead({ data: { alertId: a.id } });
-                qc.invalidateQueries({ queryKey: ["fai"] });
-              }}>Marcar lido</Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  await markRead({ data: { alertId: a.id } });
+                  qc.invalidateQueries({ queryKey: ["fai"] });
+                }}
+              >
+                Marcar lido
+              </Button>
             )}
           </div>
         </Card>
@@ -849,9 +1533,13 @@ function SettingsTab() {
   const prefs = useQuery({ queryKey: ["fai", "prefs"], queryFn: () => financePreferences() });
   const save = useServerFn(financeSavePreferences);
   const [local, setLocal] = useState<Record<string, boolean | number> | null>(null);
-  const current = useMemo(() => local ?? (prefs.data as unknown as Record<string, boolean | number> | undefined) ?? null, [local, prefs.data]);
+  const current = useMemo(
+    () => local ?? (prefs.data as unknown as Record<string, boolean | number> | undefined) ?? null,
+    [local, prefs.data],
+  );
 
-  if (!current) return <Card className="text-sm text-muted-foreground">Carregando preferências…</Card>;
+  if (!current)
+    return <Card className="text-sm text-muted-foreground">Carregando preferências…</Card>;
 
   const set = (k: string, v: boolean | number) => setLocal({ ...current, [k]: v });
 
@@ -868,11 +1556,17 @@ function SettingsTab() {
         <div className="border-t border-border/50 pt-3 space-y-3">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm">Receber por e-mail</span>
-            <Switch checked={Boolean(current["channel_email"])} onCheckedChange={(v) => set("channel_email", v)} />
+            <Switch
+              checked={Boolean(current["channel_email"])}
+              onCheckedChange={(v) => set("channel_email", v)}
+            />
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm">Avisos dentro da Nexora</span>
-            <Switch checked={Boolean(current["channel_internal"])} onCheckedChange={(v) => set("channel_internal", v)} />
+            <Switch
+              checked={Boolean(current["channel_internal"])}
+              onCheckedChange={(v) => set("channel_internal", v)}
+            />
           </div>
           <div>
             <Label className="text-xs">Avisar somente acima de (R$)</Label>

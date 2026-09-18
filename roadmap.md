@@ -46,3 +46,8 @@
 - [x] Validar a página de planos no computador e no celular
 - [x] Workspace do IA Builder: banco, RLS, permissões, painéis, seletor e convites reais
 - [x] Validar workspace no computador e no celular, isolamento entre contas e aceite de convite
+- [x] Substituir as abas do Finance AI por uma central contextual única
+- [x] Integrar o consultor financeiro à tela principal
+- [x] Preservar detalhes e ações em painéis contextuais
+- [ ] Validar a nova experiência no computador e no celular
+- [x] Restringir leituras amplas em três tabelas internas sinalizadas pela auditoria

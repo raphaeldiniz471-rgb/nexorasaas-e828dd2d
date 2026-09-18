@@ -1236,27 +1236,6 @@ function BankConnectCard({ providerAvailable }: { providerAvailable: boolean }) 
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={Boolean(flow.authUrl)}
-        onOpenChange={(open) => {
-          if (!open) flow.cancel();
-        }}
-      >
-        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
-          <DialogHeader className="px-4 pt-4">
-            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
-            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
-          </DialogHeader>
-          {flow.authUrl && (
-            <iframe
-              title="Autorização da instituição financeira"
-              src={flow.authUrl}
-              className="h-[70vh] w-full border-0 bg-background"
-              allow="clipboard-write"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

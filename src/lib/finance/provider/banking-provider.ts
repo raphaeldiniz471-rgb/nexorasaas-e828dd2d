@@ -48,17 +48,33 @@ export type ProviderItem = {
   createdAt?: string | null;
 };
 
+export type ProviderInstitution = {
+  /** Identificador real da instituição no provedor. */
+  id: string;
+  name: string;
+  logoUrl?: string | null;
+  color?: string | null;
+  kind: string;
+};
+
 export type BankingProvider = {
   readonly id: string;
   /** Credenciais presentes no ambiente do servidor. */
   isConfigured(): boolean;
+  /** Instituições realmente suportadas pelo provedor. */
+  listInstitutions(): Promise<ProviderInstitution[]>;
   /** Token de consentimento para o fluxo oficial do provedor. */
   createConsentToken(input: { userId: string; itemId?: string }): Promise<{ accessToken: string }>;
   /**
    * URL oficial de autorização do provedor. Nenhuma credencial do cliente
    * trafega aqui: apenas o token de consentimento de uso único.
    */
-  authorizationUrl(input: { accessToken: string; state: string; itemId?: string }): string;
+  authorizationUrl(input: {
+    accessToken: string;
+    state: string;
+    itemId?: string;
+    institutionId?: string;
+  }): string;
   /** Conexões existentes do usuário no provedor (descoberta automática do identificador). */
   listUserItems(input: { userId: string }): Promise<ProviderItem[]>;
   /** Situação de uma conexão específica. */

@@ -3002,6 +3002,795 @@ export type Database = {
         }
         Relationships: []
       }
+      financial_accounts: {
+        Row: {
+          balance: number | null
+          balance_updated_at: string | null
+          connection_id: string | null
+          created_at: string
+          currency: string
+          external_account_id: string | null
+          id: string
+          institution_name: string | null
+          kind: string
+          last_synced_at: string | null
+          masked_number: string | null
+          name: string
+          status: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          balance?: number | null
+          balance_updated_at?: string | null
+          connection_id?: string | null
+          created_at?: string
+          currency?: string
+          external_account_id?: string | null
+          id?: string
+          institution_name?: string | null
+          kind?: string
+          last_synced_at?: string | null
+          masked_number?: string | null
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          balance?: number | null
+          balance_updated_at?: string | null
+          connection_id?: string | null
+          created_at?: string
+          currency?: string
+          external_account_id?: string | null
+          id?: string
+          institution_name?: string | null
+          kind?: string
+          last_synced_at?: string | null
+          masked_number?: string | null
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_accounts_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "financial_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_alerts: {
+        Row: {
+          alert_type: string
+          budget_id: string | null
+          created_at: string
+          dedupe_key: string
+          email_status: string
+          id: string
+          message: string
+          metadata: Json
+          priority: string
+          read_at: string | null
+          title: string
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          alert_type: string
+          budget_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          email_status?: string
+          id?: string
+          message: string
+          metadata?: Json
+          priority?: string
+          read_at?: string | null
+          title: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          alert_type?: string
+          budget_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          email_status?: string
+          id?: string
+          message?: string
+          metadata?: Json
+          priority?: string
+          read_at?: string | null
+          title?: string
+          transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_alerts_budget_id_fkey"
+            columns: ["budget_id"]
+            isOneToOne: false
+            referencedRelation: "financial_budgets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_alerts_transaction_id_fkey"
+            columns: ["transaction_id"]
+            isOneToOne: false
+            referencedRelation: "financial_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_budgets: {
+        Row: {
+          active: boolean
+          alert_at: number
+          amount: number
+          category_id: string | null
+          created_at: string
+          id: string
+          name: string | null
+          period: string
+          updated_at: string
+          user_id: string
+          warn_at: number
+          workspace_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          alert_at?: number
+          amount: number
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string | null
+          period?: string
+          updated_at?: string
+          user_id: string
+          warn_at?: number
+          workspace_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          alert_at?: number
+          amount?: number
+          category_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string | null
+          period?: string
+          updated_at?: string
+          user_id?: string
+          warn_at?: number
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_budgets_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_cards: {
+        Row: {
+          account_id: string | null
+          available_limit: number | null
+          brand: string | null
+          connection_id: string | null
+          created_at: string
+          credit_limit: number | null
+          external_card_id: string | null
+          id: string
+          institution_name: string | null
+          kind: string
+          last_synced_at: string | null
+          masked_number: string | null
+          name: string
+          status: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          available_limit?: number | null
+          brand?: string | null
+          connection_id?: string | null
+          created_at?: string
+          credit_limit?: number | null
+          external_card_id?: string | null
+          id?: string
+          institution_name?: string | null
+          kind?: string
+          last_synced_at?: string | null
+          masked_number?: string | null
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          available_limit?: number | null
+          brand?: string | null
+          connection_id?: string | null
+          created_at?: string
+          credit_limit?: number | null
+          external_card_id?: string | null
+          id?: string
+          institution_name?: string | null
+          kind?: string
+          last_synced_at?: string | null
+          masked_number?: string | null
+          name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_cards_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_cards_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "financial_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_categories: {
+        Row: {
+          color: string | null
+          created_at: string
+          essential: boolean
+          id: string
+          is_default: boolean
+          name: string
+          parent_id: string | null
+          slug: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string
+          essential?: boolean
+          id?: string
+          is_default?: boolean
+          name: string
+          parent_id?: string | null
+          slug: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          essential?: boolean
+          id?: string
+          is_default?: boolean
+          name?: string
+          parent_id?: string | null
+          slug?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_categories_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_category_rules: {
+        Row: {
+          category_id: string
+          created_at: string
+          hits: number
+          id: string
+          pattern: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category_id: string
+          created_at?: string
+          hits?: number
+          id?: string
+          pattern: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category_id?: string
+          created_at?: string
+          hits?: number
+          id?: string
+          pattern?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_category_rules_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_connections: {
+        Row: {
+          consent_granted_at: string | null
+          consent_scopes: string[]
+          created_at: string
+          id: string
+          institution_id: string | null
+          institution_name: string
+          last_error: string | null
+          last_synced_at: string | null
+          provider: string
+          provider_item_id: string | null
+          revoked_at: string | null
+          secret_ref: string | null
+          status: string
+          sync_attempts: number
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          consent_granted_at?: string | null
+          consent_scopes?: string[]
+          created_at?: string
+          id?: string
+          institution_id?: string | null
+          institution_name?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          provider_item_id?: string | null
+          revoked_at?: string | null
+          secret_ref?: string | null
+          status?: string
+          sync_attempts?: number
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          consent_granted_at?: string | null
+          consent_scopes?: string[]
+          created_at?: string
+          id?: string
+          institution_id?: string | null
+          institution_name?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          provider?: string
+          provider_item_id?: string | null
+          revoked_at?: string | null
+          secret_ref?: string | null
+          status?: string
+          sync_attempts?: number
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      financial_goals: {
+        Row: {
+          created_at: string
+          deadline: string | null
+          id: string
+          monthly_target: number | null
+          saved_amount: number
+          status: string
+          target_amount: number
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          deadline?: string | null
+          id?: string
+          monthly_target?: number | null
+          saved_amount?: number
+          status?: string
+          target_amount: number
+          title?: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          deadline?: string | null
+          id?: string
+          monthly_target?: number | null
+          saved_amount?: number
+          status?: string
+          target_amount?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      financial_insights: {
+        Row: {
+          body: string
+          confidence: string
+          created_at: string
+          evidence: Json
+          generated_by: string
+          id: string
+          kind: string
+          period_end: string
+          period_start: string
+          title: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          body: string
+          confidence?: string
+          created_at?: string
+          evidence?: Json
+          generated_by?: string
+          id?: string
+          kind?: string
+          period_end: string
+          period_start: string
+          title: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          body?: string
+          confidence?: string
+          created_at?: string
+          evidence?: Json
+          generated_by?: string
+          id?: string
+          kind?: string
+          period_end?: string
+          period_start?: string
+          title?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
+      financial_notification_preferences: {
+        Row: {
+          budget: boolean
+          channel_email: boolean
+          channel_internal: boolean
+          created_at: string
+          goals: boolean
+          min_amount: number
+          monthly_summary: boolean
+          new_transaction: boolean
+          pix: boolean
+          recurring: boolean
+          unusual_spending: boolean
+          updated_at: string
+          user_id: string
+          weekly_summary: boolean
+        }
+        Insert: {
+          budget?: boolean
+          channel_email?: boolean
+          channel_internal?: boolean
+          created_at?: string
+          goals?: boolean
+          min_amount?: number
+          monthly_summary?: boolean
+          new_transaction?: boolean
+          pix?: boolean
+          recurring?: boolean
+          unusual_spending?: boolean
+          updated_at?: string
+          user_id: string
+          weekly_summary?: boolean
+        }
+        Update: {
+          budget?: boolean
+          channel_email?: boolean
+          channel_internal?: boolean
+          created_at?: string
+          goals?: boolean
+          min_amount?: number
+          monthly_summary?: boolean
+          new_transaction?: boolean
+          pix?: boolean
+          recurring?: boolean
+          unusual_spending?: boolean
+          updated_at?: string
+          user_id?: string
+          weekly_summary?: boolean
+        }
+        Relationships: []
+      }
+      financial_recurring_transactions: {
+        Row: {
+          average_amount: number
+          category_id: string | null
+          confidence: string
+          created_at: string
+          description: string
+          first_seen: string | null
+          frequency: string
+          id: string
+          last_seen: string | null
+          merchant: string | null
+          occurrences: number
+          signature: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          average_amount?: number
+          category_id?: string | null
+          confidence?: string
+          created_at?: string
+          description?: string
+          first_seen?: string | null
+          frequency?: string
+          id?: string
+          last_seen?: string | null
+          merchant?: string | null
+          occurrences?: number
+          signature: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          average_amount?: number
+          category_id?: string | null
+          confidence?: string
+          created_at?: string
+          description?: string
+          first_seen?: string | null
+          frequency?: string
+          id?: string
+          last_seen?: string | null
+          merchant?: string | null
+          occurrences?: number
+          signature?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_recurring_transactions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_sync_events: {
+        Row: {
+          attempts: number
+          connection_id: string | null
+          created_at: string
+          error: string | null
+          event_id: string
+          event_type: string
+          id: string
+          payload: Json
+          processed_at: string | null
+          provider: string
+          result: Json
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          event_id: string
+          event_type: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          provider?: string
+          result?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          connection_id?: string | null
+          created_at?: string
+          error?: string | null
+          event_id?: string
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed_at?: string | null
+          provider?: string
+          result?: Json
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_sync_events_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "financial_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_transactions: {
+        Row: {
+          account_id: string | null
+          amount: number
+          card_id: string | null
+          category_id: string | null
+          category_source: string
+          connection_id: string | null
+          created_at: string
+          currency: string
+          description: string
+          direction: string
+          external_transaction_id: string | null
+          id: string
+          kind: string
+          merchant: string | null
+          notes: string | null
+          payment_method: string | null
+          provider: string
+          recurring: boolean
+          source: string
+          status: string
+          subcategory_id: string | null
+          synced_at: string | null
+          transaction_date: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          account_id?: string | null
+          amount: number
+          card_id?: string | null
+          category_id?: string | null
+          category_source?: string
+          connection_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          direction?: string
+          external_transaction_id?: string | null
+          id?: string
+          kind?: string
+          merchant?: string | null
+          notes?: string | null
+          payment_method?: string | null
+          provider?: string
+          recurring?: boolean
+          source?: string
+          status?: string
+          subcategory_id?: string | null
+          synced_at?: string | null
+          transaction_date: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          account_id?: string | null
+          amount?: number
+          card_id?: string | null
+          category_id?: string | null
+          category_source?: string
+          connection_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          direction?: string
+          external_transaction_id?: string | null
+          id?: string
+          kind?: string
+          merchant?: string | null
+          notes?: string | null
+          payment_method?: string | null
+          provider?: string
+          recurring?: boolean
+          source?: string
+          status?: string
+          subcategory_id?: string | null
+          synced_at?: string | null
+          transaction_date?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_transactions_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "financial_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "financial_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financial_transactions_subcategory_id_fkey"
+            columns: ["subcategory_id"]
+            isOneToOne: false
+            referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       generated_sites: {
         Row: {
           brand: string | null

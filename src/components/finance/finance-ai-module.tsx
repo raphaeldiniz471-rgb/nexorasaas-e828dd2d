@@ -1336,27 +1336,6 @@ function ConnectionCard({ connection }: { connection: OverviewData["connections"
         {flow.detail && <p className="mt-2 text-[11px] text-amber-300">{flow.detail}</p>}
       </Card>
 
-      <Dialog
-        open={Boolean(flow.authUrl)}
-        onOpenChange={(open) => {
-          if (!open) flow.cancel();
-        }}
-      >
-        <DialogContent className="max-w-[min(100vw-1rem,720px)] p-0 overflow-hidden">
-          <DialogHeader className="px-4 pt-4">
-            <DialogTitle className="text-sm">Autorização segura</DialogTitle>
-            <DialogDescription className="text-xs">{flow.label}</DialogDescription>
-          </DialogHeader>
-          {flow.authUrl && (
-            <iframe
-              title="Autorização da instituição financeira"
-              src={flow.authUrl}
-              className="h-[70vh] w-full border-0 bg-background"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="max-w-[min(100vw-1rem,420px)]">
           <DialogHeader>

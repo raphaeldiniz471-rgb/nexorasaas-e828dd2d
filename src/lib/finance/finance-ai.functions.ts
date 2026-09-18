@@ -428,7 +428,7 @@ export const financeConsultant = createServerFn({ method: "POST" })
       .order("average_amount", { ascending: false })
       .limit(20);
 
-    let transaction: Awaited<ReturnType<typeof db.from>> extends never ? never : Record<string, unknown> | null = null;
+    let transaction: Record<string, unknown> | null = null;
     if (data.transactionId) {
       const { data: tx } = await db
         .from("financial_transactions")

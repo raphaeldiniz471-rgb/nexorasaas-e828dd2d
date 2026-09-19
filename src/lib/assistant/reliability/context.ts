@@ -113,7 +113,15 @@ export function resolveIntent(
   const inherited: string[] = [];
 
   let intent = analysis.primaryIntent;
-  if ((intent === "general" || intent === "confirmation" || intent === "correction") && context.topic) {
+  const contextCue =
+    analysis.references.length > 0 ||
+    /^(e\b|entao\b|nesse caso\b|neste caso\b|quanto a\b|sobre isso\b)/.test(analysis.normalized) ||
+    (analysis.temporal !== null && analysis.isShortFollowUp);
+  const shouldInherit =
+    intent === "confirmation" ||
+    intent === "correction" ||
+    (intent === "general" && analysis.isShortFollowUp && contextCue);
+  if (shouldInherit && context.topic) {
     intent = context.topic;
     inherited.push(`intenção herdada do contexto (${context.topic})`);
   }

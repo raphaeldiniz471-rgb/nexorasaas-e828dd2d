@@ -88,6 +88,10 @@ function topicTerms(text: string): string[] {
     .filter((word) => word.length >= 4 && !TOPIC_STOP_WORDS.has(word) && !/^\d+$/.test(word));
 }
 
+function isTransformativeQuestion(text: string): boolean {
+  return /\b(traduza|traduzir|corrija|reescreva|resuma|conjugue|complete|transforme|pronuncie)\b/.test(norm(text));
+}
+
 /** Extrai todos os números "afirmados" na resposta (dinheiro, percentuais, contagens). */
 export function extractAnswerNumbers(answer: string): number[] {
   const out: number[] = [];
@@ -129,14 +133,17 @@ export function runResponseGuard(input: GuardInput): GuardVerdict {
   if (LEAKS.some((l) => t.includes(l)))
     issues.push({ code: "leaked_reasoning", detail: "resposta expõe processo interno" });
 
-  const allowed = allowedNumbers(input.facts, input.userNumbers, input.resolved);
-  for (const n of extractAnswerNumbers(answer)) {
-    if (n <= 12 && Number.isInteger(n)) continue; // ordinais/listas curtas
-    if (allowed.has(n)) continue;
-    // tolerância de arredondamento de centavos
-    const near = [...allowed].some((a) => Math.abs(a - n) <= 0.02);
-    if (near) continue;
-    issues.push({ code: "unverified_number", detail: `número sem evidência: ${n}` });
+  // A prova numérica rígida vale para dados privados da conta, não para fatos
+  // acadêmicos (anos históricos, constantes, fórmulas ou resultados gerais).
+  if (input.resolved.analysis.requiredData.length > 0) {
+    const allowed = allowedNumbers(input.facts, input.userNumbers, input.resolved);
+    for (const n of extractAnswerNumbers(answer)) {
+      if (n <= 12 && Number.isInteger(n)) continue; // ordinais/listas curtas
+      if (allowed.has(n)) continue;
+      const near = [...allowed].some((a) => Math.abs(a - n) <= 0.02);
+      if (near) continue;
+      issues.push({ code: "unverified_number", detail: `número sem evidência: ${n}` });
+    }
   }
 
   if (input.executedActions.length === 0 && ACTION_CLAIMS.some((c) => t.includes(norm(c))))
@@ -160,6 +167,7 @@ export function runResponseGuard(input: GuardInput): GuardVerdict {
     input.resolved.intent === "general" &&
     answer.length >= 180 &&
     questionTerms.length > 0 &&
+    !isTransformativeQuestion(input.resolved.analysis.question) &&
     !questionTerms.some((term) => answerTerms.has(term))
   ) {
     issues.push({ code: "irrelevant_answer", detail: "resposta extensa sem relação semântica com a pergunta atual" });

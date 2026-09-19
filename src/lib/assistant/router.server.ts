@@ -30,10 +30,14 @@ export type RouteDecision = {
   reasons: string[];
 };
 
+export type AssistantTaskComplexity = "simple" | "medium" | "complex";
+
 const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
+const hasWholePhrase = (t: string, words: string[]) =>
+  words.some((word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(t));
 
 const FRESH = [
   "hoje", "agora", "atual", "atualmente", "ultima", "ultimas", "ultimo", "recente",
@@ -75,7 +79,7 @@ export function routeRequest(message: string, opts?: { hasHistory?: boolean }): 
 
   const explicitResearch = has(t, RESEARCH);
   const fresh = has(t, FRESH);
-  const needsNexoraKb = has(t, NEXORA);
+  const needsNexoraKb = hasWholePhrase(t, NEXORA);
   const needsMemory = has(t, MEMORY) || Boolean(opts?.hasHistory);
   const allowActions = has(t, ACTION);
 
@@ -101,4 +105,16 @@ export function routeRequest(message: string, opts?: { hasHistory?: boolean }): 
     allowActions,
     reasons,
   };
+}
+
+/** Seleciona profundidade sem limitar o Assistente a uma lista de matérias. */
+export function taskComplexityForRoute(route: RouteDecision, message: string): AssistantTaskComplexity {
+  const t = norm(message);
+  if (
+    route.mode === "programacao" ||
+    route.mode === "analise" ||
+    /\b(demonstre|prove|derive|avalie criticamente|redacao|ensaio|equacao diferencial|algoritmo)\b/.test(t)
+  ) return "complex";
+  if (["professor", "criacao", "explicacao", "pesquisa"].includes(route.mode)) return "medium";
+  return "simple";
 }

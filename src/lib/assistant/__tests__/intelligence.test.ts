@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { routeRequest } from "@/lib/assistant/router.server";
+import { routeRequest, taskComplexityForRoute } from "@/lib/assistant/router.server";
 import { classifySource } from "@/lib/assistant/research.server";
 import { rankDocs, type KnowledgeDoc } from "@/lib/assistant/knowledge.server";
 
@@ -33,6 +33,27 @@ describe("Intelligence Router", () => {
     expect(routeRequest("Me ensine estatística do zero").mode).toBe("professor");
     expect(routeRequest("Analise estes dados de vendas").mode).toBe("analise");
     expect(routeRequest("Tem um bug no meu código typescript").mode).toBe("programacao");
+  });
+
+  it.each([
+    "Explique sujeito e predicado em português",
+    "Translate this sentence into English",
+    "Quem iniciou a Revolução Industrial?",
+    "Qual é a capital do Canadá?",
+    "Explique recursão em computação",
+    "Como balancear uma equação química?",
+    "O que caracteriza o impressionismo nas artes?",
+    "Quais são os benefícios do aquecimento na educação física?",
+    "Explique a segunda lei de Newton",
+  ])("mantém perguntas de qualquer matéria no conhecimento geral: %s", (question) => {
+    const route = routeRequest(question);
+    expect(route.allowActions).toBe(false);
+    expect(route.needsNexoraKb).toBe(false);
+  });
+
+  it("eleva a profundidade para análise e programação", () => {
+    expect(taskComplexityForRoute(routeRequest("Analise as causas da Primeira Guerra"), "Analise as causas da Primeira Guerra")).toBe("complex");
+    expect(taskComplexityForRoute(routeRequest("Explique fotossíntese"), "Explique fotossíntese")).toBe("medium");
   });
 });
 

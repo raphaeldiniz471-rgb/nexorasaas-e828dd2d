@@ -36,6 +36,8 @@ const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
+const hasWholePhrase = (t: string, words: string[]) =>
+  words.some((word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(t));
 
 const FRESH = [
   "hoje", "agora", "atual", "atualmente", "ultima", "ultimas", "ultimo", "recente",
@@ -77,7 +79,7 @@ export function routeRequest(message: string, opts?: { hasHistory?: boolean }): 
 
   const explicitResearch = has(t, RESEARCH);
   const fresh = has(t, FRESH);
-  const needsNexoraKb = has(t, NEXORA);
+  const needsNexoraKb = hasWholePhrase(t, NEXORA);
   const needsMemory = has(t, MEMORY) || Boolean(opts?.hasHistory);
   const allowActions = has(t, ACTION);
 

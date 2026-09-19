@@ -7,7 +7,6 @@ import {
 } from "ai";
 import { createClient } from "@supabase/supabase-js";
 import { resolveChainModels } from "@/lib/ai/gateway.server";
-import { nativeSynthesize } from "@/lib/ai/native-sovereign.server";
 import type { Database } from "@/integrations/supabase/types";
 import { resolveIntent, type ConversationTurn } from "@/lib/assistant/reliability/context";
 import { gatherEvidence } from "@/lib/assistant/reliability/evidence.server";

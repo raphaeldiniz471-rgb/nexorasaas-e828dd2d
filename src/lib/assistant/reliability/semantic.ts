@@ -63,6 +63,8 @@ export const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
 const has = (t: string, words: string[]) => words.some((w) => t.includes(w));
+const hasWholePhrase = (t: string, words: string[]) =>
+  words.some((word) => new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(t));
 
 /** Categorias financeiras canônicas (slug → sinônimos falados) */
 export const CATEGORY_LEXICON: Record<string, string[]> = {
@@ -222,7 +224,7 @@ export function analyzeMessage(message: string, now: Date, timeZone?: string): S
     primary = "sites_query";
   } else if (has(t, PROJECTS)) {
     primary = "projects_query";
-  } else if (has(t, PLATFORM)) {
+  } else if (hasWholePhrase(t, PLATFORM)) {
     primary = "platform_question";
   } else if (isConfirmation) {
     primary = "confirmation";

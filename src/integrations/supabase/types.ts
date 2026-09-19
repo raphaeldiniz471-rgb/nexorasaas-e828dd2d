@@ -1140,6 +1140,60 @@ export type Database = {
           },
         ]
       }
+      assistant_quality_events: {
+        Row: {
+          answer_strategy: string
+          block_reasons: string[]
+          blocked: boolean
+          clarification_asked: boolean
+          created_at: string
+          fact_count: number
+          id: string
+          inherited_context: string[]
+          intent: string
+          missing_data: string[]
+          regenerated: boolean
+          required_data: string[]
+          sources_used: string[]
+          user_correction: boolean
+          user_id: string
+        }
+        Insert: {
+          answer_strategy?: string
+          block_reasons?: string[]
+          blocked?: boolean
+          clarification_asked?: boolean
+          created_at?: string
+          fact_count?: number
+          id?: string
+          inherited_context?: string[]
+          intent: string
+          missing_data?: string[]
+          regenerated?: boolean
+          required_data?: string[]
+          sources_used?: string[]
+          user_correction?: boolean
+          user_id: string
+        }
+        Update: {
+          answer_strategy?: string
+          block_reasons?: string[]
+          blocked?: boolean
+          clarification_asked?: boolean
+          created_at?: string
+          fact_count?: number
+          id?: string
+          inherited_context?: string[]
+          intent?: string
+          missing_data?: string[]
+          regenerated?: boolean
+          required_data?: string[]
+          sources_used?: string[]
+          user_correction?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       assistant_turn_logs: {
         Row: {
           actions_count: number

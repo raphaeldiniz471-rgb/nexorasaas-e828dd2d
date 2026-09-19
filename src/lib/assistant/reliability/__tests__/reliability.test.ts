@@ -3,6 +3,7 @@ import { analyzeMessage, resolveTemporal } from "../semantic";
 import { resolveIntent } from "../context";
 import { extractAnswerNumbers, runResponseGuard } from "../response-guard";
 import { aggregate } from "../evidence.server";
+import { solveMath } from "../../native-brain.server";
 
 const NOW = new Date("2026-09-19T03:00:00.000Z"); // 19/09 no fuso de São Paulo
 
@@ -22,6 +23,14 @@ describe("analisador semântico", () => {
   it("detecta referência pendente", () => {
     const a = analyzeMessage("Quanto eu gastei com isso mês passado?", NOW);
     expect(a.references).toContain("isso");
+  });
+});
+
+describe("cálculo determinístico", () => {
+  it("entende a forma natural usada pelo usuário e respeita precedência", () => {
+    expect(solveMath("437 divido por 10 + 3")).toBe("**46,7**");
+    expect(solveMath("437 dividido por 10 + 3")).toBe("**46,7**");
+    expect(solveMath("dividir 437 por 10 + 3")).toBe("**46,7**");
   });
 });
 
@@ -121,5 +130,18 @@ describe("RESPONSE_GUARD", () => {
       executedActions: [],
     });
     expect(v.issues.map((i) => i.code)).toContain("contradiction_no_data");
+  });
+
+  it("bloqueia resposta longa sem relação com a pergunta atual", () => {
+    const general = resolveIntent("Como funciona a fotossíntese?", [], NOW);
+    const v = runResponseGuard({
+      answer: "Lista de Estados por área territorial. Esta lista apresenta países soberanos e exclui subdivisões nacionais, águas marítimas, zonas econômicas exclusivas e reivindicações territoriais internacionais.",
+      resolved: general,
+      facts: [],
+      hasAnyData: false,
+      userNumbers: [],
+      executedActions: [],
+    });
+    expect(v.issues.map((i) => i.code)).toContain("irrelevant_answer");
   });
 });

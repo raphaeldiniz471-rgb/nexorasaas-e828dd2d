@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  convertToModelMessages,
   createUIMessageStream,
   createUIMessageStreamResponse,
   streamText,
@@ -18,6 +17,7 @@ import {
   type GuardIssue,
 } from "@/lib/assistant/reliability/response-guard";
 import { buildQualityEvent, recordQualityEvent, type QualityEvent } from "@/lib/assistant/reliability/quality-log.server";
+import { solveMath } from "@/lib/assistant/native-brain.server";
 
 const DEFAULT_TZ = "America/Sao_Paulo";
 
@@ -95,6 +95,26 @@ export const Route = createFileRoute("/api/assistant-chat")({
           void recordQualityEvent(event);
           return streamFinal(text, messages);
         };
+
+        // Cálculos são resolvidos antes de busca ou geração textual. Isso impede
+        // que uma expressão seja interpretada como assunto enciclopédico.
+        const mathAnswer = solveMath(current);
+        if (mathAnswer) {
+          return finish(
+            mathAnswer,
+            buildQualityEvent({
+              userId: identity.user.id,
+              resolved,
+              sources: ["deterministic_math"],
+              factCount: 1,
+              missing: [],
+              issues: [],
+              regenerated: false,
+              clarificationAsked: false,
+              strategy: "deterministic",
+            }),
+          );
+        }
 
         // 3. AMBIGUIDADE: pergunta mínima, sem escolher interpretação arbitrária
         if (resolved.ambiguity) {
@@ -226,7 +246,7 @@ Reescreva usando somente os valores das EVIDÊNCIAS, sem afirmar ações executa
             answer = nativeSynthesize({
               request: {
                 system,
-                messages: (await convertToModelMessages(messages)) as never,
+                prompt: current,
               },
               flow: "assistant",
               brainName: "Assistente Nexora",

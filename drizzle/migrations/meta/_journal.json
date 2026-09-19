@@ -85,6 +85,13 @@
       "when": 1789788376394,
       "tag": "0011_restrict_brain_indicators_discoveries_problem_library",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1789789665561,
+      "tag": "0012_restrict_remaining_brain_internal_reads",
+      "breakpoints": true
     }
   ]
 }

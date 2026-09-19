@@ -182,5 +182,6 @@ describe("fontes de conhecimento geral", () => {
   it("aceita fonte relacionada e rejeita troca de matéria", () => {
     expect(sourceMatchesQuestion("Como funciona a fotossíntese?", "Fotossíntese é o processo usado pelas plantas")).toBe(true);
     expect(sourceMatchesQuestion("Como funciona a fotossíntese?", "Lista de Estados por área territorial")).toBe(false);
+    expect(sourceMatchesQuestion("Como funciona a fotossíntese?", "Terrário")).toBe(false);
   });
 });

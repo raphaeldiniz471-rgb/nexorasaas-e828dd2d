@@ -388,10 +388,10 @@ async function nativePlanInner(params: {
       const web = await webSearch();
       if (web) return plan(web, "pesquisa_web");
       const wiki = await safe(() => encyclopedia(topic), 8000);
-      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+      if (wiki && sourceMatchesQuestion(topic, wiki.title)) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
     } else {
       const wiki = await safe(() => encyclopedia(topic), 8000);
-      if (wiki) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
+      if (wiki && sourceMatchesQuestion(topic, wiki.title)) return plan(`**${wiki.title}**\n\n${wiki.extract}`, "conhecimento_geral");
       const web = await webSearch();
       if (web) return plan(web, "pesquisa_web");
     }

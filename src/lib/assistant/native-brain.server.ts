@@ -183,6 +183,7 @@ export function solveMath(raw: string): string | null {
 
   // palavras → operadores
   s = s
+    .replace(/\bdividir\s+(-?\d+(?:[.,]\d+)?)\s+por\b/g, "$1 /")
     .replace(/\bmais\b|\bsomado (?:a|com)\b|\badicionado a\b|\be\b(?=\s*\d)/g, "+")
     .replace(/\bmenos\b|\bsubtraido de\b|\btirando\b/g, "-")
     .replace(/\bvezes\b|\bmultiplicado por\b|\bx\b/g, "*")

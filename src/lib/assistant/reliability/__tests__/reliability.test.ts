@@ -3,7 +3,7 @@ import { analyzeMessage, resolveTemporal } from "../semantic";
 import { resolveIntent } from "../context";
 import { extractAnswerNumbers, runResponseGuard } from "../response-guard";
 import { aggregate } from "../evidence.server";
-import { solveMath } from "../../native-brain.server";
+import { solveMath, sourceMatchesQuestion } from "../../native-brain.server";
 
 const NOW = new Date("2026-09-19T03:00:00.000Z"); // 19/09 no fuso de São Paulo
 
@@ -55,6 +55,12 @@ describe("contexto da conversa", () => {
     const r = resolveIntent("e no mês passado?", [{ role: "user", text: "quanto gastei esse mês?" }], NOW);
     expect(r.intent).toBe("finance_spend_query");
     expect(r.temporal?.label).toBe("mês passado");
+  });
+
+  it("não troca uma nova matéria pelo assunto financeiro anterior", () => {
+    const r = resolveIntent("Quem pintou Guernica?", [{ role: "user", text: "quanto gastei esse mês?" }], NOW);
+    expect(r.intent).toBe("general");
+    expect(r.inherited).toEqual([]);
   });
 });
 
@@ -143,5 +149,38 @@ describe("RESPONSE_GUARD", () => {
       executedActions: [],
     });
     expect(v.issues.map((i) => i.code)).toContain("irrelevant_answer");
+  });
+
+  it("permite números corretos em matérias gerais", () => {
+    const general = resolveIntent("Em que ano começou a Revolução Francesa?", [], NOW);
+    const v = runResponseGuard({
+      answer: "A Revolução Francesa começou em 1789.",
+      resolved: general,
+      facts: [],
+      hasAnyData: false,
+      userNumbers: [],
+      executedActions: [],
+    });
+    expect(v.ok).toBe(true);
+  });
+
+  it("não bloqueia traduções por ausência de repetição literal", () => {
+    const general = resolveIntent("Traduza 'knowledge is power' para português", [], NOW);
+    const v = runResponseGuard({
+      answer: "Conhecimento é poder.",
+      resolved: general,
+      facts: [],
+      hasAnyData: false,
+      userNumbers: [],
+      executedActions: [],
+    });
+    expect(v.ok).toBe(true);
+  });
+});
+
+describe("fontes de conhecimento geral", () => {
+  it("aceita fonte relacionada e rejeita troca de matéria", () => {
+    expect(sourceMatchesQuestion("Como funciona a fotossíntese?", "Fotossíntese é o processo usado pelas plantas")).toBe(true);
+    expect(sourceMatchesQuestion("Como funciona a fotossíntese?", "Lista de Estados por área territorial")).toBe(false);
   });
 });

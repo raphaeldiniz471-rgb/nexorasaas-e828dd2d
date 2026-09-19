@@ -30,6 +30,8 @@ export type RouteDecision = {
   reasons: string[];
 };
 
+export type AssistantTaskComplexity = "simple" | "medium" | "complex";
+
 const norm = (s: string) =>
   s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -101,4 +103,16 @@ export function routeRequest(message: string, opts?: { hasHistory?: boolean }): 
     allowActions,
     reasons,
   };
+}
+
+/** Seleciona profundidade sem limitar o Assistente a uma lista de matérias. */
+export function taskComplexityForRoute(route: RouteDecision, message: string): AssistantTaskComplexity {
+  const t = norm(message);
+  if (
+    route.mode === "programacao" ||
+    route.mode === "analise" ||
+    /\b(demonstre|prove|derive|avalie criticamente|redacao|ensaio|equacao diferencial|algoritmo)\b/.test(t)
+  ) return "complex";
+  if (["professor", "criacao", "explicacao", "pesquisa"].includes(route.mode)) return "medium";
+  return "simple";
 }

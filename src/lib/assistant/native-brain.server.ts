@@ -94,6 +94,22 @@ const LOCAL_HINTS = [
 ];
 const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "obrigado", "valeu"];
 
+const SOURCE_STOP_WORDS = new Set([
+  "a", "ao", "as", "como", "da", "das", "de", "do", "dos", "e", "em", "explique", "fale", "me", "o", "os",
+  "para", "por", "qual", "que", "quem", "sobre", "um", "uma",
+]);
+
+/** Impede que o primeiro resultado enciclopédico de outro assunto vire resposta. */
+export function sourceMatchesQuestion(question: string, source: string): boolean {
+  const terms = norm(question)
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((term) => term.length >= 4 && !SOURCE_STOP_WORDS.has(term));
+  if (!terms.length) return false;
+  const hay = norm(source);
+  return terms.some((term) => hay.includes(term));
+}
+
 export function classifyQuestion(message: string): AnswerRoute {
   const q = norm(message).trim();
   if (!q) return "conversa";

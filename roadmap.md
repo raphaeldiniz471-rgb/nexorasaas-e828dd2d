@@ -55,3 +55,4 @@
 - [x] Restringir a compra de créditos ao PIX e validar confirmação idempotente
 - [x] Validar a nova experiência de créditos no computador e no celular
 - [x] Corrigir cálculos simples e bloquear respostas do Assistente sem relação com a pergunta atual
+- [x] Unificar contexto, roteamento por matéria e validação do Assistente para conhecimento geral

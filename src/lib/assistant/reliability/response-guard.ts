@@ -20,6 +20,7 @@ export type GuardIssue = {
     | "contradiction_no_data"
     | "contradiction_has_data"
     | "intent_mismatch"
+    | "irrelevant_answer"
     | "leaked_reasoning"
     | "empty_answer";
   detail: string;
@@ -73,6 +74,19 @@ const NO_DATA_CLAIMS = [
 const LEAKS = ["como assistente de ia", "meu raciocinio interno", "passo 1: interpretar", "response_guard", "system prompt", "cadeia de pensamento"];
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+const TOPIC_STOP_WORDS = new Set([
+  "a", "ao", "aos", "as", "com", "como", "da", "das", "de", "do", "dos", "e", "em", "essa", "esse",
+  "eu", "foi", "me", "meu", "minha", "na", "nas", "no", "nos", "o", "os", "para", "por", "qual", "que",
+  "quem", "quanto", "sobre", "um", "uma", "voce", "é", "e", "explique", "fale", "mostre", "diga",
+]);
+
+function topicTerms(text: string): string[] {
+  return norm(text)
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((word) => word.length >= 4 && !TOPIC_STOP_WORDS.has(word) && !/^\d+$/.test(word));
+}
 
 /** Extrai todos os números "afirmados" na resposta (dinheiro, percentuais, contagens). */
 export function extractAnswerNumbers(answer: string): number[] {
@@ -137,6 +151,19 @@ export function runResponseGuard(input: GuardInput): GuardVerdict {
   const financeIntent = input.resolved.intent.startsWith("finance") || input.resolved.intent === "purchase_advice";
   if (financeIntent && input.hasAnyData && !/\d/.test(answer))
     issues.push({ code: "intent_mismatch", detail: "pergunta numérica respondida sem números" });
+
+  // Respostas extensas precisam manter ao menos um termo central da pergunta.
+  // A regra é conservadora para não bloquear respostas curtas, traduções ou cálculos.
+  const questionTerms = topicTerms(input.resolved.analysis.question);
+  const answerTerms = new Set(topicTerms(answer));
+  if (
+    input.resolved.intent === "general" &&
+    answer.length >= 180 &&
+    questionTerms.length > 0 &&
+    !questionTerms.some((term) => answerTerms.has(term))
+  ) {
+    issues.push({ code: "irrelevant_answer", detail: "resposta extensa sem relação semântica com a pergunta atual" });
+  }
 
   return { ok: issues.length === 0, issues };
 }

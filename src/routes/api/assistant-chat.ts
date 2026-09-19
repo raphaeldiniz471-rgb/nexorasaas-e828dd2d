@@ -305,7 +305,7 @@ async function reliableKnowledgeFallback(
 ): Promise<string> {
   if (needsResearch && existingResearch?.ok) return summarizeResearch(existingResearch);
   const wiki = await encyclopedia(question);
-  if (wiki && sourceMatchesQuestion(question, `${wiki.title} ${wiki.extract}`)) {
+  if (wiki && sourceMatchesQuestion(question, wiki.title)) {
     return `**${wiki.title}**\n\n${wiki.extract}`;
   }
   return `Não consegui produzir uma resposta confiável para “${question}” agora. Tente reformular com um pouco mais de contexto.`;

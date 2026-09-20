@@ -14,6 +14,7 @@ Copy em toda seção: objetivo e fatos do prompt viram narrativa contextual; nun
 Idioma: português. Respostas compactas. Editar mínimo.
 
 ## Memories
+- [Autoridade de organização dos sites](mem://features/site-layout-authority.md) — organizador editorial manda no layout; cores/fontes nunca viram texto; subtítulo não repete título.
 - [Copy Contextual do Site Inteiro](mem://features/full-site-contextual-copy.md) — Abertura e fechamento próprios por seção, guiados pelo objetivo e por fatos reais do prompt.
 - [AI Project Evolution Engine V52](mem://features/ai-project-evolution-engine-v52.md) — Edição universal por linguagem natural: viewport, objetivos de alto nível, SEO, histórico e cérebro universal.
 - [Legibilidade e fundo obrigatórios](mem://constraints/site-legibility-and-background.md) — Proibido texto claro em fundo claro e fundo chapado; contraste WCAG e fundo ambiente sempre.

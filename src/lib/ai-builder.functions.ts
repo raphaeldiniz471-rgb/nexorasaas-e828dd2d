@@ -1125,16 +1125,22 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // a copy do site. Nenhuma chamada a provedor externo é feita nesse caminho.
     const nativeCopyOnly = (process.env.NEXORA_SITE_AI ?? "") !== "1";
     if (nativeCopyOnly) {
+      // AUTORIDADE DE ORGANIZAÇÃO: o organizador editorial (hero dividido,
+      // alternância texto/imagem, cards com preço, fundos visíveis) é o padrão.
+      // O HTML do motor só entra quando o organizador não produz página válida.
+      const editorial = buildSemanticSiteHtml(siteCtx, siteContract);
+      const editorialReport = editorial ? evaluateProjectHtml(editorial) : null;
       const candidate = engineRun?.html ?? "";
       const report = candidate ? evaluateProjectHtml(candidate) : null;
-      const useEngine = !!report && report.score >= 70;
-      raw = useEngine ? candidate : buildSemanticSiteHtml(siteCtx, siteContract);
+      const editorialOk = !!editorialReport && editorialReport.score >= 70;
+      const useEngine = !editorialOk && !!report && report.score >= 70;
+      raw = useEngine ? candidate : editorial;
       qualityStatus = "passed";
       qualityMeta = {
-        score: report?.score,
+        score: useEngine ? report?.score : editorialReport?.score,
         attempts: 1,
         durationMs: 0,
-        reason: useEngine ? "native_engine" : "native_semantic",
+        reason: useEngine ? "native_engine" : "native_editorial",
       };
       console.log("[ai-builder][native-copy]", {
         projectId: data.projectId,

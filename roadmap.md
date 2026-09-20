@@ -56,3 +56,8 @@
 - [x] Validar a nova experiência de créditos no computador e no celular
 - [x] Corrigir cálculos simples e bloquear respostas do Assistente sem relação com a pergunta atual
 - [x] Unificar contexto, roteamento por matéria e validação do Assistente para conhecimento geral
+- [x] Auditoria do criador de sites: organização editorial volta a ser a autoridade do layout
+- [x] Cores e fontes pedidas deixam de virar texto na página (vão para os tokens visuais)
+- [x] Subtítulo do topo nunca repete o título; chamada final preserva nomes próprios
+- [ ] Remover o orquestrador multiagente de sites sem uso (site-orchestrator) após confirmação
+- [ ] Tornar visíveis ao usuário as pendências de fotos quando o banco de imagens não retorna nada

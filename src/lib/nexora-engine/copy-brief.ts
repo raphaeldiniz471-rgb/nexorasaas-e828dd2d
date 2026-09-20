@@ -179,15 +179,32 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
   const subServices = serviceList ? `Entre os serviços: ${serviceList}` : "";
 
   const subClose = b.contacts.whatsapp ? "Agendamento direto pelo WhatsApp." : "";
+  // O subtítulo nunca repete o título: quando o mesmo fato alimenta os dois,
+  // a segunda linha passa a explicar o serviço/motivo em vez de ecoar a frase.
+  const norm = (v: string) =>
+    v
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9 ]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  const echoesHeadline = (v: string) => {
+    const a = norm(v);
+    const b2 = norm(headline);
+    if (!a || !b2) return false;
+    return a === b2 || (a.length > 12 && b2.includes(a)) || (b2.length > 12 && a.includes(b2));
+  };
+  const subLeadSafe = echoesHeadline(subLead) ? "" : subLead;
   const subheadline =
     req.explicit.heroSubtitle ??
     (sanitizeText(
-      [`${subLead}.`, subServices ? `${titleize(subServices)}.` : "", subClose]
+      [subLeadSafe ? `${subLeadSafe}.` : "", subServices ? `${titleize(subServices)}.` : "", subClose]
         .filter(Boolean)
         .join(" "),
       { kind: "body" },
     ) ||
-      s.whyTheyAct);
+      (echoesHeadline(s.whyTheyAct) ? s.mainArgument : s.whyTheyAct));
 
   const priced = b.serviceFacts.filter((x) => x.price);
   const hooks = [
@@ -245,7 +262,8 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     faq: "Dúvidas frequentes",
     location: "Onde estamos e horários",
     contact: "Fale com a gente",
-    cta: `Pronto para ${s.ctaPrimary.toLowerCase()}?`,
+    // Só a primeira letra desce: nomes próprios (WhatsApp, Instagram) ficam certos.
+    cta: `Pronto para ${s.ctaPrimary.charAt(0).toLowerCase()}${s.ctaPrimary.slice(1)}?`,
     pricing: "Valores",
     highlights: "Em resumo",
     // Seções funcionais: título humano, nunca o propósito interno do motor.

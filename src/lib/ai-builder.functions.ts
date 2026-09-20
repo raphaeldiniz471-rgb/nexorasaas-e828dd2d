@@ -1137,10 +1137,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       raw = useEngine ? candidate : editorial;
       qualityStatus = "passed";
       qualityMeta = {
-        score: report?.score,
+        score: useEngine ? report?.score : editorialReport?.score,
         attempts: 1,
         durationMs: 0,
-        reason: useEngine ? "native_engine" : "native_semantic",
+        reason: useEngine ? "native_engine" : "native_editorial",
       };
       console.log("[ai-builder][native-copy]", {
         projectId: data.projectId,

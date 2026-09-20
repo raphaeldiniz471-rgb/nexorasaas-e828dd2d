@@ -588,9 +588,36 @@ export function repairSpecification(
       continue;
     }
 
+    if (item.category === "design") {
+      // Intenção visual (cor, fonte, estilo) é atendida em TOKENS, nunca como
+      // texto visível na página: código de cor não é conteúdo do cliente.
+      designIntent.push(item);
+      continue;
+    }
+
     const arr = groups.get(item.category) ?? [];
     arr.push(item);
     groups.set(item.category, arr);
+  }
+
+  if (designIntent.length) {
+    const decls = designIntent
+      .map((i, n) => {
+        const v = i.value.trim();
+        const isColor = /^#[0-9a-f]{3,8}$/i.test(v);
+        return isColor
+          ? `--nx-intent-color-${n + 1}:${v};`
+          : `--nx-intent-${n + 1}:"${v.replace(/["\\]/g, "")}";`;
+      })
+      .join("");
+    out = out.replace(
+      /<\/head>/i,
+      `<style data-nx-design-intent>:root{${decls}}</style></head>`,
+    );
+    if (!/data-nx-design-intent/.test(out)) {
+      out = `<style data-nx-design-intent>:root{${decls}}</style>${out}`;
+    }
+    injected.push(...designIntent.map((i) => i.id));
   }
 
   for (const [cat, items] of groups) {

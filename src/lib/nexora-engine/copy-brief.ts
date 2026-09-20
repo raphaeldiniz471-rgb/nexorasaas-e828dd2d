@@ -262,7 +262,8 @@ export function buildCopyBrief(b: Briefing, s: Strategy, seed: string): CopyBrie
     faq: "Dúvidas frequentes",
     location: "Onde estamos e horários",
     contact: "Fale com a gente",
-    cta: `Pronto para ${s.ctaPrimary.toLowerCase()}?`,
+    // Só a primeira letra desce: nomes próprios (WhatsApp, Instagram) ficam certos.
+    cta: `Pronto para ${s.ctaPrimary.charAt(0).toLowerCase()}${s.ctaPrimary.slice(1)}?`,
     pricing: "Valores",
     highlights: "Em resumo",
     // Seções funcionais: título humano, nunca o propósito interno do motor.

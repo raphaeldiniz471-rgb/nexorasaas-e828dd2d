@@ -547,6 +547,7 @@ export function repairSpecification(
   };
 
   const groups = new Map<SpecCategory, SpecItem[]>();
+  const designIntent: SpecItem[] = [];
   for (const item of missing) {
     if (item.type === "SECTION") {
       // Seção pedida e ausente é CRIADA — nunca apenas reportada.

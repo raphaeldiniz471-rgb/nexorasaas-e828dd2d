@@ -6,7 +6,7 @@
  * Design System; esta camada governa somente leitura, contraste e composição.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 13;
+export const RESPONSIVE_COMPOSITION_VERSION = 14;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -27,8 +27,8 @@ function plainText(html: string) {
     .trim();
 }
 
-const CENTERED_KINDS = /^(?:cta|contact|contact_form|booking|stats|highlights)$/;
-const COLLECTION_KINDS = /^(?:services|benefits|process|pricing|team|testimonials|faq|menu|products)$/;
+const CENTERED_KINDS = /^(?:cta|contact|contact_form|booking|stats|statistics|results|highlights)$/;
+const COLLECTION_KINDS = /^(?:services|benefits|process|pricing|team|testimonials|faq|menu|products|portfolio|gallery)$/;
 
 /**
  * O fluxo é derivado do conteúdo renderizado, não do nome de um template.
@@ -37,6 +37,7 @@ const COLLECTION_KINDS = /^(?:services|benefits|process|pricing|team|testimonial
 function annotateCompositionSignals(html: string) {
   let index = -1;
   let mediaIndex = 0;
+  let narrativeIndex = 0;
   return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => {
     index += 1;
     const images = (section.match(/<(?:img|picture|figure)\b/gi) ?? []).length;
@@ -48,8 +49,16 @@ function annotateCompositionSignals(html: string) {
     const flow = index === 0 ? "hero" : kind === "gallery" || collection ? "collection" : hasMedia ? "media" : "narrative";
     let layout = index === 0 ? (hasMedia ? "hero-split" : "hero-overlay") : collection ? "cards" : CENTERED_KINDS.test(kind) || (!hasMedia && words < 70) ? "center" : "text";
     if (hasMedia && index > 0) {
-      layout = mediaIndex % 2 === 0 ? "media-left" : "media-right";
+      const declaredSide = section.match(/data-nx-media-side=["'](left|right)["']/i)?.[1];
+      // Padrão Nexora: primeira área editorial = texto à esquerda/imagem à
+      // direita; segunda = imagem à esquerda/texto à direita; depois alterna.
+      layout = declaredSide ? `media-${declaredSide}` : mediaIndex % 2 === 0 ? "media-right" : "media-left";
       mediaIndex += 1;
+    } else if (index > 0 && !collection && !CENTERED_KINDS.test(kind)) {
+      narrativeIndex += 1;
+      // A terceira pausa narrativa ganha composição central, quando o próprio
+      // conteúdo não pede grade, etapas, FAQ ou mídia.
+      if (narrativeIndex % 3 === 0) layout = "center";
     }
     const density = words > 180 || items >= 6 ? "rich" : words < 55 && items < 2 ? "compact" : "balanced";
     return section.replace(/<section\b([^>]*)>/i, (_open, attrs: string) => {
@@ -63,7 +72,7 @@ function annotateCompositionSignals(html: string) {
 }
 
 const RESPONSIVE_STYLE = `<style id="${RESPONSIVE_STYLE_ID}">
-/* V13 — única autoridade geométrica final. */
+ /* V14 — única autoridade geométrica final. */
 html,body{max-width:100%;overflow-x:hidden}
 main{--nx-page:min(76rem,100%);--nx-reading:66ch;--nx-gutter:clamp(1.25rem,4vw,3.25rem);--nx-section:clamp(4.5rem,8vw,7.5rem);--nx-gap:clamp(1.25rem,3vw,2.5rem)}
 main *{min-width:0;box-sizing:border-box}
@@ -94,8 +103,8 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
  main>section[data-nx-layout="hero-overlay"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="hero-split"]>.wrap,main>section[data-nx-layout="hero-split"]>.nx-wrap,main>section[data-nx-layout="hero-split"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)!important;gap:clamp(2.5rem,6vw,6rem)!important;align-items:center!important}
  main>section[data-nx-layout="hero-split"] :is(.hero-grid,.nx-grid2){display:contents!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]){grid-column:1!important;grid-row:1!important;width:100%!important;max-width:34rem!important;justify-self:start!important}
- main>section[data-nx-layout="hero-split"] .hero-copy,main>section[data-nx-layout="hero-split"]>*:not(:is(.hero-media,figure[data-nx-hero-media="true"])){grid-column:2!important;grid-row:1!important}
+ main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:34rem!important;justify-self:end!important}
+ main>section[data-nx-layout="hero-split"] .hero-copy,main>section[data-nx-layout="hero-split"]>*:not(:is(.hero-media,figure[data-nx-hero-media="true"])){grid-column:1!important;grid-row:1!important}
  main>section[data-nx-layout="hero-split"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]) img{width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important}
  main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)!important;gap:clamp(2.5rem,6vw,6rem)!important;align-items:center!important}
@@ -157,6 +166,15 @@ export function auditVisualOrganization(html: string): VisualOrganizationAudit {
   if (!/--nx-reading:66ch/.test(html)) issues.push("largura de leitura não controlada");
   if (!/@media\(min-width:1025px\)/.test(html) || !/@media\(max-width:640px\)/.test(html)) issues.push("experiências desktop/mobile incompletas");
   if (/min-height:\s*(?:100vh|[6-9]\drem)/i.test(html)) issues.push("altura rígida capaz de criar vazio excessivo");
+  const visible = html.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+  const editorialImages = (visible.match(/<img\b(?![^>]*data-nx-pruned=["']true["'])[^>]*>/gi) ?? []).filter(
+    (tag) => !/\b(?:logo|favicon|icon|avatar|author|person|testimonial)\b/i.test(tag),
+  );
+  if (editorialImages.length > 5) issues.push("limite de cinco imagens editoriais excedido");
+  const layouts = [...visible.matchAll(/data-nx-layout=["']([^"']+)["']/gi)].map((match) => match[1]);
+  if (layouts.some((layout, i) => i >= 2 && layout === layouts[i - 1] && layout === layouts[i - 2])) {
+    issues.push("composição repetida por mais de duas seções");
+  }
   return { ok: issues.length === 0, score: Math.max(0, 100 - issues.length * 20), issues };
 }
 

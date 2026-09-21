@@ -46,6 +46,7 @@ describe("Responsive Composition Layer", () => {
     expect(layer).toContain('main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
     expect(layer).toContain('data-nx-layout="media-left"');
     expect(layer).toContain('data-nx-layout="media-right"');
+    expect(layer).toContain('figure[data-nx-hero-media="true"]){grid-column:2!important');
   });
 
   it("tablet recompõe em 2 colunas", () => {
@@ -137,5 +138,16 @@ describe("Responsive Composition Layer", () => {
     expect(organized).toContain('data-nx-flow="hero"');
     expect(organized).toContain('data-nx-flow="media"');
     expect(auditVisualOrganization(organized)).toEqual({ ok: true, score: 100, issues: [] });
+  });
+
+  it("reprova excesso de imagens e três composições idênticas seguidas", () => {
+    const excessive = applyResponsiveComposition(`<!doctype html><html><head></head><body><main>
+      <section><h1>Marca</h1></section>
+      ${Array.from({ length: 6 }, (_, i) => `<section><h2>Área ${i}</h2><img src="https://cdn.test/${i}.jpg" alt="Área ${i}"></section>`).join("")}
+    </main></body></html>`).replace(/data-nx-layout="media-(?:left|right)"/g, 'data-nx-layout="media-right"');
+    const audit = auditVisualOrganization(excessive);
+    expect(audit.ok).toBe(false);
+    expect(audit.issues).toContain("limite de cinco imagens editoriais excedido");
+    expect(audit.issues).toContain("composição repetida por mais de duas seções");
   });
 });

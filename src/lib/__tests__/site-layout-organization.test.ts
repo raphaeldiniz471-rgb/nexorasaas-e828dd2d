@@ -2,14 +2,15 @@ import { describe, expect, it } from "vitest";
 import { organizeSiteHtml, sanitizeSiteHtmlImages, SITE_ORGANIZATION_VERSION } from "../site-image-utils";
 
 describe("organização final comum do site", () => {
-  it("preserva as imagens existentes e classifica cada área pelo conteúdo real", () => {
+  it("limita imagens editoriais e classifica cada área pelo conteúdo real", () => {
     const images = Array.from({ length: 7 }, (_, index) => `<figure><img src="https://cdn.test/${index}.jpg" alt="ambiente ${index}"></figure>`).join("");
     const areas = Array.from({ length: 6 }, (_, index) => `<section><h2>Área profissional número ${index + 1}</h2><p>Conteúdo real desta área com informação suficiente para existir no site.</p>${index === 0 ? images : ""}</section>`).join("");
     const html = `<!doctype html><html><head></head><body><main><section class="hero"><div class="grid"><h1>Corte Nobre</h1><figure><img src="https://cdn.test/hero.jpg" alt="hero"></figure></div></section>${areas}</main></body></html>`;
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain(`id="nexora-layout-organization-v${SITE_ORGANIZATION_VERSION}"`);
-    expect(organized.match(/https:\/\/cdn\.test\//g)).toHaveLength(8);
+    const visible = organized.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+    expect(visible.match(/<img\b(?![^>]*data-nx-pruned=["']true["'])[^>]*https:\/\/cdn\.test\//g)).toHaveLength(5);
     const firstSection = organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/i)?.[0] ?? "";
     expect(firstSection).toContain('data-nx-flow="hero"');
     for (const section of organized.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? []) {
@@ -44,6 +45,21 @@ describe("organização final comum do site", () => {
 
     expect(twice.match(/https:\/\/cdn\.test\//g)).toHaveLength(5);
     expect(visible.match(/data-nx-flow=/g)).toHaveLength(6);
+  });
+
+  it("prioriza texto/imagem, imagem/texto e mantém variações semânticas", () => {
+    const html = `<!doctype html><html><head></head><body><main>
+    <section><h1>Marca</h1></section>
+    <section data-section="about"><h2>Apresentação</h2><p>Texto completo.</p><img src="https://cdn.test/one.jpg" alt="apresentação"></section>
+    <section><h2>Demonstração</h2><p>Texto completo.</p><img src="https://cdn.test/two.jpg" alt="demonstração"></section>
+    <section data-section="benefits"><h2>Benefícios</h2><div><article>A</article><article>B</article></div></section>
+    <section data-section="faq"><h2>Perguntas frequentes</h2><details><summary>Dúvida?</summary><p>Resposta.</p></details></section>
+    </main></body></html>`;
+    const organized = organizeSiteHtml(html);
+    const visible = organized.replace(/<style\b[\s\S]*?<\/style>/gi, "");
+    const layouts = [...visible.matchAll(/data-nx-layout=["']([^"']+)["']/g)].map((match) => match[1]);
+
+    expect(layouts).toEqual(["hero-overlay", "media-right", "media-left", "cards", "cards"]);
   });
 
   it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {

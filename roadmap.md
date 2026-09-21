@@ -61,3 +61,6 @@
 - [x] Subtítulo do topo nunca repete o título; chamada final preserva nomes próprios
 - [ ] Remover o orquestrador multiagente de sites sem uso (site-orchestrator) após confirmação
 - [ ] Tornar visíveis ao usuário as pendências de fotos quando o banco de imagens não retorna nada
+- [x] Reforçar no organizador atual o padrão texto/imagem, imagem/texto e pausa central
+- [x] Limitar automaticamente cada site a no máximo cinco imagens editoriais
+- [x] Validar hierarquia, anti-repetição e recomposição desktop/tablet/mobile antes da entrega

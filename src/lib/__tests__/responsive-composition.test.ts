@@ -57,7 +57,7 @@ describe("Responsive Composition Layer", () => {
   it("mobile reordena o hero em vez de comprimir o desktop", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
     expect(mobile).toContain("flex-direction:column");
-    expect(mobile).toContain('figure[data-nx-hero-media="true"]),main>section[data-nx-layout^="media-"]');
+    expect(mobile).toContain('img[data-nx-hero-image="true"],>img),main>section[data-nx-layout^="media-"]');
     expect(mobile).toContain('order:2!important');
     expect(mobile).toContain('main>section[data-nx-layout="hero-split"]');
   });

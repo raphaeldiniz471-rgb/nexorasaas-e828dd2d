@@ -64,3 +64,4 @@
 - [x] Reforçar no organizador atual o padrão texto/imagem, imagem/texto e pausa central
 - [x] Limitar automaticamente cada site a no máximo cinco imagens editoriais
 - [x] Validar hierarquia, anti-repetição e recomposição desktop/tablet/mobile antes da entrega
+- [x] Corrigir duplicação de serviços/valores, mídia solta fora da alternância e FAQ sem retângulos expansíveis

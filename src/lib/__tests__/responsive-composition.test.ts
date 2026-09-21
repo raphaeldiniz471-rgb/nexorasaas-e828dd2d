@@ -46,7 +46,7 @@ describe("Responsive Composition Layer", () => {
     expect(layer).toContain('main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
     expect(layer).toContain('data-nx-layout="media-left"');
     expect(layer).toContain('data-nx-layout="media-right"');
-    expect(layer).toContain('figure[data-nx-hero-media="true"]){grid-column:2!important');
+    expect(layer).toContain('img[data-nx-hero-image="true"]');
   });
 
   it("tablet recompõe em 2 colunas", () => {
@@ -57,7 +57,7 @@ describe("Responsive Composition Layer", () => {
   it("mobile reordena o hero em vez de comprimir o desktop", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
     expect(mobile).toContain("flex-direction:column");
-    expect(mobile).toContain('figure[data-nx-hero-media="true"]),main>section[data-nx-layout^="media-"]');
+    expect(mobile).toContain('img[data-nx-hero-image="true"],>img),main>section[data-nx-layout^="media-"]');
     expect(mobile).toContain('order:2!important');
     expect(mobile).toContain('main>section[data-nx-layout="hero-split"]');
   });

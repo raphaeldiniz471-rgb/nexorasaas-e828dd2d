@@ -6,7 +6,7 @@
  * Design System; esta camada governa somente leitura, contraste e composição.
  */
 
-export const RESPONSIVE_COMPOSITION_VERSION = 14;
+export const RESPONSIVE_COMPOSITION_VERSION = 15;
 export const RESPONSIVE_STYLE_ID = `nexora-responsive-composition-v${RESPONSIVE_COMPOSITION_VERSION}`;
 const LEGACY_RESPONSIVE_STYLE_RE =
   /<style\b[^>]*id=["']nexora-responsive-composition-v\d+["'][^>]*>[\s\S]*?<\/style>/gi;
@@ -103,18 +103,18 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
  main>section[data-nx-layout="hero-overlay"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="hero-split"]>.wrap,main>section[data-nx-layout="hero-split"]>.nx-wrap,main>section[data-nx-layout="hero-split"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)!important;gap:clamp(2.5rem,6vw,6rem)!important;align-items:center!important}
  main>section[data-nx-layout="hero-split"] :is(.hero-grid,.nx-grid2){display:contents!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:34rem!important;justify-self:end!important}
- main>section[data-nx-layout="hero-split"] .hero-copy,main>section[data-nx-layout="hero-split"]>*:not(:is(.hero-media,figure[data-nx-hero-media="true"])){grid-column:1!important;grid-row:1!important}
+ main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"],img[data-nx-hero-image="true"],>img){grid-column:2!important;grid-row:1!important;width:100%!important;max-width:34rem!important;justify-self:end!important}
+ main>section[data-nx-layout="hero-split"] .hero-copy,main>section[data-nx-layout="hero-split"]>*:not(:is(.hero-media,figure[data-nx-hero-media="true"],img[data-nx-hero-image="true"],img)){grid-column:1!important;grid-row:1!important}
  main>section[data-nx-layout="hero-split"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]) img{width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important}
+ main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]) img,main>section[data-nx-layout="hero-split"] :is(img[data-nx-hero-image="true"],>img){width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important}
  main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)!important;gap:clamp(2.5rem,6vw,6rem)!important;align-items:center!important}
  main>section[data-nx-layout^="media-"]>.wrap,main>section[data-nx-layout^="media-"]>.nx-wrap{display:contents!important}
- main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media){width:100%!important;max-width:34rem!important;grid-row:1!important;align-self:center!important}
- main>section[data-nx-layout="media-left"] :is(figure,picture,.split-media,.hero-media){grid-column:1!important;justify-self:start!important}
- main>section[data-nx-layout="media-left"]>*:not(:is(figure,picture,.split-media,.hero-media)),main>section[data-nx-layout="media-left"]>.wrap>*:not(:is(figure,picture,.split-media,.hero-media)){grid-column:2!important}
- main>section[data-nx-layout="media-right"] :is(figure,picture,.split-media,.hero-media){grid-column:2!important;justify-self:end!important}
- main>section[data-nx-layout="media-right"]>*:not(:is(figure,picture,.split-media,.hero-media)),main>section[data-nx-layout="media-right"]>.wrap>*:not(:is(figure,picture,.split-media,.hero-media)){grid-column:1!important}
- main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media) img{width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important}
+ main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media,>img){width:100%!important;max-width:34rem!important;grid-row:1!important;align-self:center!important}
+ main>section[data-nx-layout="media-left"] :is(figure,picture,.split-media,.hero-media,>img){grid-column:1!important;justify-self:start!important}
+ main>section[data-nx-layout="media-left"]>*:not(:is(figure,picture,.split-media,.hero-media,img)),main>section[data-nx-layout="media-left"]>.wrap>*:not(:is(figure,picture,.split-media,.hero-media,img)){grid-column:2!important}
+ main>section[data-nx-layout="media-right"] :is(figure,picture,.split-media,.hero-media,>img){grid-column:2!important;justify-self:end!important}
+ main>section[data-nx-layout="media-right"]>*:not(:is(figure,picture,.split-media,.hero-media,img)),main>section[data-nx-layout="media-right"]>.wrap>*:not(:is(figure,picture,.split-media,.hero-media,img)){grid-column:1!important}
+ main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media) img,main>section[data-nx-layout^="media-"]>img{width:100%!important;height:auto!important;aspect-ratio:4/5!important;object-fit:cover!important}
  main>section[data-nx-layout="center"]>.wrap,main>section[data-nx-layout="center"]>.nx-wrap,main>section[data-nx-layout="center"]>*{max-width:52rem!important;margin-inline:auto!important;text-align:center!important}
  main>section[data-nx-layout="center"] :is(p,.sec-head,[data-nx-head]){margin-inline:auto!important}
  main>section[data-nx-layout="cards"] :is(.grid,.cards,.nx-cards,.bento,.showcase,.icons,.ribbon,.steps,.quotes,.team,.price-grid,.ed-list){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(1rem,2vw,1.5rem)!important;columns:1!important}
@@ -139,10 +139,10 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
  main section h2{font-size:clamp(1.8rem,8vw,2.45rem)!important;line-height:1.08!important}
  main section h3{font-size:1.125rem!important;line-height:1.28!important}
  main section p,main section li{font-size:1rem!important;line-height:1.6!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-grid,.nx-grid2),main>section[data-nx-layout^="media-"]{display:flex!important;flex-direction:column!important;gap:1.5rem!important}
+  main>section[data-nx-layout="hero-split"] :is(.hero-grid,.nx-grid2),main>section[data-nx-layout^="media-"]{display:flex!important;flex-direction:column!important;gap:1.5rem!important}
  main>section[data-nx-layout="hero-split"] .hero-copy{order:1!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]),main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media){order:2!important;width:100%!important;margin:1.25rem 0 0!important}
- main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]) img,main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media) img{width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important;border-radius:clamp(.6rem,3vw,1rem)!important}
+  main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"],img[data-nx-hero-image="true"],>img),main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media,>img){order:2!important;width:100%!important;margin:1.25rem 0 0!important}
+  main>section[data-nx-layout="hero-split"] :is(.hero-media,figure[data-nx-hero-media="true"]) img,main>section[data-nx-layout="hero-split"] :is(img[data-nx-hero-image="true"],>img),main>section[data-nx-layout^="media-"] :is(figure,picture,.split-media,.hero-media) img,main>section[data-nx-layout^="media-"]>img{width:100%!important;height:auto!important;aspect-ratio:16/10!important;object-fit:cover!important;border-radius:clamp(.6rem,3vw,1rem)!important}
  main>section[data-nx-layout="cards"] :is(.grid,.cards,.nx-cards,.bento,.showcase,.icons,.ribbon,.steps,.quotes,.team,.price-grid,.ed-list){display:grid!important;grid-template-columns:minmax(0,1fr)!important;columns:1!important;gap:.75rem!important;width:100%!important}
  main>section[data-nx-layout="cards"] :is(.card,.nx-card,article,li,details,blockquote,.show){display:block!important;width:100%!important;max-width:100%!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;padding:1rem 1.1rem!important}
  main section .nx-card:has(.nx-price),main section .card:has(.nx-price){display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:baseline!important;column-gap:.75rem!important;row-gap:.35rem!important}

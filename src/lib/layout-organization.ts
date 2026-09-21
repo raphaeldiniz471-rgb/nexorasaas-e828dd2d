@@ -4,7 +4,7 @@
  * Camada determinística de ORGANIZAÇÃO visual. Não decide estética (isso é dos
  * ProjectDesignTokens): decide GEOMETRIA — quantas colunas cada grade recebe,
  * como evitar "órfãos" de grid e quantas imagens uma página suporta sem virar
- * um mural.
+ * um mural. Cinco é o teto absoluto por site, nunca uma meta de preenchimento.
  *
  * Motivo: prompts longos geram muitas seções e muitas imagens. Sem organização,
  * o resultado fica ragged (cards de larguras diferentes, última linha com um
@@ -38,9 +38,9 @@ export function balancedColumns(count: number, max = 3): number {
  */
 export function planImageBudget(sectionCount: number, availableImages: number): number {
   if (availableImages <= 0) return 0;
-  // Densidade editorial: no máximo ~1 imagem a cada 3 seções, teto de 4.
+  // Densidade editorial: no máximo ~1 imagem a cada 3 seções, teto absoluto de 5.
   const target = Math.ceil(Math.max(1, sectionCount) / 3);
-  return Math.max(1, Math.min(availableImages, Math.min(target, 4)));
+  return Math.max(1, Math.min(availableImages, Math.min(target, 5)));
 }
 
 /** Controlador de mídia por render — determinístico e sem estado global. */

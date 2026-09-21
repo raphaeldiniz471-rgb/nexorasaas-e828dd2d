@@ -18,6 +18,7 @@ import { legacyDesignTokens, tokensToCssVariables, type ProjectDesignTokens } fr
 import { LayoutOrganizer, balancedColumns, galleryCount } from "./layout-organization";
 import {
   LayoutRhythm,
+  listLayoutHtml,
   renderLayout,
   SECTION_LAYOUT_CSS,
   type LayoutItem,
@@ -497,6 +498,12 @@ function resolveKinds(kinds: string[]): string[] {
     body.splice(body.indexOf("hero"), 1);
     body.unshift("hero");
   }
+  // Valores já vivem dentro dos serviços quando foram informados. Uma segunda
+  // seção de pricing repetia os mesmos itens e alongava a página sem necessidade.
+  if (body.includes("services")) {
+    const pricingIndex = body.indexOf("pricing");
+    if (pricingIndex >= 0) body.splice(pricingIndex, 1);
+  }
   // JORNADA MÍNIMA (V45): nenhum site nasce como landing curta. Serviços,
   // diferenciais, prova e contato são áreas essenciais da página.
   for (const essential of ["benefits", "services", "testimonials", "contact"]) {
@@ -580,13 +587,17 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
     case "projects":
     case "categories":
     case "featured-products":
+      const serviceItems = ctx.sectionItems?.services?.length ? v.services : v.services.slice(0, 4);
+      const renderedServices = serviceItems.length > 4
+        ? listLayoutHtml(serviceItems.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))
+        : blocks(ctx, "services", position, serviceItems.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })));
       return `<section data-section="services" id="servicos" class="nx-block"><div class="nx-wrap">${head(
         "services",
         ctx.serviceLabel || "Serviços",
         `O que a ${ctx.brand} oferece`,
         ctx,
         position,
-      )}${blocks(ctx, "services", position, v.services.map((s) => ({ ...s, cta: v.ctaLabel, href: "#contato" })))}</div></section>`;
+      )}${renderedServices}</div></section>`;
     case "benefits":
     case "values":
     case "highlights":
@@ -814,9 +825,13 @@ html{scroll-behavior:smooth}
 .nx-media{width:100%;height:100%;object-fit:var(--nx-image-fit);object-position:var(--nx-image-position);display:block}
 .nx-wide{width:100%;border-radius:var(--nx-image-radius);margin-top:36px;display:block;max-height:520px;object-fit:var(--nx-image-fit)}
 .nx-gallery{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px}
-.nx-faq details{border-top:var(--nx-border-width) solid var(--line);padding:18px 0}
-.nx-faq summary{cursor:pointer;font-weight:700}
-.nx-faq p{color:var(--muted);line-height:var(--nx-body-line-height)}
+.nx-faq{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:14px;margin-top:32px}
+.nx-faq details{border:var(--nx-border-width) solid var(--line);border-radius:var(--nx-card-radius);background:var(--surface);padding:18px 20px}
+.nx-faq summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.nx-faq summary::-webkit-details-marker{display:none}
+.nx-faq summary::after{content:"+";color:var(--accent);font-weight:800;flex:0 0 auto}
+.nx-faq details[open] summary::after{content:"–"}
+.nx-faq p{color:var(--muted);line-height:var(--nx-body-line-height);margin:12px 0 0}
 .nx-cta{padding:calc(var(--nx-section-y) * 1.25) 0;text-align:${heroAlign};background:${t.motion.profile === "none" ? "transparent" : "linear-gradient(180deg,transparent,color-mix(in oklab,var(--accent) 10%,var(--bg)))"}}
 .nx-cta .nx-title,.nx-cta .nx-lead{${heroAlign === "center" ? "margin-left:auto;margin-right:auto" : ""}}
 .nx-cta .nx-actions{justify-content:${heroAlign === "center" ? "center" : "flex-start"}}

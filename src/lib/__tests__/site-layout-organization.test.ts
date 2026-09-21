@@ -62,6 +62,29 @@ describe("organização final comum do site", () => {
     expect(layouts).toEqual(["hero-overlay", "media-right", "media-left", "cards", "cards"]);
   });
 
+  it("remove valores duplicados quando os serviços já exibem preço", () => {
+    const html = `<!doctype html><html><head></head><body><main>
+      <section><h1>Marca</h1></section>
+      <section id="servicos"><h2>Serviços e valores</h2><div><article>Corte <strong>R$ 40</strong></article><article>Barba <strong>R$ 35</strong></article></div></section>
+      <section id="planos"><h2>Valores</h2><article>Corte R$ 40</article><article>Barba R$ 35</article></section>
+    </main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-section-kind="services"');
+    expect(organized).not.toContain('id="planos"');
+  });
+
+  it("organiza imagem direta da seção como mídia alternada", () => {
+    const html = `<!doctype html><html><head></head><body><main>
+      <section><h1>Marca</h1></section>
+      <section><h2>Sobre</h2><p>Texto sobre o negócio.</p><img src="https://cdn.test/sobre.jpg" alt="sobre"></section>
+    </main></body></html>`;
+    const organized = organizeSiteHtml(html);
+
+    expect(organized).toContain('data-nx-layout="media-right"');
+    expect(organized).toContain('main>section[data-nx-layout="media-right"] :is(figure,picture,.split-media,.hero-media,>img)');
+  });
+
   it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {
     const html = `<!doctype html><html><head></head><body><main><section><h1>Marca</h1><img src="https://cdn.test/hero.jpg" alt="hero"></section><section><h2>Serviços</h2><div class="cards"><article>Serviço completo</article></div><img src="https://cdn.test/service.jpg" alt="serviço"></section></main></body></html>`;
     const organized = organizeSiteHtml(html);

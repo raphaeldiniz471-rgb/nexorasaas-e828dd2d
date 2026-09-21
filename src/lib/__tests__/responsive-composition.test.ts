@@ -46,7 +46,7 @@ describe("Responsive Composition Layer", () => {
     expect(layer).toContain('main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
     expect(layer).toContain('data-nx-layout="media-left"');
     expect(layer).toContain('data-nx-layout="media-right"');
-    expect(layer).toContain('figure[data-nx-hero-media="true"]){grid-column:2!important');
+    expect(layer).toContain('img[data-nx-hero-image="true"]');
   });
 
   it("tablet recompõe em 2 colunas", () => {

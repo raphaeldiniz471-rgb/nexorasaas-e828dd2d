@@ -216,6 +216,7 @@ function isEditorialImage(tag: string) {
 function detectSectionKind(section: string): string | null {
   const explicitKind = section.match(/\s(?:data-section|data-kind|data-nx-section-kind|data-nx-tokens)\s*=\s*["']([^"']+)["']/i)?.[1]?.toLowerCase() ?? "";
   if (/^(?:services|servicos|serviços)$/.test(explicitKind)) return "services";
+  if (/^(?:pricing|prices|precos|preços|valores|plans|planos)$/.test(explicitKind)) return "pricing";
   if (/^(?:faq|questions|perguntas)$/.test(explicitKind)) return "faq";
   if (/^(?:location|localizacao|localização|hours|horarios|horários)$/.test(explicitKind)) return "location";
   if (/^(?:benefits|beneficios|benefícios|features|diferenciais)$/.test(explicitKind)) return "benefits";
@@ -228,6 +229,7 @@ function detectSectionKind(section: string): string | null {
   if (explicitKind === "testimonials") return "testimonials";
   const id = section.match(/\sid\s*=\s*["']([^"']*)["']/i)?.[1] ?? "";
   if (/servi(c|ç)os?|products?|produtos?|offers?|ofertas?/i.test(id)) return "services";
+  if (/pre(c|ç)os?|valores?|pricing|plans?|planos?/i.test(id)) return "pricing";
   if (/faq|duvidas|dúvidas|questions?|perguntas?/i.test(id)) return "faq";
   if (/location|localiza(c|ç)(a|ã)o|endere(c|ç)o|horarios?|horários?|onde-estamos/i.test(id)) return "location";
   if (/benefits?|beneficios?|benefícios?|features?|diferenciais?/i.test(id)) return "benefits";
@@ -241,6 +243,7 @@ function detectSectionKind(section: string): string | null {
   const heading = section.match(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/i)?.[0] ?? "";
   const headingText = heading.replace(/<[^>]+>/g, " ").toLowerCase();
   if (/servi(c|ç)os?|o que (?:fazemos|oferecemos)|produtos?|ofertas?|valores? e servi(c|ç)os?/i.test(headingText)) return "services";
+  if (/pre(c|ç)os?|valores?|tabela de pre(c|ç)os?|planos?/i.test(headingText)) return "pricing";
   if (/d[uú]vidas|perguntas? frequentes|faq|como fa(c|ç)o|quanto custa/i.test(headingText)) return "faq";
   if (/onde estamos|localiza(c|ç)(a|ã)o|endere(c|ç)o|hor[aá]rios?|como chegar/i.test(headingText)) return "location";
   if (/benef[ií]cios?|diferenciais?|vantagens?|por que escolher/i.test(headingText)) return "benefits";
@@ -289,6 +292,15 @@ function stripTextOnlySectionMedia(html: string) {
       .replace(/<picture\b[^>]*>[\s\S]*?<\/picture>/gi, "")
       .replace(/<img\b[^>]*>/gi, "");
   });
+}
+
+/** Serviços com preço já são a tabela de valores. Remove a seção duplicada de
+ * pricing que deixava a página longa e repetitiva. */
+function stripRedundantPricingSections(html: string) {
+  const sections = html.match(/<section\b[^>]*>[\s\S]*?<\/section>/gi) ?? [];
+  const serviceHasPrice = sections.some((section) => detectSectionKind(section) === "services" && /R\$\s?\d/.test(plainText(section)));
+  if (!serviceHasPrice) return html;
+  return html.replace(/<section\b[^>]*>[\s\S]*?<\/section>/gi, (section) => (detectSectionKind(section) === "pricing" ? "" : section));
 }
 
 /** Atualiza sites já criados: a segunda parte de “Sobre” ocupa a antiga área
@@ -457,7 +469,7 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
   // Remove a distribuição anterior antes de recalcular. Isso torna o reparo
   // idempotente também para versões persistidas que já passaram por qualquer
   // organização anterior. O CSS antigo precisa sair antes da versão atual.
-  let out = stripTextOnlySectionMedia(html)
+  let out = stripRedundantPricingSections(stripTextOnlySectionMedia(html))
     .replace(LEGACY_ORGANIZATION_STYLE_RE, "")
     .replace(/<figure\b[^>]*data-nx-organized-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "")
     .replace(/<figure\b[^>]*data-nx-hero-media=["']true["'][^>]*>[\s\S]*?<\/figure>/gi, "");

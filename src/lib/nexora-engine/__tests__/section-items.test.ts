@@ -30,6 +30,7 @@ describe("conteúdo nativo por seção", () => {
     expect(items.pricing.length).toBeGreaterThanOrEqual(1);
     expect(items.process).toEqual([]);
     expect(items.faq.length).toBeGreaterThan(0);
+    expect(items.faq.some((item) => /quanto custa/i.test(item.q))).toBe(true);
     expect(items.story).toContain("Casa do Sabor");
   });
 

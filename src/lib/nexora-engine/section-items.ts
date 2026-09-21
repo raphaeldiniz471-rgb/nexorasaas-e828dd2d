@@ -12,6 +12,7 @@ import type { Briefing, CopyBrief, Strategy } from "./types";
 import { isContactNoise } from "./facts";
 import { describeService } from "./content-contract";
 import { sanitizeText } from "./sanitizer";
+import { buildFaq } from "./faq";
 
 export type CopyItem = { h: string; p: string; price?: string };
 
@@ -82,7 +83,8 @@ export function buildSectionItems(b: Briefing, s: Strategy, c: CopyBrief): SiteS
     .filter((x) => x.price)
     .map((x) => ({ h: clean(titleize(x.name), "title"), p: clean(x.description ?? describeService(x.name, b)), price: x.price! }));
 
-  const faq = c.objections.map((o) => ({ q: clean(o.q, "title"), a: clean(o.a) }));
+  const factFaq = buildFaq(b, s).map((o) => ({ q: clean(o.q, "title"), a: clean(o.a) }));
+  const faq = factFaq.length ? factFaq : c.objections.map((o) => ({ q: clean(o.q, "title"), a: clean(o.a) }));
 
   const intro = clean(
     [

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildSectionHtml } from "../website-semantic-fallback.server";
+import { buildSemanticSiteHtml, buildSectionHtml } from "../website-semantic-fallback.server";
 
 const ctx = {
   brand: "Casa do Sabor",
@@ -30,5 +30,23 @@ describe("copy nativa nas seções", () => {
   it("funciona sem copy nativa disponível", () => {
     const html = buildSectionHtml("benefits", ctx, 2);
     expect(html).toContain('data-section="benefits"');
+  });
+
+  it("não duplica serviços e valores em duas áreas extensas", () => {
+    const html = buildSemanticSiteHtml({
+      ...ctx,
+      sectionItems: {
+        services: [
+          { h: "Corte", p: "Corte com acabamento.", price: "R$ 40" },
+          { h: "Barba", p: "Barba alinhada.", price: "R$ 35" },
+          { h: "Sobrancelha", p: "Acabamento discreto.", price: "R$ 20" },
+        ],
+      },
+      plannedSections: ["hero", "services", "pricing", "faq", "contact"],
+    });
+
+    expect((html.match(/id="servicos"/g) ?? []).length).toBe(1);
+    expect(html).not.toContain('data-section="pricing"');
+    expect(html).toContain("R$ 40");
   });
 });

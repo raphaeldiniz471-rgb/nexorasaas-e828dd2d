@@ -13,22 +13,22 @@ import {
   ArrowDown, ArrowRight, Blocks, Check, ChevronRight, CircleUserRound, Clock3,
   FileText, FolderKanban, Globe2, History, KeyRound, Layers3, LayoutDashboard,
   LockKeyhole, Menu, MessageSquareText, Palette, Plus, Rocket, ShieldCheck,
-  Sparkles, UsersRound, WalletCards, Workflow, X,
+  Sparkles, UsersRound, WalletCards, Workflow, X, Brain, CalendarDays, Zap, Target,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   component: Landing,
   head: () => ({
     meta: [
-      { title: "Nexora — Transforme suas ideias em projetos reais" },
-      { name: "description", content: "Crie, organize, desenvolva e publique projetos, sites e experiências digitais em um único espaço com a Nexora." },
-      { property: "og:title", content: "Nexora — Transforme suas ideias em projetos reais" },
-      { property: "og:description", content: "Uma plataforma completa para criar, organizar, executar e evoluir projetos reais." },
+      { title: "Nexora — Uma inteligência para tudo o que você quer realizar" },
+      { name: "description", content: "Aprenda, organize, crie, automatize, planeje e acompanhe seus objetivos com uma inteligência ao seu lado." },
+      { property: "og:title", content: "Nexora — Uma inteligência para tudo o que você quer realizar" },
+      { property: "og:description", content: "Você pensa. A Nexora ajuda a transformar em ação." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://mynexora.org/" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "Nexora — Transforme suas ideias em projetos reais" },
-      { name: "twitter:description", content: "Criação, organização e execução em um só lugar." },
+      { name: "twitter:title", content: "Nexora — Uma inteligência para tudo o que você quer realizar" },
+      { name: "twitter:description", content: "Você pensa. A Nexora ajuda a transformar em ação." },
     ],
     links: [{ rel: "canonical", href: "https://mynexora.org/" }],
   }),
@@ -40,27 +40,27 @@ const PRODUCT_MODULES = [
 ] as const;
 
 const BENEFITS = [
-  [Clock3, "Economia de tempo", "Planejamento, criação, edição e publicação permanecem no mesmo fluxo."],
-  [Layers3, "Centralização", "Projetos, páginas, recursos e histórico ficam conectados ao mesmo contexto."],
-  [Rocket, "Mais produtividade", "Você avança da intenção à entrega sem reconstruir o trabalho em ferramentas separadas."],
-  [FolderKanban, "Organização", "Workspaces mantêm projetos, recursos, pessoas e versões acessíveis."],
-  [Blocks, "Menos ferramentas", "Criação, gestão, Assistente e recursos financeiros convivem no mesmo ambiente."],
-  [History, "Evolução contínua", "Projetos publicados continuam disponíveis para ajustes e novas versões."],
-  [CircleUserRound, "Autonomia", "Fluxos guiados ajudam você a executar sem depender de conhecimento técnico para começar."],
-  [Sparkles, "Criação profissional", "Sites, páginas, aplicações e criativos nascem em estruturas editáveis."],
+  [Brain, "Aprenda no seu ritmo", "Converse com a Nexora. Pergunte, explore, pratique e revise. Crie planos de estudo e avance no seu ritmo."],
+  [Zap, "Automatize processos", "Defina o que deve acontecer, escolha quando e configure as condições. Você decide como funciona; a Nexora cuida do processo."],
+  [CalendarDays, "Organize compromissos", "Coloque tarefas, datas, rotinas e planos no calendário e configure lembretes. Menos coisas para lembrar; mais atenção ao agora."],
+  [WalletCards, "Entenda suas finanças", "Organize entradas, saídas, gastos e objetivos. Clareza para entender o presente; organização para construir o futuro."],
+  [Rocket, "Desenvolva suas ideias", "Comece com uma intenção e transforme-a em plano, projeto, execução e acompanhamento."],
+  [Target, "Avance nos objetivos", "Organize o que precisa acontecer, acompanhe seu progresso e mantenha aquilo que importa em movimento."],
+  [Layers3, "Conecte as áreas", "Planos, tarefas, projetos, automações, calendário e organização financeira podem trabalhar no mesmo contexto."],
+  [CircleUserRound, "Continue no controle", "Você escolhe, cria e decide. A Nexora existe para ampliar o que você consegue fazer."],
 ] as const;
 
 const FLOW = [
-  ["01", "Ideia", "Você descreve o que precisa e define o objetivo."],
-  ["02", "Planejamento", "A Nexora organiza o melhor caminho para o projeto."],
-  ["03", "Criação", "Conteúdo, estrutura e visual começam a ganhar forma."],
-  ["04", "Edição", "Você revisa e ajusta cada detalhe no mesmo ambiente."],
-  ["05", "Publicação", "A versão aprovada segue para publicação."],
-  ["06", "Evolução", "O histórico permanece disponível para continuar melhorando."],
+  ["01", "Ideia", "Você traz a intenção, mesmo sem ter tudo planejado."],
+  ["02", "Plano", "A intenção ganha um caminho claro e organizado."],
+  ["03", "Projeto", "O próximo passo se transforma em algo concreto."],
+  ["04", "Execução", "Você coloca o plano em movimento e continua decidindo."],
+  ["05", "Acompanhamento", "O progresso permanece visível ao longo do caminho."],
+  ["06", "Evolução", "Você revisa, ajusta e continua avançando."],
 ] as const;
 
 const FAQ = [
-  ["O que é a Nexora?", "Uma plataforma para criar, organizar e desenvolver projetos digitais em um único ambiente."],
+  ["O que é a Nexora?", "Uma inteligência que acompanha diferentes momentos da sua vida e ajuda a transformar intenções em próximos passos, planos e ações."],
   ["Como começo a usar?", "Crie sua conta, escolha o que deseja construir e descreva sua necessidade."],
   ["Quais recursos estão disponíveis?", "Projetos, workspaces, sites, páginas, aplicações, criativos, Assistente, publicação, planos, créditos e recursos financeiros."],
   ["Quais são os planos?", "Há opções Free, Pro e Pro+. As condições atuais aparecem na área de Planos."],
@@ -111,53 +111,55 @@ function Landing() {
           <div className="nx-c-shade" />
           <div className="nx-c-shell nx-c-hero-grid">
             <div className="nx-c-hero-copy">
-              <p className="nx-c-kicker">Plataforma completa</p>
-              <h1>Transforme suas ideias em projetos <em>reais.</em></h1>
-              <p>Crie, organize e desenvolva seus projetos em um único espaço, com ferramentas inteligentes trabalhando junto com você.</p>
-              <div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /><Button asChild variant="outline" className="nx-c-secondary"><a href="#plataforma">Conhecer a Nexora</a></Button></div>
+              <p className="nx-c-kicker">Nexora</p>
+              <h1>Uma inteligência para tudo o que você quer <em>realizar.</em></h1>
+              <p>Aprenda mais rápido. Organize sua vida. Crie seus projetos. Automatize tarefas. Acompanhe seus objetivos. Entenda melhor suas finanças.</p>
+              <p>Tenha uma inteligência ao seu lado para pensar, planejar e agir — em um só lugar.</p>
+              <div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /></div>
+              <small className="nx-c-microcopy">Crie sua conta. Conte o que você precisa. Comece a partir daí.</small>
             </div>
             <div className="nx-c-hero-ui" aria-label="Interface real da área de projetos Nexora"><ProductPreview /></div>
           </div>
-          <div className="nx-c-capability-strip">{PRODUCT_MODULES.slice(0,4).map(([Icon,label]) => <div key={label}><Icon/><span><strong>{label}</strong><small>{label === "Sites" ? "Crie sites profissionais" : label === "Páginas" ? "Páginas para cada objetivo" : label === "Criativos" ? "Materiais organizados" : "Tudo em um só lugar"}</small></span></div>)}</div>
+          <div className="nx-c-capability-strip">{[[Brain,"Aprender","Explore e pratique"],[Layers3,"Organizar","Coloque cada coisa no lugar"],[Rocket,"Criar","Transforme ideias em projetos"],[Zap,"Automatizar","Configure processos úteis"]].map(([Icon,label,text]) => <div key={label as string}>{typeof Icon !== "string" && <Icon/>}<span><strong>{label as string}</strong><small>{text as string}</small></span></div>)}</div>
           <a className="nx-c-scroll" href="#ideia"><ArrowDown/><span>Role para descobrir</span></a>
         </section>
 
         <section id="ideia" className="nx-c-idea">
           <div className="nx-c-shade" />
-          <div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Do pensamento à realidade</p><h2>Uma ideia é<br/>apenas o <em>começo.</em></h2><p>A Nexora ajuda você a transformar essa ideia em algo real, com ferramentas completas, fluxos organizados e tudo o que você precisa em um só lugar.</p></ScrollReveal></div>
+          <div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Do pensamento à ação</p><h2>Você pensa.<br/>A Nexora ajuda a transformar em <em>ação.</em></h2><p>Você tem uma dúvida. Pergunte. Quer aprender alguma coisa. Aprenda. Tem uma ideia. Desenvolva. Precisa organizar sua vida. Planeje. Existe algo que se repete. Automatize. Não pode esquecer um compromisso. Programe. Tem um objetivo. Crie um caminho. Quer entender melhor seu dinheiro. Organize e acompanhe.</p><p>Uma inteligência que acompanha diferentes momentos da sua vida.</p></ScrollReveal></div>
         </section>
 
         <section id="plataforma" className="nx-c-platform nx-c-panel">
           <div className="nx-c-shell"><ScrollReveal className="nx-c-platform-grid">
-            <div><p className="nx-c-kicker">O que é a Nexora?</p><h2>Mais do que ferramentas.<br/><em>Uma plataforma completa.</em></h2><p>A Nexora reúne criação e gestão para você transformar ideias em entregas reais sem alternar entre vários ambientes.</p><div className="nx-c-cta-row"><Button asChild className="nx-c-primary"><a href="#beneficios">Conhecer a Nexora<ArrowRight/></a></Button></div></div>
+            <div><p className="nx-c-kicker">Uma experiência conectada</p><h2><em>Tudo</em> conectado.</h2><p>Seu assistente não precisa existir separado do resto. Ele pode trabalhar junto com seus objetivos, planos, tarefas, projetos, automações, calendário e organização financeira.</p><p>Uma conversa pode gerar um plano. Um plano pode gerar tarefas. Tarefas podem ser automatizadas. Objetivos podem ser acompanhados. Compromissos podem gerar lembretes.</p><div className="nx-c-cta-row"><Button asChild className="nx-c-primary"><a href="#beneficios">Ver possibilidades<ArrowRight/></a></Button></div></div>
             <div className="nx-c-device-stage"><ProductPreview /><div className="nx-c-phone"><strong>Nexora</strong><span>Seu projeto, sempre com você.</span>{PRODUCT_MODULES.slice(0,6).map(([Icon,label]) => <small key={label}><Icon/>{label}</small>)}</div></div>
-          </ScrollReveal><div className="nx-c-mantra"><span>Crie</span><i/><span>Organize</span><i/><span>Execute</span><i/><span>Evolua</span></div></div>
+          </ScrollReveal><div className="nx-c-mantra"><span>Uma inteligência</span><i/><span>Diferentes áreas</span><i/><span>Uma experiência conectada</span></div></div>
         </section>
 
         <section id="beneficios" className="nx-c-results nx-c-panel">
-          <div className="nx-c-shell"><ScrollReveal className="nx-c-results-top"><div><p className="nx-c-kicker">03. O que você ganha</p><h2>Mais do que ferramentas.<br/><em>É resultado.</em></h2><p>A Nexora foi criada para simplificar o dia a dia, preservar o contexto dos projetos e dar clareza ao que realmente importa.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /><Button asChild variant="ghost"><a href="#como-funciona">Conhecer os recursos<ArrowRight/></a></Button></div></div><div className="nx-c-results-product"><ProductPreview /></div></ScrollReveal>
-          <ScrollReveal className="nx-c-benefits"><div className="nx-c-benefits-intro"><p className="nx-c-kicker">Benefícios</p><h3>Tudo o que você precisa para ir mais longe.</h3><p>Criação, organização e praticidade em um fluxo simples e conectado.</p></div><div className="nx-c-benefit-grid">{BENEFITS.map(([Icon,title,text]) => <article key={title}><span><Icon/></span><h3>{title}</h3><p>{text}</p></article>)}</div></ScrollReveal></div>
+          <div className="nx-c-shell"><ScrollReveal className="nx-c-results-top"><div><p className="nx-c-kicker">Possibilidades reais</p><h2>Uma inteligência para diferentes momentos da <em>sua vida.</em></h2><p>Aprender. Organizar. Criar. Automatizar. Planejar. Acompanhar. Lembrar. Entender melhor suas finanças. Cada capacidade existe para transformar uma intenção em um próximo passo.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /><Button asChild variant="ghost"><a href="#como-funciona">Ver como funciona<ArrowRight/></a></Button></div></div><div className="nx-c-results-product"><ProductPreview /></div></ScrollReveal>
+          <ScrollReveal className="nx-c-benefits"><div className="nx-c-benefits-intro"><p className="nx-c-kicker">Da intenção ao resultado</p><h3>Você escolhe o que quer realizar.</h3><p>A Nexora oferece clareza, organização e acompanhamento para ajudar você a chegar lá — sem tirar suas escolhas do caminho.</p></div><div className="nx-c-benefit-grid">{BENEFITS.map(([Icon,title,text]) => <article key={title}><span><Icon/></span><h3>{title}</h3><p>{text}</p></article>)}</div></ScrollReveal></div>
         </section>
 
         <section id="como-funciona" className="nx-c-practice nx-c-panel">
-          <div className="nx-c-practice-hero"><div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">04. Fluxo de trabalho</p><h2>Veja a Nexora<br/><em>funcionando na prática.</em></h2><p>Do primeiro comando ao resultado final, a Nexora acompanha o projeto em todas as etapas.</p><PrimaryCta authenticated={authenticated}/></ScrollReveal></div></div>
+          <div className="nx-c-practice-hero"><div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Ideias e projetos</p><h2>Uma ideia pode<br/><em>começar aqui.</em></h2><p>Você não precisa ter tudo planejado. Pode começar com: “Eu tive uma ideia.” Um negócio. Um site. Um projeto pessoal. Uma nova criação. Uma meta que você quer alcançar.</p><p>Você traz a intenção. A Nexora ajuda a construir o caminho.</p><PrimaryCta authenticated={authenticated}/></ScrollReveal></div></div>
           <div className="nx-c-shell"><ol className="nx-c-flow">{FLOW.map(([n,title,text],index) => <li key={title}><span>{n}</span><strong>{title}</strong><p>{text}</p>{index < FLOW.length - 1 && <ArrowRight/>}</li>)}</ol>
-          <div className="nx-c-duo"><ScrollReveal className="nx-c-assistant"><div><p className="nx-c-kicker">Assistente Nexora</p><h3>Seu parceiro em todas as etapas do processo.</h3><p>Ajuda a planejar, criar, organizar, pesquisar e resolver dúvidas dentro do contexto do seu trabalho.</p></div><div className="nx-c-assistant-ui"><header><MessageSquareText/><strong>Assistente Nexora</strong></header><p className="is-user">Quero criar uma página de vendas para meu produto.</p><p><strong>Vamos organizar o foco, o conteúdo e as próximas etapas.</strong></p><div>Digite sua mensagem… <ArrowRight/></div></div></ScrollReveal>
-          <ScrollReveal className="nx-c-experience"><div><p className="nx-c-kicker">Experiência premium</p><h3>Tudo foi pensado para você trabalhar melhor.</h3><ul><li><Check/>Interface organizada</li><li><Check/>Navegação rápida e intuitiva</li><li><Check/>Projetos e histórico conectados</li><li><Check/>Colaboração com permissões</li></ul></div><div className="nx-c-mini-product"><ProductPreview compact/></div></ScrollReveal></div></div>
+          <div className="nx-c-duo"><ScrollReveal className="nx-c-assistant"><div><p className="nx-c-kicker">Objetivos</p><h3>Transforme objetivos em próximos passos.</h3><p>Objetivos grandes podem parecer distantes. Por isso, não comece pensando em tudo. Comece pensando no próximo passo.</p><p>Menos “um dia eu faço”. Mais “esse é o próximo passo”.</p></div><div className="nx-c-assistant-ui"><header><MessageSquareText/><strong>Assistente Nexora</strong></header><p className="is-user">Tenho um objetivo, mas não sei por onde começar.</p><p><strong>Vamos organizar o que precisa acontecer e definir o próximo passo.</strong></p><div>Digite sua mensagem… <ArrowRight/></div></div></ScrollReveal>
+          <ScrollReveal className="nx-c-experience"><div><p className="nx-c-kicker">Aprendizado</p><h3>Aprenda sem precisar descobrir tudo sozinho.</h3><p>Uma prova. Uma matéria difícil. Uma habilidade nova. Um assunto que despertou sua curiosidade.</p><ul><li><Check/>Pergunte, explore e pratique</li><li><Check/>Revise o que aprendeu</li><li><Check/>Crie planos de estudo</li><li><Check/>Avance no seu ritmo</li></ul><p>Você escolhe o que quer aprender. A Nexora ajuda você a chegar lá.</p></div><div className="nx-c-mini-product"><ProductPreview compact/></div></ScrollReveal></div></div>
         </section>
 
         <section className="nx-c-closing-hero">
-          <div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Agora é com você</p><h2>Agora transforme<br/>sua próxima ideia<br/><em>em realidade.</em></h2><p>A Nexora está pronta para ajudar a criar, organizar, executar e evoluir seus projetos.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated}/><Button asChild variant="outline" className="nx-c-secondary"><a href="#faq">Conhecer a Nexora</a></Button></div></ScrollReveal></div>
+          <div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Possibilidades</p><h2>E quanto mais você usa,<br/>mais possibilidades <em>aparecem.</em></h2><p>Hoje você pode entrar para estudar. Amanhã para organizar um projeto. Depois para automatizar uma tarefa. Outro dia para acompanhar seus objetivos. Ou simplesmente porque surgiu uma ideia.</p><p>A Nexora não precisa fazer apenas uma coisa. Ela pode acompanhar você em muitas delas.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated}/></div></ScrollReveal></div>
         </section>
 
-        <section className="nx-c-unify nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-unify-grid"><div><p className="nx-c-kicker">Mais simplicidade. Mais resultados.</p><h2>Várias ferramentas te prendem. A Nexora te liberta.</h2><p>Centralize o que você precisa para criar e gerenciar seus projetos em um único ambiente.</p><div className="nx-c-module-list">{PRODUCT_MODULES.map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div><div className="nx-c-compare"><div><strong>Várias ferramentas</strong><small>Várias abas. Vários processos. Vários logins.</small><span>Canva</span><span>Documentos</span><span>Organizadores</span><span>Outras ferramentas</span></div><ArrowRight/><div className="is-nexora"><Brand/><small>Um ecossistema completo para seus projetos.</small>{PRODUCT_MODULES.slice(0,7).map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div></ScrollReveal></div></section>
+        <section className="nx-c-unify nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-unify-grid"><div><p className="nx-c-kicker">Autonomia</p><h2>Sua vida continua sendo sua.</h2><p>Você continua escolhendo. Você continua criando. Você continua decidindo. Você continua no controle.</p><p>A Nexora existe para ampliar o que você consegue fazer.</p><div className="nx-c-module-list">{PRODUCT_MODULES.map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div><div className="nx-c-compare"><div><strong>Não é apenas mais uma ferramenta</strong><small>É um lugar para chegar quando você precisa descobrir o próximo passo.</small><span>Não sabe por onde começar</span><span>Quer aprender alguma coisa</span><span>Precisa organizar sua vida</span><span>Teve uma ideia</span></div><ArrowRight/><div className="is-nexora"><Brand/><small>A Nexora está ali para ajudar você a descobrir o próximo passo.</small><span>Precisa terminar algo</span><span>Quer automatizar uma tarefa</span><span>Tem um objetivo</span><span>Precisa lembrar de alguma coisa</span></div></div></ScrollReveal></div></section>
 
         <section id="faq" className="nx-c-faq nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-faq-grid"><div><p className="nx-c-kicker">Perguntas frequentes</p><h2>Tire suas dúvidas sobre a Nexora.</h2><p>Respostas diretas para você entender como começar e trabalhar dentro da plataforma.</p></div><div className="nx-c-faq-list">{FAQ.map(([question,answer]) => <details key={question}><summary>{question}<Plus/></summary><p>{answer}</p></details>)}</div></ScrollReveal>
-        <ScrollReveal className="nx-c-contact"><div><p className="nx-c-kicker">Converse com a Nexora</p><h3>Tem um projeto específico em mente?</h3></div><LandingLeadForm/></ScrollReveal>
-        <ScrollReveal className="nx-c-last"><p className="nx-c-kicker">Pronto para começar?</p><h2>Sua próxima ideia<br/>pode começar agora.</h2><p>Entre na Nexora e transforme suas ideias em projetos reais.</p><PrimaryCta authenticated={authenticated}/><small>Sem complicação. Entre, escolha o que deseja criar e comece.</small></ScrollReveal></div></section>
+        <ScrollReveal className="nx-c-contact"><div><p className="nx-c-kicker">Converse com a Nexora</p><h3>O que você quer realizar?</h3></div><LandingLeadForm/></ScrollReveal>
+        <ScrollReveal className="nx-c-last"><p className="nx-c-kicker">Nexora</p><h2>O que você quer<br/><em>realizar?</em></h2><PrimaryCta authenticated={authenticated}/><small>Crie sua conta. Entre. Conte o que você precisa. E comece por aí.</small></ScrollReveal></div></section>
       </main>
 
-      <footer className="nx-c-footer"><Brand/><p>Crie. Organize. Execute. Evolua.</p><nav aria-label="Links legais"><Link to="/privacy">Privacidade</Link><Link to="/terms">Termos</Link><Link to="/planos">Planos</Link></nav><small>© {new Date().getFullYear()} Nexora.</small></footer>
+      <footer className="nx-c-footer"><Brand/><p>Você pensa. A Nexora ajuda a transformar em ação.</p><nav aria-label="Links legais"><Link to="/privacy">Privacidade</Link><Link to="/terms">Termos</Link><Link to="/planos">Planos</Link></nav><small>© {new Date().getFullYear()} Nexora.</small></footer>
       <WhatsAppButton />
     </div>
   );

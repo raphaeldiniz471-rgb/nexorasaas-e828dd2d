@@ -99,6 +99,13 @@
       "when": 1790040815459,
       "tag": "0013_protect_profile_entitlement_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1790077690854,
+      "tag": "0014_restrict_internal_brain_tables_to_owner_admin",
+      "breakpoints": true
     }
   ]
 }

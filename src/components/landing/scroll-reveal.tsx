@@ -26,7 +26,7 @@ export function ScrollReveal({ children, className }: { children: ReactNode; cla
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px -10%", threshold: 0.08 },
+      { rootMargin: "0px 0px 12%", threshold: 0.01 },
     );
     observer.observe(node);
     updateProgress();

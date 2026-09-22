@@ -105,7 +105,7 @@ function Landing() {
         {menuOpen && <nav className="nx-c-mobile-links" aria-label="Navegação móvel">{[["Início","#inicio"],["Recursos","#plataforma"],["Soluções","#beneficios"],["Como funciona","#como-funciona"],["Dúvidas","#faq"]].map(([label,href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}<ChevronRight /></a>)}<PrimaryCta authenticated={authenticated} /></nav>}
       </header>
 
-      <main>
+      <main className="nx-c-journey">
         <section id="inicio" className="nx-c-hero">
           <img className="nx-c-scene" src={heroScene} width={1920} height={1080} alt="Espaço de trabalho Nexora com laptop e celular" fetchPriority="high" />
           <div className="nx-c-shade" />

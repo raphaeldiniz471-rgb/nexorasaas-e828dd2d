@@ -65,7 +65,7 @@
 - [x] Limitar automaticamente cada site a no máximo cinco imagens editoriais
 - [x] Validar hierarquia, anti-repetição e recomposição desktop/tablet/mobile antes da entrega
 - [x] Corrigir duplicação de serviços/valores, mídia solta fora da alternância e FAQ sem retângulos expansíveis
-- [ ] Reconstruir fielmente a apresentação oficial da Nexora conforme as cinco referências visuais
-- [ ] Validar a nova apresentação no computador e no celular
+- [x] Reconstruir fielmente a apresentação oficial da Nexora conforme as cinco referências visuais
+- [x] Validar a nova apresentação no computador e no celular
 - [x] Substituir toda a comunicação da landing pela nova copy oficial sem alterar seu design
-- [ ] Validar a nova copy oficial no computador e no celular
+- [x] Validar a nova copy oficial no computador e no celular

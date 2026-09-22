@@ -40,14 +40,14 @@ const PRODUCT_MODULES = [
 ] as const;
 
 const BENEFITS = [
-  [Brain, "Aprenda no seu ritmo", "Pergunte, explore, pratique e revise. Crie planos de estudo sem precisar descobrir tudo sozinho."],
-  [Zap, "Automatize processos", "Defina o que deve acontecer, quando e sob quais condições. A Nexora executa as regras configuradas."],
-  [CalendarDays, "Organize compromissos", "Coloque tarefas, datas, rotinas e planos no calendário e configure os lembretes necessários."],
-  [WalletCards, "Entenda suas finanças", "Organize entradas, saídas, gastos e objetivos para acompanhar seus números com mais clareza."],
+  [Brain, "Aprenda no seu ritmo", "Converse com a Nexora. Pergunte, explore, pratique e revise. Crie planos de estudo e avance no seu ritmo."],
+  [Zap, "Automatize processos", "Defina o que deve acontecer, escolha quando e configure as condições. Você decide como funciona; a Nexora cuida do processo."],
+  [CalendarDays, "Organize compromissos", "Coloque tarefas, datas, rotinas e planos no calendário e configure lembretes. Menos coisas para lembrar; mais atenção ao agora."],
+  [WalletCards, "Entenda suas finanças", "Organize entradas, saídas, gastos e objetivos. Clareza para entender o presente; organização para construir o futuro."],
   [Rocket, "Desenvolva suas ideias", "Comece com uma intenção e transforme-a em plano, projeto, execução e acompanhamento."],
-  [Target, "Avance nos objetivos", "Organize o que precisa acontecer, acompanhe o progresso e mantenha o que importa em movimento."],
-  [Layers3, "Conecte as áreas", "Planos, tarefas, projetos, automações, calendário e finanças podem compartilhar o mesmo contexto."],
-  [CircleUserRound, "Continue no controle", "Você escolhe, cria e decide. A Nexora amplia o que você consegue fazer."],
+  [Target, "Avance nos objetivos", "Organize o que precisa acontecer, acompanhe seu progresso e mantenha aquilo que importa em movimento."],
+  [Layers3, "Conecte as áreas", "Planos, tarefas, projetos, automações, calendário e organização financeira podem trabalhar no mesmo contexto."],
+  [CircleUserRound, "Continue no controle", "Você escolhe, cria e decide. A Nexora existe para ampliar o que você consegue fazer."],
 ] as const;
 
 const FLOW = [
@@ -152,7 +152,7 @@ function Landing() {
           <div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Possibilidades</p><h2>E quanto mais você usa,<br/>mais possibilidades <em>aparecem.</em></h2><p>Hoje você pode entrar para estudar. Amanhã para organizar um projeto. Depois para automatizar uma tarefa. Outro dia para acompanhar seus objetivos. Ou simplesmente porque surgiu uma ideia.</p><p>A Nexora não precisa fazer apenas uma coisa. Ela pode acompanhar você em muitas delas.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated}/></div></ScrollReveal></div>
         </section>
 
-        <section className="nx-c-unify nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-unify-grid"><div><p className="nx-c-kicker">Autonomia</p><h2>Sua vida continua sendo sua.</h2><p>Você continua escolhendo. Você continua criando. Você continua decidindo. Você continua no controle.</p><p>A Nexora existe para ampliar o que você consegue fazer.</p><div className="nx-c-module-list">{PRODUCT_MODULES.map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div><div className="nx-c-compare"><div><strong>Não é apenas mais uma ferramenta</strong><small>É um lugar para chegar quando você precisa descobrir o próximo passo.</small><span>Não sabe por onde começar</span><span>Quer aprender alguma coisa</span><span>Precisa organizar sua vida</span><span>Teve uma ideia</span></div><ArrowRight/><div className="is-nexora"><Brand/><small>Uma inteligência que transforma intenção em ação.</small><span>Precisa terminar algo</span><span>Quer automatizar uma tarefa</span><span>Tem um objetivo</span><span>Precisa lembrar de alguma coisa</span></div></div></ScrollReveal></div></section>
+        <section className="nx-c-unify nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-unify-grid"><div><p className="nx-c-kicker">Autonomia</p><h2>Sua vida continua sendo sua.</h2><p>Você continua escolhendo. Você continua criando. Você continua decidindo. Você continua no controle.</p><p>A Nexora existe para ampliar o que você consegue fazer.</p><div className="nx-c-module-list">{PRODUCT_MODULES.map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div><div className="nx-c-compare"><div><strong>Não é apenas mais uma ferramenta</strong><small>É um lugar para chegar quando você precisa descobrir o próximo passo.</small><span>Não sabe por onde começar</span><span>Quer aprender alguma coisa</span><span>Precisa organizar sua vida</span><span>Teve uma ideia</span></div><ArrowRight/><div className="is-nexora"><Brand/><small>A Nexora está ali para ajudar você a descobrir o próximo passo.</small><span>Precisa terminar algo</span><span>Quer automatizar uma tarefa</span><span>Tem um objetivo</span><span>Precisa lembrar de alguma coisa</span></div></div></ScrollReveal></div></section>
 
         <section id="faq" className="nx-c-faq nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-faq-grid"><div><p className="nx-c-kicker">Perguntas frequentes</p><h2>Tire suas dúvidas sobre a Nexora.</h2><p>Respostas diretas para você entender como começar e trabalhar dentro da plataforma.</p></div><div className="nx-c-faq-list">{FAQ.map(([question,answer]) => <details key={question}><summary>{question}<Plus/></summary><p>{answer}</p></details>)}</div></ScrollReveal>
         <ScrollReveal className="nx-c-contact"><div><p className="nx-c-kicker">Converse com a Nexora</p><h3>O que você quer realizar?</h3></div><LandingLeadForm/></ScrollReveal>

@@ -725,6 +725,8 @@ button:not(:disabled):active,
 .nx-c-hero-copy { max-width:580px; }
 .nx-c-hero h1 { margin:20px 0 22px; font-size:clamp(53px,5.2vw,78px); line-height:1.01; font-weight:560; }
 .nx-c-hero-copy>p:not(.nx-c-kicker) { max-width:560px; color:var(--nx-c-muted); font-size:17px; line-height:1.65; }
+.nx-c-hero-copy>p:not(.nx-c-kicker)+p { margin-top:10px; }
+.nx-c-microcopy { display:block; max-width:520px; margin-top:15px; color:var(--nx-c-muted); font-size:10px; line-height:1.6; }
 .nx-c-cta-row { display:flex; flex-wrap:wrap; gap:14px; margin-top:28px; }
 .nx-c-hero-ui { position:relative; width:760px; margin:100px 0 0 -20px; transform:perspective(1300px) rotateY(-5deg) rotateX(1deg) scale(.76); transform-origin:left center; filter:drop-shadow(0 30px 50px color-mix(in oklab,var(--nx-c-bg) 75%,transparent)); }
 .nx-cinema .nx-product-shell { border-color:var(--nx-c-line); background:oklch(0.08 0.015 240); box-shadow:0 40px 90px color-mix(in oklab,var(--nx-c-bg) 80%,transparent); }
@@ -742,7 +744,7 @@ button:not(:disabled):active,
 .nx-c-idea .nx-c-shade { background:linear-gradient(90deg,color-mix(in oklab,var(--nx-c-bg) 96%,transparent),color-mix(in oklab,var(--nx-c-bg) 70%,transparent) 42%,transparent 76%),linear-gradient(0deg,var(--nx-c-bg),transparent 35%); }
 .nx-c-idea .nx-c-shell { position:relative; z-index:2; }
 .nx-c-idea h2,.nx-c-panel h2,.nx-c-closing-hero h2 { margin:18px 0 22px; font-size:clamp(44px,5vw,70px); line-height:1.05; font-weight:560; }
-.nx-c-idea .nx-reveal { max-width:560px; }.nx-c-idea .nx-reveal>p:last-child,.nx-c-platform-grid>div>p,.nx-c-results-top>div>p,.nx-c-practice-hero .nx-reveal>p,.nx-c-closing-hero .nx-reveal>p,.nx-c-unify-grid>div>p,.nx-c-faq-grid>div>p { color:var(--nx-c-muted); line-height:1.7; }
+.nx-c-idea .nx-reveal { max-width:620px; }.nx-c-idea .nx-reveal>p:not(.nx-c-kicker),.nx-c-platform-grid>div>p,.nx-c-results-top>div>p,.nx-c-practice-hero .nx-reveal>p,.nx-c-closing-hero .nx-reveal>p,.nx-c-unify-grid>div>p,.nx-c-faq-grid>div>p { color:var(--nx-c-muted); line-height:1.7; }.nx-c-idea .nx-reveal>p+p,.nx-c-platform-grid>div>p+p,.nx-c-practice-hero .nx-reveal>p+p,.nx-c-closing-hero .nx-reveal>p+p,.nx-c-unify-grid>div>p+p { margin-top:14px; }
 .nx-c-panel { position:relative; padding:105px 0; background:transparent; }
 .nx-c-platform { background:radial-gradient(circle at 65% 42%,color-mix(in oklab,var(--nx-c-gold) 7%,transparent),transparent 32%); }
 .nx-c-platform-grid { display:grid; grid-template-columns:.78fr 1.22fr; align-items:center; gap:70px; }

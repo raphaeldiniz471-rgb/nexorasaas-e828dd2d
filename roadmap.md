@@ -67,3 +67,5 @@
 - [x] Corrigir duplicação de serviços/valores, mídia solta fora da alternância e FAQ sem retângulos expansíveis
 - [ ] Reconstruir fielmente a apresentação oficial da Nexora conforme as cinco referências visuais
 - [ ] Validar a nova apresentação no computador e no celular
+- [x] Substituir toda a comunicação da landing pela nova copy oficial sem alterar seu design
+- [ ] Validar a nova copy oficial no computador e no celular

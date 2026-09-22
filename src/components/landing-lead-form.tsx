@@ -46,7 +46,7 @@ export function LandingLeadForm() {
       <Input required type="email" placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={255} />
       <Input placeholder="WhatsApp (opcional)" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} maxLength={40} className="sm:col-span-2" />
       <Button type="submit" disabled={loading} className="sm:col-span-2 glow-sm">
-        {loading ? "Enviando..." : "Quero conhecer a Nexora"}
+        {loading ? "Enviando..." : "Quero começar com a Nexora"}
       </Button>
     </form>
   );

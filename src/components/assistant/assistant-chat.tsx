@@ -4,6 +4,7 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
 import { Bot, Send, Loader2, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 
 export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: string[]; sessionId?: string | number }) {
   const [token, setToken] = useState<string | null>(null);
@@ -39,6 +40,10 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
 
   return (
     <div className="flex flex-col h-full min-h-0">
+      <div className="flex items-center justify-between border-b border-border/40 px-4 py-2">
+        <span className="text-sm font-semibold">Assistente Nexora</span>
+        <AssistantLevelSelector compact />
+      </div>
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         {messages.length === 0 && (
           <div className="space-y-3">

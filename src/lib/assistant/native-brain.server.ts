@@ -3,6 +3,7 @@
  * Fonte de verdade: dados do usuário + base de conhecimento (assistant_knowledge).
  */
 import type { AssistantPlan } from "./agent.server";
+import type { AssistantLevel } from "./levels";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -252,6 +253,7 @@ export async function nativePlan(params: {
   context: any;
   extraBlocks?: string[];
   history?: { role: string; content: string }[];
+  level?: AssistantLevel;
 }): Promise<AssistantPlan> {
   try {
     return await nativePlanInner(params);
@@ -270,8 +272,41 @@ async function nativePlanInner(params: {
   context: any;
   extraBlocks?: string[];
   history?: { role: string; content: string }[];
+  level?: AssistantLevel;
 }): Promise<AssistantPlan> {
+  const level = params.level ?? "simple";
+  const lower = norm(params.message);
+  const wantsPdf = /\b(pdf|apostila|e-?book|guia de estudo|material de estudo)\b/.test(lower) && /\b(cri|ger|transform|fa[cç]a|monte)\b/.test(lower);
+  if (wantsPdf) {
+    const prior = [...(params.history ?? [])].reverse().find((turn) => turn.role === "assistant" && turn.content.trim())?.content;
+    const content = prior ?? params.message.replace(/\b(crie|criar|gere|gerar|fa[cç]a|transforme)\b/gi, "").trim();
+    if (!content) return { reply: "Qual conteúdo você quer colocar no PDF?", intent: "criar_pdf", actions: [], suggestions: [] };
+    return {
+      reply: "Vou transformar esse conteúdo em um PDF.", intent: "criar_pdf",
+      actions: [{ type: "create_pdf", title: "Material Nexora", content }], suggestions: [],
+    };
+  }
+
+  const wantsStudyPlan = /\b(plano de estudo|plano de estudos|cronograma de estudo|curso de)\b/.test(lower);
+  if (wantsStudyPlan) {
+    if (level === "simple") return { reply: "Planos de estudo completos ficam disponíveis no nível Médio. Posso começar agora com uma explicação, exemplos e exercícios sobre o tema.", intent: "study_plan_blocked", actions: [], suggestions: [{ label: "Começar uma aula", prompt: params.message.replace(/plano de estudos?/i, "aula") }] };
+    const subject = params.message.replace(/^.*?(?:plano de estudos?|cronograma de estudo|curso de)\s*/i, "").replace(/[.?!]+$/, "").trim() || "Tema escolhido";
+    const topics = [
+      `Fundamentos de ${subject}`, `Conceitos essenciais de ${subject}`, `Prática orientada de ${subject}`,
+      `Exercícios de ${subject}`, `Revisão e avaliação de ${subject}`,
+    ];
+    return {
+      reply: `Estruturei um plano progressivo de **${subject}** com fundamentos, prática, exercícios, revisão e avaliação.`,
+      intent: "criar_plano_estudos",
+      actions: [{ type: "create_study_plan", title: `Plano de ${subject}`, subject, goal: params.message, topics }],
+      suggestions: [{ label: "Começar a primeira aula", prompt: `Comece a primeira aula do meu plano de ${subject}.` }],
+    };
+  }
+
   // 0. Diálogo de criação de automação (perguntas antes de criar)
+  if (/(automacao|automatizar|lembre|agende)/.test(lower) && level === "simple") {
+    return { reply: "Automações ficam disponíveis a partir do nível Médio. No Simples, posso criar uma tarefa comum para você.", intent: "automation_blocked", actions: [], suggestions: [{ label: "Criar tarefa", prompt: params.message.replace(/automa[cç][aã]o|automatizar|me lembre|agende/gi, "crie uma tarefa") }] };
+  }
   const wizard = await safe(async () => {
     const { automationTurn } = await import("./automation-wizard.server");
     return automationTurn(params.message, params.history ?? []);

@@ -13,6 +13,8 @@ export type AssistantActionInput = {
     | "delete_task"
     | "save_memory"
     | "delete_memory"
+    | "create_pdf"
+    | "create_study_plan"
     | "create_automation"
     | "toggle_automation"
     | "delete_automation";
@@ -26,6 +28,7 @@ export type ExecutedAction = {
   entity?: string;
   entityId?: string;
   error?: string;
+  artifact?: { id: string; filename: string; mimeType: string };
 };
 
 export type Suggestion = { label: string; prompt: string };
@@ -79,6 +82,9 @@ export type AutomationRow = {
   run_at: string | null;
   timezone: string;
   status?: string;
+  retry_count?: number;
+  max_attempts?: number;
+  retry_delay_minutes?: number;
 };
 
 /** Próxima execução real (UTC ISO) a partir de agora. */
@@ -213,6 +219,7 @@ export async function planTurn(params: {
   extraBlocks?: string[];
   /** modo escolhido pelo Intelligence Router */
   mode?: string;
+  level?: import("./levels").AssistantLevel;
 }): Promise<AssistantPlan> {
   // Motor 100% nativo: zero chamadas a IA externa.
   const { nativePlan } = await import("./native-brain.server");
@@ -221,6 +228,7 @@ export async function planTurn(params: {
     context: params.context,
     extraBlocks: params.extraBlocks,
     history: params.history,
+    level: params.level ?? "simple",
   });
 }
 
@@ -247,7 +255,12 @@ export function fallbackPlan(message: string, ctx: AssistantContext): AssistantP
 
 // -------------------------------------------------------------- executores
 
-type ExecCtx = { supabase: any; userId: string; conversationId: string | null };
+type ExecCtx = {
+  supabase: any;
+  userId: string;
+  conversationId: string | null;
+  level: import("./levels").AssistantLevel;
+};
 
 const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>> = {
   async create_task(a, c) {
@@ -301,7 +314,55 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       ? { type: "delete_memory", ok: false, label: "Excluir memória", error: error.message }
       : { type: "delete_memory", ok: true, label: "Excluiu uma memória", entity: "memory", entityId: String(a.id) };
   },
+  async create_pdf(a, c) {
+    const title = String(a.title ?? "Documento Nexora").trim().slice(0, 120);
+    const content = String(a.content ?? "").trim();
+    if (!content) return { type: "create_pdf", ok: false, label: "Criar PDF", error: "Conteúdo ausente" };
+    const { createAssistantPdf } = await import("./pdf.server");
+    const filename = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "documento"}.pdf`;
+    const { data, error } = await c.supabase.from("assistant_artifacts").insert({
+      user_id: c.userId,
+      conversation_id: c.conversationId,
+      kind: "pdf",
+      title,
+      filename,
+      content_text: content,
+      content_base64: createAssistantPdf(title, content),
+      metadata: { assistant_level: c.level },
+    }).select("id,filename,mime_type").single();
+    if (error) return { type: "create_pdf", ok: false, label: "Criar PDF", error: error.message };
+    return {
+      type: "create_pdf", ok: true, label: `Criou o PDF “${title}”`, entity: "artifact", entityId: data.id,
+      artifact: { id: data.id, filename: data.filename, mimeType: data.mime_type },
+    };
+  },
+  async create_study_plan(a, c) {
+    const { levelAllows } = await import("./levels");
+    if (!levelAllows(c.level, "study_plan")) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: "O nível Médio é necessário." };
+    const title = String(a.title ?? "Plano de estudos").trim().slice(0, 120);
+    const subject = String(a.subject ?? "").trim().slice(0, 120);
+    const goal = String(a.goal ?? "").trim().slice(0, 500);
+    const topics: string[] = Array.isArray(a.topics) ? a.topics.map(String).filter(Boolean).slice(0, 20) : [];
+    const { data: studyPlan, error } = await c.supabase.from("assistant_study_plans").insert({
+      user_id: c.userId, title, subject: subject || null, goal: goal || null, assistant_level: c.level,
+      progress: { completed: 0, total: Math.max(1, topics.length) }, metadata: {},
+    }).select("id").single();
+    if (error) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: error.message };
+    if (topics.length) {
+      const { error: itemsError } = await c.supabase.from("assistant_study_items").insert(topics.map((topic: string, index: number) => ({
+        user_id: c.userId, study_plan_id: studyPlan.id, kind: index === topics.length - 1 ? "assessment" : "lesson",
+        title: topic, content: "", metadata: { sequence: index + 1 },
+      })));
+      if (itemsError) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: itemsError.message };
+    }
+    return { type: "create_study_plan", ok: true, label: `Criou o plano “${title}”`, entity: "study_plan", entityId: studyPlan.id };
+  },
   async create_automation(a, c) {
+    const { levelAllows } = await import("./levels");
+    const complex = a.automation_kind === "complex" || (Array.isArray(a.workflow_def?.steps) && a.workflow_def.steps.length > 1);
+    if (!levelAllows(c.level, complex ? "complex_automation" : "simple_automation")) {
+      return { type: "create_automation", ok: false, label: "Criar automação", error: complex ? "O nível Plus é necessário." : "O nível Médio é necessário." };
+    }
     const name = String(a.name ?? "").trim();
     const kinds = ["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt"];
     const action_kind = kinds.includes(a.action_kind) ? a.action_kind : "custom_prompt";
@@ -320,6 +381,10 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       action_kind,
       action_payload: a.action_payload && typeof a.action_payload === "object" ? a.action_payload : {},
       status: "active",
+      required_level: complex ? "plus" : "medium",
+      automation_kind: complex ? "complex" : "simple",
+      workflow_def: a.workflow_def && typeof a.workflow_def === "object" ? a.workflow_def : {},
+      idempotency_key: a.idempotency_key ? String(a.idempotency_key) : null,
     };
     const next = computeNextRun(row as AutomationRow);
     const { data, error } = await c.supabase.from("assistant_automations")
@@ -381,6 +446,7 @@ export async function runAutomation(
   userId: string,
   automation: any,
   source: "schedule" | "manual",
+  level: import("./levels").AssistantLevel = "medium",
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
   try {
     const ctx = await loadContext(supabase, userId);
@@ -425,7 +491,7 @@ export async function runAutomation(
       }
       default: {
         const prompt = String(automation.action_payload?.prompt ?? automation.description ?? automation.name);
-        const plan = await planTurn({ userId, message: prompt, history: [], context: ctx });
+        const plan = await planTurn({ userId, message: prompt, history: [], context: ctx, level });
         output = plan.reply;
       }
     }
@@ -436,10 +502,13 @@ export async function runAutomation(
       last_run_at: nowIso, last_run_status: "success", last_error: null,
       next_run_at: next,
       status: automation.schedule_kind === "once" ? "paused" : automation.status,
+      retry_count: 0, locked_until: null, processing_status: "succeeded",
     }).eq("id", automation.id).eq("user_id", userId);
 
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
+      attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
+      steps: [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
@@ -448,12 +517,22 @@ export async function runAutomation(
     return { status: "success", output };
   } catch (err: any) {
     const msg = err?.message ?? "Falha ao executar automação";
+    const retryCount = Number(automation.retry_count ?? 0) + 1;
+    const maxAttempts = Number(automation.max_attempts ?? 3);
+    const retryDelay = Number(automation.retry_delay_minutes ?? 15);
+    const shouldRetry = retryCount < maxAttempts;
+    const retryAt = new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
     await supabase.from("assistant_automations").update({
       last_run_at: new Date().toISOString(), last_run_status: "error", last_error: msg,
-      next_run_at: computeNextRun(automation as AutomationRow),
+      next_run_at: shouldRetry ? retryAt : computeNextRun(automation as AutomationRow),
+      retry_count: shouldRetry ? retryCount : 0,
+      locked_until: null,
+      processing_status: shouldRetry ? "retry" : "error",
     }).eq("id", automation.id).eq("user_id", userId);
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "error", error: msg, trigger_source: source,
+      attempt: retryCount, completed_at: new Date().toISOString(),
+      steps: [{ kind: automation.action_kind, status: "error", error: msg }], output_json: { will_retry: shouldRetry },
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,

@@ -116,6 +116,7 @@ import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/a
 import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
 import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
 import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
+import { Route as ApiPublicHooksAssistantAutomationsRouteImport } from './routes/api/public/hooks/assistant-automations'
 import { Route as ApiPublicExecutionResultRouteImport } from './routes/api/public/execution/result'
 import { Route as ApiPublicExecutionHeartbeatRouteImport } from './routes/api/public/execution/heartbeat'
 import { Route as ApiPublicExecutionEventsRouteImport } from './routes/api/public/execution/events'
@@ -712,6 +713,12 @@ const ApiPublicHooksBrainArchitectureManagerRoute =
     path: '/api/public/hooks/brain-architecture-manager',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksAssistantAutomationsRoute =
+  ApiPublicHooksAssistantAutomationsRouteImport.update({
+    id: '/api/public/hooks/assistant-automations',
+    path: '/api/public/hooks/assistant-automations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicExecutionResultRoute =
   ApiPublicExecutionResultRouteImport.update({
     id: '/api/public/execution/result',
@@ -903,6 +910,7 @@ export interface FileRoutesByFullPath {
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
   '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
   '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
+  '/api/public/hooks/assistant-automations': typeof ApiPublicHooksAssistantAutomationsRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1028,6 +1036,7 @@ export interface FileRoutesByTo {
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
   '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
   '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
+  '/api/public/hooks/assistant-automations': typeof ApiPublicHooksAssistantAutomationsRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1156,6 +1165,7 @@ export interface FileRoutesById {
   '/api/public/execution/events': typeof ApiPublicExecutionEventsRoute
   '/api/public/execution/heartbeat': typeof ApiPublicExecutionHeartbeatRoute
   '/api/public/execution/result': typeof ApiPublicExecutionResultRoute
+  '/api/public/hooks/assistant-automations': typeof ApiPublicHooksAssistantAutomationsRoute
   '/api/public/hooks/brain-architecture-manager': typeof ApiPublicHooksBrainArchitectureManagerRoute
   '/api/public/hooks/brain-evolution-cycle': typeof ApiPublicHooksBrainEvolutionCycleRoute
   '/api/public/hooks/brain-evolution-tick': typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -1284,6 +1294,7 @@ export interface FileRouteTypes {
     | '/api/public/execution/events'
     | '/api/public/execution/heartbeat'
     | '/api/public/execution/result'
+    | '/api/public/hooks/assistant-automations'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1409,6 +1420,7 @@ export interface FileRouteTypes {
     | '/api/public/execution/events'
     | '/api/public/execution/heartbeat'
     | '/api/public/execution/result'
+    | '/api/public/hooks/assistant-automations'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1536,6 +1548,7 @@ export interface FileRouteTypes {
     | '/api/public/execution/events'
     | '/api/public/execution/heartbeat'
     | '/api/public/execution/result'
+    | '/api/public/hooks/assistant-automations'
     | '/api/public/hooks/brain-architecture-manager'
     | '/api/public/hooks/brain-evolution-cycle'
     | '/api/public/hooks/brain-evolution-tick'
@@ -1613,6 +1626,7 @@ export interface RootRouteChildren {
   ApiPublicExecutionEventsRoute: typeof ApiPublicExecutionEventsRoute
   ApiPublicExecutionHeartbeatRoute: typeof ApiPublicExecutionHeartbeatRoute
   ApiPublicExecutionResultRoute: typeof ApiPublicExecutionResultRoute
+  ApiPublicHooksAssistantAutomationsRoute: typeof ApiPublicHooksAssistantAutomationsRoute
   ApiPublicHooksBrainArchitectureManagerRoute: typeof ApiPublicHooksBrainArchitectureManagerRoute
   ApiPublicHooksBrainEvolutionCycleRoute: typeof ApiPublicHooksBrainEvolutionCycleRoute
   ApiPublicHooksBrainEvolutionTickRoute: typeof ApiPublicHooksBrainEvolutionTickRoute
@@ -2407,6 +2421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/assistant-automations': {
+      id: '/api/public/hooks/assistant-automations'
+      path: '/api/public/hooks/assistant-automations'
+      fullPath: '/api/public/hooks/assistant-automations'
+      preLoaderRoute: typeof ApiPublicHooksAssistantAutomationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/execution/result': {
       id: '/api/public/execution/result'
       path: '/api/public/execution/result'
@@ -2737,6 +2758,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicExecutionEventsRoute: ApiPublicExecutionEventsRoute,
   ApiPublicExecutionHeartbeatRoute: ApiPublicExecutionHeartbeatRoute,
   ApiPublicExecutionResultRoute: ApiPublicExecutionResultRoute,
+  ApiPublicHooksAssistantAutomationsRoute:
+    ApiPublicHooksAssistantAutomationsRoute,
   ApiPublicHooksBrainArchitectureManagerRoute:
     ApiPublicHooksBrainArchitectureManagerRoute,
   ApiPublicHooksBrainEvolutionCycleRoute:

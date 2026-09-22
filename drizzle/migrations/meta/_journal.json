@@ -92,6 +92,13 @@
       "when": 1789789665561,
       "tag": "0012_restrict_remaining_brain_internal_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1790040815459,
+      "tag": "0013_protect_profile_entitlement_columns",
+      "breakpoints": true
     }
   ]
 }

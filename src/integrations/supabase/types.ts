@@ -881,34 +881,109 @@ export type Database = {
           },
         ]
       }
+      assistant_artifacts: {
+        Row: {
+          content_base64: string
+          content_text: string
+          conversation_id: string | null
+          created_at: string
+          filename: string
+          id: string
+          kind: string
+          metadata: Json
+          mime_type: string
+          study_plan_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          content_base64: string
+          content_text?: string
+          conversation_id?: string | null
+          created_at?: string
+          filename: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          mime_type?: string
+          study_plan_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          content_base64?: string
+          content_text?: string
+          conversation_id?: string | null
+          created_at?: string
+          filename?: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          mime_type?: string
+          study_plan_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_artifacts_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assistant_artifacts_study_plan_id_fkey"
+            columns: ["study_plan_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_study_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       assistant_automation_runs: {
         Row: {
+          attempt: number
           automation_id: string
+          completed_at: string | null
           created_at: string
           error: string | null
           id: string
           output: string | null
+          output_json: Json
+          started_at: string
           status: string
+          steps: Json
           trigger_source: string
           user_id: string
         }
         Insert: {
+          attempt?: number
           automation_id: string
+          completed_at?: string | null
           created_at?: string
           error?: string | null
           id?: string
           output?: string | null
+          output_json?: Json
+          started_at?: string
           status: string
+          steps?: Json
           trigger_source?: string
           user_id: string
         }
         Update: {
+          attempt?: number
           automation_id?: string
+          completed_at?: string | null
           created_at?: string
           error?: string | null
           id?: string
           output?: string | null
+          output_json?: Json
+          started_at?: string
           status?: string
+          steps?: Json
           trigger_source?: string
           user_id?: string
         }
@@ -926,67 +1001,105 @@ export type Database = {
         Row: {
           action_kind: string
           action_payload: Json
+          automation_kind: string
           created_at: string
           description: string | null
           id: string
+          idempotency_key: string | null
           last_error: string | null
           last_run_at: string | null
           last_run_status: string | null
+          locked_until: string | null
+          max_attempts: number
           name: string
           next_run_at: string | null
+          processing_status: string
+          required_level: string
+          retry_count: number
+          retry_delay_minutes: number
           run_at: string | null
           run_time: string
           schedule_kind: string
           status: string
+          study_plan_id: string | null
           timezone: string
           trigger_type: string
           updated_at: string
           user_id: string
           weekday: number | null
+          workflow_def: Json
         }
         Insert: {
           action_kind: string
           action_payload?: Json
+          automation_kind?: string
           created_at?: string
           description?: string | null
           id?: string
+          idempotency_key?: string | null
           last_error?: string | null
           last_run_at?: string | null
           last_run_status?: string | null
+          locked_until?: string | null
+          max_attempts?: number
           name: string
           next_run_at?: string | null
+          processing_status?: string
+          required_level?: string
+          retry_count?: number
+          retry_delay_minutes?: number
           run_at?: string | null
           run_time?: string
           schedule_kind?: string
           status?: string
+          study_plan_id?: string | null
           timezone?: string
           trigger_type?: string
           updated_at?: string
           user_id: string
           weekday?: number | null
+          workflow_def?: Json
         }
         Update: {
           action_kind?: string
           action_payload?: Json
+          automation_kind?: string
           created_at?: string
           description?: string | null
           id?: string
+          idempotency_key?: string | null
           last_error?: string | null
           last_run_at?: string | null
           last_run_status?: string | null
+          locked_until?: string | null
+          max_attempts?: number
           name?: string
           next_run_at?: string | null
+          processing_status?: string
+          required_level?: string
+          retry_count?: number
+          retry_delay_minutes?: number
           run_at?: string | null
           run_time?: string
           schedule_kind?: string
           status?: string
+          study_plan_id?: string | null
           timezone?: string
           trigger_type?: string
           updated_at?: string
           user_id?: string
           weekday?: number | null
+          workflow_def?: Json
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "assistant_automations_study_plan_id_fkey"
+            columns: ["study_plan_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_study_plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       assistant_conversations: {
         Row: {
@@ -1190,6 +1303,98 @@ export type Database = {
           required_data?: string[]
           sources_used?: string[]
           user_correction?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
+      assistant_study_items: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          kind: string
+          metadata: Json
+          scheduled_at: string | null
+          status: string
+          study_plan_id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          scheduled_at?: string | null
+          status?: string
+          study_plan_id: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          metadata?: Json
+          scheduled_at?: string | null
+          status?: string
+          study_plan_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_study_items_study_plan_id_fkey"
+            columns: ["study_plan_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_study_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_study_plans: {
+        Row: {
+          assistant_level: string
+          created_at: string
+          goal: string | null
+          id: string
+          metadata: Json
+          progress: Json
+          status: string
+          subject: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          assistant_level?: string
+          created_at?: string
+          goal?: string | null
+          id?: string
+          metadata?: Json
+          progress?: Json
+          status?: string
+          subject?: string | null
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          assistant_level?: string
+          created_at?: string
+          goal?: string | null
+          id?: string
+          metadata?: Json
+          progress?: Json
+          status?: string
+          subject?: string | null
+          title?: string
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -12034,6 +12239,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          assistant_level: string
           avatar_url: string | null
           created_at: string
           full_name: string | null
@@ -12052,6 +12258,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assistant_level?: string
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
@@ -12070,6 +12277,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assistant_level?: string
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
@@ -16304,6 +16512,47 @@ export type Database = {
         Args: { _project_id: string; _user_id: string; _version_id: string }
         Returns: undefined
       }
+      assistant_claim_due_automations: {
+        Args: { _limit?: number }
+        Returns: {
+          action_kind: string
+          action_payload: Json
+          automation_kind: string
+          created_at: string
+          description: string | null
+          id: string
+          idempotency_key: string | null
+          last_error: string | null
+          last_run_at: string | null
+          last_run_status: string | null
+          locked_until: string | null
+          max_attempts: number
+          name: string
+          next_run_at: string | null
+          processing_status: string
+          required_level: string
+          retry_count: number
+          retry_delay_minutes: number
+          run_at: string | null
+          run_time: string
+          schedule_kind: string
+          status: string
+          study_plan_id: string | null
+          timezone: string
+          trigger_type: string
+          updated_at: string
+          user_id: string
+          weekday: number | null
+          workflow_def: Json
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "assistant_automations"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      assistant_effective_level: { Args: { _user_id: string }; Returns: string }
       credit_admin_adjust: {
         Args: {
           _admin_id: string
@@ -16857,6 +17106,7 @@ export type Database = {
       start_pro_trial: {
         Args: { _user_id: string }
         Returns: {
+          assistant_level: string
           avatar_url: string | null
           created_at: string
           full_name: string | null

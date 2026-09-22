@@ -21,6 +21,7 @@ import { sourceMatchesQuestion, encyclopedia } from "@/lib/assistant/native-brai
 import { routeRequest, taskComplexityForRoute } from "@/lib/assistant/router.server";
 import { formatResearchBlock, research, summarizeResearch, type ResearchResult } from "@/lib/assistant/research.server";
 import { formatKnowledgeBlock, loadKnowledge } from "@/lib/assistant/knowledge.server";
+import { resolveAssistantLevelState } from "@/lib/assistant-level.functions";
 
 const DEFAULT_TZ = "America/Sao_Paulo";
 
@@ -150,10 +151,11 @@ export const Route = createFileRoute("/api/assistant-chat")({
         }
 
         // 5-6. DADOS NECESSÁRIOS → RECUPERAÇÃO CONFIÁVEL (determinística, NÍVEL 1)
-        const [evidence, researchOut, knowledgeDocs] = await Promise.all([
+        const [evidence, researchOut, knowledgeDocs, levelState] = await Promise.all([
           gatherEvidence(authClient, resolved, now, DEFAULT_TZ),
           route.needsResearch ? research(route.queries, 4) : Promise.resolve(null),
           route.needsNexoraKb ? loadKnowledge(authClient, current) : Promise.resolve([]),
+          resolveAssistantLevelState(identity.user.id),
         ]);
         const sources = [
           ...new Set([
@@ -201,6 +203,7 @@ INTERPRETAÇÃO JÁ VALIDADA PELO SISTEMA (use exatamente esta leitura):
 - período considerado: ${evidence.period ? `${evidence.period.label} (${evidence.period.start} a ${evidence.period.end})${evidence.period.assumed ? " — assumido, avise o usuário" : ""}` : "não aplicável"}
 - contexto herdado: ${resolved.inherited.length ? resolved.inherited.join("; ") : "nenhum"}
 - modo de resposta: ${route.mode}; complexidade: ${taskType}
+- nível efetivo: ${levelState.effective}. Simples responde, ensina e cria; Médio também planeja estudos e rotinas simples; Plus também permite fluxos complexos autorizados.
 - correções do usuário: ${resolved.context.corrections.length ? resolved.context.corrections.join(" | ") : "nenhuma"}
 - data/hora oficial: ${evidence.now} (fuso ${evidence.timeZone})
 

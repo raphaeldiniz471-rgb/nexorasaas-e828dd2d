@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { resolveAssistantLevelState } from "@/lib/assistant-level.functions";
 
 // ------------------------------------------------------------- conversas
 
@@ -156,6 +157,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     }
     if (kbDocs?.block) extraBlocks.push(kbDocs.block);
 
+    const levelState = await resolveAssistantLevelState(userId);
+
     // 4. plano (imagens → análise visual real)
     let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
     if (images.length) {
@@ -176,12 +179,13 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       context: ctx,
       extraBlocks,
       mode: route.mode,
+      level: levelState.effective,
     });
 
 
     // 5. execução real + verificação
     const executed = plan.actions.length
-      ? await agent.executeActions(plan.actions, { supabase, userId, conversationId })
+      ? await agent.executeActions(plan.actions, { supabase, userId, conversationId, level: levelState.effective })
       : [];
 
     const failed = executed.filter((a) => !a.ok);
@@ -299,6 +303,8 @@ export const saveAutomation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => automationInput.parse(d))
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const levelState = await resolveAssistantLevelState(context.userId);
+    if (levelState.effective === "simple") throw new Response("Automações exigem o nível Médio.", { status: 403 });
     const row = {
       user_id: context.userId,
       name: data.name,
@@ -311,6 +317,9 @@ export const saveAutomation = createServerFn({ method: "POST" })
       timezone: "America/Sao_Paulo",
       action_kind: data.action_kind,
       action_payload: data.action_payload as never,
+      required_level: "medium",
+      automation_kind: "simple",
+      workflow_def: {},
     };
     const next_run_at = computeNextRun(row as never);
     const q = data.id
@@ -360,7 +369,8 @@ export const runAutomationNow = createServerFn({ method: "POST" })
       .from("assistant_automations").select("*").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
     if (error) throw error;
     if (!row) throw new Error("Automação não encontrada");
-    return runAutomation(context.supabase, context.userId, row, "manual");
+    const levelState = await resolveAssistantLevelState(context.userId);
+    return runAutomation(context.supabase, context.userId, row, "manual", levelState.effective);
   });
 
 export const listAutomationRuns = createServerFn({ method: "GET" })
@@ -376,11 +386,12 @@ export const listAutomationRuns = createServerFn({ method: "GET" })
     return rows ?? [];
   });
 
-/** Executa automações vencidas do usuário (agendador lazy, sem worker externo). */
+/** Executa automações vencidas do usuário quando solicitado pela interface. */
 export const runDueAutomations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { runAutomation } = await import("@/lib/assistant/agent.server");
+    const levelState = await resolveAssistantLevelState(context.userId);
     const { data: due } = await context.supabase
       .from("assistant_automations").select("*")
       .eq("user_id", context.userId).eq("status", "active")
@@ -389,10 +400,20 @@ export const runDueAutomations = createServerFn({ method: "POST" })
       .limit(5);
     let ran = 0;
     for (const row of due ?? []) {
-      const res = await runAutomation(context.supabase, context.userId, row, "schedule");
+      const res = await runAutomation(context.supabase, context.userId, row, "schedule", levelState.effective);
       if (res.status === "success") ran++;
     }
     return { ran, checked: (due ?? []).length };
+  });
+
+export const downloadAssistantArtifact = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: artifact, error } = await context.supabase.from("assistant_artifacts")
+      .select("filename,mime_type,content_base64").eq("id", data.id).single();
+    if (error || !artifact?.content_base64) throw new Response("Arquivo não encontrado.", { status: 404 });
+    return artifact;
   });
 
 // ---------------------------------------------------------------- atividade

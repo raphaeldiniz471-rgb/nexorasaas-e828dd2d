@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
-import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText } from "lucide-react";
+import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
+import { downloadAssistantArtifact, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 
 type Attachment = { name: string; type: string; dataUrl?: string; text?: string };
@@ -56,6 +56,7 @@ export function ChatView({
   const qc = useQueryClient();
   const listFn = useServerFn(listMessages);
   const sendFn = useServerFn(sendAssistantMessage);
+  const downloadArtifact = useServerFn(downloadAssistantArtifact);
   const [input, setInput] = useState("");
   const [files, setFiles] = useState<Attachment[]>([]);
   const [phase, setPhase] = useState<null | string>(null);
@@ -132,6 +133,17 @@ export function ChatView({
     setFiles((f) => [...f, ...picked].slice(0, 4));
   };
 
+  const saveArtifact = async (artifact: { id: string; filename: string; mimeType: string }) => {
+    const file = await downloadArtifact({ data: { id: artifact.id } });
+    const bytes = Uint8Array.from(atob(file.content_base64), (char) => char.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: file.mime_type }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = file.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
 
   const empty = !conversationId || (!history.isLoading && messages.length === 0);
 
@@ -161,7 +173,7 @@ export function ChatView({
                   </Button>
                 </div>
               )}
-              {messages.map((m) => <MessageBubble key={m.id} message={m} onAction={submit} />)}
+              {messages.map((m) => <MessageBubble key={m.id} message={m} onAction={submit} onArtifact={saveArtifact} />)}
             </>
           )}
 
@@ -259,7 +271,7 @@ export function ChatView({
   );
 }
 
-function MessageBubble({ message, onAction }: { message: Msg; onAction: (t: string) => void }) {
+function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onAction: (t: string) => void; onArtifact: (a: { id: string; filename: string; mimeType: string }) => void }) {
   const isUser = message.role === "user";
   const executed: any[] = message.actions?.executed ?? [];
   const suggestions: any[] = message.actions?.suggestions ?? [];
@@ -298,10 +310,14 @@ function MessageBubble({ message, onAction }: { message: Msg; onAction: (t: stri
 
       {executed.length > 0 && (
         <div className="space-y-1 rounded-xl border border-border/60 bg-card/40 px-3 py-2">
-          {executed.map((a, i) => (
+          {executed.map((a, i) => a.artifact && a.ok ? (
+            <Button key={i} type="button" variant="ghost" size="sm" className="h-8 w-full justify-start gap-2 px-1 text-xs" onClick={() => onArtifact(a.artifact)}>
+              <FileText className="h-3.5 w-3.5 text-primary" /> {a.artifact.filename}<Download className="ml-auto h-3.5 w-3.5" />
+            </Button>
+          ) : (
             <div key={i} className="flex items-center gap-2 text-xs">
               {a.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
-              <span className={a.ok ? "text-foreground" : "text-destructive"}>{a.label}</span>
+              <span className={a.ok ? "text-foreground" : "text-destructive"}>{a.label}{a.error ? ` — ${a.error}` : ""}</span>
             </div>
           ))}
         </div>

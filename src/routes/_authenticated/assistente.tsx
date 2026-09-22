@@ -10,6 +10,7 @@ import { ChatView } from "@/components/assistant/workspace/chat-view";
 import { MemoryPanel, AutomationsPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
 import { listConversations, deleteConversation } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
+import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 
 export const Route = createFileRoute("/_authenticated/assistente")({
   component: AssistentePage,
@@ -64,6 +65,7 @@ function AssistentePage() {
             <div className="text-sm font-semibold">Assistente Nexora</div>
             <div className="truncate text-[11px] text-muted-foreground">Entende, planeja e executa</div>
           </div>
+          <div className="hidden md:block"><AssistantLevelSelector compact /></div>
           <button className="md:hidden" onClick={() => setMobileNav(false)}><X className="h-4 w-4" /></button>
         </div>
 
@@ -129,6 +131,7 @@ function AssistentePage() {
         <div className="flex items-center gap-2 border-b border-border/40 px-4 py-2 md:hidden">
           <button onClick={() => setMobileNav(true)}><Menu className="h-5 w-5" /></button>
           <span className="text-sm font-medium">Assistente Nexora</span>
+          <div className="ml-auto"><AssistantLevelSelector compact /></div>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">

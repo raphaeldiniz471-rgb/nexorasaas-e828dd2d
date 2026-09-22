@@ -1,211 +1,164 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
 import { LandingLeadForm } from "@/components/landing-lead-form";
 import { ProductPreview } from "@/components/landing/product-preview";
 import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { supabase } from "@/integrations/supabase/client";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
+import heroScene from "@/assets/nexora-hero-cinematic.jpg";
+import ideaScene from "@/assets/nexora-idea-landscape.jpg";
+import closingScene from "@/assets/nexora-closing-cinematic.jpg";
 import {
-  ArrowDown, ArrowRight, BarChart3, Blocks, BookOpen, BriefcaseBusiness,
-  Check, ChevronRight, CircleUserRound, Clock3, Code2, FileText, FolderKanban,
-  Globe2, History, KeyRound, Layers3, LayoutDashboard, LockKeyhole, Menu,
-  MessageSquareText, MousePointer2, Palette, Plus, Rocket, Search, ShieldCheck,
+  ArrowDown, ArrowRight, Blocks, Check, ChevronRight, CircleUserRound, Clock3,
+  FileText, FolderKanban, Globe2, History, KeyRound, Layers3, LayoutDashboard,
+  LockKeyhole, Menu, MessageSquareText, Palette, Plus, Rocket, ShieldCheck,
   Sparkles, UsersRound, WalletCards, Workflow, X,
 } from "lucide-react";
-import { useState } from "react";
 
 export const Route = createFileRoute("/")({
   component: Landing,
   head: () => ({
-    title: "Nexora — Transforme suas ideias em projetos reais",
     meta: [
+      { title: "Nexora — Transforme suas ideias em projetos reais" },
       { name: "description", content: "Crie, organize, desenvolva e publique projetos, sites e experiências digitais em um único espaço com a Nexora." },
-      { property: "og:title", content: "Nexora — Crie. Organize. Execute. Evolua." },
-      { property: "og:description", content: "Uma plataforma completa para transformar ideias em projetos reais, do planejamento à publicação." },
+      { property: "og:title", content: "Nexora — Transforme suas ideias em projetos reais" },
+      { property: "og:description", content: "Uma plataforma completa para criar, organizar, executar e evoluir projetos reais." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://mynexora.org/" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Nexora — Transforme suas ideias em projetos reais" },
       { name: "twitter:description", content: "Criação, organização e execução em um só lugar." },
     ],
+    links: [{ rel: "canonical", href: "https://mynexora.org/" }],
   }),
 });
 
-const CAPABILITIES = [
-  { icon: Globe2, label: "Sites profissionais", text: "Do briefing à publicação, com edição contínua e domínio próprio nos planos disponíveis." },
-  { icon: FileText, label: "Páginas de vendas", text: "Estruture ofertas, conteúdos e chamadas para ação em páginas prontas para evoluir." },
-  { icon: Palette, label: "Criativos", text: "Organize materiais visuais e conteúdos na biblioteca do seu workspace." },
-  { icon: FolderKanban, label: "Projetos", text: "Mantenha entregas, versões, recursos e pessoas dentro do mesmo contexto." },
-];
+const PRODUCT_MODULES = [
+  [Globe2, "Sites"], [FileText, "Páginas"], [Palette, "Criativos"], [FolderKanban, "Projetos"],
+  [MessageSquareText, "Assistente"], [Blocks, "Ferramentas"], [Layers3, "Organização"], [WalletCards, "Financeiro"],
+] as const;
 
 const BENEFITS = [
-  [Clock3, "Mais tempo no trabalho que importa", "O fluxo concentra planejamento, criação, edição e publicação, reduzindo trocas desnecessárias de contexto."],
-  [Layers3, "Tudo permanece conectado", "Projetos, páginas, recursos e histórico ficam organizados dentro do mesmo ambiente."],
-  [Rocket, "Da intenção à entrega", "Você começa explicando o que precisa e avança sobre uma estrutura que já pode ser editada e publicada."],
-  [History, "Projetos que continuam evoluindo", "Depois de publicar, você pode ajustar o conteúdo e acompanhar novas versões sem recomeçar do zero."],
-];
+  [Clock3, "Economia de tempo", "Planejamento, criação, edição e publicação permanecem no mesmo fluxo."],
+  [Layers3, "Centralização", "Projetos, páginas, recursos e histórico ficam conectados ao mesmo contexto."],
+  [Rocket, "Mais produtividade", "Você avança da intenção à entrega sem reconstruir o trabalho em ferramentas separadas."],
+  [FolderKanban, "Organização", "Workspaces mantêm projetos, recursos, pessoas e versões acessíveis."],
+  [Blocks, "Menos ferramentas", "Criação, gestão, Assistente e recursos financeiros convivem no mesmo ambiente."],
+  [History, "Evolução contínua", "Projetos publicados continuam disponíveis para ajustes e novas versões."],
+  [CircleUserRound, "Autonomia", "Fluxos guiados ajudam você a executar sem depender de conhecimento técnico para começar."],
+  [Sparkles, "Criação profissional", "Sites, páginas, aplicações e criativos nascem em estruturas editáveis."],
+] as const;
 
-const AUDIENCES = [
-  [BriefcaseBusiness, "Empreendedores", "Para tirar uma ideia do papel e construir uma presença profissional."],
-  [MousePointer2, "Criadores", "Para transformar conceitos e conteúdo em experiências digitais organizadas."],
-  [CircleUserRound, "Profissionais", "Para executar projetos próprios ou de clientes com um fluxo mais claro."],
-  [UsersRound, "Equipes e agências", "Para dividir responsabilidades com papéis, permissões e histórico de atividades."],
-];
-
-const FLOW = ["Ideia", "Planejamento", "Criação", "Edição", "Publicação", "Evolução"];
+const FLOW = [
+  ["01", "Ideia", "Você descreve o que precisa e define o objetivo."],
+  ["02", "Planejamento", "A Nexora organiza o melhor caminho para o projeto."],
+  ["03", "Criação", "Conteúdo, estrutura e visual começam a ganhar forma."],
+  ["04", "Edição", "Você revisa e ajusta cada detalhe no mesmo ambiente."],
+  ["05", "Publicação", "A versão aprovada segue para publicação."],
+  ["06", "Evolução", "O histórico permanece disponível para continuar melhorando."],
+] as const;
 
 const FAQ = [
-  ["O que é a Nexora?", "A Nexora é uma plataforma para criar, organizar e desenvolver projetos digitais em um só lugar. Ela reúne planejamento, construção, edição, publicação e acompanhamento em uma experiência integrada."],
-  ["Como começo?", "Crie sua conta, escolha o que deseja construir e descreva sua necessidade. A Nexora orienta os próximos passos dentro do produto."],
-  ["O que posso criar?", "A plataforma oferece fluxos para sites profissionais, páginas, aplicações, projetos, conteúdos e materiais organizados na biblioteca."],
-  ["Preciso saber programar?", "Não. A experiência foi desenhada para transformar instruções claras em estruturas editáveis, sem exigir conhecimento técnico para começar."],
-  ["Existem planos diferentes?", "Sim. Há plano gratuito e opções Pro e Pro+ com capacidades, créditos e recursos diferentes. As condições atuais aparecem dentro da área de Planos."],
-  ["Como meus projetos são protegidos?", "A Nexora usa autenticação, regras de acesso, isolamento por usuário e workspace, papéis de equipe e registros de atividade para proteger o acesso aos dados."],
-  ["Posso continuar editando depois de publicar?", "Sim. O projeto continua disponível para ajustes e novas versões, sem exigir que você recomece a construção."],
-  ["A Nexora funciona para equipes?", "Sim. Workspaces permitem convidar colaboradores e organizar acessos com papéis e permissões."],
-];
+  ["O que é a Nexora?", "Uma plataforma para criar, organizar e desenvolver projetos digitais em um único ambiente."],
+  ["Como começo a usar?", "Crie sua conta, escolha o que deseja construir e descreva sua necessidade."],
+  ["Quais recursos estão disponíveis?", "Projetos, workspaces, sites, páginas, aplicações, criativos, Assistente, publicação, planos, créditos e recursos financeiros."],
+  ["Quais são os planos?", "Há opções Free, Pro e Pro+. As condições atuais aparecem na área de Planos."],
+  ["Como funciona a segurança dos meus dados?", "A plataforma usa autenticação, isolamento de dados, permissões de workspace e registros de atividade."],
+  ["Como criar um projeto?", "Depois de entrar, escolha o tipo de entrega, descreva o projeto e siga o fluxo de criação e edição."],
+  ["Posso usar no celular?", "Sim. A área pública e os principais fluxos do produto se adaptam a telas menores."],
+  ["A Nexora funciona para equipes?", "Sim. Workspaces permitem convidar colaboradores e organizar acessos por papéis e permissões."],
+] as const;
 
-function ProductIcon({ icon: Icon, label }: { icon: typeof Globe2; label: string }) {
-  return <div className="nx-ecosystem-node"><span><Icon aria-hidden="true" /></span><strong>{label}</strong></div>;
+function Brand() {
+  return <a href="#inicio" className="nx-c-brand" aria-label="Nexora — início"><img src={nexoraLogo.url} alt="" /><span>Nexora</span></a>;
+}
+
+function PrimaryCta({ authenticated = false }: { authenticated?: boolean }) {
+  return <Button asChild className="nx-c-primary"><Link to={authenticated ? "/area" : "/auth"}>{authenticated ? "Ir para a Nexora" : "Começar gratuitamente"}<ArrowRight /></Link></Button>;
 }
 
 function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => active && setAuthenticated(Boolean(data.session)));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setAuthenticated(Boolean(session)));
+    return () => { active = false; listener.subscription.unsubscribe(); };
+  }, []);
+
   return (
-    <div className="nx-landing min-h-screen bg-background text-foreground">
-      <header className="nx-site-header">
-        <div className="nx-nav-wrap">
-          <a href="#inicio" className="nx-brand" aria-label="Nexora — início"><img src={nexoraLogo.url} alt="" /><span>Nexora</span></a>
-          <nav className="nx-desktop-nav" aria-label="Navegação principal">
-            <a href="#plataforma">Plataforma</a><a href="#possibilidades">Possibilidades</a><a href="#como-funciona">Como funciona</a><a href="#seguranca">Segurança</a><a href="#faq">Dúvidas</a>
+    <div className="nx-cinema">
+      <header className="nx-c-header">
+        <div className="nx-c-nav">
+          <Brand />
+          <nav className="nx-c-desktop-links" aria-label="Navegação principal">
+            <a href="#inicio">Início</a><a href="#plataforma">Recursos</a><a href="#beneficios">Soluções</a><Link to="/planos">Preços</Link><a href="#faq">Sobre</a>
           </nav>
-          <div className="nx-nav-actions"><GlobalSettingsButton align="right" /><Button asChild variant="ghost" size="sm"><Link to="/auth">Entrar</Link></Button><Button asChild size="sm"><Link to="/auth">Começar grátis</Link></Button></div>
-          <Button variant="ghost" size="icon" className="nx-menu-button" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X /> : <Menu />}</Button>
+          <div className="nx-c-actions"><GlobalSettingsButton align="right" /><Button asChild variant="ghost" size="sm"><Link to={authenticated ? "/area" : "/auth"}>{authenticated ? "Minha área" : "Entrar"}</Link></Button><PrimaryCta authenticated={authenticated} /></div>
+          <Button variant="ghost" size="icon" className="nx-c-menu" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} onClick={() => setMenuOpen((value) => !value)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
-        {menuOpen && <nav className="nx-mobile-nav" aria-label="Navegação móvel">{[["Plataforma","#plataforma"],["Possibilidades","#possibilidades"],["Como funciona","#como-funciona"],["Segurança","#seguranca"],["Dúvidas","#faq"]].map(([label, href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}<ChevronRight /></a>)}<Button asChild><Link to="/auth">Começar gratuitamente</Link></Button></nav>}
+        {menuOpen && <nav className="nx-c-mobile-links" aria-label="Navegação móvel">{[["Início","#inicio"],["Recursos","#plataforma"],["Soluções","#beneficios"],["Como funciona","#como-funciona"],["Dúvidas","#faq"]].map(([label,href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}<ChevronRight /></a>)}<PrimaryCta authenticated={authenticated} /></nav>}
       </header>
 
       <main>
-        <section id="inicio" className="nx-hero">
-          <div className="nx-hero-copy">
-            <p className="nx-eyebrow">Plataforma para transformar intenção em execução</p>
-            <h1>Transforme suas ideias em projetos reais.</h1>
-            <p className="nx-hero-sub">Crie, organize e desenvolva seus projetos em um único espaço, com ferramentas inteligentes trabalhando junto com você.</p>
-            <div className="nx-cta-row"><Button asChild size="lg"><Link to="/auth">Começar gratuitamente <ArrowRight /></Link></Button><Button asChild size="lg" variant="outline"><a href="#plataforma">Conhecer a Nexora <ArrowDown /></a></Button></div>
-            <p className="nx-quiet-note"><Check /> Comece pelo plano gratuito e evolua quando precisar.</p>
+        <section id="inicio" className="nx-c-hero">
+          <img className="nx-c-scene" src={heroScene} width={1920} height={1080} alt="Espaço de trabalho Nexora com laptop e celular" fetchPriority="high" />
+          <div className="nx-c-shade" />
+          <div className="nx-c-shell nx-c-hero-grid">
+            <div className="nx-c-hero-copy">
+              <p className="nx-c-kicker">Plataforma completa</p>
+              <h1>Transforme suas ideias em projetos <em>reais.</em></h1>
+              <p>Crie, organize e desenvolva seus projetos em um único espaço, com ferramentas inteligentes trabalhando junto com você.</p>
+              <div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /><Button asChild variant="outline" className="nx-c-secondary"><a href="#plataforma">Conhecer a Nexora</a></Button></div>
+            </div>
+            <div className="nx-c-hero-ui" aria-label="Interface real da área de projetos Nexora"><ProductPreview /></div>
           </div>
-          <div className="nx-hero-product"><ProductPreview /><div className="nx-floating-status"><span><Check /></span><div><small>Projeto publicado</small><strong>Pronto para continuar evoluindo</strong></div></div></div>
-          <a href="#transicao" className="nx-scroll-cue" aria-label="Continuar"><span>Explore a plataforma</span><ArrowDown /></a>
+          <div className="nx-c-capability-strip">{PRODUCT_MODULES.slice(0,4).map(([Icon,label]) => <div key={label}><Icon/><span><strong>{label}</strong><small>{label === "Sites" ? "Crie sites profissionais" : label === "Páginas" ? "Páginas para cada objetivo" : label === "Criativos" ? "Materiais organizados" : "Tudo em um só lugar"}</small></span></div>)}</div>
+          <a className="nx-c-scroll" href="#ideia"><ArrowDown/><span>Role para descobrir</span></a>
         </section>
 
-        <section id="transicao" className="nx-transition-statement">
-          <ScrollReveal><p>Uma ideia é apenas o começo.</p><h2>A Nexora ajuda você a transformar essa ideia em algo real.</h2></ScrollReveal>
+        <section id="ideia" className="nx-c-idea">
+          <img className="nx-c-scene" src={ideaScene} width={1920} height={1080} alt="Pessoa observando uma paisagem ampla no início de uma jornada" loading="lazy" />
+          <div className="nx-c-shade" />
+          <div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Do pensamento à realidade</p><h2>Uma ideia é<br/>apenas o <em>começo.</em></h2><p>A Nexora ajuda você a transformar essa ideia em algo real, com ferramentas completas, fluxos organizados e tudo o que você precisa em um só lugar.</p></ScrollReveal></div>
         </section>
 
-        <section id="plataforma" className="nx-section nx-section-light">
-          <ScrollReveal className="nx-split-intro">
-            <div><p className="nx-index">01 — A plataforma</p><h2>Seu processo inteiro, dentro do mesmo contexto.</h2><p>A Nexora reúne ferramentas e fluxos para que você transforme ideias em projetos, páginas, sites, conteúdos e outras entregas sem espalhar o trabalho por diferentes ambientes.</p><p>Você planeja, constrói, organiza e evolui a partir de um só lugar.</p></div>
-            <ProductPreview compact />
-          </ScrollReveal>
+        <section id="plataforma" className="nx-c-platform nx-c-panel">
+          <div className="nx-c-shell"><ScrollReveal className="nx-c-platform-grid">
+            <div><p className="nx-c-kicker">O que é a Nexora?</p><h2>Mais do que ferramentas.<br/><em>Uma plataforma completa.</em></h2><p>A Nexora reúne criação e gestão para você transformar ideias em entregas reais sem alternar entre vários ambientes.</p><div className="nx-c-cta-row"><Button asChild className="nx-c-primary"><a href="#beneficios">Conhecer a Nexora<ArrowRight/></a></Button></div></div>
+            <div className="nx-c-device-stage"><ProductPreview /><div className="nx-c-phone"><strong>Nexora</strong><span>Seu projeto, sempre com você.</span>{PRODUCT_MODULES.slice(0,6).map(([Icon,label]) => <small key={label}><Icon/>{label}</small>)}</div></div>
+          </ScrollReveal><div className="nx-c-mantra"><span>Crie</span><i/><span>Organize</span><i/><span>Execute</span><i/><span>Evolua</span></div></div>
         </section>
 
-        <section className="nx-section nx-ecosystem-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">02 — Ecossistema</p><h2>Menos ferramentas espalhadas.<br />Mais trabalho acontecendo.</h2></div>
-            <div className="nx-ecosystem">
-              <div className="nx-ecosystem-left"><ProductIcon icon={FolderKanban} label="Projetos" /><ProductIcon icon={Globe2} label="Sites e páginas" /><ProductIcon icon={Palette} label="Criativos" /></div>
-              <div className="nx-ecosystem-core"><img src={nexoraLogo.url} alt="" /><strong>Nexora</strong><span>Um espaço de trabalho integrado</span></div>
-              <div className="nx-ecosystem-right"><ProductIcon icon={MessageSquareText} label="Assistente" /><ProductIcon icon={Blocks} label="Ferramentas" /><ProductIcon icon={WalletCards} label="Financeiro" /></div>
-            </div>
-          </ScrollReveal>
+        <section id="beneficios" className="nx-c-results nx-c-panel">
+          <div className="nx-c-shell"><ScrollReveal className="nx-c-results-top"><div><p className="nx-c-kicker">03. O que você ganha</p><h2>Mais do que ferramentas.<br/><em>É resultado.</em></h2><p>A Nexora foi criada para simplificar o dia a dia, preservar o contexto dos projetos e dar clareza ao que realmente importa.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated} /><Button asChild variant="ghost"><a href="#como-funciona">Conhecer os recursos<ArrowRight/></a></Button></div></div><div className="nx-c-results-product"><ProductPreview /></div></ScrollReveal>
+          <ScrollReveal className="nx-c-benefits"><div className="nx-c-benefits-intro"><p className="nx-c-kicker">Benefícios</p><h3>Tudo o que você precisa para ir mais longe.</h3><p>Criação, organização e praticidade em um fluxo simples e conectado.</p></div><div className="nx-c-benefit-grid">{BENEFITS.map(([Icon,title,text]) => <article key={title}><span><Icon/></span><h3>{title}</h3><p>{text}</p></article>)}</div></ScrollReveal></div>
         </section>
 
-        <section id="possibilidades" className="nx-section nx-section-light nx-capabilities-section">
-          <ScrollReveal>
-            <div className="nx-section-heading nx-heading-row"><div><p className="nx-index">03 — Possibilidades reais</p><h2>O que você pode criar.</h2></div><p>Da primeira estrutura à entrega publicada, cada capacidade vive dentro do mesmo fluxo de projeto.</p></div>
-            <div className="nx-capability-showcase">
-              {CAPABILITIES.map(({ icon: Icon, label, text }, index) => <article key={label} className="nx-capability-item"><div className="nx-capability-number">0{index + 1}</div><div className="nx-capability-visual"><Icon /><span className="nx-capability-window"><i /><i /><i /></span></div><div><h3>{label}</h3><p>{text}</p></div></article>)}
-            </div>
-          </ScrollReveal>
+        <section id="como-funciona" className="nx-c-practice nx-c-panel">
+          <div className="nx-c-practice-hero"><img className="nx-c-scene" src={heroScene} width={1920} height={1080} alt="Nexora em uso em um ambiente profissional" loading="lazy" /><div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">04. Fluxo de trabalho</p><h2>Veja a Nexora<br/><em>funcionando na prática.</em></h2><p>Do primeiro comando ao resultado final, a Nexora acompanha o projeto em todas as etapas.</p><PrimaryCta authenticated={authenticated}/></ScrollReveal></div></div>
+          <div className="nx-c-shell"><ol className="nx-c-flow">{FLOW.map(([n,title,text],index) => <li key={title}><span>{n}</span><strong>{title}</strong><p>{text}</p>{index < FLOW.length - 1 && <ArrowRight/>}</li>)}</ol>
+          <div className="nx-c-duo"><ScrollReveal className="nx-c-assistant"><div><p className="nx-c-kicker">Assistente Nexora</p><h3>Seu parceiro em todas as etapas do processo.</h3><p>Ajuda a planejar, criar, organizar, pesquisar e resolver dúvidas dentro do contexto do seu trabalho.</p></div><div className="nx-c-assistant-ui"><header><MessageSquareText/><strong>Assistente Nexora</strong></header><p className="is-user">Quero criar uma página de vendas para meu produto.</p><p><strong>Vamos organizar o foco, o conteúdo e as próximas etapas.</strong></p><div>Digite sua mensagem… <ArrowRight/></div></div></ScrollReveal>
+          <ScrollReveal className="nx-c-experience"><div><p className="nx-c-kicker">Experiência premium</p><h3>Tudo foi pensado para você trabalhar melhor.</h3><ul><li><Check/>Interface organizada</li><li><Check/>Navegação rápida e intuitiva</li><li><Check/>Projetos e histórico conectados</li><li><Check/>Colaboração com permissões</li></ul></div><div className="nx-c-mini-product"><ProductPreview compact/></div></ScrollReveal></div></div>
         </section>
 
-        <section className="nx-section nx-benefits-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">04 — O que muda no seu trabalho</p><h2>Feita para facilitar o caminho entre pensar e entregar.</h2></div>
-            <div className="nx-benefits-list">{BENEFITS.map(([Icon, title, text], index) => <article key={title as string}><span className="nx-benefit-index">{index + 1}</span><Icon /><div><h3>{title as string}</h3><p>{text as string}</p></div></article>)}</div>
-          </ScrollReveal>
+        <section className="nx-c-closing-hero">
+          <img className="nx-c-scene" src={closingScene} width={1920} height={1080} alt="Laptop Nexora sobre uma mesa em um ambiente profissional" loading="lazy" /><div className="nx-c-shade"/><div className="nx-c-shell"><ScrollReveal><p className="nx-c-kicker">Agora é com você</p><h2>Agora transforme<br/>sua próxima ideia<br/><em>em realidade.</em></h2><p>A Nexora está pronta para ajudar a criar, organizar, executar e evoluir seus projetos.</p><div className="nx-c-cta-row"><PrimaryCta authenticated={authenticated}/><Button asChild variant="outline" className="nx-c-secondary"><a href="#faq">Conhecer a Nexora</a></Button></div></ScrollReveal></div>
         </section>
 
-        <section className="nx-section nx-result-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">05 — Do pedido ao resultado</p><h2>Você diz o que precisa.<br />A Nexora ajuda a transformar em resultado.</h2></div>
-            <div className="nx-result-flow">
-              <div className="nx-prompt-box"><small>Seu pedido</small><p>“Crie um site profissional para apresentar meus serviços e facilitar o contato dos clientes.”</p><span><ArrowRight /> Enviar para o projeto</span></div>
-              <div className="nx-process-line"><i /><span>Estrutura · Conteúdo · Design · Revisão</span></div>
-              <div className="nx-result-window"><div className="nx-window-bar"><i/><i/><i/><span>Projeto / Página inicial</span></div><div className="nx-result-page"><small>Seu negócio, apresentado com clareza</small><strong>Uma presença profissional começa por uma experiência bem construída.</strong><p>Conteúdo organizado, serviços em destaque e um caminho claro para o contato.</p><b>Solicitar atendimento</b></div></div>
-            </div>
-          </ScrollReveal>
-        </section>
+        <section className="nx-c-unify nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-unify-grid"><div><p className="nx-c-kicker">Mais simplicidade. Mais resultados.</p><h2>Várias ferramentas te prendem. A Nexora te liberta.</h2><p>Centralize o que você precisa para criar e gerenciar seus projetos em um único ambiente.</p><div className="nx-c-module-list">{PRODUCT_MODULES.map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div><div className="nx-c-compare"><div><strong>Várias ferramentas</strong><small>Várias abas. Vários processos. Vários logins.</small><span>Canva</span><span>Documentos</span><span>Organizadores</span><span>Outras ferramentas</span></div><ArrowRight/><div className="is-nexora"><Brand/><small>Um ecossistema completo para seus projetos.</small>{PRODUCT_MODULES.slice(0,7).map(([Icon,label]) => <span key={label}><Icon/>{label}</span>)}</div></div></ScrollReveal></div></section>
 
-        <section className="nx-section nx-section-light nx-audience-section">
-          <ScrollReveal>
-            <div className="nx-section-heading nx-heading-row"><div><p className="nx-index">06 — Para quem faz</p><h2>Um ambiente flexível para diferentes formas de trabalhar.</h2></div><p>Você não precisa adaptar sua ideia a uma ferramenta isolada. A Nexora acompanha o contexto do seu projeto.</p></div>
-            <div className="nx-audience-grid">{AUDIENCES.map(([Icon, title, text]) => <article key={title as string}><Icon/><h3>{title as string}</h3><p>{text as string}</p></article>)}</div>
-          </ScrollReveal>
-        </section>
-
-        <section id="como-funciona" className="nx-section nx-workflow-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">07 — Um processo contínuo</p><h2>Da ideia à evolução.</h2><p>A Nexora não termina quando algo fica pronto. Ela mantém o projeto organizado para o próximo passo.</p></div>
-            <ol className="nx-workflow">{FLOW.map((step, index) => <li key={step}><span>{String(index + 1).padStart(2,"0")}</span><strong>{step}</strong>{index < FLOW.length - 1 && <ArrowRight />}</li>)}</ol>
-          </ScrollReveal>
-        </section>
-
-        <section className="nx-section nx-section-light nx-assistant-section">
-          <ScrollReveal className="nx-assistant-layout">
-            <div><p className="nx-index">08 — Assistente Nexora</p><h2>Apoio que trabalha dentro do seu contexto.</h2><p>O Assistente ajuda a entender, planejar, organizar e solucionar dúvidas. Ele complementa seus projetos sem transformar a experiência em uma conversa isolada.</p><ul><li><Check/>Organize os próximos passos de um projeto</li><li><Check/>Tire dúvidas e pesquise assuntos</li><li><Check/>Estruture conteúdos e decisões</li><li><Check/>Trabalhe com os recursos da plataforma</li></ul></div>
-            <div className="nx-assistant-ui"><div className="nx-assistant-head"><span>N</span><div><strong>Assistente Nexora</strong><small>Dentro do Workspace principal</small></div></div><div className="nx-user-message">Organize os próximos passos para publicar este projeto.</div><div className="nx-assistant-message"><strong>Vamos concluir em três etapas:</strong><ol><li>Revisar o conteúdo e os links</li><li>Validar a versão para celular</li><li>Publicar e acompanhar o projeto</li></ol></div><div className="nx-assistant-input">Pergunte ou peça ajuda… <ArrowRight /></div></div>
-          </ScrollReveal>
-        </section>
-
-        <section className="nx-section nx-premium-section">
-          <ScrollReveal>
-            <div className="nx-section-heading nx-heading-row"><div><p className="nx-index">09 — Experiência integrada</p><h2>Tudo foi pensado para você trabalhar melhor.</h2></div><p>Navegação clara, projetos acessíveis e ferramentas que preservam o contexto do que você está fazendo.</p></div>
-            <div className="nx-premium-frame"><ProductPreview /><div className="nx-experience-notes"><span><LayoutDashboard/>Navegação organizada</span><span><Workflow/>Fluxos conectados</span><span><BarChart3/>Visão do progresso</span><span><UsersRound/>Trabalho em equipe</span></div></div>
-          </ScrollReveal>
-        </section>
-
-        <section id="seguranca" className="nx-section nx-section-light nx-security-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">10 — Segurança e confiança</p><h2>Projetos organizados.<br />Acessos sob controle.</h2><p>A proteção acontece na estrutura do produto, sem depender apenas do que aparece na tela.</p></div>
-            <div className="nx-security-grid"><article><LockKeyhole/><h3>Autenticação</h3><p>O acesso à plataforma é protegido por uma conta autenticada.</p></article><article><KeyRound/><h3>Papéis e permissões</h3><p>Workspaces controlam o que cada membro pode visualizar e executar.</p></article><article><ShieldCheck/><h3>Isolamento de dados</h3><p>Regras de acesso separam projetos e informações por usuário e workspace.</p></article><article><History/><h3>Atividade registrada</h3><p>Histórico e auditoria ajudam a acompanhar mudanças importantes.</p></article></div>
-          </ScrollReveal>
-        </section>
-
-        <section className="nx-section nx-consolidation-section">
-          <ScrollReveal>
-            <div className="nx-section-heading"><p className="nx-index">11 — Simplicidade operacional</p><h2>Troque a fragmentação por um ecossistema.</h2></div>
-            <div className="nx-consolidation"><div className="nx-fragmented"><span>Várias ferramentas</span><span>Várias abas</span><span>Vários processos</span><span>Vários logins</span></div><ArrowRight className="nx-consolidation-arrow"/><div className="nx-unified"><img src={nexoraLogo.url} alt=""/><strong>Nexora</strong><p>Um ambiente para criar, organizar, executar e evoluir.</p></div></div>
-          </ScrollReveal>
-        </section>
-
-        <section className="nx-conversion-pause">
-          <ScrollReveal><img src={nexoraLogo.url} alt=""/><p>Nexora</p><h2>Agora transforme sua próxima ideia em realidade.</h2><Button asChild size="lg"><Link to="/auth">Começar gratuitamente <ArrowRight/></Link></Button></ScrollReveal>
-        </section>
-
-        <section id="faq" className="nx-section nx-section-light nx-faq-section">
-          <ScrollReveal>
-            <div className="nx-faq-layout"><div className="nx-section-heading"><p className="nx-index">12 — Perguntas frequentes</p><h2>O essencial antes de começar.</h2><p>Se quiser conversar sobre um caso específico, fale com a equipe logo abaixo.</p></div><div className="nx-faq-list">{FAQ.map(([q,a]) => <details key={q}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div></div>
-            <div className="nx-lead-area"><div><p className="nx-index">Converse com a Nexora</p><h3>Tem um projeto específico em mente?</h3><p>Conte o que deseja colocar em prática.</p></div><LandingLeadForm /></div>
-          </ScrollReveal>
-        </section>
-
-        <section className="nx-final-cta">
-          <ScrollReveal><p className="nx-index">Crie. Organize. Execute. Evolua.</p><h2>Sua próxima ideia pode começar agora.</h2><p>Entre na Nexora e transforme suas ideias em projetos reais.</p><Button asChild size="lg"><Link to="/auth">Começar gratuitamente <ArrowRight/></Link></Button><small>Sem complicação. Entre, escolha o que deseja criar e comece.</small></ScrollReveal>
-        </section>
+        <section id="faq" className="nx-c-faq nx-c-panel"><div className="nx-c-shell"><ScrollReveal className="nx-c-faq-grid"><div><p className="nx-c-kicker">Perguntas frequentes</p><h2>Tire suas dúvidas sobre a Nexora.</h2><p>Respostas diretas para você entender como começar e trabalhar dentro da plataforma.</p></div><div className="nx-c-faq-list">{FAQ.map(([question,answer]) => <details key={question}><summary>{question}<Plus/></summary><p>{answer}</p></details>)}</div></ScrollReveal>
+        <ScrollReveal className="nx-c-contact"><div><p className="nx-c-kicker">Converse com a Nexora</p><h3>Tem um projeto específico em mente?</h3></div><LandingLeadForm/></ScrollReveal>
+        <ScrollReveal className="nx-c-last"><p className="nx-c-kicker">Pronto para começar?</p><h2>Sua próxima ideia<br/>pode começar agora.</h2><p>Entre na Nexora e transforme suas ideias em projetos reais.</p><PrimaryCta authenticated={authenticated}/><small>Sem complicação. Entre, escolha o que deseja criar e comece.</small></ScrollReveal></div></section>
       </main>
 
-      <footer className="nx-footer"><div><a href="#inicio" className="nx-brand"><img src={nexoraLogo.url} alt=""/><span>Nexora</span></a><p>Uma plataforma para transformar ideias em projetos reais.</p></div><nav aria-label="Links legais"><Link to="/privacy">Privacidade</Link><Link to="/terms">Termos de uso</Link><Link to="/auth">Entrar</Link></nav><small>© {new Date().getFullYear()} Nexora. Todos os direitos reservados.</small></footer>
+      <footer className="nx-c-footer"><Brand/><p>Crie. Organize. Execute. Evolua.</p><nav aria-label="Links legais"><Link to="/privacy">Privacidade</Link><Link to="/terms">Termos</Link><Link to="/planos">Planos</Link></nav><small>© {new Date().getFullYear()} Nexora.</small></footer>
       <WhatsAppButton />
     </div>
   );

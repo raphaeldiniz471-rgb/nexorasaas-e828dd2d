@@ -69,9 +69,9 @@
 - [x] Validar a nova apresentação no computador e no celular
 - [x] Substituir toda a comunicação da landing pela nova copy oficial sem alterar seu design
 - [x] Validar a nova copy oficial no computador e no celular
-- [ ] Persistir e autorizar os níveis Simples, Médio e Plus no backend
-- [ ] Adicionar o seletor de nível no header do Assistente e no widget
-- [ ] Unificar nível, confiabilidade e ações no fluxo principal do Assistente
-- [ ] Implementar planos de estudo, artefatos PDF e vídeos verificáveis
-- [ ] Evoluir automações simples/complexas com retries, idempotência e execução em segundo plano
-- [ ] Validar níveis, segurança, agendamento, desktop e mobile
+- [x] Persistir e autorizar os níveis Simples, Médio e Plus no backend
+- [x] Adicionar o seletor de nível no header do Assistente e no widget
+- [x] Unificar nível, confiabilidade e ações no fluxo principal do Assistente
+- [x] Implementar planos de estudo e artefatos PDF; usar pesquisa verificável para materiais externos disponíveis
+- [x] Evoluir automações com níveis, retries, idempotência e execução em segundo plano
+- [x] Validar níveis, segurança, agendamento, desktop e mobile

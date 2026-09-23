@@ -248,13 +248,16 @@ function solveLinear(eq: string): number | null {
   return b / a;
 }
 
-export async function nativePlan(params: {
+export type NativePlanParams = {
   message: string;
   context: any;
   extraBlocks?: string[];
   history?: { role: string; content: string }[];
   level?: AssistantLevel;
-}): Promise<AssistantPlan> {
+  userId?: string | null;
+};
+
+export async function nativePlan(params: NativePlanParams): Promise<AssistantPlan> {
   try {
     return await nativePlanInner(params);
   } catch {
@@ -267,16 +270,30 @@ export async function nativePlan(params: {
   }
 }
 
-async function nativePlanInner(params: {
-  message: string;
-  context: any;
-  extraBlocks?: string[];
-  history?: { role: string; content: string }[];
-  level?: AssistantLevel;
-}): Promise<AssistantPlan> {
+async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan> {
   const level = params.level ?? "simple";
   const lower = norm(params.message);
-  const wantsPdf = /\b(pdf|apostila|e-?book|guia de estudo|material de estudo)\b/.test(lower) && /\b(cri|ger|transform|fa[cç]a|monte)\b/.test(lower);
+
+  // Objetivo autônomo (exclusivo Plus): "objetivo: ..." / "execute para mim ..."
+  const goalMatch = /^\s*objetivo\s*:\s*(.+)$/i.exec(params.message) ?? /\bexecute (?:isso )?para mim\b[:,]?\s*(.+)$/i.exec(params.message);
+  if (goalMatch?.[1]) {
+    if (level !== "plus") {
+      return {
+        reply: "A execução autônoma de objetivos é exclusiva do nível Plus. No seu nível atual eu monto o plano completo e você aprova cada etapa.",
+        intent: "run_goal_blocked",
+        actions: [],
+        suggestions: [{ label: "Montar o plano", prompt: `Monte o plano de etapas para: ${goalMatch[1]}` }],
+      };
+    }
+    return {
+      reply: "Vou planejar, executar e verificar as etapas desse objetivo agora.",
+      intent: "executar_objetivo",
+      actions: [{ type: "run_goal", goal: goalMatch[1].trim() }],
+      suggestions: [{ label: "Ver histórico", prompt: "Mostre o histórico das execuções." }],
+    };
+  }
+
+  const wantsPdf = /\bpdf\b/.test(lower) && /\b(cri|ger|transform|fa[cç]a|monte|export)\b/.test(lower);
   if (wantsPdf) {
     const prior = [...(params.history ?? [])].reverse().find((turn) => turn.role === "assistant" && turn.content.trim())?.content;
     const content = prior ?? params.message.replace(/\b(crie|criar|gere|gerar|fa[cç]a|transforme)\b/gi, "").trim();
@@ -286,6 +303,22 @@ async function nativePlanInner(params: {
       actions: [{ type: "create_pdf", title: "Material Nexora", content }], suggestions: [],
     };
   }
+
+  // Camada de intenções generativas (ensinar, exercícios, correção, resumo,
+  // tradução, textos, ideias, roteiros, curso, avaliação, apostila, vídeos).
+  try {
+    const { resolveIntentTurn } = await import("./intents.server");
+    const intentPlan = await resolveIntentTurn({
+      message: params.message,
+      level,
+      userId: params.userId ?? null,
+      history: params.history,
+    });
+    if (intentPlan) return intentPlan;
+  } catch {
+    /* segue o fluxo determinístico */
+  }
+
 
   const wantsStudyPlan = /\b(plano de estudo|plano de estudos|cronograma de estudo|curso de)\b/.test(lower);
   if (wantsStudyPlan) {

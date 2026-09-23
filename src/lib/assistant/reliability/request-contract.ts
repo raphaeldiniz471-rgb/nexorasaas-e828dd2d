@@ -278,9 +278,19 @@ const HONEST_LIMITS = [
   "so para eu nao errar",
 ];
 
+/** Comprimento mínimo esperado quando o pedido é de criação de conteúdo. */
+const MIN_CREATION_LENGTH: Partial<Record<RequestFormat, number>> = {
+  apostila: 400,
+  curso: 300,
+  aula: 200,
+  texto: 200,
+  apresentacao: 200,
+  roteiro: 200,
+};
+
 const FORMAT_SIGNALS: Partial<Record<RequestFormat, (a: string, raw: string) => boolean>> = {
   apostila: (a, raw) =>
-    raw.length >= 400 && (/(^|\n)\s*(#{1,3}\s|\d+[.)]\s|capitulo|sumario|unidade|modulo)/m.test(a)),
+    raw.length >= 400 && /(^|\n)\s*(#{1,3}\s|\d+[.)]\s|capitulo|sumario|unidade|modulo)/m.test(a),
   questoes: (a) => /(^|\n)\s*(\d+[.)]|questao\s*\d)/m.test(a),
   curso: (a) => /(modulo|aula|unidade|etapa)\s*\d|(^|\n)\s*\d+[.)]/m.test(a),
   aula: (a) => /(objetivo|introducao|exemplo|pratica|exercicio)/.test(a),
@@ -318,6 +328,9 @@ export function validateAgainstContract(contract: RequestContract, answer: strin
   }
 
   // ---- tema ----
+  // Texto sem acentos mas COM quebras de linha: os sinais de formato são estruturais.
+  const flat = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
   const answerStems = new Set(
     a.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 4).map(stem),
   );
@@ -325,19 +338,20 @@ export function validateAgainstContract(contract: RequestContract, answer: strin
   let matched = 0;
   for (const term of terms) if (answerStems.has(stem(term))) matched += 1;
   const topicMatch = terms.length === 0 ? 1 : matched / terms.length;
-  const minRatio = terms.length >= 4 ? 0.3 : terms.length >= 2 ? 0.5 : 1;
-  const topicOk = terms.length === 0 || (matched >= 1 && topicMatch >= minRatio);
+  const required = terms.length <= 2 ? terms.length : Math.max(2, Math.ceil(terms.length * 0.34));
+  const topicOk = terms.length === 0 || matched >= required;
   if (!topicOk) failures.push(`a resposta não trata o tema pedido (${terms.slice(0, 5).join(", ")})`);
 
   // ---- formato ----
   const signal = FORMAT_SIGNALS[contract.requestedFormat];
-  const formatOk = !signal || signal(a, raw);
+  const formatOk = !signal || signal(flat, raw);
   const formatMatch = formatOk ? 1 : 0;
   if (!formatOk) failures.push(`o formato pedido (${contract.requestedFormat}) não foi entregue`);
 
   // ---- intenção ----
   const creation = ["criar_material_didatico", "criar_conteudo", "planejar", "produzir_codigo"].includes(contract.intent);
-  const intentOk = !creation || raw.length >= 200;
+  const minLength = MIN_CREATION_LENGTH[contract.requestedFormat] ?? 40;
+  const intentOk = !creation || raw.length >= minLength;
   const intentMatch = intentOk ? 1 : 0.2;
   if (!intentOk) failures.push("pedido de criação respondido sem o conteúdo criado");
 

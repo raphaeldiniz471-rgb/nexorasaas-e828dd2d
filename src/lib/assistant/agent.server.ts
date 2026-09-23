@@ -509,7 +509,9 @@ export async function runAutomation(
     }
 
 
-    switch (automation.action_kind) {
+    switch (output ? "__workflow_done" : automation.action_kind) {
+      case "__workflow_done":
+        break;
       case "reminder": {
         const title = String(automation.action_payload?.title ?? automation.name);
         const { error } = await supabase.from("tasks").insert({
@@ -564,11 +566,20 @@ export async function runAutomation(
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
       attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
       steps: [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
+      idempotency_key: idempotencyKey,
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
       summary: `Executou a automação "${automation.name}"`, result: "ok",
     });
+    if (source === "schedule") {
+      const { notifyAssistant } = await import("./notify.server");
+      await notifyAssistant(supabase, userId, {
+        title: `Automação concluída: ${String(automation.name).slice(0, 100)}`,
+        body: output.slice(0, 1200),
+        link: "/assistente",
+      });
+    }
     return { status: "success", output };
   } catch (err: any) {
     const msg = err?.message ?? "Falha ao executar automação";

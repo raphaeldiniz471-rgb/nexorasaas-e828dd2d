@@ -140,6 +140,24 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
       .map((h) => ({ role: h.role as "user" | "assistant", text: h.content })),
   );
 
+  // BANCO DE CONHECIMENTO OPERACIONAL (NOKB): recupera o playbook da capacidade
+  // identificada e injeta SOMENTE ele no prompt, com gate real de nível.
+  const { resolveOperationalContext } = await import("./nokb/retrieval.server");
+  const nokb = await resolveOperationalContext(
+    null,
+    input.message,
+    input.level,
+    { hasHistory: (input.history ?? []).length > 0 },
+  );
+  if (nokb && !nokb.allowed) {
+    return {
+      reply: `${capabilityDeniedMessage(detected.capability)}\n\nEssa entrega exige o nível ${nokb.playbook.capability.minLevel}. No nível atual eu explico o tema, dou exemplos e monto exercícios com gabarito.`,
+      intent: `${detected.intent}_bloqueado`,
+      actions: [],
+      suggestions: [{ label: "Fazer no nível atual", prompt: `Explique ${extractTopic(input.message) || "o tema"} com exemplos e exercícios.` }],
+    };
+  }
+
   let text: string | null = null;
   let lastFailures: string[] = [];
   for (let attempt = 1; attempt <= 2; attempt += 1) {

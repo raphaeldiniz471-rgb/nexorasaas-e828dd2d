@@ -342,22 +342,43 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     const { levelAllows } = await import("./levels");
     if (!levelAllows(c.level, "study_plan")) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: "O nível Médio é necessário." };
     const title = String(a.title ?? "Plano de estudos").trim().slice(0, 120);
-    const subject = String(a.subject ?? "").trim().slice(0, 120);
+    const subject = String(a.subject ?? a.title ?? "").trim().slice(0, 120);
     const goal = String(a.goal ?? "").trim().slice(0, 500);
-    const topics: string[] = Array.isArray(a.topics) ? a.topics.map(String).filter(Boolean).slice(0, 20) : [];
-    const { data: studyPlan, error } = await c.supabase.from("assistant_study_plans").insert({
-      user_id: c.userId, title, subject: subject || null, goal: goal || null, assistant_level: c.level,
-      progress: { completed: 0, total: Math.max(1, topics.length) }, metadata: {},
-    }).select("id").single();
-    if (error) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: error.message };
-    if (topics.length) {
-      const { error: itemsError } = await c.supabase.from("assistant_study_items").insert(topics.map((topic: string, index: number) => ({
-        user_id: c.userId, study_plan_id: studyPlan.id, kind: index === topics.length - 1 ? "assessment" : "lesson",
-        title: topic, content: "", metadata: { sequence: index + 1 },
-      })));
-      if (itemsError) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: itemsError.message };
+    try {
+      const { buildStudyPlan } = await import("./study.server");
+      const plan = await buildStudyPlan({
+        supabase: c.supabase, userId: c.userId, level: c.level,
+        subject: subject || title, goal: goal || undefined, title,
+        withContent: true,
+      });
+      return {
+        type: "create_study_plan", ok: true,
+        label: `Criou o plano “${title}” com ${plan.itemCount} aulas`,
+        entity: "study_plan", entityId: plan.planId,
+      };
+    } catch (error) {
+      return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: error instanceof Error ? error.message : "falha" };
     }
-    return { type: "create_study_plan", ok: true, label: `Criou o plano “${title}”`, entity: "study_plan", entityId: studyPlan.id };
+  },
+  async run_goal(a, c) {
+    const { levelAllows } = await import("./levels");
+    if (!levelAllows(c.level, "autonomous_agent")) {
+      return { type: "run_goal", ok: false, label: "Executar objetivo", error: "O nível Plus é necessário." };
+    }
+    const goal = String(a.goal ?? "").trim().slice(0, 600);
+    if (!goal) return { type: "run_goal", ok: false, label: "Executar objetivo", error: "Objetivo não informado." };
+    try {
+      const { runAutonomousGoal } = await import("./autonomous.server");
+      const run = await runAutonomousGoal({ supabase: c.supabase, userId: c.userId, level: c.level, goal });
+      return {
+        type: "run_goal", ok: run.status !== "error",
+        label: run.status === "success" ? "Executou o objetivo por completo" : run.status === "partial" ? "Executou o objetivo parcialmente" : "Não conseguiu executar o objetivo",
+        entity: "goal",
+        ...(run.status === "error" ? { error: "todas as etapas falharam" } : {}),
+      };
+    } catch (error) {
+      return { type: "run_goal", ok: false, label: "Executar objetivo", error: error instanceof Error ? error.message : "falha" };
+    }
   },
   async create_automation(a, c) {
     const { levelAllows } = await import("./levels");

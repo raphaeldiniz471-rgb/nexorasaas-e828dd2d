@@ -604,6 +604,14 @@ export async function runAutomation(
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
       summary: `Falhou ao executar "${automation.name}"`, result: "error", details: { error: msg },
     });
+    if (!shouldRetry) {
+      const { notifyAssistant } = await import("./notify.server");
+      await notifyAssistant(supabase, userId, {
+        title: `Automação falhou: ${String(automation.name).slice(0, 100)}`,
+        body: msg.slice(0, 500),
+        link: "/assistente",
+      });
+    }
     return { status: "error", error: msg };
   }
 }

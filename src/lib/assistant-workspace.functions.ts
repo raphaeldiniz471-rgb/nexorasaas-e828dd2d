@@ -286,6 +286,7 @@ const automationInput = z.object({
   run_at: z.string().optional(),
   action_kind: z.enum(["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt"]),
   action_payload: z.record(z.string(), z.unknown()).default({}),
+  workflow_def: z.object({ steps: z.array(z.record(z.string(), z.unknown())).max(25) }).optional(),
 });
 
 export const listAutomations = createServerFn({ method: "GET" })

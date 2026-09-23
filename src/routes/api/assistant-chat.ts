@@ -16,6 +16,12 @@ import {
   type GuardIssue,
 } from "@/lib/assistant/reliability/response-guard";
 import { buildQualityEvent, recordQualityEvent, type QualityEvent } from "@/lib/assistant/reliability/quality-log.server";
+import {
+  buildRequestContract,
+  contractClarification,
+  contractPromptBlock,
+  validateAgainstContract,
+} from "@/lib/assistant/reliability/request-contract";
 import { solveMath } from "@/lib/assistant/native-brain.server";
 import { sourceMatchesQuestion, encyclopedia } from "@/lib/assistant/native-brain.server";
 import { routeRequest, taskComplexityForRoute } from "@/lib/assistant/router.server";

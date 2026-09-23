@@ -4,7 +4,7 @@
  * atividade do Assistente (auditoria real, sem sistema paralelo).
  */
 import type { AssistantLevel } from "./levels";
-import { runWorkflow, type StepResult, type WorkflowDef } from "./workflow.server";
+import { runWorkflow, type StepResult, type WorkflowDef, type WorkflowStep } from "./workflow.server";
 
 /** Divide o objetivo em etapas executáveis. */
 export async function planGoal(params: {

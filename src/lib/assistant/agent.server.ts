@@ -17,7 +17,8 @@ export type AssistantActionInput = {
     | "create_study_plan"
     | "create_automation"
     | "toggle_automation"
-    | "delete_automation";
+    | "delete_automation"
+    | "run_goal";
   [k: string]: unknown;
 };
 
@@ -229,6 +230,7 @@ export async function planTurn(params: {
     extraBlocks: params.extraBlocks,
     history: params.history,
     level: params.level ?? "simple",
+    userId: params.userId,
   });
 }
 

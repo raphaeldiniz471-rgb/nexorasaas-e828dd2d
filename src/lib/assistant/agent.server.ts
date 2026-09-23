@@ -471,11 +471,43 @@ export async function runAutomation(
   source: "schedule" | "manual",
   level: import("./levels").AssistantLevel = "medium",
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
+  // Idempotência real: a mesma automação, na mesma janela de execução, nunca roda duas vezes.
+  const idempotencyKey = `${automation.id}:${source}:${automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
+  try {
+    const { data: already } = await supabase
+      .from("assistant_automation_runs")
+      .select("status, output")
+      .eq("automation_id", automation.id)
+      .eq("idempotency_key", idempotencyKey)
+      .eq("status", "success")
+      .maybeSingle();
+    if (already) return { status: "success", output: already.output ?? undefined };
+  } catch {
+    /* segue a execução se a verificação falhar */
+  }
+
   try {
     const ctx = await loadContext(supabase, userId);
     const pending = ctx.tasks.filter((t) => t.status !== "completed");
     const today = tzParts(new Date(), ctx.timezone).date;
     let output = "";
+
+    const workflowSteps = Array.isArray(automation.workflow_def?.steps) ? automation.workflow_def.steps : [];
+    if (automation.automation_kind === "complex" || workflowSteps.length > 1) {
+      const { levelAllows } = await import("./levels");
+      if (!levelAllows(level, "complex_automation")) throw new Error("Automação complexa exige o nível Plus.");
+      const { runWorkflow, validateWorkflowDef } = await import("./workflow.server");
+      const validation = validateWorkflowDef(automation.workflow_def);
+      if (!validation.ok) throw new Error(`Workflow inválido: ${validation.errors.join("; ")}`);
+      const run = await runWorkflow({
+        supabase, userId, level,
+        def: automation.workflow_def,
+        goal: String(automation.description ?? automation.name),
+      });
+      if (run.status === "error") throw new Error("Uma ou mais etapas do workflow falharam.");
+      output = run.output || "Workflow executado.";
+    }
+
 
     switch (automation.action_kind) {
       case "reminder": {

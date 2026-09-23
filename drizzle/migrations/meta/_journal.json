@@ -127,6 +127,13 @@
       "when": 1790095054214,
       "tag": "0017_assistant_levels_and_automation_runtime",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1790176435837,
+      "tag": "0018_create_nexora_operational_knowledge_base",
+      "breakpoints": true
     }
   ]
 }

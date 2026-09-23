@@ -32,9 +32,9 @@ export async function planGoal(params: {
     `Executar o objetivo: ${params.goal}`,
     `Revisar o resultado do objetivo: ${params.goal}`,
   ];
-  const steps = (lines.length ? lines : fallback).map((prompt, index) => ({
+  const steps: WorkflowStep[] = (lines.length ? lines : fallback).map((prompt, index) => ({
     id: `s${index + 1}`,
-    kind: "generate" as const,
+    kind: "generate",
     prompt,
     retries: 1,
     expect: { minLength: 40 },
@@ -43,7 +43,7 @@ export async function planGoal(params: {
 
   steps.push({
     id: "verify",
-    kind: "validate" as const,
+    kind: "validate",
     prompt: `Resultado das etapas: {{s${steps.length}}}`,
     retries: 0,
     expect: { minLength: 40 },

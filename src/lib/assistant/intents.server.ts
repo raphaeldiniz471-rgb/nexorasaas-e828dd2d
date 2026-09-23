@@ -170,6 +170,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
       history: input.history,
       extraInstruction: [
         contractPromptBlock(contract),
+        nokb?.promptBlock ?? "",
         attempt > 1 && lastFailures.length
           ? `A TENTATIVA ANTERIOR FOI DESCARTADA por: ${lastFailures.join("; ")}. Produza de novo respeitando o contrato.`
           : "",

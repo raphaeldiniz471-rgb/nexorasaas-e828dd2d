@@ -164,6 +164,27 @@ export const Route = createFileRoute("/api/assistant-chat")({
             ...(knowledgeDocs.length ? ["assistant_knowledge"] : []),
           ]),
         ];
+
+        // Gate determinístico de capacidade por nível, antes de qualquer geração.
+        const { detectIntent } = await import("@/lib/assistant/intents.server");
+        const { levelAllows, capabilityDeniedMessage } = await import("@/lib/assistant/levels");
+        const detected = detectIntent(current);
+        if (detected && !levelAllows(levelState.effective, detected.capability)) {
+          return finish(
+            `${capabilityDeniedMessage(detected.capability)}\n\nNo seu nível atual eu já explico o tema, dou exemplos e monto exercícios com gabarito.`,
+            buildQualityEvent({
+              userId: identity.user.id,
+              resolved,
+              sources: ["assistant_level_gate"],
+              factCount: 0,
+              missing: [],
+              issues: [],
+              regenerated: false,
+              clarificationAsked: false,
+              strategy: "deterministic",
+            }),
+          );
+        }
         const userNumbers = history
           .filter((t) => t.role === "user")
           .flatMap((t) => resolveIntent(t.text, [], now, DEFAULT_TZ).analysis.entities.quantities)

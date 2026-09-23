@@ -286,6 +286,7 @@ const automationInput = z.object({
   run_at: z.string().optional(),
   action_kind: z.enum(["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt"]),
   action_payload: z.record(z.string(), z.unknown()).default({}),
+  workflow_def: z.object({ steps: z.array(z.record(z.string(), z.unknown())).max(25) }).optional(),
 });
 
 export const listAutomations = createServerFn({ method: "GET" })
@@ -303,8 +304,20 @@ export const saveAutomation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => automationInput.parse(d))
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const { levelAllows } = await import("@/lib/assistant/levels");
     const levelState = await resolveAssistantLevelState(context.userId);
-    if (levelState.effective === "simple") throw new Response("Automações exigem o nível Médio.", { status: 403 });
+
+    const steps = Array.isArray(data.workflow_def?.steps) ? data.workflow_def.steps : [];
+    const complex = steps.length > 1;
+    if (!levelAllows(levelState.effective, complex ? "complex_automation" : "simple_automation")) {
+      throw new Response(complex ? "Automações complexas exigem o nível Plus." : "Automações exigem o nível Médio.", { status: 403 });
+    }
+    if (steps.length) {
+      const { validateWorkflowDef } = await import("@/lib/assistant/workflow.server");
+      const validation = validateWorkflowDef(data.workflow_def);
+      if (!validation.ok) throw new Response(`Workflow inválido: ${validation.errors.join("; ")}`, { status: 400 });
+    }
+
     const row = {
       user_id: context.userId,
       name: data.name,
@@ -317,9 +330,9 @@ export const saveAutomation = createServerFn({ method: "POST" })
       timezone: "America/Sao_Paulo",
       action_kind: data.action_kind,
       action_payload: data.action_payload as never,
-      required_level: "medium",
-      automation_kind: "simple",
-      workflow_def: {},
+      required_level: complex ? "plus" : "medium",
+      automation_kind: complex ? "complex" : "simple",
+      workflow_def: (data.workflow_def ?? {}) as never,
     };
     const next_run_at = computeNextRun(row as never);
     const q = data.id

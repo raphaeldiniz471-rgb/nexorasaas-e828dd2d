@@ -17,7 +17,8 @@ export type AssistantActionInput = {
     | "create_study_plan"
     | "create_automation"
     | "toggle_automation"
-    | "delete_automation";
+    | "delete_automation"
+    | "run_goal";
   [k: string]: unknown;
 };
 
@@ -229,6 +230,7 @@ export async function planTurn(params: {
     extraBlocks: params.extraBlocks,
     history: params.history,
     level: params.level ?? "simple",
+    userId: params.userId,
   });
 }
 
@@ -340,22 +342,43 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     const { levelAllows } = await import("./levels");
     if (!levelAllows(c.level, "study_plan")) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: "O nível Médio é necessário." };
     const title = String(a.title ?? "Plano de estudos").trim().slice(0, 120);
-    const subject = String(a.subject ?? "").trim().slice(0, 120);
+    const subject = String(a.subject ?? a.title ?? "").trim().slice(0, 120);
     const goal = String(a.goal ?? "").trim().slice(0, 500);
-    const topics: string[] = Array.isArray(a.topics) ? a.topics.map(String).filter(Boolean).slice(0, 20) : [];
-    const { data: studyPlan, error } = await c.supabase.from("assistant_study_plans").insert({
-      user_id: c.userId, title, subject: subject || null, goal: goal || null, assistant_level: c.level,
-      progress: { completed: 0, total: Math.max(1, topics.length) }, metadata: {},
-    }).select("id").single();
-    if (error) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: error.message };
-    if (topics.length) {
-      const { error: itemsError } = await c.supabase.from("assistant_study_items").insert(topics.map((topic: string, index: number) => ({
-        user_id: c.userId, study_plan_id: studyPlan.id, kind: index === topics.length - 1 ? "assessment" : "lesson",
-        title: topic, content: "", metadata: { sequence: index + 1 },
-      })));
-      if (itemsError) return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: itemsError.message };
+    try {
+      const { buildStudyPlan } = await import("./study.server");
+      const plan = await buildStudyPlan({
+        supabase: c.supabase, userId: c.userId, level: c.level,
+        subject: subject || title, goal: goal || undefined, title,
+        withContent: true,
+      });
+      return {
+        type: "create_study_plan", ok: true,
+        label: `Criou o plano “${title}” com ${plan.itemCount} aulas`,
+        entity: "study_plan", entityId: plan.planId,
+      };
+    } catch (error) {
+      return { type: "create_study_plan", ok: false, label: "Criar plano de estudos", error: error instanceof Error ? error.message : "falha" };
     }
-    return { type: "create_study_plan", ok: true, label: `Criou o plano “${title}”`, entity: "study_plan", entityId: studyPlan.id };
+  },
+  async run_goal(a, c) {
+    const { levelAllows } = await import("./levels");
+    if (!levelAllows(c.level, "autonomous_agent")) {
+      return { type: "run_goal", ok: false, label: "Executar objetivo", error: "O nível Plus é necessário." };
+    }
+    const goal = String(a.goal ?? "").trim().slice(0, 600);
+    if (!goal) return { type: "run_goal", ok: false, label: "Executar objetivo", error: "Objetivo não informado." };
+    try {
+      const { runAutonomousGoal } = await import("./autonomous.server");
+      const run = await runAutonomousGoal({ supabase: c.supabase, userId: c.userId, level: c.level, goal });
+      return {
+        type: "run_goal", ok: run.status !== "error",
+        label: run.status === "success" ? "Executou o objetivo por completo" : run.status === "partial" ? "Executou o objetivo parcialmente" : "Não conseguiu executar o objetivo",
+        entity: "goal",
+        ...(run.status === "error" ? { error: "todas as etapas falharam" } : {}),
+      };
+    } catch (error) {
+      return { type: "run_goal", ok: false, label: "Executar objetivo", error: error instanceof Error ? error.message : "falha" };
+    }
   },
   async create_automation(a, c) {
     const { levelAllows } = await import("./levels");
@@ -448,13 +471,47 @@ export async function runAutomation(
   source: "schedule" | "manual",
   level: import("./levels").AssistantLevel = "medium",
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
+  // Idempotência real: a mesma automação, na mesma janela de execução, nunca roda duas vezes.
+  const idempotencyKey = `${automation.id}:${source}:${automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
+  try {
+    const { data: already } = await supabase
+      .from("assistant_automation_runs")
+      .select("status, output")
+      .eq("automation_id", automation.id)
+      .eq("idempotency_key", idempotencyKey)
+      .eq("status", "success")
+      .maybeSingle();
+    if (already) return { status: "success", output: already.output ?? undefined };
+  } catch {
+    /* segue a execução se a verificação falhar */
+  }
+
   try {
     const ctx = await loadContext(supabase, userId);
     const pending = ctx.tasks.filter((t) => t.status !== "completed");
     const today = tzParts(new Date(), ctx.timezone).date;
     let output = "";
 
-    switch (automation.action_kind) {
+    const workflowSteps = Array.isArray(automation.workflow_def?.steps) ? automation.workflow_def.steps : [];
+    if (automation.automation_kind === "complex" || workflowSteps.length > 1) {
+      const { levelAllows } = await import("./levels");
+      if (!levelAllows(level, "complex_automation")) throw new Error("Automação complexa exige o nível Plus.");
+      const { runWorkflow, validateWorkflowDef } = await import("./workflow.server");
+      const validation = validateWorkflowDef(automation.workflow_def);
+      if (!validation.ok) throw new Error(`Workflow inválido: ${validation.errors.join("; ")}`);
+      const run = await runWorkflow({
+        supabase, userId, level,
+        def: automation.workflow_def,
+        goal: String(automation.description ?? automation.name),
+      });
+      if (run.status === "error") throw new Error("Uma ou mais etapas do workflow falharam.");
+      output = run.output || "Workflow executado.";
+    }
+
+
+    switch (output ? "__workflow_done" : automation.action_kind) {
+      case "__workflow_done":
+        break;
       case "reminder": {
         const title = String(automation.action_payload?.title ?? automation.name);
         const { error } = await supabase.from("tasks").insert({
@@ -509,11 +566,20 @@ export async function runAutomation(
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
       attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
       steps: [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
+      idempotency_key: idempotencyKey,
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
       summary: `Executou a automação "${automation.name}"`, result: "ok",
     });
+    if (source === "schedule") {
+      const { notifyAssistant } = await import("./notify.server");
+      await notifyAssistant(supabase, userId, {
+        title: `Automação concluída: ${String(automation.name).slice(0, 100)}`,
+        body: output.slice(0, 1200),
+        link: "/assistente",
+      });
+    }
     return { status: "success", output };
   } catch (err: any) {
     const msg = err?.message ?? "Falha ao executar automação";
@@ -538,6 +604,14 @@ export async function runAutomation(
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
       summary: `Falhou ao executar "${automation.name}"`, result: "error", details: { error: msg },
     });
+    if (!shouldRetry) {
+      const { notifyAssistant } = await import("./notify.server");
+      await notifyAssistant(supabase, userId, {
+        title: `Automação falhou: ${String(automation.name).slice(0, 100)}`,
+        body: msg.slice(0, 500),
+        link: "/assistente",
+      });
+    }
     return { status: "error", error: msg };
   }
 }

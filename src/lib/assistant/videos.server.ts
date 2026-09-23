@@ -57,8 +57,7 @@ export async function findVideos(topic: string, limit = 3): Promise<VideoHit[]> 
       const title = decode(m[2]);
       if (!url || !title || seen.has(url)) continue;
       seen.add(url);
-      out.push({ title });
-      out[out.length - 1].url = url;
+      out.push({ title, url });
     }
     return out.filter((v) => v.url);
   } catch {

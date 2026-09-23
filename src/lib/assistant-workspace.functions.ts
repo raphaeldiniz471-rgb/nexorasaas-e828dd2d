@@ -329,9 +329,9 @@ export const saveAutomation = createServerFn({ method: "POST" })
       timezone: "America/Sao_Paulo",
       action_kind: data.action_kind,
       action_payload: data.action_payload as never,
-      required_level: "medium",
-      automation_kind: "simple",
-      workflow_def: {},
+      required_level: complex ? "plus" : "medium",
+      automation_kind: complex ? "complex" : "simple",
+      workflow_def: (data.workflow_def ?? {}) as never,
     };
     const next_run_at = computeNextRun(row as never);
     const q = data.id

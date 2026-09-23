@@ -1667,6 +1667,705 @@ export type Database = {
         }
         Relationships: []
       }
+      capabilities: {
+        Row: {
+          assistant_capability: string | null
+          category: string
+          complexity: string
+          created_at: string
+          description: string
+          domain_id: string | null
+          domain_slug: string
+          id: string
+          maximum_level: string
+          minimum_level: string
+          name: string
+          objective: string
+          preconditions: string
+          requires_permission: boolean
+          requires_tools: boolean
+          slug: string
+          status: string
+          supports_automation: boolean
+          supports_background: boolean
+          supports_multistep: boolean
+          updated_at: string
+          version: number
+          when_not_to_use: string
+          when_to_use: string
+        }
+        Insert: {
+          assistant_capability?: string | null
+          category?: string
+          complexity?: string
+          created_at?: string
+          description?: string
+          domain_id?: string | null
+          domain_slug?: string
+          id?: string
+          maximum_level?: string
+          minimum_level?: string
+          name: string
+          objective?: string
+          preconditions?: string
+          requires_permission?: boolean
+          requires_tools?: boolean
+          slug: string
+          status?: string
+          supports_automation?: boolean
+          supports_background?: boolean
+          supports_multistep?: boolean
+          updated_at?: string
+          version?: number
+          when_not_to_use?: string
+          when_to_use?: string
+        }
+        Update: {
+          assistant_capability?: string | null
+          category?: string
+          complexity?: string
+          created_at?: string
+          description?: string
+          domain_id?: string | null
+          domain_slug?: string
+          id?: string
+          maximum_level?: string
+          minimum_level?: string
+          name?: string
+          objective?: string
+          preconditions?: string
+          requires_permission?: boolean
+          requires_tools?: boolean
+          slug?: string
+          status?: string
+          supports_automation?: boolean
+          supports_background?: boolean
+          supports_multistep?: boolean
+          updated_at?: string
+          version?: number
+          when_not_to_use?: string
+          when_to_use?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capabilities_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_domains"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_counterexamples: {
+        Row: {
+          action: string
+          capability_id: string
+          capability_slug: string
+          classification: string
+          id: string
+          input: string
+          reason: string
+          wrong_output: string
+        }
+        Insert: {
+          action?: string
+          capability_id: string
+          capability_slug: string
+          classification?: string
+          id?: string
+          input: string
+          reason?: string
+          wrong_output: string
+        }
+        Update: {
+          action?: string
+          capability_id?: string
+          capability_slug?: string
+          classification?: string
+          id?: string
+          input?: string
+          reason?: string
+          wrong_output?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_counterexamples_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_dependencies: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          depends_on_slug: string
+          id: string
+          kind: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          depends_on_slug: string
+          id?: string
+          kind?: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          depends_on_slug?: string
+          id?: string
+          kind?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_dependencies_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_errors: {
+        Row: {
+          alternative_strategy: string
+          capability_id: string | null
+          capability_slug: string
+          code: string
+          detection: string
+          id: string
+          max_retries: number
+          retryable: boolean
+          severity: string
+          stop_condition: string
+          title: string
+          user_message: string
+        }
+        Insert: {
+          alternative_strategy?: string
+          capability_id?: string | null
+          capability_slug?: string
+          code: string
+          detection?: string
+          id?: string
+          max_retries?: number
+          retryable?: boolean
+          severity?: string
+          stop_condition?: string
+          title: string
+          user_message?: string
+        }
+        Update: {
+          alternative_strategy?: string
+          capability_id?: string | null
+          capability_slug?: string
+          code?: string
+          detection?: string
+          id?: string
+          max_retries?: number
+          retryable?: boolean
+          severity?: string
+          stop_condition?: string
+          title?: string
+          user_message?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_errors_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_examples: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          expected_output: string
+          id: string
+          input: string
+          note: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          expected_output: string
+          id?: string
+          input: string
+          note?: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          expected_output?: string
+          id?: string
+          input?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_examples_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_executions: {
+        Row: {
+          capability_slug: string
+          error: string
+          finished_at: string | null
+          id: string
+          level: string
+          plan: Json
+          request: string
+          started_at: string
+          status: string
+          user_id: string
+          validations: Json
+        }
+        Insert: {
+          capability_slug: string
+          error?: string
+          finished_at?: string | null
+          id?: string
+          level?: string
+          plan?: Json
+          request?: string
+          started_at?: string
+          status?: string
+          user_id: string
+          validations?: Json
+        }
+        Update: {
+          capability_slug?: string
+          error?: string
+          finished_at?: string | null
+          id?: string
+          level?: string
+          plan?: Json
+          request?: string
+          started_at?: string
+          status?: string
+          user_id?: string
+          validations?: Json
+        }
+        Relationships: []
+      }
+      capability_inputs: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          description: string
+          example: string
+          id: string
+          kind: string
+          label: string
+          name: string
+          required: boolean
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          description?: string
+          example?: string
+          id?: string
+          kind?: string
+          label?: string
+          name: string
+          required?: boolean
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          description?: string
+          example?: string
+          id?: string
+          kind?: string
+          label?: string
+          name?: string
+          required?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_inputs_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_level_access: {
+        Row: {
+          allowed: boolean
+          capability_id: string
+          capability_slug: string
+          id: string
+          level: string
+          notes: string
+        }
+        Insert: {
+          allowed?: boolean
+          capability_id: string
+          capability_slug: string
+          id?: string
+          level: string
+          notes?: string
+        }
+        Update: {
+          allowed?: boolean
+          capability_id?: string
+          capability_slug?: string
+          id?: string
+          level?: string
+          notes?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_level_access_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_outputs: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          description: string
+          id: string
+          kind: string
+          name: string
+          validation: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          description?: string
+          id?: string
+          kind?: string
+          name: string
+          validation?: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          description?: string
+          id?: string
+          kind?: string
+          name?: string
+          validation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_outputs_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_recovery: {
+        Row: {
+          capability_id: string | null
+          capability_slug: string
+          error_code: string
+          id: string
+          steps: Json
+          strategy: string
+        }
+        Insert: {
+          capability_id?: string | null
+          capability_slug?: string
+          error_code: string
+          id?: string
+          steps?: Json
+          strategy: string
+        }
+        Update: {
+          capability_id?: string | null
+          capability_slug?: string
+          error_code?: string
+          id?: string
+          steps?: Json
+          strategy?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_recovery_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_rules: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          id: string
+          rule_type: string
+          severity: string
+          statement: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          id?: string
+          rule_type?: string
+          severity?: string
+          statement: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          id?: string
+          rule_type?: string
+          severity?: string
+          statement?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_rules_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_steps: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          condition: string
+          created_at: string
+          error_code: string
+          expected_output: string
+          id: string
+          input_required: string
+          instruction: string
+          name: string
+          next_step: string
+          objective: string
+          position: number
+          recovery: string
+          tool_slug: string | null
+          validation: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          condition?: string
+          created_at?: string
+          error_code?: string
+          expected_output?: string
+          id?: string
+          input_required?: string
+          instruction?: string
+          name: string
+          next_step?: string
+          objective?: string
+          position: number
+          recovery?: string
+          tool_slug?: string | null
+          validation?: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          condition?: string
+          created_at?: string
+          error_code?: string
+          expected_output?: string
+          id?: string
+          input_required?: string
+          instruction?: string
+          name?: string
+          next_step?: string
+          objective?: string
+          position?: number
+          recovery?: string
+          tool_slug?: string | null
+          validation?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_steps_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_test_cases: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          expectation: string
+          id: string
+          input: string
+          kind: string
+          name: string
+          scenario: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          expectation?: string
+          id?: string
+          input?: string
+          kind?: string
+          name: string
+          scenario?: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          expectation?: string
+          id?: string
+          input?: string
+          kind?: string
+          name?: string
+          scenario?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_test_cases_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_tools: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          id: string
+          purpose: string
+          required: boolean
+          tool_slug: string
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          id?: string
+          purpose?: string
+          required?: boolean
+          tool_slug: string
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          id?: string
+          purpose?: string
+          required?: boolean
+          tool_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_tools_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_validations: {
+        Row: {
+          blocking: boolean
+          capability_id: string
+          capability_slug: string
+          code: string
+          id: string
+          method: string
+          question: string
+        }
+        Insert: {
+          blocking?: boolean
+          capability_id: string
+          capability_slug: string
+          code: string
+          id?: string
+          method?: string
+          question: string
+        }
+        Update: {
+          blocking?: boolean
+          capability_id?: string
+          capability_slug?: string
+          code?: string
+          id?: string
+          method?: string
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_validations_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      capability_versions: {
+        Row: {
+          capability_id: string
+          capability_slug: string
+          change_reason: string
+          created_at: string
+          id: string
+          snapshot: Json
+          status: string
+          version: number
+        }
+        Insert: {
+          capability_id: string
+          capability_slug: string
+          change_reason?: string
+          created_at?: string
+          id?: string
+          snapshot?: Json
+          status?: string
+          version: number
+        }
+        Update: {
+          capability_id?: string
+          capability_slug?: string
+          change_reason?: string
+          created_at?: string
+          id?: string
+          snapshot?: Json
+          status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capability_versions_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commission_ledger: {
         Row: {
           affiliate_id: string
@@ -2355,6 +3054,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      decision_rules: {
+        Row: {
+          capability_slug: string
+          id: string
+          intent: string
+          notes: string
+          pattern: string
+          priority: number
+          requires_context: boolean
+        }
+        Insert: {
+          capability_slug: string
+          id?: string
+          intent: string
+          notes?: string
+          pattern: string
+          priority?: number
+          requires_context?: boolean
+        }
+        Update: {
+          capability_slug?: string
+          id?: string
+          intent?: string
+          notes?: string
+          pattern?: string
+          priority?: number
+          requires_context?: boolean
+        }
+        Relationships: []
       }
       design_references: {
         Row: {
@@ -3080,6 +3809,33 @@ export type Database = {
           thread_id?: string | null
           to_emails?: string[]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      execution_policies: {
+        Row: {
+          applies_to: string
+          blocking: boolean
+          id: string
+          name: string
+          slug: string
+          statement: string
+        }
+        Insert: {
+          applies_to?: string
+          blocking?: boolean
+          id?: string
+          name: string
+          slug: string
+          statement: string
+        }
+        Update: {
+          applies_to?: string
+          blocking?: boolean
+          id?: string
+          name?: string
+          slug?: string
+          statement?: string
         }
         Relationships: []
       }
@@ -4127,6 +4883,140 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      knowledge_change_log: {
+        Row: {
+          action: string
+          change_reason: string
+          created_at: string
+          created_by: string | null
+          entity: string
+          entity_slug: string
+          id: string
+          payload: Json
+        }
+        Insert: {
+          action: string
+          change_reason?: string
+          created_at?: string
+          created_by?: string | null
+          entity: string
+          entity_slug: string
+          id?: string
+          payload?: Json
+        }
+        Update: {
+          action?: string
+          change_reason?: string
+          created_at?: string
+          created_by?: string | null
+          entity?: string
+          entity_slug?: string
+          id?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
+      knowledge_domains: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          name: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      knowledge_relations: {
+        Row: {
+          from_slug: string
+          id: string
+          relation: string
+          to_slug: string
+        }
+        Insert: {
+          from_slug: string
+          id?: string
+          relation?: string
+          to_slug: string
+        }
+        Update: {
+          from_slug?: string
+          id?: string
+          relation?: string
+          to_slug?: string
+        }
+        Relationships: []
+      }
+      knowledge_sources: {
+        Row: {
+          capability_slug: string
+          id: string
+          kind: string
+          note: string
+          reference: string
+        }
+        Insert: {
+          capability_slug?: string
+          id?: string
+          kind?: string
+          note?: string
+          reference: string
+        }
+        Update: {
+          capability_slug?: string
+          id?: string
+          kind?: string
+          note?: string
+          reference?: string
+        }
+        Relationships: []
+      }
+      knowledge_tags: {
+        Row: {
+          capability_id: string | null
+          capability_slug: string
+          id: string
+          tag: string
+        }
+        Insert: {
+          capability_id?: string | null
+          capability_slug: string
+          id?: string
+          tag: string
+        }
+        Update: {
+          capability_id?: string | null
+          capability_slug?: string
+          id?: string
+          tag?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "knowledge_tags_capability_id_fkey"
+            columns: ["capability_id"]
+            isOneToOne: false
+            referencedRelation: "capabilities"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       landing_leads: {
         Row: {
@@ -16058,6 +16948,54 @@ export type Database = {
         }
         Relationships: []
       }
+      tool_playbooks: {
+        Row: {
+          created_at: string
+          description: string
+          failure_modes: Json
+          how_to_use: string
+          id: string
+          implementation_ref: string
+          inputs: Json
+          min_level: string
+          name: string
+          outputs: Json
+          slug: string
+          updated_at: string
+          when_to_use: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          failure_modes?: Json
+          how_to_use?: string
+          id?: string
+          implementation_ref?: string
+          inputs?: Json
+          min_level?: string
+          name: string
+          outputs?: Json
+          slug: string
+          updated_at?: string
+          when_to_use?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          failure_modes?: Json
+          how_to_use?: string
+          id?: string
+          implementation_ref?: string
+          inputs?: Json
+          min_level?: string
+          name?: string
+          outputs?: Json
+          slug?: string
+          updated_at?: string
+          when_to_use?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           amount: number
@@ -16455,6 +17393,136 @@ export type Database = {
           name?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      workflow_conditions: {
+        Row: {
+          expression: string
+          id: string
+          on_false: string
+          on_true: string
+          step_name: string
+          template_id: string
+          template_slug: string
+        }
+        Insert: {
+          expression: string
+          id?: string
+          on_false?: string
+          on_true?: string
+          step_name: string
+          template_id: string
+          template_slug: string
+        }
+        Update: {
+          expression?: string
+          id?: string
+          on_false?: string
+          on_true?: string
+          step_name?: string
+          template_id?: string
+          template_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_conditions_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflow_steps: {
+        Row: {
+          config: Json
+          depends_on: string[]
+          id: string
+          kind: string
+          name: string
+          parallel: boolean
+          position: number
+          template_id: string
+          template_slug: string
+        }
+        Insert: {
+          config?: Json
+          depends_on?: string[]
+          id?: string
+          kind: string
+          name: string
+          parallel?: boolean
+          position: number
+          template_id: string
+          template_slug: string
+        }
+        Update: {
+          config?: Json
+          depends_on?: string[]
+          id?: string
+          kind?: string
+          name?: string
+          parallel?: boolean
+          position?: number
+          template_id?: string
+          template_slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workflow_steps_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "workflow_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workflow_templates: {
+        Row: {
+          completion_condition: string
+          created_at: string
+          description: string
+          error_policy: Json
+          id: string
+          min_level: string
+          name: string
+          retry_policy: Json
+          slug: string
+          timeout_seconds: number
+          trigger: Json
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          completion_condition?: string
+          created_at?: string
+          description?: string
+          error_policy?: Json
+          id?: string
+          min_level?: string
+          name: string
+          retry_policy?: Json
+          slug: string
+          timeout_seconds?: number
+          trigger?: Json
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          completion_condition?: string
+          created_at?: string
+          description?: string
+          error_policy?: Json
+          id?: string
+          min_level?: string
+          name?: string
+          retry_policy?: Json
+          slug?: string
+          timeout_seconds?: number
+          trigger?: Json
+          updated_at?: string
+          version?: number
         }
         Relationships: []
       }

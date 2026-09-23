@@ -107,6 +107,8 @@ export const Route = createFileRoute("/api/assistant-chat")({
 
         // 1-4. ANÁLISE SEMÂNTICA → INTENÇÃO → CONTEXTO → REFERÊNCIAS
         const resolved = resolveIntent(current, history, now, DEFAULT_TZ);
+        // CONTRATO DO PEDIDO: interpretação obrigatória antes de qualquer geração.
+        const contract = buildRequestContract(current, history);
         const route = routeRequest(current, { hasHistory: history.length > 0 });
         const taskType = taskComplexityForRoute(route, current);
 

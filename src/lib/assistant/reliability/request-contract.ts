@@ -71,6 +71,9 @@ const STOP = new Set([
   "por favor", "favor", "agora", "bem", "muito", "tudo", "todo", "toda", "pode", "podes", "quero",
   "preciso", "gostaria", "fazer", "faca", "faz", "sendo", "ser", "tem", "ter", "seja", "sao",
   "depois", "antes", "entao", "assim", "tambem", "apenas", "somente", "bastante", "dele", "dela",
+  // referências e metapalavras nunca são tema
+  "isso", "isto", "aquilo", "aquele", "aquela", "disso", "nisso", "mesmo", "mesma", "tema", "temas",
+  "assunto", "assuntos", "melhor", "detalhe", "detalhes", "coisa", "coisas",
 ]);
 
 const COMMAND_VERBS = [

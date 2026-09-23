@@ -303,8 +303,20 @@ export const saveAutomation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => automationInput.parse(d))
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const { levelAllows } = await import("@/lib/assistant/levels");
     const levelState = await resolveAssistantLevelState(context.userId);
-    if (levelState.effective === "simple") throw new Response("Automações exigem o nível Médio.", { status: 403 });
+
+    const steps = Array.isArray(data.workflow_def?.steps) ? data.workflow_def.steps : [];
+    const complex = steps.length > 1;
+    if (!levelAllows(levelState.effective, complex ? "complex_automation" : "simple_automation")) {
+      throw new Response(complex ? "Automações complexas exigem o nível Plus." : "Automações exigem o nível Médio.", { status: 403 });
+    }
+    if (steps.length) {
+      const { validateWorkflowDef } = await import("@/lib/assistant/workflow.server");
+      const validation = validateWorkflowDef(data.workflow_def);
+      if (!validation.ok) throw new Response(`Workflow inválido: ${validation.errors.join("; ")}`, { status: 400 });
+    }
+
     const row = {
       user_id: context.userId,
       name: data.name,

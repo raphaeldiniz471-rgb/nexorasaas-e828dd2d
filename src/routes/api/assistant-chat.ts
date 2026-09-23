@@ -305,10 +305,9 @@ Gere uma nova resposta que atenda ao CONTRATO DO PEDIDO acima (mesmo tema, mesmo
             break;
           }
           issues = verdict;
-          regenerated = attempt > 1 || true;
+          if (attempt > 1) regenerated = true;
           answer = null;
         }
-        if (answer && regenerated && strategy === "model") strategy = "model_regenerated";
 
         // Fallback determinístico: número calculado no backend, nunca gerado por texto.
         if (!answer) {

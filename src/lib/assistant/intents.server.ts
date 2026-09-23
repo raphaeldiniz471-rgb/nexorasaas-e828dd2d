@@ -130,15 +130,54 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
     input.material ??
     (["grade", "summarize", "improve_text", "translate"].includes(detected.kind) ? previous : undefined);
 
-  const text = await generateContent({
-    kind: detected.kind,
-    level: input.level,
-    userId: input.userId,
-    userMessage: input.message,
-    material,
-    history: input.history,
-  });
+  // CONTRATO DO PEDIDO: interpretação obrigatória + validação de coerência.
+  const { buildRequestContract, contractPromptBlock, validateAgainstContract, contractClarification } =
+    await import("./reliability/request-contract");
+  const contract = buildRequestContract(
+    input.message,
+    (input.history ?? [])
+      .filter((h) => h.role === "user" || h.role === "assistant")
+      .map((h) => ({ role: h.role as "user" | "assistant", text: h.content })),
+  );
 
+  let text: string | null = null;
+  let lastFailures: string[] = [];
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const candidate = await generateContent({
+      kind: detected.kind,
+      level: input.level,
+      userId: input.userId,
+      userMessage: input.message,
+      material,
+      history: input.history,
+      extraInstruction: [
+        contractPromptBlock(contract),
+        attempt > 1 && lastFailures.length
+          ? `A TENTATIVA ANTERIOR FOI DESCARTADA por: ${lastFailures.join("; ")}. Produza de novo respeitando o contrato.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
+    if (!candidate) break;
+    const verdict = validateAgainstContract(contract, candidate);
+    if (verdict.overallValid) {
+      text = candidate;
+      break;
+    }
+    lastFailures = verdict.failures;
+  }
+
+  if (!text && lastFailures.length > 0) {
+    return {
+      reply: contractClarification(contract),
+      intent: `${detected.intent}_validacao_falhou`,
+      actions: [],
+      suggestions: [
+        { label: "Tentar com mais detalhe", prompt: `${input.message} — foque exatamente nesse tema.` },
+      ],
+    };
+  }
   if (!text) return null; // sem provider disponível: o motor nativo assume
 
   let reply = text;

@@ -128,8 +128,9 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       idempotencyKey: buildIdempotencyKey(["assistant-insights", context.userId, Date.now()]),
       metadata: { surface: "assistant-insights" },
     });
-    if (!insightReservation.ok) throw new Error(insightReservation.message);
-    let insightConsumed = false;
+    // Sem créditos: o resumo continua disponível, apenas sem a parte gerada por IA.
+    let insightConsumed = !insightReservation.ok;
+    let usedAi = false;
     try {
     const snapshot = await buildSnapshot(supabase);
     const now = new Date(snapshot.now);
@@ -147,7 +148,8 @@ export const getAssistantInsights = createServerFn({ method: "POST" })
       ? "Foque hoje nos itens marcados como prioridade."
       : "Comece criando uma tarefa, um projeto ou publicando uma página.";
 
-    if (hasData) {
+    if (hasData && insightReservation.ok) {
+      usedAi = true;
       const userId = (context as any).userId ?? null;
       const startedAt = Date.now();
       const promptBase = `Você é a Assistente Nexora. Com base nos dados reais da conta, escreva:
@@ -200,8 +202,10 @@ SUGESTAO: ...`;
     }
 
 
-    await confirmCredits(insightReservation.operationId);
-    insightConsumed = true;
+    if (insightReservation.ok && usedAi) {
+      await confirmCredits(insightReservation.operationId);
+      insightConsumed = true;
+    }
     return {
       greeting: greet(now),
       summary,
@@ -212,7 +216,7 @@ SUGESTAO: ...`;
       suggestion,
     };
     } finally {
-      if (!insightConsumed) await releaseCredits(insightReservation.operationId, "assistant_insights_failed");
+      if (!insightConsumed && insightReservation.ok) await releaseCredits(insightReservation.operationId, "assistant_insights_failed");
     }
   });
 

@@ -20,10 +20,10 @@ const deburr = (s: string) =>
 
 const RULES: Array<[RegExp, HighLevelGoal]> = [
   [/\b(premium|sofistic\w*|luxo|luxuos\w*|elegante|refinad\w*|caro|alto padrao|empresa grande)\b/, "premium"],
-  [/\b(modern\w*|atual|clean|minimalista|bonit\w*|estilos\w*)\b/, "modern"],
+  [/\b(modern\w*|mais atual|clean|minimalista|mais bonit\w*|estilos\w*)\b/, "modern"],
   [/\b(convers\w*|vender mais|vende mais|mais clientes|mais agendament\w*|persuasiv\w*)\b/, "conversion"],
   [/\b(arrum\w* o (celular|mobile)|corrig\w* o (celular|mobile)|celular (ta|esta) (ruim|quebrad\w*|estranho)|responsiv\w*|quebrad\w* no celular|desalinhad\w*)\b/, "mobile_fix"],
-  [/\b(mais rapid\w*|velocidade|carregamento|otimiz\w* (as )?imagens|performance|leve)\b/, "performance"],
+  [/\b(mais rapid\w*|velocidade|carregamento|otimiz\w* (as )?imagens|performance|mais leve)\b/, "performance"],
   [/\b(mais limp\w*|menos poluid\w*|remova? as animacoes|simplific\w*|mais respiro)\b/, "cleanup"],
 ];
 

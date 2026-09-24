@@ -351,6 +351,13 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       if (!reservation.ok) throw new Error(reservation.message);
       chatEditOperationId = reservation.operationId;
     }
+    // Falhas após a reserva devolvem os créditos na hora.
+    const releaseHeld = async () => {
+      if (!chatEditOperationId) return;
+      const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+      await releaseCredits(chatEditOperationId, "chat_edit_failed").catch(() => {});
+      chatEditOperationId = null;
+    };
 
     if (!ops) {
       planner = "ai";
@@ -481,6 +488,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         blockedCssProperties.length > 0
           ? `a mudança visual pedida (${blockedCssProperties.join(", ")}) contraria as restrições visuais do projeto`
           : (outcome.results.find((r) => !r.ok)?.detail ?? "nada correspondeu ao pedido");
+      await releaseHeld();
       throw new SiteEditError("NOT_APPLIED", `Não consegui aplicar: ${reason}.`);
     }
     validateStructure(html, outcome.html, ops);
@@ -508,6 +516,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       fidelityScore = gate.report.score;
       fidelityViolations = gate.report.violations.map((v) => v.code);
       if (gate.blocked) {
+        await releaseHeld();
         throw new SiteEditError(
           "VISUAL_FIDELITY_BLOCKED",
           `A alteração violaria a identidade visual do projeto (${fidelityViolations.join(", ")}). Nada foi salvo.`,
@@ -526,6 +535,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
           projectId: project.id,
           violations: authorityViolations,
         });
+        await releaseHeld();
         throw new SiteEditError(
           "VISUAL_AUTHORITY_VIOLATION",
           `Alteração bloqueada: ${authorityViolations.map((v) => v.dimension).join(", ")} mudaria no site sem passar pela direção visual do projeto.`,
@@ -545,7 +555,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         _prompt: data.prompt.slice(0, 500),
       } as never,
     );
-    if (error) throw new Error(error.message);
+    if (error) { await releaseHeld(); throw new Error(error.message); }
 
     if (resolution?.changed) {
       await persistChatEditVisualState({
@@ -592,6 +602,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       .eq("id", project.id)
       .maybeSingle();
     if (check?.current_version_id !== (newVersionId as string)) {
+      await releaseHeld();
       throw new SiteEditError("PERSIST_FAILED", "A alteração não foi persistida. Tente novamente.");
     }
     const { data: savedVersion } = await supabaseAdmin

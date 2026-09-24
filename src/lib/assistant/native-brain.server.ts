@@ -293,7 +293,8 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     };
   }
 
-  const wantsPdf = /\bpdf\b/.test(lower) && /\b(cri\w*|ger\w*|transform\w*|fa[cç]\w*|mont\w*|export\w*|coloc\w*|salv\w*|baix\w*)\b/.test(lower);
+  const isQuestion = /^\s*(como|o que|oque|qual|quais|onde|por ?que|quando|quanto|existe|da pra|dá pra)\b/.test(lower) || /\?\s*$/.test(lower);
+  const wantsPdf = !isQuestion && /\bpdf\b/.test(lower) && /\b(cri\w*|ger\w*|transform\w*|fa[cç]\w*|mont\w*|export\w*|coloc\w*|salv\w*|baix\w*)\b/.test(lower);
   const pdfWithTopic = /\b(sobre|a respeito|acerca|apostila|mapa mental)\b/.test(lower);
   if (wantsPdf && !pdfWithTopic) {
     const prior = [...(params.history ?? [])].reverse().find((turn) => turn.role === "assistant" && turn.content.trim())?.content;
@@ -321,7 +322,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
   }
 
 
-  const wantsStudyPlan = /\b(plano de estudo|plano de estudos|cronograma de estudo|curso de)\b/.test(lower);
+  const wantsStudyPlan = !isQuestion && /\b(plano de estudo|plano de estudos|cronograma de estudo)\b/.test(lower);
   if (wantsStudyPlan) {
     if (level === "simple") return { reply: "Planos de estudo completos ficam disponíveis no nível Médio. Posso começar agora com uma explicação, exemplos e exercícios sobre o tema.", intent: "study_plan_blocked", actions: [], suggestions: [{ label: "Começar uma aula", prompt: params.message.replace(/plano de estudos?/i, "aula") }] };
     const subject = params.message.replace(/^.*?(?:plano de estudos?|cronograma de estudo|curso de)\s*/i, "").replace(/[.?!]+$/, "").trim() || "Tema escolhido";
@@ -338,7 +339,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
   }
 
   // 0. Diálogo de criação de automação (perguntas antes de criar)
-  if (/(automacao|automatizar|lembre|agende)/.test(lower) && level === "simple") {
+  if (!isQuestion && /\b(crie uma automa\w*|automatiz\w*|me lembre|agende)\b/.test(lower) && level === "simple") {
     return { reply: "Automações ficam disponíveis a partir do nível Médio. No Simples, posso criar uma tarefa comum para você.", intent: "automation_blocked", actions: [], suggestions: [{ label: "Criar tarefa", prompt: params.message.replace(/automa[cç][aã]o|automatizar|me lembre|agende/gi, "crie uma tarefa") }] };
   }
   const wizard = await safe(async () => {

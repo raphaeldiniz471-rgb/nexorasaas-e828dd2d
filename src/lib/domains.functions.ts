@@ -466,8 +466,7 @@ export const claimPlanDomain = createServerFn({ method: "POST" })
         renewal_price_cents: 0,
         pricing: {},
         status: "PENDING_REGISTRATION",
-        payment_status: "paid",
-        paid_at: new Date().toISOString(),
+        payment_status: "pending",
         provider: entry.provider,
         idempotency_key: data.idempotencyKey,
         registrant: data.registrant,
@@ -490,7 +489,7 @@ export const claimPlanDomain = createServerFn({ method: "POST" })
     }
 
     const settled = await settleDomainOrder({ orderId: order.id, paymentId: `plan_claim:${userId}`, method: "plan_included" });
-    if (!settled.settled && settled.reason !== "already_settled") {
+    if (!settled.domainId) {
       throw new Error("Não foi possível conectar o domínio agora. Tente novamente em instantes.");
     }
 

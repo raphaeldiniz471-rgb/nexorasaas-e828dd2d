@@ -361,7 +361,7 @@ function detectAmbiguity(
 
 /** Pedido de renomear o site/negócio (vale para a página inteira). */
 const RENAME_RE =
-  /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)|batiz\w+)/;
+  /\b(nome\b|renome\w+|renomear|cham(?:a|e|ar|ado)\b|batiz\w+)/;
 
 /** Nome atual da marca: prioriza o cadastro, depois o topo do site e o <title>. */
 function currentBrand(map: SemanticMap, brand?: string | null): string {
@@ -380,7 +380,7 @@ function currentBrand(map: SemanticMap, brand?: string | null): string {
 
 /** Elementos que NÃO são o nome do site (evita renomear a página inteira). */
 const RENAME_BLOCKERS =
-  /\b(botao|titulo|subtitulo|secao|campo|aba|menu|link|arquivo|imagem|foto|card|formulario|plano|servico|produto|depoimento)\b/;
+  /\b(botao|titulo|subtitulo|secao|campo|aba|menu|link|arquivo|imagem|foto|card|formulario|plano|servico|produto|depoimento|chamada|frase|texto|headline|slogan)\b/;
 
 /** Limpa aspas/pontuação do nome informado. */
 function cleanName(raw: string): string {

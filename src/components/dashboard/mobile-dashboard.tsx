@@ -593,9 +593,9 @@ export function MobileDashboard() {
       </Section>
 
       {/* Avaliações financeiras */}
-      <Section title="Avaliações financeiras" actionLabel="Ver todas" to="/financeiro">
+      <Section title="Avaliações financeiras" actionLabel="Ver todas" to="/financas">
         {analyses.length === 0 ? (
-          <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financeiro" />
+          <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financas" />
         ) : (
           <>
             <div className="rounded-2xl border border-border/70 bg-card/60 p-3">

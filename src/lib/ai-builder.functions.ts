@@ -587,7 +587,7 @@ export const saveVisualEdit = createServerFn({ method: "POST" })
       {
         _user_id: context.userId,
         _project_id: data.projectId,
-        _html: data.html,
+        _html: data.html.replace(/<!--nx-canonical(?:-v\d+)?-->/gi, ""),
         _prompt: "Edição visual",
       } as never,
     );

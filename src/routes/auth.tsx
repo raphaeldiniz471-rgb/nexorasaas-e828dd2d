@@ -47,29 +47,19 @@ function AuthPage() {
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
         return;
       }
-      // 0) política ABSOLUTA de contas por IP (backend é a fonte da verdade)
-      const ipOk = await enforceIpPolicyOrSignOut("auth:session");
+      // Verificações em paralelo (IP + papel); identidade provisiona em segundo plano.
+      const [ipOk, roleRes] = await Promise.all([
+        enforceIpPolicyOrSignOut("auth:session"),
+        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle(),
+      ]);
       if (!ipOk) {
         navigated = false;
         toast.error(IP_BLOCK_TOAST.message, { description: IP_BLOCK_TOAST.detail });
         return;
       }
-      // 1) identidade (profile/tenant/owner) garantida antes de liberar a área logada
-      try {
-        await ensureAccountIdentity();
-      } catch {
-        /* reconciliação ocorre no próximo acesso */
-      }
-      // 1.1) e-mail de boas-vindas (idempotente por usuário — envia só uma vez)
+      const ownerRole = roleRes.data;
+      void ensureAccountIdentity().catch(() => {});
       void sendWelcomeEmail().catch(() => {});
-
-      // 2) role resolvido ANTES de navegar — evita redirecionamento duplo
-      const { data: ownerRole } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", session.user.id)
-        .eq("role", "owner")
-        .maybeSingle();
       navigate({ to: ownerRole ? "/owner-core" : "/dashboard", replace: true });
     };
     supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});

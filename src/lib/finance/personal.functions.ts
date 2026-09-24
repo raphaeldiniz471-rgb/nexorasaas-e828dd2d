@@ -348,3 +348,41 @@ export const personalCopilot = createServerFn({ method: "POST" })
     const { answerCopilot } = await import("./copilot");
     return answerCopilot(data.question, s as any);
   });
+
+/** Aplica à conta principal as transações lidas de um documento já avaliado (idempotente por documento). */
+export const personalImportDocument = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) => z.object({ documentId: z.string().uuid(), accountId: z.string().uuid().nullable().optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: accs } = await db.from("financial_accounts").select("id").eq("user_id", context.userId).eq("balance_source", "manual").order("created_at");
+    const accountId = data.accountId && (accs ?? []).some((a: any) => a.id === data.accountId) ? data.accountId : (accs ?? [])[0]?.id;
+    if (!accountId) throw new Error("NO_ACCOUNT");
+    const { data: an } = await db.from("finance_analyses").select("analysis_result").eq("user_id", context.userId).eq("document_id", data.documentId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    const txs: any[] = (an?.analysis_result as any)?.transactions ?? [];
+    if (!txs.length) throw new Error("NO_VERIFIABLE_DATA");
+    const prefix = `doc:${data.documentId}:`;
+    const { data: existing } = await db.from("financial_transactions").select("external_transaction_id").eq("user_id", context.userId).eq("provider", "document").like("external_transaction_id", `${prefix}%`);
+    const have = new Set((existing ?? []).map((r: any) => r.external_transaction_id));
+    const rows = txs
+      .map((t, i) => ({ t, key: `${prefix}${i}` }))
+      .filter(({ t, key }) => !have.has(key) && (t.direction === "credit" || t.direction === "debit") && Number(t.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(t.date)))
+      .map(({ t, key }) => {
+        const inflow = t.direction === "credit";
+        const internal = t.flow_type === "INTERNAL_TRANSFER";
+        return {
+          user_id: context.userId, account_id: accountId, provider: "document", source: "import",
+          external_transaction_id: key, direction: inflow ? "inflow" : "outflow",
+          kind: internal ? "transfer" : inflow ? "income" : "expense",
+          amount: round2(Math.abs(Number(t.amount))), description: String(t.description ?? "").slice(0, 160) || "Lançamento importado",
+          merchant: t.merchant ?? null, transaction_date: t.date, status: "posted", category_source: "auto",
+          payment_method: t.payment_method ?? null, metadata: { origin: "document", document_id: data.documentId, source_page: t.source_page ?? null },
+        };
+      });
+    if (rows.length) {
+      const { error } = await db.from("financial_transactions").insert(rows);
+      if (error) throw new Error("Não foi possível aplicar o documento à conta.");
+    }
+    const state = await loadState(db as unknown as Db, context.userId);
+    return { imported: rows.length, skipped: txs.length - rows.length, state };
+  });

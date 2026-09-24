@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
@@ -199,13 +198,15 @@ function AuthPage() {
         setLoading(false);
         return;
       }
-      const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth/callback` });
-      if (result.error) {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
         toast.error("Falha ao entrar com Google");
         setLoading(false);
       }
-      // On success in iframe (web_message), onAuthStateChange handles navigation.
-      // On full-page redirect, the browser navigates away.
+      // Em sucesso, o navegador é redirecionado para a tela oficial do Google.
     } catch {
       toast.error("Falha ao entrar com Google");
       setLoading(false);

@@ -331,8 +331,8 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       title,
       filename,
       content_text: content,
-      content_base64: createAssistantPdf(title, content),
-      metadata: { assistant_level: c.level },
+      content_base64: pdfBase64,
+      metadata: { assistant_level: c.level, format: a.mindmap ? "mindmap" : "document" },
     }).select("id,filename,mime_type").single();
     if (error) return { type: "create_pdf", ok: false, label: "Criar PDF", error: error.message };
     return {

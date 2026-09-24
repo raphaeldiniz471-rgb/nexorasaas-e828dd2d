@@ -110,19 +110,20 @@ function AuthPage() {
     try {
       if (mode === "login") {
         passwordLoginPending.current = true;
-        // O contador de segurança continua server-side, mas nunca segura a resposta do login.
-        const throttleCheck = guardAuthAttempt({ data: { action: "login" } });
-        const auth = await supabase.auth.signInWithPassword({ email, password });
+        // Segurança e autenticação acontecem juntas, sem duas esperas consecutivas.
+        const [throttle, auth] = await Promise.all([
+          guardAuthAttempt({ data: { action: "login" } }),
+          supabase.auth.signInWithPassword({ email, password }),
+        ]);
+        if (!throttle.allowed) {
+          if (auth.data.session) await supabase.auth.signOut();
+          toast.error(throttle.message ?? "Muitas tentativas. Tente novamente em instantes.");
+          return;
+        }
         if (auth.error) {
           if (auth.error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
           throw auth.error;
         }
-        void throttleCheck.then(async (throttle) => {
-          if (throttle.allowed) return;
-          await supabase.auth.signOut();
-          toast.error(throttle.message ?? "Muitas tentativas. Tente novamente em instantes.");
-          navigate({ to: "/auth", replace: true });
-        }).catch(() => {});
         toast.success("Bem-vindo de volta!");
         void ensureAccountIdentity().catch(() => {});
         void sendWelcomeEmail().catch(() => {});

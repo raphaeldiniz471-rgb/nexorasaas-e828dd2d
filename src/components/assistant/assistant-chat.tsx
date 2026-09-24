@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
-import { Bot, Send, Loader2, User } from "lucide-react";
+import { Bot, Send, Loader2, User, FileText, Download } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { downloadAssistantArtifact } from "@/lib/assistant-workspace.functions";
 import { Button } from "@/components/ui/button";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 
@@ -30,6 +32,18 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
   useEffect(() => { inputRef.current?.focus(); }, [status]);
 
   const isBusy = status === "submitted" || status === "streaming";
+  const fetchArtifact = useServerFn(downloadAssistantArtifact);
+
+  const downloadFile = async (id: string) => {
+    const file = await fetchArtifact({ data: { id } });
+    const bytes = Uint8Array.from(atob(file.content_base64), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: file.mime_type || "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
 
   const submit = (text: string) => {
     const t = text.trim();
@@ -70,7 +84,9 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
         )}
 
         {messages.map((m: UIMessage) => {
-          const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+          const raw = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+          const files = [...raw.matchAll(/\[\[nx-artifact:([0-9a-f-]{36})\|([^\]]+)\]\]/g)].map((x) => ({ id: x[1], filename: x[2] }));
+          const text = raw.replace(/\[\[nx-artifact:[^\]]+\]\]/g, "").replace(/\*\*/g, "").trim();
           const isUser = m.role === "user";
           return (
             <div key={m.id} className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -83,6 +99,18 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
                 isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
               }`}>
                 {text || (isBusy ? "…" : "")}
+                {files.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => void downloadFile(f.id)}
+                    className="mt-2 flex w-full items-center gap-2 rounded-lg border border-border/60 bg-background/60 px-2.5 py-2 text-xs font-medium hover:border-primary/60"
+                  >
+                    <FileText className="h-4 w-4 text-primary" />
+                    <span className="truncate">{f.filename}</span>
+                    <Download className="ml-auto h-3.5 w-3.5" />
+                  </button>
+                ))}
               </div>
               {isUser && (
                 <div className="h-7 w-7 rounded-lg bg-muted grid place-items-center shrink-0">

@@ -193,6 +193,40 @@ export const Route = createFileRoute("/api/assistant-chat")({
             }),
           );
         }
+        // PDFs e apostilas (mapa mental interativo): gera, salva e entrega o arquivo real.
+        const pdfFromPrevious = /\bpdf\b/i.test(current) && !detected?.pdf && history.some((t) => t.role === "assistant" && t.text.trim());
+        if (detected?.pdf || pdfFromPrevious) {
+          const { resolveIntentTurn } = await import("@/lib/assistant/intents.server");
+          const { executeActions } = await import("@/lib/assistant/agent.server");
+          const prior = [...history].reverse().find((t) => t.role === "assistant" && t.text.trim())?.text ?? "";
+          const plan = pdfFromPrevious
+            ? { reply: "Transformei o conteúdo anterior em PDF.", actions: [{ type: "create_pdf" as const, title: "Material Nexora", content: prior.replace(/\[\[nx-artifact:[^\]]+\]\]/g, "") }] }
+            : await resolveIntentTurn({
+                message: current,
+                level: levelState.effective,
+                userId: identity.user.id,
+                history: history.map((t) => ({ role: t.role, content: t.text })),
+              });
+          if (plan) {
+            const done = plan.actions.length
+              ? await executeActions(plan.actions, { supabase: authClient, userId: identity.user.id, conversationId: null, level: levelState.effective })
+              : [];
+            const file = done.find((a) => a.ok && a.artifact)?.artifact;
+            const failed = done.find((a) => !a.ok);
+            const text = file
+              ? `${plan.reply}\n\n[[nx-artifact:${file.id}|${file.filename}]]`
+              : failed
+                ? `Não consegui gerar o PDF: ${failed.error ?? "falha inesperada"}. Tente novamente.`
+                : plan.reply;
+            return finish(
+              text,
+              buildQualityEvent({
+                userId: identity.user.id, resolved, sources: ["assistant_pdf"], factCount: 0, missing: [], issues: [],
+                regenerated: false, clarificationAsked: false, strategy: "deterministic",
+              }),
+            );
+          }
+        }
         const userNumbers = history
           .filter((t) => t.role === "user")
           .flatMap((t) => resolveIntent(t.text, [], now, DEFAULT_TZ).analysis.entities.quantities)

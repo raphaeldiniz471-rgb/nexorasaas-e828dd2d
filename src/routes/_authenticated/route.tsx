@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -38,9 +38,22 @@ function AuthedLayout() {
   const { user } = Route.useRouteContext();
   const navigate = useNavigate();
 
+  const router = useRouter();
   useEffect(() => {
-    if (!user) void navigate({ to: "/auth", replace: true });
-  }, [user, navigate]);
+    if (user) return;
+    // No celular a página pode recarregar (ex.: ao escolher arquivo) antes da sessão
+    // local ser lida. Tenta recuperar a sessão antes de mandar para o login.
+    let cancelled = false;
+    (async () => {
+      for (let i = 0; i < 4 && !cancelled; i++) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) { if (!cancelled) void router.invalidate(); return; }
+        await new Promise((r) => setTimeout(r, 400));
+      }
+      if (!cancelled) void navigate({ to: "/auth", replace: true });
+    })();
+    return () => { cancelled = true; };
+  }, [user, navigate, router]);
 
   const isFullscreen = useRouterState({
     select: (router) =>

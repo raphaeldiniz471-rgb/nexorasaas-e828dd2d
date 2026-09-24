@@ -82,6 +82,19 @@ export const Route = createFileRoute("/api/assistant-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        try {
+          return await handleAssistantPost(request);
+        } catch (err) {
+          console.error("[assistant-chat] falha inesperada:", (err as Error)?.message);
+          return streamFinal("Tive uma instabilidade ao processar seu pedido. Envie novamente em instantes.", []);
+        }
+      },
+    },
+  },
+});
+
+async function handleAssistantPost(request: Request): Promise<Response> {
+      {
         const auth = request.headers.get("authorization") ?? "";
         if (!auth.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
         const token = auth.slice(7);
@@ -196,36 +209,41 @@ export const Route = createFileRoute("/api/assistant-chat")({
         // PDFs e apostilas (mapa mental interativo): gera, salva e entrega o arquivo real.
         const pdfFromPrevious = /\bpdf\b/i.test(current) && !detected?.pdf && history.some((t) => t.role === "assistant" && t.text.trim());
         if (detected?.pdf || pdfFromPrevious) {
-          const { resolveIntentTurn } = await import("@/lib/assistant/intents.server");
-          const { executeActions } = await import("@/lib/assistant/agent.server");
-          const prior = [...history].reverse().find((t) => t.role === "assistant" && t.text.trim())?.text ?? "";
-          const plan = pdfFromPrevious
-            ? { reply: "Transformei o conteúdo anterior em PDF.", actions: [{ type: "create_pdf" as const, title: "Material Nexora", content: prior.replace(/\[\[nx-artifact:[^\]]+\]\]/g, "") }] }
-            : await resolveIntentTurn({
-                message: current,
-                level: levelState.effective,
-                userId: identity.user.id,
-                history: history.map((t) => ({ role: t.role, content: t.text })),
-              });
-          if (plan) {
+          let pdfText: string;
+          try {
+            const { resolveIntentTurn } = await import("@/lib/assistant/intents.server");
+            const { executeActions } = await import("@/lib/assistant/agent.server");
+            const prior = [...history].reverse().find((t) => t.role === "assistant" && t.text.trim())?.text ?? "";
+            const plan = pdfFromPrevious
+              ? { reply: "Transformei o conteúdo anterior em PDF.", actions: [{ type: "create_pdf" as const, title: "Material Nexora", content: prior.replace(/\[\[nx-artifact:[^\]]+\]\]/g, "") }] }
+              : await resolveIntentTurn({
+                  message: current,
+                  level: levelState.effective,
+                  userId: identity.user.id,
+                  history: history.map((t) => ({ role: t.role, content: t.text })),
+                });
+            if (!plan) throw new Error("plano de PDF vazio");
             const done = plan.actions.length
               ? await executeActions(plan.actions, { supabase: authClient, userId: identity.user.id, conversationId: null, level: levelState.effective })
               : [];
             const file = done.find((a) => a.ok && a.artifact)?.artifact;
             const failed = done.find((a) => !a.ok);
-            const text = file
+            pdfText = file
               ? `${plan.reply}\n\n[[nx-artifact:${file.id}|${file.filename}]]`
               : failed
-                ? `Não consegui gerar o PDF: ${failed.error ?? "falha inesperada"}. Tente novamente.`
+                ? `Não consegui gerar o PDF agora (${failed.error ?? "falha inesperada"}). Peça novamente em instantes.`
                 : plan.reply;
-            return finish(
-              text,
-              buildQualityEvent({
-                userId: identity.user.id, resolved, sources: ["assistant_pdf"], factCount: 0, missing: [], issues: [],
-                regenerated: false, clarificationAsked: false, strategy: "deterministic",
-              }),
-            );
+          } catch (err) {
+            console.error("[assistant-chat] geração de PDF falhou:", (err as Error)?.message);
+            pdfText = "Não consegui concluir o PDF desta vez. Peça novamente em instantes que eu gero a apostila de novo.";
           }
+          return finish(
+            pdfText,
+            buildQualityEvent({
+              userId: identity.user.id, resolved, sources: ["assistant_pdf"], factCount: 0, missing: [], issues: [],
+              regenerated: false, clarificationAsked: false, strategy: "deterministic",
+            }),
+          );
         }
         const userNumbers = history
           .filter((t) => t.role === "user")
@@ -375,10 +393,8 @@ Gere uma nova resposta que atenda ao CONTRATO DO PEDIDO acima (mesmo tema, mesmo
             strategy,
           }),
         );
-      },
-    },
-  },
-});
+      }
+}
 
 async function reliableKnowledgeFallback(
   question: string,

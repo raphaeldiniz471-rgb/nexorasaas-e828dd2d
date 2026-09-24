@@ -95,6 +95,15 @@ export function colorToHex(raw: string): string | null {
   return named ? named[1] : null;
 }
 
+function nearestNamed(s: string): string | null {
+  let best: { i: number; hex: string } | null = null;
+  for (const [rx, hex] of NAMED_COLORS) {
+    const i = s.search(new RegExp(rx.source, rx.flags.replace("g", "")));
+    if (i >= 0 && (!best || i < best.i)) best = { i, hex };
+  }
+  return best?.hex ?? null;
+}
+
 const ROLE_RX: Array<[keyof ExplicitDesign, RegExp]> = [
   ["background", /\b(?:fundo|background|bg|plano de fundo)\b[^.\n;]{0,40}/gi],
   ["heading", /\b(?:t[íi]tulos?|headings?|h1)\b[^.\n;]{0,40}/gi],
@@ -109,7 +118,9 @@ function parseExplicitDesign(prompt: string): ExplicitDesign {
   const out: ExplicitDesign = {};
   for (const [role, rx] of ROLE_RX) {
     for (const m of prompt.match(new RegExp(rx.source, "gi")) ?? []) {
-      const hex = colorToHex(m.match(/#[0-9a-fA-F]{3,6}\b/)?.[0] ?? "") ?? colorToHex(m.replace(/^[^\s]+\s*/, ""));
+      // Só o trecho ligado a este papel (antes de "e", "com", vírgula): evita pegar a cor de outro elemento.
+      const seg = m.split(/\s(?:e|com|mas|and|with)\s|,/i)[0] ?? m;
+      const hex = colorToHex(seg.match(/#[0-9a-fA-F]{3,6}\b/)?.[0] ?? "") ?? nearestNamed(seg.replace(/^[^\s]+\s*/, ""));
       if (hex && !out[role]) out[role] = hex;
     }
   }

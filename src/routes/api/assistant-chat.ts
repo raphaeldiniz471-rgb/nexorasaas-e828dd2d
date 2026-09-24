@@ -232,7 +232,7 @@ export const Route = createFileRoute("/api/assistant-chat")({
           .flatMap((t) => resolveIntent(t.text, [], now, DEFAULT_TZ).analysis.entities.quantities)
           .concat(resolved.analysis.entities.quantities);
 
-        const needsData = resolved.analysis.requiredData.length > 0;
+        const needsData = resolved.analysis.requiredData.filter((d) => d !== "platform_kb").length > 0;
         if (needsData && !evidence.hasAnyData) {
           return finish(
             missingDataAnswer(evidence.missing, evidence.period?.label),
@@ -348,7 +348,7 @@ Gere uma nova resposta que atenda ao CONTRATO DO PEDIDO acima (mesmo tema, mesmo
           if (evidence.deterministicAnswer) {
             answer = evidence.deterministicAnswer;
             strategy = "deterministic";
-          } else if (needsData) {
+          } else if (needsData && !evidence.hasAnyData) {
             answer = missingDataAnswer(evidence.missing, evidence.period?.label);
             strategy = "missing_data";
           } else {

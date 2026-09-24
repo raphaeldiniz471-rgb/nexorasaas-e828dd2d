@@ -63,6 +63,8 @@ function sectionsAreAuthoritative(page: any, entities: ApplicationSpecification[
 function applicationSections(page: any, entities: ApplicationSpecification["entities"]): any[] {
 
   if (sectionsAreAuthoritative(page, entities)) return page.sections;
+  // Páginas de apresentação não se ligam a entidades: preserva a composição rica.
+  if (page.kind === "landing" && Array.isArray(page.sections) && page.sections.length) return page.sections;
 
   const route = String(page.route || page.slug || "/");
   const entity = page.entity || entities.find((item) => route.split("/").includes(item.name))?.name;

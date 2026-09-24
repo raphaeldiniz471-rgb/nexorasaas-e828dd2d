@@ -484,17 +484,26 @@ export const mailCampaignCreate = createServerFn({ method: "POST" })
         type: data.audienceType,
         userId: data.audienceUserId ?? null,
       });
-      count = list.length;
-      for (let i = 0; i < list.length; i += 500) {
-        const chunk = list.slice(i, i + 500).map((r) => ({
+      const seen = new Set<string>();
+      const unique = list.filter((r) => {
+        const k = String(r.email || "").trim().toLowerCase();
+        if (!k || seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+      count = 0;
+      for (let i = 0; i < unique.length; i += 500) {
+        const chunk = unique.slice(i, i + 500).map((r) => ({
           campaign_id: id,
           user_id: r.userId,
-          email: r.email,
+          email: String(r.email).trim().toLowerCase(),
         }));
-        await db.from("mail_campaign_recipients").upsert(chunk as never, {
-          onConflict: "campaign_id,email",
-          ignoreDuplicates: true,
-        } as never);
+        const { error: recErr } = await db.from("mail_campaign_recipients").insert(chunk as never);
+        if (recErr) {
+          await db.from("mail_campaigns").update({ status: "failed", recipient_count: count } as never).eq("id", id);
+          throw new Error(`Falha ao salvar destinatários: ${recErr.message}`);
+        }
+        count += chunk.length;
       }
       await db.from("mail_campaigns").update({ recipient_count: count } as never).eq("id", id);
     }

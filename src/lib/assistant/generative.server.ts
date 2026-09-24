@@ -73,40 +73,38 @@ export type GenerateContentInput = {
 
 /** Gera o conteúdo pedido. Devolve `null` quando não há IA externa disponível. */
 export async function generateContent(input: GenerateContentInput): Promise<string | null> {
+  const messages = [
+    ...(input.history ?? [])
+      .filter((h) => h.role === "user" || h.role === "assistant")
+      .slice(-8)
+      .map((h) => ({ role: h.role as "user" | "assistant", content: h.content.slice(0, 4000) })),
+    {
+      role: "user" as const,
+      content: [
+        input.userMessage,
+        input.material ? `\n\nMATERIAL FORNECIDO:\n${input.material.slice(0, 12000)}` : "",
+      ].join(""),
+    },
+  ];
+  const system = [BASE_SYSTEM, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n");
   try {
     const { externalAiAvailable } = await import("@/lib/ai/native-sovereign.server");
-    if (!externalAiAvailable()) return null;
-    const { aiGateway } = await import("@/lib/ai/gateway.server");
-
-    const messages = [
-      ...(input.history ?? [])
-        .filter((h) => h.role === "user" || h.role === "assistant")
-        .slice(-8)
-        .map((h) => ({ role: h.role as "user" | "assistant", content: h.content.slice(0, 4000) })),
-      {
-        role: "user" as const,
-        content: [
-          input.userMessage,
-          input.material ? `\n\nMATERIAL FORNECIDO:\n${input.material.slice(0, 12000)}` : "",
-        ].join(""),
-      },
-    ];
-
-    const res = await aiGateway.generate({
-      userId: input.userId ?? null,
-      taskType: taskTypeFor(input.level, input.kind),
-      flow: `assistant_${input.kind}`,
-      brainName: "assistant",
-      useMemory: false,
-      request: {
-        system: [BASE_SYSTEM, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n"),
-        messages,
-      } as never,
-    });
-    const text = (res.text ?? "").trim();
-    if (!text || res.model === "nexora-native" || /^\{\s*"?__native/i.test(text)) return null;
-    return text;
+    if (externalAiAvailable()) {
+      const { aiGateway } = await import("@/lib/ai/gateway.server");
+      const res = await aiGateway.generate({
+        userId: input.userId ?? null,
+        taskType: taskTypeFor(input.level, input.kind),
+        flow: `assistant_${input.kind}`,
+        brainName: "assistant",
+        useMemory: false,
+        request: { system, messages } as never,
+      });
+      const text = (res.text ?? "").trim();
+      if (text && res.model !== "nexora-native" && !/^\{\s*"?__native/i.test(text)) return text;
+    }
   } catch {
-    return null;
+    /* segue para o Lovable AI */
   }
+  const { lovableGenerate } = await import("./lovable-ai.server");
+  return lovableGenerate(system, messages);
 }

@@ -232,7 +232,6 @@ function FinanceAssistant() {
       if (res?.document_id) {
         try {
           const r = await importDoc({ data: { documentId: res.document_id } });
-          qc.setQueryData(["personal-finance"], r.state);
           qc.invalidateQueries({ queryKey: ["personal-finance"] });
           if (r.imported > 0) toast.success(`Saldo, gastos do mês e quanto sobra atualizados com ${r.imported} lançamentos do documento.`);
         } catch (err: any) {

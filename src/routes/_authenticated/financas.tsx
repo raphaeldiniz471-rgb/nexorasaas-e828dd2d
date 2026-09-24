@@ -100,7 +100,7 @@ import {
 } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from "framer-motion";
 
-import { FinanceAIModule } from "@/components/finance/finance-ai-module";
+import { PersonalFinanceApp } from "@/components/finance/personal-finance-app";
 
 export const Route = createFileRoute("/_authenticated/financas")({
   head: () => ({
@@ -144,7 +144,7 @@ function FinanceAIPage() {
           Documentos
         </Button>
       </div>
-      {view === "ai" ? <FinanceAIModule /> : <FinanceAssistant />}
+      {view === "ai" ? <PersonalFinanceApp /> : <FinanceAssistant />}
     </div>
   );
 }

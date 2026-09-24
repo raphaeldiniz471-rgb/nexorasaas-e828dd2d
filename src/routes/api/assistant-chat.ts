@@ -393,10 +393,8 @@ Gere uma nova resposta que atenda ao CONTRATO DO PEDIDO acima (mesmo tema, mesmo
             strategy,
           }),
         );
-      },
-    },
-  },
-});
+      }
+}
 
 async function reliableKnowledgeFallback(
   question: string,

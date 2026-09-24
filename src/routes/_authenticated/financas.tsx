@@ -37,6 +37,7 @@ import {
   getFinanceUsage,
   getFinanceHistory,
 } from "@/lib/finance-assistant.functions";
+import { personalImportDocument } from "@/lib/finance/personal.functions";
 
 type PipelineStage =
   | "IDLE"
@@ -193,10 +194,12 @@ function FinanceAssistant() {
   const [stage, setStage] = useState<PipelineStage>("IDLE");
   const [analysis, setAnalysis] = useState<any>(null);
   const analyze = useServerFn(analyzeFinanceFile);
+  const importDoc = useServerFn(personalImportDocument);
+  const usageFn = useServerFn(getFinanceUsage);
   const qc = useQueryClient();
   const { data: usage } = useQuery({
     queryKey: ["fin-usage"],
-    queryFn: () => getFinanceUsage(),
+    queryFn: () => usageFn(),
   });
   const handleUpload = async () => {
     if (!file) return;
@@ -226,6 +229,17 @@ function FinanceAssistant() {
       );
       qc.invalidateQueries({ queryKey: ["fin-history"] });
       qc.invalidateQueries({ queryKey: ["fin-usage"] });
+      if (res?.document_id) {
+        try {
+          const r = await importDoc({ data: { documentId: res.document_id } });
+          qc.setQueryData(["personal-finance"], r.state);
+          qc.invalidateQueries({ queryKey: ["personal-finance"] });
+          if (r.imported > 0) toast.success(`Saldo, gastos do mês e quanto sobra atualizados com ${r.imported} lançamentos do documento.`);
+        } catch (err: any) {
+          if (String(err?.message).includes("NO_ACCOUNT"))
+            toast.info("Cadastre sua conta no Financeiro para o documento atualizar seu saldo.");
+        }
+      }
     } catch (e: any) {
       const msg = String(e?.message ?? "");
       const map: Record<string, string> = {

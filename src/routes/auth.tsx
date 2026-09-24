@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
 import { signupWithIpGuard, checkSignupIpAllowance } from "@/lib/signup-guard.functions";
-import { deviceSignal, enforceIpPolicyOrSignOut, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
+import { deviceSignal, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
 
 import { appUrl } from "@/lib/app-url";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  const passwordLoginPending = useRef(false);
 
   useEffect(() => {
     let navigated = false;
@@ -47,24 +48,23 @@ function AuthPage() {
         navigate({ to: "/perfil", search: { force_password: 1 } as never });
         return;
       }
-      // Verificações em paralelo (IP + papel); identidade provisiona em segundo plano.
-      const [ipOk, roleRes] = await Promise.all([
-        enforceIpPolicyOrSignOut("auth:session"),
-        supabase.from("user_roles").select("role").eq("user_id", session.user.id).eq("role", "owner").maybeSingle(),
-      ]);
-      if (!ipOk) {
-        navigated = false;
-        toast.error(IP_BLOCK_TOAST.message, { description: IP_BLOCK_TOAST.detail });
-        return;
-      }
-      const ownerRole = roleRes.data;
+      // A sessão confirmada abre a conta imediatamente. Tarefas auxiliares não bloqueiam a entrada.
       void ensureAccountIdentity().catch(() => {});
       void sendWelcomeEmail().catch(() => {});
-      navigate({ to: ownerRole ? "/owner-core" : "/dashboard", replace: true });
+      navigate({ to: "/dashboard", replace: true });
+      void supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", session.user.id)
+        .eq("role", "owner")
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
+        });
     };
     supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") void go(session);
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && !passwordLoginPending.current) void go(session);
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
@@ -108,6 +108,37 @@ function AuthPage() {
     e.preventDefault();
     setLoading(true);
     try {
+      if (mode === "login") {
+        passwordLoginPending.current = true;
+        // Segurança e autenticação acontecem juntas, sem duas esperas consecutivas.
+        const [throttle, auth] = await Promise.all([
+          guardAuthAttempt({ data: { action: "login" } }),
+          supabase.auth.signInWithPassword({ email, password }),
+        ]);
+        if (!throttle.allowed) {
+          if (auth.data.session) await supabase.auth.signOut();
+          toast.error(throttle.message ?? "Muitas tentativas. Tente novamente em instantes.");
+          return;
+        }
+        if (auth.error) {
+          if (auth.error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
+          throw auth.error;
+        }
+        toast.success("Bem-vindo de volta!");
+        void ensureAccountIdentity().catch(() => {});
+        void sendWelcomeEmail().catch(() => {});
+        navigate({ to: "/dashboard", replace: true });
+        void supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", auth.data.user.id)
+          .eq("role", "owner")
+          .maybeSingle()
+          .then(({ data }) => {
+            if (data) navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
+          });
+        return;
+      }
       // Freio server-side (por IP, contagem atômica no backend) antes de qualquer tentativa.
       const throttle = await guardAuthAttempt({
         data: { action: mode === "signup" ? "signup" : mode === "forgot" ? "password_reset" : "login" },
@@ -164,17 +195,11 @@ function AuthPage() {
           description: "Verifique a caixa de entrada e o spam.",
         });
         setMode("login");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          if (error.message.toLowerCase().includes("email not confirmed")) setAwaitingConfirmation(true);
-          throw error;
-        }
-        toast.success("Bem-vindo de volta!");
       }
     } catch (err) {
       toast.error(friendlyAuthError(err instanceof Error ? err.message : "Erro inesperado"));
     } finally {
+      passwordLoginPending.current = false;
       setLoading(false);
     }
   };

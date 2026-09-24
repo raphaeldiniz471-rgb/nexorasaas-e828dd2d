@@ -79,3 +79,5 @@
 - [x] Substituir as abas expostas por um menu interno com Dashboard, Documentos e Finance AI
 - [x] Refinar a tela principal de Finanças como aplicativo bancário no celular
 - [ ] Validar o fluxo de primeiro acesso e a navegação financeira no celular
+
+- [ ] Confirmar que o onboarding não mostra abas expostas e usa apenas o menu interno

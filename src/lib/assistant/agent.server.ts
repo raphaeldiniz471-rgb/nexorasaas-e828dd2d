@@ -321,8 +321,21 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     const content = String(a.content ?? "").trim();
     if (!content) return { type: "create_pdf", ok: false, label: "Criar PDF", error: "Conteúdo ausente" };
     const { createAssistantPdf } = await import("./pdf.server");
-    const { createMindMapPdf } = await import("./mindmap-pdf.server");
-    const pdfBase64 = a.mindmap ? createMindMapPdf(a.mindmap) : createAssistantPdf(title, content);
+    const { createMindMapPdfDocument, validateMindMapDoc } = await import("./mindmap-pdf.server");
+    const mindMapValidation = a.mindmap ? validateMindMapDoc(a.mindmap) : null;
+    if (mindMapValidation && !mindMapValidation.ok) {
+      return {
+        type: "create_pdf",
+        ok: false,
+        label: "Criar PDF",
+        error: `A apostila ficou incompleta: ${mindMapValidation.failures.slice(0, 3).join(", ")}`,
+      };
+    }
+    const mindMapPdf = a.mindmap ? createMindMapPdfDocument(a.mindmap) : null;
+    if (mindMapPdf && mindMapPdf.pageCount < 6) {
+      return { type: "create_pdf", ok: false, label: "Criar PDF", error: "A apostila não atingiu o mínimo de páginas." };
+    }
+    const pdfBase64 = mindMapPdf?.base64 ?? createAssistantPdf(title, content);
     const filename = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "documento"}.pdf`;
     const { data, error } = await c.supabase.from("assistant_artifacts").insert({
       user_id: c.userId,
@@ -332,7 +345,11 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       filename,
       content_text: content,
       content_base64: pdfBase64,
-      metadata: { assistant_level: c.level, format: a.mindmap ? "mindmap" : "document" },
+      metadata: {
+        assistant_level: c.level,
+        format: a.mindmap ? "mindmap" : "document",
+        ...(mindMapPdf ? { page_count: mindMapPdf.pageCount, completeness_validated: true } : {}),
+      },
     }).select("id,filename,mime_type").single();
     if (error) return { type: "create_pdf", ok: false, label: "Criar PDF", error: error.message };
     return {

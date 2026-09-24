@@ -101,18 +101,33 @@ export function extractTopic(message: string): string {
   t = t
     .replace(/^(um|uma|o|a|uns|umas)?\s*(apostila|e-?book|ebook|pdf|material( didatico| didático| de estudo)?|guia de estudo|mapa mental|documento|resumo|texto|aula|curso|avaliacao|avaliação|prova|simulado|lista de exercicios|lista de exercícios|exercicios|exercícios|roteiro)(\s+(completa|completo|em pdf|interativa|interativo|detalhada|detalhado))*\s*/i, "")
     .replace(/^(sobre|de|do|da|dos|das|acerca de|a respeito de|referente a)\s+/i, "")
+    .replace(/^(um|uma|o|a|uns|umas)\s+/i, "")
     .replace(/\s+(em|no formato de|como)\s+(pdf|mapa mental)\b.*$/i, "")
     .replace(/[?!.]+$/, "")
     .trim();
   return t;
 }
 
-const MINDMAP_INSTRUCTION = `FORMATO OBRIGATÓRIO DE SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, no formato:
+const MINDMAP_INSTRUCTION = `Você está escrevendo uma APOSTILA COMPLETA, não um resumo e não uma lista solta.
+FORMATO OBRIGATÓRIO DE SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, no formato:
 {"title": "<tema exato pedido>", "topics": [{"title": "<tópico>", "summary": "<explicação de 3 a 5 frases>", "points": ["<ponto-chave>", "..."]}], "questions": [{"question": "<pergunta>", "answer": "<resposta>"}]}
-Regras: de 6 a 8 tópicos que cubram o tema de forma progressiva (do básico ao avançado), cada um com 3 a 5 pontos-chave; de 6 a 10 perguntas que só possam ser respondidas com o que está nos tópicos, cada uma com a resposta correta. Tudo exclusivamente sobre o tema pedido, sem inventar dados, datas ou citações.`;
+Regras obrigatórias:
+- Crie de 10 a 14 capítulos progressivos, cada um com título específico.
+- Cada summary deve ter de 5 a 8 frases explicativas, com contexto, relações de causa e consequência e exemplos quando aplicáveis.
+- Cada capítulo deve ter de 5 a 8 pontos-chave completos; cada ponto precisa explicar uma ideia, não apenas nomeá-la.
+- Cubra origem/contexto, conceitos ou cronologia, acontecimentos/desenvolvimento, protagonistas, consequências, diferentes perspectivas, legado e revisão. Adapte esses eixos ao tema em vez de forçar subtítulos genéricos.
+- Para temas históricos, diferencie o nome tradicional do processo histórico mais amplo, inclua povos e perspectivas afetadas e evite anacronismos.
+- Crie de 10 a 15 perguntas variadas e um gabarito comentado. Toda resposta deve estar sustentada pelos capítulos.
+- O conteúdo textual total deve superar 6.500 caracteres e permanecer exclusivamente no tema pedido.
+- Não invente dados, datas, citações, empresas ou acontecimentos. Não misture textos de outro assunto.`;
 
 async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Promise<AssistantPlan | null> {
   const { parseMindMap, mindMapToMarkdown } = await import("./mindmap-pdf.server");
+  const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
+  const requestContract = buildRequestContract(input.message, (input.history ?? []).map((item) => ({
+    role: item.role === "assistant" ? "assistant" as const : "user" as const,
+    text: item.content,
+  })));
   let lastError = "";
   for (let attempt = 1; attempt <= 2; attempt += 1) {
     const raw = await generateContent({
@@ -127,6 +142,11 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Prom
     const doc = parseMindMap(raw, topic);
     if (doc) {
       const md = mindMapToMarkdown(doc);
+      const coherence = validateAgainstContract(requestContract, md);
+      if (!coherence.overallValid) {
+        lastError = `A TENTATIVA ANTERIOR FOI DESCARTADA POR DESVIO DO PEDIDO: ${coherence.failures.join("; ")}. Reescreva exclusivamente sobre "${topic}" e mantenha o formato completo exigido.`;
+        continue;
+      }
       return {
         reply: `Pronto! Montei a apostila **${doc.title}** em PDF, no formato de mapa mental interativo: ${doc.topics.length} tópicos clicáveis e ${doc.questions.length} perguntas no final (com gabarito).\n\n${doc.topics.map((t, i) => `${i + 1}. ${t.title}`).join("\n")}`,
         intent: "criar_apostila",
@@ -137,7 +157,7 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Prom
         ],
       };
     }
-    lastError = "A TENTATIVA ANTERIOR FOI DESCARTADA: o JSON veio inválido ou incompleto (mínimo 4 tópicos e 3 perguntas). Devolva apenas o JSON válido.";
+    lastError = "A TENTATIVA ANTERIOR FOI DESCARTADA: o JSON veio inválido, superficial ou incompleto. Refaça com 10 a 14 capítulos, pelo menos 5 pontos explicativos por capítulo, mais de 6.500 caracteres e 10 a 15 perguntas. Devolva apenas JSON válido.";
   }
   return {
     reply: `Não consegui montar a apostila sobre "${topic}" com qualidade suficiente agora. Tente novamente em instantes.`,

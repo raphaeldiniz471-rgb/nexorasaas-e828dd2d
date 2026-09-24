@@ -283,7 +283,7 @@ const HONEST_LIMITS = [
 
 /** Comprimento mínimo esperado quando o pedido é de criação de conteúdo. */
 const MIN_CREATION_LENGTH: Partial<Record<RequestFormat, number>> = {
-  apostila: 400,
+  apostila: 6500,
   curso: 300,
   aula: 200,
   texto: 200,
@@ -293,7 +293,7 @@ const MIN_CREATION_LENGTH: Partial<Record<RequestFormat, number>> = {
 
 const FORMAT_SIGNALS: Partial<Record<RequestFormat, (a: string, raw: string) => boolean>> = {
   apostila: (a, raw) =>
-    raw.length >= 400 && /(^|\n)\s*(#{1,3}\s|\d+[.)]\s|capitulo|sumario|unidade|modulo)/m.test(a),
+    raw.length >= 6500 && /(^|\n)\s*(#{1,3}\s|\d+[.)]\s|capitulo|sumario|unidade|modulo)/m.test(a),
   questoes: (a) => /(^|\n)\s*(\d+[.)]|questao\s*\d)/m.test(a),
   curso: (a) => /(modulo|aula|unidade|etapa)\s*\d|(^|\n)\s*\d+[.)]/m.test(a),
   aula: (a) => /(objetivo|introducao|exemplo|pratica|exercicio)/.test(a),

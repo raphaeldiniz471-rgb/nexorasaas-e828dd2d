@@ -6,6 +6,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "rec
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Plus, Search, Target, Wallet, TrendingUp,
   MessageCircle, Send, Loader2, Trash2, Landmark, ChevronRight, CalendarClock,
+  Eye, EyeOff, ReceiptText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -206,6 +207,7 @@ type Panel = null | "entry" | "moves" | "plan" | "ai" | "yield" | "connect";
 
 function Dashboard({ s }: { s: State }) {
   const [accId, setAccId] = useState<string>("all");
+  const [balanceVisible, setBalanceVisible] = useState(true);
   const [panel, setPanel] = useState<Panel>(null);
   const [entryType, setEntryType] = useState<"inflow" | "outflow" | "transfer">("outflow");
   const [aiSeed, setAiSeed] = useState<string | null>(null);
@@ -229,33 +231,51 @@ function Dashboard({ s }: { s: State }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 pb-28">
+    <div className="mx-auto max-w-4xl space-y-5 pb-28">
       {/* Minha conta */}
-      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/10 p-5 sm:p-7">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">Minha conta</p>
-            <p className="mt-2 truncate text-lg font-semibold">{acc ? acc.institution_name : s.accounts.length > 1 ? "Visão consolidada" : s.accounts[0].institution_name}</p>
-            <p className="truncate text-sm text-muted-foreground">{acc ? acc.holder_name : s.accounts.length > 1 ? `${s.accounts.length} contas` : s.accounts[0].holder_name}</p>
+      <section className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-card via-card to-primary/15 p-5 shadow-2xl sm:p-7">
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+              <Landmark className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">Minha conta</p>
+              <p className="truncate text-lg font-semibold">{acc ? acc.institution_name : s.accounts.length > 1 ? "Visão consolidada" : s.accounts[0].institution_name}</p>
+              <p className="truncate text-xs text-muted-foreground">{acc ? acc.holder_name : s.accounts.length > 1 ? `${s.accounts.length} contas` : s.accounts[0].holder_name}</p>
+            </div>
           </div>
-          {s.accounts.length > 1 && (
-            <select aria-label="Conta" value={accId} onChange={(e) => setAccId(e.target.value)} className="h-9 max-w-[45%] rounded-lg border border-border bg-background px-2 text-sm">
-              <option value="all">Todas</option>
-              {s.accounts.map((a: any) => <option key={a.id} value={a.id}>{a.institution_name}</option>)}
-            </select>
-          )}
+          <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0" onClick={() => setBalanceVisible((visible) => !visible)} aria-label={balanceVisible ? "Ocultar saldo" : "Mostrar saldo"}>
+            {balanceVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          </Button>
         </div>
-        <p className="mt-6 text-sm text-muted-foreground">Saldo estimado</p>
-        <p className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">{brl(balance)}</p>
-        {yieldAccs.length > 0 && <p className="mt-1 text-sm font-medium text-primary">+ {brl(yToday)} de rendimento estimado hoje</p>}
-        <p className="mt-3 text-xs text-muted-foreground">Calculado pela Nexora com base nos seus lançamentos · Atualizado agora</p>
+
+        {s.accounts.length > 1 && (
+          <select aria-label="Conta" value={accId} onChange={(e) => setAccId(e.target.value)} className="mt-5 h-10 w-full rounded-xl border border-border bg-background/70 px-3 text-sm sm:w-auto">
+            <option value="all">Todas as contas</option>
+            {s.accounts.map((a: any) => <option key={a.id} value={a.id}>{a.institution_name}</option>)}
+          </select>
+        )}
+
+        <div className="mt-7">
+          <p className="text-sm text-muted-foreground">Saldo estimado</p>
+          <p className="min-h-12 text-4xl font-semibold tabular-nums sm:text-5xl">{balanceVisible ? brl(balance) : "••••••"}</p>
+          {yieldAccs.length > 0 && <p className="mt-1 text-sm font-medium text-primary">{balanceVisible ? `+ ${brl(yToday)} de rendimento estimado hoje` : "Rendimento oculto"}</p>}
+        </div>
+
+        <div className="mt-6 grid grid-cols-2 gap-3 border-t border-border/60 pt-4">
+          <div><p className="text-xs text-muted-foreground">Entradas neste mês</p><p className="mt-1 font-semibold tabular-nums">{balanceVisible ? brl(s.month.income) : "••••"}</p></div>
+          <div><p className="text-xs text-muted-foreground">Saídas neste mês</p><p className="mt-1 font-semibold tabular-nums">{balanceVisible ? brl(s.month.expense) : "••••"}</p></div>
+        </div>
+        <p className="mt-4 text-[11px] text-muted-foreground">Calculado com base nos seus lançamentos · Atualizado agora</p>
       </section>
 
       {/* Ações rápidas */}
       <section className="grid grid-cols-4 gap-2">
         <Action icon={ArrowUpRight} label="Despesa" onClick={() => openEntry("outflow")} />
         <Action icon={ArrowDownLeft} label="Entrada" onClick={() => openEntry("inflow")} />
-        <Action icon={Search} label="Movimentações" onClick={() => setPanel("moves")} />
+        <Action icon={ReceiptText} label="Extrato" onClick={() => setPanel("moves")} />
         <Action icon={Target} label="Planejar" onClick={() => setPanel("plan")} />
       </section>
 
@@ -270,12 +290,6 @@ function Dashboard({ s }: { s: State }) {
         <div className="flex-1"><p className="font-semibold">Nexora IA</p><p className="text-sm text-muted-foreground">Pergunte sobre suas finanças</p></div>
         <ChevronRight className="h-5 w-5 text-muted-foreground" />
       </button>
-
-      {/* Mês */}
-      <section className="grid grid-cols-2 gap-3">
-        <Stat label="Entradas no mês" value={brl(s.month.income)} />
-        <Stat label="Saídas no mês" value={brl(s.month.expense)} />
-      </section>
 
       {/* Rendimento */}
       {s.accounts.some((a: any) => a.yield_enabled) && (
@@ -331,14 +345,11 @@ function Dashboard({ s }: { s: State }) {
 
 function Action({ icon: Icon, label, onClick }: { icon: any; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-card/60 px-1 py-3 text-xs font-medium transition hover:border-primary/50">
-      <span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Icon className="h-5 w-5" /></span>
-      <span className="truncate">{label}</span>
-    </button>
+    <Button variant="outline" onClick={onClick} className="h-auto min-w-0 flex-col gap-2 rounded-2xl bg-card/60 px-1 py-3 text-xs">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted"><Icon className="h-5 w-5" /></span>
+      <span className="w-full truncate text-center">{label}</span>
+    </Button>
   );
-}
-function Stat({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-border bg-card/60 p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold tabular-nums">{value}</p></div>;
 }
 
 function YieldCard({ accounts, cdi }: { accounts: any[]; cdi: State["cdi"] }) {

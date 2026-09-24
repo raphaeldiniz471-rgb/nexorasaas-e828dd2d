@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -23,6 +23,11 @@ import {
   ArrowDownRight,
   CreditCard,
   Receipt,
+  Menu,
+  LayoutDashboard,
+  FileText,
+  BrainCircuit,
+  Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { formatDateBR } from "@/lib/date-only";
@@ -99,6 +104,14 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import { PersonalFinanceApp } from "@/components/finance/personal-finance-app";
 
@@ -125,26 +138,51 @@ export const Route = createFileRoute("/_authenticated/financas")({
 });
 
 function FinanceAIPage() {
-  const [view, setView] = useState<"ai" | "documents">("ai");
+  const [view, setView] = useState<"finance" | "documents">("finance");
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-md">
-        <Button
-          variant={view === "ai" ? "default" : "outline"}
-          onClick={() => setView("ai")}
-          className="w-full"
-        >
-          Nexora Finance AI
-        </Button>
-        <Button
-          variant={view === "documents" ? "default" : "outline"}
-          onClick={() => setView("documents")}
-          className="w-full"
-        >
-          Documentos
-        </Button>
-      </div>
-      {view === "ai" ? <PersonalFinanceApp /> : <FinanceAssistant />}
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/90 backdrop-blur-xl">
+        <div className="mx-auto grid h-16 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground">
+              <Wallet className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">Financeiro</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {view === "finance" ? "Minha conta" : "Documentos"}
+              </p>
+            </div>
+          </div>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Abrir abas de Finanças">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 p-2">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Abas de Finanças</DropdownMenuLabel>
+              <DropdownMenuItem asChild className="min-h-11">
+                <Link to="/dashboard"><LayoutDashboard /> Voltar para o dashboard</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className="min-h-11" onSelect={() => setView("documents")}>
+                <FileText /> Documentos
+                {view === "documents" && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="min-h-11" onSelect={() => setView("finance")}>
+                <BrainCircuit /> Nexora Finance AI
+                {view === "finance" && <Check className="ml-auto" />}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-6">
+        {view === "finance" ? <PersonalFinanceApp /> : <FinanceAssistant />}
+      </main>
     </div>
   );
 }

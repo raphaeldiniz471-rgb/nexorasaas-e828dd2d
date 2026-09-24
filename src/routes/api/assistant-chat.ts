@@ -82,6 +82,19 @@ export const Route = createFileRoute("/api/assistant-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        try {
+          return await handleAssistantPost(request);
+        } catch (err) {
+          console.error("[assistant-chat] falha inesperada:", (err as Error)?.message);
+          return streamFinal("Tive uma instabilidade ao processar seu pedido. Envie novamente em instantes.", []);
+        }
+      },
+    },
+  },
+});
+
+async function handleAssistantPost(request: Request): Promise<Response> {
+      {
         const auth = request.headers.get("authorization") ?? "";
         if (!auth.startsWith("Bearer ")) return new Response("Unauthorized", { status: 401 });
         const token = auth.slice(7);

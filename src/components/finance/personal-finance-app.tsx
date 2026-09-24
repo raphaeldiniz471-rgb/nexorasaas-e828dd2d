@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Plus, Search, Target, Wallet, TrendingUp,
-  MessageCircle, Send, Loader2, Trash2, Landmark, ChevronRight, X, CalendarClock,
+  MessageCircle, Send, Loader2, Trash2, Landmark, ChevronRight, CalendarClock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -695,4 +695,3 @@ function Copilot({ seed, onEntry }: { seed: string | null; onEntry: (p: NonNulla
   );
 }
 
-export { X };

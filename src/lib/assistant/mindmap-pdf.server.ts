@@ -71,7 +71,7 @@ export function createMindMapPdf(doc: MindMapDoc): string {
   const boxH = 58;
   const positions = topics.map((_, i) => {
     const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(n, 1);
-    return { x: cx + rx * Math.cos(a), y: cy - ry * Math.sin(a) * -1 };
+    return { x: cx + rx * Math.cos(a), y: cy - ry * Math.sin(a) };
   });
   map.ops.push("0.55 0.45 0.95 RG 1.5 w");
   for (const p of positions) map.ops.push(`${cx} ${cy} m ${p.x.toFixed(1)} ${p.y.toFixed(1)} l S`);

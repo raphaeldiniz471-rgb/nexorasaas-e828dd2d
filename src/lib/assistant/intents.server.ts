@@ -93,7 +93,7 @@ export function detectIntent(message: string): Detected | null {
 export function extractTopic(message: string): string {
   let t = message
     .replace(
-      /^\s*(por favor,?\s*)?(eu\s+)?(me\s+)?(pode\s+|poderia\s+|queria\s+|quero\s+|preciso de\s+)?(quero aprender|me ensine|ensine|ensina|me explique|explique|explica|resuma|resumir|traduza|traduzir|escreva|redija|crie|criar|monte|montar|faca|faça|fazer|gere|gerar|elabore|elaborar|sugira|corrija|corrige|revise|melhore|me\s+d[êe])?\s*(me\s+)?/i,
+      /^\s*(por favor,?\s*)?(eu\s+)?(me\s+)?(faz\s+|faca\s+|faça\s+)?(pode\s+|poderia\s+|queria\s+|quero\s+|preciso de\s+)?(quero aprender|me ensine|ensine|ensina|me explique|explique|explica|resuma|resumir|traduza|traduzir|escreva|redija|crie|criar|monte|montar|faca|faça|fazer|gere|gerar|elabore|elaborar|sugira|corrija|corrige|revise|melhore|me\s+d[êe])?\s*(me\s+)?/i,
       "",
     )
     .trim();

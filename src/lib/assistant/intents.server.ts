@@ -29,8 +29,13 @@ const RULES: { test: RegExp; value: Detected }[] = [
     value: { capability: "grade_exercise", kind: "grade", intent: "corrigir_exercicios" },
   },
   {
-    test: /\b(apostila|e-?book|ebook|material didatico|material de estudo|guia de estudo)\b/,
+    test: /\b(apostila|e-?book|ebook|material didatico|material de estudo|guia de estudo|mapa mental)\b/,
     value: { capability: "workbook_pdf", kind: "workbook", pdf: true, intent: "criar_apostila" },
+  },
+  {
+    // "crie um pdf sobre fotossíntese" — gera o conteúdo do tema e entrega em PDF
+    test: /\bpdf\b.*\b(sobre|a respeito|acerca)\b|\b(sobre|a respeito)\b.*\bem pdf\b/,
+    value: { capability: "create_pdf", kind: "write_text", pdf: true, intent: "criar_pdf" },
   },
   {
     test: /\b(avaliacao|prova|simulado|gabarito)\b/,
@@ -172,6 +177,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
   }
 
   const topic = extractTopic(input.message) || input.message.trim();
+  if (detected.kind === "workbook") return buildMindMapWorkbook(input, topic);
   const previous = [...(input.history ?? [])].reverse().find((t) => t.role === "assistant" && t.content.trim())?.content;
   const material =
     input.material ??

@@ -293,8 +293,9 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     };
   }
 
-  const wantsPdf = /\bpdf\b/.test(lower) && /\b(cri|ger|transform|fa[cç]a|monte|export)\b/.test(lower);
-  if (wantsPdf) {
+  const wantsPdf = /\bpdf\b/.test(lower) && /\b(cri\w*|ger\w*|transform\w*|fa[cç]\w*|mont\w*|export\w*|coloc\w*|salv\w*|baix\w*)\b/.test(lower);
+  const pdfWithTopic = /\b(sobre|a respeito|acerca|apostila|mapa mental)\b/.test(lower);
+  if (wantsPdf && !pdfWithTopic) {
     const prior = [...(params.history ?? [])].reverse().find((turn) => turn.role === "assistant" && turn.content.trim())?.content;
     const content = prior ?? params.message.replace(/\b(crie|criar|gere|gerar|fa[cç]a|transforme)\b/gi, "").trim();
     if (!content) return { reply: "Qual conteúdo você quer colocar no PDF?", intent: "criar_pdf", actions: [], suggestions: [] };

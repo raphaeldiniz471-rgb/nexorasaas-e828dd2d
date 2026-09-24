@@ -81,3 +81,6 @@
 - [x] Validar o fluxo de primeiro acesso e a navegação financeira no celular
 
 - [x] Confirmar que o onboarding não mostra abas expostas e usa apenas o menu interno
+- [x] Impedir que apostilas sejam entregues como PDFs curtos ou incompletos
+- [x] Paginar mapas mentais, capítulos, perguntas e gabaritos sem cortar conteúdo
+- [ ] Validar no Assistente uma apostila real sobre o Descobrimento do Brasil

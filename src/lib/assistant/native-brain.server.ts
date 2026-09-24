@@ -308,8 +308,10 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
 
   // Camada de intenções generativas (ensinar, exercícios, correção, resumo,
   // tradução, textos, ideias, roteiros, curso, avaliação, apostila, vídeos).
+  let detectedGenerativeIntent: ReturnType<typeof import("./intents.server").detectIntent> = null;
   try {
-    const { resolveIntentTurn } = await import("./intents.server");
+    const { detectIntent, resolveIntentTurn } = await import("./intents.server");
+    detectedGenerativeIntent = detectIntent(params.message);
     const intentPlan = await resolveIntentTurn({
       message: params.message,
       level,
@@ -317,8 +319,24 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
       history: params.history,
     });
     if (intentPlan) return intentPlan;
-  } catch {
-    /* segue o fluxo determinístico */
+  } catch (error) {
+    if (detectedGenerativeIntent) {
+      console.error("[assistant] intenção generativa falhou:", (error as Error)?.message);
+      return {
+        reply: "Não consegui concluir este material com qualidade suficiente agora. Tente novamente em instantes.",
+        intent: `${detectedGenerativeIntent.intent}_falhou`,
+        actions: [],
+        suggestions: [{ label: "Tentar novamente", prompt: params.message }],
+      };
+    }
+  }
+  if (detectedGenerativeIntent) {
+    return {
+      reply: "Não consegui concluir este material com qualidade suficiente agora. Tente novamente em instantes.",
+      intent: `${detectedGenerativeIntent.intent}_falhou`,
+      actions: [],
+      suggestions: [{ label: "Tentar novamente", prompt: params.message }],
+    };
   }
 
 

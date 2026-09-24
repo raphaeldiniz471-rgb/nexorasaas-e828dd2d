@@ -6,7 +6,7 @@ import {
   validateAgainstContract,
 } from "../request-contract";
 
-const apostilaValida = `APOSTILA — HISTÓRIA DO BRASIL
+const apostilaValida = (`APOSTILA — HISTÓRIA DO BRASIL
 
 1. Brasil pré-colonial
 Os povos originários já habitavam o território antes de 1500, com organização social própria.
@@ -22,7 +22,7 @@ Em 1822 o Brasil rompeu politicamente com Portugal.
 
 Exercícios
 1) Explique o sistema de capitanias hereditárias.
-2) Compare economia colonial e imperial.`;
+2) Compare economia colonial e imperial.` + "\n\n5. Revisão histórica\nHistória do Brasil, contexto, causas, consequências e sujeitos históricos.".repeat(90));
 
 const respostaDesconectada = `Lista das histórias de As Mil e Uma Noites: Aladim e a lâmpada maravilhosa, Ali Babá e os quarenta ladrões, Simbá, o marujo, e outras narrativas árabes reunidas na coletânea medieval, com o ciclo de contos narrados por Sherazade ao rei Shariar durante mil e uma noites consecutivas de contação.`;
 

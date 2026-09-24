@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { detectIntent, extractTopic } from "../intents.server";
 import { CAPABILITY_LEVEL, levelAllows } from "../levels";
 import { createAssistantPdf } from "../pdf.server";
+import { createMindMapPdfDocument, parseMindMap, validateMindMapDoc, type MindMapDoc } from "../mindmap-pdf.server";
 import { validateWorkflowDef } from "../workflow.server";
 
 describe("detecção de intenções", () => {
@@ -71,6 +72,37 @@ describe("PDF real", () => {
     expect(decoded).toContain("WinAnsiEncoding");
     expect(decoded.match(/\/Type \/Page[^s]/g)!.length).toBeGreaterThan(1);
     expect(decoded.trimEnd().endsWith("%%EOF")).toBe(true);
+  });
+
+  it("gera apostila completa sem cortar capítulos longos", () => {
+    const doc: MindMapDoc = {
+      title: "Descobrimento do Brasil",
+      topics: Array.from({ length: 10 }, (_, index) => ({
+        title: `Capítulo ${index + 1}`,
+        summary: `Este capítulo explica o contexto histórico do descobrimento do Brasil e relaciona acontecimentos, protagonistas e consequências. ${"A explicação preserva a sequência histórica, apresenta diferentes perspectivas e conecta causas aos efeitos observados ao longo do período, incluindo evidências, interpretações e transformações sociais importantes para o estudo. ".repeat(8)}`,
+        points: Array.from({ length: 8 }, (_, point) => `Ponto ${point + 1}: ${"explicação detalhada sobre uma dimensão essencial do processo histórico, suas causas, relações, sujeitos e consequências para a compreensão completa do tema. ".repeat(3)}`),
+      })),
+      questions: Array.from({ length: 10 }, (_, index) => ({
+        question: `Como o aspecto ${index + 1} ajuda a compreender o processo histórico?`,
+        answer: `O aspecto ${index + 1} conecta contexto, acontecimentos e consequências conforme explicado no capítulo correspondente.`,
+      })),
+    };
+    expect(validateMindMapDoc(doc).ok).toBe(true);
+    const result = createMindMapPdfDocument(doc);
+    const decoded = atob(result.base64);
+    expect(result.pageCount).toBeGreaterThan(12);
+    expect(decoded).toMatch(/\(.*continua/);
+    expect(decoded).toContain("Gabarito comentado");
+    expect(decoded.trimEnd().endsWith("%%EOF")).toBe(true);
+  });
+
+  it("rejeita apostila curta antes de criar o arquivo", () => {
+    const raw = JSON.stringify({
+      title: "Descobrimento do Brasil",
+      topics: [{ title: "Resumo", summary: "Texto curto", points: ["Pouco conteúdo"] }],
+      questions: [{ question: "O que ocorreu?", answer: "Um processo histórico." }],
+    });
+    expect(parseMindMap(raw, "Descobrimento do Brasil")).toBeNull();
   });
 });
 

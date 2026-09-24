@@ -135,17 +135,19 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const startedAt = Date.now();
     const { routeRequest } = await import("@/lib/assistant/router.server");
     const route = routeRequest(brainMessage, { hasHistory: historyList.length > 0 });
+    const { detectIntent } = await import("@/lib/assistant/intents.server");
+    const generativeIntent = detectIntent(brainMessage);
 
     const extraBlocks: string[] = [];
     let researchSources: { title: string; url: string; tier: number }[] = [];
 
     const [researchOut, kbDocs] = await Promise.all([
-      route.needsResearch
+      route.needsResearch && !generativeIntent
         ? import("@/lib/assistant/research.server").then((m) =>
             m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
           )
         : Promise.resolve(null),
-      route.needsNexoraKb
+      route.needsNexoraKb && !generativeIntent
         ? import("@/lib/assistant/knowledge.server").then((m) =>
             m.loadKnowledge(supabase, brainMessage).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
           )

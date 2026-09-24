@@ -141,6 +141,13 @@
       "when": 1790254407742,
       "tag": "0019_grant_is_team_member_anon",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1790261103695,
+      "tag": "0020_personal_finance_copilot",
+      "breakpoints": true
     }
   ]
 }

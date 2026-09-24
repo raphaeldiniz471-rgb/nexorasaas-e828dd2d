@@ -4020,14 +4020,21 @@ export type Database = {
       financial_accounts: {
         Row: {
           balance: number | null
+          balance_source: string
           balance_updated_at: string | null
+          cdi_percentage: number | null
           connection_id: string | null
           created_at: string
           currency: string
           external_account_id: string | null
+          fixed_rate: number | null
+          holder_name: string | null
           id: string
+          initial_balance: number | null
+          initial_balance_date: string | null
           institution_name: string | null
           kind: string
+          last_calculated_at: string | null
           last_synced_at: string | null
           masked_number: string | null
           name: string
@@ -4035,17 +4042,27 @@ export type Database = {
           updated_at: string
           user_id: string
           workspace_id: string | null
+          yield_enabled: boolean
+          yield_note: string | null
+          yield_type: string | null
         }
         Insert: {
           balance?: number | null
+          balance_source?: string
           balance_updated_at?: string | null
+          cdi_percentage?: number | null
           connection_id?: string | null
           created_at?: string
           currency?: string
           external_account_id?: string | null
+          fixed_rate?: number | null
+          holder_name?: string | null
           id?: string
+          initial_balance?: number | null
+          initial_balance_date?: string | null
           institution_name?: string | null
           kind?: string
+          last_calculated_at?: string | null
           last_synced_at?: string | null
           masked_number?: string | null
           name?: string
@@ -4053,17 +4070,27 @@ export type Database = {
           updated_at?: string
           user_id: string
           workspace_id?: string | null
+          yield_enabled?: boolean
+          yield_note?: string | null
+          yield_type?: string | null
         }
         Update: {
           balance?: number | null
+          balance_source?: string
           balance_updated_at?: string | null
+          cdi_percentage?: number | null
           connection_id?: string | null
           created_at?: string
           currency?: string
           external_account_id?: string | null
+          fixed_rate?: number | null
+          holder_name?: string | null
           id?: string
+          initial_balance?: number | null
+          initial_balance_date?: string | null
           institution_name?: string | null
           kind?: string
+          last_calculated_at?: string | null
           last_synced_at?: string | null
           masked_number?: string | null
           name?: string
@@ -4071,6 +4098,9 @@ export type Database = {
           updated_at?: string
           user_id?: string
           workspace_id?: string | null
+          yield_enabled?: boolean
+          yield_note?: string | null
+          yield_type?: string | null
         }
         Relationships: [
           {
@@ -4607,6 +4637,36 @@ export type Database = {
         }
         Relationships: []
       }
+      financial_rate_history: {
+        Row: {
+          annual_rate: number | null
+          daily_rate: number
+          fetched_at: string
+          id: string
+          rate_code: string
+          reference_date: string
+          source: string
+        }
+        Insert: {
+          annual_rate?: number | null
+          daily_rate: number
+          fetched_at?: string
+          id?: string
+          rate_code: string
+          reference_date: string
+          source: string
+        }
+        Update: {
+          annual_rate?: number | null
+          daily_rate?: number
+          fetched_at?: string
+          id?: string
+          rate_code?: string
+          reference_date?: string
+          source?: string
+        }
+        Relationships: []
+      }
       financial_recurring_transactions: {
         Row: {
           average_amount: number
@@ -4665,6 +4725,44 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "financial_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      financial_snapshots: {
+        Row: {
+          account_id: string
+          balance: number
+          created_at: string
+          id: string
+          snapshot_date: string
+          user_id: string
+          yield_accrued: number
+        }
+        Insert: {
+          account_id: string
+          balance: number
+          created_at?: string
+          id?: string
+          snapshot_date: string
+          user_id: string
+          yield_accrued?: number
+        }
+        Update: {
+          account_id?: string
+          balance?: number
+          created_at?: string
+          id?: string
+          snapshot_date?: string
+          user_id?: string
+          yield_accrued?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_snapshots_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "financial_accounts"
             referencedColumns: ["id"]
           },
         ]
@@ -4744,15 +4842,18 @@ export type Database = {
           id: string
           kind: string
           merchant: string | null
+          metadata: Json
           notes: string | null
           payment_method: string | null
           provider: string
+          recurrence: string | null
           recurring: boolean
           source: string
           status: string
           subcategory_id: string | null
           synced_at: string | null
           transaction_date: string
+          transfer_account_id: string | null
           updated_at: string
           user_id: string
           workspace_id: string | null
@@ -4772,15 +4873,18 @@ export type Database = {
           id?: string
           kind?: string
           merchant?: string | null
+          metadata?: Json
           notes?: string | null
           payment_method?: string | null
           provider?: string
+          recurrence?: string | null
           recurring?: boolean
           source?: string
           status?: string
           subcategory_id?: string | null
           synced_at?: string | null
           transaction_date: string
+          transfer_account_id?: string | null
           updated_at?: string
           user_id: string
           workspace_id?: string | null
@@ -4800,15 +4904,18 @@ export type Database = {
           id?: string
           kind?: string
           merchant?: string | null
+          metadata?: Json
           notes?: string | null
           payment_method?: string | null
           provider?: string
+          recurrence?: string | null
           recurring?: boolean
           source?: string
           status?: string
           subcategory_id?: string | null
           synced_at?: string | null
           transaction_date?: string
+          transfer_account_id?: string | null
           updated_at?: string
           user_id?: string
           workspace_id?: string | null

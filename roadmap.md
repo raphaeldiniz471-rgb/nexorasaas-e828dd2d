@@ -75,3 +75,7 @@
 - [x] Implementar planos de estudo e artefatos PDF; usar pesquisa verificável para materiais externos disponíveis
 - [x] Evoluir automações com níveis, retries, idempotência e execução em segundo plano
 - [x] Validar níveis, segurança, agendamento, desktop e mobile
+- [ ] Ocultar a navegação geral durante o primeiro acesso de Finanças
+- [ ] Substituir as abas expostas por um menu interno com Dashboard, Documentos e Finance AI
+- [ ] Refinar a tela principal de Finanças como aplicativo bancário no celular
+- [ ] Validar o fluxo de primeiro acesso e a navegação financeira no celular

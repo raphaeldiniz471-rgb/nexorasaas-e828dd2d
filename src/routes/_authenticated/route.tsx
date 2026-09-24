@@ -46,6 +46,7 @@ function AuthedLayout() {
     select: (router) =>
       router.location.pathname === "/ai-builder" ||
       router.location.pathname === "/assistente" ||
+      router.location.pathname === "/financas" ||
       router.location.pathname === "/owner-core" ||
       router.location.pathname.startsWith("/owner-core/"),
   });

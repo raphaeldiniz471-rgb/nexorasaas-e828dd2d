@@ -59,7 +59,7 @@ function AuthPage() {
         .eq("role", "owner")
         .maybeSingle()
         .then(({ data }) => {
-          if (data) navigate({ to: "/owner-core", search: {}, replace: true });
+          if (data) navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
         });
     };
     supabase.auth.getSession().then(({ data }) => void go(data.session)).catch(() => {});
@@ -135,7 +135,7 @@ function AuthPage() {
           .eq("role", "owner")
           .maybeSingle()
           .then(({ data }) => {
-            if (data) navigate({ to: "/owner-core", search: {}, replace: true });
+            if (data) navigate({ to: "/owner-core", search: { projectId: undefined }, replace: true });
           });
         return;
       }

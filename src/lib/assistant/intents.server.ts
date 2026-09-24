@@ -84,15 +84,62 @@ export function detectIntent(message: string): Detected | null {
   return null;
 }
 
-/** Tema da mensagem, sem os verbos de comando. */
+/** Tema da mensagem, sem os verbos de comando nem o formato pedido. */
 export function extractTopic(message: string): string {
-  return message
+  let t = message
     .replace(
-      /^\s*(por favor,?\s*)?(me\s+)?(pode\s+)?(quero aprender|me ensine|ensine|ensina|me explique|explique|explica|resuma|resumir|traduza|traduzir|escreva|redija|crie|criar|monte|faca|faça|gere|gerar|sugira|corrija|corrige|revise|melhore)\s*(sobre|o|a|os|as|um|uma|me)?\s*/i,
+      /^\s*(por favor,?\s*)?(eu\s+)?(me\s+)?(pode\s+|poderia\s+|queria\s+|quero\s+|preciso de\s+)?(quero aprender|me ensine|ensine|ensina|me explique|explique|explica|resuma|resumir|traduza|traduzir|escreva|redija|crie|criar|monte|montar|faca|faça|fazer|gere|gerar|elabore|elaborar|sugira|corrija|corrige|revise|melhore|me\s+d[êe])?\s*(me\s+)?/i,
       "",
     )
+    .trim();
+  // remove o formato pedido ("uma apostila", "um pdf", "em pdf", "um mapa mental")
+  t = t
+    .replace(/^(um|uma|o|a|uns|umas)?\s*(apostila|e-?book|ebook|pdf|material( didatico| didático| de estudo)?|guia de estudo|mapa mental|documento|resumo|texto|aula|curso|avaliacao|avaliação|prova|simulado|lista de exercicios|lista de exercícios|exercicios|exercícios|roteiro)(\s+(completa|completo|em pdf|interativa|interativo|detalhada|detalhado))*\s*/i, "")
+    .replace(/^(sobre|de|do|da|dos|das|acerca de|a respeito de|referente a)\s+/i, "")
+    .replace(/\s+(em|no formato de|como)\s+(pdf|mapa mental)\b.*$/i, "")
     .replace(/[?!.]+$/, "")
     .trim();
+  return t;
+}
+
+const MINDMAP_INSTRUCTION = `FORMATO OBRIGATÓRIO DE SAÍDA: responda SOMENTE com um JSON válido, sem texto antes ou depois, no formato:
+{"title": "<tema exato pedido>", "topics": [{"title": "<tópico>", "summary": "<explicação de 3 a 5 frases>", "points": ["<ponto-chave>", "..."]}], "questions": [{"question": "<pergunta>", "answer": "<resposta>"}]}
+Regras: de 6 a 8 tópicos que cubram o tema de forma progressiva (do básico ao avançado), cada um com 3 a 5 pontos-chave; de 6 a 10 perguntas que só possam ser respondidas com o que está nos tópicos, cada uma com a resposta correta. Tudo exclusivamente sobre o tema pedido, sem inventar dados, datas ou citações.`;
+
+async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Promise<AssistantPlan | null> {
+  const { parseMindMap, mindMapToMarkdown } = await import("./mindmap-pdf.server");
+  let lastError = "";
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const raw = await generateContent({
+      kind: "workbook",
+      level: input.level,
+      userId: input.userId,
+      userMessage: `Tema da apostila: ${topic}\nPedido original: ${input.message}`,
+      material: input.material,
+      extraInstruction: [MINDMAP_INSTRUCTION, lastError].filter(Boolean).join("\n\n"),
+    });
+    if (!raw) return null;
+    const doc = parseMindMap(raw, topic);
+    if (doc) {
+      const md = mindMapToMarkdown(doc);
+      return {
+        reply: `Pronto! Montei a apostila **${doc.title}** em PDF, no formato de mapa mental interativo: ${doc.topics.length} tópicos clicáveis e ${doc.questions.length} perguntas no final (com gabarito).\n\n${doc.topics.map((t, i) => `${i + 1}. ${t.title}`).join("\n")}`,
+        intent: "criar_apostila",
+        actions: [{ type: "create_pdf" as const, title: doc.title.slice(0, 110), content: md, mindmap: doc }],
+        suggestions: [
+          { label: "Mais exercícios", prompt: `Crie mais exercícios com gabarito sobre ${topic}.` },
+          { label: "Aprofundar um tópico", prompt: `Aprofunde o tópico "${doc.topics[0].title}".` },
+        ],
+      };
+    }
+    lastError = "A TENTATIVA ANTERIOR FOI DESCARTADA: o JSON veio inválido ou incompleto (mínimo 4 tópicos e 3 perguntas). Devolva apenas o JSON válido.";
+  }
+  return {
+    reply: `Não consegui montar a apostila sobre "${topic}" com qualidade suficiente agora. Tente novamente em instantes.`,
+    intent: "criar_apostila_falhou",
+    actions: [],
+    suggestions: [{ label: "Tentar de novo", prompt: input.message }],
+  };
 }
 
 export type IntentTurnInput = {

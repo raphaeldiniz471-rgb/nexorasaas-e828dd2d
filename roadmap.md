@@ -84,3 +84,5 @@
 - [x] Impedir que apostilas sejam entregues como PDFs curtos ou incompletos
 - [x] Paginar mapas mentais, capítulos, perguntas e gabaritos sem cortar conteúdo
 - [ ] Validar no Assistente uma apostila real sobre o Descobrimento do Brasil
+- [x] Nexora Document Creation System: banco, motores, fila por etapas, PDF com mapa mental/imagens/exercícios, auditoria/correção, versões, edição inteligente e página Documentos
+- [ ] Concluir a apostila de teste "Descobrimento do Brasil" (5 de 9 capítulos prontos) — bloqueado: créditos de IA do espaço de trabalho esgotados

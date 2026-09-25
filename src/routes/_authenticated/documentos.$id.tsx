@@ -174,7 +174,7 @@ function DocumentWorkspace() {
         ))}</ul>
       )}
       {tab === "processo" && (
-        <ul className="space-y-1 text-sm">{events.map((e, i) => <li key={i} className={e.level === "error" ? "text-destructive" : e.level === "warn" ? "text-amber-600" : ""}>{new Date(e.created_at).toLocaleTimeString("pt-BR")} · {e.message}</li>)}</ul>
+        <ul className="space-y-1 text-sm">{events.map((e, i) => <li key={i} className={e.level === "error" ? "text-destructive" : e.level === "warn" ? "font-medium" : ""}>{new Date(e.created_at).toLocaleTimeString("pt-BR")} · {e.message}</li>)}</ul>
       )}
     </div>
   );

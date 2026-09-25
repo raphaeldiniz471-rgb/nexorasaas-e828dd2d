@@ -82,3 +82,26 @@ export const getNexoraDocumentPdf = createServerFn({ method: "GET" })
     const { data: v } = await context.supabase.from("nexora_document_versions").select("pdf_base64").eq("document_id", data.id).eq("version", data.version).single();
     return { base64: (v?.pdf_base64 as string | null) ?? null };
   });
+
+/** Entrega a apostila concluída no chat: copia o PDF para os arquivos do Assistente (idempotente). */
+export const deliverNexoraDocumentToChat = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ documentId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: existing } = await db.from("assistant_artifacts").select("id,filename").eq("user_id", context.userId).contains("metadata", { document_id: data.documentId }).limit(1);
+    if (existing?.[0]) return { ready: true, id: existing[0].id as string, filename: existing[0].filename as string };
+    const { data: doc } = await db.from("nexora_documents").select("title,current_version").eq("id", data.documentId).single();
+    if (!doc?.current_version) return { ready: false, id: null, filename: null };
+    const { data: v } = await db.from("nexora_document_versions").select("pdf_base64,page_count").eq("document_id", data.documentId).eq("version", doc.current_version).single();
+    if (!v?.pdf_base64) return { ready: false, id: null, filename: null };
+    const title = String(doc.title ?? "Apostila Nexora").slice(0, 120);
+    const filename = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "apostila"}.pdf`;
+    const { data: art, error } = await db.from("assistant_artifacts").insert({
+      user_id: context.userId, conversation_id: null, kind: "pdf", title, filename, content_text: title,
+      content_base64: v.pdf_base64 as string,
+      metadata: { document_id: data.documentId, version: doc.current_version, page_count: v.page_count, format: "workbook" },
+    }).select("id,filename").single();
+    if (error || !art) throw new Error("Não consegui anexar o PDF ao chat.");
+    return { ready: true, id: art.id as string, filename: art.filename as string };
+  });

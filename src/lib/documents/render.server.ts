@@ -132,10 +132,10 @@ function renderMindMap(root: MindNode, chapters: Chapter[]): RenderedPage[] {
   return Array.from({ length: n }, (_, pi) => {
     const f = new Flow("Mapa mental", "mapa");
     const p = f.page;
-    f.text(DS.M, DS.H - 50, DS.size.small, `MAPA MENTAL ${pi + 1}/${n} - toque em um ramo para abrir o capitulo`, false, DS.color.muted);
+    f.text(DS.M, DS.H - 50, DS.size.small, `MAPA MENTAL ${pi + 1}/${n} - toque em um ramo para abrir o capítulo`, false, DS.color.muted);
     const cx = DS.W / 2, cy = DS.H / 2;
     const sub = kids.slice(pi * per, pi * per + per);
-    const pos = [[150, 690], [445, 690], [120, 421], [475, 421], [150, 150], [445, 150]];
+    const pos = [[150, 690], [445, 690], [108, 421], [487, 421], [150, 150], [445, 150]];
     p.ops.push(`${DS.color.line} RG 1.4 w`);
     sub.forEach((_, i) => p.ops.push(`${cx} ${cy} m ${pos[i][0]} ${pos[i][1]} l S`));
     p.ops.push(`${DS.color.primary} rg ${cx - 95} ${cy - 40} 190 80 re f`);
@@ -171,10 +171,10 @@ export function planPages(model: DocumentModel): PlannedPage[] {
 
 /* ───────────── Render Engine (por página/capítulo) ───────────── */
 export function renderChapter(model: DocumentModel, c: Chapter, index: number, imgs: Map<string, EmbeddedImage>): RenderedPage[] {
-  const f = new Flow(`Capitulo ${index + 1}`, c.images.length ? "texto_imagem" : "aula");
+  const f = new Flow(`Capítulo ${index + 1}`, c.images.length ? "texto_imagem" : "aula");
   f.anchor(`ch:${c.id}`);
-  f.page.ops.push(`${DS.color.primary} rg 0 ${DS.H - 40} ${DS.W} 40 f`);
-  f.text(DS.M, DS.H - 26, DS.size.small, `CAPITULO ${index + 1}`, true, DS.color.white);
+  f.page.ops.push(`${DS.color.primary} rg 0 ${DS.H - 40} ${DS.W} 40 re f`);
+  f.text(DS.M, DS.H - 26, DS.size.small, `CAPÍTULO ${index + 1}`, true, DS.color.white);
   f.page.links.push({ rect: [DS.W - 170, DS.H - 38, DS.W - DS.M, DS.H - 12], anchor: "map" });
   f.text(DS.W - 160, DS.H - 26, DS.size.small, "< voltar ao mapa mental", true, DS.color.white);
   f.y = DS.TOP - 10;
@@ -199,7 +199,7 @@ export function renderChapter(model: DocumentModel, c: Chapter, index: number, i
     if (s.curiosity) f.box([s.curiosity], "Curiosidade", "0.99 0.95 0.88");
   });
   c.visuals.forEach((v) => renderVisual(f, v));
-  if (c.summary) f.box([c.summary], "Resumo do capitulo");
+  if (c.summary) f.box([c.summary], "Resumo do capítulo");
   const refs = model.references.filter((r) => c.referenceIds.includes(r.id));
   if (refs.length) f.para(`Fontes: ${refs.map((r) => `${r.title} (${r.source})`).join("; ")}`, { size: DS.size.small, rgb: DS.color.muted });
   return f.pages;
@@ -213,25 +213,25 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
   cover.y = 480;
   cover.para(model.metadata.title, { size: 32, bold: true, rgb: DS.color.white, gap: 12 });
   cover.para(model.metadata.subtitle, { size: 14, rgb: "0.85 0.88 0.96", gap: 30 });
-  cover.para(`Publico: ${model.metadata.audience}`, { size: 11, rgb: "0.85 0.88 0.96" });
+  cover.para(`Público: ${model.metadata.audience}`, { size: 11, rgb: "0.85 0.88 0.96" });
   cover.text(DS.M, 60, 10, "Nexora - Document Creation System", true, DS.color.white);
   out.push(...cover.pages);
   // Sumário
-  const toc = new Flow("Sumario", "sumario");
-  toc.heading("Sumario", DS.size.h1);
+  const toc = new Flow("Sumário", "sumario");
+  toc.heading("Sumário", DS.size.h1);
   model.chapters.forEach((c, i) => {
     toc.ensure(20);
     toc.text(DS.M, toc.y, 12, `${i + 1}. ${c.title}`.slice(0, 80), false, DS.color.ink);
     toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: `ch:${c.id}` });
     toc.y -= 22;
   });
-  if (model.exercises.length) { toc.text(DS.M, toc.y, 12, "Exercicios e gabarito", true, DS.color.primary); toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: "ex" }); toc.y -= 22; }
+  if (model.exercises.length) { toc.text(DS.M, toc.y, 12, "Exercícios e gabarito", true, DS.color.primary); toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: "ex" }); toc.y -= 22; }
   out.push(...toc.pages);
   // Apresentação
-  const intro = new Flow("Apresentacao", "apresentacao");
-  intro.heading("Apresentacao", DS.size.h1);
+  const intro = new Flow("Apresentação", "apresentacao");
+  intro.heading("Apresentação", DS.size.h1);
   if (model.metadata.objective) intro.para(model.metadata.objective, { gap: 12 });
-  intro.box(model.chapters.map((c, i) => `${i + 1}. ${c.title} - ${c.objective}`), "O que voce vai aprender");
+  intro.box(model.chapters.map((c, i) => `${i + 1}. ${c.title} - ${c.objective}`), "O que você vai aprender");
   out.push(...intro.pages);
   if (model.mindMap) out.push(...renderMindMap(model.mindMap, model.chapters));
   const chapterPages: Record<string, RenderedPage[]> = {};
@@ -244,9 +244,9 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
     out.push(...pages);
   });
   if (model.exercises.length) {
-    const ex = new Flow("Exercicios", "exercicios");
+    const ex = new Flow("Exercícios", "exercicios");
     ex.anchor("ex");
-    ex.heading("Exercicios", DS.size.h1);
+    ex.heading("Exercícios", DS.size.h1);
     model.exercises.forEach((e, i) => {
       ex.ensure(50);
       ex.para(`${i + 1}. [${e.type}] ${e.prompt}`, { bold: false, gap: 3 });
@@ -258,14 +258,14 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
     ans.heading("Gabarito comentado", DS.size.h1);
     model.exercises.forEach((e, i) => {
       const ch = model.chapters.findIndex((c) => c.id === e.chapterId);
-      ans.para(`${i + 1}. ${e.answer}${ch >= 0 ? ` (Capitulo ${ch + 1})` : ""}`, { gap: 8 });
+      ans.para(`${i + 1}. ${e.answer}${ch >= 0 ? ` (Capítulo ${ch + 1})` : ""}`, { gap: 8 });
     });
     out.push(...ans.pages);
   }
-  if (model.conclusion) { const c = new Flow("Conclusao", "conclusao"); c.heading("Conclusao", DS.size.h1); c.para(model.conclusion); out.push(...c.pages); }
+  if (model.conclusion) { const c = new Flow("Conclusão", "conclusao"); c.heading("Conclusão", DS.size.h1); c.para(model.conclusion); out.push(...c.pages); }
   if (model.references.length) {
-    const r = new Flow("Referencias", "referencias");
-    r.heading("Referencias", DS.size.h1);
+    const r = new Flow("Referências", "referencias");
+    r.heading("Referências", DS.size.h1);
     model.references.forEach((x, i) => r.para(`[${i + 1}] ${x.title}. ${x.source}. ${x.url}`, { size: DS.size.small + 0.5, gap: 5 }));
     out.push(...r.pages);
   }

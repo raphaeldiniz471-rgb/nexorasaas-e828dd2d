@@ -10112,6 +10112,248 @@ export type Database = {
           },
         ]
       }
+      nexora_document_assets: {
+        Row: {
+          created_at: string
+          description: string | null
+          document_id: string
+          id: string
+          kind: string
+          license: string | null
+          source: string
+          title: string | null
+          url: string | null
+          used_in: Json
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          document_id: string
+          id?: string
+          kind: string
+          license?: string | null
+          source: string
+          title?: string | null
+          url?: string | null
+          used_in?: Json
+          user_id: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          document_id?: string
+          id?: string
+          kind?: string
+          license?: string | null
+          source?: string
+          title?: string | null
+          url?: string | null
+          used_in?: Json
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_document_assets_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_document_job_events: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          level: string
+          message: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          level?: string
+          message: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          level?: string
+          message?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_document_job_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_document_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_document_jobs: {
+        Row: {
+          attempts: number
+          checkpoint: Json
+          created_at: string
+          document_id: string
+          error: string | null
+          id: string
+          locked_until: string | null
+          progress: number
+          state: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          attempts?: number
+          checkpoint?: Json
+          created_at?: string
+          document_id: string
+          error?: string | null
+          id?: string
+          locked_until?: string | null
+          progress?: number
+          state?: string
+          updated_at?: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          attempts?: number
+          checkpoint?: Json
+          created_at?: string
+          document_id?: string
+          error?: string | null
+          id?: string
+          locked_until?: string | null
+          progress?: number
+          state?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_document_jobs_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_document_versions: {
+        Row: {
+          audit: Json | null
+          change_note: string | null
+          created_at: string
+          document_id: string
+          fingerprints: Json
+          id: string
+          model: Json
+          page_count: number | null
+          pdf_base64: string | null
+          user_id: string
+          version: number
+        }
+        Insert: {
+          audit?: Json | null
+          change_note?: string | null
+          created_at?: string
+          document_id: string
+          fingerprints?: Json
+          id?: string
+          model?: Json
+          page_count?: number | null
+          pdf_base64?: string | null
+          user_id: string
+          version: number
+        }
+        Update: {
+          audit?: Json | null
+          change_note?: string | null
+          created_at?: string
+          document_id?: string
+          fingerprints?: Json
+          id?: string
+          model?: Json
+          page_count?: number | null
+          pdf_base64?: string | null
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_document_versions_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_documents: {
+        Row: {
+          audience: string | null
+          created_at: string
+          current_version: number
+          id: string
+          kind: string
+          level: string | null
+          request: string
+          spec: Json
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          audience?: string | null
+          created_at?: string
+          current_version?: number
+          id?: string
+          kind?: string
+          level?: string | null
+          request: string
+          spec?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          audience?: string | null
+          created_at?: string
+          current_version?: number
+          id?: string
+          kind?: string
+          level?: string | null
+          request?: string
+          spec?: Json
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: []
+      }
       nexora_engine_breaker: {
         Row: {
           failures: number

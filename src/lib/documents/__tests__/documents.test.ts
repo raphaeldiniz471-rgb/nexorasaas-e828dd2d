@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { understand } from "../brain";
+import { auditDocument } from "../quality";
+import { buildPdf, planPages, renderDocumentPages } from "../render.server";
+import { buildMindMap } from "../engines.server";
+import type { DocumentModel } from "../model";
+
+const body = "Explicação detalhada do processo histórico com causas, contexto e consequências para o estudante compreender. ".repeat(6);
+
+function model(): DocumentModel {
+  const spec = understand("Crie uma apostila completa sobre História do Brasil para o ensino médio.");
+  const m: DocumentModel = {
+    metadata: { title: "História do Brasil", subtitle: "Apostila", objective: "Compreender a formação do Brasil.", audience: spec.audience, level: spec.level, createdAt: "" },
+    spec,
+    chapters: Array.from({ length: 8 }, (_, i) => ({
+      id: `c${i + 1}`, title: `Capítulo ${i + 1} tema`, objective: "Objetivo", outline: ["a", "b"], intro: body,
+      sections: [{ heading: `Seção ${i}-1`, body, example: "Exemplo concreto." }, { heading: `Seção ${i}-2`, body }],
+      summary: "Resumo do capítulo.", visuals: i === 0 ? [{ kind: "timeline", title: "Linha", items: [{ label: "1500", text: "Chegada" }, { label: "1530", text: "Expedição" }, { label: "1534", text: "Capitanias" }] }] : [],
+      images: [], referenceIds: ["r1"], status: "written",
+    })),
+    mindMap: null,
+    exercises: Array.from({ length: 10 }, (_, i) => ({ id: `e${i}`, type: "discursiva", prompt: `Pergunta ${i}?`, answer: `Resposta ${i}.`, chapterId: "c1" })),
+    references: [{ id: "r1", title: "Fonte", url: "https://pt.wikipedia.org", source: "Wikipédia" }],
+    conclusion: "Conclusão.",
+  };
+  m.mindMap = buildMindMap(m);
+  return m;
+}
+
+describe("Nexora Document Creation System", () => {
+  it("entende o pedido", () => {
+    const s = understand("Crie uma apostila completa sobre História do Brasil para o ensino médio.");
+    expect(s.topic).toBe("História do Brasil");
+    expect(s.level).toBe("medio");
+    expect(s.kind).toBe("apostila");
+  });
+
+  it("planeja, renderiza e gera PDF válido multipágina sem links quebrados", () => {
+    const m = model();
+    expect(planPages(m).some((p) => p.type === "mapa")).toBe(true);
+    const { pages } = renderDocumentPages(m, new Map());
+    const pdf = buildPdf(pages, { title: m.metadata.title }, []);
+    expect(atob(pdf.base64).startsWith("%PDF-1.4")).toBe(true);
+    expect(pdf.pageCount).toBeGreaterThan(12);
+    expect(pdf.brokenLinks).toBe(0);
+    expect(auditDocument(m, pdf).ok).toBe(true);
+  });
+
+  it("reaproveita capítulos inalterados (cache por fingerprint)", () => {
+    const m = model();
+    const first = renderDocumentPages(m, new Map());
+    const second = renderDocumentPages(m, new Map(), first.chapterPages);
+    expect(second.chapterPages.c2).toBe(first.chapterPages.c2);
+  });
+
+  it("auditoria aponta capítulo curto para correção", () => {
+    const m = model();
+    m.chapters[2].sections = [];
+    const a = auditDocument(m);
+    expect(a.ok).toBe(false);
+    expect(a.issues.find((i) => i.code === "short_chapter")?.target).toBe("c3");
+  });
+});

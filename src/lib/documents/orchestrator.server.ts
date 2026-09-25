@@ -105,7 +105,7 @@ export async function runJobStep(db: Db, jobId: string) {
   if (job.state === "COMPLETED" || job.state === "FAILED") return job;
   const now = Date.now();
   if (job.locked_until && new Date(job.locked_until).getTime() > now) return job; // outra etapa em execução
-  await db.from("nexora_document_jobs").update({ locked_until: new Date(now + 170_000).toISOString() }).eq("id", jobId);
+  await db.from("nexora_document_jobs").update({ locked_until: new Date(now + 300_000).toISOString() }).eq("id", jobId);
 
   const { data: doc } = await db.from("nexora_documents").select("*").eq("id", job.document_id).single();
   const { data: ver } = await db.from("nexora_document_versions").select("*").eq("document_id", job.document_id).eq("version", job.version).single();

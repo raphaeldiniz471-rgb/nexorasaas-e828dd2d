@@ -118,7 +118,7 @@ type ChapterJson = {
   sources?: string[];
 };
 
-export const MIN_CHAPTER_CHARS = 1800;
+
 
 export function chapterChars(c: Chapter) {
   return c.intro.length + c.summary.length + c.sections.reduce((n, s) => n + s.heading.length + s.body.length + (s.example?.length ?? 0), 0);
@@ -202,13 +202,13 @@ export function buildMindMap(model: DocumentModel): MindNode {
 export async function findChapterImage(spec: DocSpec, chapter: Chapter): Promise<ImageAsset | null> {
   try {
     const q = `${spec.topic} ${chapter.title}`.slice(0, 120);
-    const res = await fetch(`https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages|info&inprop=url&piprop=original`, {
+    const res = await fetch(`https://pt.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=1&prop=pageimages|info&inprop=url&piprop=thumbnail&pithumbsize=900`, {
       headers: { "user-agent": "NexoraDocuments/1.0" },
     });
     if (!res.ok) return null;
-    const j = (await res.json()) as { query?: { pages?: Record<string, { title?: string; fullurl?: string; original?: { source?: string } }> } };
+    const j = (await res.json()) as { query?: { pages?: Record<string, { title?: string; fullurl?: string; thumbnail?: { source?: string } }> } };
     const page = Object.values(j.query?.pages ?? {})[0];
-    const src = page?.original?.source;
+    const src = page?.thumbnail?.source;
     if (!src || !/\.(jpe?g)$/i.test(src)) return null; // PDF-1.4 embute JPEG (DCT)
     return { id: `img-${chapter.id}`, url: src, title: page?.title ?? chapter.title, source: page?.fullurl ?? "", license: "Wikimedia Commons — ver página de origem", description: `Ilustração para "${chapter.title}"` };
   } catch {

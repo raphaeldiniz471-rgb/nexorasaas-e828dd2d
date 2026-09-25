@@ -128,6 +128,14 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={isActive("/documentos")}>
+                  <Link to="/documentos" className="flex items-center gap-2">
+                    <Library className="h-4 w-4" />
+                    {!collapsed && <span className="flex-1">Documentos</span>}
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               {isAdmin && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/biblioteca")}>

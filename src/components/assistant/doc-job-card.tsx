@@ -27,7 +27,7 @@ export function DocJobCard({ documentId, jobId, onDownload, onReady }: { documen
       while (alive.current) {
         try {
           const done = await deliver({ data: { documentId } });
-          if (done.ready && done.id) { setFile({ id: done.id, filename: done.filename ?? "apostila.pdf" }); return; }
+          if (done.ready && done.id) { setFile({ id: done.id, filename: done.filename ?? "apostila.pdf" }); onReady?.(done.id); return; }
           const r = await step({ data: { jobId } });
           if (!alive.current) return;
           setState(r.state); setProgress(r.progress);

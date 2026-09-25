@@ -128,7 +128,7 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
                 isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
               }`}>
                 {text || (isBusy ? "…" : "")}
-                {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} />)}
+                {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} onReady={(id) => void prepareFile(id).catch(() => undefined)} />)}
                 {files.map((f) => (
                   <button
                     key={f.id}

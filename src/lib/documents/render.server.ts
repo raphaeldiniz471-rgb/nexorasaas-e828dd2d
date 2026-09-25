@@ -94,6 +94,7 @@ class Flow {
 function renderVisual(f: Flow, v: Visual) {
   if (v.kind === "highlight") return f.box([v.text], v.title, "0.99 0.95 0.88");
   if (v.kind === "timeline") {
+    f.ensure(120);
     f.heading(v.title, DS.size.h3);
     for (const it of v.items) {
       const lines = wrap(it.text, DS.W - DS.M * 2 - 110, DS.size.body);
@@ -109,6 +110,7 @@ function renderVisual(f: Flow, v: Visual) {
     f.y -= 8;
     return;
   }
+  f.ensure(110);
   f.heading(v.title, DS.size.h3);
   const cols = v.headers.length, cw = (DS.W - 2 * DS.M) / cols;
   const row = (cells: string[], head: boolean) => {

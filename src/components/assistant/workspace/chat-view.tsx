@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import ReactMarkdown from "react-markdown";
 import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { downloadAssistantArtifact, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 
@@ -305,8 +306,11 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
   return (
     <div className="space-y-3">
       <div className="prose prose-sm prose-invert max-w-none text-[0.925rem] leading-relaxed prose-p:my-2 prose-ul:my-2 prose-headings:mt-4 prose-headings:mb-2 prose-code:rounded prose-code:bg-muted/60 prose-code:px-1 prose-pre:rounded-xl prose-pre:border prose-pre:border-border/60 prose-pre:bg-muted/40">
-        <ReactMarkdown>{message.content}</ReactMarkdown>
+        <ReactMarkdown>{message.content.replace(/\[\[nx-doc-job:[^\]]+\]\]/g, "").trim()}</ReactMarkdown>
       </div>
+      {[...message.content.matchAll(/\[\[nx-doc-job:([0-9a-f-]{36})\|([0-9a-f-]{36})\]\]/g)].map((x) => (
+        <DocJobCard key={x[2]} documentId={x[1]} jobId={x[2]} onDownload={(id) => onArtifact({ id, filename: "apostila.pdf", mimeType: "application/pdf" })} />
+      ))}
 
       {executed.length > 0 && (
         <div className="space-y-1 rounded-xl border border-border/60 bg-card/40 px-3 py-2">

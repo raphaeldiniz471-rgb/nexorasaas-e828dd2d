@@ -335,7 +335,8 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     if (mindMapPdf && mindMapPdf.pageCount < 6) {
       return { type: "create_pdf", ok: false, label: "Criar PDF", error: "A apostila não atingiu o mínimo de páginas." };
     }
-    const pdfBase64 = mindMapPdf?.base64 ?? createAssistantPdf(title, content);
+    const sheetPdf = a.table ? (await import("./pdf.server")).createTablePdf(a.table as import("./pdf.server").SheetTable) : null;
+    const pdfBase64 = sheetPdf?.base64 ?? mindMapPdf?.base64 ?? createAssistantPdf(title, content);
     const filename = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "documento"}.pdf`;
     const { data, error } = await c.supabase.from("assistant_artifacts").insert({
       user_id: c.userId,
@@ -347,7 +348,8 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       content_base64: pdfBase64,
       metadata: {
         assistant_level: c.level,
-        format: a.mindmap ? "mindmap" : "document",
+        format: a.table ? "spreadsheet" : a.mindmap ? "mindmap" : "document",
+        ...(sheetPdf ? { page_count: sheetPdf.pageCount } : {}),
         ...(mindMapPdf ? { page_count: mindMapPdf.pageCount, completeness_validated: true } : {}),
       },
     }).select("id,filename,mime_type").single();

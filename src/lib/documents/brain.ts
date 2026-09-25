@@ -16,7 +16,7 @@ export function extractTopic(request: string): string {
 export function detectLevel(request: string): DocLevel {
   const r = request.toLowerCase();
   if (/fundamental|crian[cç]a|infantil|b[aá]sico|iniciante|simples/.test(r)) return "fundamental";
-  if (/avan[cç]ad|superior|faculdade|universit|p[oó]s|t[eé]cnico|concurso|especialista/.test(r)) return "avancado";
+  if (/avan[cç]ad|ensino superior|faculdade|universit|\bp[oó]s-?gradua|\bt[eé]cnico|concurso|especialista/.test(r)) return "avancado";
   return "medio";
 }
 

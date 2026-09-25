@@ -19,6 +19,8 @@ type Detected = {
   videos?: boolean;
   /** entrega também em PDF */
   pdf?: boolean;
+  /** planilha: gera tabela estruturada e entrega em PDF */
+  sheet?: boolean;
   intent: string;
 };
 
@@ -27,6 +29,11 @@ const RULES: { test: RegExp; value: Detected }[] = [
   {
     test: /\b(corrij[ae]|corrigir|corrige|veja se acertei|minhas respostas)\b/,
     value: { capability: "grade_exercise", kind: "grade", intent: "corrigir_exercicios" },
+  },
+  {
+    // "gere uma planilha de gastos" — cria a tabela e já entrega o PDF (perguntas conceituais não entram)
+    test: /^(?!.*\b(o que (e|sao)|como (usar|funciona|faco|fazer)|para que serve|explique|diferenca)\b).*(\b(ger[ae]r?|cri[ae]r?|mont[ae]r?|fa[cz]a|fazer|elabor\w*|prepar\w*|quero|preciso|me (de|da|manda|envie))\b.*\bplanilhas?\b|^planilhas? (de|para|com)\b)/,
+    value: { capability: "create_pdf", kind: "write_text", pdf: true, sheet: true, intent: "criar_planilha" },
   },
   {
     test: /\b(apostila|e-?book|ebook|material didatico|material de estudo|guia de estudo|mapa mental)\b/,
@@ -214,6 +221,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
 
   const topic = extractTopic(input.message) || input.message.trim();
   if (detected.kind === "workbook") return buildMindMapWorkbook(input, topic);
+  if (detected.sheet) return buildSpreadsheet(input, topic);
   const previous = [...(input.history ?? [])].reverse().find((t) => t.role === "assistant" && t.content.trim())?.content;
   const material =
     input.material ??
@@ -305,6 +313,69 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
     suggestions: [
       { label: "Exercícios com gabarito", prompt: `Crie exercícios com gabarito sobre ${topic}.` },
       { label: "Transformar em PDF", prompt: "Transforme esse conteúdo em PDF." },
+    ],
+  };
+}
+
+/** Planilha → tabela estruturada (sem inventar valores) → PDF entregue direto no chat. */
+export function parseSheet(raw: string | null, topic: string): import("./pdf.server").SheetTable | null {
+  if (!raw) return null;
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    const j = JSON.parse(m[0]) as { title?: unknown; columns?: unknown; rows?: unknown; totals?: unknown; notes?: unknown };
+    const columns = Array.isArray(j.columns) ? j.columns.map((c) => String(c ?? "").trim()).filter(Boolean).slice(0, 12) : [];
+    if (columns.length < 2) return null;
+    const fit = (r: unknown) => columns.map((_, i) => (Array.isArray(r) ? String(r[i] ?? "").trim() : ""));
+    let rows = Array.isArray(j.rows) ? j.rows.slice(0, 400).map(fit) : [];
+    if (!rows.length) rows = Array.from({ length: 15 }, () => columns.map(() => ""));
+    const totals = Array.isArray(j.totals) && j.totals.some((t) => String(t ?? "").trim()) ? fit(j.totals) : null;
+    return {
+      title: String(j.title ?? "").trim().slice(0, 110) || `Planilha: ${topic}`.slice(0, 110),
+      columns, rows, totals,
+      notes: typeof j.notes === "string" && j.notes.trim() ? j.notes.trim().slice(0, 400) : null,
+    };
+  } catch { return null; }
+}
+
+async function buildSpreadsheet(input: IntentTurnInput, topic: string): Promise<AssistantPlan> {
+  const instruction = [
+    "TAREFA: montar uma PLANILHA. Responda APENAS com JSON válido, sem texto fora dele, no formato:",
+    '{"title":"...","columns":["..."],"rows":[["..."]],"totals":["..."] ou null,"notes":"..." ou null}',
+    "- 3 a 10 colunas úteis para o objetivo do pedido; cada linha tem exatamente o mesmo número de colunas.",
+    "- Use SOMENTE valores que o usuário informou. Nunca invente números, preços, datas ou nomes.",
+    "- Se o usuário não deu valores, crie um MODELO: preencha só as colunas descritivas que são estrutura (ex.: categorias, dias da semana, matérias) e deixe os campos numéricos vazios (\"\").",
+    "- totals: só quando houver valores numéricos informados; some corretamente, senão null.",
+    "- Valores monetários no formato brasileiro (R$ 1.234,56).",
+  ].join("\n");
+  let table: import("./pdf.server").SheetTable | null = null;
+  for (let attempt = 0; attempt < 2 && !table; attempt += 1) {
+    const raw = await generateContent({
+      kind: "write_text", level: input.level, userId: input.userId, userMessage: input.message,
+      history: input.history, extraInstruction: instruction,
+    }).catch(() => null);
+    table = parseSheet(raw, topic);
+  }
+  if (!table) {
+    return {
+      reply: "Não consegui montar a planilha agora. Peça novamente em instantes que eu gero o PDF.",
+      intent: "criar_planilha_falhou", actions: [],
+      suggestions: [{ label: "Tentar de novo", prompt: input.message }],
+    };
+  }
+  const empty = table.rows.every((r) => r.every((c, i) => i === 0 || !c));
+  const md = [
+    `| ${table.columns.join(" | ")} |`, `| ${table.columns.map(() => "---").join(" | ")} |`,
+    ...table.rows.map((r) => `| ${r.join(" | ")} |`),
+    ...(table.totals ? [`| ${table.totals.join(" | ")} |`] : []),
+  ].join("\n");
+  return {
+    reply: `Criei a planilha **${table.title}** com ${table.columns.length} colunas e ${table.rows.length} linhas${empty ? " (modelo pronto para preencher)" : ""}. O PDF está logo abaixo.`,
+    intent: "criar_planilha",
+    actions: [{ type: "create_pdf" as const, title: table.title, content: md, table }],
+    suggestions: [
+      { label: "Adicionar colunas", prompt: "Adicione mais colunas nessa planilha." },
+      { label: "Preencher com meus dados", prompt: "Vou te passar os valores para preencher a planilha." },
     ],
   };
 }

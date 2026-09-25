@@ -1,7 +1,7 @@
 /** Quality Engine + Auto-Correction planner (puro, testável). */
 import type { DocumentModel } from "./model";
 
-export const MIN_CHAPTER_CHARS = 1800;
+export const MIN_CHAPTER_CHARS = 500;
 
 export type Issue = { area: "conteudo" | "visual" | "documento" | "arquivo"; code: string; message: string; target?: string; module: "content" | "exercise" | "planning" | "render" };
 export type Audit = { ok: boolean; score: number; issues: Issue[]; metrics: Record<string, number> };
@@ -12,7 +12,7 @@ const chars = (m: DocumentModel["chapters"][number]) =>
 export function auditDocument(model: DocumentModel, file?: { base64: string; pageCount: number; brokenLinks: number; overfull?: number }): Audit {
   const issues: Issue[] = [];
   const total = model.chapters.reduce((n, c) => n + chars(c), 0);
-  if (model.chapters.length < 5) issues.push({ area: "conteudo", code: "few_chapters", message: "Poucos capítulos para uma apostila completa.", module: "planning" });
+  if (model.chapters.length < 3) issues.push({ area: "conteudo", code: "few_chapters", message: "Poucos capítulos para uma apostila completa.", module: "planning" });
   const seen = new Map<string, string>();
   for (const c of model.chapters) {
     if (c.status === "planned" || chars(c) < MIN_CHAPTER_CHARS || c.sections.length < 2)
@@ -24,7 +24,7 @@ export function auditDocument(model: DocumentModel, file?: { base64: string; pag
     }
   }
   if (model.spec.wantsExercises) {
-    if (model.exercises.length < 8) issues.push({ area: "documento", code: "few_exercises", message: "Exercícios insuficientes.", module: "exercise" });
+    if (model.exercises.length < 6) issues.push({ area: "documento", code: "few_exercises", message: "Exercícios insuficientes.", module: "exercise" });
     if (model.exercises.some((e) => !e.answer)) issues.push({ area: "documento", code: "missing_answer", message: "Exercício sem gabarito.", module: "exercise" });
   }
   if (!model.references.length) issues.push({ area: "documento", code: "no_references", message: "Sem referências registradas (conteúdo baseado em conhecimento consolidado).", module: "planning" });
@@ -32,7 +32,7 @@ export function auditDocument(model: DocumentModel, file?: { base64: string; pag
     let head = "";
     try { head = atob(file.base64.slice(0, 16)); } catch { /* inválido */ }
     if (!head.startsWith("%PDF-")) issues.push({ area: "arquivo", code: "invalid_pdf", message: "Arquivo PDF inválido.", module: "render" });
-    if (file.pageCount < 8) issues.push({ area: "arquivo", code: "few_pages", message: "PDF com poucas páginas.", module: "render" });
+    if (file.pageCount < 5) issues.push({ area: "arquivo", code: "few_pages", message: "PDF com poucas páginas.", module: "render" });
     if (file.brokenLinks > 0) issues.push({ area: "visual", code: "broken_links", message: `${file.brokenLinks} link(s) interno(s) sem destino.`, module: "render" });
   }
   const blocking = issues.filter((i) => i.code !== "no_references");

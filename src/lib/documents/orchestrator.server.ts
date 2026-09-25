@@ -127,7 +127,7 @@ export async function runJobStep(db: Db, jobId: string) {
       case "RESEARCHING": {
         const r = await researchTopic(spec);
         model.references = r.references;
-        cp.material = r.material.slice(0, 12000);
+        cp.material = r.material.slice(0, 400000);
         await log(db, job, "RESEARCHING", `Pesquisa concluída: ${r.references.length} fonte(s) registrada(s).`);
         if (r.images[0]) (cp as Checkpoint & { coverImage?: unknown }).coverImage = r.images[0];
         state = "PLANNING";
@@ -185,7 +185,7 @@ export async function runJobStep(db: Db, jobId: string) {
           if (assets.length) await db.from("nexora_document_assets").insert(assets);
         }
         if (spec.wantsMindMap) model.mindMap = buildMindMap(model);
-        if (spec.wantsExercises && model.exercises.length < 8) model.exercises = await createExercises(spec, model, doc.user_id);
+        if (spec.wantsExercises && model.exercises.length < 6) model.exercises = await createExercises(spec, model, doc.user_id);
         if (!model.conclusion) model.conclusion = model.chapters.map((c) => c.summary).filter(Boolean).slice(-2).join(" ");
         await log(db, job, "VISUALIZING", `Recursos: ${model.chapters.filter((c) => c.images.length).length} imagem(ns), ${model.chapters.reduce((n, c) => n + c.visuals.length, 0)} visual(is), ${model.exercises.length} exercício(s), mapa mental ${model.mindMap ? "criado" : "não solicitado"}.`);
         state = "LAYOUT";

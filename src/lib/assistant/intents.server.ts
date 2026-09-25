@@ -134,9 +134,9 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Prom
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { createDocument } = await import("@/lib/documents/orchestrator.server");
-      const { documentId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
+      const { documentId, jobId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
       return {
-        reply: `Comecei a criar a apostila sobre **${topic}**. A Nexora vai pesquisar, planejar os capítulos, escrever cada um, ilustrar, montar o mapa mental, os exercícios e o gabarito, revisar e gerar o PDF.\n\n[Acompanhar e baixar a apostila](/documentos/${documentId})`,
+        reply: `Estou criando a apostila sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
         intent: "criar_apostila",
         actions: [],
         suggestions: [{ label: "Abrir documentos", prompt: "Abrir meus documentos" }],

@@ -118,7 +118,7 @@ type ChapterJson = {
   sources?: string[];
 };
 
-export const MIN_CHAPTER_CHARS = 1800;
+
 
 export function chapterChars(c: Chapter) {
   return c.intro.length + c.summary.length + c.sections.reduce((n, s) => n + s.heading.length + s.body.length + (s.example?.length ?? 0), 0);

@@ -6,6 +6,7 @@ import { Bot, Send, Loader2, User, FileText, Download } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { downloadAssistantArtifact } from "@/lib/assistant-workspace.functions";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 

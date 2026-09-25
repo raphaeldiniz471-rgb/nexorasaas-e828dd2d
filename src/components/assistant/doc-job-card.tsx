@@ -10,7 +10,7 @@ const LABEL: Record<string, string> = {
 };
 
 /** Mantém o pedido de apostila aberto no chat até o PDF ser entregue. */
-export function DocJobCard({ documentId, jobId, onDownload }: { documentId: string; jobId: string; onDownload: (id: string) => void }) {
+export function DocJobCard({ documentId, jobId, onDownload, onReady }: { documentId: string; jobId: string; onDownload: (id: string) => void; onReady?: (id: string) => void }) {
   const step = useServerFn(runNexoraDocumentStep);
   const retry = useServerFn(retryNexoraDocumentJob);
   const deliver = useServerFn(deliverNexoraDocumentToChat);

@@ -122,6 +122,22 @@ Regras obrigatórias:
 - Não invente dados, datas, citações, empresas ou acontecimentos. Não misture textos de outro assunto.`;
 
 async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Promise<AssistantPlan | null> {
+  // Nexora Document Creation System: apostilas são produzidas por etapas no workspace de documentos.
+  if (input.userId) {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { createDocument } = await import("@/lib/documents/orchestrator.server");
+      const { documentId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
+      return {
+        reply: `Comecei a criar a apostila sobre **${topic}**. A Nexora vai pesquisar, planejar os capítulos, escrever cada um, ilustrar, montar o mapa mental, os exercícios e o gabarito, revisar e gerar o PDF.\n\n[Acompanhar e baixar a apostila](/documentos/${documentId})`,
+        intent: "criar_apostila",
+        actions: [],
+        suggestions: [{ label: "Abrir documentos", prompt: "Abrir meus documentos" }],
+      };
+    } catch (error) {
+      console.error("[documents] falha ao iniciar documento:", (error as Error)?.message);
+    }
+  }
   const { parseMindMap, mindMapToMarkdown } = await import("./mindmap-pdf.server");
   const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
   const requestContract = buildRequestContract(input.message, (input.history ?? []).map((item) => ({

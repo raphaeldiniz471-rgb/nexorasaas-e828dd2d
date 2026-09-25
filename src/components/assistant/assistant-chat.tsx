@@ -6,6 +6,7 @@ import { Bot, Send, Loader2, User, FileText, Download } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { downloadAssistantArtifact } from "@/lib/assistant-workspace.functions";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 
@@ -35,15 +36,41 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
   const isBusy = status === "submitted" || status === "streaming";
   const fetchArtifact = useServerFn(downloadAssistantArtifact);
 
-  const downloadFile = async (id: string) => {
+  // Cache de PDFs já buscados: o clique abre na hora, sem nova espera.
+  const fileCache = useRef(new Map<string, { url: string; filename: string }>());
+
+  const prepareFile = async (id: string) => {
+    if (fileCache.current.has(id)) return fileCache.current.get(id)!;
     const file = await fetchArtifact({ data: { id } });
-    const bytes = Uint8Array.from(atob(file.content_base64), (c) => c.charCodeAt(0));
-    const url = URL.createObjectURL(new Blob([bytes], { type: file.mime_type || "application/pdf" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    // Decodifica em partes para não travar a tela em PDFs grandes.
+    const bin = atob(file.content_base64);
+    const parts: Uint8Array[] = [];
+    const CHUNK = 256 * 1024;
+    for (let off = 0; off < bin.length; off += CHUNK) {
+      const slice = bin.slice(off, off + CHUNK);
+      const bytes = new Uint8Array(slice.length);
+      for (let i = 0; i < slice.length; i++) bytes[i] = slice.charCodeAt(i);
+      parts.push(bytes);
+    }
+    const url = URL.createObjectURL(new Blob(parts as BlobPart[], { type: file.mime_type || "application/pdf" }));
+    const entry = { url, filename: file.filename };
+    fileCache.current.set(id, entry);
+    return entry;
+  };
+
+  const downloadFile = async (id: string) => {
+    try {
+      const entry = await prepareFile(id);
+      const a = document.createElement("a");
+      a.href = entry.url;
+      a.download = entry.filename;
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch {
+      toast.error("Não consegui baixar o PDF agora. Toque de novo em instantes.");
+    }
   };
 
   const submit = (text: string) => {
@@ -101,7 +128,7 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
                 isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
               }`}>
                 {text || (isBusy ? "…" : "")}
-                {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} />)}
+                {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} onReady={(id) => void prepareFile(id).catch(() => undefined)} />)}
                 {files.map((f) => (
                   <button
                     key={f.id}

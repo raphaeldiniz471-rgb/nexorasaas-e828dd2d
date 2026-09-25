@@ -85,7 +85,7 @@ Formato: {"title":"","subtitle":"","objective":"","chapters":[{"title":"","objec
   const chapters = (plan?.chapters ?? [])
     .map((c, i): Chapter => ({
       id: `c${i + 1}`,
-      title: str(c.title, 120),
+      title: str(c.title, 120).replace(/^\s*(?:cap[ií]tulo\s*)?\d+\s*[.)\-:–]\s*/i, ""),
       objective: str(c.objective, 400),
       outline: (c.outline ?? []).map((o) => str(o, 160)).filter(Boolean).slice(0, 6),
       intro: "", sections: [], summary: "", visuals: [], images: [], referenceIds: [], status: "planned",

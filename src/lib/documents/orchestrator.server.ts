@@ -146,21 +146,28 @@ export async function runJobStep(db: Db, jobId: string) {
       case "CREATING":
       case "CORRECTING": {
         const pending = (cp.pending ?? model.chapters.filter((c) => c.status === "planned").map((c) => c.id)).filter((id) => model.chapters.some((c) => c.id === id));
-        const id = pending[0];
-        if (!id) { state = state === "CORRECTING" ? "RENDERING" : "VISUALIZING"; break; }
-        const idx = model.chapters.findIndex((c) => c.id === id);
-        const ch = model.chapters[idx] as Chapter & { editNote?: string };
-        const tries = cp.repairs?.[id] ?? 0;
-        const fix = ch.editNote ?? (state === "CORRECTING" || tries > 0 ? "O capítulo anterior ficou curto ou incompleto. Escreva todas as seções com profundidade (mínimo 450 caracteres por seção)." : undefined);
-        const written = await writeChapter(spec, model, ch, doc.user_id, cp.material ?? "", fix);
-        delete (written as Chapter & { editNote?: string }).editNote;
-        written.images = ch.images;
-        model.chapters[idx] = written;
-        cp.pending = pending.slice(1);
+        if (!pending.length) { state = state === "CORRECTING" ? "RENDERING" : "VISUALIZING"; break; }
+        // Content Engine em paralelo: até 3 capítulos por etapa, cada um validado isoladamente.
+        const batch = pending.slice(0, 3);
+        const results = await Promise.allSettled(batch.map(async (id) => {
+          const idx = model.chapters.findIndex((c) => c.id === id);
+          const ch = model.chapters[idx] as Chapter & { editNote?: string };
+          const tries = cp.repairs?.[id] ?? 0;
+          const fix = ch.editNote ?? (state === "CORRECTING" || tries > 0 ? "O capítulo anterior ficou curto ou incompleto. Escreva todas as seções com profundidade (mínimo 450 caracteres por seção)." : undefined);
+          const written = await writeChapter(spec, model, ch, doc.user_id, cp.material ?? "", fix);
+          delete (written as Chapter & { editNote?: string }).editNote;
+          written.images = ch.images;
+          return { idx, written };
+        }));
+        const ok = results.filter((r): r is PromiseFulfilledResult<{ idx: number; written: Chapter }> => r.status === "fulfilled").map((r) => r.value);
+        if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
+        for (const { idx, written } of ok) model.chapters[idx] = written;
+        const doneIds = new Set(ok.map((o) => model.chapters[o.idx].id));
+        cp.pending = [...pending.filter((id) => !doneIds.has(id))];
         const total = model.chapters.length;
         const done = model.chapters.filter((c) => c.status !== "planned").length;
         progress = 20 + Math.round((done / total) * 50);
-        await log(db, job, state, `Capítulo ${idx + 1} escrito: "${written.title}".`);
+        await log(db, job, state, `Capítulos escritos: ${ok.map((o) => `${o.idx + 1}. ${o.written.title}`).join("; ")}.`);
         break;
       }
       case "VISUALIZING": {

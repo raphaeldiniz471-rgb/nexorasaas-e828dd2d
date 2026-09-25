@@ -6,6 +6,7 @@ import { Bot, Send, Loader2, User, FileText, Download } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { downloadAssistantArtifact } from "@/lib/assistant-workspace.functions";
 import { Button } from "@/components/ui/button";
+import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 
 export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: string[]; sessionId?: string | number }) {
@@ -86,7 +87,8 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
         {messages.map((m: UIMessage) => {
           const raw = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
           const files = [...raw.matchAll(/\[\[nx-artifact:([0-9a-f-]{36})\|([^\]]+)\]\]/g)].map((x) => ({ id: x[1], filename: x[2] }));
-          const text = raw.replace(/\[\[nx-artifact:[^\]]+\]\]/g, "").replace(/\*\*/g, "").trim();
+          const jobs = [...raw.matchAll(/\[\[nx-doc-job:([0-9a-f-]{36})\|([0-9a-f-]{36})\]\]/g)].map((x) => ({ documentId: x[1], jobId: x[2] }));
+          const text = raw.replace(/\[\[nx-(artifact|doc-job):[^\]]+\]\]/g, "").replace(/\*\*/g, "").trim();
           const isUser = m.role === "user";
           return (
             <div key={m.id} className={`flex gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
@@ -99,6 +101,7 @@ export function AssistantChat({ suggestions = [], sessionId }: { suggestions?: s
                 isUser ? "bg-primary text-primary-foreground" : "bg-muted/60 text-foreground"
               }`}>
                 {text || (isBusy ? "…" : "")}
+                {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} />)}
                 {files.map((f) => (
                   <button
                     key={f.id}

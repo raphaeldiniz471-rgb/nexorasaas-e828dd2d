@@ -108,12 +108,12 @@ const LABELS: Record<string, string> = { CREATE_SIMULATION: "o simulado", CREATE
 const label = (i: string) => LABELS[i] ?? i.toLowerCase().replace(/_/g, " ");
 
 /* ───────── ponto de entrada ───────── */
-export async function runEducationTurn(t: Turn): Promise<AssistantPlan | null> {
+export async function runEducationTurn(t: Turn, bypassPending = false): Promise<AssistantPlan | null> {
   const db = await admin();
   const d = await loadDialog(db, t.userId);
   const profile0 = await loadProfile(db, t.userId, d.active_target_key);
   const j0 = await activeJourney(db, t.userId, profile0);
-  const r = resolve(t.message, { pendingSlot: d.pending_slot, lastIntent: d.last_intent, hasJourney: !!j0 });
+  const r = resolve(t.message, { pendingSlot: bypassPending ? null : d.pending_slot, lastIntent: d.last_intent, hasJourney: !!j0 });
 
   if (r.decision === "ignore") {
     if (d.pending_slot && r.primary == null) { d.pending_slot = null; await saveDialog(db, d); }
@@ -133,6 +133,8 @@ export async function runEducationTurn(t: Turn): Promise<AssistantPlan | null> {
       if (profile0) {
         const { profile, filled } = absorb(profile0, t.message, r.entities, d.pending_slot as SlotId);
         if (!filled.length) {
+          // Não é resposta à pergunta pendente: trata como mensagem nova (a pergunta continua guardada para "continuar").
+          if (r.intents.length || /\?/.test(t.message) || r.normalized.split(" ").length > 3) return runEducationTurn(t, true);
           const q = question(d.pending_slot as SlotId, profile0);
           return plan(`Não consegui entender essa resposta. ${q.text}`, "collect_retry", q.options.map((o) => ({ label: o, prompt: o })));
         }

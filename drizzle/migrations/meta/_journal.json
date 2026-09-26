@@ -169,6 +169,13 @@
       "when": 1790447189946,
       "tag": "0023_restrict_internal_engine_tables_to_server",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1790449133989,
+      "tag": "0024_restrict_internal_brain_tables",
+      "breakpoints": true
     }
   ]
 }

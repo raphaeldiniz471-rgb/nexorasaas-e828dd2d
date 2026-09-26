@@ -128,7 +128,7 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
 
   try {
     // Resposta a pergunta pendente
-    if (r.decision === "slot_answer" && d.pending_slot && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => i.score >= 2 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
+    if (r.decision === "slot_answer" && d.pending_slot && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => (i.score >= 1.5 && !PREPARE.has(i.intent)) || i.score >= 2.5 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
     if (r.decision === "slot_answer" && d.pending_slot) {
       if (d.pending_slot === "difficulty_part" && j0) return await difficulty(db, t, d, r, j0, profile0, true);
       if (profile0) {
@@ -164,6 +164,11 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
         if (match) (profile as any).journey_id = match.id;
       }
       await saveProfile(db, t.userId, profile);
+      if (!r.entities.difficulty && r.entities.subjects[0] && r.entities.target && (profile as any).journey_id) {
+        const { markDifficulty } = await import("@/lib/education/orchestrator.server");
+        const f = await markDifficulty(t.userId, (profile as any).journey_id, r.entities.subjects[0]).catch(() => null);
+        if (f?.affected) await logEvent(db, t.userId, t.message, r, "focus_subject", { subject: r.entities.subjects[0], affected: f.affected });
+      }
       if (r.entities.difficulty?.subject && (profile as any).journey_id) {
         const { markDifficulty } = await import("@/lib/education/orchestrator.server");
         await markDifficulty(t.userId, (profile as any).journey_id, r.entities.difficulty.subject, r.entities.difficulty.part);

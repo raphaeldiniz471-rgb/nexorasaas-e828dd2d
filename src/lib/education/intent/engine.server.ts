@@ -7,6 +7,7 @@ import type { AssistantPlan } from "@/lib/assistant/agent.server";
 import { resolve, type Resolution } from "./resolver";
 import { DELEGATED, PREPARE } from "./lexicon";
 import { absorb, describeAvailability, difficultyFollowUp, missingSlots, question, type Profile, type SlotId } from "./slots";
+import { normalize } from "./normalize";
 import { conceptFromHistory, simplify } from "./explain";
 import type { Target } from "./entities";
 
@@ -31,12 +32,12 @@ async function saveDialog(db: DB, d: Dialog) {
   const { error } = await db.from("edu_dialog_state").upsert({ ...d, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) console.error("[edu-intent] dialog", error.message);
 }
-async function loadProfile(db: DB, userId: string, key: string | null): Promise<(Profile & { id?: string; journey_id?: string | null; preferences?: Record<string, unknown> }) | null> {
+async function loadProfile(db: DB, userId: string, key: string | null): Promise<(Profile & { id?: string; journey_id?: string | null; preferences?: Record<string, unknown> | null }) | null> {
   if (!key) return null;
   const { data } = await db.from("edu_learner_profiles").select("*").eq("user_id", userId).eq("target_key", key).maybeSingle();
   return data;
 }
-async function saveProfile(db: DB, userId: string, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> }) {
+async function saveProfile(db: DB, userId: string, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> | null }) {
   const row = { user_id: userId, target_key: p.target_key, target_label: p.target_label, category: p.category, journey_id: p.journey_id ?? null, goal: p.goal ?? null, target_course: p.target_course ?? null, experience: p.experience ?? null, declared_level: p.declared_level ?? null, availability: p.availability ?? {}, minutes_per_day: p.minutes_per_day ?? null, deadline: p.deadline ?? null, no_deadline: !!p.no_deadline, difficulties: p.difficulties ?? [], preferences: p.preferences ?? {}, field_sources: p.field_sources ?? {}, updated_at: new Date().toISOString() };
   const { error } = await db.from("edu_learner_profiles").upsert(row, { onConflict: "user_id,target_key" });
   if (error) throw new Error(error.message);
@@ -63,7 +64,7 @@ function targetFrom(r: Resolution): Target | undefined {
 }
 
 /* ───────── coleta de contexto + finalização ───────── */
-async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> }, intro: string | null, r: Resolution): Promise<AssistantPlan> {
+async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> | null }, intro: string | null, r: Resolution): Promise<AssistantPlan> {
   const missing = missingSlots(p);
   // Sem data: não bloqueia quando a categoria não tem prova fixa conhecida
   if (missing.length) {
@@ -71,10 +72,12 @@ async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { jour
     const q = question(slot, p);
     d.pending_slot = slot; d.active_target_key = p.target_key; d.last_intent = "PREPARE";
     await saveDialog(db, d);
-    const known = knownSummary(p);
+    const known = "";
     await logEvent(db, t.userId, t.message, r, `ask_slot:${slot}`, { target: p.target_key, missing });
     return plan(`${intro ? intro + "\n\n" : ""}${known ? known + "\n\n" : ""}**${q.text}**\n${q.options.map((o) => `- ${o}`).join("\n")}\n\nPode responder com suas palavras.`, "collect_" + slot, q.options.map((o) => ({ label: o, prompt: o })));
   }
+  // Assunto + dificuldade coletados → aula completa no chat
+  if (p.preferences?.first_subject) return await chatLesson(db, t, d, p, r);
   // Tudo coletado → jornada (reusa/atualiza, nunca duplica)
   const { startJourney, applyLearnerProfile } = await import("@/lib/education/orchestrator.server");
   let j = await activeJourney(db, t.userId, p);
@@ -97,6 +100,27 @@ async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { jour
     ? `Perfil atualizado para **${p.target_label}**${course}. Você já tem histórico, então não vou repetir o diagnóstico: recalculei o plano pelos seus resultados.${j.next_action?.title ? `\n\n**Próximo passo:** ${j.next_action.title}` : ""}`
     : `Tudo pronto para **${p.target_label}**${course}.\n${knownSummary(p)}\n\n${p.declared_level === "Não sei" ? "Como você não sabe seu nível, " : ""}o próximo passo é um **diagnóstico curto** para medir seu nível real em cada matéria — depois monto o plano e começo a primeira aula. Nenhuma aprovação é garantida, mas o plano vai priorizar o que mais pesa para você.`;
   return plan(`${body}${nextQ ? `\n\nDepois, seguimos com: ${label(nextQ)}.` : ""}${link(j.id, history ? "Abrir meus estudos" : "Fazer o diagnóstico")}`, "prepare_ready", [{ label: "O que devo estudar?", prompt: "O que eu devo estudar agora?" }]);
+}
+
+async function chatLesson(db: DB, t: Turn, d: Dialog, p: Profile, r: Resolution): Promise<AssistantPlan> {
+  const subject = String(p.preferences!.first_subject);
+  const hp = String(p.preferences!.hard_part ?? "");
+  const focus = hp && hp !== "__inicio__" ? hp : subject;
+  const { researchTopic, buildLessonSections } = await import("@/lib/education/brains.server");
+  const sing = focus.replace(/ções\b/i, "ção").replace(/s\b/i, "");
+  let mat = await researchTopic(focus, "").catch(() => null);
+  const onTopic = (m: typeof mat) => !!m && m.material.length >= 300 && m.evidence.some((e) => normalize(e.title).includes(normalize(sing).slice(0, 5)));
+  if (!onTopic(mat) && sing !== focus) { const m2 = await researchTopic(sing, "").catch(() => null); if (onTopic(m2)) mat = m2; }
+  if ((!mat || mat.material.length < 300) && focus !== subject) mat = await researchTopic(subject, "").catch(() => null);
+  d.pending_slot = null; d.active_target_key = p.target_key; d.last_intent = "START_LESSON"; d.last_topic = focus; d.explain_depth = 0;
+  await saveDialog(db, d);
+  const sections = mat ? buildLessonSections(focus, mat.material, "padrao").filter((x) => x.kind !== "check") : [];
+  await logEvent(db, t.userId, t.message, r, sections.length ? "chat_lesson" : "chat_lesson_no_sources", { subject, focus });
+  if (!sections.length) return plan(`Não consegui encontrar agora fontes confiáveis sobre **${focus}** para montar a aula. Pode me dizer o assunto de outra forma (por exemplo, "frações" ou "concordância verbal")?`, "edu_lesson_retry");
+  const body = sections.map((x) => `### ${x.title}\n${x.text}`).join("\n\n");
+  const src = mat!.evidence.map((e) => `[${e.title}](${e.url})`).join(" · ");
+  const why = hp && hp !== "__inicio__" ? `Como você tem mais dificuldade em **${hp}**, a aula começa por aí.` : `Vamos começar ${subject} do início.`;
+  return plan(`## Aula: ${focus} (${p.target_label})\n${why}\n\n${body}\n\n**Agora é com você:** explique com suas palavras a ideia principal de ${focus}. Se algo não ficou claro, diga "não entendi" que eu explico de outro jeito.${src ? `\n\nFontes: ${src}` : ""}`, "edu_chat_lesson", [{ label: "Não entendi", prompt: "Não entendi" }, { label: "Exercícios", prompt: `Quero exercícios de ${focus}` }, { label: "Próximo assunto", prompt: `Quero estudar outro assunto de ${p.target_label}` }]);
 }
 
 function knownSummary(p: Profile) {
@@ -128,14 +152,14 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
 
   try {
     // Resposta a pergunta pendente
-    if (r.decision === "slot_answer" && d.pending_slot && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => (i.score >= 1.5 && !PREPARE.has(i.intent)) || i.score >= 2.5 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
+    if (r.decision === "slot_answer" && d.pending_slot && !["first_subject", "hard_part"].includes(d.pending_slot) && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => (i.score >= 1.5 && !PREPARE.has(i.intent)) || i.score >= 2.5 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
     if (r.decision === "slot_answer" && d.pending_slot) {
       if (d.pending_slot === "difficulty_part" && j0) return await difficulty(db, t, d, r, j0, profile0, true);
       if (profile0) {
         const { profile, filled } = absorb(profile0, t.message, r.entities, d.pending_slot as SlotId);
         if (!filled.length) {
           // Não é resposta à pergunta pendente: trata como mensagem nova (a pergunta continua guardada para "continuar").
-          if (r.intents.length || /\?/.test(t.message) || r.normalized.split(" ").length > 3) return runEducationTurn(t, true);
+          if (!["first_subject", "hard_part"].includes(d.pending_slot) && (r.intents.length || /\?/.test(t.message) || r.normalized.split(" ").length > 3)) return runEducationTurn(t, true);
           const q = question(d.pending_slot as SlotId, profile0);
           return plan(`Não consegui entender essa resposta. ${q.text}`, "collect_retry", q.options.map((o) => ({ label: o, prompt: o })));
         }
@@ -163,6 +187,9 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
         const match = (js ?? []).find((x: { goal: string }) => x.goal.toLowerCase().includes(target.label.toLowerCase()));
         if (match) (profile as any).journey_id = match.id;
       }
+      // Cada novo pedido de estudo recomeça as perguntas da sessão: nada é presumido de conversas anteriores.
+      const subj0 = r.entities.target?.category === "geral" ? null : r.entities.subjects[0] ?? null;
+      profile.preferences = { ...(profile.preferences ?? {}), first_subject: subj0 ?? (target.category === "geral" ? target.label : null), hard_part: r.entities.difficulty?.part ?? null };
       await saveProfile(db, t.userId, profile);
       if (!r.entities.difficulty && r.entities.subjects[0] && r.entities.target && (profile as any).journey_id) {
         const { markDifficulty } = await import("@/lib/education/orchestrator.server");
@@ -173,9 +200,7 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
         const { markDifficulty } = await import("@/lib/education/orchestrator.server");
         await markDifficulty(t.userId, (profile as any).journey_id, r.entities.difficulty.subject, r.entities.difficulty.part);
       }
-      const intro = existing
-        ? `Retomando sua preparação para **${target.label}** — não vou perguntar de novo o que já sei.`
-        : `Perfeito. Vou montar sua preparação para ${target.label.startsWith("Concurso") ? "o " : "o "}**${target.label}** de forma adaptativa.${primary === "GOAL_TO_PASS" ? " Não prometo aprovação, mas vou transformar esse objetivo em um plano concreto." : ""} Antes de começar, preciso entender seu objetivo e seu nível atual.`;
+      const intro = `Ótimo, vamos estudar para **${target.label}**.${primary === "GOAL_TO_PASS" ? " Não prometo aprovação, mas vou te ajudar com um estudo concreto." : ""}`;
       return await collectOrFinalize(db, t, d, profile, intro, r);
     }
 

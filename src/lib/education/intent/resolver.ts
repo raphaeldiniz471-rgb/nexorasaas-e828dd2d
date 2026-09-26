@@ -68,7 +68,9 @@ export function resolve(message: string, ctx: ResolverContext = {}, now = new Da
   const entityConf = entities.target ? (entities.target.arbitrary ? 0.7 : 1) : entities.subjects.length ? 0.8 : 0;
   const contextConf = ctx.pendingSlot ? 0.9 : ctx.hasJourney ? 0.7 : 0.3;
 
-  if (ctx.pendingSlot && short && (!top || top.score < 2 || PREPARE.has(top.intent) === false && !["CONTINUE_STUDY", "CHANGE_SUBJECT", "SHOW_PROGRESS", "HELP"].includes(top.intent))) {
+  const lessonSlot = (ctx.pendingSlot === "first_subject" || ctx.pendingSlot === "hard_part") && !/\?\s*$/.test(message.trim()) && normalized.split(" ").length <= 14 && !(top && PREPARE.has(top.intent) && entities.target);
+  if (lessonSlot) decision = "slot_answer";
+  else if (ctx.pendingSlot && short && (!top || top.score < 2 || PREPARE.has(top.intent) === false && !["CONTINUE_STUDY", "CHANGE_SUBJECT", "SHOW_PROGRESS", "HELP"].includes(top.intent))) {
     decision = "slot_answer";
   } else if (!top) decision = "ignore";
   else if (DELEGATED.has(top.intent)) decision = "delegate";

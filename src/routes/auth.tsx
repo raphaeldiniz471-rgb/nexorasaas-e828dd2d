@@ -81,6 +81,7 @@ function AuthPage() {
     if (lower.includes("rate limit") || lower.includes("too many") || lower.includes("over_email_send")) return "Limite de envios atingido. Aguarde alguns minutos e tente novamente.";
     if (lower.includes("smtp") || lower.includes("error sending") || lower.includes("mail")) return "Falha no envio do e-mail de confirmação. Tente novamente em instantes.";
     if (lower.includes("password should be")) return "Senha muito curta. Use pelo menos 6 caracteres.";
+    if (lower.includes("weak") || lower.includes("easy to guess")) return "Essa senha é muito comum. Escolha uma senha diferente.";
     if (/1016|failed to fetch|network|fetch failed|timeout|guard_failed|503|502|544/.test(lower)) return "Não foi possível conectar agora. Tente novamente em instantes.";
     return msg;
   };

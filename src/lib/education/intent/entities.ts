@@ -1,5 +1,5 @@
 /** Extração de entidades educacionais: alvos conhecidos E arbitrários, matérias, curso, prazo, disponibilidade, nível. */
-import { normalize } from "./normalize";
+import { normalize, stripAccents } from "./normalize";
 
 export type Target = { key: string; label: string; category: "enem" | "vestibular" | "concurso" | "idioma" | "faculdade" | "certificacao" | "escola" | "geral"; arbitrary: boolean };
 export type Availability = { weekday?: number; saturday?: number; sunday?: number; varies?: boolean };
@@ -59,9 +59,10 @@ function arbitraryTarget(n: string, raw: string): Target | undefined {
   const m = n.match(/\b(concurso|prova|exame|certificacao|vestibular)\s+(?:publico\s+)?(?:de|da|do|para|pra|dos|das)\s+(.+?)(?=\s+e depois\b|\s+e (?:fazer|criar|um|uma)\b|[,.;!?]|\s+(?:tenho|com|em \d|ate|daqui|que)\b|$)/);
   if (m && m[2].split(" ").length <= 12) {
     const words = m[2].trim();
-    // recupera o trecho original (com acentos/maiúsculas) pela posição aproximada
-    const idx = normalize(raw).indexOf(words);
-    const original = idx >= 0 ? raw.slice(idx, idx + words.length + 4).slice(0, words.length + (raw.length - normalize(raw).length)) : words;
+    // recupera o trecho original (acentos preservados) — stripAccents mantém o comprimento por caractere
+    const flat = stripAccents(raw.toLowerCase());
+    const idx = flat.indexOf(words);
+    const original = idx >= 0 ? raw.slice(idx, idx + words.length) : words;
     const label = `${cap(m[1])} ${cap(original.trim() || words)}`.replace(/[.,;!?]+$/, "");
     const cat: Target["category"] = m[1] === "concurso" ? "concurso" : m[1] === "vestibular" ? "vestibular" : m[1] === "certificacao" ? "certificacao" : "geral";
     return { key: slug(`${m[1]}-${words}`), label, category: cat, arbitrary: true };

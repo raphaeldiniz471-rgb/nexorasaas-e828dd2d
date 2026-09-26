@@ -204,6 +204,32 @@ export type IntentTurnInput = {
  * Devolve `null` quando a mensagem não se encaixa (o motor nativo segue o fluxo).
  */
 export async function resolveIntentTurn(input: IntentTurnInput): Promise<AssistantPlan | null> {
+  // Education Orchestrator: jornadas de estudo delegadas ao sistema educacional.
+  const nq = norm(input.message);
+  if (input.userId && /\b(continu[ae]r?|retom[ae]r?)\b.*\bestudos?\b/.test(nq)) {
+    try {
+      const { resumeState } = await import("@/lib/education/orchestrator.server");
+      const s = await resumeState(input.userId);
+      if (s) {
+        const na = s.journey.next_action ?? {};
+        const where = s.openAttempt ? `Você tem uma avaliação em andamento (${(s.openAttempt as any).edu_assessments?.title}).` : s.openLesson ? "Você parou no meio de uma aula." : na.title ? `Próximo passo: ${na.title} — ${na.reason ?? ""}` : na.reason ?? "";
+        const weak = s.weakest.length ? `\nPontos a reforçar: ${s.weakest.map((w) => `${w.title} (${Math.round(w.mastery)}%)`).join(", ")}.` : "";
+        return { reply: `Retomando **${s.journey.goal}**.\n${where}${weak}${s.dueReviews ? `\nRevisões pendentes: ${s.dueReviews}.` : ""}\n\n[Abrir meus estudos](/estudos/${s.journey.id})`, intent: "education_resume", actions: [], suggestions: [] };
+      }
+    } catch (e) { console.error("[education] resume", e); }
+  }
+  if (input.userId && /\b(me preparar|preparar|estudar|passar|aprovad[oa])\b.*\b(para|pra|no|na)\b.*\b(concurso|guarda|policia|enem|vestibular|prova|exame|certifica\w*|oab|faculdade|inss|bombeiro|tribunal)\b|\b(quero|vou) estudar (para|pra)\b/.test(nq)) {
+    try {
+      const { startJourney } = await import("@/lib/education/orchestrator.server");
+      const r = await startJourney(input.userId, input.message);
+      return {
+        reply: r.resumed
+          ? `Você já tem uma jornada para **${r.goal}**. Vou continuar de onde parou.\n\n[Abrir meus estudos](/estudos/${r.journeyId})`
+          : `Vou preparar seu diagnóstico para **${r.goal}**. Já pesquisei e organizei as matérias. Marque onde sente mais dificuldade e faça o diagnóstico — depois monto seu plano e começo a primeira aula.\n\n[Abrir diagnóstico](/estudos/${r.journeyId})`,
+        intent: "education_start", actions: [], suggestions: [{ label: "Continuar meus estudos", prompt: "Continue meus estudos" }],
+      };
+    } catch (e) { console.error("[education] start", e); }
+  }
   const detected = detectIntent(input.message);
   if (!detected) return null;
 

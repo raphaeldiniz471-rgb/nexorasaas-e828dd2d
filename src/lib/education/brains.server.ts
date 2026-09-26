@@ -107,9 +107,17 @@ async function wiki(params: Record<string, string>): Promise<any> {
 }
 
 export async function researchTopic(topic: string, context = ""): Promise<{ material: string; evidence: Evidence[]; sections: string[] }> {
-  const j = await wiki({ action: "query", generator: "search", gsrsearch: `${topic} ${context}`.trim(), gsrlimit: "3", prop: "extracts|info", explaintext: "1", exchars: "9000", inprop: "url", redirects: "1" });
-  const pages = Object.values(j?.query?.pages ?? {}) as { title: string; extract?: string; fullurl?: string; index?: number }[];
-  pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  // SEARCH → COLLECT (extratos pedidos um a um: a API só devolve 1 extrato completo por chamada)
+  let found: string[] = [];
+  for (const q of [topic, `${topic} ${context}`.trim()]) {
+    const s = await wiki({ action: "query", list: "search", srsearch: q, srlimit: "4" });
+    found = (s?.query?.search ?? []).map((x: { title: string }) => x.title);
+    if (found.length) break;
+  }
+  const pages = (await Promise.all(found.slice(0, 3).map(async (t) => {
+    const j = await wiki({ action: "query", titles: t, prop: "extracts|info", explaintext: "1", exchars: "9000", inprop: "url", redirects: "1" });
+    return Object.values(j?.query?.pages ?? {})[0] as { title: string; extract?: string; fullurl?: string } | undefined;
+  }))).filter(Boolean) as { title: string; extract?: string; fullurl?: string }[];
   const evidence: Evidence[] = [];
   const sections: string[] = [];
   let material = "";
@@ -191,7 +199,7 @@ const STOP = new Set(["Segundo", "Entre", "Durante", "Assim", "Além", "Após", 
 function keyTerms(s: string): string[] {
   const caps = [...s.matchAll(/(?<!^)(?<=\s)([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]{3,}(?:\s(?:de|da|do|dos|das)?\s?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)*)/g)].map((m) => m[1]).filter((w) => !STOP.has(w));
   const nums = [...s.matchAll(/\b(1[0-9]{3}|20[0-9]{2})\b/g)].map((m) => m[1]);
-  const longs = [...s.matchAll(/\b([a-záéíóúâêôãõç]{9,})\b/g)].map((m) => m[1]);
+  const longs = [...s.matchAll(/\b([a-záéíóúâêôãõç]{9,})\b/g)].map((m) => m[1]).filter((w) => !/(mente|ante|ente|ivel|avel|ções|mente)$/.test(w));
   return [...nums, ...caps, ...longs];
 }
 
@@ -228,7 +236,7 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
 export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string } = {}): DraftQuestion[] {
   const seed = opts.seed ?? Date.now() % 997;
   const types = opts.types ?? ["multiple_choice", "true_false", "multiple_choice", "short_answer"];
-  if (/porcent|razao|propor|estatist|logica prop|calculo|aritmet|matemat/.test(norm(topic)) && !types.includes("essay"))
+  if (/porcent|razao|propor|estatist|calculo|aritmet/.test(norm(topic)) && !types.includes("essay"))
     return mathQuestions(topic, count, seed);
   const sents = shuffle(sentencesOf(material), seed);
   const pool = sents.flatMap(keyTerms);

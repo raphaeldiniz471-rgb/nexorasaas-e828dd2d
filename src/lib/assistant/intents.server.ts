@@ -206,7 +206,7 @@ export type IntentTurnInput = {
 export async function resolveIntentTurn(input: IntentTurnInput): Promise<AssistantPlan | null> {
   // Education Orchestrator: jornadas de estudo delegadas ao sistema educacional.
   const nq = norm(input.message);
-  if (input.userId && /\b(continu[ae]r?|retom[ae]r?)\b.*\bestudos?\b/.test(nq)) {
+  if (input.userId && /\b(continu[ae]r?|retom[ae]r?)\b.*\bestudos?\b|\b(meus estudos|meu progresso|minha jornada de estudo)\b/.test(nq)) {
     try {
       const { resumeState } = await import("@/lib/education/orchestrator.server");
       const s = await resumeState(input.userId);
@@ -218,7 +218,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
       }
     } catch (e) { console.error("[education] resume", e); }
   }
-  if (input.userId && /\b(me preparar|preparar|estudar|passar|aprovad[oa])\b.*\b(para|pra|no|na)\b.*\b(concurso|guarda|policia|enem|vestibular|prova|exame|certifica\w*|oab|faculdade|inss|bombeiro|tribunal)\b|\b(quero|vou) estudar (para|pra)\b/.test(nq)) {
+  if (input.userId && /\b(me preparar|preparar|estudar|passar|aprovad[oa])\b.*\b(para|pra|no|na)\b.*\b(concurso|guarda|policia|enem|vestibular|prova|exame|certifica\w*|oab|faculdade|inss|bombeiro|tribunal)\b|\b(quero|vou|preciso) estudar (para|pra)\b|\b(professor particular|plano de estudos? (para|pra)|me (ensine|ensina) .+ do zero|quero aprender .+ do zero)\b/.test(nq)) {
     try {
       const { startJourney } = await import("@/lib/education/orchestrator.server");
       const r = await startJourney(input.userId, input.message);

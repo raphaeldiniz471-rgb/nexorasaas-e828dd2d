@@ -8,7 +8,7 @@ const EVENT_VARS: Record<string, Record<string, string>> = {
   USER_CREATED: {
     user_name: "Raphael",
     user_email: "raphael@example.com",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     pro_url: "https://mynexora.org/planos",
     current_year: "2026",
   },
@@ -18,7 +18,7 @@ const EVENT_VARS: Record<string, Record<string, string>> = {
     plan_price: "R$ 29,90",
     billing_cycle: "Mensal",
     next_renewal_date: "15/10/2026",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     current_year: "2026",
   },
   SUBSCRIPTION_RENEWAL_REMINDER: {
@@ -27,7 +27,7 @@ const EVENT_VARS: Record<string, Record<string, string>> = {
     plan_price: "R$ 29,90",
     renewal_date: "15/10/2026",
     billing_cycle: "Mensal",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     current_year: "2026",
   },
   SUBSCRIPTION_RENEWED: {
@@ -36,7 +36,7 @@ const EVENT_VARS: Record<string, Record<string, string>> = {
     amount: "R$ 29,90",
     renewal_date: "15/09/2026",
     next_renewal_date: "15/10/2026",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     current_year: "2026",
   },
   PAYMENT_FAILED: {
@@ -45,14 +45,14 @@ const EVENT_VARS: Record<string, Record<string, string>> = {
     amount: "R$ 29,90",
     failure_reason: "Cartão recusado",
     payment_url: "https://mynexora.org/planos",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     current_year: "2026",
   },
   SUBSCRIPTION_CANCELED: {
     user_name: "Raphael",
     plan_name: "Nexora Pro",
     access_until: "15/10/2026",
-    dashboard_url: "https://mynexora.org/area",
+    dashboard_url: "https://mynexora.org/dashboard",
     current_year: "2026",
   },
 };

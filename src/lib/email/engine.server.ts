@@ -97,7 +97,7 @@ export async function enqueueEmailEvent(input: EnqueueInput): Promise<EnqueueRes
   const payload: TemplateVars = {
     user_name: recipient.name || "por aqui",
     user_email: recipient.email,
-    dashboard_url: `${siteUrl()}/area`,
+    dashboard_url: `${siteUrl()}/dashboard`,
     pro_url: `${siteUrl()}/planos`,
     payment_url: `${siteUrl()}/planos`,
     current_year: new Date().getFullYear(),

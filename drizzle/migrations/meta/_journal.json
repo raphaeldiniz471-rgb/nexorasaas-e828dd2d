@@ -183,6 +183,13 @@
       "when": 1790451100315,
       "tag": "0025_edu_intent_engine",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1790455953510,
+      "tag": "0026_restrict_internal_brain_tables",
+      "breakpoints": true
     }
   ]
 }

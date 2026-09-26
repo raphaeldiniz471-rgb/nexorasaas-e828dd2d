@@ -104,7 +104,7 @@ function Central() {
       <div className="pointer-events-none fixed inset-0 bg-grid opacity-[0.04]" />
       <header className="relative z-10 border-b border-white/5 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-4">
-          <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/dashboard" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Voltar
           </Link>
           <div className="flex items-center gap-2 font-semibold tracking-tight">

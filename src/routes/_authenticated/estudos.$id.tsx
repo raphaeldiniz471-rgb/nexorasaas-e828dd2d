@@ -320,7 +320,7 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
               <>
                 <p className="text-sm">{qq.stem}</p>
                 {qq.options?.length ? (
-                  <div className="grid gap-1">{qq.options.map((o: string) => <Button key={o} size="sm" variant={val[qq.id] === o ? "default" : "outline"} className="h-auto justify-start whitespace-normal text-left" disabled={!!f && !f.retry} onClick={() => reply(qq.id, o)}>{o}</Button>)}</div>
+                  <div className="grid gap-1">{qq.options.map((o: string) => <Button key={o} size="sm" variant={val[qq.id] === o ? "default" : "outline"} className="h-auto py-2 justify-start whitespace-normal text-left" disabled={!!f && !f.retry} onClick={() => reply(qq.id, o)}>{o}</Button>)}</div>
                 ) : (
                   <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("a") as HTMLInputElement).value; reply(qq.id, v); }}>
                     <Input name="a" disabled={!!f && !f.retry} /><Button size="sm" type="submit" disabled={!!f && !f.retry}>Responder</Button>

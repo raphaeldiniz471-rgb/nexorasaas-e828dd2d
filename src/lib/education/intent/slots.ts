@@ -42,7 +42,7 @@ export function absorb(p: Profile, message: string, ents: Entities, pending: Slo
   const g = ents.goal ? { goal: ents.goal, course: ents.course } : pending === "goal" ? parseGoal(n) : {};
   if (g.goal) set("goal", g.goal);
   if (g.course || ents.course) set("target_course", g.course ?? ents.course);
-  if (pending === "goal" && !g.goal && n.length > 2) set("goal", message.trim().slice(0, 120));
+  if (pending === "goal" && !g.goal && n.length > 2 && !/\?/.test(message) && !/^(o que|como|por que|qual|quem|quando|onde)\b/.test(n)) set("goal", message.trim().slice(0, 120));
 
   const ex = pending === "experience" ? parseExperience(n) : /\b(nunca estudei|ja fiz a prova|ja prestei|estou estudando)\b/.test(n) ? parseExperience(n) : undefined;
   if (ex) set("experience", ex);

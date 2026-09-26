@@ -5,7 +5,7 @@
  */
 import type { AssistantPlan } from "@/lib/assistant/agent.server";
 import { resolve, type Resolution } from "./resolver";
-import { PREPARE } from "./lexicon";
+import { DELEGATED, PREPARE } from "./lexicon";
 import { absorb, describeAvailability, difficultyFollowUp, missingSlots, question, type Profile, type SlotId } from "./slots";
 import { conceptFromHistory, simplify } from "./explain";
 import type { Target } from "./entities";
@@ -128,6 +128,7 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
 
   try {
     // Resposta a pergunta pendente
+    if (r.decision === "slot_answer" && d.pending_slot && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => i.score >= 2 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
     if (r.decision === "slot_answer" && d.pending_slot) {
       if (d.pending_slot === "difficulty_part" && j0) return await difficulty(db, t, d, r, j0, profile0, true);
       if (profile0) {

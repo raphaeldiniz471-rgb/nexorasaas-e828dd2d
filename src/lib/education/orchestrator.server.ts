@@ -79,7 +79,7 @@ export async function startJourney(userId: string, message: string) {
     const { data: sub } = await db.from("edu_curriculum_nodes").insert({ journey_id: j.id, user_id: userId, kind: "subject", title: s.title, objective: s.objective, position: pos++, weight: s.topics.length }).select("id").single();
     let prev: string | null = null;
     for (const t of s.topics) {
-      const { data: tn } = await db.from("edu_curriculum_nodes").insert({ journey_id: j.id, user_id: userId, parent_id: sub.id, kind: "topic", title: t.title, objective: t.objective, position: pos++, prerequisite_ids: prev ? [prev] : [] }).select("id").single();
+      const { data: tn }: { data: any } = await db.from("edu_curriculum_nodes").insert({ journey_id: j.id, user_id: userId, parent_id: sub.id, kind: "topic", title: t.title, objective: t.objective, position: pos++, prerequisite_ids: prev ? [prev] : [] }).select("id").single();
       await db.from("edu_mastery").insert({ journey_id: j.id, user_id: userId, node_id: tn.id });
       prev = tn.id;
     }

@@ -204,6 +204,13 @@
       "when": 1790461869614,
       "tag": "0028_capability_router_events",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1790465065710,
+      "tag": "0029_restrict_decision_tables",
+      "breakpoints": true
     }
   ]
 }

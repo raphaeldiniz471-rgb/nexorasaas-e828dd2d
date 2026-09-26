@@ -244,12 +244,12 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       if (subj && !node) return done("no_node", { subj }, plan(`Não encontrei **${subj}** no currículo de ${j.goal}. Quer que eu revise o próximo assunto do plano?`, intent, [{ label: "Sim", prompt: "Quero revisar o próximo assunto" }]));
       const kind = intent.includes("REVIEW") ? "review" : "exercise";
       const a = await orch.createActivity(t.userId, j.id, kind, node?.id);
-      return done(kind, { ...a, node: node?.title }, plan(`${kind === "review" ? "Revisão personalizada" : "Lista de exercícios"} criada${node ? ` sobre **${node.title}** (seu ponto mais fraco nessa matéria)` : " para o próximo assunto do plano"}${d.difficulty_pref ? `, preferência de dificuldade: ${d.difficulty_pref}` : ""}. As respostas ficam bloqueadas depois do envio.\n\n[Responder agora](/estudos/${j.id}/tentativa/${a.attemptId})`, intent));
+      return done(kind, { ...a, node: node?.title }, plan(`${kind === "review" ? "Revisão personalizada" : "Lista de exercícios"} criada${node ? ` sobre **${node.title}** (seu ponto mais fraco nessa matéria)` : " para o próximo assunto do plano"}${d.difficulty_pref ? `, preferência de dificuldade: ${d.difficulty_pref}` : ""}. As respostas ficam bloqueadas depois do envio.\n\n[Responder agora](/estudos/${j.id})`, intent));
     }
     case "CREATE_SIMULATION": case "CREATE_TEST": {
       if (!j) return needJourney();
       const a = await orch.createActivity(t.userId, j.id, "simulation");
-      return done("simulation", a, plan(`Simulado de **${j.goal}** criado com questões distribuídas pelas matérias do seu currículo.\n\n[Começar o simulado](/estudos/${j.id}/tentativa/${a.attemptId})`, intent));
+      return done("simulation", a, plan(`Simulado de **${j.goal}** criado com questões distribuídas pelas matérias do seu currículo.\n\n[Começar o simulado](/estudos/${j.id})`, intent));
     }
     case "CREATE_DIAGNOSTIC": {
       if (!j) return needJourney();
@@ -259,7 +259,7 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       if (!j) return needJourney();
       const node = await pickNode();
       const l = await orch.openLesson(t.userId, j.id, node?.id);
-      return done("lesson", l, plan(`Aula aberta${node ? ` sobre **${node.title}**` : ""}. Vou explicar, perguntar e dar pistas antes de mostrar a resposta.\n\n[Abrir a aula](/estudos/${j.id}/aula/${l.lessonId})`, intent));
+      return done("lesson", l, plan(`Aula aberta${node ? ` sobre **${node.title}**` : ""}. Vou explicar, perguntar e dar pistas antes de mostrar a resposta.\n\n[Abrir a aula](/estudos/${j.id})`, intent));
     }
     case "IDENTIFY_DIFFICULTY": return difficulty(db, t, d, r, j, profile, false);
     case "CHANGE_SUBJECT": case "CHANGE_STUDY_PLAN": {
@@ -285,8 +285,8 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
     case "HELP": {
       if (j) {
         const s = await orch.resumeState(t.userId);
-        if (s?.openAttempt) return done("help_attempt", {}, plan(`Claro. Você está em **${(s.openAttempt as any).edu_assessments?.title}**. Abra a questão: eu te dou uma pista, sem entregar a resposta.\n\n[Voltar à atividade](/estudos/${j.id}/tentativa/${(s.openAttempt as any).id})`, intent));
-        if (s?.openLesson) return done("help_lesson", {}, plan(`Claro. Você está no meio de uma aula — diga o que não entendeu ou volte a ela.\n\n[Voltar à aula](/estudos/${j.id}/aula/${(s.openLesson as any).id})`, intent));
+        if (s?.openAttempt) return done("help_attempt", {}, plan(`Claro. Você está em **${(s.openAttempt as any).edu_assessments?.title}**. Abra a questão: eu te dou uma pista, sem entregar a resposta.\n\n[Voltar à atividade](/estudos/${j.id})`, intent));
+        if (s?.openLesson) return done("help_lesson", {}, plan(`Claro. Você está no meio de uma aula — diga o que não entendeu ou volte a ela.\n\n[Voltar à aula](/estudos/${j.id})`, intent));
         return dispatch(db, t, d, { ...r, primary: "WHAT_TO_STUDY" }, j, profile);
       }
       return plan("Claro. O que você quer aprender ou preparar hoje?", intent, [{ label: "ENEM", prompt: "Quero treinar para o ENEM" }, { label: "Concurso", prompt: "Quero estudar para concurso" }, { label: "Uma matéria", prompt: "Quero estudar matemática" }]);

@@ -67,6 +67,7 @@ import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authe
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
+import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
 import { Route as AuthenticatedDocumentosIndexRouteImport } from './routes/_authenticated/documentos.index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
@@ -79,6 +80,7 @@ import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_au
 import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
 import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
+import { Route as AuthenticatedEstudosIdRouteImport } from './routes/_authenticated/estudos.$id'
 import { Route as AuthenticatedDocumentosIdRouteImport } from './routes/_authenticated/documentos.$id'
 import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
 import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard/$id'
@@ -436,6 +438,12 @@ const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
   path: '/tasks/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEstudosIndexRoute =
+  AuthenticatedEstudosIndexRouteImport.update({
+    id: '/estudos/',
+    path: '/estudos/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedDocumentosIndexRoute =
   AuthenticatedDocumentosIndexRouteImport.update({
     id: '/documentos/',
@@ -503,6 +511,11 @@ const AuthenticatedOwnerUserIdRoute =
     path: '/$userId',
     getParentRoute: () => AuthenticatedOwnerRoute,
   } as any)
+const AuthenticatedEstudosIdRoute = AuthenticatedEstudosIdRouteImport.update({
+  id: '/estudos/$id',
+  path: '/estudos/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDocumentosIdRoute =
   AuthenticatedDocumentosIdRouteImport.update({
     id: '/documentos/$id',
@@ -905,6 +918,7 @@ export interface FileRoutesByFullPath {
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/documentos/$id': typeof AuthenticatedDocumentosIdRoute
+  '/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -917,6 +931,7 @@ export interface FileRoutesByFullPath {
   '/api/public/translate': typeof ApiPublicTranslateRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/documentos/': typeof AuthenticatedDocumentosIndexRoute
+  '/estudos/': typeof AuthenticatedEstudosIndexRoute
   '/tasks/': typeof AuthenticatedTasksIndexRoute
   '/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
@@ -1033,6 +1048,7 @@ export interface FileRoutesByTo {
   '/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/documentos/$id': typeof AuthenticatedDocumentosIdRoute
+  '/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1045,6 +1061,7 @@ export interface FileRoutesByTo {
   '/api/public/translate': typeof ApiPublicTranslateRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/documentos': typeof AuthenticatedDocumentosIndexRoute
+  '/estudos': typeof AuthenticatedEstudosIndexRoute
   '/tasks': typeof AuthenticatedTasksIndexRoute
   '/whatsapp': typeof AuthenticatedWhatsappIndexRoute
   '/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
@@ -1164,6 +1181,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/$id': typeof AuthenticatedDashboardIdRoute
   '/_authenticated/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/_authenticated/documentos/$id': typeof AuthenticatedDocumentosIdRoute
+  '/_authenticated/estudos/$id': typeof AuthenticatedEstudosIdRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1176,6 +1194,7 @@ export interface FileRoutesById {
   '/api/public/translate': typeof ApiPublicTranslateRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/documentos/': typeof AuthenticatedDocumentosIndexRoute
+  '/_authenticated/estudos/': typeof AuthenticatedEstudosIndexRoute
   '/_authenticated/tasks/': typeof AuthenticatedTasksIndexRoute
   '/_authenticated/whatsapp/': typeof AuthenticatedWhatsappIndexRoute
   '/_authenticated/crm/$id/editar': typeof AuthenticatedCrmIdEditarRoute
@@ -1295,6 +1314,7 @@ export interface FileRouteTypes {
     | '/dashboard/$id'
     | '/dashboard/auditoria'
     | '/documentos/$id'
+    | '/estudos/$id'
     | '/owner/$userId'
     | '/tasks/$taskId'
     | '/tasks/new'
@@ -1307,6 +1327,7 @@ export interface FileRouteTypes {
     | '/api/public/translate'
     | '/crm/'
     | '/documentos/'
+    | '/estudos/'
     | '/tasks/'
     | '/whatsapp/'
     | '/crm/$id/editar'
@@ -1423,6 +1444,7 @@ export interface FileRouteTypes {
     | '/dashboard/$id'
     | '/dashboard/auditoria'
     | '/documentos/$id'
+    | '/estudos/$id'
     | '/owner/$userId'
     | '/tasks/$taskId'
     | '/tasks/new'
@@ -1435,6 +1457,7 @@ export interface FileRouteTypes {
     | '/api/public/translate'
     | '/crm'
     | '/documentos'
+    | '/estudos'
     | '/tasks'
     | '/whatsapp'
     | '/crm/$id/editar'
@@ -1553,6 +1576,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/$id'
     | '/_authenticated/dashboard/auditoria'
     | '/_authenticated/documentos/$id'
+    | '/_authenticated/estudos/$id'
     | '/_authenticated/owner/$userId'
     | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
@@ -1565,6 +1589,7 @@ export interface FileRouteTypes {
     | '/api/public/translate'
     | '/_authenticated/crm/'
     | '/_authenticated/documentos/'
+    | '/_authenticated/estudos/'
     | '/_authenticated/tasks/'
     | '/_authenticated/whatsapp/'
     | '/_authenticated/crm/$id/editar'
@@ -2104,6 +2129,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/estudos/': {
+      id: '/_authenticated/estudos/'
+      path: '/estudos'
+      fullPath: '/estudos/'
+      preLoaderRoute: typeof AuthenticatedEstudosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/documentos/': {
       id: '/_authenticated/documentos/'
       path: '/documentos'
@@ -2187,6 +2219,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/owner/$userId'
       preLoaderRoute: typeof AuthenticatedOwnerUserIdRouteImport
       parentRoute: typeof AuthenticatedOwnerRoute
+    }
+    '/_authenticated/estudos/$id': {
+      id: '/_authenticated/estudos/$id'
+      path: '/estudos/$id'
+      fullPath: '/estudos/$id'
+      preLoaderRoute: typeof AuthenticatedEstudosIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/documentos/$id': {
       id: '/_authenticated/documentos/$id'
@@ -2707,11 +2746,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
+  AuthenticatedEstudosIdRoute: typeof AuthenticatedEstudosIdRoute
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
   AuthenticatedWorkspaceConviteRoute: typeof AuthenticatedWorkspaceConviteRoute
   AuthenticatedDocumentosIndexRoute: typeof AuthenticatedDocumentosIndexRoute
+  AuthenticatedEstudosIndexRoute: typeof AuthenticatedEstudosIndexRoute
   AuthenticatedTasksIndexRoute: typeof AuthenticatedTasksIndexRoute
   AuthenticatedWhatsappIndexRoute: typeof AuthenticatedWhatsappIndexRoute
   AuthenticatedFinanceiroBankCallbackRoute: typeof AuthenticatedFinanceiroBankCallbackRoute
@@ -2752,11 +2793,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,
+  AuthenticatedEstudosIdRoute: AuthenticatedEstudosIdRoute,
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,
   AuthenticatedWorkspaceConviteRoute: AuthenticatedWorkspaceConviteRoute,
   AuthenticatedDocumentosIndexRoute: AuthenticatedDocumentosIndexRoute,
+  AuthenticatedEstudosIndexRoute: AuthenticatedEstudosIndexRoute,
   AuthenticatedTasksIndexRoute: AuthenticatedTasksIndexRoute,
   AuthenticatedWhatsappIndexRoute: AuthenticatedWhatsappIndexRoute,
   AuthenticatedFinanceiroBankCallbackRoute:

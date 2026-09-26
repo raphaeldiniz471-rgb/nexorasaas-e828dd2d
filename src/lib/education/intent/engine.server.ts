@@ -31,12 +31,12 @@ async function saveDialog(db: DB, d: Dialog) {
   const { error } = await db.from("edu_dialog_state").upsert({ ...d, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
   if (error) console.error("[edu-intent] dialog", error.message);
 }
-async function loadProfile(db: DB, userId: string, key: string | null): Promise<(Profile & { id?: string; journey_id?: string | null; preferences?: Record<string, unknown> }) | null> {
+async function loadProfile(db: DB, userId: string, key: string | null): Promise<(Profile & { id?: string; journey_id?: string | null; preferences?: Record<string, unknown> | null }) | null> {
   if (!key) return null;
   const { data } = await db.from("edu_learner_profiles").select("*").eq("user_id", userId).eq("target_key", key).maybeSingle();
   return data;
 }
-async function saveProfile(db: DB, userId: string, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> }) {
+async function saveProfile(db: DB, userId: string, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> | null }) {
   const row = { user_id: userId, target_key: p.target_key, target_label: p.target_label, category: p.category, journey_id: p.journey_id ?? null, goal: p.goal ?? null, target_course: p.target_course ?? null, experience: p.experience ?? null, declared_level: p.declared_level ?? null, availability: p.availability ?? {}, minutes_per_day: p.minutes_per_day ?? null, deadline: p.deadline ?? null, no_deadline: !!p.no_deadline, difficulties: p.difficulties ?? [], preferences: p.preferences ?? {}, field_sources: p.field_sources ?? {}, updated_at: new Date().toISOString() };
   const { error } = await db.from("edu_learner_profiles").upsert(row, { onConflict: "user_id,target_key" });
   if (error) throw new Error(error.message);
@@ -63,7 +63,7 @@ function targetFrom(r: Resolution): Target | undefined {
 }
 
 /* ───────── coleta de contexto + finalização ───────── */
-async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> }, intro: string | null, r: Resolution): Promise<AssistantPlan> {
+async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { journey_id?: string | null; preferences?: Record<string, unknown> | null }, intro: string | null, r: Resolution): Promise<AssistantPlan> {
   const missing = missingSlots(p);
   // Sem data: não bloqueia quando a categoria não tem prova fixa conhecida
   if (missing.length) {

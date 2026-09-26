@@ -40,8 +40,6 @@ export type RouterResult = {
   reason: string;
 };
 
-export const ROUTER_MARK = "\u200b"; // marcador invisível para detectar insistência
-
 export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
 export const TECH_FAILURE_MESSAGE =
@@ -66,10 +64,11 @@ function best(t: string): { cap: Capability; s: number } | null {
 
 const canRunIn = (cap: Capability, area: ModuleId) => cap.module === area || !!cap.alsoIn?.includes(area);
 
+/** Insistência: a resposta anterior já trouxe a mesma explicação. */
 function insisting(history: string[] | undefined, key: string) {
-  return (history ?? []).slice(-4).some((h) => h.includes(ROUTER_MARK) && h.includes(`${ROUTER_MARK}${key}${ROUTER_MARK}`));
+  const k = norm(key);
+  return (history ?? []).slice(-4).some((h) => norm(h).includes(k));
 }
-const tag = (key: string) => `${ROUTER_MARK}${key}${ROUTER_MARK}`;
 
 const pass = (reason: string, cap: Capability | null = null, s = 0): RouterResult => ({
   decision: "executar", capabilityId: cap?.id ?? null, targetModule: cap?.module ?? null, confidence: s, message: null, actions: [], reason,
@@ -85,10 +84,10 @@ export function routeCapability(input: RouterInput): RouterResult {
   // 1. Não existe na Nexora
   const ns = NOT_SUPPORTED.find((n) => n.signals.some((r) => r.test(t)));
   if (ns) {
-    const again = insisting(input.history, ns.id);
+    const again = insisting(input.history, ns.label);
     const message = again
-      ? `Isso continua fora do que a Nexora consegue fazer. Aqui eu posso ${here.canDo}.${tag(ns.id)}`
-      : `Essa função não está disponível na Nexora: ela não consegue ${ns.label}. Posso ajudar você com as funções da plataforma, como criação de projetos e sites, documentos, estudos, finanças e planejamento. Nesta área, posso ${here.canDo}.${tag(ns.id)}`;
+      ? `Isso continua fora do que a Nexora consegue fazer. Aqui eu posso ${here.canDo}.`
+      : `Essa função não está disponível na Nexora: ela não consegue ${ns.label}. Posso ajudar você com as funções da plataforma, como criação de projetos e sites, documentos, estudos, finanças e planejamento. Nesta área, posso ${here.canDo}.`;
     return { decision: "inexistente", capabilityId: ns.id, targetModule: null, confidence: 0.9, message, actions: [], reason: "not_supported" };
   }
 
@@ -106,17 +105,16 @@ export function routeCapability(input: RouterInput): RouterResult {
   if (!canRunIn(cap, input.area)) {
     const target = getModule(cap.module);
     const restricted = (cap.permission === "owner" || target.permission === "owner") && !input.isOwner;
-    const key = `${cap.id}@${input.area}`;
-    const again = insisting(input.history, key);
+        const again = insisting(input.history, `${cap.label} dentro do ${here.name}`) || insisting(input.history, `pertence ao ${target.name}`);
     if (restricted) {
       const message = again
-        ? `Não consigo ${cap.label} aqui, e essa área não está liberada para a sua conta. Posso continuar: ${here.canDo}.${tag(key)}`
-        : `Não consigo ${cap.label} dentro do ${here.name}. Aqui você pode ${here.canDo}. Essa função pertence ao ${target.name}, que no momento está disponível apenas para a administração da Nexora, não para a sua conta.${input.area === "project_builder" ? " Posso continuar estruturando o seu site; se você tiver uma imagem, pode anexá-la aqui para usarmos no projeto." : ""}${tag(key)}`;
+        ? `Não consigo ${cap.label} aqui, e essa área não está liberada para a sua conta. Posso continuar: ${here.canDo}.`
+        : `Não consigo ${cap.label} dentro do ${here.name}. Aqui você pode ${here.canDo}. Essa função pertence ao ${target.name}, que no momento está disponível apenas para a administração da Nexora, não para a sua conta.${input.area === "project_builder" ? " Posso continuar estruturando o seu site; se você tiver uma imagem, pode anexá-la aqui para usarmos no projeto." : ""}`;
       return { decision: "indisponivel", capabilityId: cap.id, targetModule: cap.module, confidence: s, message, actions: [], reason: "owner_only_module" };
     }
     const message = again
-      ? `Não consigo ${cap.label} dentro do ${here.name}. Para isso, abra o ${target.name}.${tag(key)}`
-      : `Essa função pertence ao ${target.name}. O ${here.name} é destinado a ${here.canDo}. No ${target.name} você pode ${target.canDo}. O que você já escreveu aqui continua salvo.${tag(key)}`;
+      ? `Não consigo ${cap.label} dentro do ${here.name}. Para isso, abra o ${target.name}.`
+      : `Essa função pertence ao ${target.name}. O ${here.name} é destinado a ${here.canDo}. No ${target.name} você pode ${target.canDo}. O que você já escreveu aqui continua salvo.`;
     return { decision: "outra_area", capabilityId: cap.id, targetModule: cap.module, confidence: s, message, actions: [{ label: `Abrir ${target.name}`, to: target.route }], reason: "other_module" };
   }
 

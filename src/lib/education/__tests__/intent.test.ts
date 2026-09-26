@@ -66,8 +66,8 @@ describe("Educational Intent Engine", () => {
     const base = { target_key: "enem", target_label: "ENEM", category: "enem", goal: "Ingresso na faculdade", experience: "Pouco", declared_level: "Não sei" };
     const { profile } = absorb(base, "umas 2 horas", r.entities, "time", now);
     expect(profile.minutes_per_day).toBe(120);
-    expect(missingSlots(profile)).toEqual(["deadline"]);
-    expect(missingSlots({ ...profile, no_deadline: true })).toEqual([]);
+    expect(missingSlots(profile)).toEqual(["first_subject", "hard_part"]);
+    expect(missingSlots({ ...profile, preferences: { first_subject: "Matemática", hard_part: "frações" } })).toEqual([]);
   });
 
   it("dificuldade com parte específica", () => {

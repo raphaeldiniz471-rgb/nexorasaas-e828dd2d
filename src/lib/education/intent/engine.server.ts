@@ -149,14 +149,14 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
 
   try {
     // Resposta a pergunta pendente
-    if (r.decision === "slot_answer" && d.pending_slot && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => (i.score >= 1.5 && !PREPARE.has(i.intent)) || i.score >= 2.5 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
+    if (r.decision === "slot_answer" && d.pending_slot && !["first_subject", "hard_part"].includes(d.pending_slot) && (/\?\s*$/.test(t.message.trim()) || r.intents.some((i) => (i.score >= 1.5 && !PREPARE.has(i.intent)) || i.score >= 2.5 || DELEGATED.has(i.intent)))) return runEducationTurn(t, true);
     if (r.decision === "slot_answer" && d.pending_slot) {
       if (d.pending_slot === "difficulty_part" && j0) return await difficulty(db, t, d, r, j0, profile0, true);
       if (profile0) {
         const { profile, filled } = absorb(profile0, t.message, r.entities, d.pending_slot as SlotId);
         if (!filled.length) {
           // Não é resposta à pergunta pendente: trata como mensagem nova (a pergunta continua guardada para "continuar").
-          if (r.intents.length || /\?/.test(t.message) || r.normalized.split(" ").length > 3) return runEducationTurn(t, true);
+          if (!["first_subject", "hard_part"].includes(d.pending_slot) && (r.intents.length || /\?/.test(t.message) || r.normalized.split(" ").length > 3)) return runEducationTurn(t, true);
           const q = question(d.pending_slot as SlotId, profile0);
           return plan(`Não consegui entender essa resposta. ${q.text}`, "collect_retry", q.options.map((o) => ({ label: o, prompt: o })));
         }

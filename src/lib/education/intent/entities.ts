@@ -85,6 +85,7 @@ export function parseAvailability(n: string): Availability | undefined {
   const sat = n.match(/sabado[^0-9]{0,30}(\d+(?:[.,]\d+)?\s*(?:h\b|hora|horas|min\w*))|(\d+(?:[.,]\d+)?\s*(?:h\b|hora|horas|min\w*))[^0-9]{0,20}(?:no |aos )?sabados?/);
   const sun = n.match(/domingo[^0-9]{0,30}(\d+(?:[.,]\d+)?\s*(?:h\b|hora|horas|min\w*))/);
   if (sat) out.saturday = parseMinutes(sat[1] ?? sat[2]);
+  else { const b = n.match(/sabados?[^0-9]{0,40}?(\d{1,2})(?!\s*(?:min|\/))\b/); if (b && Number(b[1]) <= 12) out.saturday = Number(b[1]) * 60; }
   if (sun) out.sunday = parseMinutes(sun[1]);
   const rest = n.replace(/sabado[^,.;]*|domingo[^,.;]*/g, " ");
   const wd = parseMinutes(rest);

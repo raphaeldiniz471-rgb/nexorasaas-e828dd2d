@@ -32,7 +32,7 @@ describe("Educational Intent Engine", () => {
   it("disponibilidade livre semana + sábado", () => {
     const a = parseAvailability("tenho 2 horas por dia durante a semana, mas sabado consigo estudar umas 4 horas");
     expect(a).toMatchObject({ weekday: 120, saturday: 240 });
-    expect(extractEntities("Tenho duas horas por dia durante a semana, mas sábado consigo estudar umas quatro.").availability?.weekday).toBe(120);
+    expect(extractEntities("Tenho duas horas por dia durante a semana, mas sábado consigo estudar umas quatro.").availability).toMatchObject({ weekday: 120, saturday: 240 });
   });
 
   it("multi-intenção em ordem", () => {

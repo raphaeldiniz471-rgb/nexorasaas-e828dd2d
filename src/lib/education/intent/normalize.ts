@@ -17,6 +17,7 @@ export function normalize(input: string): string {
     .replace(/\bnao\s+tou\b/g, "nao estou").replace(/\bmt\b/g, "muito").replace(/\bpq\b/g, "porque")
     .replace(/\bmim\b/g, "me").replace(/\bmeio hora\b/g, "meia hora");
   s = s.replace(/\b(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|quarenta|noventa|cem)\b(?=\s+(h\b|hora|horas|minuto|minutos|min\b|mes|meses|semana|semanas|dia|dias))/g, (w) => String(NUM[w]));
+  s = s.replace(/\b(umas|uns|cerca de|tipo|mais ou menos|ate)\s+(um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\b/g, (_m, a, w) => `${a} ${NUM[w]}`);
   s = s.replace(/\bmeia hora\b/g, "30 minutos");
   return s.replace(/[^\p{L}\p{N}\s/:.,?!-]/gu, " ").replace(/\s+/g, " ").trim();
 }

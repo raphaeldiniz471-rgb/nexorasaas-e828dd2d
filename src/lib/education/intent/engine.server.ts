@@ -275,12 +275,15 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       return done("difficulty_pref", { pref }, plan(`Anotado: as próximas atividades vão vir **${pref}**. Isso é uma preferência — seu nível medido nas avaliações continua valendo para o plano.`, intent, [{ label: "Criar exercícios", prompt: "Crie exercícios para eu praticar" }]));
     }
     case "SEARCH_VIDEO": {
-      const topic = r.entities.topic ?? subj;
+      const rawTopic = r.entities.topic ?? subj;
+      const flat = t.message.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const at = rawTopic ? flat.indexOf(rawTopic) : -1;
+      const topic = rawTopic && at >= 0 ? t.message.slice(at, at + rawTopic.length) : rawTopic;
       if (!topic) return plan("Sobre qual assunto você quer um vídeo?", intent);
       const { findVideos } = await import("@/lib/assistant/videos.server");
       const vids = await findVideos(topic, 3);
       if (vids.length && j) await db.from("edu_videos").insert(vids.map((v) => ({ journey_id: j.id, user_id: t.userId, title: v.title, url: v.url, channel: v.channel ?? null })));
-      return done("videos", { count: vids.length }, plan(vids.length ? `Vídeos sobre **${topic}**:\n${vids.map((v) => `- [${v.title}](${v.url})`).join("\n")}` : `Não encontrei vídeos confiáveis sobre **${topic}** agora. Posso te dar uma aula sobre o assunto.`, intent, [{ label: "Aula sobre o tema", prompt: `Me dê uma aula sobre ${topic}` }]));
+      return done("videos", { count: vids.length }, plan(vids.length ? `Vídeos sobre **${topic}**:\n${vids.map((v) => `- [${v.title}](${v.url})`).join("\n")}` : `Não consegui listar vídeos sobre **${topic}** agora. Você pode [buscar direto no YouTube](https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} aula`)}) ou eu posso te dar uma aula sobre o assunto.`, intent, [{ label: "Aula sobre o tema", prompt: `Me dê uma aula sobre ${topic}` }]));
     }
     case "HELP": {
       if (j) {
@@ -292,7 +295,8 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       return plan("Claro. O que você quer aprender ou preparar hoje?", intent, [{ label: "ENEM", prompt: "Quero treinar para o ENEM" }, { label: "Concurso", prompt: "Quero estudar para concurso" }, { label: "Uma matéria", prompt: "Quero estudar matemática" }]);
     }
     case "SIMPLIFY_EXPLANATION": {
-      const concept = r.entities.topic && !/entendi/.test(r.entities.topic) ? r.entities.topic : d.last_topic ?? conceptFromHistory(t.history ?? []);
+      const fromExplain = d.last_intent && ["EXPLAIN_TOPIC", "ASK_EDUCATIONAL_QUESTION", "SIMPLIFY_EXPLANATION", "START_LESSON"].includes(d.last_intent) ? d.last_topic : null;
+      const concept = (r.entities.topic && !/entendi/.test(r.entities.topic) ? r.entities.topic : null) ?? conceptFromHistory(t.history ?? []) ?? fromExplain;
       if (!concept) return plan("Sem problema. Qual parte você não entendeu? Me diga o assunto ou a frase que ficou confusa.", intent);
       const { researchTopic } = await import("@/lib/education/brains.server");
       const mat = await researchTopic(concept, j?.goal ?? "").catch(() => ({ material: "" }));

@@ -1,5 +1,5 @@
 /** "Não entendi": reexplica de forma adaptada, sem repetir a explicação anterior. Sem IA externa. */
-const sentences = (t: string) => t.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length > 25 && s.length < 260 && !/^\W/.test(s));
+const sentences = (t: string) => t.replace(/\s+/g, " ").split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length > 25 && s.length < 260 && !/^[\W\d]/.test(s) && !/(consulte|veja tamb[eé]m|cobertura mais ampla|artigo principal|\ba\.c\.\)|\bd\.c\.\))/i.test(s));
 
 export function conceptFromHistory(history: { role: string; content: string }[]): string | null {
   for (let i = history.length - 1; i >= 0; i--) {
@@ -15,8 +15,10 @@ export function simplify(concept: string, material: string, previous: string, de
   const prev = new Set(sentences(previous).map((s) => s.slice(0, 60)));
   const pool = sentences(material).filter((s) => !prev.has(s.slice(0, 60)));
   const short = [...pool].sort((a, b) => a.length - b.length);
-  const core = short.find((s) => new RegExp(concept.split(" ")[0], "i").test(s)) ?? short[0];
-  const example = pool.find((s) => /\b(por exemplo|exemplo|como|quando)\b/i.test(s) && s !== core);
+  const key = concept.split(" ").find((w) => w.length > 3) ?? concept;
+  const rel = short.filter((s) => s.toLowerCase().includes(key.toLowerCase().slice(0, 6)));
+  const core = rel.find((s) => /\b(é|são|consiste|significa|chama-se|define)\b/i.test(s)) ?? rel[0] ?? short[0];
+  const example = rel.find((s) => /\b(por exemplo|exemplo|como|quando)\b/i.test(s) && s !== core);
   const lines: string[] = [];
   lines.push(`Vou explicar **${concept}** de outro jeito, mais simples.`);
   if (core) lines.push(`\n**Em uma frase:** ${core}`);

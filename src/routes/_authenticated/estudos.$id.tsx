@@ -1,0 +1,353 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ArrowLeft, BookOpen, CheckCircle2, Loader2, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import {
+  eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSubmit, eduWorkbook,
+} from "@/lib/education/education.functions";
+
+export const Route = createFileRoute("/_authenticated/estudos/$id")({
+  head: () => ({
+    meta: [
+      { title: "Minha jornada de estudos — Nexora" },
+      { name: "description", content: "Plano, aulas, domínio por assunto, notas e simulados atualizados em tempo real." },
+      { property: "og:title", content: "Minha jornada de estudos — Nexora" },
+      { property: "og:description", content: "Professor particular adaptativo da Nexora." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: JourneyPage,
+});
+
+type View = { kind: "dash" } | { kind: "attempt"; id: string } | { kind: "lesson"; id: string };
+const KIND: Record<string, string> = { diagnostic: "Diagnóstico", practice: "Verificação", exercise: "Exercícios", review: "Revisão", simulation: "Simulado", work: "Trabalho" };
+
+function JourneyPage() {
+  const { id } = Route.useParams();
+  const [view, setView] = useState<View>({ kind: "dash" });
+  const qc = useQueryClient();
+  const dash = useServerFn(eduDashboard);
+  const q = useQuery({ queryKey: ["edu", id], queryFn: () => dash({ data: { journeyId: id } }) });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["edu", id] });
+  const back = () => { setView({ kind: "dash" }); refresh(); };
+
+  if (q.isLoading) return <div className="p-6"><Loader2 className="h-5 w-5 animate-spin" /></div>;
+  if (q.error || !q.data) return <div className="p-6 text-sm">Não foi possível carregar. <Button variant="link" onClick={() => q.refetch()}>Tentar de novo</Button></div>;
+  const d = q.data;
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-4 p-4 pb-20">
+      <div className="flex items-center gap-2">
+        {view.kind === "dash" ? <Link to="/estudos"><ArrowLeft className="h-5 w-5" /></Link> : <button onClick={back} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></button>}
+        <h1 className="text-xl font-semibold">{d.journey.goal}</h1>
+      </div>
+      {view.kind === "attempt" && <AttemptView attemptId={view.id} onDone={back} />}
+      {view.kind === "lesson" && <LessonView lessonId={view.id} onDone={back} onExercise={(a) => setView({ kind: "attempt", id: a })} journeyId={id} />}
+      {view.kind === "dash" && (d.journey.state === "DIAGNOSIS_PENDING"
+        ? <DiagnosisSetup d={d} onStart={(a) => setView({ kind: "attempt", id: a })} />
+        : <Dashboard d={d} go={setView} />)}
+    </div>
+  );
+}
+
+function DiagnosisSetup({ d, onStart }: { d: any; onStart: (attemptId: string) => void }) {
+  const topics = d.nodes.filter((n: any) => n.kind === "topic");
+  const [diff, setDiff] = useState<Record<string, number>>({});
+  const [minutes, setMinutes] = useState(60);
+  const [exam, setExam] = useState("");
+  const [busy, setBusy] = useState(false);
+  const diagnose = useServerFn(eduDiagnose);
+  const conflict = d.sources.find((s: any) => s.conflict)?.conflict;
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border bg-card p-4 text-sm">
+        Vou preparar seu diagnóstico. Marque onde você sente mais dificuldade.
+        {!d.journey.curriculum_confirmed && <p className="mt-2 text-xs text-muted-foreground">Conteúdo baseado no programa típico — não confirmei um edital oficial vigente.</p>}
+        {conflict && <p className="mt-2 text-xs text-destructive">{conflict}</p>}
+      </div>
+      {d.nodes.filter((n: any) => n.kind === "subject").map((s: any) => (
+        <div key={s.id} className="rounded-xl border bg-card p-4 space-y-2">
+          <div className="font-medium">{s.title}</div>
+          {topics.filter((t: any) => t.parent_id === s.id).map((t: any) => (
+            <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span>{t.title}</span>
+              <div className="flex gap-1">
+                {["Fácil", "Médio", "Difícil"].map((l, i) => (
+                  <Button key={l} size="sm" variant={diff[t.id] === i + 1 ? "default" : "outline"} onClick={() => setDiff({ ...diff, [t.id]: i + 1 })}>{l}</Button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+      <div className="grid grid-cols-2 gap-2 text-sm">
+        <label className="space-y-1">Minutos por dia<Input type="number" value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 60)} /></label>
+        <label className="space-y-1">Data da prova (opcional)<Input type="date" value={exam} onChange={(e) => setExam(e.target.value)} /></label>
+      </div>
+      <Button className="w-full" disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { const r = await diagnose({ data: { journeyId: d.journey.id, difficulties: diff, minutesPerDay: minutes, examDate: exam || null } }); onStart(r.attemptId); }
+        catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+      }}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Pesquisando e criando questões…</> : "Iniciar diagnóstico"}</Button>
+    </div>
+  );
+}
+
+function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const openLesson = useServerFn(eduOpenLesson);
+  const activity = useServerFn(eduActivity);
+  const retake = useServerFn(eduRetake);
+  const workbook = useServerFn(eduWorkbook);
+  const na = d.journey.next_action ?? {};
+  const topics = d.nodes.filter((n: any) => n.kind === "topic");
+  const m = (id: string) => d.mastery.find((x: any) => x.node_id === id);
+  const evaluated = d.attempts.filter((a: any) => a.status === "EVALUATED");
+  const answered = evaluated.reduce((s: number, a: any) => s + Number(a.max_score ?? 0), 0);
+  const avg = evaluated.length ? evaluated.reduce((s: number, a: any) => s + Number(a.percent ?? 0), 0) / evaluated.length : 0;
+  const overall = topics.length ? topics.reduce((s: number, t: any) => s + Number(m(t.id)?.mastery ?? 0), 0) / topics.length : 0;
+  const due = d.mastery.filter((x: any) => x.attempts > 0 && x.next_review_at && new Date(x.next_review_at) <= new Date());
+  const openAttempt = d.attempts.find((a: any) => a.status === "IN_PROGRESS" && d.assessments.find((s: any) => s.id === a.assessment_id)?.kind !== "practice");
+  const openL = d.lessons.find((l: any) => l.status === "LESSON_IN_PROGRESS");
+
+  async function run(key: string, fn: () => Promise<View>) {
+    setBusy(key);
+    try { go(await fn()); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
+  }
+  const nextLabel: Record<string, string> = { lesson: "Começar aula", review: "Fazer revisão", exercise: "Fazer exercícios", simulation: "Fazer simulado", completed: "Jornada concluída" };
+  const doNext = () => run("next", async () => {
+    if (openAttempt) return { kind: "attempt", id: openAttempt.id };
+    if (openL) return { kind: "lesson", id: openL.id };
+    if (na.action === "lesson") return { kind: "lesson", id: (await openLesson({ data: { journeyId: d.journey.id, nodeId: na.node_id } })).lessonId };
+    const kind = na.action === "simulation" ? "simulation" : na.action === "review" ? "review" : "exercise";
+    return { kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind, nodeId: na.node_id } })).attemptId };
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border bg-card p-4 space-y-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Target className="h-4 w-4" />Próximo passo</div>
+        <div className="font-medium">{openAttempt ? "Continuar avaliação em andamento" : openL ? "Continuar aula em andamento" : na.title ? `${nextLabel[na.action]}: ${na.title}` : nextLabel[na.action] ?? "—"}</div>
+        {na.reason && <p className="text-xs text-muted-foreground">{na.reason}</p>}
+        {na.action !== "completed" && <Button className="w-full" disabled={!!busy} onClick={doNext}>{busy === "next" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}</Button>}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[["Domínio geral", `${Math.round(overall)}%`], ["Média", `${Math.round(avg)}%`], ["Questões", answered], ["Minutos", d.journey.study_minutes]].map(([l, v]) => (
+          <div key={String(l)} className="rounded-xl border bg-card p-3"><div className="text-xs text-muted-foreground">{l}</div><div className="text-lg font-semibold">{v}</div></div>
+        ))}
+      </div>
+
+      <div className="rounded-xl border bg-card p-4 space-y-3">
+        <div className="font-medium">Mapa de domínio</div>
+        {d.nodes.filter((n: any) => n.kind === "subject").map((s: any) => (
+          <div key={s.id} className="space-y-1">
+            <div className="text-sm font-medium">{s.title}</div>
+            {topics.filter((t: any) => t.parent_id === s.id).map((t: any) => (
+              <div key={t.id} className="flex items-center gap-2 text-xs">
+                <span className="w-40 shrink-0 truncate">{t.title}</span>
+                <Progress value={Number(m(t.id)?.mastery ?? 0)} className="h-2" />
+                <span className="w-10 text-right">{Math.round(Number(m(t.id)?.mastery ?? 0))}%</span>
+                <button className="text-primary" disabled={!!busy} aria-label={`Aula de ${t.title}`} onClick={() => run(t.id, async () => ({ kind: "lesson", id: (await openLesson({ data: { journeyId: d.journey.id, nodeId: t.id } })).lessonId }))}>
+                  {busy === t.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
+                </button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" disabled={!!busy} onClick={() => run("sim", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "simulation" } })).attemptId }))}>{busy === "sim" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Novo simulado"}</Button>
+        <Button variant="outline" disabled={!!busy || !na.node_id} onClick={() => run("work", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "work", nodeId: na.node_id } })).attemptId }))}>Trabalho discursivo</Button>
+        <Button variant="outline" disabled={!!busy || !due.length} onClick={() => run("rev", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "review", nodeId: due[0].node_id } })).attemptId }))}>Revisões ({due.length})</Button>
+        <Button variant="outline" disabled={!!busy} onClick={async () => {
+          setBusy("pdf");
+          try { const r: any = await workbook({ data: { topic: na.title ?? d.journey.goal } }); window.location.href = `/documentos/${r.documentId ?? r.id}`; }
+          catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
+        }}>{busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apostila em PDF"}</Button>
+      </div>
+
+      <div className="rounded-xl border bg-card p-4 space-y-2">
+        <div className="font-medium">Plano de estudos</div>
+        {d.plan.filter((p: any) => p.status === "pending").slice(0, 10).map((p: any) => (
+          <div key={p.id} className="flex justify-between text-sm"><span>{p.title}</span><span className="text-xs text-muted-foreground">{new Date(p.day + "T12:00").toLocaleDateString("pt-BR")} · {p.minutes} min</span></div>
+        ))}
+        {!d.plan.length && <p className="text-xs text-muted-foreground">O plano aparece após o diagnóstico.</p>}
+      </div>
+
+      <div className="rounded-xl border bg-card p-4 space-y-2">
+        <div className="font-medium">Avaliações e tentativas</div>
+        {d.assessments.filter((a: any) => a.kind !== "practice").map((a: any) => {
+          const ats = d.attempts.filter((t: any) => t.assessment_id === a.id).sort((x: any, y: any) => x.number - y.number);
+          return (
+            <div key={a.id} className="border-t pt-2 text-sm">
+              <div className="flex items-center justify-between"><span>{KIND[a.kind] ?? a.kind} · {a.title}</span>
+                {ats.every((t: any) => t.status === "EVALUATED") && a.kind !== "diagnostic" && (
+                  <Button size="sm" variant="ghost" onClick={() => run(a.id, async () => ({ kind: "attempt", id: (await retake({ data: { assessmentId: a.id } })).attemptId }))}><RotateCcw className="mr-1 h-3 w-3" />Refazer</Button>)}
+              </div>
+              {ats.map((t: any) => (
+                <button key={t.id} className="flex w-full justify-between text-xs text-muted-foreground" onClick={() => go({ kind: "attempt", id: t.id })}>
+                  <span>Tentativa {t.number}</span>
+                  <span className="flex items-center gap-1">{t.status === "EVALUATED" ? <><Lock className="h-3 w-3" />{Number(t.score).toFixed(1)}/{t.max_score} · {Number(t.percent).toFixed(1)}%</> : t.status}</span>
+                </button>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      {!!d.videos.length && (
+        <div className="rounded-xl border bg-card p-4 space-y-1">
+          <div className="font-medium">Vídeos recomendados</div>
+          {d.videos.slice(0, 6).map((v: any) => <a key={v.url} href={v.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-primary">{v.title}</a>)}
+        </div>
+      )}
+      {!!d.sources.length && (
+        <div className="rounded-xl border bg-card p-4 space-y-1">
+          <div className="font-medium">Fontes pesquisadas</div>
+          {d.sources.slice(0, 8).map((s: any, i: number) => <a key={i} href={s.url ?? "#"} target="_blank" rel="noreferrer" className="block truncate text-xs text-muted-foreground">{s.title}</a>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => void }) {
+  const get = useServerFn(eduAttempt);
+  const answer = useServerFn(eduAnswer);
+  const submit = useServerFn(eduSubmit);
+  const q = useQuery({ queryKey: ["edu-attempt", attemptId], queryFn: () => get({ data: { attemptId } }) });
+  const [local, setLocal] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
+  const { attempt, assessment, questions, answers, keys } = q.data;
+  const done = attempt.status === "EVALUATED";
+  const ans = (id: string) => local[id] ?? answers.find((a: any) => a.question_id === id)?.answer ?? "";
+  const save = async (qid: string, v: string) => {
+    setLocal((s) => ({ ...s, [qid]: v }));
+    try { await answer({ data: { attemptId, questionId: qid, answer: v, practice: false } }); } catch (e) { toast.error((e as Error).message); }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border bg-card p-4">
+        <div className="font-medium">{KIND[assessment.kind] ?? ""} · {assessment.title} — Tentativa {attempt.number}</div>
+        {done && <div className="mt-2 flex items-center gap-2 text-sm"><Lock className="h-4 w-4" />Nota {Number(attempt.score).toFixed(1)}/{attempt.max_score} ({Number(attempt.percent).toFixed(1)}%) · {attempt.result?.correct} acertos, {attempt.result?.wrong} erros, {attempt.result?.blank} em branco</div>}
+        {done && attempt.result?.weaknesses?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fracos: {attempt.result.weaknesses.join(", ")}</p>}
+        {done && attempt.result?.strengths?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fortes: {attempt.result.strengths.join(", ")}</p>}
+      </div>
+      {questions.map((qq: any, i: number) => {
+        const a = answers.find((x: any) => x.question_id === qq.id);
+        const k = keys.find((x: any) => x.question_id === qq.id);
+        return (
+          <div key={qq.id} className="rounded-xl border bg-card p-4 space-y-2">
+            <div className="text-xs text-muted-foreground">Questão {i + 1} · {qq.topic}</div>
+            <p className="text-sm">{qq.stem}</p>
+            {qq.options?.length ? (
+              <div className="grid gap-1">
+                {qq.options.map((o: string) => (
+                  <Button key={o} variant={ans(qq.id) === o ? "default" : "outline"} className="h-auto justify-start whitespace-normal text-left" disabled={done} onClick={() => save(qq.id, o)}>{o}</Button>
+                ))}
+              </div>
+            ) : qq.question_type === "essay" ? (
+              <Textarea rows={6} disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
+            ) : (
+              <Input disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
+            )}
+            {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : "text-destructive"}`}>{a?.feedback ?? "Não respondida."}{k && !a?.is_correct ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
+          </div>
+        );
+      })}
+      {done ? <Button className="w-full" onClick={onDone}>Ver plano atualizado</Button> : (
+        <Button className="w-full" disabled={busy} onClick={async () => {
+          const pending = questions.filter((x: any) => !ans(x.id)).length;
+          if (pending && !confirm(`${pending} questão(ões) em branco. Enviar mesmo assim? Após o envio as respostas ficam bloqueadas.`)) return;
+          setBusy(true);
+          try { await submit({ data: { attemptId } }); await q.refetch(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+        }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Lock className="mr-2 h-4 w-4" />Enviar e bloquear</>}</Button>
+      )}
+    </div>
+  );
+}
+
+function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: string; onDone: () => void; onExercise: (a: string) => void; journeyId: string }) {
+  const get = useServerFn(eduLesson);
+  const answer = useServerFn(eduAnswer);
+  const complete = useServerFn(eduCompleteLesson);
+  const activity = useServerFn(eduActivity);
+  const q = useQuery({ queryKey: ["edu-lesson", lessonId], queryFn: () => get({ data: { lessonId } }) });
+  const [step, setStep] = useState(0);
+  const [fb, setFb] = useState<Record<string, { text: string; hint?: string; ok: boolean; retry: boolean }>>({});
+  const [val, setVal] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const t0 = useRef(Date.now());
+  useEffect(() => { t0.current = Date.now(); }, [lessonId]);
+  if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
+  const { lesson, node, questions, videos, sources } = q.data;
+  const items = lesson.sections.items ?? [];
+  const attemptId = lesson.sections.attemptId;
+  const shown = items.slice(0, step + 1);
+  const cur = items[step];
+  const blocked = cur?.kind === "check" && cur.question_id && !(fb[cur.question_id]?.ok || fb[cur.question_id]?.retry === false);
+  const done = lesson.status === "COMPLETED";
+
+  async function reply(qid: string, v: string) {
+    setVal((s) => ({ ...s, [qid]: v }));
+    try {
+      const r: any = await answer({ data: { attemptId, questionId: qid, answer: v, practice: true } });
+      setFb((s) => ({ ...s, [qid]: { text: r.feedback, hint: r.hint, ok: r.correct, retry: r.canRetry } }));
+    } catch (e) { toast.error((e as Error).message); }
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-xl border bg-card p-4"><div className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />{node.title}</div><p className="text-xs text-muted-foreground">{node.objective} · abordagem {lesson.strategy}</p></div>
+      {shown.map((s: any, i: number) => {
+        const qq = questions.find((x: any) => x.id === s.question_id);
+        const f = s.question_id ? fb[s.question_id] : undefined;
+        return (
+          <div key={i} className="rounded-xl border bg-card p-4 space-y-2">
+            <div className="text-sm font-medium">{s.title}</div>
+            {s.kind !== "check" && <p className="whitespace-pre-line text-sm leading-relaxed">{s.text}</p>}
+            {s.kind === "check" && qq && (
+              <>
+                <p className="text-sm">{qq.stem}</p>
+                {qq.options?.length ? (
+                  <div className="grid gap-1">{qq.options.map((o: string) => <Button key={o} size="sm" variant={val[qq.id] === o ? "default" : "outline"} className="h-auto justify-start whitespace-normal text-left" disabled={!!f && !f.retry} onClick={() => reply(qq.id, o)}>{o}</Button>)}</div>
+                ) : (
+                  <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const v = (e.currentTarget.elements.namedItem("a") as HTMLInputElement).value; reply(qq.id, v); }}>
+                    <Input name="a" disabled={!!f && !f.retry} /><Button size="sm" type="submit" disabled={!!f && !f.retry}>Responder</Button>
+                  </form>
+                )}
+                {f && <p className={`text-xs ${f.ok ? "text-primary" : "text-destructive"}`}>{f.text}{f.hint ? ` Pista: ${f.hint}` : ""}</p>}
+              </>
+            )}
+          </div>
+        );
+      })}
+      {!done && step < items.length - 1 && <Button className="w-full" disabled={!!blocked} onClick={() => setStep(step + 1)}>{blocked ? "Responda para continuar" : "Continuar"}</Button>}
+      {!done && step >= items.length - 1 && (
+        <Button className="w-full" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try { await complete({ data: { lessonId, minutes: Math.max(1, Math.round((Date.now() - t0.current) / 60000)) } }); toast.success("Aula concluída. Plano atualizado."); await q.refetch(); }
+          catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+        }}><CheckCircle2 className="mr-2 h-4 w-4" />Concluir aula</Button>
+      )}
+      {done && (
+        <div className="grid grid-cols-2 gap-2">
+          <Button disabled={busy} onClick={async () => { setBusy(true); try { onExercise((await activity({ data: { journeyId, kind: "exercise", nodeId: lesson.node_id } })).attemptId); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Exercícios</Button>
+          <Button variant="outline" onClick={onDone}>Voltar ao plano</Button>
+        </div>
+      )}
+      {!!videos.length && <div className="rounded-xl border bg-card p-4 space-y-1"><div className="text-sm font-medium">Vídeos complementares</div>{videos.map((v: any) => <a key={v.url} href={v.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-primary">{v.title}</a>)}</div>}
+      {!!sources.length && <div className="text-xs text-muted-foreground">Fontes: {sources.map((s: any) => s.title).join(" · ")}</div>}
+    </div>
+  );
+}

@@ -896,6 +896,9 @@ export function BuilderPage() {
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
             throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
           }
+          if ((res as { code?: string }).code === "ROUTED") {
+            routedReply = res as unknown as { message: string; actions?: { label: string; to: string }[] };
+          }
           return res;
         },
       });

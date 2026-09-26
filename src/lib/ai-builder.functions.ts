@@ -725,6 +725,34 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .order("created_at", { ascending: true });
     const intent = classifyIntent(data.message, hasVersion);
 
+    // NEXORA CAPABILITY ROUTER — antes de qualquer cobrança: pedidos de outra
+    // área, inexistentes ou incompletos recebem resposta e não gastam créditos.
+    {
+      const { routeForUser } = await import("@/lib/capabilities/router.server");
+      const routed = await routeForUser(userId, "ai-builder", {
+        text: data.message,
+        area: "project_builder",
+        hasProject: hasVersion,
+        history: (previousMessages ?? []).filter((m) => m.role === "assistant").map((m) => String(m.content ?? "")),
+      });
+      if (routed.decision !== "executar" && routed.message) {
+        await supabaseAdmin.from("ai_builder_messages").insert([
+          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+          { project_id: data.projectId, user_id: userId, role: "assistant", content: routed.message },
+        ] as never);
+        return {
+          ok: false as const,
+          code: "ROUTED" as const,
+          message: routed.message,
+          actions: routed.actions,
+          decision: routed.decision,
+          cost: 0,
+          intent,
+          versionId: null,
+        };
+      }
+    }
+
     // NEXORA — INTELLIGENT PROJECT & SITE ARCHITECTURE RESOLVER
     // Na criação (sem versão), resolve identidade + tipo de experiência + plano de páginas.
     if (!hasVersion) {

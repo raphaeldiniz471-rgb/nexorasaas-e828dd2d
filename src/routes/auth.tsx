@@ -5,7 +5,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
-import { signupWithIpGuard, checkSignupIpAllowance } from "@/lib/signup-guard.functions";
+import { signupWithIpGuard } from "@/lib/signup-guard.functions";
 import { deviceSignal, IP_BLOCK_TOAST } from "@/lib/signup-ip-client";
 
 import { appUrl } from "@/lib/app-url";
@@ -208,19 +208,13 @@ function AuthPage() {
   const handleGoogle = async () => {
     setLoading(true);
     try {
-      const allowance = await checkSignupIpAllowance({ data: { deviceSignal: deviceSignal() } });
-      if (!allowance.allowed) {
-        toast.error(allowance.message ?? IP_BLOCK_TOAST.message, { description: allowance.detail });
-        setLoading(false);
-        return;
-      }
       // Sempre pelo login Google gerenciado: o fluxo direto causa redirect_uri_mismatch.
       const result = await lovable.auth.signInWithOAuth("google", {
         redirect_uri: window.location.origin,
         extraParams: { prompt: "select_account" },
       });
       if (result.error) {
-        toast.error("Falha ao entrar com Google");
+        toast.error("Falha ao entrar com Google", { description: friendlyAuthError(String((result.error as { message?: string })?.message ?? result.error)) });
         setLoading(false);
         return;
       }

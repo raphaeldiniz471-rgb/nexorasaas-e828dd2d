@@ -8,7 +8,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { IP_LIMIT_MESSAGE, IP_LIMIT_DETAIL, MAX_ACCOUNTS_PER_IP } from "./signup-ip-policy";
 
 export type SignupGuardResult =
   | { ok: true; needsConfirmation: boolean }
@@ -38,12 +37,6 @@ export const signupWithIpGuard = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<SignupGuardResult> => {
-    const guard = await import("./signup-ip-guard.server");
-    const reservation = await guard.reserveSignupSlot("auth:email_password", data.deviceSignal);
-    if (!reservation.allowed) {
-      return { ok: false, code: reservation.code, message: reservation.message, detail: reservation.detail };
-    }
-
     const url = process.env["SUPABASE_URL"]!;
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"]!;
     const publicClient = createClient(url, key, {
@@ -68,17 +61,14 @@ export const signupWithIpGuard = createServerFn({ method: "POST" })
         },
       });
       if (error) {
-        await guard.releaseSignupSlot(reservation.claim, `signup_error:${error.message.slice(0, 120)}`);
         return { ok: false, code: "SIGNUP_FAILED", message: error.message };
       }
       const user = signup.user;
       if (!user) {
-        await guard.releaseSignupSlot(reservation.claim, "signup_no_user");
         return { ok: false, code: "SIGNUP_FAILED", message: "Não foi possível criar a conta. Tente novamente." };
       }
       // E-mail já cadastrado: o Supabase devolve usuário obfuscado sem identidades.
       if ((user.identities?.length ?? 0) === 0) {
-        await guard.releaseSignupSlot(reservation.claim, "email_exists");
         return {
           ok: false,
           code: "EMAIL_EXISTS",
@@ -86,42 +76,19 @@ export const signupWithIpGuard = createServerFn({ method: "POST" })
         };
       }
 
-      await guard.commitSignupSlot(reservation.claim, user.id);
       return { ok: true, needsConfirmation: !signup.session };
     } catch (err) {
-      await guard.releaseSignupSlot(reservation.claim, "unexpected");
       throw err;
     }
   });
 
 /** Pré-checagem para fluxos externos (Google/OAuth) antes do redirect. */
 export const checkSignupIpAllowance = createServerFn({ method: "POST" })
-  .inputValidator((input: { deviceSignal?: string } | undefined) => ({
-    deviceSignal: input?.deviceSignal ? String(input.deviceSignal).slice(0, 256) : null,
-  }))
-  .handler(async ({ data }): Promise<{ allowed: boolean; message?: string; detail?: string }> => {
-    const guard = await import("./signup-ip-guard.server");
-    const { count } = await guard.currentIpAccountCount(data.deviceSignal);
-    if (count >= MAX_ACCOUNTS_PER_IP) {
-      return { allowed: false, message: IP_LIMIT_MESSAGE, detail: IP_LIMIT_DETAIL };
-    }
-    return { allowed: true };
-  });
+  .inputValidator((input: { deviceSignal?: string } | undefined) => input ?? {})
+  .handler(async (): Promise<{ allowed: boolean; message?: string; detail?: string }> => ({ allowed: true }));
 
-/**
- * Vínculo obrigatório após qualquer fluxo alternativo (OAuth, magic link,
- * convite). Se o IP já tinha 2 contas, a conta recém-criada é REMOVIDA e o
- * trial Pro não é concedido.
- */
+/** Limite por IP removido: nenhuma conta é bloqueada ou removida. */
 export const enforceSignupIpPolicy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { route?: string; deviceSignal?: string } | undefined) => ({
-    route: String(input?.route ?? "auth:oauth").slice(0, 80),
-    deviceSignal: input?.deviceSignal ? String(input.deviceSignal).slice(0, 256) : null,
-  }))
-  .handler(async ({ data, context }): Promise<{ allowed: boolean; message?: string; detail?: string }> => {
-    const guard = await import("./signup-ip-guard.server");
-    const result = await guard.enforceSignupForUser(context.userId, data.route, data.deviceSignal);
-    if (result.allowed) return { allowed: true };
-    return { allowed: false, message: IP_LIMIT_MESSAGE, detail: IP_LIMIT_DETAIL };
-  });
+  .inputValidator((input: { route?: string; deviceSignal?: string } | undefined) => input ?? {})
+  .handler(async (): Promise<{ allowed: boolean; message?: string; detail?: string }> => ({ allowed: true }));

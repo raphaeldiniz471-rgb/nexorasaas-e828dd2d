@@ -1,0 +1,280 @@
+/**
+ * Subcérebros educacionais da Nexora (determinísticos; serviços externos só como fonte).
+ * Curriculum Brain · Research Brain · Teacher Brain · Assessment Brain · Simulation Brain.
+ */
+import { norm, validateQuestion, type DraftQuestion } from "./engine";
+
+const UA = { "User-Agent": "NexoraEducation/1.0 (educacao)" };
+
+/* ───────── Goal understanding ───────── */
+export type Goal = { goal: string; category: "concurso" | "enem" | "vestibular" | "faculdade" | "idioma" | "escola" | "certificacao" | "geral"; examDate: string | null };
+
+export function understandGoal(message: string): Goal {
+  const m = message.trim();
+  const n = norm(m);
+  const goal = m
+    .replace(/^\s*(eu\s+)?(quero|preciso|vou|gostaria de)?\s*(me\s+)?(preparar|estudar|aprender|passar)\s*(para|pra|no|na|em|o|a)?\s*/i, "")
+    .replace(/^(o|a|os|as|concurso d[aeo]s?|prova d[aeo]s?)\s+/i, "")
+    .replace(/[.!?]+$/, "")
+    .trim() || m;
+  const category: Goal["category"] =
+    /\benem\b/.test(n) ? "enem"
+    : /vestibular|fuvest|unicamp/.test(n) ? "vestibular"
+    : /concurso|guarda|policia|bombeiro|tribunal|inss|banco do brasil|receita|prefeitura|militar|agente|escrivao|delegado|analista|tecnico judiciario/.test(n) ? "concurso"
+    : /ingles|espanhol|frances|alemao|italiano|japones|idioma/.test(n) ? "idioma"
+    : /faculdade|universidade|disciplina|semestre|calculo|engenharia/.test(n) ? "faculdade"
+    : /certifica|aws|cisco|pmp|toefl|ielts/.test(n) ? "certificacao"
+    : /\bserie\b|ano do ensino|escola|fundamental|ensino medio/.test(n) ? "escola"
+    : "geral";
+  const d = m.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return { goal: goal.charAt(0).toUpperCase() + goal.slice(1), category, examDate: d ? `${d[3]}-${d[2].padStart(2, "0")}-${d[1].padStart(2, "0")}` : null };
+}
+
+/* ───────── Curriculum Brain ───────── */
+export type CurriculumTree = { title: string; objective: string; topics: { title: string; objective: string }[] }[];
+
+const PT = { title: "Língua Portuguesa", objective: "Ler, interpretar e escrever conforme a norma padrão.", topics: [
+  { title: "Interpretação de texto", objective: "Identificar ideia central, inferências e intenção do autor." },
+  { title: "Ortografia", objective: "Aplicar regras de escrita e acentuação." },
+  { title: "Concordância verbal", objective: "Relacionar verbo e sujeito corretamente." },
+  { title: "Sintaxe", objective: "Analisar termos da oração e do período." },
+] };
+const MAT = { title: "Matemática e Raciocínio Lógico", objective: "Resolver problemas quantitativos e lógicos.", topics: [
+  { title: "Porcentagem", objective: "Calcular aumentos, descontos e proporções percentuais." },
+  { title: "Razão e proporção", objective: "Resolver problemas de regra de três." },
+  { title: "Lógica proposicional", objective: "Avaliar proposições e conectivos." },
+] };
+const CONST = { title: "Direito Constitucional", objective: "Compreender a Constituição Federal de 1988.", topics: [
+  { title: "Direitos fundamentais", objective: "Conhecer direitos e garantias do art. 5º." },
+  { title: "Organização do Estado", objective: "Entender União, estados, municípios e competências." },
+  { title: "Administração pública", objective: "Aplicar os princípios do art. 37." },
+] };
+const ADM = { title: "Direito Administrativo", objective: "Entender a atuação da administração pública.", topics: [
+  { title: "Ato administrativo", objective: "Reconhecer requisitos e atributos dos atos." },
+  { title: "Poder de polícia", objective: "Compreender limites do poder de polícia." },
+] };
+const INFO = { title: "Informática", objective: "Usar ferramentas digitais básicas com segurança.", topics: [
+  { title: "Segurança da informação", objective: "Reconhecer ameaças e boas práticas." },
+  { title: "Planilha eletrônica", objective: "Usar fórmulas e funções básicas." },
+] };
+
+export function curriculumFor(g: Goal): CurriculumTree | null {
+  const n = norm(g.goal);
+  if (g.category === "concurso") {
+    const leg = /guarda/.test(n)
+      ? { title: "Legislação específica", objective: "Conhecer a legislação da carreira.", topics: [
+          { title: "Estatuto Geral das Guardas Municipais", objective: "Conhecer a Lei 13.022/2014: princípios e competências." },
+          { title: "Estatuto do Desarmamento", objective: "Conhecer regras sobre porte e posse de armas." },
+          { title: "Direitos humanos", objective: "Aplicar princípios de direitos humanos na atuação pública." },
+        ] }
+      : /policia|bombeiro|militar/.test(n)
+        ? { title: "Legislação específica", objective: "Conhecer a legislação da carreira.", topics: [
+            { title: "Direito penal", objective: "Compreender crime, pena e princípios penais." },
+            { title: "Estatuto do Desarmamento", objective: "Conhecer regras sobre armas." },
+            { title: "Direitos humanos", objective: "Aplicar princípios de direitos humanos." },
+          ] }
+        : null;
+    return [PT, MAT, CONST, ADM, INFO, ...(leg ? [leg] : [])];
+  }
+  if (g.category === "enem" || g.category === "vestibular") return [
+    { ...PT, title: "Linguagens" },
+    { title: "Matemática", objective: "Resolver problemas contextualizados.", topics: [MAT.topics[0], MAT.topics[1], { title: "Função afim", objective: "Interpretar funções de 1º grau." }, { title: "Estatística", objective: "Ler média, moda e mediana." }] },
+    { title: "Ciências da Natureza", objective: "Compreender fenômenos naturais.", topics: [{ title: "Ecologia", objective: "Relações entre seres vivos e ambiente." }, { title: "Cinemática", objective: "Movimento, velocidade e aceleração." }, { title: "Estequiometria", objective: "Relações quantitativas em reações." }] },
+    { title: "Ciências Humanas", objective: "Analisar processos históricos e geográficos.", topics: [{ title: "Brasil Colônia", objective: "Economia e sociedade coloniais." }, { title: "Era Vargas", objective: "Estado Novo e trabalhismo." }, { title: "Urbanização", objective: "Processos de urbanização no Brasil." }] },
+    { title: "Redação", objective: "Produzir texto dissertativo-argumentativo.", topics: [{ title: "Texto dissertativo-argumentativo", objective: "Estrutura, tese e proposta de intervenção." }] },
+  ];
+  if (g.category === "idioma") {
+    const lang = /espanhol/.test(n) ? "Língua espanhola" : /frances/.test(n) ? "Língua francesa" : /alemao/.test(n) ? "Língua alemã" : /italiano/.test(n) ? "Língua italiana" : "Língua inglesa";
+    return [{ title: lang, objective: "Comunicar-se com autonomia crescente.", topics: [
+      { title: `Gramática da ${lang.toLowerCase()}`, objective: "Estruturas básicas e tempos verbais." },
+      { title: `Vocabulário essencial`, objective: "Palavras e expressões do cotidiano." },
+      { title: `Pronúncia`, objective: "Sons e entonação." },
+      { title: `Leitura em ${lang.toLowerCase().replace("língua ", "")}`, objective: "Compreender textos curtos." },
+    ] }];
+  }
+  return null; // assunto livre: currículo vem da pesquisa
+}
+
+/* ───────── Research Brain: SEARCH→COLLECT→EXTRACT→CLASSIFY→VALIDATE→COMPARE→STORE ───────── */
+export type Evidence = { title: string; url: string; excerpt: string; kind: "encyclopedia" | "official" | "web" };
+
+async function wiki(params: Record<string, string>): Promise<any> {
+  try {
+    const q = new URLSearchParams({ format: "json", origin: "*", ...params });
+    const r = await fetch(`https://pt.wikipedia.org/w/api.php?${q}`, { headers: UA, signal: AbortSignal.timeout(8000) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+export async function researchTopic(topic: string, context = ""): Promise<{ material: string; evidence: Evidence[]; sections: string[] }> {
+  const j = await wiki({ action: "query", generator: "search", gsrsearch: `${topic} ${context}`.trim(), gsrlimit: "3", prop: "extracts|info", explaintext: "1", exchars: "9000", inprop: "url", redirects: "1" });
+  const pages = Object.values(j?.query?.pages ?? {}) as { title: string; extract?: string; fullurl?: string; index?: number }[];
+  pages.sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
+  const evidence: Evidence[] = [];
+  const sections: string[] = [];
+  let material = "";
+  const tWords = norm(topic).split(" ").filter((w) => w.length > 3);
+  for (const p of pages) {
+    const ex = (p.extract ?? "").trim();
+    // VALIDATE: a página precisa tratar do assunto
+    if (ex.length < 300 || (tWords.length && !tWords.some((w) => norm(p.title + " " + ex.slice(0, 800)).includes(w)))) continue;
+    for (const s of ex.matchAll(/^==+\s*(.+?)\s*==+$/gm)) if (!/refer|liga|ver tamb|bibliog|nota|fonte/i.test(s[1])) sections.push(s[1]);
+    const clean = ex.replace(/^==+.*==+$/gm, "").replace(/\n{2,}/g, "\n").trim();
+    material += `\n${clean}`;
+    evidence.push({ title: p.title, url: p.fullurl ?? `https://pt.wikipedia.org/wiki/${encodeURIComponent(p.title)}`, excerpt: clean.slice(0, 400), kind: "encyclopedia" });
+    if (evidence.length >= 2) break;
+  }
+  return { material: material.trim(), evidence, sections: [...new Set(sections)].slice(0, 8) };
+}
+
+/** Busca editais/páginas oficiais; sinaliza conflito quando edições diferentes aparecem. */
+export async function researchOfficial(goal: string): Promise<{ evidence: Evidence[]; conflict: string | null }> {
+  const evidence: Evidence[] = [];
+  try {
+    const r = await fetch("https://html.duckduckgo.com/html/", {
+      method: "POST", headers: { ...UA, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ q: `edital ${goal} conteúdo programático` }), signal: AbortSignal.timeout(8000),
+    });
+    const html = r.ok ? await r.text() : "";
+    for (const m of html.matchAll(/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?class="result__snippet"[^>]*>([\s\S]*?)<\/a>/g)) {
+      let url = m[1];
+      try { const u = new URL(url.startsWith("//") ? `https:${url}` : url, "https://duckduckgo.com"); url = u.searchParams.get("uddg") ?? u.toString(); } catch { continue; }
+      const strip = (s: string) => s.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').trim();
+      const host = (() => { try { return new URL(url).hostname; } catch { return ""; } })();
+      if (!host || /duckduckgo/.test(host)) continue;
+      evidence.push({ title: strip(m[2]), url, excerpt: strip(m[3]).slice(0, 300), kind: /\.gov\.br$|\.leg\.br$|\.jus\.br$/.test(host) ? "official" : "web" });
+      if (evidence.length >= 5) break;
+    }
+  } catch { /* fonte indisponível: sem evidência, sem invenção */ }
+  const years = [...new Set(evidence.flatMap((e) => (e.title + " " + e.excerpt).match(/\b20[12]\d\b/g) ?? []))].sort();
+  const conflict = years.length > 1 ? `Fontes citam edições diferentes (${years.join(", ")}). Confirme o edital vigente.` : null;
+  return { evidence, conflict };
+}
+
+export async function curriculumFromResearch(topic: string): Promise<CurriculumTree> {
+  const r = await researchTopic(topic);
+  const topics = (r.sections.length ? r.sections : ["Conceitos fundamentais", "Aplicações", "Desenvolvimento"]).slice(0, 6)
+    .map((s) => ({ title: r.sections.length ? `${s}` : `${s} de ${topic}`, objective: `Compreender ${s.toLowerCase()} em ${topic}.` }));
+  return [{ title: topic, objective: `Dominar ${topic}.`, topics }];
+}
+
+/* ───────── Teacher Brain ───────── */
+export type LessonSection = { kind: "explain" | "example" | "analogy" | "check" | "summary"; title: string; text: string; question_id?: string };
+
+export function sentencesOf(text: string): string[] {
+  return text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map((s) => s.trim())
+    .filter((s) => s.length >= 50 && s.length <= 260 && !/[{}|=]|\bISBN\b|http/.test(s));
+}
+
+export function buildLessonSections(topic: string, material: string, strategy: string): LessonSection[] {
+  const s = sentencesOf(material);
+  if (s.length < 3) return [];
+  const per = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
+  const explain1 = s.slice(0, per).join(" ");
+  const explain2 = s.slice(per, per * 2).join(" ");
+  const example = s.find((x) => /por exemplo|como |exemplo|caso |quando /i.test(x) && !explain1.includes(x)) ?? s[per * 2] ?? "";
+  const out: LessonSection[] = [
+    { kind: "explain", title: `O que é ${topic}`, text: explain1 },
+  ];
+  if (strategy === "simplificada") out.push({ kind: "analogy", title: "Em outras palavras", text: `Pense em ${topic} assim: ${s[0].replace(/\.$/, "")}. Guarde a ideia principal antes dos detalhes.` });
+  out.push({ kind: "check", title: "Verifique sua compreensão", text: "Responda antes de continuar." });
+  if (explain2) out.push({ kind: "explain", title: "Aprofundando", text: explain2 });
+  if (example) out.push({ kind: "example", title: "Exemplo e contexto", text: example });
+  out.push({ kind: "check", title: "Mais uma verificação", text: "Responda antes de avançar." });
+  out.push({ kind: "summary", title: "Resumo da aula", text: s.slice(0, 2).map((x) => "• " + x).join("\n") });
+  return out;
+}
+
+/* ───────── Assessment Brain (geração original + validação + reparo) ───────── */
+const STOP = new Set(["Segundo", "Entre", "Durante", "Assim", "Além", "Após", "Esse", "Essa", "Este", "Esta", "Como", "Também", "Para", "Porém", "Contudo", "Desde", "Quando", "Nesse", "Nessa", "Brasil"]);
+
+function keyTerms(s: string): string[] {
+  const caps = [...s.matchAll(/(?<!^)(?<=\s)([A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]{3,}(?:\s(?:de|da|do|dos|das)?\s?[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]+)*)/g)].map((m) => m[1]).filter((w) => !STOP.has(w));
+  const nums = [...s.matchAll(/\b(1[0-9]{3}|20[0-9]{2})\b/g)].map((m) => m[1]);
+  const longs = [...s.matchAll(/\b([a-záéíóúâêôãõç]{9,})\b/g)].map((m) => m[1]);
+  return [...nums, ...caps, ...longs];
+}
+
+function shuffle<T>(a: T[], seed: number): T[] {
+  const r = [...a]; let x = seed || 7;
+  for (let i = r.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = x % (i + 1); [r[i], r[j]] = [r[j], r[i]]; }
+  return r;
+}
+
+function distractors(term: string, pool: string[], seed: number): string[] {
+  if (/^\d{4}$/.test(term)) { const y = +term; return shuffle([y - 10, y + 12, y - 25, y + 5, y - 3].map(String), seed).slice(0, 3); }
+  const isCap = /^[A-ZÁÉÍÓÚ]/.test(term);
+  const same = [...new Set(pool.filter((p) => p !== term && norm(p) !== norm(term) && /^[A-ZÁÉÍÓÚ]/.test(p) === isCap && !/^\d{4}$/.test(p)))];
+  return shuffle(same, seed).slice(0, 3);
+}
+
+function mathQuestions(topic: string, count: number, seed: number): DraftQuestion[] {
+  const out: DraftQuestion[] = [];
+  const t = norm(topic);
+  for (let i = 0; i < count; i++) {
+    const a = 20 + ((seed + i * 37) % 80) * 5, p = [10, 15, 20, 25, 30, 40][(seed + i) % 6];
+    let stem: string, correct: number, explanation: string;
+    if (/porcent/.test(t)) { stem = `Um produto custa R$ ${a},00 e recebe desconto de ${p}%. Qual o novo preço, em reais?`; correct = a - (a * p) / 100; explanation = `${p}% de ${a} = ${(a * p) / 100}; ${a} − ${(a * p) / 100} = ${correct}.`; }
+    else if (/razao|propor/.test(t)) { const k = 2 + ((seed + i) % 5); stem = `Se ${k} cadernos custam R$ ${k * 7},00, quanto custam ${k + 3} cadernos, em reais?`; correct = (k + 3) * 7; explanation = `Cada caderno custa R$ 7,00; ${k + 3} × 7 = ${correct}.`; }
+    else if (/estatist|media/.test(t)) { const v = [a, a + p, a + 2 * p]; stem = `Qual a média aritmética de ${v.join(", ")}?`; correct = a + p; explanation = `Soma ${v.reduce((x, y) => x + y)} ÷ 3 = ${correct}.`; }
+    else { const b = 3 + ((seed + i) % 9); stem = `Resolva: ${a} + ${b} × 2 = ?`; correct = a + b * 2; explanation = `Multiplicação primeiro: ${b} × 2 = ${b * 2}; ${a} + ${b * 2} = ${correct}.`; }
+    const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
+    const opts = shuffle([correct, correct + p / 5 + 1, correct * 1.1, correct - 3].map((n) => fmt(Math.round(n * 100) / 100)), seed + i);
+    out.push({ type: "multiple_choice", stem, options: [...new Set(opts)], correct: fmt(correct), explanation, hint: "Faça a conta por etapas e confira a unidade.", criteria: [], topic, difficulty: 2, source: "Nexora (questão original calculada)" });
+  }
+  return out;
+}
+
+export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string } = {}): DraftQuestion[] {
+  const seed = opts.seed ?? Date.now() % 997;
+  const types = opts.types ?? ["multiple_choice", "true_false", "multiple_choice", "short_answer"];
+  if (/porcent|razao|propor|estatist|logica prop|calculo|aritmet|matemat/.test(norm(topic)) && !types.includes("essay"))
+    return mathQuestions(topic, count, seed);
+  const sents = shuffle(sentencesOf(material), seed);
+  const pool = sents.flatMap(keyTerms);
+  const scope = norm(topic).split(" ").filter((w) => w.length > 3);
+  const out: DraftQuestion[] = [];
+  const used = new Set<string>();
+  let ti = 0;
+  for (const s of sents) {
+    if (out.length >= count) break;
+    const type = types[ti % types.length];
+    if (type === "essay") {
+      const crit = [...new Set(sentencesOf(material).slice(0, 12).flatMap(keyTerms))].slice(0, 4);
+      if (crit.length < 2) continue;
+      out.push({ type: "essay", stem: `Explique, com suas palavras, os principais aspectos de ${topic}. Relacione causas, características e consequências.`, options: [], correct: crit.join("; "), explanation: "Critérios: " + crit.join(", "), hint: "Use exemplos e conecte as ideias.", criteria: crit, topic, difficulty: 3, source: opts.source });
+      ti++; continue;
+    }
+    const terms = keyTerms(s).filter((t) => !used.has(t) && t.length >= 4);
+    const term = terms[0];
+    if (!term) continue;
+    const blank = s.replace(term, "_____");
+    if (blank === s) continue;
+    let q: DraftQuestion | null = null;
+    if (type === "multiple_choice") {
+      const d = distractors(term, pool, seed + out.length);
+      if (d.length < 3) continue;
+      q = { type, stem: `Complete corretamente: "${blank}"`, options: shuffle([term, ...d], seed + out.length), correct: term, explanation: s, hint: "Releia a explicação da aula e pense no termo que dá sentido à frase.", criteria: [], topic, difficulty: 2, source: opts.source };
+    } else if (type === "true_false") {
+      const d = distractors(term, pool, seed + out.length)[0];
+      const falseV = d && out.length % 2 === 1;
+      q = { type, stem: `Verdadeiro ou falso: "${falseV ? s.replace(term, d) : s}"`, options: ["Verdadeiro", "Falso"], correct: falseV ? "Falso" : "Verdadeiro", explanation: falseV ? `O correto é: ${s}` : "A afirmação está correta.", hint: "Compare cada termo com o que foi explicado.", criteria: [], topic, difficulty: 1, source: opts.source };
+    } else {
+      if (term.split(" ").length > 3) continue;
+      q = { type: "short_answer", stem: `Qual termo completa a frase? "${blank}"`, options: [], correct: term, explanation: s, hint: `A resposta começa com "${term[0]}" e tem ${term.length} letras.`, criteria: [], topic, difficulty: 3, source: opts.source };
+    }
+    // VALIDATE → REPAIR (troca de tipo) → VALIDATE
+    let rep = validateQuestion(q, [] /* escopo checado pela origem do material */);
+    if (!rep.ok && q.type === "multiple_choice") { q = { ...q, options: [...new Set(q.options)] }; rep = validateQuestion(q); }
+    if (!rep.ok) continue;
+    used.add(term); out.push(q); ti++;
+  }
+  void scope;
+  return out;
+}
+
+/** Simulation Brain: blueprint proporcional ao peso das matérias. */
+export function simulationBlueprint(subjects: { id: string; title: string; weight: number; topics: { id: string; title: string }[] }[], total: number) {
+  const w = subjects.reduce((s, x) => s + x.weight, 0) || 1;
+  return subjects.map((s) => ({ subject: s.title, subject_id: s.id, questions: Math.max(1, Math.round((s.weight / w) * total)), topics: s.topics }));
+}

@@ -99,21 +99,27 @@ export function curriculumFor(g: Goal): CurriculumTree | null {
 export type Evidence = { title: string; url: string; excerpt: string; kind: "encyclopedia" | "official" | "web" };
 
 async function wiki(params: Record<string, string>): Promise<any> {
-  try {
-    const q = new URLSearchParams({ format: "json", origin: "*", ...params });
-    const r = await fetch(`https://pt.wikipedia.org/w/api.php?${q}`, { headers: UA, signal: AbortSignal.timeout(8000) });
-    return r.ok ? await r.json() : null;
-  } catch { return null; }
+  const q = new URLSearchParams({ format: "json", origin: "*", ...params });
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await fetch(`https://pt.wikipedia.org/w/api.php?${q}`, { headers: UA, signal: AbortSignal.timeout(10000) });
+      if (r.ok) return await r.json();
+    } catch { /* retry */ }
+    await new Promise((res) => setTimeout(res, 400 * (i + 1)));
+  }
+  return null;
 }
 
 export async function researchTopic(topic: string, context = ""): Promise<{ material: string; evidence: Evidence[]; sections: string[] }> {
   // SEARCH → COLLECT (extratos pedidos um a um: a API só devolve 1 extrato completo por chamada)
   let found: string[] = [];
-  for (const q of [topic, `${topic} ${context}`.trim()]) {
+  const words = norm(topic).split(" ").filter((w) => w.length > 3);
+  for (const q of [topic, `${topic} ${context}`.trim(), ...topic.split(/\s+/).filter((w) => w.length > 3)]) {
     const s = await wiki({ action: "query", list: "search", srsearch: q, srlimit: "4" });
     found = (s?.query?.search ?? []).map((x: { title: string }) => x.title);
     if (found.length) break;
   }
+  void words;
   const pages = (await Promise.all(found.slice(0, 3).map(async (t) => {
     const j = await wiki({ action: "query", titles: t, prop: "extracts|info", explaintext: "1", exchars: "9000", inprop: "url", redirects: "1" });
     return Object.values(j?.query?.pages ?? {})[0] as { title: string; extract?: string; fullurl?: string } | undefined;

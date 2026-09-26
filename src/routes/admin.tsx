@@ -57,7 +57,7 @@ function Admin() {
           <h1 className="mt-4 text-xl font-semibold">Área restrita</h1>
           <p className="mt-2 text-sm text-muted-foreground">Se ainda não há nenhum admin, você pode se promover (apenas o primeiro).</p>
           <Button className="mt-6" onClick={selfPromote}>Tornar-me admin</Button>
-          <Link to="/area" className="mt-4 block text-xs text-muted-foreground hover:text-foreground">Voltar</Link>
+          <Link to="/dashboard" className="mt-4 block text-xs text-muted-foreground hover:text-foreground">Voltar</Link>
         </div>
       </main>
     );
@@ -67,7 +67,7 @@ function Admin() {
     <main className="relative min-h-screen bg-background text-foreground">
       <header className="border-b border-white/5 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-4">
-          <Link to="/area" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Área</Link>
+          <Link to="/dashboard" className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Área</Link>
           <h1 className="font-semibold">Admin</h1>
           <div className="w-12" />
         </div>

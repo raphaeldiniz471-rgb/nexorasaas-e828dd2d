@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, TrendingUp, MessageCircle, Crown, Mail,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, BookOpen, TrendingUp, MessageCircle, Crown, Mail,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,

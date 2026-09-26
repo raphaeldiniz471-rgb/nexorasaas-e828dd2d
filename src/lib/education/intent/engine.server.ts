@@ -106,8 +106,10 @@ async function chatLesson(db: DB, t: Turn, d: Dialog, p: Profile, r: Resolution)
   const hp = String(p.preferences!.hard_part ?? "");
   const focus = hp && hp !== "__inicio__" ? hp : subject;
   const { researchTopic, buildLessonSections } = await import("@/lib/education/brains.server");
-  let mat = await researchTopic(`${focus}${focus === subject ? "" : " " + subject}`, "").catch(() => null);
-  if (!mat || mat.material.length < 300) mat = await researchTopic(focus, "").catch(() => null);
+  const sing = focus.replace(/ções\b/i, "ção").replace(/s\b/i, "");
+  let mat = await researchTopic(focus, "").catch(() => null);
+  const onTopic = (m: typeof mat) => !!m && m.material.length >= 300 && m.evidence.some((e) => normalize(e.title).includes(normalize(sing).slice(0, 5)));
+  if (!onTopic(mat) && sing !== focus) { const m2 = await researchTopic(sing, "").catch(() => null); if (onTopic(m2)) mat = m2; }
   if ((!mat || mat.material.length < 300) && focus !== subject) mat = await researchTopic(subject, "").catch(() => null);
   d.pending_slot = null; d.active_target_key = p.target_key; d.last_intent = "START_LESSON"; d.last_topic = focus; d.explain_depth = 0;
   await saveDialog(db, d);

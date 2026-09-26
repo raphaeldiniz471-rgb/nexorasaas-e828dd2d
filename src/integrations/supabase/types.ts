@@ -3689,6 +3689,714 @@ export type Database = {
         }
         Relationships: []
       }
+      edu_answers: {
+        Row: {
+          answer: string | null
+          answered_at: string
+          attempt_id: string
+          feedback: string | null
+          id: string
+          is_correct: boolean | null
+          points: number | null
+          question_id: string
+          tries: number
+          user_id: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string
+          attempt_id: string
+          feedback?: string | null
+          id?: string
+          is_correct?: boolean | null
+          points?: number | null
+          question_id: string
+          tries?: number
+          user_id: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string
+          attempt_id?: string
+          feedback?: string | null
+          id?: string
+          is_correct?: boolean | null
+          points?: number | null
+          question_id?: string
+          tries?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_answers_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: false
+            referencedRelation: "edu_attempts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "edu_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_assessments: {
+        Row: {
+          blueprint: Json
+          created_at: string
+          id: string
+          journey_id: string
+          kind: string
+          node_id: string | null
+          question_ids: string[]
+          status: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          blueprint?: Json
+          created_at?: string
+          id?: string
+          journey_id: string
+          kind?: string
+          node_id?: string | null
+          question_ids?: string[]
+          status?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          blueprint?: Json
+          created_at?: string
+          id?: string
+          journey_id?: string
+          kind?: string
+          node_id?: string | null
+          question_ids?: string[]
+          status?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_assessments_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_assessments_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_attempts: {
+        Row: {
+          assessment_id: string
+          evaluated_at: string | null
+          id: string
+          locked_at: string | null
+          max_score: number | null
+          number: number
+          percent: number | null
+          result: Json
+          score: number | null
+          started_at: string
+          status: string
+          submitted_at: string | null
+          user_id: string
+        }
+        Insert: {
+          assessment_id: string
+          evaluated_at?: string | null
+          id?: string
+          locked_at?: string | null
+          max_score?: number | null
+          number: number
+          percent?: number | null
+          result?: Json
+          score?: number | null
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          evaluated_at?: string | null
+          id?: string
+          locked_at?: string | null
+          max_score?: number | null
+          number?: number
+          percent?: number | null
+          result?: Json
+          score?: number | null
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_attempts_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "edu_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_curriculum_nodes: {
+        Row: {
+          created_at: string
+          id: string
+          journey_id: string
+          kind: string
+          objective: string | null
+          parent_id: string | null
+          position: number
+          prerequisite_ids: string[]
+          title: string
+          user_id: string
+          weight: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          journey_id: string
+          kind?: string
+          objective?: string | null
+          parent_id?: string | null
+          position?: number
+          prerequisite_ids?: string[]
+          title: string
+          user_id: string
+          weight?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          journey_id?: string
+          kind?: string
+          objective?: string | null
+          parent_id?: string | null
+          position?: number
+          prerequisite_ids?: string[]
+          title?: string
+          user_id?: string
+          weight?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_curriculum_nodes_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_curriculum_nodes_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_events: {
+        Row: {
+          created_at: string
+          id: string
+          journey_id: string | null
+          latency_ms: number | null
+          level: string
+          module: string
+          payload: Json
+          type: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          journey_id?: string | null
+          latency_ms?: number | null
+          level?: string
+          module?: string
+          payload?: Json
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          journey_id?: string | null
+          latency_ms?: number | null
+          level?: string
+          module?: string
+          payload?: Json
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_events_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_journeys: {
+        Row: {
+          category: string
+          created_at: string
+          curriculum_confirmed: boolean
+          exam_date: string | null
+          goal: string
+          id: string
+          minutes_per_day: number
+          next_action: Json
+          profile: Json
+          state: string
+          study_minutes: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          curriculum_confirmed?: boolean
+          exam_date?: string | null
+          goal: string
+          id?: string
+          minutes_per_day?: number
+          next_action?: Json
+          profile?: Json
+          state?: string
+          study_minutes?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          curriculum_confirmed?: boolean
+          exam_date?: string | null
+          goal?: string
+          id?: string
+          minutes_per_day?: number
+          next_action?: Json
+          profile?: Json
+          state?: string
+          study_minutes?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      edu_lessons: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          journey_id: string
+          node_id: string
+          sections: Json
+          status: string
+          step: number
+          strategy: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          journey_id: string
+          node_id: string
+          sections?: Json
+          status?: string
+          step?: number
+          strategy?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          journey_id?: string
+          node_id?: string
+          sections?: Json
+          status?: string
+          step?: number
+          strategy?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_lessons_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_lessons_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_mastery: {
+        Row: {
+          attempts: number
+          correct: number
+          ease: number
+          error_streak: number
+          id: string
+          interval_days: number
+          journey_id: string
+          last_studied_at: string | null
+          mastery: number
+          next_review_at: string | null
+          node_id: string
+          self_difficulty: number | null
+          user_id: string
+        }
+        Insert: {
+          attempts?: number
+          correct?: number
+          ease?: number
+          error_streak?: number
+          id?: string
+          interval_days?: number
+          journey_id: string
+          last_studied_at?: string | null
+          mastery?: number
+          next_review_at?: string | null
+          node_id: string
+          self_difficulty?: number | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          correct?: number
+          ease?: number
+          error_streak?: number
+          id?: string
+          interval_days?: number
+          journey_id?: string
+          last_studied_at?: string | null
+          mastery?: number
+          next_review_at?: string | null
+          node_id?: string
+          self_difficulty?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_mastery_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_mastery_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_plan_items: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          journey_id: string
+          kind: string
+          minutes: number
+          node_id: string | null
+          plan_version: number
+          status: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          journey_id: string
+          kind: string
+          minutes?: number
+          node_id?: string | null
+          plan_version?: number
+          status?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          journey_id?: string
+          kind?: string
+          minutes?: number
+          node_id?: string | null
+          plan_version?: number
+          status?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_plan_items_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_plan_items_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_question_keys: {
+        Row: {
+          correct_answer: string
+          criteria: Json
+          explanation: string | null
+          hint: string | null
+          question_id: string
+        }
+        Insert: {
+          correct_answer: string
+          criteria?: Json
+          explanation?: string | null
+          hint?: string | null
+          question_id: string
+        }
+        Update: {
+          correct_answer?: string
+          criteria?: Json
+          explanation?: string | null
+          hint?: string | null
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_question_keys_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "edu_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_questions: {
+        Row: {
+          created_at: string
+          difficulty: number
+          id: string
+          journey_id: string | null
+          learning_objective: string | null
+          node_id: string | null
+          options: Json
+          question_key: string
+          question_type: string
+          skill: string | null
+          source: string | null
+          stem: string
+          subject: string | null
+          subtopic: string | null
+          tags: string[]
+          topic: string | null
+          used: boolean
+          user_id: string
+          validation_report: Json
+          validation_status: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          difficulty?: number
+          id?: string
+          journey_id?: string | null
+          learning_objective?: string | null
+          node_id?: string | null
+          options?: Json
+          question_key?: string
+          question_type?: string
+          skill?: string | null
+          source?: string | null
+          stem: string
+          subject?: string | null
+          subtopic?: string | null
+          tags?: string[]
+          topic?: string | null
+          used?: boolean
+          user_id: string
+          validation_report?: Json
+          validation_status?: string
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          difficulty?: number
+          id?: string
+          journey_id?: string | null
+          learning_objective?: string | null
+          node_id?: string | null
+          options?: Json
+          question_key?: string
+          question_type?: string
+          skill?: string | null
+          source?: string | null
+          stem?: string
+          subject?: string | null
+          subtopic?: string | null
+          tags?: string[]
+          topic?: string | null
+          used?: boolean
+          user_id?: string
+          validation_report?: Json
+          validation_status?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_questions_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_questions_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_sources: {
+        Row: {
+          conflict: string | null
+          excerpt: string | null
+          id: string
+          journey_id: string
+          kind: string
+          node_id: string | null
+          retrieved_at: string
+          title: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          conflict?: string | null
+          excerpt?: string | null
+          id?: string
+          journey_id: string
+          kind?: string
+          node_id?: string | null
+          retrieved_at?: string
+          title: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          conflict?: string | null
+          excerpt?: string | null
+          id?: string
+          journey_id?: string
+          kind?: string
+          node_id?: string | null
+          retrieved_at?: string
+          title?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_sources_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_sources_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_videos: {
+        Row: {
+          channel: string | null
+          created_at: string
+          id: string
+          journey_id: string
+          node_id: string | null
+          title: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          channel?: string | null
+          created_at?: string
+          id?: string
+          journey_id: string
+          node_id?: string | null
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          channel?: string | null
+          created_at?: string
+          id?: string
+          journey_id?: string
+          node_id?: string | null
+          title?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_videos_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_videos_node_id_fkey"
+            columns: ["node_id"]
+            isOneToOne: false
+            referencedRelation: "edu_curriculum_nodes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       email_events: {
         Row: {
           attempts: number

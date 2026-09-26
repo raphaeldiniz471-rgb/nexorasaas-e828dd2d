@@ -51,7 +51,7 @@ export const SUBJECTS: { re: RegExp; label: string }[] = [
 
 const COURSES = /\b(medicina|direito|engenharia( \w+)?|odontologia|enfermagem|psicologia|arquitetura|veterinaria|farmacia|nutricao|fisioterapia|administracao|economia|computacao|ciencia da computacao|jornalismo|pedagogia|biomedicina|contabilidade)\b/;
 
-const cap = (s: string) => s.replace(/\s+/g, " ").trim().replace(/(^|\s)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase());
+const cap = (s: string) => s.replace(/\s+/g, " ").trim().replace(/(^|\s)(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|Para)(?= )/g, (w) => w.toLowerCase());
 const slug = (s: string) => normalize(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
 
 function arbitraryTarget(n: string, raw: string): Target | undefined {

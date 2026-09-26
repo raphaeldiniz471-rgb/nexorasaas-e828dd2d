@@ -12,8 +12,8 @@ export function conceptFromHistory(history: { role: string; content: string }[])
 }
 
 export function simplify(concept: string, material: string, previous: string, depth: number) {
-  const prev = new Set(sentences(previous).map((s) => s.slice(0, 60)));
-  const pool = sentences(material).filter((s) => !prev.has(s.slice(0, 60)));
+  const prevText = previous.replace(/\*\*[^*]+:\*\*/g, " ").replace(/[*_]/g, "").toLowerCase();
+  const pool = sentences(material).filter((s) => !prevText.includes(s.toLowerCase().slice(0, 50)));
   const short = [...pool].sort((a, b) => a.length - b.length);
   const key = concept.split(" ").find((w) => w.length > 3) ?? concept;
   const rel = short.filter((s) => s.toLowerCase().includes(key.toLowerCase().slice(0, 6)));

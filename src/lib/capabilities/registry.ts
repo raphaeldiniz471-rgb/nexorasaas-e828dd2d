@@ -93,8 +93,8 @@ registerModule(
 registerModule(
   { id: "creatives", name: "Criador de Criativos", description: "Gera imagens, artes e criativos.", canDo: "gerar imagens, artes e criativos para campanhas", route: "/owner-core?view=creatives", permission: "owner", related: ["project_builder"], fallback: "O Criador de Criativos gera imagens e artes." },
   [
-    { id: "generate_image", label: "gerar imagens e artes", module: "creatives", permission: "owner", signals: [/\b(crie|criar|gere|gerar|desenhe|desenhar|faca|fazer|produza)\b.*\b(imagem|imagens|foto|ilustracao|arte|logo|logotipo|criativo|banner para instagram|post para instagram)\b/], exclude: [/\b(no site|na pagina|do site|da pagina|na secao|no hero|no topo|no projeto)\b/], status: "active", tools: ["creatives-ai"] },
-    { id: "generate_video", label: "gerar vídeos", module: "creatives", permission: "owner", signals: [/\b(crie|criar|gere|gerar|edite|editar|faca|fazer|produza)\b.*\b(video|videos|reels|animacao)\b/], exclude: [/\b(no site|na pagina|do site)\b/, /\b(recomende|indique|busque|procure|assistir)\b/], status: "active", tools: ["video-engine"] },
+    { id: "generate_image", label: "gerar imagens e artes", module: "creatives", permission: "owner", signals: [/\b(crie|cria|criar|gere|gera|gerar|desenhe|desenha|desenhar|faca|faz|fazer|produza)\b.*\b(imagem|imagens|foto|ilustracao|arte|logo|logotipo|criativo|banner para instagram|post para instagram)\b/], exclude: [/\b(no site|na pagina|do site|da pagina|na secao|no hero|no topo|no projeto)\b/], status: "active", tools: ["creatives-ai"] },
+    { id: "generate_video", label: "gerar vídeos", module: "creatives", permission: "owner", signals: [/\b(crie|cria|criar|gere|gera|gerar|edite|editar|faca|faz|fazer|produza)\b.*\b(video|videos|reels|animacao)\b/], exclude: [/\b(no site|na pagina|do site)\b/, /\b(recomende|indique|busque|procure|assistir)\b/], status: "active", tools: ["video-engine"] },
   ],
 );
 

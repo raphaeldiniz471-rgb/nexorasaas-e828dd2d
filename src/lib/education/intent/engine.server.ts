@@ -334,7 +334,13 @@ async function difficulty(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, pro
     await logEvent(db, t.userId, t.message, r, "difficulty", { subject, affected: res.affected });
     return plan(`${difficultyFollowUp(subject)}\n\n(Já priorizei ${subject} no seu plano de ${j.goal} e agendei revisão.)`, "edu_difficulty_part");
   }
-  d.pending_slot = null; d.last_intent = "IDENTIFY_DIFFICULTY"; await saveDialog(db, d);
+  d.pending_slot = null; d.last_intent = "IDENTIFY_DIFFICULTY";
+  const shown = answeringPart && t.message.trim().length <= 40 ? t.message.trim().replace(/[.!]+$/, "") : part ?? subject;
+  const fresh = profile ? await loadProfile(db, t.userId, profile.target_key) : null;
+  const miss = fresh ? missingSlots(fresh) : [];
+  let tail = "";
+  if (fresh && miss.length) { const q = question(miss[0], fresh); d.pending_slot = miss[0]; tail = `\n\nPara terminar de configurar: **${q.text}**`; }
+  await saveDialog(db, d);
   await logEvent(db, t.userId, t.message, r, "difficulty_part", { subject, part, affected: res.affected });
-  return plan(`Anotado: **${part ?? subject}** virou prioridade${res.affected ? ` (${res.affected} assunto(s) reprogramado(s))` : ""}. As próximas aulas e revisões começam pela base disso.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${(res.next as any).title}` : ""}${link(j.id)}`, "edu_difficulty_saved", [{ label: "Começar aula", prompt: `Me dê uma aula de ${part ?? subject}` }]);
+  return plan(`Anotado: **${shown}** virou prioridade${res.affected ? ` (${res.affected} assunto(s) reprogramado(s))` : ""}. As próximas aulas e revisões começam pela base disso.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${(res.next as any).title}` : ""}${link(j.id)}`, "edu_difficulty_saved", [{ label: "Começar aula", prompt: `Me dê uma aula de ${part ?? subject}` }]);
 }

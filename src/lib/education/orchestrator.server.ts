@@ -388,3 +388,47 @@ export async function lessonView(userId: string, lessonId: string) {
   const { data: src } = await db.from("edu_sources").select("title,url").eq("node_id", l.node_id).neq("kind", "material").limit(4);
   return { lesson: l, node, questions: qs ?? [], videos: vids ?? [], sources: src ?? [] };
 }
+
+/* ───────── Intent Engine hooks: perfil → jornada, dificuldade → prioridade ───────── */
+const nrm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const PLAN_STATES = new Set(["PROFILE_CREATED", "PLAN_READY", "NEXT_ACTION_SELECTED", "LESSON_READY", "LESSON_IN_PROGRESS", "ASSESSMENT_PENDING", "ASSESSMENT_IN_PROGRESS", "MASTERY_UPDATED", "EVALUATED"]);
+
+export async function applyLearnerProfile(userId: string, journeyId: string, p: { minutesPerDay?: number | null; examDate?: string | null; profile?: Record<string, unknown> }) {
+  const db = await admin();
+  const j = await ownJourney(db, userId, journeyId);
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (p.minutesPerDay) patch.minutes_per_day = p.minutesPerDay;
+  if (p.examDate) patch.exam_date = p.examDate;
+  if (p.profile) patch.profile = { ...(j.profile ?? {}), learner: p.profile };
+  await db.from("edu_journeys").update(patch).eq("id", journeyId);
+  Object.assign(j, patch);
+  await emit(db, userId, journeyId, "profile.applied", "intent", { fields: Object.keys(patch) });
+  if (PLAN_STATES.has(j.state)) return recalcPlan(db, userId, j, "perfil do aluno atualizado");
+  return null;
+}
+
+export async function topicNodes(userId: string, journeyId: string, text: string) {
+  const db = await admin();
+  const { data: nodes } = await db.from("edu_curriculum_nodes").select("id,title,kind,parent_id").eq("journey_id", journeyId).eq("user_id", userId);
+  const q = nrm(text);
+  const all = (nodes ?? []) as { id: string; title: string; kind: string; parent_id: string | null }[];
+  const alias = (t: string) => nrm(t).replace("lingua portuguesa", "portugues");
+  const direct = all.filter((n) => n.kind === "topic" && (alias(n.title).includes(q) || q.includes(alias(n.title))));
+  if (direct.length) return direct;
+  const subj = all.filter((n) => n.kind === "subject" && (alias(n.title).includes(q) || q.includes(alias(n.title))));
+  return all.filter((n) => n.kind === "topic" && subj.some((s) => s.id === n.parent_id));
+}
+
+/** Dificuldade relatada: prioriza os tópicos, agenda revisão e recalcula o plano. Não altera domínio objetivo. */
+export async function markDifficulty(userId: string, journeyId: string, subject: string, part?: string) {
+  const db = await admin();
+  const j = await ownJourney(db, userId, journeyId);
+  let nodes = await topicNodes(userId, journeyId, part ?? subject);
+  if (!nodes.length && part) nodes = await topicNodes(userId, journeyId, subject);
+  if (!nodes.length) return { affected: 0, next: null };
+  const ids = nodes.map((n) => n.id);
+  await db.from("edu_mastery").update({ self_difficulty: 3, next_review_at: new Date().toISOString() }).eq("journey_id", journeyId).in("node_id", ids);
+  await emit(db, userId, journeyId, "learning_gap.reported", "memory", { subject, part: part ?? null, nodes: ids.length });
+  const next = PLAN_STATES.has(j.state) ? await recalcPlan(db, userId, j, `dificuldade relatada em ${part ?? subject}`) : null;
+  return { affected: ids.length, next, titles: nodes.map((n) => n.title) };
+}

@@ -3910,6 +3910,42 @@ export type Database = {
           },
         ]
       }
+      edu_dialog_state: {
+        Row: {
+          active_target_key: string | null
+          difficulty_pref: string | null
+          explain_depth: number
+          last_intent: string | null
+          last_topic: string | null
+          pending_slot: string | null
+          queue: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_target_key?: string | null
+          difficulty_pref?: string | null
+          explain_depth?: number
+          last_intent?: string | null
+          last_topic?: string | null
+          pending_slot?: string | null
+          queue?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_target_key?: string | null
+          difficulty_pref?: string | null
+          explain_depth?: number
+          last_intent?: string | null
+          last_topic?: string | null
+          pending_slot?: string | null
+          queue?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       edu_events: {
         Row: {
           created_at: string
@@ -3953,6 +3989,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      edu_intent_events: {
+        Row: {
+          action: string | null
+          confidence: Json
+          created_at: string
+          entities: Json
+          id: string
+          intents: Json
+          message: string
+          result: Json
+          user_id: string
+        }
+        Insert: {
+          action?: string | null
+          confidence?: Json
+          created_at?: string
+          entities?: Json
+          id?: string
+          intents?: Json
+          message: string
+          result?: Json
+          user_id: string
+        }
+        Update: {
+          action?: string | null
+          confidence?: Json
+          created_at?: string
+          entities?: Json
+          id?: string
+          intents?: Json
+          message?: string
+          result?: Json
+          user_id?: string
+        }
+        Relationships: []
       }
       edu_journeys: {
         Row: {
@@ -4001,6 +4073,80 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      edu_learner_profiles: {
+        Row: {
+          availability: Json
+          category: string
+          created_at: string
+          deadline: string | null
+          declared_level: string | null
+          difficulties: Json
+          experience: string | null
+          field_sources: Json
+          goal: string | null
+          id: string
+          journey_id: string | null
+          minutes_per_day: number | null
+          no_deadline: boolean
+          preferences: Json
+          target_course: string | null
+          target_key: string
+          target_label: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          availability?: Json
+          category?: string
+          created_at?: string
+          deadline?: string | null
+          declared_level?: string | null
+          difficulties?: Json
+          experience?: string | null
+          field_sources?: Json
+          goal?: string | null
+          id?: string
+          journey_id?: string | null
+          minutes_per_day?: number | null
+          no_deadline?: boolean
+          preferences?: Json
+          target_course?: string | null
+          target_key: string
+          target_label: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          availability?: Json
+          category?: string
+          created_at?: string
+          deadline?: string | null
+          declared_level?: string | null
+          difficulties?: Json
+          experience?: string | null
+          field_sources?: Json
+          goal?: string | null
+          id?: string
+          journey_id?: string | null
+          minutes_per_day?: number | null
+          no_deadline?: boolean
+          preferences?: Json
+          target_course?: string | null
+          target_key?: string
+          target_label?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_learner_profiles_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       edu_lessons: {
         Row: {

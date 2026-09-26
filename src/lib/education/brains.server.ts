@@ -109,7 +109,7 @@ async function wiki(params: Record<string, string>): Promise<any> {
 export async function researchTopic(topic: string, context = ""): Promise<{ material: string; evidence: Evidence[]; sections: string[] }> {
   // SEARCH → COLLECT (extratos pedidos um a um: a API só devolve 1 extrato completo por chamada)
   let found: string[] = [];
-  for (const q of [`${topic} ${context}`.trim(), topic]) {
+  for (const q of [topic, `${topic} ${context}`.trim()]) {
     const s = await wiki({ action: "query", list: "search", srsearch: q, srlimit: "4" });
     found = (s?.query?.search ?? []).map((x: { title: string }) => x.title);
     if (found.length) break;

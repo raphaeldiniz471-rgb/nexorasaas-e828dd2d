@@ -266,7 +266,7 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       if (!j) return needJourney();
       if (!subj) return done("ask_change", {}, plan("Certo. O que você quer mudar: a **matéria em foco**, o **objetivo** ou o **tempo de estudo**?", intent, [{ label: "Matéria em foco", prompt: "Quero focar em matemática" }, { label: "Tempo de estudo", prompt: "Agora tenho 1 hora por dia" }]));
       const res = await orch.markDifficulty(t.userId, j.id, subj);
-      return done("focus", res as any, plan(res.affected ? `Pronto: **${subj}** passou a ser prioridade no seu plano de ${j.goal}.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${res.next.title}` : ""}${link(j.id)}` : `Não encontrei ${subj} no currículo de ${j.goal}.`, intent));
+      return done("focus", res as any, plan(res.affected ? `Pronto: **${subj}** passou a ser prioridade no seu plano de ${j.goal}.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${(res.next as any).title}` : ""}${link(j.id)}` : `Não encontrei ${subj} no currículo de ${j.goal}.`, intent));
     }
     case "CHANGE_DIFFICULTY": {
       const pref = /facil|basico|leve/.test(r.normalized) && !/muito facil|esta facil/.test(r.normalized) ? "mais fácil" : "mais difícil";
@@ -324,5 +324,5 @@ async function difficulty(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, pro
   }
   d.pending_slot = null; d.last_intent = "IDENTIFY_DIFFICULTY"; await saveDialog(db, d);
   await logEvent(db, t.userId, t.message, r, "difficulty_part", { subject, part, affected: res.affected });
-  return plan(`Anotado: **${part ?? subject}** virou prioridade${res.affected ? ` (${res.affected} assunto(s) reprogramado(s))` : ""}. As próximas aulas e revisões começam pela base disso.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${res.next.title}` : ""}${link(j.id)}`, "edu_difficulty_saved", [{ label: "Começar aula", prompt: `Me dê uma aula de ${part ?? subject}` }]);
+  return plan(`Anotado: **${part ?? subject}** virou prioridade${res.affected ? ` (${res.affected} assunto(s) reprogramado(s))` : ""}. As próximas aulas e revisões começam pela base disso.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${(res.next as any).title}` : ""}${link(j.id)}`, "edu_difficulty_saved", [{ label: "Começar aula", prompt: `Me dê uma aula de ${part ?? subject}` }]);
 }

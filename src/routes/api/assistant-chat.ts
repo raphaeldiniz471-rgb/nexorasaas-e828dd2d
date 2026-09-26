@@ -186,6 +186,26 @@ async function handleAssistantPost(request: Request): Promise<Response> {
           ]),
         ];
 
+        // NEXORA CAPABILITY ROUTER — decide executar, encaminhar ou explicar limites.
+        {
+          const { routeForUser } = await import("@/lib/capabilities/router.server");
+          const { withActionLinks } = await import("@/lib/capabilities/router");
+          const routed = await routeForUser(identity.user.id, "assistant-chat", {
+            text: current,
+            area: "assistant",
+            history: history.filter((h) => h.role === "assistant").map((h) => h.text),
+            level: levelState.effective,
+          });
+          if (routed.decision !== "executar" && routed.message) {
+            return finish(
+              withActionLinks(routed.message, routed.actions),
+              buildQualityEvent({
+                userId: identity.user.id, resolved, sources: ["capability_router"], factCount: 0, missing: [], issues: [],
+                regenerated: false, clarificationAsked: routed.decision === "falta_info" || routed.decision === "ambiguo", strategy: "deterministic",
+              }),
+            );
+          }
+        }
         // Gate determinístico de capacidade por nível, antes de qualquer geração.
         const { detectIntent } = await import("@/lib/assistant/intents.server");
         const { levelAllows, capabilityDeniedMessage } = await import("@/lib/assistant/levels");

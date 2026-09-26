@@ -885,6 +885,7 @@ export function BuilderPage() {
       console.log(`[niche-trace] ai-builder :: prompt="${message.slice(0, 120)}" category=${projectCategory ?? "-"} projectId=${finalProjectId}`);
       if (cinematic) setBuildStep(2);
       console.log("[ai-builder] Calling pipelineRouter...");
+      let routedReply: { message: string; actions?: { label: string; to: string }[] } | null = null;
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
@@ -896,9 +897,23 @@ export function BuilderPage() {
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
             throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
           }
+          if ((res as { code?: string }).code === "ROUTED") {
+            routedReply = res as unknown as { message: string; actions?: { label: string; to: string }[] };
+          }
           return res;
         },
       });
+      const routed = routedReply as { message: string; actions?: { label: string; to: string }[] } | null;
+      if (routed) {
+        const act = routed.actions?.[0];
+        toast.info(routed.message, {
+          duration: 12000,
+          ...(act ? { action: { label: act.label, onClick: () => window.location.assign(act.to) } } : {}),
+        });
+        if (cinematic) setBuildOpen(false);
+        await qc.invalidateQueries({ queryKey: ["aib-project", projectId] });
+        return;
+      }
       if (cinematic) setBuildStep(6);
       toast.success("Modificação feita no seu projeto");
       setAttachments([]);

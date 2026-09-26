@@ -2111,6 +2111,66 @@ export type Database = {
           },
         ]
       }
+      capability_router_events: {
+        Row: {
+          block_reason: string | null
+          capability_id: string | null
+          confidence: number | null
+          created_at: string
+          current_module: string
+          decision: string
+          error: string | null
+          id: string
+          intent: string | null
+          recommended_module: string | null
+          request_text: string
+          result: string | null
+          surface: string
+          tool: string | null
+          user_id: string | null
+          user_level: string | null
+          user_plan: string | null
+        }
+        Insert: {
+          block_reason?: string | null
+          capability_id?: string | null
+          confidence?: number | null
+          created_at?: string
+          current_module: string
+          decision: string
+          error?: string | null
+          id?: string
+          intent?: string | null
+          recommended_module?: string | null
+          request_text: string
+          result?: string | null
+          surface: string
+          tool?: string | null
+          user_id?: string | null
+          user_level?: string | null
+          user_plan?: string | null
+        }
+        Update: {
+          block_reason?: string | null
+          capability_id?: string | null
+          confidence?: number | null
+          created_at?: string
+          current_module?: string
+          decision?: string
+          error?: string | null
+          id?: string
+          intent?: string | null
+          recommended_module?: string | null
+          request_text?: string
+          result?: string | null
+          surface?: string
+          tool?: string | null
+          user_id?: string | null
+          user_level?: string | null
+          user_plan?: string | null
+        }
+        Relationships: []
+      }
       capability_rules: {
         Row: {
           capability_id: string

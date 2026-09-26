@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 import { ensureAccountIdentity } from "@/lib/auth-identity.functions";
 import { sendWelcomeEmail } from "@/lib/welcome-email.functions";
 import { guardAuthAttempt } from "@/lib/security/auth-throttle.functions";
@@ -213,15 +214,18 @@ function AuthPage() {
         setLoading(false);
         return;
       }
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      // Sempre pelo login Google gerenciado: o fluxo direto causa redirect_uri_mismatch.
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+        extraParams: { prompt: "select_account" },
       });
-      if (error) {
+      if (result.error) {
         toast.error("Falha ao entrar com Google");
         setLoading(false);
+        return;
       }
-      // Em sucesso, o navegador é redirecionado para a tela oficial do Google.
+      if (result.redirected) return;
+      navigate({ to: "/dashboard" as never });
     } catch {
       toast.error("Falha ao entrar com Google");
       setLoading(false);

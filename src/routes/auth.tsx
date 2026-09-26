@@ -225,7 +225,7 @@ function AuthPage() {
         return;
       }
       if (result.redirected) return;
-      navigate({ to: "/dashboard" as never });
+      navigate({ to: "/dashboard", replace: true });
     } catch {
       toast.error("Falha ao entrar com Google");
       setLoading(false);

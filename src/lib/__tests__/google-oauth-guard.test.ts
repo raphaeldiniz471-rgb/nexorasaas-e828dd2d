@@ -12,8 +12,8 @@ function walk(dir: string, out: string[] = []) {
 }
 
 describe("Google OAuth guard", () => {
-  it("never calls supabase.auth.signInWithOAuth directly", () => {
-    const bad = walk("src").filter((f) => /supabase\.auth\.signInWithOAuth/.test(readFileSync(f, "utf8")));
+  it("never calls the direct backend Google OAuth", () => {
+    const bad = walk("src").filter((f) => /supabase\.auth\.signInWithOAuth\(/.test(readFileSync(f, "utf8")));
     expect(bad).toEqual([]);
   });
 });

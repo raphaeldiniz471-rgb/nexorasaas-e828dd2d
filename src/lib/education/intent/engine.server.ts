@@ -7,6 +7,7 @@ import type { AssistantPlan } from "@/lib/assistant/agent.server";
 import { resolve, type Resolution } from "./resolver";
 import { DELEGATED, PREPARE } from "./lexicon";
 import { absorb, describeAvailability, difficultyFollowUp, missingSlots, question, type Profile, type SlotId } from "./slots";
+import { normalize } from "./normalize";
 import { conceptFromHistory, simplify } from "./explain";
 import type { Target } from "./entities";
 

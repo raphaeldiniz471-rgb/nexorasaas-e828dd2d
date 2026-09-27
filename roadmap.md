@@ -6,4 +6,4 @@
 - [x] Reformular a aula com etapas, vídeos, exercícios e feedback
 - [x] Garantir cinco alternativas e contexto pedagógico
 - [x] Integrar progresso ao Assistente e Dashboard
-- [ ] Testar jornada autenticada e responsividade
+- [x] Testar jornada autenticada e responsividade

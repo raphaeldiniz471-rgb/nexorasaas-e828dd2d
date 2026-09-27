@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, FolderKanban, Wallet, Calendar, MessageSquare,
   Image as ImageIcon, BarChart3, Sparkles, User, Settings, LogOut,
-  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, TrendingUp, MessageCircle, Crown, Mail, GraduationCap,
+  CreditCard, Bot, Users, Rocket, Zap, Globe, Activity, Library, TrendingUp, MessageCircle, Crown, Mail,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -27,7 +27,6 @@ export function AppSidebar() {
     { title: t("sidebar.messages"), url: "/mensagens", icon: MessageSquare },
     { title: t("sidebar.ai_builder"), url: "/ai-builder", icon: Rocket },
     { title: t("sidebar.assistant"), url: "/assistente", icon: Bot },
-    { title: "Aulas", url: "/aulas", icon: GraduationCap },
 
 
   ];

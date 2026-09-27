@@ -138,6 +138,8 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
   const profile0 = await loadProfile(db, t.userId, d.active_target_key);
   const j0 = await activeJourney(db, t.userId, profile0);
   const r = resolve(t.message, { pendingSlot: bypassPending ? null : d.pending_slot, lastIntent: d.last_intent, hasJourney: !!j0 });
+  const aulas = await aulasCommand(db, t, j0).catch((e) => plan((e as Error).message, "error"));
+  if (aulas) return aulas;
 
   if (r.decision === "ignore") {
     if (d.pending_slot && r.primary == null) { d.pending_slot = null; await saveDialog(db, d); }
@@ -368,4 +370,51 @@ async function difficulty(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, pro
   await saveDialog(db, d);
   await logEvent(db, t.userId, t.message, r, "difficulty_part", { subject, part, affected: res.affected });
   return plan(`Anotado: **${shown}** virou prioridade${res.affected ? ` (${res.affected} assunto(s) reprogramado(s))` : ""}. As próximas aulas e revisões começam pela base disso.${(res.next as any)?.title ? `\n\n**Próximo passo:** ${(res.next as any).title}` : ""}${tail}${link(j.id)}`, "edu_difficulty_saved", [{ label: "Começar aula", prompt: `Me dê uma aula de ${part ?? subject}` }]);
+}
+
+
+/* ───────── Comandos operacionais de Aulas (Assistente = cérebro, Aulas = ambiente) ───────── */
+async function lastLesson(db: DB, userId: string) {
+  const { data } = await db.from("edu_lessons").select("id,journey_id,status,progress_pct").eq("user_id", userId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  return data;
+}
+async function aulasCommand(db: DB, t: Turn, j: any): Promise<AssistantPlan | null> {
+  const m = normalize(t.message);
+  const A = await import("@/lib/education/aulas.server");
+  const aula = (l: any) => `\n\n[Abrir aula](/estudos/${l.journey_id}?lesson=${l.id})`;
+  if (/\b(pausa|pausar|parar|interromper)\b.*\baula\b/.test(m)) {
+    const l = await lastLesson(db, t.userId);
+    if (!l || l.status === "COMPLETED") return plan("Você não tem nenhuma aula em andamento para pausar.", "pause_none");
+    await A.lessonSession(t.userId, l.id, "pause");
+    return plan(`Aula pausada em ${Math.round(Number(l.progress_pct))}%. Quando quiser, diga **"continuar aula"**.${aula(l)}`, "pause_lesson");
+  }
+  if (/\b(onde parei|continuar (a |minha )?aula|retomar (a |minha )?aula)\b/.test(m)) {
+    const l = await lastLesson(db, t.userId);
+    if (!l) return null;
+    if (l.status !== "COMPLETED") await A.lessonSession(t.userId, l.id, "resume");
+    return plan(l.status === "COMPLETED" ? `Sua última aula foi concluída. Posso abrir a próxima do plano.${aula(l)}` : `Você parou em ${Math.round(Number(l.progress_pct))}% da aula. Continue daqui:${aula(l)}`, "resume_lesson", [{ label: "Próxima aula", prompt: "Começar a próxima aula" }]);
+  }
+  const conv = /\b(transform|converte|vira|gera|cria|faz)\w*\b.*\b(essa|esta|ultima|minha) aula\b.*\b(apostila|pdf|slides?|apresenta\w*|prova|teste)\b/.exec(m) ?? /\b(apostila|pdf|slides?|prova|teste)\b.*\b(dessa|desta|da ultima|baseada?\w* (n|d)?essa) aula\b/.exec(m);
+  if (conv) {
+    const l = await lastLesson(db, t.userId);
+    if (!l) return plan("Ainda não encontrei nenhuma aula sua para converter. Comece uma aula primeiro.", "convert_none");
+    const f = /slide|apresenta/.test(m) ? "slides" : /prova|teste/.test(m) ? "test" : "pdf";
+    const r: any = await A.lessonToOutput(t.userId, l.id, f);
+    if (f === "test") return plan(`Montei uma prova com base nessa aula. As respostas ficam bloqueadas até você enviar tudo.\n\n[Fazer prova](/estudos/${r.journeyId}?attempt=${r.attemptId})`, "lesson_test");
+    const id = r.document?.documentId ?? r.document?.id ?? r.document?.jobId;
+    return plan(`${f === "pdf" ? "A apostila" : "Os slides"} dessa aula estão sendo produzidos.${id ? `\n\n[Acompanhar](/documentos/${id})` : ""}`, "lesson_convert");
+  }
+  const { days, minutes } = A.parsePlanRequest(m);
+  if (days && /\b(estudar|aprender|plano|preparar|revisar)\b/.test(m)) {
+    const r: any = await A.createLearningPlan(t.userId, t.message);
+    return plan(`Plano **${r.goal}** ${r.reused ? "atualizado" : "criado"}: ${days} dias${minutes ? `, ${minutes} min por dia` : ""}. Suas tarefas diárias já estão em Aulas.\n\n[Abrir Aulas](/aulas) · [Abrir plano](/estudos/${r.journeyId})`, "create_learning_plan", [{ label: "Começar a primeira aula", prompt: "Começar a próxima aula" }]);
+  }
+  if (/\b(o que (eu )?(tenho|devo) (para |pra )?estudar hoje|estudos de hoje|aulas? de hoje|minha agenda de estudos)\b/.test(m)) {
+    const v: any = await A.todayView(t.userId);
+    if (!v.journeys.length) return null;
+    const lines = [...v.lessons.map((l: any) => `• Continuar aula (${Math.round(Number(l.progress_pct))}%)`), ...v.tasks.map((i: any) => `• ${i.title} — ${i.minutes} min${i.overdue ? " (atrasada)" : ""}`), ...v.reviews.map((r: any) => `• ${r.title}`)];
+    return plan(lines.length ? `Para hoje:\n${lines.slice(0, 8).join("\n")}\n\n[Abrir Aulas](/aulas)` : "Nada pendente para hoje. Quer adiantar a próxima aula?", "today", [{ label: "Próxima aula", prompt: "Começar a próxima aula" }]);
+  }
+  void j;
+  return null;
 }

@@ -58,6 +58,7 @@ import { Route as AuthenticatedCrescimentoRouteImport } from './routes/_authenti
 import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
 import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
 import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
+import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
 import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
 import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
 import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
@@ -388,6 +389,11 @@ const AuthenticatedConfiguracoesRoute =
 const AuthenticatedBibliotecaRoute = AuthenticatedBibliotecaRouteImport.update({
   id: '/biblioteca',
   path: '/biblioteca',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAulasRoute = AuthenticatedAulasRouteImport.update({
+  id: '/aulas',
+  path: '/aulas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
@@ -872,6 +878,7 @@ export interface FileRoutesByFullPath {
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
+  '/aulas': typeof AuthenticatedAulasRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
@@ -1002,6 +1009,7 @@ export interface FileRoutesByTo {
   '/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/api-keys': typeof AuthenticatedApiKeysRoute
   '/assistente': typeof AuthenticatedAssistenteRoute
+  '/aulas': typeof AuthenticatedAulasRoute
   '/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/creditos': typeof AuthenticatedCreditosRoute
@@ -1135,6 +1143,7 @@ export interface FileRoutesById {
   '/_authenticated/ai-builder': typeof AuthenticatedAiBuilderRoute
   '/_authenticated/api-keys': typeof AuthenticatedApiKeysRoute
   '/_authenticated/assistente': typeof AuthenticatedAssistenteRoute
+  '/_authenticated/aulas': typeof AuthenticatedAulasRoute
   '/_authenticated/biblioteca': typeof AuthenticatedBibliotecaRoute
   '/_authenticated/configuracoes': typeof AuthenticatedConfiguracoesRouteWithChildren
   '/_authenticated/creditos': typeof AuthenticatedCreditosRoute
@@ -1268,6 +1277,7 @@ export interface FileRouteTypes {
     | '/ai-builder'
     | '/api-keys'
     | '/assistente'
+    | '/aulas'
     | '/biblioteca'
     | '/configuracoes'
     | '/creditos'
@@ -1398,6 +1408,7 @@ export interface FileRouteTypes {
     | '/ai-builder'
     | '/api-keys'
     | '/assistente'
+    | '/aulas'
     | '/biblioteca'
     | '/configuracoes'
     | '/creditos'
@@ -1530,6 +1541,7 @@ export interface FileRouteTypes {
     | '/_authenticated/ai-builder'
     | '/_authenticated/api-keys'
     | '/_authenticated/assistente'
+    | '/_authenticated/aulas'
     | '/_authenticated/biblioteca'
     | '/_authenticated/configuracoes'
     | '/_authenticated/creditos'
@@ -2064,6 +2076,13 @@ declare module '@tanstack/react-router' {
       path: '/biblioteca'
       fullPath: '/biblioteca'
       preLoaderRoute: typeof AuthenticatedBibliotecaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aulas': {
+      id: '/_authenticated/aulas'
+      path: '/aulas'
+      fullPath: '/aulas'
+      preLoaderRoute: typeof AuthenticatedAulasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/assistente': {
@@ -2720,6 +2739,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAiBuilderRoute: typeof AuthenticatedAiBuilderRoute
   AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute
   AuthenticatedAssistenteRoute: typeof AuthenticatedAssistenteRoute
+  AuthenticatedAulasRoute: typeof AuthenticatedAulasRoute
   AuthenticatedBibliotecaRoute: typeof AuthenticatedBibliotecaRoute
   AuthenticatedConfiguracoesRoute: typeof AuthenticatedConfiguracoesRouteWithChildren
   AuthenticatedCreditosRoute: typeof AuthenticatedCreditosRoute
@@ -2767,6 +2787,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAiBuilderRoute: AuthenticatedAiBuilderRoute,
   AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedAssistenteRoute: AuthenticatedAssistenteRoute,
+  AuthenticatedAulasRoute: AuthenticatedAulasRoute,
   AuthenticatedBibliotecaRoute: AuthenticatedBibliotecaRoute,
   AuthenticatedConfiguracoesRoute: AuthenticatedConfiguracoesRouteWithChildren,
   AuthenticatedCreditosRoute: AuthenticatedCreditosRoute,

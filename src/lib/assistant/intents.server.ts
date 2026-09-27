@@ -128,7 +128,7 @@ Regras obrigatórias:
 - O conteúdo textual total deve superar 6.500 caracteres e permanecer exclusivamente no tema pedido.
 - Não invente dados, datas, citações, empresas ou acontecimentos. Não misture textos de outro assunto.`;
 
-async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Promise<AssistantPlan | null> {
+async function buildMindMapWorkbook(input: IntentTurnInput, topic: string, noun = "a apostila"): Promise<AssistantPlan | null> {
   // Nexora Document Creation System: apostilas são produzidas por etapas no workspace de documentos.
   if (input.userId) {
     try {
@@ -136,7 +136,7 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string): Prom
       const { createDocument } = await import("@/lib/documents/orchestrator.server");
       const { documentId, jobId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
       return {
-        reply: `Estou criando a apostila sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
+        reply: `Estou criando ${noun} sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
         intent: "criar_apostila",
         actions: [],
         suggestions: [{ label: "Abrir documentos", prompt: "Abrir meus documentos" }],
@@ -254,6 +254,11 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
 
   const topic = extractTopic(input.message) || input.message.trim();
   if (detected.kind === "workbook") return buildMindMapWorkbook(input, topic);
+  // PDFs sobre um tema usam o sistema de documentos (pesquisa, imagens, layout, histórico).
+  if (detected.intent === "criar_pdf" && input.userId) {
+    const doc = await buildMindMapWorkbook(input, topic.replace(/\s+com\s+(imagens?|fotos?|figuras?).*$/i, ""), "o seu PDF");
+    if (doc) return { ...doc, intent: "criar_pdf" };
+  }
   if (detected.sheet) return buildSpreadsheet(input, topic);
   const previous = [...(input.history ?? [])].reverse().find((t) => t.role === "assistant" && t.content.trim())?.content;
   const material =

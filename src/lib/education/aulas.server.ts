@@ -244,8 +244,8 @@ export async function afterEvaluation(userId: string, journeyId: string, attempt
   const { data: qs } = await db.from("edu_questions").select("id,node_id,topic").in("id", qIds);
   const byNode = new Map<string, { topic: string; pts: number; n: number; errors: Record<string, number>; evidence: unknown[] }>();
   for (const q of qs ?? []) {
-    const a = (ans ?? []).find((x: any) => x.question_id === q.id);
-    const cur = byNode.get(q.node_id) ?? { topic: q.topic, pts: 0, n: 0, errors: {}, evidence: [] };
+    const a = (ans ?? []).find((x: any) => x.question_id === q.id) as { points?: number; error_type?: string | null; error_evidence?: Record<string, unknown> | null } | undefined;
+    const cur = byNode.get(q.node_id) ?? { topic: q.topic, pts: 0, n: 0, errors: {} as Record<string, number>, evidence: [] as unknown[] };
     cur.pts += Number(a?.points ?? 0); cur.n++;
     if (a?.error_type) cur.errors[a.error_type] = (cur.errors[a.error_type] ?? 0) + 1;
     if (a?.error_evidence && Object.keys(a.error_evidence).length) cur.evidence.push(a.error_evidence);

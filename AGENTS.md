@@ -4,3 +4,5 @@
 - Capacidades/roteamento: `src/lib/capabilities/registry.ts` é a fonte única; o Router roda antes do Assistente e do Criador de Projetos (antes de cobrar créditos) — evita regras de capacidade espalhadas.
 - Aulas é uma capacidade interna do Assistente; a interface compartilhada preserva `/aulas` apenas por compatibilidade — evita navegação e motores educacionais paralelos.
 - O contrato pedagógico e as estratégias por disciplina vivem em `src/lib/education/pedagogy.ts` e alimentam o motor existente — evita pedagogia duplicada entre Assistente, Aulas, avaliações e documentos.
+
+- Central de Aulas: regras puras em `src/lib/education/central.ts` e visão agregada `centralView` em `aulas.server.ts` alimentam Aulas, Dashboard e Assistente — uma única fonte de progresso/recomendação.

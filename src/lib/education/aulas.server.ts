@@ -330,7 +330,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
     db.from("edu_mastery").select("node_id,mastery,attempts,correct,error_streak,last_studied_at,next_review_at").eq("user_id", userId).eq("journey_id", j.id),
     db.from("edu_reviews").select("id,node_id,title,due_date,status,review_count,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("due_date").limit(200),
     db.from("edu_questions").select("id,node_id,difficulty").eq("user_id", userId).eq("journey_id", j.id).limit(2000),
-    db.from("generated_documents").select("id,title,kind,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30).then((r: any) => r, () => ({ data: [] })),
+    db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(60),
     db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
   ]);
   const nodes = nodesR.data ?? [];
@@ -400,7 +400,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
       exercises: attempts.filter((a: any) => a.kind !== "simulation" && a.kind !== "diagnostic").slice(0, 30),
       simulations: attempts.filter((a: any) => a.kind === "simulation").slice(0, 20),
       reviews: (reviewsR.data ?? []).slice(0, 30).map((r: any) => ({ ...r, discipline: disc(r.node_id) })),
-      documents: ((docsR as any).data ?? []).slice(0, 20),
+      documents: ((docsR as any).data ?? []).filter((d: any) => { const txt = `${d.title ?? ""} ${d.request ?? ""}`.toLowerCase(); return nodes.some((n: any) => n.title && n.title.length > 3 && txt.includes(String(n.title).toLowerCase())); }).slice(0, 20).map((d: any) => ({ id: d.id, title: d.title, kind: d.kind, created_at: d.created_at })),
     },
     performance: {
       accuracy: answered ? Math.round((correct / answered) * 100) : null, answered, correct,

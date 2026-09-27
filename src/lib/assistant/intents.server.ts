@@ -214,7 +214,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
     const { buildIntentContract } = await import("./intent-contract");
     const c = buildIntentContract(input.message);
     if (c.intent === "task_creation") {
-      const title = input.message.replace(/^\s*(por favor,?\s*)?(cri[ae]r?|adicion[ae]r?|agend[ae]r?|marc[ae]r?|me lembr[ae]r?)\s+(uma?\s+)?(tarefa|lembrete|compromisso)?\s*(de|para|pra)?\s*/i, "").replace(/\s*(para|pra)?\s*(amanh[ãa]|hoje|(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?|\d{1,2}\/\d{1,2})\s*[.!]?$/i, "").trim() || "Nova tarefa";
+      const title = input.message.replace(/^\s*(por favor,?\s*)?(cri[ae]r?|adicion[ae]r?|agend[ae]r?|marc[ae]r?|me lembr[ae]r?)\s+(uma?\s+)?(tarefa|lembrete|compromisso)?\s*(de|para|pra)?\s*/i, "").replace(/(^|\s)(para |pra )?(amanh[ãa]|hoje|(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?|\d{1,2}\/\d{1,2})(?=\s|[.!]|$)/i, " ").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim() || "Nova tarefa";
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const since = new Date(Date.now() - 2 * 60_000).toISOString();
       const { data: dup } = await supabaseAdmin.from("tasks").select("id").eq("user_id", input.userId).eq("title", title).gte("created_at", since).limit(1).maybeSingle();

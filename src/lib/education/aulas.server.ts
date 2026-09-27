@@ -2,7 +2,7 @@
  * Aulas — ambiente operacional do sistema educacional existente.
  * Reaproveita edu_* e o orchestrator; sem IA externa; escrita só no servidor.
  */
-import { CREDIT_OPERATIONS, type OperationCode } from "@/lib/credit-engine/policy";
+import { OPERATION, type OperationCode } from "@/lib/credit-engine/policy";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -45,7 +45,7 @@ export function parsePlanRequest(msg: string) {
 
 export async function createLearningPlan(userId: string, message: string) {
   const { days, minutes } = parsePlanRequest(message);
-  return charged(userId, CREDIT_OPERATIONS.EDU_PLAN, `${message.slice(0, 80)}:${today()}`, async () => {
+  return charged(userId, OPERATION.EDU_PLAN, `${message.slice(0, 80)}:${today()}`, async () => {
     const orch = await import("./orchestrator.server");
     const j = await orch.startJourney(userId, message);
     const db = await admin();
@@ -154,7 +154,7 @@ export async function saveLessonProgress(userId: string, lessonId: string, p: { 
     const { data: s } = await db.from("edu_lesson_sessions").select("id,active_seconds").eq("lesson_id", lessonId).eq("status", "active").order("started_at", { ascending: false }).limit(1).maybeSingle();
     if (s) await db.from("edu_lesson_sessions").update({ last_beat_at: new Date().toISOString(), active_seconds: s.active_seconds + Math.min(600, p.activeDelta) }).eq("id", s.id);
   }
-  return { progress: upd.progress_pct };
+  return { progress: Number(upd.progress_pct) };
 }
 
 export async function lessonSession(userId: string, lessonId: string, action: "start" | "pause" | "resume" | "end" | "restart") {

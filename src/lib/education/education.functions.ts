@@ -84,19 +84,19 @@ export const aulasOpenLesson = createServerFn({ method: "POST" }).middleware([re
   .inputValidator((i: unknown) => z.object({ journeyId: uuid, nodeId: uuid.optional() }).parse(i))
   .handler(async ({ data, context }) => {
     const a = await A();
-    const { CREDIT_OPERATIONS } = await import("@/lib/credit-engine/policy");
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let q = (supabaseAdmin as any).from("edu_lessons").select("id").eq("user_id", context.userId).eq("journey_id", data.journeyId).neq("status", "COMPLETED");
     if (data.nodeId) q = q.eq("node_id", data.nodeId);
     const { data: open } = await q.limit(1).maybeSingle();
     if (open) return { lessonId: open.id as string };
-    return a.charged(context.userId, CREDIT_OPERATIONS.EDU_LESSON, `${data.journeyId}:${data.nodeId ?? "next"}:${new Date().toISOString().slice(0, 16)}`, async () => (await O()).openLesson(context.userId, data.journeyId, data.nodeId) as any);
+    return a.charged(context.userId, OPERATION.EDU_LESSON, `${data.journeyId}:${data.nodeId ?? "next"}:${new Date().toISOString().slice(0, 16)}`, async () => (await O()).openLesson(context.userId, data.journeyId, data.nodeId) as any);
   });
 export const aulasActivity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ journeyId: uuid, kind: z.enum(["exercise", "review", "simulation", "work"]), nodeId: uuid.optional() }).parse(i))
   .handler(async ({ data, context }) => {
-    const { CREDIT_OPERATIONS } = await import("@/lib/credit-engine/policy");
-    const op = data.kind === "simulation" ? CREDIT_OPERATIONS.EDU_SIMULATION : CREDIT_OPERATIONS.EDU_EXERCISE;
+    const { OPERATION } = await import("@/lib/credit-engine/policy");
+    const op = data.kind === "simulation" ? OPERATION.EDU_SIMULATION : OPERATION.EDU_EXERCISE;
     return (await A()).charged(context.userId, op, `${data.journeyId}:${data.kind}:${data.nodeId ?? ""}:${new Date().toISOString().slice(0, 16)}`, async () => (await O()).createActivity(context.userId, data.journeyId, data.kind, data.nodeId) as any);
   });
 export const aulasProgress = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

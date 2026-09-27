@@ -209,9 +209,9 @@ export async function lessonVideos(userId: string, lessonId: string) {
 }
 
 /** Aula → apostila PDF / slides / prova, reaproveitando os motores existentes. */
-export async function lessonToOutput(userId: string, lessonId: string, format: "pdf" | "slides" | "test") {
+export async function lessonToOutput(userId: string, lessonId: string, format: "pdf" | "slides" | "test" | "review" | "exercises" | "simulado") {
   const db = await admin();
-  const { data: l } = await db.from("edu_lessons").select("id,journey_id,node_id").eq("id", lessonId).eq("user_id", userId).single();
+  const { data: l } = await db.from("edu_lessons").select("id,journey_id,node_id,sections").eq("id", lessonId).eq("user_id", userId).single();
   const { data: node } = await db.from("edu_curriculum_nodes").select("id,title").eq("id", l.node_id).single();
   if (format === "test") {
     const orch = await import("./orchestrator.server");
@@ -220,8 +220,16 @@ export async function lessonToOutput(userId: string, lessonId: string, format: "
     return { kind: "test", journeyId: l.journey_id, ...r };
   }
   const { createDocument } = await import("@/lib/documents/orchestrator.server");
-  const prompt = format === "slides" ? `Crie uma apresentação em slides sobre ${node.title}` : `Crie uma apostila completa sobre ${node.title}`;
-  const r = await createDocument(db as never, userId, prompt, null);
+  const { data: jr } = await db.from("edu_journeys").select("goal").eq("id", l.journey_id).single();
+  const kind = format === "review" ? "revisao" : format === "exercises" ? "lista" : format === "simulado" ? "simulado" : "apostila";
+  const label = format === "slides" ? "apresentação em slides" : format === "review" ? "material de revisão" : format === "exercises" ? "lista de exercícios" : format === "simulado" ? "simulado" : "apostila completa";
+  const prompt = `Crie uma ${label} sobre ${node.title}${jr?.goal ? ` para ${jr.goal}` : ""}`;
+  // Usa o conteúdo real da aula (explicações, exemplos, resumo) como fonte principal — não uma apostila genérica.
+  const items = ((l.sections as { items?: { kind: string; title: string; text: string }[] } | null)?.items ?? []).map((i) => ({ kind: i.kind, title: i.title, text: i.text ?? "" }));
+  const r = await createDocument(db as never, userId, prompt, null, {
+    kind, topic: node.title, lesson: { title: node.title, items },
+    sourceLesson: { lessonId, journeyId: l.journey_id, title: node.title },
+  });
   await emit(db, userId, l.journey_id, "lesson_converted", { lessonId, format });
   return { kind: format, document: JSON.parse(JSON.stringify(r)) };
 }

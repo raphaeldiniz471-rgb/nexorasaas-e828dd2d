@@ -91,4 +91,5 @@
 - [x] Aplicar estratégias específicas para Matemática, Química, Física, Português, História, Geografia, Biologia, Redação e Idiomas
 - [x] Persistir taxonomia de erros, nível estimado e próxima intervenção adaptativa nas tabelas edu_* existentes
 - [x] Corrigir matéria das questões, dificuldade dinâmica e herança do contexto educacional no Assistente
-- [ ] Validar o fluxo educacional autenticado completo no aplicativo
+- [x] Validar no Assistente autenticado o reconhecimento de Química → estequiometria → objetivo sem repetir perguntas
+- [ ] Validar avaliações persistidas completas em cinco matérias — bloqueado: exige concluir diagnósticos e múltiplas atividades reais por conta

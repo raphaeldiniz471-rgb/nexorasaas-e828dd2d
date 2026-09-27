@@ -4,14 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, BookOpen, CheckCircle2, Loader2, Lock, PlayCircle, RotateCcw, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Check, CheckCircle2, Circle, Clock, Loader2, Lock, Pause, PlayCircle, RotateCcw, Star, Target, Video } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSubmit, eduWorkbook,
-  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert,
+  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback,
 } from "@/lib/education/education.functions";
 import { z } from "zod";
 
@@ -294,6 +295,7 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   const vidsFn = useServerFn(aulasVideos);
   const vEvent = useServerFn(aulasVideoEvent);
   const convert = useServerFn(aulasConvert);
+  const feedback = useServerFn(aulasLessonFeedback);
   const [paused, setPaused] = useState(false);
   const inited = useRef(false);
   const lastBeat = useRef(Date.now());
@@ -317,10 +319,13 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
     return () => { clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
   });
   const setStep = (n: number) => { setStepRaw(n); beat(n, val); };
-  const vq = useQuery({ queryKey: ["aulas-videos", lessonId], queryFn: () => vidsFn({ data: { lessonId } }), enabled: q.data?.lesson?.status === "COMPLETED" });
+  const vq = useQuery({ queryKey: ["aulas-videos", lessonId], queryFn: () => vidsFn({ data: { lessonId } }), enabled: !!q.data });
   const [fb, setFb] = useState<Record<string, { text: string; hint?: string; ok: boolean; retry: boolean }>>({});
   const [val, setVal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
   async function toOutput(format: "pdf" | "slides" | "test" | "review" | "exercises") {
     setBusy(true);
     try {
@@ -339,6 +344,17 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   const cur = items[step];
   const blocked = cur?.kind === "check" && cur.question_id && !(fb[cur.question_id]?.ok || fb[cur.question_id]?.retry === false);
   const done = lesson.status === "COMPLETED";
+  const stageFor = (index: number) => {
+    const section = items[index];
+    if (!section) return 0;
+    if (section.kind === "check") return 5;
+    if (section.kind === "example") return 3;
+    if (section.kind === "summary") return 4;
+    if (index === 0) return 0;
+    return 2;
+  };
+  const currentStage = done ? 6 : stageFor(step);
+  const stages = ["Introdução", "Vídeos", "Conteúdo", "Exemplos", "Resumo", "Exercícios", "Feedback"];
 
   async function reply(qid: string, v: string) {
     setVal((s) => ({ ...s, [qid]: v }));
@@ -349,23 +365,27 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   }
 
   return (
-    <div className="space-y-3">
-      <div className="rounded-xl border bg-card p-4 space-y-2">
-        <div className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />{node.title}</div>
-        <p className="text-xs text-muted-foreground">{node.objective} · abordagem {lesson.strategy}</p>
+    <div className="space-y-4">
+      <header className="space-y-4 border-b pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="mb-2 flex flex-wrap items-center gap-2"><Badge variant="outline">{node.discipline || "Aula"}</Badge><span className="text-xs text-muted-foreground"><Clock className="mr-1 inline h-3.5 w-3.5" />{Math.max(15, Math.round(Number(lesson.active_seconds ?? 0) / 60) || 30)} min</span></div><h2 className="text-2xl font-semibold">{node.title}</h2><p className="mt-1 text-sm text-muted-foreground">{node.objective}</p></div><Button variant="outline" onClick={onDone}><ArrowLeft className="h-4 w-4" />Voltar ao curso</Button></div>
+        <ol aria-label="Etapas da aula" className="grid grid-cols-7 gap-1">{stages.map((label, index) => <li key={label} className="min-w-0"><div className={`mx-auto grid h-7 w-7 place-items-center rounded-full border ${index < currentStage ? "border-primary bg-primary text-primary-foreground" : index === currentStage ? "border-primary text-primary" : "text-muted-foreground"}`}>{index < currentStage ? <Check className="h-3.5 w-3.5" /> : <Circle className="h-3 w-3" />}</div><span className="mt-1 hidden truncate text-center text-[10px] text-muted-foreground sm:block">{label}</span></li>)}</ol>
+      </header>
+      <div className="rounded-lg border bg-card p-4 space-y-2">
+        <div className="flex justify-between text-xs text-muted-foreground"><span>Progresso da aula</span><span className="tabular-nums">{done ? 100 : items.length > 1 ? Math.round((step / (items.length - 1)) * 100) : 0}%</span></div>
         <Progress value={done ? 100 : items.length > 1 ? Math.round((step / (items.length - 1)) * 100) : 0} />
         {!done && <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={async () => { const np = !paused; setPaused(np); if (np) await beat(step, val); lastBeat.current = Date.now(); await session({ data: { lessonId, action: np ? "pause" : "resume" } }).catch(() => null); }}>{paused ? "Retomar" : "Pausar"}</Button>
+          <Button size="sm" variant="outline" onClick={async () => { const np = !paused; setPaused(np); if (np) await beat(step, val); lastBeat.current = Date.now(); await session({ data: { lessonId, action: np ? "pause" : "resume" } }).catch(() => null); }}>{paused ? <PlayCircle className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{paused ? "Retomar" : "Pausar"}</Button>
           <Button size="sm" variant="outline" onClick={async () => { await session({ data: { lessonId, action: "restart" } }); setVal({}); setFb({}); setStepRaw(0); }}><RotateCcw className="mr-1 h-3 w-3" />Recomeçar</Button>
         </div>}
       </div>
       {paused && <div className="rounded-xl border bg-muted p-4 text-sm">Aula pausada. Seu progresso está salvo — volte quando quiser.</div>}
+      {!paused && !done && step === 0 && <section className="space-y-3"><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Vídeos da aula</p><h3 className="text-lg font-semibold">Prepare-se para o conteúdo</h3><p className="text-sm text-muted-foreground">Uma explicação principal e um aprofundamento selecionados para este assunto.</p></div><div className="grid gap-3 sm:grid-cols-2">{vq.isLoading ? <><div className="h-40 animate-pulse rounded-lg bg-muted"/><div className="h-40 animate-pulse rounded-lg bg-muted"/></> : (vq.data ?? videos).length ? ((vq.data as any[]) ?? videos).slice(0, 2).map((v: any, index: number) => <article key={v.url} className="overflow-hidden rounded-lg border bg-card"><a href={v.url} target="_blank" rel="noreferrer" onClick={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)} className="grid aspect-video place-items-center bg-muted transition-colors hover:bg-primary/10"><span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground"><PlayCircle className="h-6 w-6" /></span></a><div className="p-3"><Badge variant="outline">{v.editorial_role === "aprofundamento" || index === 1 ? "Aprofundamento" : "Explicação principal"}</Badge><p className="mt-2 line-clamp-2 text-sm font-medium">{v.title}</p><p className="text-xs text-muted-foreground">{v.channel || "Conteúdo selecionado"}</p>{v.id && <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await vEvent({ data: { videoId: v.id, lessonId, action: "completed" } }); vq.refetch(); }}>{v.progress?.status === "completed" ? <><Check className="h-4 w-4" />Assistido</> : "Marcar como assistido"}</Button>}</div></article>) : <p className="col-span-full rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Ainda não encontramos dois vídeos confiáveis deste assunto. A aula continua disponível normalmente.</p>}</div></section>}
       {shown.map((s: any, i: number) => {
         const qq = questions.find((x: any) => x.id === s.question_id);
         const f = s.question_id ? fb[s.question_id] : undefined;
         return (
-          <div key={i} className="rounded-xl border bg-card p-4 space-y-2">
-            <div className="text-sm font-medium">{s.title}</div>
+          <div key={i} className={`rounded-lg border bg-card p-4 space-y-2 ${i === step ? "ring-1 ring-primary/40" : "opacity-75"}`}>
+            <div className="flex items-center justify-between gap-2"><div className="text-sm font-medium">{s.title}</div><Badge variant="outline">{s.kind === "check" ? "Exercício" : s.kind === "example" ? "Exemplo" : s.kind === "summary" ? "Resumo" : "Conteúdo"}</Badge></div>
             {s.kind !== "check" && <p className="whitespace-pre-line text-sm leading-relaxed">{s.text}</p>}
             {s.kind === "check" && qq && (
               <>
@@ -397,6 +417,8 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
           <p className="text-muted-foreground">{Object.values(fb).filter((f) => f.ok).length} acerto(s) · {Object.values(fb).filter((f) => !f.ok).length} erro(s) de {Object.keys(fb).length} questão(ões){Object.values(fb).some((f) => !f.ok) ? " — este assunto volta na sua revisão." : "."}</p>
         </div>
       )}
+      {done && !feedbackSaved && <section className="space-y-3 rounded-lg border bg-card p-4"><div><h3 className="font-semibold">Como foi esta aula?</h3><p className="text-sm text-muted-foreground">Sua avaliação ajuda a Nexora a adaptar as próximas explicações.</p></div><div className="flex gap-1" role="radiogroup" aria-label="Nota da aula">{[1,2,3,4,5].map((n) => <Button key={n} type="button" size="icon" variant="ghost" role="radio" aria-checked={rating === n} aria-label={`${n} estrelas`} onClick={() => setRating(n)}><Star className={`h-5 w-5 ${n <= rating ? "fill-primary text-primary" : "text-muted-foreground"}`} /></Button>)}</div><Textarea value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comentário opcional" rows={3}/><Button disabled={!rating || busy} onClick={async () => { setBusy(true); try { await feedback({ data: { lessonId, rating, comment } }); setFeedbackSaved(true); toast.success("Avaliação enviada."); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Enviar avaliação</Button></section>}
+      {done && feedbackSaved && <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm"><CheckCircle2 className="mr-2 inline h-4 w-4 text-primary" />Avaliação registrada. Sua próxima recomendação já considera esta aula.</div>}
       {done && <p className="text-sm font-medium">Próxima etapa: revisão programada deste assunto e a próxima aula do plano.</p>}
       {done && (
         <div className="grid grid-cols-2 gap-2">
@@ -406,19 +428,6 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
           <Button variant="outline" disabled={busy} onClick={() => toOutput("exercises")}>Lista de exercícios</Button>
           <Button disabled={busy} onClick={async () => { setBusy(true); try { onExercise((await activity({ data: { journeyId, kind: "exercise", nodeId: lesson.node_id } })).attemptId); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Exercícios</Button>
           <Button variant="outline" onClick={onDone}>Voltar ao plano</Button>
-        </div>
-      )}
-      {done && (
-        <div className="rounded-xl border bg-card p-4 space-y-2">
-          <div className="text-sm font-medium">Vídeos para fixar o conteúdo</div>
-          {vq.isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {!vq.isLoading && !(vq.data ?? videos).length && <p className="text-xs text-muted-foreground">Não encontrei vídeos confiáveis sobre este assunto agora.</p>}
-          {((vq.data as any[]) ?? videos).map((v: any) => (
-            <div key={v.url} className="flex items-center justify-between gap-2">
-              <a href={v.url} target="_blank" rel="noreferrer" className="truncate text-sm text-primary" onClick={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)}>{v.title}</a>
-              {v.id && (v.progress?.status === "completed" ? <span className="text-xs text-muted-foreground">Assistido</span> : <Button size="sm" variant="ghost" onClick={async () => { await vEvent({ data: { videoId: v.id, lessonId, action: "completed" } }); vq.refetch(); }}>Marcar assistido</Button>)}
-            </div>
-          ))}
         </div>
       )}
       {!!sources.length && <div className="text-xs text-muted-foreground">Fontes: {sources.map((s: any) => s.title).join(" · ")}</div>}

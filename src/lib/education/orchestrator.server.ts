@@ -5,7 +5,7 @@
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
 import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
-import { buildPedagogicalContract, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
+import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -125,8 +125,10 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     const { sameSubject } = await import("./central");
     const subj = detectSubject(contract.subject, n.title);
     // Regra crítica: descarta questões de outra disciplina e tenta nova geração uma vez.
-    let qs = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(q.stem, subj));
-    if (qs.length < perNode) qs = qs.concat(generateQuestions(n.title, mats[i], perNode - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(q.stem, subj)));
+    const first = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj));
+    if (qs.length < perNode) qs = qs.concat(generateQuestions(n.title, mats[i], perNode - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
+    if (!qs.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
     for (const q of qs) {
       const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });

@@ -1,3 +1,4 @@
+import { humanizeState } from "@/lib/assistant/humanize";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -200,7 +201,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
               {ats.map((t: any) => (
                 <button key={t.id} className="flex w-full justify-between text-xs text-muted-foreground" onClick={() => go({ kind: "attempt", id: t.id })}>
                   <span>Tentativa {t.number}</span>
-                  <span className="flex items-center gap-1">{t.status === "EVALUATED" ? <><Lock className="h-3 w-3" />{Number(t.score).toFixed(1)}/{t.max_score} · {Number(t.percent).toFixed(1)}%</> : t.status}</span>
+                  <span className="flex items-center gap-1">{t.status === "EVALUATED" ? <><Lock className="h-3 w-3" />{Number(t.score).toFixed(1)}/{t.max_score} · {Number(t.percent).toFixed(1)}%</> : humanizeState(t.status)}</span>
                 </button>
               ))}
             </div>

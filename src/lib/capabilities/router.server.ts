@@ -51,6 +51,8 @@ export async function routeForUser(userId: string, surface: string, input: Omit<
   const isOwner = await isOwnerUser(userId);
   const full = { ...input, isOwner };
   const result = routeCapability(full);
-  if (result.decision !== "executar") void logRouterEvent({ userId, surface, input: full, result });
+  const { buildIntentContract } = await import("@/lib/assistant/intent-contract");
+  const contract = buildIntentContract(input.text);
+  void logRouterEvent({ userId, surface, input: full, result, tool: contract.required_tool, outcome: `${contract.intent}:${contract.next_action}` });
   return result;
 }

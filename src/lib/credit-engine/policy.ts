@@ -52,6 +52,7 @@ export const OPERATION = {
   EDU_LESSON: "edu.lesson",
   EDU_EXERCISE: "edu.exercise",
   EDU_SIMULATION: "edu.simulation",
+  DOCUMENT: "document.generate",
 } as const;
 
 export type OperationCode = (typeof OPERATION)[keyof typeof OPERATION];

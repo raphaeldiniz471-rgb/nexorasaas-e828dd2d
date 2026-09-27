@@ -72,7 +72,7 @@ export function understand(request: string): DocSpec {
   const r = request.toLowerCase();
   const kind = detectKind(request);
   const level = /\b(enem|vestibular)\b/i.test(request) ? "medio" : detectLevel(request);
-  const topic = extractTopic(request);
+  const topic = extractTopic(request.replace(/\b(de|com|em)?\s*\d{1,3}\s*(p[aá]ginas|p[aá]gs?|folhas)\b/gi, " ").replace(/\s{2,}/g, " "));
   const pages = detectPages(request);
   const short = kind === "resumo" || kind === "lista" || kind === "prova" || kind === "simulado" || kind === "revisao";
   const completo = /complet|detalhad|aprofund|tudo sobre|extens/.test(r) || (!short && kind !== "documento") || (pages ?? 0) >= 25;

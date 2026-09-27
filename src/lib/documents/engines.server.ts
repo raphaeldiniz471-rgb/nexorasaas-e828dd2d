@@ -278,7 +278,9 @@ export function imageIsRelevant(fileTitle: string, chapterTitle: string, topic: 
   const topicW = words(topic).filter((w) => !GENERIC.has(w));
   const chapW = words(chapterTitle).filter((w) => !GENERIC.has(w) && !topicW.includes(w));
   if (!topicW.length) return chapW.some(hit);
-  return topicW.some(hit) && (chapW.length === 0 || chapW.some(hit) || topicW.filter(hit).length >= Math.min(2, topicW.length));
+  // Todas as palavras do tema (radical de 4 letras cobre pt/en: francesa ~ french/france).
+  const loose = (w: string) => t.some((x) => x.startsWith(w.slice(0, 4)));
+  return topicW.slice(0, 3).every(loose) && (chapW.length === 0 || chapW.some(hit) || topicW.some(hit));
 }
 
 function roleFor(subject: string | undefined, title: string): ImageAsset["role"] {

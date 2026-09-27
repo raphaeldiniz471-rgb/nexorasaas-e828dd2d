@@ -257,7 +257,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
         }
       }
       const when = c.deadline ? ` para ${c.deadline.split("-").reverse().join("/")}` : "";
-      return { reply: `✓ Tarefa criada: **${title}**${when}\n✓ Agenda e Dashboard atualizados\n\n[Abrir tarefas](/tarefas)`, intent: "criar_tarefa", actions: [], suggestions: [{ label: "Ver minhas tarefas", prompt: "Quais são minhas tarefas?" }] };
+      return { reply: `✓ Tarefa criada: **${title}**${when}\n✓ Agenda e Dashboard atualizados\n\n[Abrir tarefas](/tasks)`, intent: "criar_tarefa", actions: [], suggestions: [{ label: "Ver minhas tarefas", prompt: "Quais são minhas tarefas?" }] };
     }
   }
   const detected = detectIntent(input.message);

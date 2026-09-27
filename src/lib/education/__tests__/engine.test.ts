@@ -42,7 +42,7 @@ describe("education engine", () => {
     expect(understandGoal("Quero me preparar para a Guarda Municipal").category).toBe("concurso");
     expect(understandGoal("Quero estudar para o ENEM").category).toBe("enem");
     expect(curriculumFor(understandGoal("Quero me preparar para a Guarda Municipal"))!.some((s) => s.title === "Legislação específica")).toBe(true);
-    const qs = generateQuestions("Porcentagem", "", 3);
+    const qs = generateQuestions("Porcentagem", "", 3, { seed: 7 });
     expect(qs.length).toBe(3);
     qs.forEach((q) => { expect(q.options).toHaveLength(5); expect(validateQuestion(q).ok).toBe(true); });
   });

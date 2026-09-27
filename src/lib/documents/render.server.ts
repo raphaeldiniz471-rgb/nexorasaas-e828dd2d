@@ -398,7 +398,7 @@ export function layoutMetrics(pages: RenderedPage[]): LayoutMetrics {
     // Página de conteúdo quase vazia no meio de um bloco (não conta a última página de um capítulo).
     if (["aula", "texto_imagem", "exercicios", "gabarito"].includes(p.type) && p.fill < 90 && next && next.label === p.label) sparse++;
     for (const op of p.ops) {
-      const m = op.match(/Td \(/) ? op.match(/Tf ([\d.]+) ([\d.]+) Td/) : null;
+      const m = op.match(/Td \(/) ? op.match(/Tf (-?[\d.]+) (-?[\d.]+) Td/) : null;
       if (m && (Number(m[1]) < 0 || Number(m[1]) > DS.W || Number(m[2]) < 0 || Number(m[2]) > DS.H)) overflow++;
     }
   });

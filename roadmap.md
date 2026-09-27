@@ -93,3 +93,13 @@
 - [x] Corrigir matéria das questões, dificuldade dinâmica e herança do contexto educacional no Assistente
 - [x] Validar no Assistente autenticado o reconhecimento de Química → estequiometria → objetivo sem repetir perguntas
 - [ ] Validar avaliações persistidas completas em cinco matérias — bloqueado: exige concluir diagnósticos e múltiplas atividades reais por conta
+
+## Evolução do Assistente como cérebro operacional
+- [x] Contrato de intenção interno (objetivo, concurso, matéria, prazo, quantidade, imagens, ferramenta, próximo passo) + registro interno
+- [x] Textos amigáveis no lugar de códigos técnicos (Estudos)
+- [x] Pedidos de PDF sobre um tema usam o sistema de documentos
+- [ ] Execução visual passo a passo no chat e botão de próxima ação
+- [ ] Tarefas/Agenda a partir do Assistente; Dashboard em tempo real por atividade
+- [ ] Escada de exercícios, correção aberta estruturada e simulados alimentando o plano
+- [ ] Cobrança de créditos nos fluxos de documento
+- [ ] Testes de aceite com sessão real (6 fluxos)

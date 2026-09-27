@@ -1,3 +1,4 @@
+import { humanizeState } from "@/lib/assistant/humanize";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -54,7 +55,7 @@ function StudiesPage() {
         {(q.data ?? []).map((j) => (
           <Link key={j.id} to="/estudos/$id" params={{ id: j.id }} className="block rounded-xl border bg-card p-4 hover:bg-muted/40">
             <div className="font-medium">{j.goal}</div>
-            <div className="text-xs text-muted-foreground">{j.category} · {j.study_minutes} min estudados · {j.state}</div>
+            <div className="text-xs text-muted-foreground">{j.category} · {j.study_minutes} min estudados · {humanizeState(j.state)}</div>
           </Link>
         ))}
         {q.data && !q.data.length && <p className="text-sm text-muted-foreground">Nenhuma jornada ainda.</p>}

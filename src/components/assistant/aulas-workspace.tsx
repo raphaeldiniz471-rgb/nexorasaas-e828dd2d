@@ -61,7 +61,7 @@ export function AulasWorkspace() {
   if (q.isLoading) return <Shell><LoadingState /></Shell>;
   if (q.error) return <Shell><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
   const d = q.data!;
-  if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); toast.success("Plano criado."); setPlanId(r.journeyId); })} /></Shell>;
+   if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); setPlanId(r.journeyId); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); toast.success("Curso criado."); })} /></Shell>;
 
   const v = d as Full, p = v.plan, jid = p.id;
   const discItems = disc ? v.schedule.map((s) => ({ ...s, items: s.items.filter((i: any) => i.discipline === disc) })).filter((s) => s.items.length) : v.schedule;
@@ -302,7 +302,7 @@ function EmptyPlan({ onCreate, busy }: { onCreate: (m: string) => void; busy: bo
     <section className="space-y-4 rounded-2xl bg-primary/10 p-6 text-center">
       <h2 className="text-xl font-semibold">Seu plano de estudos começa aqui.</h2>
       <p className="text-sm text-muted-foreground">Defina seu objetivo para a Nexora montar seu primeiro plano, com disciplinas, cronograma, aulas e revisões.</p>
-      <form className="mx-auto flex max-w-lg flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (goal.trim().length >= 3) onCreate(goal.trim()); }}>
+      <form className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (goal.trim().length >= 3) onCreate(`${goal.trim()} em ${days} dias`); }}>
         <label htmlFor="goal" className="sr-only">Seu objetivo</label>
         <Input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: Direito Administrativo" />
         <select aria-label="Duração do curso" value={days} onChange={(e) => setDays(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select>

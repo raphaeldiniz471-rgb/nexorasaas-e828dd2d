@@ -235,7 +235,8 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
     else if (/estatist|media/.test(t)) { const v = [a, a + p, a + 2 * p]; stem = `Qual a média aritmética de ${v.join(", ")}?`; correct = a + p; explanation = `Soma ${v.reduce((x, y) => x + y)} ÷ 3 = ${correct}.`; }
     else { const b = 3 + ((seed + i) % 9); stem = `Resolva: ${a} + ${b} × 2 = ?`; correct = a + b * 2; explanation = `Multiplicação primeiro: ${b} × 2 = ${b * 2}; ${a} + ${b * 2} = ${correct}.`; }
     const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
-    const opts = shuffle([correct, correct + p / 5 + 1, correct * 1.1, correct - 3, correct + 7].map((n) => fmt(Math.round(n * 100) / 100)), seed + i);
+    const candidates = [correct, correct + p / 5 + 1, correct * 1.1, correct - 3, correct + 7, correct - 8, correct + 13].map((n) => fmt(Math.round(n * 100) / 100));
+    const opts = shuffle([...new Set(candidates)], seed + i).slice(0, 5);
     out.push({ type: "multiple_choice", stem, options: [...new Set(opts)], correct: fmt(correct), explanation, hint: "Faça a conta por etapas e confira a unidade.", criteria: [], topic, difficulty: 2, source: "Nexora (questão original calculada)" });
   }
   return out;

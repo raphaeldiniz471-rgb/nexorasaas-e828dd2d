@@ -318,7 +318,10 @@ export async function completeLesson(userId: string, lessonId: string, minutes: 
   await db.from("edu_lessons").update({ status: "COMPLETED", completed_at: new Date().toISOString(), step: (l.sections.items ?? []).length }).eq("id", lessonId);
   const j = await ownJourney(db, userId, l.journey_id);
   await db.from("edu_journeys").update({ study_minutes: (j.study_minutes ?? 0) + Math.max(1, Math.min(240, minutes)) }).eq("id", j.id);
-  await db.from("edu_plan_items").update({ status: "done" }).eq("journey_id", j.id).eq("node_id", l.node_id).eq("kind", "lesson");
+  await db.from("edu_plan_items").update({ status: "done", state: "completed", completed_at: new Date().toISOString() }).eq("journey_id", j.id).eq("node_id", l.node_id).eq("kind", "lesson");
+  // Conteúdo estudado entra na revisão espaçada (idempotente por assunto pendente).
+  const { data: pend } = await db.from("edu_reviews").select("id").eq("journey_id", j.id).eq("node_id", l.node_id).eq("status", "pending").maybeSingle();
+  if (!pend) { const due = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); const { data: nd } = await db.from("edu_curriculum_nodes").select("title").eq("id", l.node_id).maybeSingle(); await db.from("edu_reviews").insert({ user_id: userId, journey_id: j.id, node_id: l.node_id, title: `Revisão: ${nd?.title ?? "conteúdo estudado"}`, reason: "Primeira revisão após a aula.", due_date: due }); }
   await emit(db, userId, j.id, "lesson.completed", "teacher", { lessonId });
   await recalcPlan(db, userId, { ...j, state: "MASTERY_UPDATED" }, "aula concluída");
   return r;

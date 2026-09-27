@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X, ArrowLeft,
+  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X, ArrowLeft, GraduationCap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatView } from "@/components/assistant/workspace/chat-view";
@@ -11,6 +11,7 @@ import { MemoryPanel, AutomationsPanel, ActivityPanel, TasksPanel } from "@/comp
 import { listConversations, deleteConversation } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
+import { AulasWorkspace } from "@/components/assistant/aulas-workspace";
 
 export const Route = createFileRoute("/_authenticated/assistente")({
   component: AssistentePage,
@@ -26,10 +27,11 @@ export const Route = createFileRoute("/_authenticated/assistente")({
   }),
 });
 
-type View = "chat" | "tasks" | "automations" | "memory" | "activity";
+type View = "chat" | "aulas" | "tasks" | "automations" | "memory" | "activity";
 
 const NAV: { id: View; label: string; icon: any }[] = [
   { id: "chat", label: "Conversas", icon: MessageSquare },
+  { id: "aulas", label: "Aulas", icon: GraduationCap },
   { id: "tasks", label: "Tarefas", icon: ListTodo },
   { id: "automations", label: "Automações", icon: Zap },
   { id: "memory", label: "Memória", icon: Brain },
@@ -139,6 +141,8 @@ function AssistentePage() {
             <div className="h-full">
               <ChatView conversationId={conversationId} onConversationCreated={setConversationId} />
             </div>
+          ) : view === "aulas" ? (
+            <AulasWorkspace />
           ) : view === "tasks" ? (
             <TasksPanel />
           ) : view === "automations" ? (

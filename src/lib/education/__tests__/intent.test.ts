@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolve } from "../intent/resolver";
 import { extractEntities, parseAvailability } from "../intent/entities";
-import { absorb, missingSlots } from "../intent/slots";
+import { absorb, applyExplicitStudyContext, missingSlots } from "../intent/slots";
 import { PREPARE } from "../intent/lexicon";
 
 const now = new Date("2026-09-26T12:00:00Z");
@@ -73,5 +73,12 @@ describe("Educational Intent Engine", () => {
   it("dificuldade com parte específica", () => {
     expect(extractEntities("estou com dificuldade em geometria de matemática").difficulty?.part).toBe("geometria");
     expect(extractEntities("Tenho muita dificuldade em matemática.").difficulty?.subject).toBe("Matemática");
+  });
+  it("reconhece contexto explícito e não repete a pergunta de matéria", () => {
+    const e = extractEntities("Quero estudar química, especialmente estequiometria, para aprender a resolver exercícios.");
+    const p = applyExplicitStudyContext({ target_key: "enem", target_label: "ENEM", category: "enem" }, e);
+    expect(p.preferences?.first_subject).toBe("Química");
+    expect(p.preferences?.hard_part).toBe("estequiometria");
+    expect(missingSlots(p)).toEqual([]);
   });
 });

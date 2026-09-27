@@ -18,6 +18,7 @@ describe("gradeSmart", () => {
   it("matemática: método certo, conta errada = parcial", () => {
     const g = gradeSmart({ type: "open", correct: "3 x 4 = 12, depois 12 + 5 = 17", subject: "Matemática" }, "fiz 3 x 4 = 12 e 12 + 5 = 18");
     expect(g.verdict).toBe("parcial");
+    expect(g.errorType).toBe("calculo");
   });
   it("aberta por critérios com justificativa", () => {
     const g = gradeSmart({ type: "essay", correct: "", criteria: ["causa econômica da crise", "consequência social desemprego"], subject: "História" },
@@ -27,6 +28,11 @@ describe("gradeSmart", () => {
   it("aberta fora do tema é incorreta", () => {
     const g = gradeSmart({ type: "essay", correct: "", criteria: ["fotossíntese produz glicose", "usa luz solar"], subject: "Biologia" }, "Gosto de futebol.");
     expect(g.verdict).toBe("incorreta");
+    expect(g.errorType).toBe("conceitual");
+  });
+  it("classifica unidade e resposta em branco", () => {
+    expect(gradeSmart({ type: "numeric", correct: "12 m", subject: "Física" }, "12 cm").errorType).toBe("unidade");
+    expect(gradeSmart({ type: "essay", correct: "fotossíntese", subject: "Biologia" }, "").errorType).toBe("em_branco");
   });
 });
 

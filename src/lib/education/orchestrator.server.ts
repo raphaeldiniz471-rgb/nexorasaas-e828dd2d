@@ -5,6 +5,7 @@
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
 import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
+import { buildPedagogicalContract, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -114,9 +115,16 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
   const mats = await Promise.all(nodes.map((n) => materialFor(db, userId, j.id, n, "").catch(() => "")));
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
-    const qs = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    const [{ data: node }, { data: mastery }] = await Promise.all([
+      db.from("edu_curriculum_nodes").select("id,title,objective,parent_id").eq("id", n.id).single(),
+      db.from("edu_mastery").select("mastery,estimated_level").eq("journey_id", j.id).eq("node_id", n.id).maybeSingle(),
+    ]);
+    const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
+    const contract = buildPedagogicalContract({ subject: parent?.title ?? n.title, topic: n.title, objective: node?.objective ?? `Compreender ${n.title}.`, measuredLevel: mastery?.estimated_level, mastery: Number(mastery?.mastery ?? 0), activity: kind === "simulation" ? "simulation" : kind === "review" ? "review" : kind === "work" ? "work" : "exercise", assessmentStyle: String((blueprint as { exam?: string }).exam ?? j.goal ?? "") || null });
+    const appliedDifficulty = difficultyFromMastery(contract.mastery);
+    const qs = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
     for (const q of qs) {
-      const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subject: n.title, skill: q.type === "essay" ? "argumentação" : "compreensão", difficulty: q.difficulty, question_type: q.type, learning_objective: `Avaliar ${n.title}`, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, source: q.source ?? null, tags: [kind] }).select("id").single();
+      const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });
       qids.push(row.id);
     }
@@ -180,7 +188,7 @@ export async function submitAttempt(userId: string, attemptId: string) {
 
   const t0 = Date.now();
   const [{ data: qs }, { data: keys }, { data: ans }] = await Promise.all([
-    db.from("edu_questions").select("id,node_id,question_type,topic").in("id", a.question_ids),
+    db.from("edu_questions").select("id,node_id,question_type,topic,subject,pedagogical_metadata").in("id", a.question_ids),
     db.from("edu_question_keys").select("*").in("question_id", a.question_ids),
     db.from("edu_answers").select("*").eq("attempt_id", attemptId),
   ]);
@@ -190,10 +198,10 @@ export async function submitAttempt(userId: string, attemptId: string) {
   for (const q of qs ?? []) {
     const k = (keys ?? []).find((x: { question_id: string }) => x.question_id === q.id);
     const an = (ans ?? []).find((x: { question_id: string }) => x.question_id === q.id);
-    const g = gradeSmart({ type: q.question_type, correct: k?.correct_answer ?? "", criteria: k?.criteria ?? [], explanation: k?.explanation, subject: q.topic }, an?.answer);
+    const g = gradeSmart({ type: q.question_type, correct: k?.correct_answer ?? "", criteria: k?.criteria ?? [], explanation: k?.explanation, subject: q.subject }, an?.answer);
     score += g.points;
     if (!an?.answer) blank++; else if (g.correct) correct++; else if (g.verdict === "parcial") partial++; else wrong++;
-    if (an) await db.from("edu_answers").update({ is_correct: g.correct, points: g.points, feedback: g.feedback + (k?.explanation && !g.correct ? ` Explicação: ${k.explanation}` : ""), verdict: g.verdict, score4: g.score4, confidence: g.confidence, needs_review: g.needsReview, criteria_scores: g.criteria, graded_at: new Date().toISOString() }).eq("id", an.id);
+    if (an) await db.from("edu_answers").update({ is_correct: g.correct, points: g.points, feedback: g.feedback + (k?.explanation && !g.correct ? ` Explicação: ${k.explanation}` : ""), verdict: g.verdict, score4: g.score4, confidence: g.confidence, needs_review: g.needsReview, criteria_scores: g.criteria, error_type: g.errorType, error_evidence: { ...g.errorEvidence, intervention: g.errorType ? interventionFor(g.errorType, q.subject, q.topic) : null }, graded_at: new Date().toISOString() }).eq("id", an.id);
     else await emit(db, userId, j.id, "question.unanswered", "evaluation", { questionId: q.id });
     if (q.node_id) byNode.set(q.node_id, [...(byNode.get(q.node_id) ?? []), g.correct]);
     perTopic[q.topic] = { ok: (perTopic[q.topic]?.ok ?? 0) + (g.correct ? 1 : 0), total: (perTopic[q.topic]?.total ?? 0) + 1 };
@@ -212,7 +220,7 @@ export async function submitAttempt(userId: string, attemptId: string) {
     if (!m) continue;
     const up = updateMastery(m, results);
     await db.from("edu_mastery").update(up).eq("id", m.id);
-    await emit(db, userId, j.id, "skill.updated", "memory", { nodeId, mastery: up.mastery });
+    await emit(db, userId, j.id, "skill.updated", "memory", { nodeId, mastery: up.mastery, estimatedLevel: up.estimated_level, nextIntervention: up.next_intervention });
     if (up.error_streak >= 2) await emit(db, userId, j.id, "plan.recalculation.required", "adaptive", { nodeId, reason: "erro recorrente" });
   }
   if (a.kind === "simulation") await emit(db, userId, j.id, "simulation.completed", "simulation", { percent });
@@ -270,12 +278,13 @@ export async function openLesson(userId: string, journeyId: string, nodeId?: str
   const na = j.next_action ?? {};
   const target = nodeId ?? na.node_id;
   if (!target) throw new Error("Nenhuma aula pendente no plano.");
-  const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,objective").eq("id", target).eq("journey_id", journeyId).single();
+  const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,objective,parent_id").eq("id", target).eq("journey_id", journeyId).single();
+  const { data: parent } = node.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const { data: open } = await db.from("edu_lessons").select("*").eq("node_id", target).neq("status", "COMPLETED").maybeSingle();
   if (open) return { lessonId: open.id as string };
   const strat = strategy ?? na.strategy ?? "padrao";
   const material = await timed(db, userId, j.id, "research", "lesson_material", () => materialFor(db, userId, j.id, node, j.goal));
-  const sections = buildLessonSections(node.title, material, strat);
+  const sections = buildLessonSections(node.title, material, strat, parent?.title);
   if (!sections.length) throw new Error(`Não encontrei fontes confiáveis suficientes para ensinar "${node.title}" agora.`);
   const aId = await createAssessment(db, userId, j, "practice", `Verificação: ${node.title}`, [node], 3, ["multiple_choice", "true_false", "short_answer"]);
   const { attemptId } = await startAttempt(userId, aId);

@@ -86,3 +86,9 @@
 - [ ] Validar no Assistente uma apostila real sobre o Descobrimento do Brasil
 - [x] Nexora Document Creation System: banco, motores, fila por etapas, PDF com mapa mental/imagens/exercícios, auditoria/correção, versões, edição inteligente e página Documentos
 - [ ] Concluir a apostila de teste "Descobrimento do Brasil" (5 de 9 capítulos prontos) — bloqueado: créditos de IA do espaço de trabalho esgotados
+
+- [x] Unificar contrato pedagógico por matéria, tema, objetivo, nível e evidências no motor educacional existente
+- [x] Aplicar estratégias específicas para Matemática, Química, Física, Português, História, Geografia, Biologia, Redação e Idiomas
+- [x] Persistir taxonomia de erros, nível estimado e próxima intervenção adaptativa nas tabelas edu_* existentes
+- [x] Corrigir matéria das questões, dificuldade dinâmica e herança do contexto educacional no Assistente
+- [ ] Validar o fluxo educacional autenticado completo no aplicativo

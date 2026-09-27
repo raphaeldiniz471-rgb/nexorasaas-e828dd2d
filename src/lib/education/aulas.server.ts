@@ -1,0 +1,270 @@
+/**
+ * Aulas — ambiente operacional do sistema educacional existente.
+ * Reaproveita edu_* e o orchestrator; sem IA externa; escrita só no servidor.
+ */
+import { OPERATION, type OperationCode } from "@/lib/credit-engine/policy";
+
+type DB = any;
+async function admin(): Promise<DB> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin;
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const addDays = (d: string, n: number) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+async function emit(db: DB, userId: string, journeyId: string | null, type: string, payload: Record<string, unknown> = {}) {
+  await db.from("edu_events").insert({ user_id: userId, journey_id: journeyId, type, module: "aulas", payload, level: "info" });
+}
+
+/** Cobra via Credit Engine: reserva → executa → confirma; se falhar ou reaproveitar, estorna. */
+export async function charged<T extends Record<string, unknown>>(userId: string, op: OperationCode, key: string, fn: () => Promise<T & { reused?: boolean }>): Promise<T> {
+  const ce = await import("@/lib/credit-engine/engine.server");
+  const r: any = await ce.reserveCredits({ userId, operation: op, idempotencyKey: `${op}:${userId}:${key}` });
+  if (!r.ok) throw new Error(r.message ?? "Créditos insuficientes para esta ação. Recarregue seus créditos para continuar.");
+  try {
+    const out = await fn();
+    if (r.duplicate) return out;
+    if (out.reused) await ce.releaseCredits(r.operationId, "reused_existing"); else await ce.confirmCredits(r.operationId);
+    return out;
+  } catch (e) { await ce.releaseCredits(r.operationId, "operation_failed"); throw e; }
+}
+
+/* ───────── Planos ───────── */
+export function parsePlanRequest(msg: string) {
+  const m = msg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let days: number | null = null;
+  const d = m.match(/(\d{1,3})\s*dias?/); if (d) days = Number(d[1]);
+  const w = m.match(/(\d{1,2})\s*semanas?/); if (w) days = Number(w[1]) * 7;
+  const mo = m.match(/(\d{1,2})\s*mes(es)?/); if (mo) days = Number(mo[1]) * 30;
+  if (/\bum mes\b/.test(m)) days = 30; if (/\buma semana\b/.test(m)) days = 7;
+  let minutes: number | null = null;
+  const h = m.match(/(\d{1,2}(?:[.,]\d)?)\s*h(oras?)?\b/); if (h) minutes = Math.round(Number(h[1].replace(",", ".")) * 60);
+  const mi = m.match(/(\d{2,3})\s*min/); if (mi) minutes = Number(mi[1]);
+  if (/\buma hora\b/.test(m)) minutes = 60; if (/\bmeia hora\b/.test(m)) minutes = 30;
+  return { days, minutes };
+}
+
+export async function createLearningPlan(userId: string, message: string) {
+  const { days, minutes } = parsePlanRequest(message);
+  return charged(userId, OPERATION.EDU_PLAN, `${message.slice(0, 80)}:${today()}`, async () => {
+    const orch = await import("./orchestrator.server");
+    const j = await orch.startJourney(userId, message);
+    const db = await admin();
+    const start = today();
+    const upd: Record<string, unknown> = { plan_status: "ativo", start_date: start, description: message.slice(0, 500) };
+    if (days) { upd.duration_days = days; upd.end_date = addDays(start, days); }
+    await db.from("edu_journeys").update(upd).eq("id", j.journeyId).eq("user_id", userId);
+    if (minutes || days) await orch.applyLearnerProfile(userId, j.journeyId, { minutesPerDay: minutes, examDate: days ? addDays(start, days) : null }).catch(() => null);
+    await emit(db, userId, j.journeyId, "study_plan_created", { days, minutes, resumed: j.resumed });
+    return { journeyId: j.journeyId, goal: j.goal, days, minutes, reused: j.resumed };
+  });
+}
+
+export async function setPlanStatus(userId: string, journeyId: string, status: "ativo" | "pausado" | "concluido" | "arquivado") {
+  const db = await admin();
+  const { error } = await db.from("edu_journeys").update({ plan_status: status }).eq("id", journeyId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  await emit(db, userId, journeyId, `study_plan_${status}`);
+  return { ok: true };
+}
+
+export async function changeSchedule(userId: string, journeyId: string, minutesPerDay: number | null, endDate: string | null) {
+  const db = await admin();
+  const upd: Record<string, unknown> = {};
+  if (endDate) upd.end_date = endDate;
+  if (Object.keys(upd).length) await db.from("edu_journeys").update(upd).eq("id", journeyId).eq("user_id", userId);
+  const orch = await import("./orchestrator.server");
+  await orch.applyLearnerProfile(userId, journeyId, { minutesPerDay, examDate: endDate });
+  await emit(db, userId, journeyId, "study_plan_updated", { minutesPerDay, endDate });
+  return { ok: true };
+}
+
+/* ───────── Hoje / Visão geral ───────── */
+export async function todayView(userId: string) {
+  const db = await admin();
+  const t = today();
+  const { data: js } = await db.from("edu_journeys").select("id,goal,plan_status,end_date,minutes_per_day,next_action,state").eq("user_id", userId).neq("state", "COMPLETED").order("updated_at", { ascending: false });
+  const active = (js ?? []).filter((j: any) => j.plan_status === "ativo");
+  const ids = active.map((j: any) => j.id);
+  const [items, lessons, reviews] = ids.length ? await Promise.all([
+    db.from("edu_plan_items").select("id,journey_id,day,kind,title,minutes,status,node_id").eq("user_id", userId).in("journey_id", ids).lte("day", t).neq("status", "done").order("day").limit(30),
+    db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,updated_at").eq("user_id", userId).in("journey_id", ids).neq("status", "COMPLETED").order("updated_at", { ascending: false }).limit(10),
+    db.from("edu_reviews").select("id,journey_id,title,reason,summary,due_date,status").eq("user_id", userId).eq("status", "pending").lte("due_date", t).order("due_date").limit(10),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  return {
+    date: t,
+    journeys: js ?? [],
+    tasks: (items.data ?? []).map((i: any) => ({ ...i, overdue: i.day < t })),
+    lessons: lessons.data ?? [],
+    reviews: reviews.data ?? [],
+  };
+}
+
+export async function overview(userId: string) {
+  const db = await admin();
+  const [js, ls, ats, rv, df, ev, vp, an] = await Promise.all([
+    db.from("edu_journeys").select("id,goal,category,plan_status,start_date,end_date,duration_days,minutes_per_day,state,study_minutes,created_at").eq("user_id", userId).order("updated_at", { ascending: false }),
+    db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,active_seconds,updated_at,completed_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(100),
+    db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at,result").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
+    db.from("edu_reviews").select("*").eq("user_id", userId).order("due_date").limit(50),
+    db.from("edu_difficulties").select("*").eq("user_id", userId).eq("status", "open").order("severity", { ascending: false }).limit(20),
+    db.from("edu_events").select("type,created_at,payload").eq("user_id", userId).order("created_at", { ascending: false }).limit(60),
+    db.from("edu_video_progress").select("status").eq("user_id", userId),
+    db.from("edu_answers").select("is_correct,verdict").eq("user_id", userId).limit(2000),
+  ]);
+  const nodeIds = [...new Set((ls.data ?? []).map((l: any) => l.node_id))];
+  const { data: nodes } = nodeIds.length ? await db.from("edu_curriculum_nodes").select("id,title").in("id", nodeIds) : { data: [] };
+  const title = new Map((nodes ?? []).map((n: any) => [n.id, n.title]));
+  const aIds = (ats.data ?? []).map((a: any) => a.assessment_id);
+  const { data: asm } = aIds.length ? await db.from("edu_assessments").select("id,title,kind").in("id", aIds) : { data: [] };
+  const aMap = new Map((asm ?? []).map((a: any) => [a.id, a]));
+  const days = new Set((ev.data ?? []).map((e: any) => String(e.created_at).slice(0, 10)));
+  let streak = 0; for (let d = today(); days.has(d); d = addDays(d, -1)) streak++;
+  const answers = an.data ?? [];
+  return {
+    journeys: js.data ?? [],
+    lessons: (ls.data ?? []).map((l: any) => ({ ...l, title: title.get(l.node_id) ?? "Aula" })),
+    attempts: (ats.data ?? []).map((a: any) => ({ ...a, title: (aMap.get(a.assessment_id) as any)?.title, kind: (aMap.get(a.assessment_id) as any)?.kind })),
+    reviews: rv.data ?? [],
+    difficulties: df.data ?? [],
+    history: ev.data ?? [],
+    stats: {
+      minutes: (js.data ?? []).reduce((s: number, j: any) => s + Number(j.study_minutes ?? 0), 0),
+      lessonsDone: (ls.data ?? []).filter((l: any) => l.status === "COMPLETED").length,
+      answered: answers.length,
+      correct: answers.filter((a: any) => a.is_correct).length,
+      partial: answers.filter((a: any) => a.verdict === "parcial").length,
+      videosDone: (vp.data ?? []).filter((v: any) => v.status === "completed").length,
+      streak,
+    },
+  };
+}
+
+/* ───────── Aula: retomada, sessões, vídeo ───────── */
+export async function saveLessonProgress(userId: string, lessonId: string, p: { step: number; total: number; drafts?: Record<string, string>; videoPosition?: number; activeDelta?: number }) {
+  const db = await admin();
+  const { data: l } = await db.from("edu_lessons").select("id,journey_id,active_seconds,status").eq("id", lessonId).eq("user_id", userId).single();
+  if (!l) throw new Error("Aula não encontrada.");
+  const pct = p.total > 1 ? Math.min(100, Math.round((p.step / (p.total - 1)) * 100)) : 0;
+  const upd: Record<string, unknown> = { step: p.step, progress_pct: l.status === "COMPLETED" ? 100 : pct, last_seen_at: new Date().toISOString(), active_seconds: Number(l.active_seconds ?? 0) + Math.max(0, Math.min(600, p.activeDelta ?? 0)) };
+  if (p.drafts) upd.drafts = p.drafts;
+  if (p.videoPosition != null) upd.video_position = p.videoPosition;
+  if (l.status === "OPEN" || l.status === "READY") upd.status = "IN_PROGRESS";
+  await db.from("edu_lessons").update(upd).eq("id", lessonId);
+  if (p.activeDelta) {
+    const { data: s } = await db.from("edu_lesson_sessions").select("id,active_seconds").eq("lesson_id", lessonId).eq("status", "active").order("started_at", { ascending: false }).limit(1).maybeSingle();
+    if (s) await db.from("edu_lesson_sessions").update({ last_beat_at: new Date().toISOString(), active_seconds: s.active_seconds + Math.min(600, p.activeDelta) }).eq("id", s.id);
+  }
+  return { progress: Number(upd.progress_pct) };
+}
+
+export async function lessonSession(userId: string, lessonId: string, action: "start" | "pause" | "resume" | "end" | "restart") {
+  const db = await admin();
+  const { data: l } = await db.from("edu_lessons").select("id,journey_id").eq("id", lessonId).eq("user_id", userId).single();
+  if (!l) throw new Error("Aula não encontrada.");
+  const now = new Date().toISOString();
+  const { data: s } = await db.from("edu_lesson_sessions").select("id,pauses,status").eq("lesson_id", lessonId).in("status", ["active", "paused"]).order("started_at", { ascending: false }).limit(1).maybeSingle();
+  if (action === "start" || action === "resume") {
+    if (s) await db.from("edu_lesson_sessions").update({ status: "active", last_beat_at: now }).eq("id", s.id);
+    else await db.from("edu_lesson_sessions").insert({ user_id: userId, lesson_id: lessonId, journey_id: l.journey_id });
+    await db.from("edu_lessons").update({ paused_at: null, last_seen_at: now }).eq("id", lessonId);
+    await emit(db, userId, l.journey_id, action === "start" ? "lesson_started" : "lesson_resumed", { lessonId });
+  } else if (action === "pause") {
+    if (s) await db.from("edu_lesson_sessions").update({ status: "paused", pauses: s.pauses + 1 }).eq("id", s.id);
+    await db.from("edu_lessons").update({ paused_at: now }).eq("id", lessonId);
+    await emit(db, userId, l.journey_id, "lesson_paused", { lessonId });
+  } else if (action === "end") {
+    if (s) await db.from("edu_lesson_sessions").update({ status: "ended", ended_at: now }).eq("id", s.id);
+  } else {
+    await db.from("edu_lessons").update({ step: 0, progress_pct: 0, drafts: {}, video_position: 0, status: "IN_PROGRESS" }).eq("id", lessonId);
+    await emit(db, userId, l.journey_id, "lesson_restarted", { lessonId });
+  }
+  return { ok: true };
+}
+
+export async function videoEvent(userId: string, videoId: string, lessonId: string | null, action: "started" | "progress" | "completed", percent = 0, position = 0) {
+  const db = await admin();
+  const now = new Date().toISOString();
+  const row: Record<string, unknown> = { user_id: userId, video_id: videoId, lesson_id: lessonId, percent: action === "completed" ? 100 : Math.min(100, percent), position_seconds: position, updated_at: now, status: action === "completed" ? "completed" : "watching" };
+  if (action === "started") row.started_at = now;
+  if (action === "completed") row.completed_at = now;
+  const { error } = await db.from("edu_video_progress").upsert(row, { onConflict: "user_id,video_id" });
+  if (error) throw new Error(error.message);
+  if (action !== "progress") await emit(db, userId, null, `video_${action}`, { videoId, lessonId });
+  return { ok: true };
+}
+
+/** Vídeos relevantes para a aula: busca no motor existente se ainda não houver. */
+export async function lessonVideos(userId: string, lessonId: string) {
+  const db = await admin();
+  const { data: l } = await db.from("edu_lessons").select("id,journey_id,node_id").eq("id", lessonId).eq("user_id", userId).single();
+  let { data: vids } = await db.from("edu_videos").select("id,title,url,channel").eq("node_id", l.node_id).limit(4);
+  if (!vids?.length) {
+    const orch: any = await import("./orchestrator.server");
+    if (typeof orch.findVideos === "function") { await orch.findVideos(userId, l.journey_id, l.node_id).catch(() => null); ({ data: vids } = await db.from("edu_videos").select("id,title,url,channel").eq("node_id", l.node_id).limit(4)); }
+  }
+  const ids = (vids ?? []).map((v: any) => v.id);
+  const { data: prog } = ids.length ? await db.from("edu_video_progress").select("video_id,status,percent,position_seconds").eq("user_id", userId).in("video_id", ids) : { data: [] };
+  const pm = new Map((prog ?? []).map((p: any) => [p.video_id, p]));
+  return (vids ?? []).map((v: any) => ({ ...v, progress: pm.get(v.id) ?? null }));
+}
+
+/** Aula → apostila PDF / slides / prova, reaproveitando os motores existentes. */
+export async function lessonToOutput(userId: string, lessonId: string, format: "pdf" | "slides" | "test") {
+  const db = await admin();
+  const { data: l } = await db.from("edu_lessons").select("id,journey_id,node_id").eq("id", lessonId).eq("user_id", userId).single();
+  const { data: node } = await db.from("edu_curriculum_nodes").select("id,title").eq("id", l.node_id).single();
+  if (format === "test") {
+    const orch = await import("./orchestrator.server");
+    const r = await orch.createActivity(userId, l.journey_id, "exercise", node.id);
+    await emit(db, userId, l.journey_id, "lesson_converted", { lessonId, format });
+    return { kind: "test", journeyId: l.journey_id, ...r };
+  }
+  const { createDocument } = await import("@/lib/documents/orchestrator.server");
+  const prompt = format === "slides" ? `Crie uma apresentação em slides sobre ${node.title}` : `Crie uma apostila completa sobre ${node.title}`;
+  const r = await createDocument(db as never, userId, prompt, null);
+  await emit(db, userId, l.journey_id, "lesson_converted", { lessonId, format });
+  return { kind: format, document: JSON.parse(JSON.stringify(r)) };
+}
+
+/* ───────── Adaptação pós-correção ───────── */
+export async function afterEvaluation(userId: string, journeyId: string, attemptId: string, kind: string, percent: number) {
+  const db = await admin();
+  const { data: ans } = await db.from("edu_answers").select("question_id,points,verdict").eq("attempt_id", attemptId);
+  const qIds = (ans ?? []).map((a: any) => a.question_id);
+  if (!qIds.length) return;
+  const { data: qs } = await db.from("edu_questions").select("id,node_id,topic").in("id", qIds);
+  const byNode = new Map<string, { topic: string; pts: number; n: number }>();
+  for (const q of qs ?? []) {
+    const a = (ans ?? []).find((x: any) => x.question_id === q.id);
+    const cur = byNode.get(q.node_id) ?? { topic: q.topic, pts: 0, n: 0 };
+    cur.pts += Number(a?.points ?? 0); cur.n++; byNode.set(q.node_id, cur);
+  }
+  await emit(db, userId, journeyId, "answers_graded", { attemptId, percent, kind });
+  await emit(db, userId, journeyId, "correct_answers_revealed", { attemptId });
+  for (const [nodeId, v] of byNode) {
+    const rate = v.n ? v.pts / v.n : 0;
+    if (rate < 0.6) {
+      await db.from("edu_difficulties").upsert({ user_id: userId, journey_id: journeyId, node_id: nodeId, topic: v.topic, severity: Math.round((1 - rate) * 100) / 100, status: "open", evidence: { attemptId, rate, questions: v.n }, detected_at: new Date().toISOString(), resolved_at: null }, { onConflict: "journey_id,node_id" });
+      const { data: exists } = await db.from("edu_reviews").select("id").eq("journey_id", journeyId).eq("node_id", nodeId).eq("status", "pending").maybeSingle();
+      if (!exists) {
+        const { data: src } = await db.from("edu_sources").select("excerpt").eq("node_id", nodeId).limit(1).maybeSingle();
+        const summary = (src?.excerpt ?? "").split(/(?<=[.!?])\s/).slice(0, 2).join(" ") || null;
+        const due = addDays(today(), 1);
+        await db.from("edu_reviews").insert({ user_id: userId, journey_id: journeyId, node_id: nodeId, title: `Revisão: ${v.topic}`, reason: `Aproveitamento de ${Math.round(rate * 100)}% em ${v.n} questão(ões).`, summary, due_date: due, attempt_id: attemptId });
+        await db.from("edu_plan_items").insert({ user_id: userId, journey_id: journeyId, node_id: nodeId, day: due, kind: "review", title: `Revisar ${v.topic}`, minutes: 20, status: "pending" }).then(() => null, () => null);
+        await emit(db, userId, journeyId, "review_created", { nodeId, topic: v.topic });
+      }
+      await emit(db, userId, journeyId, "learning_difficulty_detected", { nodeId, topic: v.topic, rate });
+    } else if (rate >= 0.85) {
+      await db.from("edu_difficulties").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("journey_id", journeyId).eq("node_id", nodeId).eq("status", "open");
+    }
+  }
+  await emit(db, userId, journeyId, "performance_updated", { percent });
+}
+
+export async function completeReview(userId: string, reviewId: string) {
+  const db = await admin();
+  const { error } = await db.from("edu_reviews").update({ status: "done", completed_at: new Date().toISOString() }).eq("id", reviewId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
+  return { ok: true };
+}

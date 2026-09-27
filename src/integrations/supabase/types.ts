@@ -3754,37 +3754,55 @@ export type Database = {
           answer: string | null
           answered_at: string
           attempt_id: string
+          confidence: number | null
+          criteria_scores: Json
           feedback: string | null
+          graded_at: string | null
           id: string
           is_correct: boolean | null
+          needs_review: boolean
           points: number | null
           question_id: string
+          score4: number | null
           tries: number
           user_id: string
+          verdict: string | null
         }
         Insert: {
           answer?: string | null
           answered_at?: string
           attempt_id: string
+          confidence?: number | null
+          criteria_scores?: Json
           feedback?: string | null
+          graded_at?: string | null
           id?: string
           is_correct?: boolean | null
+          needs_review?: boolean
           points?: number | null
           question_id: string
+          score4?: number | null
           tries?: number
           user_id: string
+          verdict?: string | null
         }
         Update: {
           answer?: string | null
           answered_at?: string
           attempt_id?: string
+          confidence?: number | null
+          criteria_scores?: Json
           feedback?: string | null
+          graded_at?: string | null
           id?: string
           is_correct?: boolean | null
+          needs_review?: boolean
           points?: number | null
           question_id?: string
+          score4?: number | null
           tries?: number
           user_id?: string
+          verdict?: string | null
         }
         Relationships: [
           {
@@ -4006,6 +4024,53 @@ export type Database = {
         }
         Relationships: []
       }
+      edu_difficulties: {
+        Row: {
+          detected_at: string
+          evidence: Json
+          id: string
+          journey_id: string
+          node_id: string | null
+          resolved_at: string | null
+          severity: number
+          status: string
+          topic: string
+          user_id: string
+        }
+        Insert: {
+          detected_at?: string
+          evidence?: Json
+          id?: string
+          journey_id: string
+          node_id?: string | null
+          resolved_at?: string | null
+          severity?: number
+          status?: string
+          topic: string
+          user_id: string
+        }
+        Update: {
+          detected_at?: string
+          evidence?: Json
+          id?: string
+          journey_id?: string
+          node_id?: string | null
+          resolved_at?: string | null
+          severity?: number
+          status?: string
+          topic?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_difficulties_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edu_events: {
         Row: {
           created_at: string
@@ -4091,12 +4156,18 @@ export type Database = {
           category: string
           created_at: string
           curriculum_confirmed: boolean
+          description: string | null
+          duration_days: number | null
+          end_date: string | null
           exam_date: string | null
           goal: string
           id: string
           minutes_per_day: number
           next_action: Json
+          plan_status: string
+          priority: string
           profile: Json
+          start_date: string | null
           state: string
           study_minutes: number
           updated_at: string
@@ -4106,12 +4177,18 @@ export type Database = {
           category?: string
           created_at?: string
           curriculum_confirmed?: boolean
+          description?: string | null
+          duration_days?: number | null
+          end_date?: string | null
           exam_date?: string | null
           goal: string
           id?: string
           minutes_per_day?: number
           next_action?: Json
+          plan_status?: string
+          priority?: string
           profile?: Json
+          start_date?: string | null
           state?: string
           study_minutes?: number
           updated_at?: string
@@ -4121,12 +4198,18 @@ export type Database = {
           category?: string
           created_at?: string
           curriculum_confirmed?: boolean
+          description?: string | null
+          duration_days?: number | null
+          end_date?: string | null
           exam_date?: string | null
           goal?: string
           id?: string
           minutes_per_day?: number
           next_action?: Json
+          plan_status?: string
+          priority?: string
           profile?: Json
+          start_date?: string | null
           state?: string
           study_minutes?: number
           updated_at?: string
@@ -4208,42 +4291,117 @@ export type Database = {
           },
         ]
       }
+      edu_lesson_sessions: {
+        Row: {
+          active_seconds: number
+          ended_at: string | null
+          id: string
+          journey_id: string | null
+          last_beat_at: string
+          lesson_id: string
+          pauses: number
+          started_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          active_seconds?: number
+          ended_at?: string | null
+          id?: string
+          journey_id?: string | null
+          last_beat_at?: string
+          lesson_id: string
+          pauses?: number
+          started_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          active_seconds?: number
+          ended_at?: string | null
+          id?: string
+          journey_id?: string | null
+          last_beat_at?: string
+          lesson_id?: string
+          pauses?: number
+          started_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_lesson_sessions_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_lesson_sessions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "edu_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edu_lessons: {
         Row: {
+          active_seconds: number
           completed_at: string | null
           created_at: string
+          drafts: Json
           id: string
           journey_id: string
+          last_seen_at: string | null
           node_id: string
+          paused_at: string | null
+          progress_pct: number
           sections: Json
+          size: string
           status: string
           step: number
           strategy: string
           user_id: string
+          video_position: number
         }
         Insert: {
+          active_seconds?: number
           completed_at?: string | null
           created_at?: string
+          drafts?: Json
           id?: string
           journey_id: string
+          last_seen_at?: string | null
           node_id: string
+          paused_at?: string | null
+          progress_pct?: number
           sections?: Json
+          size?: string
           status?: string
           step?: number
           strategy?: string
           user_id: string
+          video_position?: number
         }
         Update: {
+          active_seconds?: number
           completed_at?: string | null
           created_at?: string
+          drafts?: Json
           id?: string
           journey_id?: string
+          last_seen_at?: string | null
           node_id?: string
+          paused_at?: string | null
+          progress_pct?: number
           sections?: Json
+          size?: string
           status?: string
           step?: number
           strategy?: string
           user_id?: string
+          video_position?: number
         }
         Relationships: [
           {
@@ -4501,6 +4659,59 @@ export type Database = {
           },
         ]
       }
+      edu_reviews: {
+        Row: {
+          attempt_id: string | null
+          completed_at: string | null
+          created_at: string
+          due_date: string
+          id: string
+          journey_id: string
+          node_id: string | null
+          reason: string | null
+          status: string
+          summary: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          attempt_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          journey_id: string
+          node_id?: string | null
+          reason?: string | null
+          status?: string
+          summary?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string | null
+          completed_at?: string | null
+          created_at?: string
+          due_date?: string
+          id?: string
+          journey_id?: string
+          node_id?: string | null
+          reason?: string | null
+          status?: string
+          summary?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_reviews_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edu_sources: {
         Row: {
           conflict: string | null
@@ -4555,13 +4766,69 @@ export type Database = {
           },
         ]
       }
+      edu_video_progress: {
+        Row: {
+          completed_at: string | null
+          id: string
+          lesson_id: string | null
+          percent: number
+          position_seconds: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+          video_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          lesson_id?: string | null
+          percent?: number
+          position_seconds?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          lesson_id?: string | null
+          percent?: number
+          position_seconds?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_video_progress_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "edu_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_video_progress_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "edu_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edu_videos: {
         Row: {
           channel: string | null
           created_at: string
           id: string
           journey_id: string
+          lesson_id: string | null
           node_id: string | null
+          relevance: number | null
           title: string
           url: string
           user_id: string
@@ -4571,7 +4838,9 @@ export type Database = {
           created_at?: string
           id?: string
           journey_id: string
+          lesson_id?: string | null
           node_id?: string | null
+          relevance?: number | null
           title: string
           url: string
           user_id: string
@@ -4581,7 +4850,9 @@ export type Database = {
           created_at?: string
           id?: string
           journey_id?: string
+          lesson_id?: string | null
           node_id?: string | null
+          relevance?: number | null
           title?: string
           url?: string
           user_id?: string

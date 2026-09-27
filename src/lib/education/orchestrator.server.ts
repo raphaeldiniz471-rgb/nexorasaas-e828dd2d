@@ -3,6 +3,7 @@
  * Escritas somente no servidor (service role) após verificação de dono.
  */
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
+import { gradeSmart } from "./grading";
 import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
 
 type DB = any;
@@ -184,15 +185,15 @@ export async function submitAttempt(userId: string, attemptId: string) {
     db.from("edu_answers").select("*").eq("attempt_id", attemptId),
   ]);
   const byNode = new Map<string, boolean[]>();
-  let score = 0, correct = 0, wrong = 0, blank = 0;
+  let score = 0, correct = 0, wrong = 0, blank = 0, partial = 0;
   const perTopic: Record<string, { ok: number; total: number }> = {};
   for (const q of qs ?? []) {
     const k = (keys ?? []).find((x: { question_id: string }) => x.question_id === q.id);
     const an = (ans ?? []).find((x: { question_id: string }) => x.question_id === q.id);
-    const g = gradeAnswer({ type: q.question_type, correct: k?.correct_answer ?? "", criteria: k?.criteria ?? [], explanation: k?.explanation }, an?.answer);
+    const g = gradeSmart({ type: q.question_type, correct: k?.correct_answer ?? "", criteria: k?.criteria ?? [], explanation: k?.explanation, subject: q.topic }, an?.answer);
     score += g.points;
-    if (!an?.answer) blank++; else if (g.correct) correct++; else wrong++;
-    if (an) await db.from("edu_answers").update({ is_correct: g.correct, points: g.points, feedback: g.feedback }).eq("id", an.id);
+    if (!an?.answer) blank++; else if (g.correct) correct++; else if (g.verdict === "parcial") partial++; else wrong++;
+    if (an) await db.from("edu_answers").update({ is_correct: g.correct, points: g.points, feedback: g.feedback + (k?.explanation && !g.correct ? ` Explicação: ${k.explanation}` : ""), verdict: g.verdict, score4: g.score4, confidence: g.confidence, needs_review: g.needsReview, criteria_scores: g.criteria, graded_at: new Date().toISOString() }).eq("id", an.id);
     else await emit(db, userId, j.id, "question.unanswered", "evaluation", { questionId: q.id });
     if (q.node_id) byNode.set(q.node_id, [...(byNode.get(q.node_id) ?? []), g.correct]);
     perTopic[q.topic] = { ok: (perTopic[q.topic]?.ok ?? 0) + (g.correct ? 1 : 0), total: (perTopic[q.topic]?.total ?? 0) + 1 };
@@ -201,7 +202,7 @@ export async function submitAttempt(userId: string, attemptId: string) {
   const percent = pct(score, max);
   const strengths = Object.entries(perTopic).filter(([, v]) => v.ok / v.total >= 0.7).map(([k]) => k);
   const weaknesses = Object.entries(perTopic).filter(([, v]) => v.ok / v.total < 0.5).map(([k]) => k);
-  await db.from("edu_attempts").update({ status: "EVALUATED", evaluated_at: now(), score, max_score: max, percent, result: { correct, wrong, blank, strengths, weaknesses } }).eq("id", attemptId);
+  await db.from("edu_attempts").update({ status: "EVALUATED", evaluated_at: now(), score, max_score: max, percent, result: { correct, wrong, blank, partial, strengths, weaknesses } }).eq("id", attemptId);
   await db.from("edu_assessments").update({ status: "EVALUATED" }).eq("id", a.id);
   await emit(db, userId, j.id, "assessment.evaluated", "evaluation", { attemptId, percent }, "info", Date.now() - t0);
 
@@ -226,7 +227,8 @@ export async function submitAttempt(userId: string, attemptId: string) {
     await setState(db, j, "MASTERY_UPDATED", false);
     await recalcPlan(db, userId, j, `resultado ${percent}% em ${a.title}`);
   }
-  return { percent, score, max, correct, wrong, blank, strengths, weaknesses };
+  try { const { afterEvaluation } = await import("./aulas.server"); await afterEvaluation(userId, j.id, attemptId, a.kind, percent); } catch (e) { await emit(db, userId, j.id, "adaptive.failed", "adaptive", { error: (e as Error).message }, "error"); }
+  return { percent, score, max, correct, wrong, blank, partial, strengths, weaknesses };
 }
 
 async function nodeStates(db: DB, journeyId: string) {
@@ -370,7 +372,7 @@ export async function attemptView(userId: string, attemptId: string) {
   const { data: at } = await db.from("edu_attempts").select("*").eq("id", attemptId).eq("user_id", userId).single();
   const { data: a } = await db.from("edu_assessments").select("*").eq("id", at.assessment_id).single();
   const { data: qs } = await db.from("edu_questions").select("id,stem,options,question_type,topic,difficulty").in("id", a.question_ids);
-  const { data: ans } = await db.from("edu_answers").select("question_id,answer,is_correct,points,feedback,tries").eq("attempt_id", attemptId);
+  const { data: ans } = await db.from("edu_answers").select("question_id,answer,is_correct,points,feedback,tries,verdict,score4,confidence,needs_review,criteria_scores").eq("attempt_id", attemptId);
   const evaluated = at.status === "EVALUATED";
   // gabarito só aparece depois de avaliada
   const keys = evaluated ? (await db.from("edu_question_keys").select("question_id,correct_answer,explanation").in("question_id", a.question_ids)).data ?? [] : [];

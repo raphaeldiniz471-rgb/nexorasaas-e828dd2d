@@ -85,7 +85,7 @@ export function AulasWorkspace() {
           {v.plans.length > 1 && (
             <label className="text-xs text-muted-foreground">Plano{" "}
               <select aria-label="Trocar plano" className="ml-1 rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={jid} onChange={(e) => { setDisc(null); setPlanId(e.target.value); }}>
-                {v.plans.map((x) => <option key={x.id} value={x.id}>{x.goal}{x.status !== "ativo" ? " (pausado)" : ""}</option>)}
+                {v.plans.map((x: any) => <option key={x.id} value={x.id}>{x.goal}{x.status !== "ativo" ? " (pausado)" : ""}</option>)}
               </select>
             </label>
           )}
@@ -122,7 +122,7 @@ export function AulasWorkspace() {
         <SectionTitle id="hoje" title="Hoje" />
         {v.today.length || v.todayReviews.length ? (
           <ul className="divide-y rounded-xl border">
-            {v.today.map((i) => <ActivityRow key={i.id} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} onDone={() => run(`d${i.id}`, () => stateFn({ data: { itemId: i.id, state: "completed" } }))} />)}
+            {v.today.map((i: any) => <ActivityRow key={i.id} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} onDone={() => run(`d${i.id}`, () => stateFn({ data: { itemId: i.id, state: "completed" } }))} />)}
             {v.todayReviews.map((r: any) => (
               <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
                 <RotateCcw className="h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -140,7 +140,7 @@ export function AulasWorkspace() {
         <SectionTitle id="disc" title="Disciplinas" />
         {v.disciplines.length ? (
           <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-            {v.disciplines.map((s) => (
+            {v.disciplines.map((s: any) => (
               <li key={s.id}>
                 <button onClick={() => setDisc(disc === s.title ? null : s.title)} aria-pressed={disc === s.title} className={`w-full rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${disc === s.title ? "bg-muted" : ""}`}>
                   <div className="flex justify-between text-sm"><span className="truncate font-medium">{s.title}</span><span className="tabular-nums text-muted-foreground">{s.progress}%</span></div>
@@ -188,7 +188,7 @@ export function AulasWorkspace() {
         {v.performance.evolution.length > 1 && (
           <div className="mt-3" aria-label="Evolução das notas">
             <p className="mb-1 text-xs text-muted-foreground">Evolução nas últimas atividades</p>
-            <div className="flex h-16 items-end gap-1">{v.performance.evolution.map((e, i) => <div key={i} title={`${e.date}: ${e.percent}%`} className="flex-1 rounded-t bg-primary/70" style={{ height: `${Math.max(6, e.percent)}%` }} />)}</div>
+            <div className="flex h-16 items-end gap-1">{v.performance.evolution.map((e: any, i: number) => <div key={i} title={`${e.date}: ${e.percent}%`} className="flex-1 rounded-t bg-primary/70" style={{ height: `${Math.max(6, e.percent)}%` }} />)}</div>
           </div>
         )}
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -276,7 +276,7 @@ function Materials({ v, onLesson, onNew, busy }: { v: Full; onLesson: (id: strin
   const m = v.materials;
   const tabs: [MatTab, string, number][] = [["aulas", "Aulas", m.lessons.length], ["exercicios", "Exercícios", m.exercises.length], ["simulados", "Simulados", m.simulations.length], ["revisoes", "Revisões e resumos", m.reviews.length], ["apostilas", "Apostilas", m.documents.length]];
   const rows = useMemo(() => {
-    if (t === "aulas") return m.lessons.map((l) => ({ id: l.id, title: l.title, sub: `${l.discipline ? `${l.discipline} · ` : ""}${l.status === "COMPLETED" ? "Concluída" : `${l.progress}%`}`, go: () => onLesson(l.id) }));
+    if (t === "aulas") return m.lessons.map((l: any) => ({ id: l.id, title: l.title, sub: `${l.discipline ? `${l.discipline} · ` : ""}${l.status === "COMPLETED" ? "Concluída" : `${l.progress}%`}`, go: () => onLesson(l.id) }));
     if (t === "exercicios" || t === "simulados") return (t === "exercicios" ? m.exercises : m.simulations).map((a: any) => ({ id: a.id, title: a.title ?? "Atividade", sub: a.status === "EVALUATED" ? `Nota ${Math.round(Number(a.percent ?? 0))}%` : "Em andamento" }));
     if (t === "revisoes") return m.reviews.map((r: any) => ({ id: r.id, title: r.title, sub: `${r.discipline ? `${r.discipline} · ` : ""}${r.status === "done" ? "Concluída" : `Para ${fmtDay(r.due_date)}`}${r.review_count ? ` · ${r.review_count} revisão(ões)` : ""}` }));
     return m.documents.map((d: any) => ({ id: d.id, title: d.title ?? "Documento", sub: new Date(d.created_at).toLocaleDateString("pt-BR"), href: d.id }));

@@ -356,8 +356,8 @@ export async function centralView(userId: string, journeyId?: string | null) {
     const ids = new Set(children.map((c: any) => c.id));
     const its = items.filter((i: any) => ids.has(i.node_id));
     const done = its.filter((i: any) => i.status === "done").length;
-    const st = topicStats.filter((x) => ids.has(x.nodeId));
-    const ans = st.reduce((a, b) => a + b.answered, 0), cor = st.reduce((a, b) => a + b.correct, 0);
+    const st = topicStats.filter((x: any) => ids.has(x.nodeId));
+    const ans = st.reduce((a: number, b: any) => a + b.answered, 0), cor = st.reduce((a: number, b: any) => a + b.correct, 0);
     return { id: s.id, title: s.title, progress: its.length ? Math.round((done / its.length) * 100) : 0, topics: children.length, accuracy: ans ? Math.round((cor / ans) * 100) : null, answered: ans };
   });
 
@@ -380,7 +380,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const startDay = j.start_date ?? items[0]?.day ?? t;
   const schedule = [...days.entries()].map(([day, list]) => ({ day, n: Math.floor((Date.parse(day) - Date.parse(startDay)) / 864e5) + 1, items: list }));
 
-  const answered = topicStats.reduce((a, b) => a + b.answered, 0), correct = topicStats.reduce((a, b) => a + b.correct, 0);
+  const answered = topicStats.reduce((a: number, b: any) => a + b.answered, 0), correct = topicStats.reduce((a: number, b: any) => a + b.correct, 0);
   const aIds = (attemptsR.data ?? []).map((a: any) => a.assessment_id);
   const { data: asm } = aIds.length ? await db.from("edu_assessments").select("id,title,kind,journey_id").in("id", aIds).eq("journey_id", j.id) : { data: [] };
   const aMap = new Map((asm ?? []).map((a: any) => [a.id, a]));

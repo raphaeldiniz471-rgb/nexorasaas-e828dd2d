@@ -48,6 +48,10 @@ export const OPERATION = {
   DASHBOARD: "dashboard.create",
   APPLICATION: "application.create",
   SYSTEM: "system.create",
+  EDU_PLAN: "edu.plan",
+  EDU_LESSON: "edu.lesson",
+  EDU_EXERCISE: "edu.exercise",
+  EDU_SIMULATION: "edu.simulation",
 } as const;
 
 export type OperationCode = (typeof OPERATION)[keyof typeof OPERATION];

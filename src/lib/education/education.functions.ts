@@ -62,3 +62,58 @@ export const eduWorkbook = createServerFn({ method: "POST" }).middleware([requir
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return createDocument(supabaseAdmin as never, context.userId, `Crie uma apostila completa sobre ${data.topic}`, null);
   });
+
+/* ───────── Aulas ───────── */
+const A = () => import("./aulas.server");
+const J = <T,>(v: T) => JSON.parse(JSON.stringify(v)) as T;
+
+export const aulasToday = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => J(await (await A()).todayView(context.userId)));
+export const aulasOverview = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => J(await (await A()).overview(context.userId)));
+export const aulasCreatePlan = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ message: z.string().min(3).max(500) }).parse(i))
+  .handler(async ({ data, context }) => J(await (await A()).createLearningPlan(context.userId, data.message)));
+export const aulasPlanStatus = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid, status: z.enum(["ativo", "pausado", "concluido", "arquivado"]) }).parse(i))
+  .handler(async ({ data, context }) => (await A()).setPlanStatus(context.userId, data.journeyId, data.status));
+export const aulasSchedule = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid, minutesPerDay: z.number().int().min(10).max(600).nullable(), endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable() }).parse(i))
+  .handler(async ({ data, context }) => (await A()).changeSchedule(context.userId, data.journeyId, data.minutesPerDay, data.endDate));
+export const aulasOpenLesson = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid, nodeId: uuid.optional() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const a = await A();
+    const { CREDIT_OPERATIONS } = await import("@/lib/credit-engine/policy");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let q = (supabaseAdmin as any).from("edu_lessons").select("id").eq("user_id", context.userId).eq("journey_id", data.journeyId).neq("status", "COMPLETED");
+    if (data.nodeId) q = q.eq("node_id", data.nodeId);
+    const { data: open } = await q.limit(1).maybeSingle();
+    if (open) return { lessonId: open.id as string };
+    return a.charged(context.userId, CREDIT_OPERATIONS.EDU_LESSON, `${data.journeyId}:${data.nodeId ?? "next"}:${new Date().toISOString().slice(0, 16)}`, async () => (await O()).openLesson(context.userId, data.journeyId, data.nodeId) as any);
+  });
+export const aulasActivity = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid, kind: z.enum(["exercise", "review", "simulation", "work"]), nodeId: uuid.optional() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { CREDIT_OPERATIONS } = await import("@/lib/credit-engine/policy");
+    const op = data.kind === "simulation" ? CREDIT_OPERATIONS.EDU_SIMULATION : CREDIT_OPERATIONS.EDU_EXERCISE;
+    return (await A()).charged(context.userId, op, `${data.journeyId}:${data.kind}:${data.nodeId ?? ""}:${new Date().toISOString().slice(0, 16)}`, async () => (await O()).createActivity(context.userId, data.journeyId, data.kind, data.nodeId) as any);
+  });
+export const aulasProgress = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ lessonId: uuid, step: z.number().int().min(0).max(200), total: z.number().int().min(1).max(200), drafts: z.record(z.string().max(5000)).optional(), videoPosition: z.number().min(0).optional(), activeDelta: z.number().int().min(0).max(600).optional() }).parse(i))
+  .handler(async ({ data, context }) => (await A()).saveLessonProgress(context.userId, data.lessonId, data));
+export const aulasSession = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ lessonId: uuid, action: z.enum(["start", "pause", "resume", "end", "restart"]) }).parse(i))
+  .handler(async ({ data, context }) => (await A()).lessonSession(context.userId, data.lessonId, data.action));
+export const aulasVideos = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ lessonId: uuid }).parse(i))
+  .handler(async ({ data, context }) => J(await (await A()).lessonVideos(context.userId, data.lessonId)));
+export const aulasVideoEvent = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ videoId: uuid, lessonId: uuid.nullable(), action: z.enum(["started", "progress", "completed"]), percent: z.number().min(0).max(100).optional(), position: z.number().min(0).optional() }).parse(i))
+  .handler(async ({ data, context }) => (await A()).videoEvent(context.userId, data.videoId, data.lessonId, data.action, data.percent, data.position));
+export const aulasConvert = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ lessonId: uuid, format: z.enum(["pdf", "slides", "test"]) }).parse(i))
+  .handler(async ({ data, context }) => J(await (await A()).lessonToOutput(context.userId, data.lessonId, data.format)));
+export const aulasCompleteReview = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ reviewId: uuid }).parse(i))
+  .handler(async ({ data, context }) => (await A()).completeReview(context.userId, data.reviewId));

@@ -267,9 +267,13 @@ export async function afterEvaluation(userId: string, journeyId: string, attempt
         await db.from("edu_plan_items").insert({ user_id: userId, journey_id: journeyId, node_id: nodeId, day: due, kind: "review", title: `Revisar ${v.topic}`, minutes: 20, status: "pending" }).then(() => null, () => null);
         await emit(db, userId, journeyId, "review_created", { nodeId, topic: v.topic });
       }
+      await db.from("edu_plan_items").update({ state: "needs_reinforcement" }).eq("user_id", userId).eq("journey_id", journeyId).eq("node_id", nodeId).neq("status", "done");
       await emit(db, userId, journeyId, "learning_difficulty_detected", { nodeId, topic: v.topic, rate, errors: v.errors });
     } else if (rate >= 0.85) {
       await db.from("edu_difficulties").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("journey_id", journeyId).eq("node_id", nodeId).eq("status", "open");
+      // Domínio demonstrado: não insistir — exercícios pendentes do assunto viram concluídos e o reforço sai.
+      await db.from("edu_plan_items").update({ status: "done", state: "completed", completed_at: new Date().toISOString() }).eq("user_id", userId).eq("journey_id", journeyId).eq("node_id", nodeId).eq("kind", "exercise").neq("status", "done");
+      await db.from("edu_plan_items").update({ state: "not_started" }).eq("user_id", userId).eq("journey_id", journeyId).eq("node_id", nodeId).eq("state", "needs_reinforcement");
     }
   }
   await emit(db, userId, journeyId, "performance_updated", { percent });
@@ -277,7 +281,142 @@ export async function afterEvaluation(userId: string, journeyId: string, attempt
 
 export async function completeReview(userId: string, reviewId: string) {
   const db = await admin();
-  const { error } = await db.from("edu_reviews").update({ status: "done", completed_at: new Date().toISOString() }).eq("id", reviewId).eq("user_id", userId);
+  const { data: r } = await db.from("edu_reviews").select("id,journey_id,node_id,title,review_count").eq("id", reviewId).eq("user_id", userId).maybeSingle();
+  if (!r) throw new Error("Revisão não encontrada.");
+  const now = new Date().toISOString();
+  const { error } = await db.from("edu_reviews").update({ status: "done", completed_at: now, review_count: Number(r.review_count ?? 0) + 1 }).eq("id", reviewId).eq("user_id", userId);
   if (error) throw new Error(error.message);
+  if (r.node_id) {
+    await db.from("edu_plan_items").update({ status: "done", state: "completed", completed_at: now }).eq("user_id", userId).eq("journey_id", r.journey_id).eq("node_id", r.node_id).eq("kind", "review").lte("day", today()).neq("status", "done");
+    // Próxima revisão espaçada a partir do domínio atual do assunto.
+    const { data: m } = await db.from("edu_mastery").select("interval_days,mastery").eq("journey_id", r.journey_id).eq("node_id", r.node_id).maybeSingle();
+    const interval = Math.max(2, Math.min(30, Math.round(Number(m?.interval_days ?? 1) * 2 + (Number(r.review_count ?? 0) + 1))));
+    const due = addDays(today(), interval);
+    await db.from("edu_mastery").update({ last_studied_at: now, next_review_at: due, interval_days: interval }).eq("journey_id", r.journey_id).eq("node_id", r.node_id).eq("user_id", userId);
+    await db.from("edu_reviews").insert({ user_id: userId, journey_id: r.journey_id, node_id: r.node_id, title: r.title, reason: `Revisão espaçada (${Number(r.review_count ?? 0) + 1}ª concluída).`, due_date: due, review_count: Number(r.review_count ?? 0) + 1 });
+  }
+  await emit(db, userId, r.journey_id, "review_completed", { reviewId });
   return { ok: true };
+}
+
+/* ───────── Central de Aprendizagem ───────── */
+export async function setItemState(userId: string, itemId: string, state: string) {
+  const db = await admin();
+  const done = state === "completed";
+  const { data, error } = await db.from("edu_plan_items").update({ state, ...(done ? { status: "done", completed_at: new Date().toISOString() } : {}) }).eq("id", itemId).eq("user_id", userId).select("journey_id").maybeSingle();
+  if (error || !data) throw new Error("Não foi possível atualizar a atividade.");
+  await emit(db, userId, data.journey_id, `plan_item_${state}`, { itemId });
+  return { ok: true };
+}
+
+export async function centralView(userId: string, journeyId?: string | null) {
+  const C = await import("./central");
+  const db = await admin();
+  const t = today();
+  const { data: js } = await db.from("edu_journeys").select("id,goal,category,plan_status,start_date,end_date,duration_days,minutes_per_day,study_minutes,state,prep_type,area,updated_at").eq("user_id", userId).neq("plan_status", "arquivado").order("updated_at", { ascending: false }).limit(20);
+  const journeys = js ?? [];
+  const j = journeys.find((x: any) => x.id === journeyId) ?? journeys.find((x: any) => x.plan_status === "ativo") ?? journeys[0];
+  const plans = journeys.map((x: any) => ({ id: x.id, goal: x.goal, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)] }));
+  const allMinutes = journeys.reduce((s: number, x: any) => s + Number(x.study_minutes ?? 0), 0);
+  const { data: evs } = await db.from("edu_events").select("created_at").eq("user_id", userId).gte("created_at", addDays(t, -60)).order("created_at", { ascending: false }).limit(500);
+  const evDays = new Set((evs ?? []).map((e: any) => String(e.created_at).slice(0, 10)));
+  let streak = 0; for (let d = evDays.has(t) ? t : addDays(t, -1); evDays.has(d); d = addDays(d, -1)) streak++;
+  if (!j) return { empty: true as const, plans, streak, minutes: allMinutes };
+
+  const [nodesR, itemsR, lessonsR, masteryR, reviewsR, qsR, docsR, attemptsR] = await Promise.all([
+    db.from("edu_curriculum_nodes").select("id,parent_id,kind,title,position,weight").eq("journey_id", j.id).order("position"),
+    db.from("edu_plan_items").select("id,node_id,day,kind,title,minutes,status,state,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("day").limit(400),
+    db.from("edu_lessons").select("id,node_id,status,progress_pct,active_seconds,updated_at,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("updated_at", { ascending: false }).limit(200),
+    db.from("edu_mastery").select("node_id,mastery,attempts,correct,error_streak,last_studied_at,next_review_at").eq("user_id", userId).eq("journey_id", j.id),
+    db.from("edu_reviews").select("id,node_id,title,due_date,status,review_count,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("due_date").limit(200),
+    db.from("edu_questions").select("id,node_id,difficulty").eq("user_id", userId).eq("journey_id", j.id).limit(2000),
+    db.from("generated_documents").select("id,title,kind,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30).then((r: any) => r, () => ({ data: [] })),
+    db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
+  ]);
+  const nodes = nodesR.data ?? [];
+  const byId = new Map(nodes.map((n: any) => [n.id, n]));
+  const subjectOf = (id?: string | null): any => { let n: any = id ? byId.get(id) : null; while (n?.parent_id && n.kind !== "subject") n = byId.get(n.parent_id) ?? null; return n; };
+  const disc = (id?: string | null) => subjectOf(id)?.title ?? "";
+  const topics = nodes.filter((n: any) => n.kind !== "subject");
+  const items = (itemsR.data ?? []);
+  const lessons = lessonsR.data ?? [];
+  const openLessonNodes = new Set(lessons.filter((l: any) => l.status !== "COMPLETED").map((l: any) => l.node_id));
+  const mastery = new Map((masteryR.data ?? []).map((m: any) => [m.node_id, m]));
+
+  // Dificuldade média das questões respondidas por assunto
+  const qDiff = new Map<string, { s: number; n: number }>();
+  for (const q of qsR.data ?? []) { const c = qDiff.get(q.node_id) ?? { s: 0, n: 0 }; c.s += Number(q.difficulty ?? 2); c.n++; qDiff.set(q.node_id, c); }
+  const topicStats = topics.map((n: any) => { const m: any = mastery.get(n.id) ?? {}; const d = qDiff.get(n.id); return { nodeId: n.id, title: n.title, discipline: disc(n.id) || n.title, answered: Number(m.attempts ?? 0), correct: Number(m.correct ?? 0), avgDifficulty: d ? d.s / d.n : 2, errorStreak: Number(m.error_streak ?? 0), daysSinceReview: m.last_studied_at ? Math.floor((Date.now() - Date.parse(m.last_studied_at)) / 864e5) : null }; });
+  const cls = C.classifyTopics(topicStats);
+
+  // Disciplinas com progresso real
+  const subjects = nodes.filter((n: any) => n.kind === "subject");
+  const discList = (subjects.length ? subjects : topics).map((s: any) => {
+    const children = subjects.length ? topics.filter((t: any) => subjectOf(t.id)?.id === s.id) : [s];
+    const ids = new Set(children.map((c: any) => c.id));
+    const its = items.filter((i: any) => ids.has(i.node_id));
+    const done = its.filter((i: any) => i.status === "done").length;
+    const st = topicStats.filter((x) => ids.has(x.nodeId));
+    const ans = st.reduce((a, b) => a + b.answered, 0), cor = st.reduce((a, b) => a + b.correct, 0);
+    return { id: s.id, title: s.title, progress: its.length ? Math.round((done / its.length) * 100) : 0, topics: children.length, accuracy: ans ? Math.round((cor / ans) * 100) : null, answered: ans };
+  });
+
+  const withState = items.map((i: any) => ({ ...i, state: C.itemState(i, t, openLessonNodes.has(i.node_id)), discipline: disc(i.node_id) }));
+  const done = withState.filter((i: any) => i.state === "completed").length;
+  const studiedDays = new Set(items.filter((i: any) => i.completed_at).map((i: any) => String(i.completed_at).slice(0, 10))).size;
+  const totalDays = j.duration_days ?? (new Set(items.map((i: any) => i.day)).size || null);
+  const dueReviews = (reviewsR.data ?? []).filter((r: any) => r.status === "pending" && r.due_date <= t);
+  const next = C.recommendNext({
+    openLessons: lessons.filter((l: any) => l.status !== "COMPLETED").map((l: any) => ({ ...l, journey_id: j.id, progress_pct: Number(l.progress_pct ?? 0), title: (byId.get(l.node_id) as any)?.title ?? "Aula", discipline: disc(l.node_id) })),
+    dueReviews: dueReviews.map((r: any) => ({ ...r, journey_id: j.id })),
+    weak: cls.weak.map((w) => ({ ...w, journeyId: j.id })),
+    items: withState.map((i: any) => ({ ...i, journey_id: j.id })),
+    today: t,
+  });
+
+  // Cronograma agrupado por dia (janela: 3 dias atrás → 10 à frente)
+  const days = new Map<string, any[]>();
+  for (const i of withState) if (i.day >= addDays(t, -3) && i.day <= addDays(t, 10)) { const a = days.get(i.day) ?? []; a.push(i); days.set(i.day, a); }
+  const startDay = j.start_date ?? items[0]?.day ?? t;
+  const schedule = [...days.entries()].map(([day, list]) => ({ day, n: Math.floor((Date.parse(day) - Date.parse(startDay)) / 864e5) + 1, items: list }));
+
+  const answered = topicStats.reduce((a, b) => a + b.answered, 0), correct = topicStats.reduce((a, b) => a + b.correct, 0);
+  const aIds = (attemptsR.data ?? []).map((a: any) => a.assessment_id);
+  const { data: asm } = aIds.length ? await db.from("edu_assessments").select("id,title,kind,journey_id").in("id", aIds).eq("journey_id", j.id) : { data: [] };
+  const aMap = new Map((asm ?? []).map((a: any) => [a.id, a]));
+  const attempts = (attemptsR.data ?? []).filter((a: any) => aMap.has(a.assessment_id)).map((a: any) => ({ ...a, title: (aMap.get(a.assessment_id) as any).title, kind: (aMap.get(a.assessment_id) as any).kind }));
+  const prep = C.prepTypeFor(j.goal, j.category);
+
+  return {
+    empty: false as const, plans, streak, minutes: allMinutes,
+    plan: { id: j.id, goal: j.goal, prep: C.PREP_LABEL[prep], status: j.plan_status, endDate: j.end_date, minutesPerDay: j.minutes_per_day, progress: items.length ? Math.round((done / items.length) * 100) : 0, studiedDays, totalDays, pending: withState.filter((i: any) => i.state !== "completed").length, done, suggestedDisciplines: subjects.length ? [] : C.disciplinesForGoal(j.goal, j.category) },
+    next,
+    today: withState.filter((i: any) => i.day === t || (i.day < t && i.state !== "completed")).slice(0, 12),
+    todayReviews: dueReviews.slice(0, 5),
+    schedule,
+    disciplines: discList,
+    materials: {
+      lessons: lessons.map((l: any) => ({ id: l.id, title: (byId.get(l.node_id) as any)?.title ?? "Aula", discipline: disc(l.node_id), status: l.status, progress: Math.round(Number(l.progress_pct ?? 0)) })).slice(0, 30),
+      exercises: attempts.filter((a: any) => a.kind !== "simulation" && a.kind !== "diagnostic").slice(0, 30),
+      simulations: attempts.filter((a: any) => a.kind === "simulation").slice(0, 20),
+      reviews: (reviewsR.data ?? []).slice(0, 30).map((r: any) => ({ ...r, discipline: disc(r.node_id) })),
+      documents: ((docsR as any).data ?? []).slice(0, 20),
+    },
+    performance: {
+      accuracy: answered ? Math.round((correct / answered) * 100) : null, answered, correct,
+      activitiesDone: done, lessonsDone: lessons.filter((l: any) => l.status === "COMPLETED").length,
+      reviewsDone: (reviewsR.data ?? []).filter((r: any) => r.status === "done").length,
+      weak: cls.weak.slice(0, 6).map((w) => ({ nodeId: w.nodeId, title: w.title, discipline: w.discipline, rate: Math.round((w.correct / w.answered) * 100), answered: w.answered })),
+      strong: cls.strong.slice(0, 6).map((w) => ({ nodeId: w.nodeId, title: w.title, discipline: w.discipline, rate: Math.round(w.rate * 100), answered: w.answered })),
+      insufficient: cls.insufficient.length,
+      evolution: attempts.filter((a: any) => a.status === "EVALUATED").slice(0, 10).reverse().map((a: any) => ({ date: String(a.evaluated_at ?? "").slice(0, 10), percent: Math.round(Number(a.percent ?? 0)) })),
+    },
+  };
+}
+
+/** Resumo compacto do contexto educacional para o Assistente (memória educacional real). */
+export async function educationSummary(userId: string) {
+  const v: any = await centralView(userId);
+  if (v.empty) return null;
+  return { objetivo: v.plan.goal, preparacao: v.plan.prep, progresso: v.plan.progress, pendentes: v.plan.pending, proxima: v.next ? `${v.next.title}${v.next.subtitle ? ` (${v.next.subtitle})` : ""}` : null, reforco: v.performance.weak.map((w: any) => w.title), dominados: v.performance.strong.map((w: any) => w.title), acerto: v.performance.accuracy, disciplinas: v.disciplines.map((d: any) => `${d.title} ${d.progress}%`) };
 }

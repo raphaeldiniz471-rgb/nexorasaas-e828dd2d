@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 
 import { supabase } from "@/integrations/supabase/client";
+import { StudySummaryCard } from "@/components/assistant/aulas-workspace";
 import { useGoals } from "@/lib/finance-ai";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -61,6 +62,7 @@ const LIVE_KEYS = [
   "dashboard-project-count",
   "appointments-upcoming",
   "dashboard-finance-analyses",
+  "aulas",
 ];
 
 const LIVE_TABLES = [
@@ -69,6 +71,9 @@ const LIVE_TABLES = [
   "generated_sites",
   "ai_builder_projects",
   "finance_analyses",
+  "edu_plan_items",
+  "edu_lessons",
+  "edu_reviews",
 ];
 
 function Dashboard() {
@@ -273,6 +278,7 @@ function Dashboard() {
 
       <TrialOfferCard />
       <TrialBanner />
+      <StudySummaryCard />
 
       {projectCount === 0 && sites.length === 0 && <AhaMomentPanel name={profile?.name} />}
 

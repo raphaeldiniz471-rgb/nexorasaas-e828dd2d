@@ -103,3 +103,5 @@
 - [ ] Escada de exercícios, correção aberta estruturada e simulados alimentando o plano
 - [x] Créditos em documentos (reserva, confirma ao concluir, estorna em falha) + anti-duplicação
 - [ ] Testes de aceite restantes com sessão real (ENEM, matemática, 10 exercícios de PA, erro→reensino)
+
+- [x] Aba Aulas reconstruída como Central de Aprendizagem (visão geral, próxima ação, hoje, disciplinas, cronograma, desempenho, materiais; estados persistidos; Dashboard e Assistente integrados)

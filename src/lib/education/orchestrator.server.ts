@@ -5,7 +5,7 @@
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
 import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
-import { buildPedagogicalContract, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
+import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -122,7 +122,13 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
     const contract = buildPedagogicalContract({ subject: parent?.title ?? n.title, topic: n.title, objective: node?.objective ?? `Compreender ${n.title}.`, measuredLevel: mastery?.estimated_level, mastery: Number(mastery?.mastery ?? 0), activity: kind === "simulation" ? "simulation" : kind === "review" ? "review" : kind === "work" ? "work" : "exercise", assessmentStyle: String((blueprint as { exam?: string }).exam ?? j.goal ?? "") || null });
     const appliedDifficulty = difficultyFromMastery(contract.mastery);
-    const qs = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    const { sameSubject } = await import("./central");
+    const subj = detectSubject(contract.subject, n.title);
+    // Regra crítica: descarta questões de outra disciplina e tenta nova geração uma vez.
+    const first = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj));
+    if (qs.length < perNode) qs = qs.concat(generateQuestions(n.title, mats[i], perNode - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
+    if (!qs.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
     for (const q of qs) {
       const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });
@@ -312,7 +318,10 @@ export async function completeLesson(userId: string, lessonId: string, minutes: 
   await db.from("edu_lessons").update({ status: "COMPLETED", completed_at: new Date().toISOString(), step: (l.sections.items ?? []).length }).eq("id", lessonId);
   const j = await ownJourney(db, userId, l.journey_id);
   await db.from("edu_journeys").update({ study_minutes: (j.study_minutes ?? 0) + Math.max(1, Math.min(240, minutes)) }).eq("id", j.id);
-  await db.from("edu_plan_items").update({ status: "done" }).eq("journey_id", j.id).eq("node_id", l.node_id).eq("kind", "lesson");
+  await db.from("edu_plan_items").update({ status: "done", state: "completed", completed_at: new Date().toISOString() }).eq("journey_id", j.id).eq("node_id", l.node_id).eq("kind", "lesson");
+  // Conteúdo estudado entra na revisão espaçada (idempotente por assunto pendente).
+  const { data: pend } = await db.from("edu_reviews").select("id").eq("journey_id", j.id).eq("node_id", l.node_id).eq("status", "pending").maybeSingle();
+  if (!pend) { const due = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); const { data: nd } = await db.from("edu_curriculum_nodes").select("title").eq("id", l.node_id).maybeSingle(); await db.from("edu_reviews").insert({ user_id: userId, journey_id: j.id, node_id: l.node_id, title: `Revisão: ${nd?.title ?? "conteúdo estudado"}`, reason: "Primeira revisão após a aula.", due_date: due }); }
   await emit(db, userId, j.id, "lesson.completed", "teacher", { lessonId });
   await recalcPlan(db, userId, { ...j, state: "MASTERY_UPDATED" }, "aula concluída");
   return r;

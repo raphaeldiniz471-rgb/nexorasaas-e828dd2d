@@ -117,3 +117,10 @@ export const aulasConvert = createServerFn({ method: "POST" }).middleware([requi
 export const aulasCompleteReview = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ reviewId: uuid }).parse(i))
   .handler(async ({ data, context }) => (await A()).completeReview(context.userId, data.reviewId));
+
+export const aulasCentral = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid.nullable().optional() }).parse(i ?? {}))
+  .handler(async ({ data, context }) => J(await (await A()).centralView(context.userId, data.journeyId ?? null)));
+export const aulasItemState = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ itemId: uuid, state: z.enum(["not_started", "in_progress", "completed", "review", "needs_reinforcement", "recommended", "overdue", "blocked"]) }).parse(i))
+  .handler(async ({ data, context }) => (await A()).setItemState(context.userId, data.itemId, data.state));

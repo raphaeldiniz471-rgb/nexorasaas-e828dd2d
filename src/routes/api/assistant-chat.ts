@@ -226,6 +226,17 @@ async function handleAssistantPost(request: Request): Promise<Response> {
             }),
           );
         }
+        // Memória educacional real: progresso, próxima atividade e pontos de reforço vêm da Central de Aulas.
+        if (/\b(meu|minha)s? (progresso|desempenho|plano de estudos?)\b|como (estou|t[oô]) (nos|em) estudos|o que (devo|tenho que|preciso) estudar (agora|hoje)|pr[oó]xim[ao] (aula|atividade|estudo)\b/i.test(current)) {
+          try {
+            const { educationSummary } = await import("@/lib/education/aulas.server");
+            const s = await educationSummary(identity.user.id);
+            const text = !s
+              ? "Você ainda não tem um plano de estudos. Me diga seu objetivo (por exemplo, “quero estudar para o ENEM” ou “concurso da Guarda Municipal”) que eu monto o plano e deixo tudo pronto em Aulas."
+              : [`**${s.objetivo}** · ${s.preparacao}`, `Progresso do plano: ${s.progresso}% · ${s.pendentes} atividade(s) pendente(s)${s.acerto != null ? ` · acerto ${s.acerto}%` : ""}.`, s.proxima ? `**Agora:** ${s.proxima}.` : "", s.reforco.length ? `Precisa de reforço: ${s.reforco.join(", ")}.` : "", s.dominados.length ? `Pontos fortes: ${s.dominados.join(", ")}.` : "", s.disciplinas.length ? `Disciplinas: ${s.disciplinas.join(" · ")}.` : "", "", "[Abrir Aulas](/aulas)"].filter((x, i, a) => x || a[i + 1]).join("\n");
+            return finish(text, buildQualityEvent({ userId: identity.user.id, resolved, sources: ["edu_central"], factCount: s ? 3 : 0, missing: [], issues: [], regenerated: false, clarificationAsked: false, strategy: "deterministic" }));
+          } catch (err) { console.error("[assistant-chat] resumo educacional falhou:", (err as Error)?.message); }
+        }
         // PDFs e apostilas (mapa mental interativo): gera, salva e entrega o arquivo real.
         const pdfFromPrevious = /\bpdf\b/i.test(current) && !detected?.pdf && history.some((t) => t.role === "assistant" && t.text.trim());
         if (detected?.pdf || pdfFromPrevious) {

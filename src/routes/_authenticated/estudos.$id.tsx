@@ -391,6 +391,13 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
           catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
         }}><CheckCircle2 className="mr-2 h-4 w-4" />Concluir aula</Button>
       )}
+      {Object.keys(fb).length > 0 && (
+        <div className="rounded-xl border bg-card p-4 text-sm" aria-live="polite">
+          <div className="font-medium">Resultado da fixação</div>
+          <p className="text-muted-foreground">{Object.values(fb).filter((f) => f.ok).length} acerto(s) · {Object.values(fb).filter((f) => !f.ok).length} erro(s) de {Object.keys(fb).length} questão(ões){Object.values(fb).some((f) => !f.ok) ? " — este assunto volta na sua revisão." : "."}</p>
+        </div>
+      )}
+      {done && <p className="text-sm font-medium">Próxima etapa: revisão programada deste assunto e a próxima aula do plano.</p>}
       {done && (
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" disabled={busy} onClick={() => toOutput("pdf")}>Virar apostila PDF</Button>

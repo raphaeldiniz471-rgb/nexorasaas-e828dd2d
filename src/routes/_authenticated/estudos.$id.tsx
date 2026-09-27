@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import {
   eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSubmit, eduWorkbook,
+  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert,
 } from "@/lib/education/education.functions";
+import { z } from "zod";
 
 export const Route = createFileRoute("/_authenticated/estudos/$id")({
   head: () => ({
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/estudos/$id")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>) => z.object({ lesson: z.string().uuid().optional(), attempt: z.string().uuid().optional() }).parse(s),
   component: JourneyPage,
 });
 
@@ -31,7 +34,8 @@ const KIND: Record<string, string> = { diagnostic: "Diagnóstico", practice: "Ve
 
 function JourneyPage() {
   const { id } = Route.useParams();
-  const [view, setView] = useState<View>({ kind: "dash" });
+  const search = Route.useSearch();
+  const [view, setView] = useState<View>(search.lesson ? { kind: "lesson", id: search.lesson } : search.attempt ? { kind: "attempt", id: search.attempt } : { kind: "dash" });
   const qc = useQueryClient();
   const dash = useServerFn(eduDashboard);
   const q = useQuery({ queryKey: ["edu", id], queryFn: () => dash({ data: { journeyId: id } }) });
@@ -283,10 +287,47 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   const complete = useServerFn(eduCompleteLesson);
   const activity = useServerFn(eduActivity);
   const q = useQuery({ queryKey: ["edu-lesson", lessonId], queryFn: () => get({ data: { lessonId } }) });
-  const [step, setStep] = useState(0);
+  const [step, setStepRaw] = useState(0);
+  const progress = useServerFn(aulasProgress);
+  const session = useServerFn(aulasSession);
+  const vidsFn = useServerFn(aulasVideos);
+  const vEvent = useServerFn(aulasVideoEvent);
+  const convert = useServerFn(aulasConvert);
+  const [paused, setPaused] = useState(false);
+  const inited = useRef(false);
+  const lastBeat = useRef(Date.now());
+  const total = q.data?.lesson?.sections?.items?.length ?? 1;
+  useEffect(() => {
+    if (!q.data || inited.current) return;
+    inited.current = true;
+    setStepRaw(Math.min(Number(q.data.lesson.step ?? 0), Math.max(0, total - 1)));
+    setVal(q.data.lesson.drafts ?? {});
+    session({ data: { lessonId, action: Number(q.data.lesson.step ?? 0) > 0 ? "resume" : "start" } }).catch(() => null);
+  }, [q.data, lessonId, total, session]);
+  const beat = (st: number, drafts?: Record<string, string>) => {
+    const delta = paused || document.hidden ? 0 : Math.min(600, Math.round((Date.now() - lastBeat.current) / 1000));
+    lastBeat.current = Date.now();
+    return progress({ data: { lessonId, step: st, total, drafts, activeDelta: delta } }).catch(() => null);
+  };
+  useEffect(() => {
+    const iv = setInterval(() => { if (!paused && !document.hidden) beat(step); }, 30000);
+    const vis = () => { if (document.hidden) beat(step); else lastBeat.current = Date.now(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { clearInterval(iv); document.removeEventListener("visibilitychange", vis); };
+  });
+  const setStep = (n: number) => { setStepRaw(n); beat(n, val); };
+  const vq = useQuery({ queryKey: ["aulas-videos", lessonId], queryFn: () => vidsFn({ data: { lessonId } }), enabled: q.data?.lesson?.status === "COMPLETED" });
   const [fb, setFb] = useState<Record<string, { text: string; hint?: string; ok: boolean; retry: boolean }>>({});
   const [val, setVal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  async function toOutput(format: "pdf" | "slides" | "test") {
+    setBusy(true);
+    try {
+      const r: any = await convert({ data: { lessonId, format } });
+      if (r.kind === "test") onExercise(r.attemptId);
+      else { const id = r.document?.documentId ?? r.document?.id ?? r.document?.jobId; toast.success(format === "pdf" ? "Apostila em produção." : "Slides em produção."); if (id) window.location.href = `/documentos/${id}`; }
+    } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+  }
   const t0 = useRef(Date.now());
   useEffect(() => { t0.current = Date.now(); }, [lessonId]);
   if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
@@ -308,7 +349,16 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
 
   return (
     <div className="space-y-3">
-      <div className="rounded-xl border bg-card p-4"><div className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />{node.title}</div><p className="text-xs text-muted-foreground">{node.objective} · abordagem {lesson.strategy}</p></div>
+      <div className="rounded-xl border bg-card p-4 space-y-2">
+        <div className="flex items-center gap-2 font-medium"><BookOpen className="h-4 w-4" />{node.title}</div>
+        <p className="text-xs text-muted-foreground">{node.objective} · abordagem {lesson.strategy}</p>
+        <Progress value={done ? 100 : items.length > 1 ? Math.round((step / (items.length - 1)) * 100) : 0} />
+        {!done && <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={async () => { const np = !paused; setPaused(np); if (np) await beat(step, val); lastBeat.current = Date.now(); await session({ data: { lessonId, action: np ? "pause" : "resume" } }).catch(() => null); }}>{paused ? "Retomar" : "Pausar"}</Button>
+          <Button size="sm" variant="outline" onClick={async () => { await session({ data: { lessonId, action: "restart" } }); setVal({}); setFb({}); setStepRaw(0); }}><RotateCcw className="mr-1 h-3 w-3" />Recomeçar</Button>
+        </div>}
+      </div>
+      {paused && <div className="rounded-xl border bg-muted p-4 text-sm">Aula pausada. Seu progresso está salvo — volte quando quiser.</div>}
       {shown.map((s: any, i: number) => {
         const qq = questions.find((x: any) => x.id === s.question_id);
         const f = s.question_id ? fb[s.question_id] : undefined;
@@ -332,7 +382,7 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
           </div>
         );
       })}
-      {!done && step < items.length - 1 && <Button className="w-full" disabled={!!blocked} onClick={() => setStep(step + 1)}>{blocked ? "Responda para continuar" : "Continuar"}</Button>}
+      {!done && !paused && step < items.length - 1 && <Button className="w-full" disabled={!!blocked} onClick={() => setStep(step + 1)}>{blocked ? "Responda para continuar" : "Continuar"}</Button>}
       {!done && step >= items.length - 1 && (
         <Button className="w-full" disabled={busy} onClick={async () => {
           setBusy(true);
@@ -342,11 +392,25 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
       )}
       {done && (
         <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" disabled={busy} onClick={() => toOutput("pdf")}>Virar apostila PDF</Button>
+          <Button variant="outline" disabled={busy} onClick={() => toOutput("slides")}>Virar slides</Button>
           <Button disabled={busy} onClick={async () => { setBusy(true); try { onExercise((await activity({ data: { journeyId, kind: "exercise", nodeId: lesson.node_id } })).attemptId); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Exercícios</Button>
           <Button variant="outline" onClick={onDone}>Voltar ao plano</Button>
         </div>
       )}
-      {!!videos.length && <div className="rounded-xl border bg-card p-4 space-y-1"><div className="text-sm font-medium">Vídeos complementares</div>{videos.map((v: any) => <a key={v.url} href={v.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-primary">{v.title}</a>)}</div>}
+      {done && (
+        <div className="rounded-xl border bg-card p-4 space-y-2">
+          <div className="text-sm font-medium">Vídeos para fixar o conteúdo</div>
+          {vq.isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {!vq.isLoading && !(vq.data ?? videos).length && <p className="text-xs text-muted-foreground">Não encontrei vídeos confiáveis sobre este assunto agora.</p>}
+          {((vq.data as any[]) ?? videos).map((v: any) => (
+            <div key={v.url} className="flex items-center justify-between gap-2">
+              <a href={v.url} target="_blank" rel="noreferrer" className="truncate text-sm text-primary" onClick={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)}>{v.title}</a>
+              {v.id && (v.progress?.status === "completed" ? <span className="text-xs text-muted-foreground">Assistido</span> : <Button size="sm" variant="ghost" onClick={async () => { await vEvent({ data: { videoId: v.id, lessonId, action: "completed" } }); vq.refetch(); }}>Marcar assistido</Button>)}
+            </div>
+          ))}
+        </div>
+      )}
       {!!sources.length && <div className="text-xs text-muted-foreground">Fontes: {sources.map((s: any) => s.title).join(" · ")}</div>}
     </div>
   );

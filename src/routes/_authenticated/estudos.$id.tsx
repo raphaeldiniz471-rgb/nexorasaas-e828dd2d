@@ -265,7 +265,7 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
             ) : (
               <Input disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
             )}
-            {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : "text-destructive"}`}>{a?.feedback ?? "Não respondida."}{k && !a?.is_correct ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
+            {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : a?.verdict === "parcial" ? "text-foreground" : "text-destructive"}`}>{a?.score4 != null && <strong>Nota {Number(a.score4)}/4 · </strong>}{a?.feedback ?? "Não respondida."}{k && !a?.is_correct && !String(a?.feedback ?? "").includes("resposta esperada") ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
           </div>
         );
       })}

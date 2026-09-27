@@ -83,8 +83,8 @@ export function AulasWorkspace() {
             <h2 id="obj" className="truncate text-xl font-semibold sm:text-2xl">{p.goal}</h2>
           </div>
           {v.plans.length > 1 && (
-            <label className="text-xs text-muted-foreground">Plano{" "}
-              <select aria-label="Trocar plano" className="ml-1 rounded-md border bg-background px-2 py-1 text-sm text-foreground" value={jid} onChange={(e) => { setDisc(null); setPlanId(e.target.value); }}>
+            <label className="flex w-full items-center gap-1 text-xs text-muted-foreground sm:w-auto">Plano
+              <select aria-label="Trocar plano" className="min-w-0 flex-1 truncate rounded-md border bg-background px-2 py-1 text-sm text-foreground sm:max-w-xs" value={jid} onChange={(e) => { setDisc(null); setPlanId(e.target.value); }}>
                 {v.plans.map((x: any) => <option key={x.id} value={x.id}>{x.goal}{x.status !== "ativo" ? " (pausado)" : ""}</option>)}
               </select>
             </label>

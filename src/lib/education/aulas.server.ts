@@ -363,7 +363,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
 
   const withState = items.map((i: any) => ({ ...i, state: C.itemState(i, t, openLessonNodes.has(i.node_id)), discipline: disc(i.node_id) }));
   const done = withState.filter((i: any) => i.state === "completed").length;
-  const studiedDays = new Set(items.filter((i: any) => i.completed_at).map((i: any) => String(i.completed_at).slice(0, 10))).size;
+  const studiedDays = new Set(items.filter((i: any) => i.status === "done").map((i: any) => String(i.completed_at ?? i.day).slice(0, 10))).size;
   const totalDays = j.duration_days ?? (new Set(items.map((i: any) => i.day)).size || null);
   const dueReviews = (reviewsR.data ?? []).filter((r: any) => r.status === "pending" && r.due_date <= t);
   const next = C.recommendNext({

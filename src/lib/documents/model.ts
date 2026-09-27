@@ -4,8 +4,12 @@
  */
 export type DocLevel = "fundamental" | "medio" | "avancado";
 
+export type DocKind =
+  | "apostila" | "guia" | "livro" | "documento" | "revisao" | "resumo" | "manual" | "enem" | "concurso"
+  | "lista" | "prova" | "simulado" | "relatorio";
+
 export type DocSpec = {
-  kind: "apostila" | "guia" | "livro" | "documento";
+  kind: DocKind;
   topic: string;
   title: string;
   audience: string;
@@ -15,6 +19,13 @@ export type DocSpec = {
   wantsExercises: boolean;
   wantsImages: boolean;
   targetChapters: number;
+  /** Disciplina inferida (história, biologia, matemática…) — guia imagens e capa. */
+  subject?: string;
+  /** Páginas pedidas explicitamente ("40 páginas"). */
+  targetPages?: number | null;
+  wantsCharts?: boolean;
+  /** Material criado a partir de uma aula do sistema de Aulas. */
+  sourceLesson?: { lessonId: string; journeyId: string; title: string } | null;
 };
 
 export type Reference = { id: string; title: string; url: string; source: string };
@@ -29,8 +40,16 @@ export type Exercise = {
 export type Visual =
   | { kind: "timeline"; title: string; items: { label: string; text: string }[] }
   | { kind: "table"; title: string; headers: string[]; rows: string[][] }
-  | { kind: "highlight"; title: string; text: string };
-export type ImageAsset = { id: string; url: string; title: string; source: string; license?: string; description?: string };
+  | { kind: "highlight"; title: string; text: string }
+  | { kind: "flow"; title: string; steps: string[] };
+export type ImageAsset = {
+  id: string; url: string; title: string; source: string; license?: string; description?: string;
+  author?: string; accessedAt?: string; caption?: string;
+  /** Função editorial: por que a imagem está no material. */
+  role?: "compreender" | "contextualizar" | "representar" | "demonstrar";
+  origin?: "wikimedia_commons" | "wikipedia" | "nexora";
+  width?: number; height?: number;
+};
 export type MindNode = { label: string; children?: MindNode[] };
 
 export type Section = { heading: string; body: string; example?: string; curiosity?: string };

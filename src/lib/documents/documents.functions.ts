@@ -32,7 +32,7 @@ export const retryNexoraDocumentJob = createServerFn({ method: "POST" })
   .inputValidator((i: unknown) => z.object({ jobId: z.string().uuid() }).parse(i))
   .handler(async ({ data, context }) => {
     // Recuperação: retoma da última etapa válida registrada no checkpoint.
-    const { data: ev } = await context.supabase.from("nexora_document_job_events").select("state").eq("job_id", data.jobId).neq("level", "error").order("created_at", { ascending: false }).limit(1);
+    const { data: ev } = await context.supabase.from("nexora_document_job_events").select("state").eq("job_id", data.jobId).neq("level", "error").in("state", ["RESEARCHING", "PLANNING", "CREATING", "VISUALIZING", "LAYOUT", "RENDERING", "AUDITING", "CORRECTING"]).order("created_at", { ascending: false }).limit(1);
     const order = ["RESEARCHING", "PLANNING", "CREATING", "VISUALIZING", "LAYOUT", "RENDERING", "AUDITING"];
     const last = ev?.[0]?.state as string | undefined;
     const next = last ? order[Math.min(order.length - 1, order.indexOf(last) + 1)] ?? "RESEARCHING" : "RESEARCHING";
@@ -48,6 +48,55 @@ export const editNexoraDocument = createServerFn({ method: "POST" })
     await assertLevel(context.userId);
     const { editDocument } = await import("./orchestrator.server");
     return editDocument(context.supabase as never, context.userId, data.documentId, data.instruction);
+  });
+
+/** Restaurar: copia uma versão antiga como NOVA versão (nada é apagado). */
+export const restoreNexoraDocumentVersion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ documentId: z.string().uuid(), version: z.number().int().min(1) }).parse(i))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: doc } = await db.from("nexora_documents").select("id,current_version").eq("id", data.documentId).single();
+    if (!doc) throw new Error("Documento não encontrado.");
+    const { data: v } = await db.from("nexora_document_versions").select("model,fingerprints,pdf_base64,page_count,audit").eq("document_id", doc.id).eq("version", data.version).single();
+    if (!v?.pdf_base64) throw new Error("Essa versão não tem PDF pronto para restaurar.");
+    const version = Number(doc.current_version) + 1;
+    const { error } = await db.from("nexora_document_versions").insert({ document_id: doc.id, user_id: context.userId, version, model: v.model, fingerprints: v.fingerprints, pdf_base64: v.pdf_base64, page_count: v.page_count, audit: v.audit, change_note: `Restaurada da v${data.version}` });
+    if (error) throw new Error("Não foi possível restaurar a versão.");
+    await db.from("nexora_documents").update({ current_version: version, status: "DONE", updated_at: new Date().toISOString() }).eq("id", doc.id);
+    return { version };
+  });
+
+/** Duplicar: novo documento a partir da versão atual (histórico original intacto). */
+export const duplicateNexoraDocument = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ documentId: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: doc } = await db.from("nexora_documents").select("*").eq("id", data.documentId).single();
+    if (!doc) throw new Error("Documento não encontrado.");
+    const { data: v } = await db.from("nexora_document_versions").select("model,fingerprints,pdf_base64,page_count,audit").eq("document_id", doc.id).eq("version", doc.current_version).single();
+    if (!v?.pdf_base64) throw new Error("Aguarde o PDF ficar pronto para duplicar.");
+    const { data: copy, error } = await db.from("nexora_documents").insert({ user_id: context.userId, workspace_id: doc.workspace_id, title: `${doc.title} (cópia)`, request: doc.request, kind: doc.kind, audience: doc.audience, level: doc.level, status: "DONE", current_version: 1, spec: doc.spec }).select("id").single();
+    if (error || !copy) throw new Error("Não foi possível duplicar.");
+    await db.from("nexora_document_versions").insert({ document_id: copy.id, user_id: context.userId, version: 1, model: v.model, fingerprints: v.fingerprints, pdf_base64: v.pdf_base64, page_count: v.page_count, audit: v.audit, change_note: `Duplicado de "${doc.title}" v${doc.current_version}` });
+    return { documentId: copy.id };
+  });
+
+/** Comparar duas versões: capítulos, imagens, exercícios, páginas e nota. */
+export const compareNexoraDocumentVersions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ documentId: z.string().uuid(), a: z.number().int(), b: z.number().int() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const { data: rows } = await context.supabase.from("nexora_document_versions").select("version,model,page_count,audit").eq("document_id", data.documentId).in("version", [data.a, data.b]);
+    const pick = (n: number) => {
+      const r = rows?.find((x) => x.version === n);
+      const m = (r?.model ?? {}) as { chapters?: { title: string; fingerprint?: string; images?: unknown[] }[]; exercises?: unknown[] };
+      return { version: n, pages: r?.page_count ?? null, score: (r?.audit as { score?: number } | null)?.score ?? null, chapters: (m.chapters ?? []).map((c) => ({ title: c.title, fp: c.fingerprint ?? "" })), images: (m.chapters ?? []).reduce((t, c) => t + (c.images?.length ?? 0), 0), exercises: m.exercises?.length ?? 0 };
+    };
+    const A = pick(data.a), B = pick(data.b);
+    const fa = new Map(A.chapters.map((c) => [c.title, c.fp]));
+    return { a: A, b: B, added: B.chapters.filter((c) => !fa.has(c.title)).map((c) => c.title), removed: A.chapters.filter((c) => !B.chapters.some((x) => x.title === c.title)).map((c) => c.title), changed: B.chapters.filter((c) => fa.has(c.title) && fa.get(c.title) !== c.fp).map((c) => c.title) };
   });
 
 export const listNexoraDocuments = createServerFn({ method: "GET" })

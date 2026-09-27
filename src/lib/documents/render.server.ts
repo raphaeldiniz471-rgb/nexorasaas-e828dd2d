@@ -69,7 +69,8 @@ class Flow {
     this.y -= opts.gap ?? 6;
   }
   heading(value: string, size = DS.size.h2) {
-    this.ensure(size * 3);
+    // Evita título órfão no fim da página: exige espaço para o título + ~4 linhas.
+    this.ensure(size * 3 + DS.size.body * DS.lead * 4);
     this.para(value, { size, bold: true, rgb: DS.color.primary, gap: 4 });
     this.page.ops.push(`${DS.color.accent} rg ${DS.M} ${this.y + 2} 42 2.5 re f`);
     this.y -= 10;
@@ -92,6 +93,24 @@ class Flow {
 
 /* ───────────── Visual Engine (render) ───────────── */
 function renderVisual(f: Flow, v: Visual) {
+  if (v.kind === "flow") {
+    f.heading(v.title, DS.size.h3);
+    v.steps.forEach((step, i) => {
+      const lines = wrap(step, DS.W - 2 * DS.M - 60, DS.size.body);
+      const h = lines.length * 14 + 16;
+      f.ensure(h + 14);
+      const top = f.y + 10;
+      f.page.ops.push(`${DS.color.soft} rg ${DS.color.primary} RG 0.8 w ${DS.M + 30} ${top - h} ${DS.W - 2 * DS.M - 30} ${h} re B`);
+      f.page.ops.push(`${DS.color.primary} rg ${DS.M} ${top - h / 2 - 10} 20 20 re f`);
+      f.text(DS.M + (i + 1 > 9 ? 3 : 7), top - h / 2 - 4, 10, String(i + 1), true, DS.color.white);
+      lines.forEach((l, j) => f.text(DS.M + 40, top - 16 - j * 14, DS.size.body, l));
+      f.y = top - h - 4;
+      if (i < v.steps.length - 1) { f.page.ops.push(`${DS.color.accent} RG 1.5 w ${DS.M + 10} ${f.y + 4} m ${DS.M + 10} ${f.y - 6} l S`); f.y -= 10; }
+      f.page.fill += h + 14;
+    });
+    f.y -= 10;
+    return;
+  }
   if (v.kind === "highlight") return f.box([v.text], v.title, "0.99 0.95 0.88");
   if (v.kind === "timeline") {
     f.ensure(120);
@@ -172,7 +191,7 @@ export function planPages(model: DocumentModel): PlannedPage[] {
 }
 
 /* ───────────── Render Engine (por página/capítulo) ───────────── */
-export function renderChapter(model: DocumentModel, c: Chapter, index: number, imgs: Map<string, EmbeddedImage>): RenderedPage[] {
+export function renderChapter(model: DocumentModel, c: Chapter, index: number, imgs: Map<string, EmbeddedImage>, figNo = index + 1): RenderedPage[] {
   const f = new Flow(`Capítulo ${index + 1}`, c.images.length ? "texto_imagem" : "aula");
   f.anchor(`ch:${c.id}`);
   f.page.ops.push(`${DS.color.primary} rg 0 ${DS.H - 40} ${DS.W} 40 re f`);
@@ -185,14 +204,25 @@ export function renderChapter(model: DocumentModel, c: Chapter, index: number, i
   if (c.intro) f.para(c.intro, { gap: 10 });
   const img = c.images[0] ? imgs.get(c.images[0].url) : undefined;
   if (img) {
-    const maxW = DS.W - 2 * DS.M, maxH = 230;
-    const s = Math.min(maxW / img.width, maxH / img.height);
-    const w = img.width * s, h = img.height * s;
-    f.ensure(h + 30);
-    f.page.ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${(DS.M + (maxW - w) / 2).toFixed(1)} ${(f.y - h).toFixed(1)} cm /${img.key} Do Q`);
+    // Posicionamento: paisagem = largura total; retrato = centralizada e mais estreita; sempre em moldura com legenda.
+    const a = c.images[0];
+    const portrait = img.height > img.width * 1.05;
+    const maxW = portrait ? 230 : DS.W - 2 * DS.M - 16, maxH = portrait ? 280 : 240;
+    const s = Math.min(maxW / img.width, maxH / img.height, 1.6); // não amplia além de 160% (evita pixelização)
+    const w = img.width * s, h = img.height * s; // escala uniforme: sem deformação
+    const caption = wrap(`Figura ${figNo} - ${a.caption ?? a.title}`, DS.W - 2 * DS.M - 24, DS.size.small + 0.5, true).slice(0, 2);
+    const credit = wrap(`Fonte: ${a.author ? `${a.author}, ` : ""}${a.origin === "wikimedia_commons" ? "Wikimedia Commons" : a.origin === "nexora" ? "Ilustração Nexora" : "Wikipédia"} (${a.license ?? "ver origem"})`, DS.W - 2 * DS.M - 24, DS.size.small).slice(0, 1);
+    const boxH = h + 16 + caption.length * 11 + 14;
+    f.ensure(boxH + 12);
+    const x = DS.M + (DS.W - 2 * DS.M - w) / 2;
+    f.page.ops.push(`${DS.color.soft} rg ${DS.M} ${(f.y - boxH).toFixed(1)} ${DS.W - 2 * DS.M} ${boxH.toFixed(1)} re f`);
+    f.page.ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${x.toFixed(1)} ${(f.y - 8 - h).toFixed(1)} cm /${img.key} Do Q`);
     f.page.images.push(img.key);
-    f.y -= h + 12;
-    f.para(`Imagem: ${c.images[0].title} - Fonte: ${c.images[0].source || "Wikimedia"} (${c.images[0].license ?? "ver origem"})`, { size: DS.size.small, rgb: DS.color.muted, gap: 12 });
+    let cy = f.y - 8 - h - 12;
+    caption.forEach((l) => { f.text(DS.M + 12, cy, DS.size.small + 0.5, l, true, DS.color.primary); cy -= 11; });
+    credit.forEach((l) => f.text(DS.M + 12, cy, DS.size.small, l, false, DS.color.muted));
+    f.y -= boxH + 12;
+    f.page.fill += boxH;
   }
   c.sections.forEach((s, i) => {
     f.heading(`${index + 1}.${i + 1} ${s.heading}`, DS.size.h3 + 1);
@@ -207,23 +237,65 @@ export function renderChapter(model: DocumentModel, c: Chapter, index: number, i
   return f.pages;
 }
 
-export function renderDocumentPages(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chapterCache: Record<string, RenderedPage[]> = {}): { pages: RenderedPage[]; chapterPages: Record<string, RenderedPage[]> } {
+/** Paleta de capa por disciplina (fundo, faixa). */
+const COVER: Record<string, [string, string]> = {
+  historia: ["0.36 0.16 0.12", "0.89 0.66 0.29"], biologia: ["0.07 0.33 0.24", "0.62 0.85 0.38"], geografia: ["0.05 0.30 0.42", "0.95 0.75 0.30"],
+  fisica: ["0.10 0.14 0.38", "0.35 0.75 0.95"], quimica: ["0.28 0.10 0.36", "0.40 0.90 0.75"], matematica: ["0.12 0.20 0.45", "0.98 0.55 0.20"],
+  portugues: ["0.42 0.10 0.20", "0.98 0.80 0.45"], filosofia: ["0.18 0.18 0.22", "0.85 0.72 0.45"], sociologia: ["0.30 0.20 0.10", "0.95 0.60 0.35"],
+};
+const SUBJECT_NAME: Record<string, string> = { historia: "HISTÓRIA", biologia: "BIOLOGIA", geografia: "GEOGRAFIA", fisica: "FÍSICA", quimica: "QUÍMICA", matematica: "MATEMÁTICA", portugues: "LÍNGUA PORTUGUESA", filosofia: "FILOSOFIA", sociologia: "SOCIOLOGIA" };
+const LEVEL_NAME: Record<string, string> = { fundamental: "Nível fundamental", medio: "Nível médio", avancado: "Nível avançado" };
+
+export type OutlineItem = { title: string; anchor: string };
+
+export function renderDocumentPages(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chapterCache: Record<string, RenderedPage[]> = {}): { pages: RenderedPage[]; chapterPages: Record<string, RenderedPage[]>; outline: OutlineItem[] } {
+  // Passo 1 sem números no sumário; passo 2 com o número real de cada capítulo (o sumário tem o mesmo tamanho nos dois).
+  const first = renderPass(model, imgs, chapterCache, null);
+  const at = new Map<string, number>();
+  first.pages.forEach((p, i) => p.anchors.forEach((a) => { if (!at.has(a)) at.set(a, i + 1); }));
+  return renderPass(model, imgs, chapterCache, at);
+}
+
+function renderPass(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chapterCache: Record<string, RenderedPage[]>, pageOf: Map<string, number> | null) {
   const out: RenderedPage[] = [];
+  const outline: OutlineItem[] = [];
+  const subject = model.spec.subject ?? "geral";
+  const [bg, band] = COVER[subject] ?? [DS.color.primary, DS.color.accent];
   // Capa
   const cover = new Flow("Capa", "capa");
-  cover.page.ops.push(`${DS.color.primary} rg 0 0 ${DS.W} ${DS.H} re f`, `${DS.color.accent} rg ${DS.M} 520 80 5 re f`);
-  cover.y = 480;
+  cover.anchor("cover");
+  cover.page.ops.push(`${bg} rg 0 0 ${DS.W} ${DS.H} re f`, `${band} rg 0 ${DS.H - 14} ${DS.W} 14 re f`, `${band} rg ${DS.M} 520 80 5 re f`);
+  // Composição geométrica discreta (identidade visual, não decoração aleatória).
+  cover.page.ops.push(`${band} RG 0.6 w`, ...[0, 1, 2, 3].map((k) => `${DS.W - 60 - k * 28} ${DS.H - 60} m ${DS.W - 60 - k * 28} ${DS.H - 230 + k * 20} l S`));
+  const coverImg = model.chapters.find((c) => c.images[0] && imgs.get(c.images[0].url))?.images[0];
+  const ci = coverImg ? imgs.get(coverImg.url) : undefined;
+  if (ci && ci.width >= ci.height) {
+    const w = DS.W - 2 * DS.M, h = Math.min(200, (ci.height * w) / ci.width);
+    cover.page.ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${DS.M} 570 cm /${ci.key} Do Q`, `${band} rg ${DS.M} 566 ${w} 3 re f`);
+    cover.page.images.push(ci.key);
+  }
+  cover.y = 540 - 40;
+  if (SUBJECT_NAME[subject]) cover.text(DS.M, 540, 10, SUBJECT_NAME[subject], true, band);
   cover.para(model.metadata.title, { size: 32, bold: true, rgb: DS.color.white, gap: 12 });
-  cover.para(model.metadata.subtitle, { size: 14, rgb: "0.85 0.88 0.96", gap: 30 });
-  cover.para(`Público: ${model.metadata.audience}`, { size: 11, rgb: "0.85 0.88 0.96" });
-  cover.text(DS.M, 60, 10, "Nexora - Document Creation System", true, DS.color.white);
+  cover.para(model.metadata.subtitle, { size: 14, rgb: "0.88 0.9 0.96", gap: 30 });
+  cover.para(`Público: ${model.metadata.audience}`, { size: 11, rgb: "0.88 0.9 0.96", gap: 2 });
+  cover.para(LEVEL_NAME[model.metadata.level] ?? "", { size: 11, rgb: "0.88 0.9 0.96" });
+  cover.page.ops.push(`${band} rg ${DS.M} 74 24 3 re f`);
+  cover.text(DS.M, 58, 11, "NEXORA", true, DS.color.white);
+  cover.text(DS.M + 62, 58, 9, "Material editorial", false, "0.88 0.9 0.96");
   out.push(...cover.pages);
+  outline.push({ title: "Capa", anchor: "cover" });
   // Sumário
   const toc = new Flow("Sumário", "sumario");
+  toc.anchor("toc");
+  outline.push({ title: "Sumário", anchor: "toc" });
   toc.heading("Sumário", DS.size.h1);
   model.chapters.forEach((c, i) => {
     toc.ensure(20);
-    toc.text(DS.M, toc.y, 12, `${i + 1}. ${c.title}`.slice(0, 80), false, DS.color.ink);
+    toc.text(DS.M, toc.y, 12, `${i + 1}. ${c.title}`.slice(0, 70), false, DS.color.ink);
+    const pg = pageOf?.get(`ch:${c.id}`);
+    toc.page.ops.push(`${DS.color.line} RG 0.4 w [1 2] 0 d ${DS.M + Math.min(380, (`${i + 1}. ${c.title}`.slice(0, 70).length) * 6) + 6} ${toc.y} m ${DS.W - DS.M - 26} ${toc.y} l S [] 0 d`);
+    toc.text(DS.W - DS.M - 20, toc.y, 12, pg ? String(pg) : "  ", true, DS.color.primary);
     toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: `ch:${c.id}` });
     toc.y -= 22;
   });
@@ -237,15 +309,19 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
   out.push(...intro.pages);
   if (model.mindMap) out.push(...renderMindMap(model.mindMap, model.chapters));
   const chapterPages: Record<string, RenderedPage[]> = {};
+  let fig = 0;
   model.chapters.forEach((c, i) => {
-    const key = `${c.fingerprint ?? ""}:${i}`;
+    if (c.images[0] && imgs.get(c.images[0].url)) fig++;
+    outline.push({ title: `${i + 1}. ${c.title}`.slice(0, 90), anchor: `ch:${c.id}` });
+    const key = `${c.fingerprint ?? ""}:${i}:${fig}`;
     const cached = chapterCache[c.id];
-    const pages = cached && (cached as unknown as { key?: string }).key === key ? cached : renderChapter(model, c, i, imgs);
+    const pages = cached && (cached as unknown as { key?: string }).key === key ? cached : renderChapter(model, c, i, imgs, fig);
     (pages as unknown as { key?: string }).key = key;
     chapterPages[c.id] = pages;
     out.push(...pages);
   });
   if (model.exercises.length) {
+    outline.push({ title: "Exercícios", anchor: "ex" }, { title: "Gabarito", anchor: "ans" });
     const ex = new Flow("Exercícios", "exercicios");
     ex.anchor("ex");
     ex.heading("Exercícios", DS.size.h1);
@@ -257,6 +333,7 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
     });
     out.push(...ex.pages);
     const ans = new Flow("Gabarito", "gabarito");
+    ans.anchor("ans");
     ans.heading("Gabarito comentado", DS.size.h1);
     model.exercises.forEach((e, i) => {
       const ch = model.chapters.findIndex((c) => c.id === e.chapterId);
@@ -264,14 +341,31 @@ export function renderDocumentPages(model: DocumentModel, imgs: Map<string, Embe
     });
     out.push(...ans.pages);
   }
-  if (model.conclusion) { const c = new Flow("Conclusão", "conclusao"); c.heading("Conclusão", DS.size.h1); c.para(model.conclusion); out.push(...c.pages); }
+  if (model.conclusion) { outline.push({ title: "Conclusão", anchor: "end" }); const c = new Flow("Conclusão", "conclusao"); c.anchor("end"); c.heading("Conclusão", DS.size.h1); c.para(model.conclusion); out.push(...c.pages); }
   if (model.references.length) {
     const r = new Flow("Referências", "referencias");
+    r.anchor("refs");
+    outline.push({ title: "Referências", anchor: "refs" });
     r.heading("Referências", DS.size.h1);
     model.references.forEach((x, i) => r.para(`[${i + 1}] ${x.title}. ${x.source}. ${x.url}`, { size: DS.size.small + 0.5, gap: 5 }));
     out.push(...r.pages);
   }
-  return { pages: out, chapterPages };
+  // Fontes das imagens: URL, título, autor, licença, fonte, data de acesso e página.
+  const used = model.chapters.flatMap((c, i) => (c.images[0] && imgs.get(c.images[0].url) ? [{ a: c.images[0], ch: c, i }] : []));
+  if (used.length) {
+    const fs = new Flow("Fontes das imagens", "referencias");
+    fs.anchor("imgs");
+    outline.push({ title: "Fontes das imagens", anchor: "imgs" });
+    fs.heading("Fontes das imagens", DS.size.h1);
+    used.forEach(({ a, ch, i }, k) => {
+      const pg = pageOf?.get(`ch:${ch.id}`);
+      fs.para(`Figura ${k + 1} - ${a.title}`, { bold: true, size: DS.size.body, gap: 1 });
+      fs.para(`Autor: ${a.author || "não informado pela fonte"} | Licença: ${a.license ?? "ver página de origem"} | Fonte: ${a.origin === "wikimedia_commons" ? "Wikimedia Commons" : a.origin === "nexora" ? "Ilustração Nexora" : "Wikipédia"}`, { size: DS.size.small + 0.5, rgb: DS.color.muted, gap: 1 });
+      fs.para(`${a.source || a.url} | Acesso em ${a.accessedAt ?? "-"} | Capítulo ${i + 1}${pg ? `, página ${pg}` : ""}`, { size: DS.size.small, rgb: DS.color.muted, gap: 8 });
+    });
+    out.push(...fs.pages);
+  }
+  return { pages: out, chapterPages, outline };
 }
 
 /* ───────────── JPEG (para embutir) ───────────── */
@@ -296,7 +390,23 @@ export function readJpeg(bytes: Uint8Array, key: string): EmbeddedImage | null {
 }
 
 /* ───────────── PDF Engine ───────────── */
-export function buildPdf(pages: RenderedPage[], meta: { title: string }, imgs: EmbeddedImage[]): { base64: string; pageCount: number; brokenLinks: number } {
+export type LayoutMetrics = { sparsePages: number; overflowOps: number; missingCredit: number };
+export function layoutMetrics(pages: RenderedPage[]): LayoutMetrics {
+  let sparse = 0, overflow = 0;
+  pages.forEach((p, i) => {
+    const next = pages[i + 1];
+    // Página de conteúdo quase vazia no meio de um bloco (não conta a última página de um capítulo).
+    if (["aula", "texto_imagem", "exercicios", "gabarito"].includes(p.type) && p.fill < 90 && next && next.label === p.label) sparse++;
+    for (const op of p.ops) {
+      const m = op.match(/Td \(/) ? op.match(/Tf (-?[\d.]+) (-?[\d.]+) Td/) : null;
+      if (m && (Number(m[1]) < 0 || Number(m[1]) > DS.W || Number(m[2]) < 0 || Number(m[2]) > DS.H)) overflow++;
+    }
+  });
+  return { sparsePages: sparse, overflowOps: overflow, missingCredit: 0 };
+}
+
+export function buildPdf(pages: RenderedPage[], meta: { title: string }, imgs: EmbeddedImage[], outline: OutlineItem[] = []): { base64: string; pageCount: number; brokenLinks: number; layout: LayoutMetrics } {
+  const layout = layoutMetrics(pages);
   pages.forEach((p, i) => {
     if (p.type === "capa") return;
     p.ops.push(`${DS.color.line} RG 0.5 w ${DS.M} 44 m ${DS.W - DS.M} 44 l S`);
@@ -326,7 +436,19 @@ export function buildPdf(pages: RenderedPage[], meta: { title: string }, imgs: E
     const xo = [...new Set(p.images)].map((k) => `/${k} ${imgIds.get(k)} 0 R`).join(" ");
     objs[pageIds[i] - 1] = `<< /Type /Page /Parent ${root} 0 R /MediaBox [0 0 ${DS.W} ${DS.H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xo ? ` /XObject << ${xo} >>` : ""} >> /Contents ${content} 0 R /Annots [${annots.map((a) => `${a} 0 R`).join(" ")}] >>`;
   });
-  objs[catalog - 1] = `<< /Type /Catalog /Pages ${root} 0 R >>`;
+  // Marcadores do PDF (índice lateral).
+  const items = outline.filter((o) => anchorPage.has(o.anchor));
+  let outlinesRef = "";
+  if (items.length) {
+    const outRoot = add("");
+    const ids = items.map(() => add(""));
+    items.forEach((o, i) => {
+      objs[ids[i] - 1] = `<< /Title (${esc(winAnsi(o.title))}) /Parent ${outRoot} 0 R${i > 0 ? ` /Prev ${ids[i - 1]} 0 R` : ""}${i < ids.length - 1 ? ` /Next ${ids[i + 1]} 0 R` : ""} /Dest [${pageIds[anchorPage.get(o.anchor)!]} 0 R /Fit] >>`;
+    });
+    objs[outRoot - 1] = `<< /Type /Outlines /First ${ids[0]} 0 R /Last ${ids[ids.length - 1]} 0 R /Count ${ids.length} >>`;
+    outlinesRef = ` /Outlines ${outRoot} 0 R /PageMode /UseOutlines`;
+  }
+  objs[catalog - 1] = `<< /Type /Catalog /Pages ${root} 0 R${outlinesRef} >>`;
   objs[root - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
   let pdf = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
   const offs: number[] = [];
@@ -336,5 +458,5 @@ export function buildPdf(pages: RenderedPage[], meta: { title: string }, imgs: E
   pdf += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${x}\n%%EOF`;
   let bin = "";
   for (let i = 0; i < pdf.length; i++) bin += String.fromCharCode(pdf.charCodeAt(i) & 0xff);
-  return { base64: btoa(bin), pageCount: pages.length, brokenLinks: broken };
+  return { base64: btoa(bin), pageCount: pages.length, brokenLinks: broken, layout };
 }

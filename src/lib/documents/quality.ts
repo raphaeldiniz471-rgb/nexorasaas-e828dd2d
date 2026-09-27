@@ -9,7 +9,7 @@ export type Audit = { ok: boolean; score: number; issues: Issue[]; metrics: Reco
 const chars = (m: DocumentModel["chapters"][number]) =>
   m.intro.length + m.summary.length + m.sections.reduce((n, s) => n + s.heading.length + s.body.length + (s.example?.length ?? 0), 0);
 
-export function auditDocument(model: DocumentModel, file?: { base64: string; pageCount: number; brokenLinks: number; overfull?: number }): Audit {
+export function auditDocument(model: DocumentModel, file?: { base64: string; pageCount: number; brokenLinks: number; overfull?: number; layout?: { sparsePages: number; overflowOps: number } }): Audit {
   const issues: Issue[] = [];
   const total = model.chapters.reduce((n, c) => n + chars(c), 0);
   if (model.chapters.length < 3) issues.push({ area: "conteudo", code: "few_chapters", message: "Poucos capítulos para uma apostila completa.", module: "planning" });
@@ -35,11 +35,27 @@ export function auditDocument(model: DocumentModel, file?: { base64: string; pag
     if (file.pageCount < 5) issues.push({ area: "arquivo", code: "few_pages", message: "PDF com poucas páginas.", module: "render" });
     if (file.brokenLinks > 0) issues.push({ area: "visual", code: "broken_links", message: `${file.brokenLinks} link(s) interno(s) sem destino.`, module: "render" });
   }
-  const blocking = issues.filter((i) => i.code !== "no_references");
+  // Imagens: toda imagem precisa de legenda e fonte/licença; nenhuma repetida.
+  const urls = new Set<string>();
+  for (const c of model.chapters) for (const im of c.images) {
+    if (!im.license || !(im.source || im.url)) issues.push({ area: "visual", code: "image_no_credit", message: `Imagem sem fonte/licença em "${c.title}".`, target: c.id, module: "render" });
+    if (urls.has(im.url)) issues.push({ area: "visual", code: "image_repeated", message: `Imagem repetida em "${c.title}".`, target: c.id, module: "render" });
+    urls.add(im.url);
+  }
+  if (model.spec.wantsExercises && model.exercises.length) {
+    const ids = new Set(model.chapters.map((c) => c.id));
+    if (model.exercises.some((e) => !ids.has(e.chapterId))) issues.push({ area: "documento", code: "orphan_exercise", message: "Exercício ligado a capítulo inexistente.", module: "exercise" });
+  }
+  if (file?.layout) {
+    if (file.layout.overflowOps > 0) issues.push({ area: "visual", code: "out_of_page", message: `${file.layout.overflowOps} elemento(s) fora da página.`, module: "render" });
+    if (file.layout.sparsePages > 2) issues.push({ area: "visual", code: "sparse_pages", message: `${file.layout.sparsePages} página(s) quase vazia(s).`, module: "render" });
+  }
+  const ADVISORY = new Set(["no_references", "sparse_pages"]);
+  const blocking = issues.filter((i) => !ADVISORY.has(i.code));
   return {
     ok: blocking.length === 0,
     score: Math.max(0, 100 - blocking.length * 12),
     issues,
-    metrics: { chapters: model.chapters.length, characters: total, exercises: model.exercises.length, references: model.references.length, pages: file?.pageCount ?? 0 },
+    metrics: { sparsePages: file?.layout?.sparsePages ?? 0, images: urls.size, chapters: model.chapters.length, characters: total, exercises: model.exercises.length, references: model.references.length, pages: file?.pageCount ?? 0 },
   };
 }

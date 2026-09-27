@@ -394,15 +394,15 @@ async function aulasCommand(db: DB, t: Turn, j: any): Promise<AssistantPlan | nu
     if (l.status !== "COMPLETED") await A.lessonSession(t.userId, l.id, "resume");
     return plan(l.status === "COMPLETED" ? `Sua última aula foi concluída. Posso abrir a próxima do plano.${aula(l)}` : `Você parou em ${Math.round(Number(l.progress_pct))}% da aula. Continue daqui:${aula(l)}`, "resume_lesson", [{ label: "Próxima aula", prompt: "Começar a próxima aula" }]);
   }
-  const conv = /\b(transform|converte|vira|gera|cria|faz)\w*\b.*\b(essa|esta|ultima|minha) aula\b.*\b(apostila|pdf|slides?|apresenta\w*|prova|teste)\b/.exec(m) ?? /\b(apostila|pdf|slides?|prova|teste)\b.*\b(dessa|desta|da ultima|baseada?\w* (n|d)?essa) aula\b/.exec(m);
+  const conv = /\b(transform|converte|vira|gera|cria|faz)\w*\b.*\b(essa|esta|ultima|minha) aula\b.*\b(apostila|pdf|slides?|apresenta\w*|prova|teste|simulado|revisao|lista de exercicios|exercicios)\b/.exec(m) ?? /\b(apostila|pdf|slides?|prova|teste|simulado|revisao|lista de exercicios)\b.*\b(dessa|desta|da ultima|baseada?\w* (n|d)?essa) aula\b/.exec(m);
   if (conv) {
     const l = await lastLesson(db, t.userId);
     if (!l) return plan("Ainda não encontrei nenhuma aula sua para converter. Comece uma aula primeiro.", "convert_none");
-    const f = /slide|apresenta/.test(m) ? "slides" : /prova|teste/.test(m) ? "test" : "pdf";
+    const f = /slide|apresenta/.test(m) ? "slides" : /simulado/.test(m) ? "simulado" : /revisao/.test(m) ? "review" : /exercicio/.test(m) ? "exercises" : /prova|teste/.test(m) ? "test" : "pdf";
     const r: any = await A.lessonToOutput(t.userId, l.id, f);
     if (f === "test") return plan(`Montei uma prova com base nessa aula. As respostas ficam bloqueadas até você enviar tudo.\n\n[Fazer prova](/estudos/${r.journeyId}?attempt=${r.attemptId})`, "lesson_test");
     const id = r.document?.documentId ?? r.document?.id ?? r.document?.jobId;
-    return plan(`${f === "pdf" ? "A apostila" : "Os slides"} dessa aula estão sendo produzidos.${id ? `\n\n[Acompanhar](/documentos/${id})` : ""}`, "lesson_convert");
+    return plan(`${f === "slides" ? "Os slides" : f === "review" ? "O material de revisão" : f === "exercises" ? "A lista de exercícios" : f === "simulado" ? "O simulado" : "A apostila"} dessa aula (com o conteúdo real dela) estão sendo produzidos.${id ? `\n\n[Acompanhar](/documentos/${id})` : ""}`, "lesson_convert");
   }
   const { days, minutes } = A.parsePlanRequest(m);
   if (days && /\b(estudar|aprender|plano|preparar|revisar)\b/.test(m)) {

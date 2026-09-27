@@ -87,6 +87,15 @@ export async function researchTopic(spec: DocSpec): Promise<{ references: Refere
   return { references, material: JSON.stringify({ sections } satisfies Material), images };
 }
 
+/** Aula → material: converte as seções reais da aula em material-fonte (vem antes da pesquisa). */
+export function lessonToMaterial(material: string, lesson: { title: string; items: { kind: string; title: string; text: string }[] }): string {
+  const base = readMaterial(material);
+  const parts = lesson.items.filter((i) => i.kind !== "check" && (i.text ?? "").length > 40).map((i) => ({ heading: i.title, text: i.text.replace(/^•\s*/gm, "") }));
+  if (!parts.length) return material;
+  const intro: SourceSection = { key: "aula:main", title: `Da aula: ${lesson.title}`, ref: "aula", parts };
+  return JSON.stringify({ sections: [intro, ...base] } satisfies Material);
+}
+
 function readMaterial(material: string): SourceSection[] {
   try { return (JSON.parse(material) as Material).sections ?? []; } catch { return []; }
 }
@@ -96,7 +105,8 @@ const sectionText = (s: SourceSection) => s.parts.map((p) => p.text).join("\n");
 export async function planDocument(spec: DocSpec, _userId: string | null, material: string): Promise<Pick<DocumentModel, "metadata" | "chapters">> {
   const src = readMaterial(material).filter((s) => sectionText(s).length >= 500);
   if (src.length < 2) throw new EngineError("PLANNING", `O material encontrado sobre "${spec.topic}" é pequeno demais para uma apostila.`);
-  const chapters: Chapter[] = src.slice(0, 12).map((s, i) => ({
+  const max = Math.max(2, Math.min(16, spec.targetChapters || 8));
+  const chapters: Chapter[] = src.slice(0, max).map((s, i) => ({
     id: `c${i + 1}`,
     title: i === 0 && s.title === "Introdução" ? `Introdução: ${spec.topic}` : s.title,
     objective: `Compreender ${i === 0 ? "o tema" : s.title.toLowerCase()} a partir das fontes pesquisadas.`,
@@ -106,7 +116,7 @@ export async function planDocument(spec: DocSpec, _userId: string | null, materi
   return {
     metadata: {
       title: spec.title,
-      subtitle: `${spec.kind === "apostila" ? "Apostila" : "Material"} para ${spec.audience}`,
+      subtitle: `${KIND_LABEL[spec.kind] ?? "Material"}${spec.subject && spec.subject !== "geral" ? ` de ${SUBJECT_LABEL[spec.subject] ?? spec.subject}` : ""} para ${spec.audience}`,
       objective: `Estudar ${spec.topic} de forma organizada. ${pedagogy(spec.level).split(".")[0]}.`,
       audience: spec.audience,
       level: spec.level,
@@ -174,6 +184,9 @@ export async function writeChapter(spec: DocSpec, model: DocumentModel, chapter:
     .sort((a, b) => a.y - b.y)
     .filter((x, i, arr) => i === 0 || arr[i - 1].y !== x.y);
   if (dated.length >= 3) visuals.push({ kind: "timeline", title: `Linha do tempo — ${chapter.title}`, items: dated.slice(0, 8).map((x) => ({ label: String(x.y), text: x.s.slice(0, 220) })) });
+  // Fluxograma só com etapas que o próprio texto descreve em sequência.
+  const steps = all.filter((x) => /\b(primeir[ao]|em seguida|depois|posteriormente|por fim|finalmente|etapa|fase)\b/i.test(x)).slice(0, 6);
+  if (dated.length < 3 && steps.length >= 3) visuals.push({ kind: "flow", title: `Etapas — ${chapter.title.replace(/^Introdução:\s*/, "")}`, steps: steps.map((x) => x.slice(0, 180)) });
   if (ranked[0]) visuals.push({ kind: "highlight", title: "Ponto-chave", text: ranked[0].slice(0, 500) });
 
   const next: Chapter = {
@@ -235,14 +248,95 @@ export function buildMindMap(model: DocumentModel): MindNode {
   };
 }
 
-/* ───────────── Image Engine ───────────── */
-export async function findChapterImage(spec: DocSpec, chapter: Chapter): Promise<ImageAsset | null> {
+/* ───────────── Image Engine ─────────────
+ * Cadeia: Wikimedia Commons (licença/autor registrados) → imagem principal da
+ * Wikipédia → nenhuma imagem (o layout se adapta). Nunca imagem aleatória:
+ * o título do arquivo precisa conter termos do capítulo ou do tema. */
+export const KIND_LABEL: Record<string, string> = {
+  apostila: "Apostila", guia: "Guia de estudos", livro: "Ebook", documento: "Material", revisao: "Material de revisão",
+  resumo: "Resumo", manual: "Manual", enem: "Apostila ENEM", concurso: "Apostila para concursos", lista: "Lista de exercícios",
+  prova: "Prova", simulado: "Simulado", relatorio: "Relatório",
+};
+export const SUBJECT_LABEL: Record<string, string> = {
+  historia: "História", biologia: "Biologia", geografia: "Geografia", fisica: "Física", quimica: "Química",
+  matematica: "Matemática", portugues: "Língua Portuguesa", filosofia: "Filosofia", sociologia: "Sociologia",
+};
+/** Termos visuais por disciplina (o que costuma ajudar a compreender). */
+const VISUAL_HINT: Record<string, string> = {
+  historia: "pintura mapa", biologia: "diagrama", geografia: "mapa", fisica: "diagrama experimento",
+  quimica: "estrutura modelo", matematica: "gráfico diagrama", portugues: "", filosofia: "retrato", sociologia: "",
+};
+const COMMONS = "https://commons.wikimedia.org/w/api.php";
+const stripHtml = (v?: string) => (v ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+const words = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3);
+
+const GENERIC = new Set(["introducao", "conceitos", "fundamentais", "historia", "aspectos", "principais", "caracteristicas", "sobre", "geral", "parte", "estrategias", "desenvolvimento", "contexto", "aplicacoes"]);
+/** Relevância editorial: a imagem precisa citar o TEMA e, se possível, o capítulo (título ou descrição). */
+export function imageIsRelevant(fileTitle: string, chapterTitle: string, topic: string, description = ""): boolean {
+  const t = words(`${fileTitle} ${description}`);
+  const hit = (w: string) => t.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5))));
+  const topicW = words(topic).filter((w) => !GENERIC.has(w));
+  const chapW = words(chapterTitle).filter((w) => !GENERIC.has(w) && !topicW.includes(w));
+  if (!topicW.length) return chapW.some(hit);
+  // Todas as palavras do tema (radical de 4 letras cobre pt/en: francesa ~ french/france).
+  const loose = (w: string) => t.some((x) => x.startsWith(w.slice(0, 4)));
+  return topicW.slice(0, 3).every(loose) && (chapW.length === 0 || chapW.some(hit) || topicW.some(hit));
+}
+
+function roleFor(subject: string | undefined, title: string): ImageAsset["role"] {
+  if (/mapa|map/i.test(title)) return "contextualizar";
+  if (/diagrama|esquema|estrutura|diagram/i.test(title)) return "compreender";
+  if (subject === "fisica" || subject === "quimica") return "demonstrar";
+  return "representar";
+}
+
+async function commonsImage(spec: DocSpec, chapter: Chapter, exclude: Set<string>): Promise<ImageAsset | null> {
+  const base = chapter.title.replace(/^Introdução:\s*/, "");
+  const queries = [`${spec.topic} ${base} ${VISUAL_HINT[spec.subject ?? ""] ?? ""}`.trim(), `${spec.topic} ${base}`, base];
+  for (const q of queries) {
+    try {
+      const u = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6", gsrsearch: `${q} filetype:bitmap`, gsrlimit: "6", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "900" });
+      const r = await fetch(`${COMMONS}?${u}`, { headers: UA });
+      if (!r.ok) continue;
+      const j = (await r.json()) as { query?: { pages?: Record<string, { title: string; imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
+      for (const p of Object.values(j.query?.pages ?? {})) {
+        const ii = p.imageinfo?.[0];
+        if (!ii?.thumburl || !/jpe?g/i.test(ii.mime) || exclude.has(ii.thumburl)) continue;
+        if (ii.width < 400 || ii.height < 250) continue; // baixa resolução
+        const ratio = ii.width / ii.height;
+        if (ratio > 3.2 || ratio < 0.35) continue; // proporção ruim para página
+        const m = ii.extmetadata ?? {};
+        if (!imageIsRelevant(p.title, base, spec.topic, stripHtml(m.ImageDescription?.value).slice(0, 400))) continue;
+        const license = stripHtml(m.LicenseShortName?.value);
+        if (!license || /fair use|non-free/i.test(license)) continue; // só uso permitido
+        const desc = stripHtml(m.ImageDescription?.value).slice(0, 160);
+        const title = p.title.replace(/^File:|^Arquivo:/, "").replace(/\.[a-z]+$/i, "");
+        return {
+          id: `img-${chapter.id}`, url: ii.thumburl, title, source: ii.descriptionurl ?? "https://commons.wikimedia.org",
+          license, author: stripHtml(m.Artist?.value).slice(0, 120) || undefined, accessedAt: new Date().toISOString().slice(0, 10),
+          caption: (desc && desc.length > 12 ? desc : title).slice(0, 140), description: `Ilustração para "${base}"`,
+          role: roleFor(spec.subject, title), origin: "wikimedia_commons", width: ii.width, height: ii.height,
+        };
+      }
+    } catch { /* tenta a próxima consulta */ }
+  }
+  return null;
+}
+
+export async function findChapterImage(spec: DocSpec, chapter: Chapter, exclude: Set<string> = new Set()): Promise<ImageAsset | null> {
+  const fromCommons = await commonsImage(spec, chapter, exclude);
+  if (fromCommons) return fromCommons;
   const q = `${spec.topic} ${chapter.title.replace(/^Introdução:\s*/, "")}`.slice(0, 120);
-  const j = await wikiJson<{ query?: { pages?: Record<string, { title?: string; fullurl?: string; thumbnail?: { source?: string } }> } }>({
+  const j = await wikiJson<{ query?: { pages?: Record<string, { title?: string; fullurl?: string; thumbnail?: { source?: string; width?: number; height?: number } }> } }>({
     action: "query", generator: "search", gsrsearch: q, gsrlimit: "1", prop: "pageimages|info", inprop: "url", piprop: "thumbnail", pithumbsize: "900",
   });
   const page = Object.values(j?.query?.pages ?? {})[0];
   const src = page?.thumbnail?.source;
-  if (!src || !/\.(jpe?g)$/i.test(src)) return null; // PDF-1.4 embute JPEG (DCT)
-  return { id: `img-${chapter.id}`, url: src, title: page?.title ?? chapter.title, source: page?.fullurl ?? "", license: "Wikimedia Commons — ver página de origem", description: `Ilustração para "${chapter.title}"` };
+  if (!src || !/\.(jpe?g)$/i.test(src) || exclude.has(src)) return null; // PDF-1.4 embute JPEG (DCT)
+  if (!imageIsRelevant(`${page?.title ?? ""} ${src}`, chapter.title, spec.topic)) return null;
+  return {
+    id: `img-${chapter.id}`, url: src, title: page?.title ?? chapter.title, source: page?.fullurl ?? "", license: "Wikimedia Commons — ver página de origem",
+    accessedAt: new Date().toISOString().slice(0, 10), caption: page?.title ?? chapter.title, description: `Ilustração para "${chapter.title}"`,
+    role: roleFor(spec.subject, page?.title ?? ""), origin: "wikipedia", width: page?.thumbnail?.width, height: page?.thumbnail?.height,
+  };
 }

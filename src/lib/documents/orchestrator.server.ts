@@ -6,7 +6,7 @@
 import type { Chapter, DocumentModel, DocSpec, JobState } from "./model";
 import { chapterFingerprint } from "./model";
 import { understand } from "./brain";
-import { EngineError, buildMindMap, createExercises, findChapterImage, planDocument, researchTopic, writeChapter } from "./engines.server";
+import { EngineError, buildMindMap, createExercises, findChapterImage, lessonToMaterial, planDocument, researchTopic, writeChapter } from "./engines.server";
 import { auditDocument, type Audit } from "./quality";
 import { buildPdf, planPages, readJpeg, renderDocumentPages, type EmbeddedImage } from "./render.server";
 
@@ -20,7 +20,12 @@ export type Checkpoint = {
   pagePlan?: number;
   audit?: Audit;
   pending?: string[]; // capítulos a (re)gerar
+  lesson?: { title: string; items: { kind: string; title: string; text: string }[] } | null;
+  renderFixes?: number;
+  started?: boolean;
 };
+
+export type CreateOptions = { lesson?: Checkpoint["lesson"]; sourceLesson?: DocSpec["sourceLesson"]; kind?: DocSpec["kind"]; topic?: string };
 
 const PROGRESS: Record<JobState, number> = { QUEUED: 0, RESEARCHING: 8, PLANNING: 15, CREATING: 20, VISUALIZING: 75, LAYOUT: 82, RENDERING: 88, AUDITING: 94, CORRECTING: 90, COMPLETED: 100, FAILED: 0 };
 const MAX_REPAIRS = 2;
@@ -36,14 +41,18 @@ function emptyModel(spec: DocSpec): DocumentModel {
   };
 }
 
-export async function createDocument(db: Db, userId: string, request: string, creditOp: string | null) {
+export async function createDocument(db: Db, userId: string, request: string, creditOp: string | null, opts: CreateOptions = {}) {
   const spec = understand(request);
+  if (opts.kind) spec.kind = opts.kind;
+  if (opts.topic) { spec.topic = opts.topic; spec.title = opts.topic.charAt(0).toUpperCase() + opts.topic.slice(1); }
+  if (opts.sourceLesson) spec.sourceLesson = opts.sourceLesson;
   const { data: doc, error } = await db.from("nexora_documents").insert({
     user_id: userId, request, title: spec.title, kind: spec.kind, audience: spec.audience, level: spec.level, spec, status: "QUEUED", current_version: 1,
   }).select("id").single();
   if (error) throw new Error(error.message);
   await db.from("nexora_document_versions").insert({ document_id: doc.id, user_id: userId, version: 1, model: emptyModel(spec), change_note: "Versão inicial" });
-  const { data: job } = await db.from("nexora_document_jobs").insert({ document_id: doc.id, user_id: userId, version: 1, state: "RESEARCHING", progress: 2, checkpoint: { creditOp } satisfies Checkpoint }).select("id").single();
+  const { data: job } = await db.from("nexora_document_jobs").insert({ document_id: doc.id, user_id: userId, version: 1, state: "RESEARCHING", progress: 2, checkpoint: { creditOp, lesson: opts.lesson ?? null } satisfies Checkpoint }).select("id").single();
+  await log(db, { id: job.id, user_id: userId }, "document_generation_started", `Analisando solicitação: ${spec.kind}, ${spec.subject ?? "geral"}, nível ${spec.level}${spec.targetPages ? `, ~${spec.targetPages} páginas` : ""}${spec.sourceLesson ? `, a partir da aula "${spec.sourceLesson.title}"` : ""}.`);
   return { documentId: doc.id as string, jobId: job.id as string };
 }
 
@@ -62,11 +71,14 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
   }
   const pending: string[] = [];
   let startState: JobState = "CREATING";
-  if (/exerc[ií]cio|quest[õo]es|perguntas/.test(lower)) {
+  if (/\bcapa\b|layout|diagrama[çc][aã]o|profissional|visual/.test(lower) && !/cap[ií]tulo/.test(lower)) {
+    startState = "RENDERING"; // refaz capa/diagramação sem reescrever conteúdo
+  } else if (/exerc[ií]cio|quest[õo]es|perguntas/.test(lower)) {
     model.exercises = [];
     startState = "VISUALIZING";
-  } else if (/imagem|foto|ilustra/.test(lower) && target) {
-    target.images = [];
+  } else if (/imagem|imagens|foto|ilustra/.test(lower)) {
+    model.spec.wantsImages = true;
+    for (const c of target ? [target] : model.chapters) c.images = [];
     startState = "VISUALIZING";
   } else if (/mapa mental/.test(lower)) {
     model.spec.wantsMindMap = true;
@@ -80,6 +92,7 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
   await db.from("nexora_document_versions").insert({ document_id: documentId, user_id: userId, version, model, change_note: instruction.slice(0, 300) });
   await db.from("nexora_documents").update({ current_version: version, status: startState, updated_at: new Date().toISOString() }).eq("id", documentId);
   const { data: job } = await db.from("nexora_document_jobs").insert({ document_id: documentId, user_id: userId, version, state: startState, progress: PROGRESS[startState], checkpoint: { pending } satisfies Checkpoint }).select("id").single();
+  await log(db, { id: job.id, user_id: userId }, "document_version_created", `Versão ${version} criada: ${instruction.slice(0, 160)}`);
   return { jobId: job.id as string, version, target: target?.title ?? null };
 }
 
@@ -125,9 +138,14 @@ export async function runJobStep(db: Db, jobId: string) {
     switch (state) {
       case "QUEUED":
       case "RESEARCHING": {
-        const r = await researchTopic(spec);
+        let r: Awaited<ReturnType<typeof researchTopic>>;
+        try { r = await researchTopic(spec); } catch (e) { if (!cp.lesson) throw e; r = { references: [], material: JSON.stringify({ sections: [] }), images: [] }; }
         model.references = r.references;
         cp.material = r.material.slice(0, 400000);
+        if (cp.lesson) {
+          cp.material = lessonToMaterial(cp.material, cp.lesson);
+          model.references.unshift({ id: "aula", title: `Aula: ${cp.lesson.title}`, url: "", source: "Aulas Nexora" });
+        }
         await log(db, job, "RESEARCHING", `Pesquisa concluída: ${r.references.length} fonte(s) registrada(s).`);
         if (r.images[0]) (cp as Checkpoint & { coverImage?: unknown }).coverImage = r.images[0];
         state = "PLANNING";
@@ -172,17 +190,20 @@ export async function runJobStep(db: Db, jobId: string) {
       }
       case "VISUALIZING": {
         if (spec.wantsImages) {
+          await log(db, job, "document_image_search_started", "Pesquisando recursos visuais com fonte e licença...");
           const needs = model.chapters.filter((c) => !c.images.length).slice(0, 12);
-          const found = await Promise.all(needs.map((c) => findChapterImage(spec, c)));
+          const exclude = new Set(model.chapters.flatMap((c) => c.images.map((x) => x.url)));
+          const found = await Promise.all(needs.map((c) => findChapterImage(spec, c, exclude)));
           const assets: Record<string, unknown>[] = [];
           needs.forEach((c, i) => {
             const img = found[i];
             if (img && !model.chapters.some((o) => o.images.some((x) => x.url === img.url))) {
               c.images = [img];
-              assets.push({ document_id: doc.id, user_id: doc.user_id, kind: "image", source: img.source || "wikimedia", url: img.url, title: img.title, description: img.description, license: img.license, used_in: [{ chapter: c.id, version: job.version }], version: job.version });
+              assets.push({ document_id: doc.id, user_id: doc.user_id, kind: "image", source: img.source || "wikimedia", url: img.url, title: img.title, description: img.caption ?? img.description, license: [img.license, img.author ? `Autor: ${img.author}` : "", img.accessedAt ? `Acesso: ${img.accessedAt}` : ""].filter(Boolean).join(" | "), used_in: [{ chapter: c.id, version: job.version, role: img.role, origin: img.origin }], version: job.version });
             }
           });
           if (assets.length) await db.from("nexora_document_assets").insert(assets);
+          await log(db, job, "document_image_selected", `${assets.length} imagem(ns) selecionada(s) por relevância; ${needs.length - assets.length} capítulo(s) sem imagem adequada (layout adaptado).`);
         }
         if (spec.wantsMindMap) model.mindMap = buildMindMap(model);
         if (spec.wantsExercises && model.exercises.length < 6) model.exercises = await createExercises(spec, model, doc.user_id);
@@ -193,14 +214,16 @@ export async function runJobStep(db: Db, jobId: string) {
       }
       case "LAYOUT": {
         cp.pagePlan = planPages(model).length;
-        await log(db, job, "LAYOUT", `Plano de páginas: ${cp.pagePlan} blocos de página antes da paginação automática.`);
+        await log(db, job, "document_layout_generated", `Plano de páginas: ${cp.pagePlan} blocos de página antes da paginação automática.`);
         state = "RENDERING";
         break;
       }
       case "RENDERING": {
         const imgs = await loadImages(model);
-        const { pages } = renderDocumentPages(model, imgs);
-        const built = buildPdf(pages, { title: model.metadata.title }, [...imgs.values()]);
+        // Imagem que não carregou não fica quebrada: sai do modelo e o layout se adapta.
+        for (const c of model.chapters) c.images = c.images.filter((i) => imgs.has(i.url));
+        const { pages, outline } = renderDocumentPages(model, imgs);
+        const built = buildPdf(pages, { title: model.metadata.title }, [...imgs.values()], outline);
         pdf = built;
         cp.audit = auditDocument(model, built);
         await db.from("nexora_document_versions").update({ pdf_base64: built.base64, page_count: built.pageCount, audit: cp.audit }).eq("id", ver.id);
@@ -209,19 +232,30 @@ export async function runJobStep(db: Db, jobId: string) {
         break;
       }
       case "AUDITING": {
+        await log(db, job, "document_validation_started", "Validando conteúdo, layout, imagens e tipografia...");
         const audit = cp.audit ?? auditDocument(model);
+        const renderFix = audit.issues.filter((i) => i.module === "render" && i.code !== "sparse_pages");
+        if (renderFix.length && (cp.renderFixes ?? 0) < MAX_REPAIRS) {
+          cp.renderFixes = (cp.renderFixes ?? 0) + 1;
+          // Correção: remove imagens sem crédito/repetidas e re-diagrama.
+          const seenUrl = new Set<string>();
+          for (const c of model.chapters) c.images = c.images.filter((im) => { const ok = !!im.license && !seenUrl.has(im.url); seenUrl.add(im.url); return ok; });
+          await log(db, job, "document_auto_corrected", `Correção de layout: ${renderFix.map((i) => i.message).join(" ")}`, "warn");
+          state = "RENDERING";
+          break;
+        }
         const fixable = audit.issues.filter((i) => i.module === "content" && i.target && (cp.repairs?.[i.target] ?? 0) < MAX_REPAIRS);
         const exFix = audit.issues.some((i) => i.module === "exercise") && (cp.exerciseRepairs ?? 0) < MAX_REPAIRS;
         if (audit.ok) {
           state = "COMPLETED";
-          await log(db, job, "AUDITING", `Auditoria aprovada (nota ${audit.score}).`);
+          await log(db, job, "document_generation_completed", `Documento validado (nota ${audit.score}${audit.metrics.sparsePages ? `, ${audit.metrics.sparsePages} página(s) com pouco conteúdo` : ""}). PDF pronto.`);
         } else if (fixable.length || exFix) {
           cp.repairs = cp.repairs ?? {};
           const ids = [...new Set(fixable.map((i) => i.target!))];
           ids.forEach((id) => { cp.repairs![id] = (cp.repairs![id] ?? 0) + 1; });
           cp.pending = ids;
           if (exFix) { cp.exerciseRepairs = (cp.exerciseRepairs ?? 0) + 1; model.exercises = await createExercises(spec, model, doc.user_id); }
-          await log(db, job, "CORRECTING", `Correção automática: ${audit.issues.map((i) => i.message).join(" ")}`, "warn");
+          await log(db, job, "document_validation_failed", `Correção automática: ${audit.issues.map((i) => i.message).join(" ")}`, "warn");
           state = "CORRECTING";
         } else {
           throw new EngineError("AUDITING", `Não foi possível atingir a qualidade mínima: ${audit.issues.map((i) => i.message).join(" ")}`);

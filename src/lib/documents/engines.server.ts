@@ -87,6 +87,15 @@ export async function researchTopic(spec: DocSpec): Promise<{ references: Refere
   return { references, material: JSON.stringify({ sections } satisfies Material), images };
 }
 
+/** Aula → material: converte as seções reais da aula em material-fonte (vem antes da pesquisa). */
+export function lessonToMaterial(material: string, lesson: { title: string; items: { kind: string; title: string; text: string }[] }): string {
+  const base = readMaterial(material);
+  const parts = lesson.items.filter((i) => i.kind !== "check" && (i.text ?? "").length > 40).map((i) => ({ heading: i.title, text: i.text.replace(/^•\s*/gm, "") }));
+  if (!parts.length) return material;
+  const intro: SourceSection = { key: "aula:main", title: `Da aula: ${lesson.title}`, ref: "aula", parts };
+  return JSON.stringify({ sections: [intro, ...base] } satisfies Material);
+}
+
 function readMaterial(material: string): SourceSection[] {
   try { return (JSON.parse(material) as Material).sections ?? []; } catch { return []; }
 }

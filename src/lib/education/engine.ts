@@ -70,7 +70,7 @@ export function validateQuestion(q: DraftQuestion, scopeTerms: string[] = []): V
   if (!q.correct.trim()) issues.push("sem resposta correta");
   if (q.type === "multiple_choice") {
     const n = q.options.map(norm);
-    if (q.options.length < 4) issues.push("alternativas insuficientes");
+    if (q.options.length !== 5) issues.push("a questão deve ter cinco alternativas");
     if (new Set(n).size !== n.length) issues.push("alternativas repetidas");
     const hits = n.filter((o) => o === norm(q.correct)).length;
     if (hits === 0) issues.push("resposta correta ausente nas alternativas");

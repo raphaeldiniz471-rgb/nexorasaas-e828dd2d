@@ -6,3 +6,4 @@
 - O contrato pedagógico e as estratégias por disciplina vivem em `src/lib/education/pedagogy.ts` e alimentam o motor existente — evita pedagogia duplicada entre Assistente, Aulas, avaliações e documentos.
 
 - Central de Aulas: regras puras em `src/lib/education/central.ts` e visão agregada `centralView` em `aulas.server.ts` alimentam Aulas, Dashboard e Assistente — uma única fonte de progresso/recomendação.
+- Cursos educacionais reutilizam `edu_journeys`; capas e avaliações ampliam essa jornada de forma aditiva — evita catálogo ou fluxo paralelo.

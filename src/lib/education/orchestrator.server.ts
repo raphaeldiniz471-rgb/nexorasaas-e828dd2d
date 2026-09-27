@@ -292,7 +292,7 @@ export async function openLesson(userId: string, journeyId: string, nodeId?: str
   const material = await timed(db, userId, j.id, "research", "lesson_material", () => materialFor(db, userId, j.id, node, j.goal));
   const sections = buildLessonSections(node.title, material, strat, parent?.title);
   if (!sections.length) throw new Error(`Não encontrei fontes confiáveis suficientes para ensinar "${node.title}" agora.`);
-  const aId = await createAssessment(db, userId, j, "practice", `Verificação: ${node.title}`, [node], 3, ["multiple_choice", "true_false", "short_answer"]);
+  const aId = await createAssessment(db, userId, j, "practice", `Verificação: ${node.title}`, [node], 3, ["multiple_choice"]);
   const { attemptId } = await startAttempt(userId, aId);
   const { data: a } = await db.from("edu_assessments").select("question_ids").eq("id", aId).single();
   let qi = 0;
@@ -301,8 +301,8 @@ export async function openLesson(userId: string, journeyId: string, nodeId?: str
   // Video Research: complementar
   try {
     const { findVideos } = await import("@/lib/assistant/videos.server");
-    const vids = await findVideos(`${node.title} ${j.category === "concurso" ? "concurso" : ""}`.trim(), 3);
-    if (vids.length) await db.from("edu_videos").insert(vids.map((v) => ({ journey_id: j.id, user_id: userId, node_id: node.id, title: v.title, url: v.url, channel: v.channel ?? null })));
+    const vids = await findVideos(`${node.title} ${parent?.title ?? ""} ${j.category === "concurso" ? "concurso" : ""}`.trim(), 2);
+    if (vids.length) await db.from("edu_videos").insert(vids.slice(0, 2).map((v, index) => ({ journey_id: j.id, user_id: userId, node_id: node.id, lesson_id: lesson.id, title: v.title, url: v.url, channel: v.channel ?? null, editorial_role: index === 0 ? "explicacao" : "aprofundamento", sort_order: index })));
   } catch { /* vídeos são opcionais */ }
   await setState(db, j, "LESSON_READY", false);
   await setState(db, j, "LESSON_IN_PROGRESS");
@@ -401,12 +401,13 @@ export async function attemptView(userId: string, attemptId: string) {
 export async function lessonView(userId: string, lessonId: string) {
   const db = await admin();
   const { data: l } = await db.from("edu_lessons").select("*").eq("id", lessonId).eq("user_id", userId).single();
-  const { data: node } = await db.from("edu_curriculum_nodes").select("title,objective").eq("id", l.node_id).single();
+  const { data: node } = await db.from("edu_curriculum_nodes").select("title,objective,parent_id").eq("id", l.node_id).single();
+  const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const ids = (l.sections.items ?? []).map((s: { question_id?: string }) => s.question_id).filter(Boolean);
   const { data: qs } = ids.length ? await db.from("edu_questions").select("id,stem,options,question_type").in("id", ids) : { data: [] };
-  const { data: vids } = await db.from("edu_videos").select("title,url,channel").eq("node_id", l.node_id).limit(3);
+  const { data: vids } = await db.from("edu_videos").select("id,title,url,channel,editorial_role,sort_order").eq("node_id", l.node_id).order("sort_order").limit(2);
   const { data: src } = await db.from("edu_sources").select("title,url").eq("node_id", l.node_id).neq("kind", "material").limit(4);
-  return { lesson: l, node, questions: qs ?? [], videos: vids ?? [], sources: src ?? [] };
+  return { lesson: l, node: { ...node, discipline: parent?.title ?? "" }, questions: qs ?? [], videos: vids ?? [], sources: src ?? [] };
 }
 
 /* ───────── Intent Engine hooks: perfil → jornada, dificuldade → prioridade ───────── */

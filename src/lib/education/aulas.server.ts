@@ -198,15 +198,57 @@ export async function videoEvent(userId: string, videoId: string, lessonId: stri
 export async function lessonVideos(userId: string, lessonId: string) {
   const db = await admin();
   const { data: l } = await db.from("edu_lessons").select("id,journey_id,node_id").eq("id", lessonId).eq("user_id", userId).single();
-  let { data: vids } = await db.from("edu_videos").select("id,title,url,channel").eq("node_id", l.node_id).limit(4);
+  let { data: vids } = await db.from("edu_videos").select("id,title,url,channel,editorial_role,sort_order").eq("node_id", l.node_id).order("sort_order").limit(2);
   if (!vids?.length) {
     const orch: any = await import("./orchestrator.server");
-    if (typeof orch.findVideos === "function") { await orch.findVideos(userId, l.journey_id, l.node_id).catch(() => null); ({ data: vids } = await db.from("edu_videos").select("id,title,url,channel").eq("node_id", l.node_id).limit(4)); }
+    if (typeof orch.findVideos === "function") { await orch.findVideos(userId, l.journey_id, l.node_id).catch(() => null); ({ data: vids } = await db.from("edu_videos").select("id,title,url,channel,editorial_role,sort_order").eq("node_id", l.node_id).order("sort_order").limit(2)); }
   }
   const ids = (vids ?? []).map((v: any) => v.id);
   const { data: prog } = ids.length ? await db.from("edu_video_progress").select("video_id,status,percent,position_seconds").eq("user_id", userId).in("video_id", ids) : { data: [] };
   const pm = new Map((prog ?? []).map((p: any) => [p.video_id, p]));
   return (vids ?? []).map((v: any) => ({ ...v, progress: pm.get(v.id) ?? null }));
+}
+
+export async function saveLessonFeedback(userId: string, lessonId: string, rating: number, comment?: string) {
+  const db = await admin();
+  const { data: lesson } = await db.from("edu_lessons").select("id,journey_id,status").eq("id", lessonId).eq("user_id", userId).maybeSingle();
+  if (!lesson) throw new Error("Aula não encontrada.");
+  if (lesson.status !== "COMPLETED") throw new Error("Conclua a aula antes de avaliá-la.");
+  const { error } = await db.from("edu_lesson_feedback").upsert({ user_id: userId, journey_id: lesson.journey_id, lesson_id: lessonId, rating, comment: comment?.trim() || null, updated_at: new Date().toISOString() }, { onConflict: "user_id,lesson_id" });
+  if (error) throw new Error(error.message);
+  await emit(db, userId, lesson.journey_id, "lesson_feedback_saved", { lessonId, rating });
+  return { ok: true };
+}
+
+export async function generateCourseCover(userId: string, journeyId: string) {
+  const db = await admin();
+  const { data: j } = await db.from("edu_journeys").select("id,goal,category,cover_path,cover_status,cover_version").eq("id", journeyId).eq("user_id", userId).maybeSingle();
+  if (!j) throw new Error("Curso não encontrado.");
+  if (j.cover_path && j.cover_status === "ready") return { reused: true };
+  const { data: nodes } = await db.from("edu_curriculum_nodes").select("title,kind").eq("journey_id", journeyId).order("position").limit(8);
+  const subjects = (nodes ?? []).filter((n: any) => n.kind === "subject").map((n: any) => n.title).slice(0, 4);
+  const prompt = `Capa horizontal premium para um curso educacional sobre ${j.goal}. Conceitos visuais: ${subjects.join(", ") || j.category}. Composição cinematográfica sóbria, foco claro no tema, profundidade realista, azul profundo com acentos ciano e contraste elegante. Sem texto, sem letras, sem logotipos, sem marcas d'água, sem interface de aplicativo, proporção 3:2.`;
+  await db.from("edu_journeys").update({ cover_status: "generating", cover_prompt: prompt, cover_error: null }).eq("id", journeyId);
+  try {
+    const key = process.env["LOVABLE_API_KEY"];
+    if (!key) throw new Error("A geração de capas não está configurada.");
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai/gpt-image-2.5-sunburst", prompt, size: "1536x1024", quality: "medium" }) });
+    const payload = await response.json() as { data?: { b64_json?: string }[]; error?: { message?: string }; message?: string };
+    if (!response.ok) throw new Error(payload.error?.message ?? payload.message ?? "Não foi possível gerar a capa.");
+    const b64 = payload.data?.[0]?.b64_json;
+    if (!b64) throw new Error("A capa não foi retornada pelo gerador.");
+    const path = `courses/${userId}/${journeyId}-v${Number(j.cover_version ?? 1)}.png`;
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const upload = await db.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
+    if (upload.error) throw new Error("Não foi possível salvar a capa.");
+    await db.from("edu_journeys").update({ cover_path: path, cover_status: "ready", cover_error: null }).eq("id", journeyId);
+    await emit(db, userId, journeyId, "course_cover_generated", { path });
+    return { ok: true };
+  } catch (error) {
+    const message = (error as Error).message || "Não foi possível gerar a capa.";
+    await db.from("edu_journeys").update({ cover_status: "failed", cover_error: message }).eq("id", journeyId);
+    throw new Error(message);
+  }
 }
 
 /** Aula → apostila PDF / slides / prova, reaproveitando os motores existentes. */
@@ -313,10 +355,16 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const C = await import("./central");
   const db = await admin();
   const t = today();
-  const { data: js } = await db.from("edu_journeys").select("id,goal,category,plan_status,start_date,end_date,duration_days,minutes_per_day,study_minutes,state,prep_type,area,updated_at").eq("user_id", userId).neq("plan_status", "arquivado").order("updated_at", { ascending: false }).limit(20);
+  const { data: js } = await db.from("edu_journeys").select("id,goal,category,description,plan_status,start_date,end_date,duration_days,minutes_per_day,study_minutes,state,prep_type,area,updated_at,cover_path,cover_status,cover_error").eq("user_id", userId).neq("plan_status", "arquivado").order("updated_at", { ascending: false }).limit(20);
   const journeys = js ?? [];
   const j = journeys.find((x: any) => x.id === journeyId) ?? journeys.find((x: any) => x.plan_status === "ativo") ?? journeys[0];
-  const plans = journeys.map((x: any) => ({ id: x.id, goal: x.goal, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)] }));
+  const planIds = journeys.map((x: any) => x.id);
+  const { data: allItems } = planIds.length ? await db.from("edu_plan_items").select("journey_id,status").eq("user_id", userId).in("journey_id", planIds) : { data: [] };
+  const plans = await Promise.all(journeys.map(async (x: any) => {
+    const its = (allItems ?? []).filter((i: any) => i.journey_id === x.id), complete = its.filter((i: any) => i.status === "done").length;
+    const signed = x.cover_path ? await db.storage.from("ai-site-images").createSignedUrl(x.cover_path, 3600) : { data: null };
+    return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error };
+  }));
   const allMinutes = journeys.reduce((s: number, x: any) => s + Number(x.study_minutes ?? 0), 0);
   const { data: evs } = await db.from("edu_events").select("created_at").eq("user_id", userId).gte("created_at", addDays(t, -60)).order("created_at", { ascending: false }).limit(500);
   const evDays = new Set((evs ?? []).map((e: any) => String(e.created_at).slice(0, 10)));
@@ -374,9 +422,9 @@ export async function centralView(userId: string, journeyId?: string | null) {
     today: t,
   });
 
-  // Cronograma agrupado por dia (janela: 3 dias atrás → 10 à frente)
+  // Cronograma completo do curso.
   const days = new Map<string, any[]>();
-  for (const i of withState) if (i.day >= addDays(t, -3) && i.day <= addDays(t, 10)) { const a = days.get(i.day) ?? []; a.push(i); days.set(i.day, a); }
+  for (const i of withState) { const a = days.get(i.day) ?? []; a.push(i); days.set(i.day, a); }
   const startDay = j.start_date ?? items[0]?.day ?? t;
   const schedule = [...days.entries()].map(([day, list]) => ({ day, n: Math.floor((Date.parse(day) - Date.parse(startDay)) / 864e5) + 1, items: list }));
 
@@ -389,7 +437,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
 
   return {
     empty: false as const, plans, streak, minutes: allMinutes,
-    plan: { id: j.id, goal: j.goal, prep: C.PREP_LABEL[prep], status: j.plan_status, endDate: j.end_date, minutesPerDay: j.minutes_per_day, progress: items.length ? Math.round((done / items.length) * 100) : 0, studiedDays, totalDays, pending: withState.filter((i: any) => i.state !== "completed").length, done, suggestedDisciplines: subjects.length ? [] : C.disciplinesForGoal(j.goal, j.category) },
+    plan: { id: j.id, goal: j.goal, description: j.description, prep: C.PREP_LABEL[prep], status: j.plan_status, endDate: j.end_date, minutesPerDay: j.minutes_per_day, progress: items.length ? Math.round((done / items.length) * 100) : 0, studiedDays, totalDays, pending: withState.filter((i: any) => i.state !== "completed").length, done, coverUrl: plans.find((x: any) => x.id === j.id)?.coverUrl ?? null, coverStatus: j.cover_status, suggestedDisciplines: subjects.length ? [] : C.disciplinesForGoal(j.goal, j.category) },
     next,
     today: withState.filter((i: any) => i.day === t || (i.day < t && i.state !== "completed")).slice(0, 12),
     todayReviews: dueReviews.slice(0, 5),

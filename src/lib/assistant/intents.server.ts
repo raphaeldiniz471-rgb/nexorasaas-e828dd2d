@@ -41,7 +41,7 @@ const RULES: { test: RegExp; value: Detected }[] = [
   },
   {
     // "crie um pdf sobre fotossíntese" — gera o conteúdo do tema e entrega em PDF
-    test: /\bpdf\b.*\b(sobre|a respeito|acerca)\b|\b(sobre|a respeito)\b.*\bem pdf\b/,
+    test: /\bpdf\b.*\b(sobre|a respeito|acerca|de|do|da)\b|\b(sobre|a respeito)\b.*\bem pdf\b|\b(cri[ae]r?|ger[ae]r?|fa[cz]a|mont[ae]r?)\b.*\bpdf\b/,
     value: { capability: "create_pdf", kind: "write_text", pdf: true, intent: "criar_pdf" },
   },
   {

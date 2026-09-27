@@ -270,9 +270,15 @@ const COMMONS = "https://commons.wikimedia.org/w/api.php";
 const stripHtml = (v?: string) => (v ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 const words = (v: string) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 3);
 
-export function imageIsRelevant(fileTitle: string, chapterTitle: string, topic: string): boolean {
-  const t = new Set(words(fileTitle));
-  return [...words(chapterTitle), ...words(topic)].some((w) => t.has(w) || [...t].some((x) => x.startsWith(w.slice(0, 6))));
+const GENERIC = new Set(["introducao", "conceitos", "fundamentais", "historia", "aspectos", "principais", "caracteristicas", "sobre", "geral", "parte", "estrategias", "desenvolvimento", "contexto", "aplicacoes"]);
+/** Relevância editorial: a imagem precisa citar o TEMA e, se possível, o capítulo (título ou descrição). */
+export function imageIsRelevant(fileTitle: string, chapterTitle: string, topic: string, description = ""): boolean {
+  const t = words(`${fileTitle} ${description}`);
+  const hit = (w: string) => t.some((x) => x === w || (w.length >= 5 && x.startsWith(w.slice(0, 5))));
+  const topicW = words(topic).filter((w) => !GENERIC.has(w));
+  const chapW = words(chapterTitle).filter((w) => !GENERIC.has(w) && !topicW.includes(w));
+  if (!topicW.length) return chapW.some(hit);
+  return topicW.some(hit) && (chapW.length === 0 || chapW.some(hit) || topicW.filter(hit).length >= Math.min(2, topicW.length));
 }
 
 function roleFor(subject: string | undefined, title: string): ImageAsset["role"] {
@@ -297,8 +303,8 @@ async function commonsImage(spec: DocSpec, chapter: Chapter, exclude: Set<string
         if (ii.width < 400 || ii.height < 250) continue; // baixa resolução
         const ratio = ii.width / ii.height;
         if (ratio > 3.2 || ratio < 0.35) continue; // proporção ruim para página
-        if (!imageIsRelevant(p.title, base, spec.topic)) continue;
         const m = ii.extmetadata ?? {};
+        if (!imageIsRelevant(p.title, base, spec.topic, stripHtml(m.ImageDescription?.value).slice(0, 400))) continue;
         const license = stripHtml(m.LicenseShortName?.value);
         if (!license || /fair use|non-free/i.test(license)) continue; // só uso permitido
         const desc = stripHtml(m.ImageDescription?.value).slice(0, 160);

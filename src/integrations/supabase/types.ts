@@ -3756,6 +3756,8 @@ export type Database = {
           attempt_id: string
           confidence: number | null
           criteria_scores: Json
+          error_evidence: Json
+          error_type: string | null
           feedback: string | null
           graded_at: string | null
           id: string
@@ -3774,6 +3776,8 @@ export type Database = {
           attempt_id: string
           confidence?: number | null
           criteria_scores?: Json
+          error_evidence?: Json
+          error_type?: string | null
           feedback?: string | null
           graded_at?: string | null
           id?: string
@@ -3792,6 +3796,8 @@ export type Database = {
           attempt_id?: string
           confidence?: number | null
           criteria_scores?: Json
+          error_evidence?: Json
+          error_type?: string | null
           feedback?: string | null
           graded_at?: string | null
           id?: string
@@ -3995,6 +4001,7 @@ export type Database = {
           explain_depth: number
           last_intent: string | null
           last_topic: string | null
+          pedagogical_context: Json
           pending_slot: string | null
           queue: Json
           updated_at: string
@@ -4006,6 +4013,7 @@ export type Database = {
           explain_depth?: number
           last_intent?: string | null
           last_topic?: string | null
+          pedagogical_context?: Json
           pending_slot?: string | null
           queue?: Json
           updated_at?: string
@@ -4017,6 +4025,7 @@ export type Database = {
           explain_depth?: number
           last_intent?: string | null
           last_topic?: string | null
+          pedagogical_context?: Json
           pending_slot?: string | null
           queue?: Json
           updated_at?: string
@@ -4426,11 +4435,13 @@ export type Database = {
           correct: number
           ease: number
           error_streak: number
+          estimated_level: string
           id: string
           interval_days: number
           journey_id: string
           last_studied_at: string | null
           mastery: number
+          next_intervention: Json
           next_review_at: string | null
           node_id: string
           self_difficulty: number | null
@@ -4441,11 +4452,13 @@ export type Database = {
           correct?: number
           ease?: number
           error_streak?: number
+          estimated_level?: string
           id?: string
           interval_days?: number
           journey_id: string
           last_studied_at?: string | null
           mastery?: number
+          next_intervention?: Json
           next_review_at?: string | null
           node_id: string
           self_difficulty?: number | null
@@ -4456,11 +4469,13 @@ export type Database = {
           correct?: number
           ease?: number
           error_streak?: number
+          estimated_level?: string
           id?: string
           interval_days?: number
           journey_id?: string
           last_studied_at?: string | null
           mastery?: number
+          next_intervention?: Json
           next_review_at?: string | null
           node_id?: string
           self_difficulty?: number | null
@@ -4581,6 +4596,7 @@ export type Database = {
           learning_objective: string | null
           node_id: string | null
           options: Json
+          pedagogical_metadata: Json
           question_key: string
           question_type: string
           skill: string | null
@@ -4604,6 +4620,7 @@ export type Database = {
           learning_objective?: string | null
           node_id?: string | null
           options?: Json
+          pedagogical_metadata?: Json
           question_key?: string
           question_type?: string
           skill?: string | null
@@ -4627,6 +4644,7 @@ export type Database = {
           learning_objective?: string | null
           node_id?: string | null
           options?: Json
+          pedagogical_metadata?: Json
           question_key?: string
           question_type?: string
           skill?: string | null

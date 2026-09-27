@@ -218,6 +218,13 @@
       "when": 1790468560394,
       "tag": "0030_aulas_learning_system",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1790474025974,
+      "tag": "0031_extend_adaptive_education_memory",
+      "breakpoints": true
     }
   ]
 }

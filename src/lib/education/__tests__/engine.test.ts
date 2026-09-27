@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildPlan, canTransition, decideNext, gradeAnswer, updateMastery, validateQuestion } from "../engine";
 import { generateQuestions, understandGoal, curriculumFor } from "../brains.server";
+import { buildPedagogicalContract, detectSubject, difficultyFromMastery, strategyFor } from "../pedagogy";
 
 const base = { type: "multiple_choice" as const, stem: "Complete corretamente: a capital é _____ desde 1960.", options: ["Brasília", "Rio", "Salvador", "Recife"], correct: "Brasília", explanation: "", hint: "", criteria: [], topic: "x", difficulty: 2 };
 
@@ -43,5 +44,11 @@ describe("education engine", () => {
     const qs = generateQuestions("Porcentagem", "", 3);
     expect(qs.length).toBe(3);
     qs.forEach((q) => expect(validateQuestion(q).ok).toBe(true));
+  });
+  it("applies a coherent subject strategy and adaptive difficulty", () => {
+    expect(detectSubject("Química", "Estequiometria")).toBe("quimica");
+    expect(strategyFor("História").lessonOrder).toContain("causas");
+    expect(difficultyFromMastery(88)).toBe(4);
+    expect(buildPedagogicalContract({ subject: "Português", topic: "Interpretação de texto", mastery: 65 }).measuredLevel).toBe("intermediario");
   });
 });

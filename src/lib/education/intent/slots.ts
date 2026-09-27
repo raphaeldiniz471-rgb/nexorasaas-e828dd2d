@@ -26,6 +26,21 @@ export function missingSlots(p: Profile): SlotId[] {
     : !(p.deadline || p.no_deadline));
 }
 
+/** Uma matéria/tema explícito já responde a primeira pergunta; dificuldade só é indispensável em preparação ampla. */
+export function applyExplicitStudyContext(p: Profile, entities: Entities): Profile {
+  const subject = entities.subjects[0] ?? entities.topic;
+  const hardPart = entities.difficulty?.part ?? entities.subtopic;
+  return {
+    ...p,
+    preferences: {
+      ...(p.preferences ?? {}),
+      ...(subject ? { first_subject: subject } : {}),
+      ...(hardPart ? { hard_part: hardPart } : {}),
+      ...(entities.objective ? { learning_objective: entities.objective } : {}),
+    },
+  };
+}
+
 export function question(slot: SlotId, p: Profile): { text: string; options: string[] } {
   const L = p.target_label;
   switch (slot) {

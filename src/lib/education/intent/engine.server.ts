@@ -6,13 +6,13 @@
 import type { AssistantPlan } from "@/lib/assistant/agent.server";
 import { resolve, type Resolution } from "./resolver";
 import { DELEGATED, PREPARE } from "./lexicon";
-import { absorb, describeAvailability, difficultyFollowUp, missingSlots, question, type Profile, type SlotId } from "./slots";
+import { absorb, applyExplicitStudyContext, describeAvailability, difficultyFollowUp, missingSlots, question, type Profile, type SlotId } from "./slots";
 import { normalize } from "./normalize";
 import { conceptFromHistory, simplify } from "./explain";
 import type { Target } from "./entities";
 
 type DB = any;
-type Dialog = { user_id: string; active_target_key: string | null; pending_slot: string | null; queue: string[]; last_intent: string | null; last_topic: string | null; explain_depth: number; difficulty_pref: string | null };
+type Dialog = { user_id: string; active_target_key: string | null; pending_slot: string | null; queue: string[]; last_intent: string | null; last_topic: string | null; explain_depth: number; difficulty_pref: string | null; pedagogical_context: Record<string, unknown> };
 type Turn = { userId: string; message: string; history?: { role: string; content: string }[] };
 
 const link = (id: string, label = "Abrir meus estudos") => `\n\n[${label}](/estudos/${id})`;
@@ -26,7 +26,7 @@ async function admin(): Promise<DB> {
 
 async function loadDialog(db: DB, userId: string): Promise<Dialog> {
   const { data } = await db.from("edu_dialog_state").select("*").eq("user_id", userId).maybeSingle();
-  return data ?? { user_id: userId, active_target_key: null, pending_slot: null, queue: [], last_intent: null, last_topic: null, explain_depth: 0, difficulty_pref: null };
+  return data ?? { user_id: userId, active_target_key: null, pending_slot: null, queue: [], last_intent: null, last_topic: null, explain_depth: 0, difficulty_pref: null, pedagogical_context: {} };
 }
 async function saveDialog(db: DB, d: Dialog) {
   const { error } = await db.from("edu_dialog_state").upsert({ ...d, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
@@ -114,7 +114,7 @@ async function chatLesson(db: DB, t: Turn, d: Dialog, p: Profile, r: Resolution)
   if ((!mat || mat.material.length < 300) && focus !== subject) mat = await researchTopic(subject, "").catch(() => null);
   d.pending_slot = null; d.active_target_key = p.target_key; d.last_intent = "START_LESSON"; d.last_topic = focus; d.explain_depth = 0;
   await saveDialog(db, d);
-  const sections = mat ? buildLessonSections(focus, mat.material, "padrao").filter((x) => x.kind !== "check") : [];
+  const sections = mat ? buildLessonSections(focus, mat.material, "padrao", subject).filter((x) => x.kind !== "check") : [];
   await logEvent(db, t.userId, t.message, r, sections.length ? "chat_lesson" : "chat_lesson_no_sources", { subject, focus });
   if (!sections.length) return plan(`Não consegui encontrar agora fontes confiáveis sobre **${focus}** para montar a aula. Pode me dizer o assunto de outra forma (por exemplo, "frações" ou "concordância verbal")?`, "edu_lesson_retry");
   const body = sections.map((x) => `### ${x.title}\n${x.text}`).join("\n\n");
@@ -181,7 +181,8 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
       if (!target) return plan("Claro! Para qual prova, concurso, curso ou matéria você quer se preparar?", "ask_target", [{ label: "ENEM", prompt: "Quero me preparar para o ENEM" }, { label: "Concurso público", prompt: "Quero estudar para concurso público" }]);
       const existing = await loadProfile(db, t.userId, target.key);
       const base = existing ?? { target_key: target.key, target_label: target.label, category: target.category, field_sources: {} };
-      const { profile } = absorb(base, t.message, r.entities, null);
+       const { profile: absorbed } = absorb(base, t.message, r.entities, null);
+       const profile = applyExplicitStudyContext(absorbed, r.entities);
       if (!existing && EXAM_CATS.has(target.category) === false && target.category !== "concurso") profile.no_deadline = profile.deadline ? false : profile.no_deadline;
       if (!existing) {
         // jornada anterior com o mesmo alvo? reaproveita
@@ -191,7 +192,8 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
       }
       // Cada novo pedido de estudo recomeça as perguntas da sessão: nada é presumido de conversas anteriores.
       const subj0 = r.entities.target?.category === "geral" ? null : r.entities.subjects[0] ?? null;
-      profile.preferences = { ...(profile.preferences ?? {}), first_subject: subj0 ?? (target.category === "geral" ? target.label : null), hard_part: r.entities.difficulty?.part ?? null };
+       profile.preferences = { ...(profile.preferences ?? {}), first_subject: subj0 ?? profile.preferences?.first_subject ?? (target.category === "geral" ? target.label : null), hard_part: r.entities.difficulty?.part ?? r.entities.subtopic ?? profile.preferences?.hard_part ?? null };
+       d.pedagogical_context = { subject: profile.preferences.first_subject ?? null, topic: r.entities.topic ?? profile.preferences.hard_part ?? profile.preferences.first_subject ?? null, subtopic: r.entities.subtopic ?? null, objective: r.entities.objective ?? null, target: target.label };
       await saveProfile(db, t.userId, profile);
       if (!r.entities.difficulty && r.entities.subjects[0] && r.entities.target && (profile as any).journey_id) {
         const { markDifficulty } = await import("@/lib/education/orchestrator.server");

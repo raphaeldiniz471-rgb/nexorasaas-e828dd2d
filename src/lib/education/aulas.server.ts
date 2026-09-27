@@ -3,6 +3,7 @@
  * Reaproveita edu_* e o orchestrator; sem IA externa; escrita só no servidor.
  */
 import { OPERATION, type OperationCode } from "@/lib/credit-engine/policy";
+import { interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -237,22 +238,26 @@ export async function lessonToOutput(userId: string, lessonId: string, format: "
 /* ───────── Adaptação pós-correção ───────── */
 export async function afterEvaluation(userId: string, journeyId: string, attemptId: string, kind: string, percent: number) {
   const db = await admin();
-  const { data: ans } = await db.from("edu_answers").select("question_id,points,verdict").eq("attempt_id", attemptId);
+  const { data: ans } = await db.from("edu_answers").select("question_id,points,verdict,error_type,error_evidence").eq("attempt_id", attemptId);
   const qIds = (ans ?? []).map((a: any) => a.question_id);
   if (!qIds.length) return;
   const { data: qs } = await db.from("edu_questions").select("id,node_id,topic").in("id", qIds);
-  const byNode = new Map<string, { topic: string; pts: number; n: number }>();
+  const byNode = new Map<string, { topic: string; pts: number; n: number; errors: Record<string, number>; evidence: unknown[] }>();
   for (const q of qs ?? []) {
-    const a = (ans ?? []).find((x: any) => x.question_id === q.id);
-    const cur = byNode.get(q.node_id) ?? { topic: q.topic, pts: 0, n: 0 };
-    cur.pts += Number(a?.points ?? 0); cur.n++; byNode.set(q.node_id, cur);
+    const a = (ans ?? []).find((x: any) => x.question_id === q.id) as { points?: number; error_type?: string | null; error_evidence?: Record<string, unknown> | null } | undefined;
+    const cur = byNode.get(q.node_id) ?? { topic: q.topic, pts: 0, n: 0, errors: {} as Record<string, number>, evidence: [] as unknown[] };
+    cur.pts += Number(a?.points ?? 0); cur.n++;
+    if (a?.error_type) cur.errors[a.error_type] = (cur.errors[a.error_type] ?? 0) + 1;
+    if (a?.error_evidence && Object.keys(a.error_evidence).length) cur.evidence.push(a.error_evidence);
+    byNode.set(q.node_id, cur);
   }
   await emit(db, userId, journeyId, "answers_graded", { attemptId, percent, kind });
   await emit(db, userId, journeyId, "correct_answers_revealed", { attemptId });
   for (const [nodeId, v] of byNode) {
     const rate = v.n ? v.pts / v.n : 0;
     if (rate < 0.6) {
-      await db.from("edu_difficulties").upsert({ user_id: userId, journey_id: journeyId, node_id: nodeId, topic: v.topic, severity: Math.round((1 - rate) * 100) / 100, status: "open", evidence: { attemptId, rate, questions: v.n }, detected_at: new Date().toISOString(), resolved_at: null }, { onConflict: "journey_id,node_id" });
+      const dominantError = Object.entries(v.errors).sort((a, b) => b[1] - a[1])[0]?.[0] as ErrorType | undefined;
+      await db.from("edu_difficulties").upsert({ user_id: userId, journey_id: journeyId, node_id: nodeId, topic: v.topic, severity: Math.round((1 - rate) * 100) / 100, status: "open", evidence: { attemptId, rate, questions: v.n, errors: v.errors, examples: v.evidence.slice(0, 3), intervention: dominantError ? interventionFor(dominantError, null, v.topic) : null }, detected_at: new Date().toISOString(), resolved_at: null }, { onConflict: "journey_id,node_id" });
       const { data: exists } = await db.from("edu_reviews").select("id").eq("journey_id", journeyId).eq("node_id", nodeId).eq("status", "pending").maybeSingle();
       if (!exists) {
         const { data: src } = await db.from("edu_sources").select("excerpt").eq("node_id", nodeId).limit(1).maybeSingle();
@@ -262,7 +267,7 @@ export async function afterEvaluation(userId: string, journeyId: string, attempt
         await db.from("edu_plan_items").insert({ user_id: userId, journey_id: journeyId, node_id: nodeId, day: due, kind: "review", title: `Revisar ${v.topic}`, minutes: 20, status: "pending" }).then(() => null, () => null);
         await emit(db, userId, journeyId, "review_created", { nodeId, topic: v.topic });
       }
-      await emit(db, userId, journeyId, "learning_difficulty_detected", { nodeId, topic: v.topic, rate });
+      await emit(db, userId, journeyId, "learning_difficulty_detected", { nodeId, topic: v.topic, rate, errors: v.errors });
     } else if (rate >= 0.85) {
       await db.from("edu_difficulties").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("journey_id", journeyId).eq("node_id", nodeId).eq("status", "open");
     }

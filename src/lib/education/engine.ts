@@ -141,7 +141,13 @@ export function updateMastery(m: MasteryRow, results: boolean[], now = new Date(
   const ease = Math.max(1.3, m.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
   const interval = q < 3 ? 1 : m.interval_days <= 1 ? 3 : Math.round(m.interval_days * ease);
   const error_streak = rate < 0.6 ? m.error_streak + 1 : 0;
-  return { mastery, attempts, correct, ease, interval_days: interval, error_streak, last_studied_at: now.toISOString(), next_review_at: new Date(now.getTime() + interval * 86400000).toISOString() };
+  const estimated_level = mastery >= 85 ? "avancado" : mastery >= 60 ? "intermediario" : mastery >= 30 ? "basico" : "iniciante";
+  const next_intervention = rate < 0.4
+    ? { action: "prerequisite", reason: "lacuna fundamental", difficulty: Math.max(1, Math.ceil(mastery / 30)) }
+    : rate < 0.7
+      ? { action: "guided_practice", reason: "domínio parcial", difficulty: Math.max(1, Math.ceil(mastery / 25)) }
+      : { action: "advance", reason: "domínio consistente", difficulty: mastery >= 85 ? 4 : 3 };
+  return { mastery, attempts, correct, ease, interval_days: interval, error_streak, estimated_level, next_intervention, last_studied_at: now.toISOString(), next_review_at: new Date(now.getTime() + interval * 86400000).toISOString() };
 }
 
 /* ───────── Adaptive Engine ───────── */

@@ -3,6 +3,7 @@
  * Curriculum Brain · Research Brain · Teacher Brain · Assessment Brain · Simulation Brain.
  */
 import { norm, validateQuestion, type DraftQuestion } from "./engine";
+import { strategyFor } from "./pedagogy";
 
 const UA = { "User-Agent": "NexoraEducation/1.0 (educacao)" };
 
@@ -180,21 +181,22 @@ export function sentencesOf(text: string): string[] {
     .filter((s) => s.length >= 50 && s.length <= 260 && !/[{}|=]|\bISBN\b|http/.test(s));
 }
 
-export function buildLessonSections(topic: string, material: string, strategy: string): LessonSection[] {
+export function buildLessonSections(topic: string, material: string, strategy: string, subject?: string | null): LessonSection[] {
   const s = sentencesOf(material);
   if (s.length < 3) return [];
+  const pedagogy = strategyFor(subject, topic);
   const per = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
   const explain1 = s.slice(0, per).join(" ");
   const explain2 = s.slice(per, per * 2).join(" ");
   const example = s.find((x) => /por exemplo|como |exemplo|caso |quando /i.test(x) && !explain1.includes(x)) ?? s[per * 2] ?? "";
   const out: LessonSection[] = [
-    { kind: "explain", title: `O que é ${topic}`, text: explain1 },
+    { kind: "explain", title: `${pedagogy.lessonOrder[0]}: ${topic}`, text: explain1 },
   ];
   if (strategy === "simplificada") out.push({ kind: "analogy", title: "Em outras palavras", text: `Pense em ${topic} assim: ${s[0].replace(/\.$/, "")}. Guarde a ideia principal antes dos detalhes.` });
-  out.push({ kind: "check", title: "Verifique sua compreensão", text: "Responda antes de continuar." });
-  if (explain2) out.push({ kind: "explain", title: "Aprofundando", text: explain2 });
-  if (example) out.push({ kind: "example", title: "Exemplo e contexto", text: example });
-  out.push({ kind: "check", title: "Mais uma verificação", text: "Responda antes de avançar." });
+  out.push({ kind: "check", title: "Verifique sua compreensão", text: pedagogy.checkPrompt });
+  if (explain2) out.push({ kind: "explain", title: pedagogy.lessonOrder[1] ?? "Aprofundando", text: explain2 });
+  if (example) out.push({ kind: "example", title: pedagogy.exampleLabel, text: example });
+  out.push({ kind: "check", title: "Aplique o que aprendeu", text: pedagogy.checkPrompt });
   out.push({ kind: "summary", title: "Resumo da aula", text: s.slice(0, 2).map((x) => "• " + x).join("\n") });
   return out;
 }
@@ -239,9 +241,10 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
   return out;
 }
 
-export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string } = {}): DraftQuestion[] {
+export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string; subject?: string; difficulty?: number } = {}): DraftQuestion[] {
   const seed = opts.seed ?? Date.now() % 997;
-  const types = opts.types ?? ["multiple_choice", "true_false", "multiple_choice", "short_answer"];
+  const pedagogy = strategyFor(opts.subject, topic);
+  const types = opts.types ?? (pedagogy.key === "redacao" ? ["essay", "short_answer"] : pedagogy.key === "historia" || pedagogy.key === "geografia" || pedagogy.key === "biologia" ? ["multiple_choice", "short_answer", "essay"] : ["multiple_choice", "true_false", "multiple_choice", "short_answer"]);
   if (/porcent|razao|propor|estatist|calculo|aritmet/.test(norm(topic)) && !types.includes("essay"))
     return mathQuestions(topic, count, seed);
   const sents = shuffle(sentencesOf(material), seed);
@@ -256,7 +259,7 @@ export function generateQuestions(topic: string, material: string, count: number
     if (type === "essay") {
       const crit = [...new Set(sentencesOf(material).slice(0, 12).flatMap(keyTerms))].slice(0, 4);
       if (crit.length < 2) continue;
-      out.push({ type: "essay", stem: `Explique, com suas palavras, os principais aspectos de ${topic}. Relacione causas, características e consequências.`, options: [], correct: crit.join("; "), explanation: "Critérios: " + crit.join(", "), hint: "Use exemplos e conecte as ideias.", criteria: crit, topic, difficulty: 3, source: opts.source });
+       out.push({ type: "essay", stem: `${pedagogy.checkPrompt} Tema: ${topic}.`, options: [], correct: crit.join("; "), explanation: "Critérios: " + crit.join(", "), hint: `Estratégia: ${pedagogy.intervention}.`, criteria: crit, topic, difficulty: opts.difficulty ?? 3, source: opts.source });
       ti++; continue;
     }
     const terms = keyTerms(s).filter((t) => !used.has(t) && t.length >= 4);
@@ -268,14 +271,14 @@ export function generateQuestions(topic: string, material: string, count: number
     if (type === "multiple_choice") {
       const d = distractors(term, pool, seed + out.length);
       if (d.length < 3) continue;
-      q = { type, stem: `Complete corretamente: "${blank}"`, options: shuffle([term, ...d], seed + out.length), correct: term, explanation: s, hint: "Releia a explicação da aula e pense no termo que dá sentido à frase.", criteria: [], topic, difficulty: 2, source: opts.source };
+       q = { type, stem: `Complete corretamente: "${blank}"`, options: shuffle([term, ...d], seed + out.length), correct: term, explanation: s, hint: pedagogy.intervention, criteria: [], topic, difficulty: opts.difficulty ?? 2, source: opts.source };
     } else if (type === "true_false") {
       const d = distractors(term, pool, seed + out.length)[0];
       const falseV = d && out.length % 2 === 1;
-      q = { type, stem: `Verdadeiro ou falso: "${falseV ? s.replace(term, d) : s}"`, options: ["Verdadeiro", "Falso"], correct: falseV ? "Falso" : "Verdadeiro", explanation: falseV ? `O correto é: ${s}` : "A afirmação está correta.", hint: "Compare cada termo com o que foi explicado.", criteria: [], topic, difficulty: 1, source: opts.source };
+       q = { type, stem: `Verdadeiro ou falso: "${falseV ? s.replace(term, d) : s}"`, options: ["Verdadeiro", "Falso"], correct: falseV ? "Falso" : "Verdadeiro", explanation: falseV ? `O correto é: ${s}` : "A afirmação está correta.", hint: pedagogy.checkPrompt, criteria: [], topic, difficulty: opts.difficulty ?? 1, source: opts.source };
     } else {
       if (term.split(" ").length > 3) continue;
-      q = { type: "short_answer", stem: `Qual termo completa a frase? "${blank}"`, options: [], correct: term, explanation: s, hint: `A resposta começa com "${term[0]}" e tem ${term.length} letras.`, criteria: [], topic, difficulty: 3, source: opts.source };
+       q = { type: "short_answer", stem: `${pedagogy.checkPrompt} Complete a ideia: "${blank}"`, options: [], correct: term, explanation: s, hint: `Retome ${pedagogy.lessonOrder[0]} e ${pedagogy.lessonOrder[1]}.`, criteria: [], topic, difficulty: opts.difficulty ?? 3, source: opts.source };
     }
     // VALIDATE → REPAIR (troca de tipo) → VALIDATE
     let rep = validateQuestion(q, [] /* escopo checado pela origem do material */);

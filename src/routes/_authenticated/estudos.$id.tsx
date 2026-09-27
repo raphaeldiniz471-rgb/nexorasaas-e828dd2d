@@ -320,12 +320,12 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   const [fb, setFb] = useState<Record<string, { text: string; hint?: string; ok: boolean; retry: boolean }>>({});
   const [val, setVal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  async function toOutput(format: "pdf" | "slides" | "test") {
+  async function toOutput(format: "pdf" | "slides" | "test" | "review" | "exercises") {
     setBusy(true);
     try {
       const r: any = await convert({ data: { lessonId, format } });
       if (r.kind === "test") onExercise(r.attemptId);
-      else { const id = r.document?.documentId ?? r.document?.id ?? r.document?.jobId; toast.success(format === "pdf" ? "Apostila em produção." : "Slides em produção."); if (id) window.location.href = `/documentos/${id}`; }
+      else { const id = r.document?.documentId ?? r.document?.id ?? r.document?.jobId; toast.success(format === "slides" ? "Slides em produção." : format === "review" ? "Revisão em produção." : format === "exercises" ? "Lista em produção." : "Apostila em produção."); if (id) window.location.href = `/documentos/${id}`; }
     } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   }
   const t0 = useRef(Date.now());
@@ -394,6 +394,8 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" disabled={busy} onClick={() => toOutput("pdf")}>Virar apostila PDF</Button>
           <Button variant="outline" disabled={busy} onClick={() => toOutput("slides")}>Virar slides</Button>
+          <Button variant="outline" disabled={busy} onClick={() => toOutput("review")}>Material de revisão</Button>
+          <Button variant="outline" disabled={busy} onClick={() => toOutput("exercises")}>Lista de exercícios</Button>
           <Button disabled={busy} onClick={async () => { setBusy(true); try { onExercise((await activity({ data: { journeyId, kind: "exercise", nodeId: lesson.node_id } })).attemptId); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } }}>Exercícios</Button>
           <Button variant="outline" onClick={onDone}>Voltar ao plano</Button>
         </div>

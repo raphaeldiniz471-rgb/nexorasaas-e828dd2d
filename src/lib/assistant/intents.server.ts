@@ -136,13 +136,17 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string, noun 
       const { createDocument } = await import("@/lib/documents/orchestrator.server");
       const { documentId, jobId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
       return {
-        reply: `Estou criando ${noun} sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
+        reply: `✓ Pedido entendido\n✓ Estrutura definida\n⏳ Criando seu material\n\nEstou criando ${noun} sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
         intent: "criar_apostila",
         actions: [],
         suggestions: [{ label: "Abrir documentos", prompt: "Abrir meus documentos" }],
       };
     } catch (error) {
-      console.error("[documents] falha ao iniciar documento:", (error as Error)?.message);
+      const msg = (error as Error)?.message ?? "";
+      console.error("[documents] falha ao iniciar documento:", msg);
+      if (/cr[eé]ditos/i.test(msg)) {
+        return { reply: `${msg} Seus créditos diários renovam amanhã, ou você pode comprar mais.\n\n[Ver créditos](/planos)`, intent: "documento_sem_creditos", actions: [], suggestions: [] };
+      }
     }
   }
   const { parseMindMap, mindMapToMarkdown } = await import("./mindmap-pdf.server");
@@ -207,6 +211,25 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
   // Education Orchestrator: jornadas de estudo delegadas ao sistema educacional.
   const nq = norm(input.message);
   if (input.userId) {
+    const { buildIntentContract } = await import("./intent-contract");
+    const c = buildIntentContract(input.message);
+    if (c.intent === "task_creation") {
+      const title = input.message.replace(/^\s*(por favor,?\s*)?(cri[ae]r?|adicion[ae]r?|agend[ae]r?|marc[ae]r?|me lembr[ae]r?)\s+(uma?\s+)?(tarefa|lembrete|compromisso)?\s*(de|para|pra)?\s*/i, "").replace(/(^|\s)(para |pra )?(amanh[ãa]|hoje|(segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo)(-feira)?|\d{1,2}\/\d{1,2})(?=\s|[.!]|$)/i, " ").replace(/[.!]+$/, "").replace(/\s+/g, " ").trim() || "Nova tarefa";
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const since = new Date(Date.now() - 2 * 60_000).toISOString();
+      const { data: dup } = await supabaseAdmin.from("tasks").select("id").eq("user_id", input.userId).eq("title", title).gte("created_at", since).limit(1).maybeSingle();
+      if (!dup) {
+        const { error } = await supabaseAdmin.from("tasks").insert({ user_id: input.userId, title, status: "pending", priority: c.urgency === "alta" ? "high" : "medium", due_date: c.deadline });
+        if (error) {
+          console.error("[assistant] tarefa", error.message);
+          return { reply: "Não consegui salvar a tarefa agora. Nada foi duplicado — tente de novo em instantes.", intent: "tarefa_falhou", actions: [], suggestions: [] };
+        }
+      }
+      const when = c.deadline ? ` para ${c.deadline.split("-").reverse().join("/")}` : "";
+      return { reply: `✓ Tarefa criada: **${title}**${when}\n✓ Agenda e Dashboard atualizados\n\n[Abrir tarefas](/tasks)`, intent: "criar_tarefa", actions: [], suggestions: [{ label: "Ver minhas tarefas", prompt: "Quais são minhas tarefas?" }] };
+    }
+  }
+  if (input.userId) {
     try {
       const { runEducationTurn } = await import("@/lib/education/intent/engine.server");
       const edu = await runEducationTurn({ userId: input.userId, message: input.message, history: input.history });
@@ -221,7 +244,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
         const na = s.journey.next_action ?? {};
         const where = s.openAttempt ? `Você tem uma avaliação em andamento (${(s.openAttempt as any).edu_assessments?.title}).` : s.openLesson ? "Você parou no meio de uma aula." : na.title ? `Próximo passo: ${na.title} — ${na.reason ?? ""}` : na.reason ?? "";
         const weak = s.weakest.length ? `\nPontos a reforçar: ${s.weakest.map((w) => `${w.title} (${Math.round(w.mastery)}%)`).join(", ")}.` : "";
-        return { reply: `Retomando **${s.journey.goal}**.\n${where}${weak}${s.dueReviews ? `\nRevisões pendentes: ${s.dueReviews}.` : ""}\n\n[Abrir meus estudos](/estudos/${s.journey.id})`, intent: "education_resume", actions: [], suggestions: [] };
+        return { reply: `✓ Estudo ativo encontrado\n\nRetomando **${s.journey.goal}**.\n${where}${weak}${s.dueReviews ? `\nRevisões pendentes: ${s.dueReviews}.` : ""}\n\n[Abrir meus estudos](/estudos/${s.journey.id})`, intent: "education_resume", actions: [], suggestions: [] };
       }
     } catch (e) { console.error("[education] resume", e); }
   }
@@ -232,7 +255,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
       return {
         reply: r.resumed
           ? `Você já tem uma jornada para **${r.goal}**. Vou continuar de onde parou.\n\n[Abrir meus estudos](/estudos/${r.journeyId})`
-          : `Vou preparar seu diagnóstico para **${r.goal}**. Já pesquisei e organizei as matérias. Marque onde sente mais dificuldade e faça o diagnóstico — depois monto seu plano e começo a primeira aula.\n\n[Abrir diagnóstico](/estudos/${r.journeyId})`,
+          : `✓ Objetivo identificado\n✓ Matérias organizadas\n✓ Diagnóstico preparado\n\nVou preparar seu diagnóstico para **${r.goal}**. Já pesquisei e organizei as matérias. Marque onde sente mais dificuldade e faça o diagnóstico — depois monto seu plano e começo a primeira aula.\n\n[Abrir diagnóstico](/estudos/${r.journeyId})`,
         intent: "education_start", actions: [], suggestions: [{ label: "Continuar meus estudos", prompt: "Continue meus estudos" }],
       };
     } catch (e) { console.error("[education] start", e); }

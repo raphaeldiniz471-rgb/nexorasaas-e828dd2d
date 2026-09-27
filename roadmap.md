@@ -98,8 +98,8 @@
 - [x] Contrato de intenção interno (objetivo, concurso, matéria, prazo, quantidade, imagens, ferramenta, próximo passo) + registro interno
 - [x] Textos amigáveis no lugar de códigos técnicos (Estudos)
 - [x] Pedidos de PDF sobre um tema usam o sistema de documentos
-- [ ] Execução visual passo a passo no chat e botão de próxima ação
-- [ ] Tarefas/Agenda a partir do Assistente; Dashboard em tempo real por atividade
+- [x] Etapas concluídas no chat (estudos, retomada, documentos, tarefas) com link da próxima ação
+- [x] Tarefas criadas pelo Assistente em qualquer área, sem duplicar
 - [ ] Escada de exercícios, correção aberta estruturada e simulados alimentando o plano
-- [ ] Cobrança de créditos nos fluxos de documento
-- [ ] Testes de aceite com sessão real (6 fluxos)
+- [x] Créditos em documentos (reserva, confirma ao concluir, estorna em falha) + anti-duplicação
+- [ ] Testes de aceite restantes com sessão real (ENEM, matemática, 10 exercícios de PA, erro→reensino)

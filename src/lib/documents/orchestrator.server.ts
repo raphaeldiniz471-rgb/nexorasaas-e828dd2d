@@ -46,6 +46,20 @@ export async function createDocument(db: Db, userId: string, request: string, cr
   if (opts.kind) spec.kind = opts.kind;
   if (opts.topic) { spec.topic = opts.topic; spec.title = opts.topic.charAt(0).toUpperCase() + opts.topic.slice(1); }
   if (opts.sourceLesson) spec.sourceLesson = opts.sourceLesson;
+  // Idempotência: o mesmo pedido repetido em poucos minutos reaproveita o documento em andamento.
+  const since = new Date(Date.now() - 3 * 60_000).toISOString();
+  const { data: dup } = await db.from("nexora_documents").select("id").eq("user_id", userId).eq("request", request).neq("status", "FAILED").gte("created_at", since).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (dup) {
+    const { data: j } = await db.from("nexora_document_jobs").select("id").eq("document_id", dup.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (j) return { documentId: dup.id as string, jobId: j.id as string };
+  }
+  // Créditos: reserva antes de gerar; confirma ao concluir e estorna em falha.
+  if (!creditOp) {
+    const { reserveCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
+    const r = await reserveCredits({ userId, operation: "document.generate", idempotencyKey: buildIdempotencyKey(["doc", userId, request, Math.floor(Date.now() / 180_000)]), metadata: { kind: spec.kind, topic: spec.topic } });
+    if (!r.ok) throw new Error("Você não tem créditos suficientes para criar este material agora.");
+    creditOp = r.operationId;
+  }
   const { data: doc, error } = await db.from("nexora_documents").insert({
     user_id: userId, request, title: spec.title, kind: spec.kind, audience: spec.audience, level: spec.level, spec, status: "QUEUED", current_version: 1,
   }).select("id").single();
@@ -267,7 +281,10 @@ export async function runJobStep(db: Db, jobId: string) {
     progress = state === "CREATING" || state === "CORRECTING" ? progress : Math.max(progress, PROGRESS[state]);
     await db.from("nexora_document_jobs").update({ state, progress, checkpoint: cp, attempts: 0, error: null, locked_until: null, updated_at: new Date().toISOString() }).eq("id", jobId);
     await db.from("nexora_documents").update({ status: state, updated_at: new Date().toISOString() }).eq("id", doc.id);
-    if (state === "COMPLETED") await log(db, job, "COMPLETED", `Documento v${job.version} pronto.`);
+    if (state === "COMPLETED") {
+      await log(db, job, "COMPLETED", `Documento v${job.version} pronto.`);
+      if (cp.creditOp) { const { confirmCredits } = await import("@/lib/credit-engine/engine.server"); await confirmCredits(cp.creditOp); }
+    }
     return { ...job, state, progress, pageCount: pdf?.pageCount };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -276,7 +293,10 @@ export async function runJobStep(db: Db, jobId: string) {
     const friendly = /limit|402|403|credit/i.test(msg) ? "A inteligência da Nexora está temporariamente sem capacidade (limite de uso de IA atingido)." : msg.slice(0, 300);
     await log(db, job, state, failed ? `Falhou: ${friendly}` : `Etapa falhou, tentando de novo (${attempts}/3): ${friendly}`, "error");
     await db.from("nexora_document_jobs").update({ state: failed ? "FAILED" : state, attempts, error: friendly, checkpoint: cp, locked_until: null, updated_at: new Date().toISOString() }).eq("id", jobId);
-    if (failed) await db.from("nexora_documents").update({ status: "FAILED" }).eq("id", doc.id);
+    if (failed) {
+      await db.from("nexora_documents").update({ status: "FAILED" }).eq("id", doc.id);
+      if (cp.creditOp) { const { releaseCredits } = await import("@/lib/credit-engine/engine.server"); await releaseCredits(cp.creditOp, "document_failed"); }
+    }
     return { ...job, state: failed ? "FAILED" : state, error: friendly, attempts };
   }
 }

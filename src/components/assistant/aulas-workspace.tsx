@@ -3,13 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowRight, BookOpen, Check, ChevronLeft, Circle, Clock, FileText, Flame, GraduationCap, Loader2, Lock, PlayCircle, RotateCcw, Target, TriangleAlert } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronLeft, Circle, Clock, FileText, Flame, GraduationCap, Image, Layers3, Loader2, Lock, PlayCircle, RotateCcw, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
-import { aulasActivity, aulasCentral, aulasCompleteReview, aulasCreatePlan, aulasItemState, aulasOpenLesson, aulasPlanStatus } from "@/lib/education/education.functions";
+import { aulasActivity, aulasCentral, aulasCompleteReview, aulasCourseCover, aulasCreatePlan, aulasItemState, aulasOpenLesson, aulasPlanStatus } from "@/lib/education/education.functions";
 import { STATE_LABEL, type ActivityState } from "@/lib/education/central";
 
 type Central = Awaited<ReturnType<typeof aulasCentral>>;
@@ -26,7 +27,7 @@ function useEduRealtime() {
     supabase.auth.getUser().then(({ data }) => {
       const uid = data.user?.id; if (!uid) return;
       ch = supabase.channel(`aulas-${uid}-${Math.random().toString(36).slice(2, 7)}`);
-      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => qc.invalidateQueries({ queryKey: ["aulas"] }));
+      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => qc.invalidateQueries({ queryKey: ["aulas"] }));
       ch.subscribe();
     });
     return () => { if (ch) supabase.removeChannel(ch); };
@@ -39,7 +40,7 @@ export function AulasWorkspace() {
   const [busy, setBusy] = useState<string | null>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const centralFn = useServerFn(aulasCentral), planFn = useServerFn(aulasCreatePlan), openFn = useServerFn(aulasOpenLesson);
+  const centralFn = useServerFn(aulasCentral), planFn = useServerFn(aulasCreatePlan), openFn = useServerFn(aulasOpenLesson), coverFn = useServerFn(aulasCourseCover);
   const actFn = useServerFn(aulasActivity), statusFn = useServerFn(aulasPlanStatus), revFn = useServerFn(aulasCompleteReview), stateFn = useServerFn(aulasItemState);
   const q = useQuery({ queryKey: ["aulas", "central", planId], queryFn: () => centralFn({ data: { journeyId: planId } }) });
   useEduRealtime();
@@ -75,35 +76,34 @@ export function AulasWorkspace() {
 
   return (
     <Shell>
-      {/* 1. Objetivo + visão geral */}
-      <section aria-labelledby="obj" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{p.prep}</p>
-            <h2 id="obj" className="truncate text-xl font-semibold sm:text-2xl">{p.goal}</h2>
-          </div>
-          {v.plans.length > 1 && (
-            <label className="flex w-full items-center gap-1 text-xs text-muted-foreground sm:w-auto">Plano
-              <select aria-label="Trocar plano" className="min-w-0 flex-1 truncate rounded-md border bg-background px-2 py-1 text-sm text-foreground sm:max-w-xs" value={jid} onChange={(e) => { setDisc(null); setPlanId(e.target.value); }}>
-                {v.plans.map((x: any) => <option key={x.id} value={x.id}>{x.goal}{x.status !== "ativo" ? " (pausado)" : ""}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="space-y-1">
-          <div className="flex justify-between text-sm"><span>Progresso do plano</span><span className="font-semibold tabular-nums">{p.progress}%</span></div>
-          <Progress value={p.progress} aria-label={`Progresso ${p.progress}%`} />
-        </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <Metric k="Dias estudados" v={p.totalDays ? `${p.studiedDays}/${p.totalDays}` : String(p.studiedDays)} />
-          <Metric k="Tempo estudado" v={`${Math.round(v.minutes)} min`} />
-          <Metric k="Sequência" v={`${v.streak} dia${v.streak === 1 ? "" : "s"}`} />
-          <Metric k="Desempenho médio" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} />
-        </dl>
+      <section aria-labelledby="courses" className="space-y-3">
+        <div className="flex items-center justify-between"><div><p className="text-xs font-medium uppercase tracking-wider text-primary">Sua biblioteca</p><h2 id="courses" className="text-xl font-semibold">Meus cursos</h2></div><Badge variant="outline">{v.plans.length} {v.plans.length === 1 ? "curso" : "cursos"}</Badge></div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{v.plans.map((x: any) => (
+          <button key={x.id} onClick={() => { setDisc(null); setPlanId(x.id); }} aria-current={x.id === jid} className={`group overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${x.id === jid ? "border-primary bg-primary/5" : "bg-card hover:border-primary/50"}`}>
+            <div className="relative aspect-[3/1.45] overflow-hidden bg-muted">{x.coverUrl ? <img src={x.coverUrl} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center bg-primary/10"><GraduationCap className="h-8 w-8 text-primary" /></div>}<Badge className="absolute left-2 top-2">{x.prep}</Badge></div>
+            <div className="p-3"><p className="line-clamp-2 font-semibold">{x.goal}</p><p className="mt-1 text-xs text-muted-foreground">{x.days ? `${x.days} dias · ` : ""}{x.done}/{x.total} atividades</p><Progress value={x.progress} className="mt-2 h-1.5" /></div>
+          </button>
+        ))}</div>
       </section>
 
-      {/* 2. Continuar estudando — ação principal */}
-      <section aria-labelledby="next" className="rounded-2xl bg-primary/10 p-4 sm:p-5">
+      <section aria-labelledby="obj" className="overflow-hidden rounded-lg border bg-card">
+        <div className="relative min-h-64 p-5 sm:p-7">
+          {p.coverUrl && <><img src={p.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/20" /></>}
+          <div className="relative max-w-xl space-y-3">
+            <Badge variant="outline">{p.prep}</Badge>
+            <h2 id="obj" className="text-2xl font-semibold sm:text-3xl">{p.goal}</h2>
+            <p className="text-sm text-muted-foreground">{p.description || "Uma jornada organizada em aulas, exercícios, revisões e simulados."}</p>
+            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />{p.totalDays ?? "—"} dias</span><span className="inline-flex items-center gap-1"><BookOpen className="h-4 w-4" />{v.materials.lessons.length} aulas</span><span className="inline-flex items-center gap-1"><Layers3 className="h-4 w-4" />{p.done} atividades concluídas</span></div>
+            {!p.coverUrl && <Button size="sm" variant="outline" disabled={busy === "cover"} onClick={() => run("cover", async () => { await coverFn({ data: { journeyId: jid } }); toast.success("Capa do curso criada."); })}>{busy === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Image className="h-4 w-4" />} {p.coverStatus === "failed" ? "Tentar gerar capa novamente" : "Gerar capa do curso"}</Button>}
+          </div>
+        </div>
+        <div className="grid gap-4 border-t p-4 sm:grid-cols-[1fr_240px]">
+          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"><Metric k="Dias estudados" v={p.totalDays ? `${p.studiedDays}/${p.totalDays}` : String(p.studiedDays)} /><Metric k="Tempo estudado" v={`${Math.round(v.minutes)} min`} /><Metric k="Sequência" v={`${v.streak} dia${v.streak === 1 ? "" : "s"}`} /><Metric k="Desempenho" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /></dl>
+          <div><div className="flex justify-between text-sm"><span>Seu progresso</span><strong className="tabular-nums">{p.progress}%</strong></div><Progress value={p.progress} className="mt-2" /><Button className="mt-3 w-full" onClick={nextAction} disabled={!!busy}><PlayCircle className="h-4 w-4" />Continuar estudando</Button></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="next" className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 sm:p-5">
         <h2 id="next" className="text-xs font-semibold uppercase tracking-wider text-primary">Continuar estudando</h2>
         {v.next ? (
           <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -112,7 +112,7 @@ export function AulasWorkspace() {
               <p className="text-sm text-muted-foreground">{[v.next.subtitle, v.next.minutes ? `${v.next.minutes} min` : null].filter(Boolean).join(" · ")}</p>
               <p className="mt-1 text-xs text-muted-foreground">{v.next.reason}</p>
             </div>
-            <Button size="lg" onClick={nextAction} disabled={!!busy} className="shrink-0">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PlayCircle className="h-4 w-4" />} Continuar</Button>
+            <Button variant="outline" onClick={nextAction} disabled={!!busy} className="shrink-0">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} Abrir próxima ação</Button>
           </div>
         ) : <p className="mt-2 text-sm text-muted-foreground">Tudo em dia neste plano. <button className="text-primary underline" onClick={() => openLesson(jid)}>Abrir próxima aula</button></p>}
       </section>
@@ -210,7 +210,7 @@ export function AulasWorkspace() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-7 p-4 pb-24 sm:p-6">
+    <div className="mx-auto max-w-6xl space-y-7 p-4 pb-24 sm:p-6">
       <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" aria-hidden /><h1 className="text-lg font-semibold">Aulas</h1></div>
       {children}
     </div>
@@ -232,12 +232,13 @@ function StateIcon({ s }: { s: ActivityState }) {
 function ActivityRow({ i, busy, onStart, onDone }: { i: any; busy: boolean; onStart: () => void; onDone: () => void }) {
   const s = i.state as ActivityState, done = s === "completed";
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
-      <StateIcon s={s} />
+    <li className={`flex items-center gap-3 px-3 py-3 ${s === "in_progress" || s === "recommended" ? "bg-primary/5 ring-1 ring-inset ring-primary/30" : ""}`}>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border bg-background"><StateIcon s={s} /></span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-medium ${done ? "text-muted-foreground line-through" : ""}`}>{i.title}</p>
-        <p className="truncate text-xs text-muted-foreground">{[KIND[i.kind] ?? "Atividade", i.discipline, `${i.minutes} min`, STATE_LABEL[s]].filter(Boolean).join(" · ")}</p>
+        <p className={`break-words text-sm font-medium ${done ? "text-muted-foreground" : ""}`}>{i.title}</p>
+        <p className="text-xs text-muted-foreground">{[KIND[i.kind] ?? "Atividade", i.discipline, `${i.minutes} min`].filter(Boolean).join(" · ")}</p>
       </div>
+      <Badge variant={done ? "secondary" : s === "blocked" ? "outline" : "default"} className="hidden sm:inline-flex">{STATE_LABEL[s]}</Badge>
       {!done && s !== "blocked" && <>
         <Button size="sm" variant={s === "in_progress" ? "default" : "outline"} disabled={busy} onClick={onStart}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : s === "in_progress" ? "Continuar" : "Começar"}</Button>
         <Button size="sm" variant="ghost" onClick={onDone} aria-label={`Marcar ${i.title} como concluída`}><Check className="h-4 w-4" /></Button>
@@ -296,13 +297,15 @@ function Materials({ v, onLesson, onNew, busy }: { v: Full; onLesson: (id: strin
 
 function EmptyPlan({ onCreate, busy }: { onCreate: (m: string) => void; busy: boolean }) {
   const [goal, setGoal] = useState("");
+  const [days, setDays] = useState("30");
   return (
     <section className="space-y-4 rounded-2xl bg-primary/10 p-6 text-center">
       <h2 className="text-xl font-semibold">Seu plano de estudos começa aqui.</h2>
       <p className="text-sm text-muted-foreground">Defina seu objetivo para a Nexora montar seu primeiro plano, com disciplinas, cronograma, aulas e revisões.</p>
       <form className="mx-auto flex max-w-lg flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); if (goal.trim().length >= 3) onCreate(goal.trim()); }}>
         <label htmlFor="goal" className="sr-only">Seu objetivo</label>
-        <Input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: Concurso da Guarda Municipal em 30 dias" />
+        <Input id="goal" value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="Ex.: Direito Administrativo" />
+        <select aria-label="Duração do curso" value={days} onChange={(e) => setDays(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select>
         <Button type="submit" disabled={busy || goal.trim().length < 3}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Criar plano de estudos"}</Button>
       </form>
       <p className="text-xs text-muted-foreground">Ou peça ao <Link to="/assistente" className="text-primary underline">Assistente</Link>, por exemplo: “quero estudar para o ENEM”.</p>

@@ -3,7 +3,7 @@ import { buildPlan, canTransition, decideNext, gradeAnswer, updateMastery, valid
 import { generateQuestions, understandGoal, curriculumFor } from "../brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, strategyFor } from "../pedagogy";
 
-const base = { type: "multiple_choice" as const, stem: "Complete corretamente: a capital é _____ desde 1960.", options: ["Brasília", "Rio", "Salvador", "Recife"], correct: "Brasília", explanation: "", hint: "", criteria: [], topic: "x", difficulty: 2 };
+const base = { type: "multiple_choice" as const, stem: "Complete corretamente: a capital é _____ desde 1960.", options: ["Brasília", "Rio", "Salvador", "Recife", "Manaus"], correct: "Brasília", explanation: "", hint: "", criteria: [], topic: "x", difficulty: 2 };
 
 describe("education engine", () => {
   it("orchestrator blocks out-of-order steps", () => {
@@ -14,9 +14,10 @@ describe("education engine", () => {
   });
   it("validator rejects invalid questions", () => {
     expect(validateQuestion(base).ok).toBe(true);
-    expect(validateQuestion({ ...base, options: ["Brasília", "Brasília", "Rio", "Recife"] }).issues).toContain("alternativas repetidas");
+    expect(validateQuestion({ ...base, options: ["Brasília", "Brasília", "Rio", "Recife", "Manaus"] }).issues).toContain("alternativas repetidas");
+    expect(validateQuestion({ ...base, options: ["Brasília", "Rio", "Salvador", "Recife"] }).issues).toContain("a questão deve ter cinco alternativas");
     expect(validateQuestion({ ...base, correct: "Manaus" }).issues).toContain("resposta correta ausente nas alternativas");
-    expect(validateQuestion({ ...base, stem: "Quanto é 2 + 3 = ?", options: ["5", "6", "7", "8"], correct: "6" }).issues).toContain("gabarito matemático incorreto");
+    expect(validateQuestion({ ...base, stem: "Quanto é 2 + 3 = ?", options: ["5", "6", "7", "8", "9"], correct: "6" }).issues).toContain("gabarito matemático incorreto");
   });
   it("grades objective, short and essay answers", () => {
     expect(gradeAnswer({ type: "multiple_choice", correct: "Brasília", criteria: [] }, "brasilia").correct).toBe(true);
@@ -43,7 +44,7 @@ describe("education engine", () => {
     expect(curriculumFor(understandGoal("Quero me preparar para a Guarda Municipal"))!.some((s) => s.title === "Legislação específica")).toBe(true);
     const qs = generateQuestions("Porcentagem", "", 3);
     expect(qs.length).toBe(3);
-    qs.forEach((q) => expect(validateQuestion(q).ok).toBe(true));
+    qs.forEach((q) => { expect(q.options).toHaveLength(5); expect(validateQuestion(q).ok).toBe(true); });
   });
   it("applies a coherent subject strategy and adaptive difficulty", () => {
     expect(detectSubject("Química", "Estequiometria")).toBe("quimica");

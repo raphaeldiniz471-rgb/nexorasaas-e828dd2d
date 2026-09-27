@@ -218,10 +218,10 @@ function shuffle<T>(a: T[], seed: number): T[] {
 }
 
 function distractors(term: string, pool: string[], seed: number): string[] {
-  if (/^\d{4}$/.test(term)) { const y = +term; return shuffle([y - 10, y + 12, y - 25, y + 5, y - 3].map(String), seed).slice(0, 3); }
+  if (/^\d{4}$/.test(term)) { const y = +term; return shuffle([y - 10, y + 12, y - 25, y + 5, y - 3].map(String), seed).slice(0, 4); }
   const isCap = /^[A-ZÁÉÍÓÚ]/.test(term);
   const same = [...new Set(pool.filter((p) => p !== term && norm(p) !== norm(term) && /^[A-ZÁÉÍÓÚ]/.test(p) === isCap && !/^\d{4}$/.test(p)))];
-  return shuffle(same, seed).slice(0, 3);
+  return shuffle(same, seed).slice(0, 4);
 }
 
 function mathQuestions(topic: string, count: number, seed: number): DraftQuestion[] {
@@ -235,7 +235,7 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
     else if (/estatist|media/.test(t)) { const v = [a, a + p, a + 2 * p]; stem = `Qual a média aritmética de ${v.join(", ")}?`; correct = a + p; explanation = `Soma ${v.reduce((x, y) => x + y)} ÷ 3 = ${correct}.`; }
     else { const b = 3 + ((seed + i) % 9); stem = `Resolva: ${a} + ${b} × 2 = ?`; correct = a + b * 2; explanation = `Multiplicação primeiro: ${b} × 2 = ${b * 2}; ${a} + ${b * 2} = ${correct}.`; }
     const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(".", ","));
-    const opts = shuffle([correct, correct + p / 5 + 1, correct * 1.1, correct - 3].map((n) => fmt(Math.round(n * 100) / 100)), seed + i);
+    const opts = shuffle([correct, correct + p / 5 + 1, correct * 1.1, correct - 3, correct + 7].map((n) => fmt(Math.round(n * 100) / 100)), seed + i);
     out.push({ type: "multiple_choice", stem, options: [...new Set(opts)], correct: fmt(correct), explanation, hint: "Faça a conta por etapas e confira a unidade.", criteria: [], topic, difficulty: 2, source: "Nexora (questão original calculada)" });
   }
   return out;
@@ -270,7 +270,7 @@ export function generateQuestions(topic: string, material: string, count: number
     let q: DraftQuestion | null = null;
     if (type === "multiple_choice") {
       const d = distractors(term, pool, seed + out.length);
-      if (d.length < 3) continue;
+       if (d.length < 4) continue;
        q = { type, stem: `Complete corretamente: "${blank}"`, options: shuffle([term, ...d], seed + out.length), correct: term, explanation: s, hint: pedagogy.intervention, criteria: [], topic, difficulty: opts.difficulty ?? 2, source: opts.source };
     } else if (type === "true_false") {
       const d = distractors(term, pool, seed + out.length)[0];

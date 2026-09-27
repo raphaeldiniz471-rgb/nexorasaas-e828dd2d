@@ -4173,6 +4173,11 @@ export type Database = {
         Row: {
           area: string | null
           category: string
+          cover_error: string | null
+          cover_path: string | null
+          cover_prompt: string | null
+          cover_status: string
+          cover_version: number
           created_at: string
           curriculum_confirmed: boolean
           description: string | null
@@ -4196,6 +4201,11 @@ export type Database = {
         Insert: {
           area?: string | null
           category?: string
+          cover_error?: string | null
+          cover_path?: string | null
+          cover_prompt?: string | null
+          cover_status?: string
+          cover_version?: number
           created_at?: string
           curriculum_confirmed?: boolean
           description?: string | null
@@ -4219,6 +4229,11 @@ export type Database = {
         Update: {
           area?: string | null
           category?: string
+          cover_error?: string | null
+          cover_path?: string | null
+          cover_prompt?: string | null
+          cover_status?: string
+          cover_version?: number
           created_at?: string
           curriculum_confirmed?: boolean
           description?: string | null
@@ -4311,6 +4326,54 @@ export type Database = {
             columns: ["journey_id"]
             isOneToOne: false
             referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_lesson_feedback: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          journey_id: string
+          lesson_id: string
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          journey_id: string
+          lesson_id: string
+          rating: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          journey_id?: string
+          lesson_id?: string
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_lesson_feedback_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "edu_journeys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_lesson_feedback_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "edu_lessons"
             referencedColumns: ["id"]
           },
         ]
@@ -4869,11 +4932,13 @@ export type Database = {
         Row: {
           channel: string | null
           created_at: string
+          editorial_role: string | null
           id: string
           journey_id: string
           lesson_id: string | null
           node_id: string | null
           relevance: number | null
+          sort_order: number
           title: string
           url: string
           user_id: string
@@ -4881,11 +4946,13 @@ export type Database = {
         Insert: {
           channel?: string | null
           created_at?: string
+          editorial_role?: string | null
           id?: string
           journey_id: string
           lesson_id?: string | null
           node_id?: string | null
           relevance?: number | null
+          sort_order?: number
           title: string
           url: string
           user_id: string
@@ -4893,11 +4960,13 @@ export type Database = {
         Update: {
           channel?: string | null
           created_at?: string
+          editorial_role?: string | null
           id?: string
           journey_id?: string
           lesson_id?: string | null
           node_id?: string | null
           relevance?: number | null
+          sort_order?: number
           title?: string
           url?: string
           user_id?: string

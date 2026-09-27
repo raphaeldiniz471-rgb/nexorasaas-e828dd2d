@@ -6,10 +6,11 @@
 export type Area = "matematica" | "ciencias" | "humanas" | "linguagens" | "redacao" | "geral";
 export type Verdict = "correta" | "parcial" | "incorreta" | "em_branco";
 export type CriterionScore = { criterion: string; met: boolean; coverage: number };
+export type ErrorType = "conceitual" | "interpretacao" | "calculo" | "atencao" | "formula" | "unidade" | "procedimento" | "pre_requisito" | "incompleta" | "justificativa_insuficiente" | "em_branco";
 export type SmartGrade = {
   verdict: Verdict; score4: number; points: number; correct: boolean;
   confidence: number; needsReview: boolean; criteria: CriterionScore[];
-  feedback: string; missing: string[]; got: string[];
+  feedback: string; missing: string[]; got: string[]; errorType: ErrorType | null; errorEvidence: Record<string, unknown>;
 };
 
 const STOP = new Set("a o os as um uma uns umas de da do das dos e em no na nos nas para por com que se ao aos como mais mas ou ser sao foi era tem ter isso esse essa este esta pelo pela pelos pelas sua seu suas seus muito ja entre sobre tambem quando onde qual quais ha nao sim lhe eles elas ele ela".split(" "));
@@ -82,7 +83,7 @@ export function detectArea(subject?: string | null): Area {
 
 const JUSTIFY = /\b(porque|pois|portanto|logo|assim|ja que|visto que|devido|consequentemente|por isso|entao)\b/;
 
-function finalize(score4: number, criteria: CriterionScore[], expected: string, extra: string[] = []): SmartGrade {
+function finalize(score4: number, criteria: CriterionScore[], expected: string, extra: string[] = [], errorType: ErrorType | null = null): SmartGrade {
   const s = Math.max(0, Math.min(4, Math.round(score4 * 2) / 2));
   const verdict: Verdict = s >= 3.5 ? "correta" : s >= 1.5 ? "parcial" : "incorreta";
   const ratio = s / 4;
@@ -100,7 +101,7 @@ function finalize(score4: number, criteria: CriterionScore[], expected: string, 
     verdict !== "correta" && expected ? `Uma resposta esperada seria: ${expected}. Outras formas equivalentes também valem.` : "",
     needsReview ? "Correção com incerteza — marcada para revisão." : "",
   ].filter(Boolean);
-  return { verdict, score4: s, points: s / 4, correct: verdict === "correta", confidence, needsReview, criteria, feedback: parts.join(" "), missing, got };
+  return { verdict, score4: s, points: s / 4, correct: verdict === "correta", confidence, needsReview, criteria, feedback: parts.join(" "), missing, got, errorType: verdict === "correta" ? null : errorType, errorEvidence: { missing, got, criteria, expected: expected || null } };
 }
 
 export function gradeSmart(
@@ -108,11 +109,11 @@ export function gradeSmart(
   answer: string | null | undefined,
 ): SmartGrade {
   const raw = (answer ?? "").trim();
-  if (!raw) return { verdict: "em_branco", score4: 0, points: 0, correct: false, confidence: 1, needsReview: false, criteria: [], feedback: "Não respondida.", missing: [], got: [] };
+  if (!raw) return { verdict: "em_branco", score4: 0, points: 0, correct: false, confidence: 1, needsReview: false, criteria: [], feedback: "Não respondida.", missing: [], got: [], errorType: "em_branco", errorEvidence: { answer: "empty" } };
   const a = norm(raw), exp = q.correct ?? "";
   if (q.type === "multiple_choice" || q.type === "true_false" || q.type === "association") {
     const ok = a === norm(exp) || (q.type === "true_false" && /^(v|verdadeir)/.test(a) === /^(v|verdadeir)/.test(norm(exp)) && a.length <= 12);
-    return { ...finalize(ok ? 4 : 0, [{ criterion: "alternativa correta", met: ok, coverage: ok ? 1 : 0 }], exp), confidence: 1, needsReview: false };
+    return { ...finalize(ok ? 4 : 0, [{ criterion: "alternativa correta", met: ok, coverage: ok ? 1 : 0 }], exp, [], ok ? null : "interpretacao"), confidence: 1, needsReview: false };
   }
   const area = detectArea(q.subject);
   const aSet = concepts(raw);
@@ -133,7 +134,8 @@ export function gradeSmart(
     ];
     let s = finalOk ? (unitOk ? 4 : 3) : method >= 0.5 ? 2 + (method >= 0.8 ? 0.5 : 0) : ansNums.length ? 0.5 : 0;
     const extra = !finalOk && method >= 0.5 ? ["O método está no caminho certo; revise os cálculos."] : [];
-    return finalize(s, crit, exp, extra);
+    const errorType: ErrorType | null = finalOk && !unitOk ? "unidade" : !finalOk && method >= 0.5 ? "calculo" : !finalOk && ansNums.length ? "procedimento" : null;
+    return finalize(s, crit, exp, extra, errorType);
   }
 
   // Resposta curta: equivalência semântica
@@ -141,7 +143,7 @@ export function gradeSmart(
     const cov = coverage(exp, aSet);
     const lit = a === norm(exp) || (norm(exp).length > 3 && a.includes(norm(exp)));
     const s = lit || cov >= 0.8 ? 4 : cov >= 0.5 ? 2.5 : cov >= 0.3 ? 1.5 : 0;
-    return finalize(s, [{ criterion: "ideia principal", met: s >= 3.5, coverage: lit ? 1 : cov }], exp);
+    return finalize(s, [{ criterion: "ideia principal", met: s >= 3.5, coverage: lit ? 1 : cov }], exp, [], s > 0 ? "incompleta" : "conceitual");
   }
 
   // Aberta / discursiva / redação
@@ -160,5 +162,6 @@ export function gradeSmart(
     { criterion: area === "redacao" ? "desenvolvimento (extensão)" : "desenvolvimento", met: len >= 0.8, coverage: Math.round(len * 100) / 100 },
   ];
   const s = (content * w.c + justify * w.j + len * w.l) * 4;
-  return finalize(s, [...cs, ...extraCrit], criteria.length === 1 ? exp : "", []);
+  const errorType: ErrorType | null = content < 0.3 ? "conceitual" : !justify && (area === "humanas" || area === "ciencias" || area === "redacao") ? "justificativa_insuficiente" : len < 0.8 ? "incompleta" : null;
+  return finalize(s, [...cs, ...extraCrit], criteria.length === 1 ? exp : "", [], errorType);
 }

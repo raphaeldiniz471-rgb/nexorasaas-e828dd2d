@@ -7,6 +7,8 @@ export type Entities = {
   target?: Target;
   subjects: string[];
   topic?: string;
+  subtopic?: string;
+  objective?: string;
   course?: string;
   goal?: string;
   experience?: string;
@@ -161,6 +163,12 @@ const PARTS: Record<string, string[]> = {
   "Português": ["interpretacao de texto", "gramatica", "concordancia", "crase", "pontuacao", "ortografia", "regencia"],
   "Física": ["cinematica", "dinamica", "eletricidade", "optica", "ondulatoria", "termologia"],
   "Química": ["estequiometria", "organica", "atomistica", "solucoes", "termoquimica"],
+  "História": ["cronologia", "causas", "consequencias", "fontes historicas", "brasil colonia", "era vargas"],
+  "Geografia": ["cartografia", "urbanizacao", "climatologia", "geopolitica", "populacao"],
+  "Biologia": ["ecologia", "genetica", "citologia", "fisiologia", "evolucao"],
+  "Redação": ["tese", "argumentacao", "coesao", "repertorio", "proposta de intervencao"],
+  "Inglês": ["vocabulario", "gramatica", "leitura", "escrita", "pronuncia"],
+  "Espanhol": ["vocabulario", "gramatica", "leitura", "escrita", "pronuncia"],
 };
 export const SUBJECT_PARTS = PARTS;
 
@@ -180,11 +188,15 @@ export function extractEntities(raw: string, now = new Date()): Entities {
   if (dl.deadline) e.deadline = dl.deadline;
   const topic = n.match(/\b(?:sobre|de|explica\w*|revisar|video (?:sobre|de))\s+([a-z0-9 ]{3,60}?)(?=[?.!,]|\s+para\b|\s+pro\b|$)/);
   if (topic) e.topic = topic[1].trim();
+  const objective = n.match(/\b(?:para|com objetivo de|quero)\s+(entender|aprender|revisar|praticar|resolver|escrever|melhorar)\s+([^?.!,]{3,60})/);
+  if (objective) e.objective = `${objective[1]} ${objective[2]}`.trim();
   const dif = n.match(/\b(?:dificuldade|problema|pessimo|fraco|errando|duvida)\s+(?:em|com|de|no|na)\s+([a-z ]{3,40}?)(?=[?.!,]|\s+e\b|$)/);
   if (dif) {
     const subj = SUBJECTS.find((s) => s.re.test(dif[1]))?.label;
     const part = Object.values(PARTS).flat().find((p) => dif[1].includes(p));
     e.difficulty = { subject: subj ?? e.subjects[0], part };
   } else if (/\b(tenho (muita )?dificuldade|nao consigo|estou errando|erro muito)\b/.test(n) && e.subjects[0]) e.difficulty = { subject: e.subjects[0] };
+  const allParts = Object.values(PARTS).flat();
+  e.subtopic = allParts.find((p) => n.includes(p));
   return e;
 }

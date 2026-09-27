@@ -3,3 +3,4 @@
 - Google sign-in só via `lovable.auth.signInWithOAuth("google")`; nunca `supabase.auth.signInWithOAuth` para Google — o fluxo direto gera redirect_uri_mismatch.
 - Capacidades/roteamento: `src/lib/capabilities/registry.ts` é a fonte única; o Router roda antes do Assistente e do Criador de Projetos (antes de cobrar créditos) — evita regras de capacidade espalhadas.
 - Aulas é uma capacidade interna do Assistente; a interface compartilhada preserva `/aulas` apenas por compatibilidade — evita navegação e motores educacionais paralelos.
+- O contrato pedagógico e as estratégias por disciplina vivem em `src/lib/education/pedagogy.ts` e alimentam o motor existente — evita pedagogia duplicada entre Assistente, Aulas, avaliações e documentos.

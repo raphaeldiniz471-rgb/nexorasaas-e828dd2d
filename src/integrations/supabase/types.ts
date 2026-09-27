@@ -3755,6 +3755,7 @@ export type Database = {
           answered_at: string
           attempt_id: string
           confidence: number | null
+          context: Json
           criteria_scores: Json
           error_evidence: Json
           error_type: string | null
@@ -3763,9 +3764,11 @@ export type Database = {
           id: string
           is_correct: boolean | null
           needs_review: boolean
+          perceived_difficulty: number | null
           points: number | null
           question_id: string
           score4: number | null
+          time_ms: number | null
           tries: number
           user_id: string
           verdict: string | null
@@ -3775,6 +3778,7 @@ export type Database = {
           answered_at?: string
           attempt_id: string
           confidence?: number | null
+          context?: Json
           criteria_scores?: Json
           error_evidence?: Json
           error_type?: string | null
@@ -3783,9 +3787,11 @@ export type Database = {
           id?: string
           is_correct?: boolean | null
           needs_review?: boolean
+          perceived_difficulty?: number | null
           points?: number | null
           question_id: string
           score4?: number | null
+          time_ms?: number | null
           tries?: number
           user_id: string
           verdict?: string | null
@@ -3795,6 +3801,7 @@ export type Database = {
           answered_at?: string
           attempt_id?: string
           confidence?: number | null
+          context?: Json
           criteria_scores?: Json
           error_evidence?: Json
           error_type?: string | null
@@ -3803,9 +3810,11 @@ export type Database = {
           id?: string
           is_correct?: boolean | null
           needs_review?: boolean
+          perceived_difficulty?: number | null
           points?: number | null
           question_id?: string
           score4?: number | null
+          time_ms?: number | null
           tries?: number
           user_id?: string
           verdict?: string | null
@@ -4162,6 +4171,7 @@ export type Database = {
       }
       edu_journeys: {
         Row: {
+          area: string | null
           category: string
           created_at: string
           curriculum_confirmed: boolean
@@ -4174,6 +4184,7 @@ export type Database = {
           minutes_per_day: number
           next_action: Json
           plan_status: string
+          prep_type: string | null
           priority: string
           profile: Json
           start_date: string | null
@@ -4183,6 +4194,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          area?: string | null
           category?: string
           created_at?: string
           curriculum_confirmed?: boolean
@@ -4195,6 +4207,7 @@ export type Database = {
           minutes_per_day?: number
           next_action?: Json
           plan_status?: string
+          prep_type?: string | null
           priority?: string
           profile?: Json
           start_date?: string | null
@@ -4204,6 +4217,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          area?: string | null
           category?: string
           created_at?: string
           curriculum_confirmed?: boolean
@@ -4216,6 +4230,7 @@ export type Database = {
           minutes_per_day?: number
           next_action?: Json
           plan_status?: string
+          prep_type?: string | null
           priority?: string
           profile?: Json
           start_date?: string | null
@@ -4500,6 +4515,8 @@ export type Database = {
       }
       edu_plan_items: {
         Row: {
+          completed_at: string | null
+          context: Json
           created_at: string
           day: string
           id: string
@@ -4508,11 +4525,14 @@ export type Database = {
           minutes: number
           node_id: string | null
           plan_version: number
+          state: string
           status: string
           title: string
           user_id: string
         }
         Insert: {
+          completed_at?: string | null
+          context?: Json
           created_at?: string
           day: string
           id?: string
@@ -4521,11 +4541,14 @@ export type Database = {
           minutes?: number
           node_id?: string | null
           plan_version?: number
+          state?: string
           status?: string
           title: string
           user_id: string
         }
         Update: {
+          completed_at?: string | null
+          context?: Json
           created_at?: string
           day?: string
           id?: string
@@ -4534,6 +4557,7 @@ export type Database = {
           minutes?: number
           node_id?: string | null
           plan_version?: number
+          state?: string
           status?: string
           title?: string
           user_id?: string
@@ -4687,6 +4711,7 @@ export type Database = {
           journey_id: string
           node_id: string | null
           reason: string | null
+          review_count: number
           status: string
           summary: string | null
           title: string
@@ -4701,6 +4726,7 @@ export type Database = {
           journey_id: string
           node_id?: string | null
           reason?: string | null
+          review_count?: number
           status?: string
           summary?: string | null
           title: string
@@ -4715,6 +4741,7 @@ export type Database = {
           journey_id?: string
           node_id?: string | null
           reason?: string | null
+          review_count?: number
           status?: string
           summary?: string | null
           title?: string

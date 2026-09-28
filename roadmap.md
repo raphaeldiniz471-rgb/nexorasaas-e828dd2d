@@ -7,3 +7,4 @@
 - [x] Garantir cinco alternativas e contexto pedagógico
 - [x] Integrar progresso ao Assistente e Dashboard
 - [x] Testar jornada autenticada e responsividade
+- [x] Separar Meus Cursos do ambiente interno e retomar a última aula ou atividade

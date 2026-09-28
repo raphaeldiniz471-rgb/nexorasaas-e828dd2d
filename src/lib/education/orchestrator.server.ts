@@ -370,7 +370,7 @@ export async function resumeState(userId: string) {
 export async function dashboard(userId: string, journeyId: string) {
   const db = await admin();
   const j = await ownJourney(db, userId, journeyId);
-  const [nodes, mastery, plan, assessments, attempts, lessons, videos, sources, events] = await Promise.all([
+  const [nodes, mastery, plan, assessments, attempts, lessons, videos, sources, events, documents] = await Promise.all([
     db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,objective,position").eq("journey_id", journeyId).order("position"),
     db.from("edu_mastery").select("node_id,mastery,attempts,correct,self_difficulty,next_review_at,error_streak").eq("journey_id", journeyId),
     db.from("edu_plan_items").select("*").eq("journey_id", journeyId).order("day").limit(60),
@@ -380,9 +380,12 @@ export async function dashboard(userId: string, journeyId: string) {
     db.from("edu_videos").select("node_id,title,url,channel").eq("journey_id", journeyId).limit(30),
     db.from("edu_sources").select("title,url,kind,conflict,retrieved_at").eq("journey_id", journeyId).neq("kind", "material").limit(30),
     db.from("edu_events").select("type,module,level,latency_ms,created_at").eq("journey_id", journeyId).order("created_at", { ascending: false }).limit(40),
+    db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(60),
   ]);
   const aIds = new Set((assessments.data ?? []).map((a: { id: string }) => a.id));
-  return { journey: j, nodes: nodes.data ?? [], mastery: mastery.data ?? [], plan: plan.data ?? [], assessments: assessments.data ?? [], attempts: (attempts.data ?? []).filter((a: { assessment_id: string }) => aIds.has(a.assessment_id)), lessons: lessons.data ?? [], videos: videos.data ?? [], sources: sources.data ?? [], events: events.data ?? [] };
+  const titles = (nodes.data ?? []).map((n: any) => String(n.title ?? "").toLowerCase()).filter((t: string) => t.length > 3);
+  const courseDocuments = (documents.data ?? []).filter((d: any) => titles.some((t: string) => `${d.title ?? ""} ${d.request ?? ""}`.toLowerCase().includes(t)));
+  return { journey: j, nodes: nodes.data ?? [], mastery: mastery.data ?? [], plan: plan.data ?? [], assessments: assessments.data ?? [], attempts: (attempts.data ?? []).filter((a: { assessment_id: string }) => aIds.has(a.assessment_id)), lessons: lessons.data ?? [], videos: videos.data ?? [], sources: sources.data ?? [], events: events.data ?? [], documents: courseDocuments };
 }
 
 export async function attemptView(userId: string, attemptId: string) {

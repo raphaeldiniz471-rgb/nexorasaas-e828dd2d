@@ -7,3 +7,4 @@
 
 - Central de Aulas: regras puras em `src/lib/education/central.ts` e visão agregada `centralView` em `aulas.server.ts` alimentam Aulas, Dashboard e Assistente — uma única fonte de progresso/recomendação.
 - Cursos educacionais reutilizam `edu_journeys`; capas e avaliações ampliam essa jornada de forma aditiva — evita catálogo ou fluxo paralelo.
+- Aulas separa biblioteca e curso: `/aulas` lista somente cursos; `/estudos/$id` concentra visão geral, aulas, materiais e exercícios — evita conteúdo individual fora do contexto do curso.

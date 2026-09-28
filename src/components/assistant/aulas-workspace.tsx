@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowRight, BookOpen, Check, ChevronLeft, Circle, Clock, FileText, Flame, GraduationCap, Image, Layers3, Loader2, Lock, PlayCircle, RotateCcw, Target, TriangleAlert } from "lucide-react";
+import { ArrowRight, BookOpen, Check, ChevronDown, ChevronLeft, Circle, Clock, FileText, Flame, GraduationCap, Image, Layers3, Loader2, Lock, PlayCircle, RotateCcw, Sparkles, Target, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { aulasActivity, aulasCentral, aulasCompleteReview, aulasCourseCover, aulasCreatePlan, aulasItemState, aulasOpenLesson, aulasPlanStatus } from "@/lib/education/education.functions";
 import { STATE_LABEL, type ActivityState } from "@/lib/education/central";
@@ -37,6 +38,7 @@ function useEduRealtime() {
 export function AulasWorkspace() {
   const [planId, setPlanId] = useState<string | null>(null);
   const [disc, setDisc] = useState<string | null>(null);
+  const [section, setSection] = useState("aulas");
   const [busy, setBusy] = useState<string | null>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -74,144 +76,40 @@ export function AulasWorkspace() {
     return openLesson(jid, n.nodeId);
   };
 
-  return (
-    <Shell>
-      <section aria-labelledby="courses" className="space-y-3">
-        <div className="flex items-center justify-between"><div><p className="text-xs font-medium uppercase tracking-wider text-primary">Sua biblioteca</p><h2 id="courses" className="text-xl font-semibold">Meus cursos</h2></div><Badge variant="outline">{v.plans.length} {v.plans.length === 1 ? "curso" : "cursos"}</Badge></div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{v.plans.map((x: any) => (
-          <button key={x.id} onClick={() => { setDisc(null); setPlanId(x.id); }} aria-current={x.id === jid} className={`group overflow-hidden rounded-lg border text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${x.id === jid ? "border-primary bg-primary/5" : "bg-card hover:border-primary/50"}`}>
-            <div className="relative aspect-[3/1.45] overflow-hidden bg-muted">{x.coverUrl ? <img src={x.coverUrl} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : <div className="grid h-full place-items-center bg-primary/10"><GraduationCap className="h-8 w-8 text-primary" /></div>}<Badge className="absolute left-2 top-2">{x.prep}</Badge></div>
-            <div className="p-3"><p className="line-clamp-2 font-semibold">{x.goal}</p><p className="mt-1 text-xs text-muted-foreground">{x.days ? `${x.days} dias · ` : ""}{x.done}/{x.total} atividades</p><Progress value={x.progress} className="mt-2 h-1.5" /></div>
-          </button>
-        ))}</div>
-      </section>
+  const coverCredit = [p.coverSourceName, p.coverAuthor].filter(Boolean).join(" · ");
+  return <Shell>
+    <nav aria-label="Navegação do curso" className="flex items-center gap-2 text-sm text-muted-foreground"><span>Meus cursos</span><span>›</span><strong className="truncate text-foreground">{p.goal}</strong></nav>
+    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{v.plans.map((x: any) => <Button key={x.id} size="sm" variant={x.id === jid ? "secondary" : "ghost"} className="shrink-0" onClick={() => { setDisc(null); setSection("aulas"); setPlanId(x.id); }}>{x.goal}</Button>)}</div>
 
-      <section aria-labelledby="obj" className="overflow-hidden rounded-lg border bg-card">
-        <div className="relative min-h-64 p-5 sm:p-7">
-          {p.coverUrl && <><img src={p.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-background via-background/90 to-background/20" /></>}
-          <div className="relative max-w-xl space-y-3">
-            <Badge variant="outline">{p.prep}</Badge>
-            <h2 id="obj" className="text-2xl font-semibold sm:text-3xl">{p.goal}</h2>
-            <p className="text-sm text-muted-foreground">{p.description || "Uma jornada organizada em aulas, exercícios, revisões e simulados."}</p>
-            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />{p.totalDays ?? "—"} dias</span><span className="inline-flex items-center gap-1"><BookOpen className="h-4 w-4" />{v.materials.lessons.length} aulas</span><span className="inline-flex items-center gap-1"><Layers3 className="h-4 w-4" />{p.done} atividades concluídas</span></div>
-            {!p.coverUrl && <Button size="sm" variant="outline" disabled={busy === "cover"} onClick={() => run("cover", async () => { await coverFn({ data: { journeyId: jid } }); toast.success("Capa do curso criada."); })}>{busy === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Image className="h-4 w-4" />} {p.coverStatus === "failed" ? "Tentar gerar capa novamente" : "Gerar capa do curso"}</Button>}
-          </div>
-        </div>
-        <div className="grid gap-4 border-t p-4 sm:grid-cols-[1fr_240px]">
-          <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"><Metric k="Dias estudados" v={p.totalDays ? `${p.studiedDays}/${p.totalDays}` : String(p.studiedDays)} /><Metric k="Tempo estudado" v={`${Math.round(v.minutes)} min`} /><Metric k="Sequência" v={`${v.streak} dia${v.streak === 1 ? "" : "s"}`} /><Metric k="Desempenho" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /></dl>
-          <div><div className="flex justify-between text-sm"><span>Seu progresso</span><strong className="tabular-nums">{p.progress}%</strong></div><Progress value={p.progress} className="mt-2" /><Button className="mt-3 w-full" onClick={nextAction} disabled={!!busy}><PlayCircle className="h-4 w-4" />Continuar estudando</Button></div>
-        </div>
-      </section>
+    <section aria-labelledby="obj" className="grid overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(0,1.7fr)_320px]">
+      <div className="relative min-h-80 overflow-hidden p-6 sm:p-8">
+        {p.coverUrl ? <><img src={p.coverUrl} alt={`Capa temática do curso ${p.goal}`} className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/20" /></> : <div className="absolute inset-0 grid place-items-center bg-muted"><GraduationCap className="h-16 w-16 text-primary/40" /></div>}
+        <div className="relative flex h-full max-w-2xl flex-col justify-end gap-3"><Badge className="w-fit">{p.prep}</Badge><h1 id="obj" className="text-3xl font-semibold sm:text-4xl">{p.goal}</h1><p className="max-w-xl text-sm text-muted-foreground">{p.description || "Uma jornada organizada em aulas, exercícios, revisões e simulados."}</p><div className="flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />{p.totalDays ?? "—"} dias</span><span className="inline-flex items-center gap-1"><BookOpen className="h-4 w-4" />{v.materials.lessons.length} aulas</span><span className="inline-flex items-center gap-1"><Layers3 className="h-4 w-4" />{p.done} concluídas</span></div>{coverCredit && <a href={p.coverSourceUrl ?? "#"} target="_blank" rel="noreferrer" className="w-fit text-[11px] text-muted-foreground underline">Foto: {coverCredit} · {p.coverLicense}</a>}</div>
+      </div>
+      <aside className="flex flex-col justify-between gap-6 border-t p-6 lg:border-l lg:border-t-0"><div><div className="flex items-end justify-between"><span className="text-sm font-medium">Seu progresso</span><strong className="text-3xl tabular-nums">{p.progress}%</strong></div><Progress value={p.progress} className="mt-3 h-2" /><p className="mt-3 text-xs text-muted-foreground">{p.done} de {p.done + p.pending} atividades concluídas</p></div><dl className="grid grid-cols-2 gap-4"><Metric k="Dias estudados" v={p.totalDays ? `${p.studiedDays}/${p.totalDays}` : String(p.studiedDays)} /><Metric k="Tempo total" v={`${Math.round(v.minutes)} min`} /><Metric k="Sequência" v={`${v.streak} dia${v.streak === 1 ? "" : "s"}`} /><Metric k="Desempenho" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /></dl><div className="space-y-2"><Button className="w-full" onClick={nextAction} disabled={!!busy}><PlayCircle className="h-4 w-4" />Continuar curso</Button><Button className="w-full" size="sm" variant="ghost" disabled={busy === "cover"} onClick={() => run("cover", async () => { await coverFn({ data: { journeyId: jid } }); toast.success("Nova capa licenciada aplicada."); })}>{busy === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Image className="h-4 w-4" />}{p.coverUrl ? "Trocar capa" : p.coverStatus === "failed" ? "Tentar buscar capa novamente" : "Buscar capa licenciada"}</Button></div></aside>
+    </section>
 
-      <section aria-labelledby="next" className="rounded-lg border-l-4 border-primary bg-primary/10 p-4 sm:p-5">
-        <h2 id="next" className="text-xs font-semibold uppercase tracking-wider text-primary">Continuar estudando</h2>
-        {v.next ? (
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-lg font-semibold leading-tight">{v.next.title}</p>
-              <p className="text-sm text-muted-foreground">{[v.next.subtitle, v.next.minutes ? `${v.next.minutes} min` : null].filter(Boolean).join(" · ")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{v.next.reason}</p>
-            </div>
-            <Button variant="outline" onClick={nextAction} disabled={!!busy} className="shrink-0">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />} Abrir próxima ação</Button>
-          </div>
-        ) : <p className="mt-2 text-sm text-muted-foreground">Tudo em dia neste plano. <button className="text-primary underline" onClick={() => openLesson(jid)}>Abrir próxima aula</button></p>}
-      </section>
-
-      {/* 3. Hoje */}
-      <section aria-labelledby="hoje" className="space-y-2">
-        <SectionTitle id="hoje" title="Hoje" />
-        {v.today.length || v.todayReviews.length ? (
-          <ul className="divide-y rounded-xl border">
-            {v.today.map((i: any) => <ActivityRow key={i.id} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} onDone={() => run(`d${i.id}`, () => stateFn({ data: { itemId: i.id, state: "completed" } }))} />)}
-            {v.todayReviews.map((r: any) => (
-              <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
-                <RotateCcw className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{r.title}</p><p className="text-xs text-muted-foreground">Revisão · para {fmtDay(r.due_date)}</p></div>
-                <Button size="sm" variant="outline" disabled={!!busy} onClick={() => activity(jid, "review", r.node_id)}>Revisar</Button>
-                <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run(`r${r.id}`, () => revFn({ data: { reviewId: r.id } }))} aria-label={`Marcar ${r.title} como revisada`}><Check className="h-4 w-4" /></Button>
-              </li>
-            ))}
-          </ul>
-        ) : <Empty text="Nada programado para hoje. Use “Continuar estudando” para avançar." />}
-      </section>
-
-      {/* 4. Disciplinas */}
-      <section aria-labelledby="disc" className="space-y-2">
-        <SectionTitle id="disc" title="Disciplinas" />
-        {v.disciplines.length ? (
-          <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
-            {v.disciplines.map((s: any) => (
-              <li key={s.id}>
-                <button onClick={() => setDisc(disc === s.title ? null : s.title)} aria-pressed={disc === s.title} className={`w-full rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${disc === s.title ? "bg-muted" : ""}`}>
-                  <div className="flex justify-between text-sm"><span className="truncate font-medium">{s.title}</span><span className="tabular-nums text-muted-foreground">{s.progress}%</span></div>
-                  <Progress value={s.progress} className="mt-1 h-1.5" />
-                  <p className="mt-1 text-xs text-muted-foreground">{s.topics} assunto{s.topics === 1 ? "" : "s"}{s.accuracy != null ? ` · acerto ${s.accuracy}%` : ""}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : <Empty text={p.suggestedDisciplines.length ? `Disciplinas previstas para este objetivo: ${p.suggestedDisciplines.join(", ")}. Elas aparecem conforme o plano é montado.` : "As disciplinas aparecem assim que o plano for montado."} />}
-      </section>
-
-      {/* 5. Plano / cronograma */}
-      <section aria-labelledby="plano" className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <SectionTitle id="plano" title="Cronograma" />
-          <div className="flex gap-1">
-            {p.status === "ativo"
-              ? <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "pausado" } }))}>Pausar plano</Button>
-              : <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "ativo" } }))}>Retomar plano</Button>}
-            <Link to="/estudos/$id" params={{ id: jid }} className="inline-flex items-center rounded-md px-2 text-sm text-primary hover:underline">Detalhes</Link>
-          </div>
-        </div>
-        {disc && <nav aria-label="Contexto" className="flex items-center gap-1 text-xs text-muted-foreground"><button className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => setDisc(null)}><ChevronLeft className="h-3 w-3" />{p.goal}</button><span>›</span><span className="font-medium text-foreground">{disc}</span></nav>}
-        {discItems.length ? (
-          <ol className="space-y-3">
-            {discItems.map((s) => (
-              <li key={s.day}>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Dia {s.n} · {fmtDay(s.day)}</p>
-                <ul className="divide-y rounded-xl border">{s.items.map((i: any) => <ActivityRow key={i.id} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} onDone={() => run(`d${i.id}`, () => stateFn({ data: { itemId: i.id, state: "completed" } }))} />)}</ul>
-              </li>
-            ))}
-          </ol>
-        ) : <Empty text={disc ? "Nenhuma atividade desta disciplina nos próximos dias." : "O cronograma aparece depois do diagnóstico inicial."} />}
-      </section>
-
-      {/* 6. Desempenho */}
-      <Collapsible title="Desempenho" defaultOpen>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
-          <Metric k="Taxa de acerto" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} />
-          <Metric k="Questões respondidas" v={String(v.performance.answered)} />
-          <Metric k="Atividades concluídas" v={String(v.performance.activitiesDone)} />
-          <Metric k="Revisões feitas" v={String(v.performance.reviewsDone)} />
-        </dl>
-        {v.performance.evolution.length > 1 && (
-          <div className="mt-3" aria-label="Evolução das notas">
-            <p className="mb-1 text-xs text-muted-foreground">Evolução nas últimas atividades</p>
-            <div className="flex h-16 items-end gap-1">{v.performance.evolution.map((e: any, i: number) => <div key={i} title={`${e.date}: ${e.percent}%`} className="flex-1 rounded-t bg-primary/70" style={{ height: `${Math.max(6, e.percent)}%` }} />)}</div>
-          </div>
-        )}
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <TopicList title="Precisa de reforço" icon={<Flame className="h-4 w-4 text-destructive" aria-hidden />} list={v.performance.weak} empty="Nenhum assunto com dificuldade confirmada." onClick={(n) => activity(jid, "exercise", n)} action="Reforçar" />
-          <TopicList title="Pontos fortes" icon={<Target className="h-4 w-4 text-primary" aria-hidden />} list={v.performance.strong} empty="Responda mais questões para identificarmos seus pontos fortes." />
-        </div>
-        {v.performance.insufficient > 0 && <p className="mt-2 text-xs text-muted-foreground">{v.performance.insufficient} assunto(s) ainda sem dados suficientes para avaliar (mínimo de 4 questões).</p>}
-      </Collapsible>
-
-      {/* 7. Materiais */}
-      <Collapsible title="Materiais">
-        <Materials v={v} onLesson={(l) => navigate({ to: "/estudos/$id", params: { id: jid }, search: { lesson: l } })} onNew={(k) => activity(jid, k)} busy={!!busy} />
-      </Collapsible>
-
-      <p className="text-center text-xs text-muted-foreground">Converse com o <Link to="/assistente" className="text-primary underline">Assistente</Link> para criar outro plano ou ajustar este.</p>
-    </Shell>
-  );
+    <Tabs value={section} onValueChange={setSection}>
+      <TabsList className="h-auto w-full justify-start rounded-none border-b bg-transparent p-0"><TabsTrigger value="aulas" className="rounded-none border-b-2 border-transparent py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">Aulas</TabsTrigger><TabsTrigger value="visao">Visão geral</TabsTrigger><TabsTrigger value="materiais">Materiais</TabsTrigger><TabsTrigger value="exercicios">Exercícios</TabsTrigger><TabsTrigger value="simulados">Simulados</TabsTrigger><TabsTrigger value="desempenho">Meu desempenho</TabsTrigger></TabsList>
+      <TabsContent value="aulas" className="space-y-5 pt-4">
+        {v.next && <section className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold uppercase text-primary">Próxima atividade</p><h2 className="mt-1 font-semibold">{v.next.title}</h2><p className="text-xs text-muted-foreground">{[v.next.subtitle, v.next.minutes ? `${v.next.minutes} min` : null, v.next.reason].filter(Boolean).join(" · ")}</p></div><Button onClick={nextAction} disabled={!!busy}>Continuar<ArrowRight className="h-4 w-4" /></Button></section>}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">Cronograma de {p.totalDays ?? v.schedule.length} dias</h2><p className="text-sm text-muted-foreground">Aulas, práticas e revisões na ordem do seu plano.</p></div><div className="flex gap-2">{p.status === "ativo" ? <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "pausado" } }))}>Pausar</Button> : <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "ativo" } }))}>Retomar</Button>}<Button size="sm" variant="outline"><ChevronDown className="h-4 w-4" />Todos</Button></div></div>
+        {discItems.length ? <ol className="overflow-hidden rounded-lg border bg-card">{discItems.flatMap((s) => s.items.map((i: any) => <CourseScheduleRow key={i.id} day={s.n} date={s.day} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} />))}</ol> : <Empty text="O cronograma aparece depois do diagnóstico inicial." />}
+      </TabsContent>
+      <TabsContent value="visao" className="grid gap-6 pt-4 lg:grid-cols-2"><section><SectionTitle id="disc" title="Disciplinas" /><div className="mt-3 space-y-3">{v.disciplines.map((s: any) => <div key={s.id}><div className="flex justify-between text-sm"><span>{s.title}</span><span>{s.progress}%</span></div><Progress value={s.progress} className="mt-1" /></div>)}</div></section><section><SectionTitle id="hoje" title="Hoje" /><p className="mt-3 text-sm text-muted-foreground">{v.today.length ? `${v.today.length} atividade(s) programada(s) para avançar no curso.` : "Tudo em dia por hoje."}</p></section></TabsContent>
+      <TabsContent value="materiais" className="pt-4"><Materials v={v} onLesson={(l) => navigate({ to: "/estudos/$id", params: { id: jid }, search: { lesson: l } })} onNew={(k) => activity(jid, k)} busy={!!busy} /></TabsContent>
+      <TabsContent value="exercicios" className="pt-4"><MaterialsView title="Exercícios" rows={v.materials.exercises} empty="Nenhum exercício criado neste curso." action={<Button onClick={() => activity(jid, "exercise")} disabled={!!busy}>Novos exercícios</Button>} /></TabsContent>
+      <TabsContent value="simulados" className="pt-4"><MaterialsView title="Simulados" rows={v.materials.simulations} empty="Nenhum simulado criado neste curso." action={<Button onClick={() => activity(jid, "simulation")} disabled={!!busy}>Novo simulado</Button>} /></TabsContent>
+      <TabsContent value="desempenho" className="space-y-5 pt-4"><dl className="grid grid-cols-2 gap-4 sm:grid-cols-4"><Metric k="Taxa de acerto" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /><Metric k="Questões" v={String(v.performance.answered)} /><Metric k="Atividades" v={String(v.performance.activitiesDone)} /><Metric k="Revisões" v={String(v.performance.reviewsDone)} /></dl><div className="grid gap-6 lg:grid-cols-2"><TopicList title="Precisa de reforço" icon={<Flame className="h-4 w-4 text-destructive" />} list={v.performance.weak} empty="Nenhuma dificuldade confirmada." onClick={(n) => activity(jid, "exercise", n)} action="Reforçar" /><TopicList title="Pontos fortes" icon={<Target className="h-4 w-4 text-primary" />} list={v.performance.strong} empty="Complete mais exercícios para identificar seus pontos fortes." /></div></TabsContent>
+    </Tabs>
+    <p className="text-center text-xs text-muted-foreground">Converse com o <Link to="/assistente" className="text-primary underline">Assistente</Link> para ajustar este curso.</p>
+  </Shell>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-7 p-4 pb-24 sm:p-6">
-      <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" aria-hidden /><h1 className="text-lg font-semibold">Aulas</h1></div>
+    <div className="mx-auto max-w-7xl space-y-5 p-3 pb-24 sm:p-6">
+      <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" aria-hidden /><span className="text-sm font-semibold">Cursos e aulas</span></div>
       {children}
     </div>
   );
@@ -246,6 +144,21 @@ function ActivityRow({ i, busy, onStart, onDone }: { i: any; busy: boolean; onSt
     </li>
   );
 }
+
+function CourseScheduleRow({ day, date, i, busy, onStart }: { day: number; date: string; i: any; busy: boolean; onStart: () => void }) {
+  const s = i.state as ActivityState;
+  return <li className={`grid min-h-20 grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 border-b px-3 py-3 last:border-b-0 sm:grid-cols-[64px_minmax(0,1fr)_90px_110px] ${s === "in_progress" || s === "recommended" ? "bg-primary/5 ring-1 ring-inset ring-primary/30" : ""}`}>
+    <div className="text-center"><span className="mx-auto grid h-8 w-8 place-items-center rounded-full border bg-background"><StateIcon s={s} /></span><p className="mt-1 text-[10px] text-muted-foreground">Dia {String(day).padStart(2, "0")}</p></div>
+    <div className="min-w-0"><p className="font-medium leading-snug">{i.title}</p><p className="mt-1 text-xs text-muted-foreground">{[KIND[i.kind], i.discipline, fmtDay(date)].filter(Boolean).join(" · ")}</p></div>
+    <span className="hidden text-xs text-muted-foreground sm:block"><Clock className="mr-1 inline h-3.5 w-3.5" />{i.minutes} min</span>
+    {s === "blocked" ? <Badge variant="outline"><Lock className="h-3 w-3" />Bloqueada</Badge> : s === "completed" ? <Badge variant="secondary"><Check className="h-3 w-3" />Concluída</Badge> : <Button size="sm" variant={s === "in_progress" || s === "recommended" ? "default" : "outline"} disabled={busy} onClick={onStart}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : s === "in_progress" ? "Continuar" : "Começar"}<ArrowRight className="h-4 w-4" /></Button>}
+  </li>;
+}
+
+function MaterialsView({ title, rows, empty, action }: { title: string; rows: any[]; empty: string; action: React.ReactNode }) {
+  return <section className="space-y-4"><div className="flex items-center justify-between"><h2 className="text-xl font-semibold">{title}</h2>{action}</div>{rows.length ? <ul className="divide-y rounded-lg border">{rows.map((r) => <li key={r.id} className="flex items-center justify-between p-4"><div><p className="font-medium">{r.title ?? title}</p><p className="text-xs text-muted-foreground">{r.status === "EVALUATED" ? `Nota ${Math.round(Number(r.percent ?? 0))}%` : humanState(r.status)}</p></div><Sparkles className="h-4 w-4 text-primary" /></li>)}</ul> : <Empty text={empty} />}</section>;
+}
+const humanState = (state?: string) => state === "IN_PROGRESS" ? "Em andamento" : state === "EVALUATED" ? "Concluído" : "Disponível";
 
 function Collapsible({ title, children, defaultOpen }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
   return (

@@ -222,30 +222,39 @@ export async function saveLessonFeedback(userId: string, lessonId: string, ratin
 
 export async function generateCourseCover(userId: string, journeyId: string) {
   const db = await admin();
-  const { data: j } = await db.from("edu_journeys").select("id,goal,category,cover_path,cover_status,cover_version").eq("id", journeyId).eq("user_id", userId).maybeSingle();
+  const { data: j } = await db.from("edu_journeys").select("id,goal,category,cover_path,cover_status,cover_version,cover_source_url").eq("id", journeyId).eq("user_id", userId).maybeSingle();
   if (!j) throw new Error("Curso não encontrado.");
-  if (j.cover_path && j.cover_status === "ready") return { reused: true };
   const { data: nodes } = await db.from("edu_curriculum_nodes").select("title,kind").eq("journey_id", journeyId).order("position").limit(8);
   const subjects = (nodes ?? []).filter((n: any) => n.kind === "subject").map((n: any) => n.title).slice(0, 4);
-  const prompt = `Capa horizontal premium para um curso educacional sobre ${j.goal}. Conceitos visuais: ${subjects.join(", ") || j.category}. Composição cinematográfica sóbria, foco claro no tema, profundidade realista, azul profundo com acentos ciano e contraste elegante. Sem texto, sem letras, sem logotipos, sem marcas d'água, sem interface de aplicativo, proporção 3:2.`;
-  await db.from("edu_journeys").update({ cover_status: "generating", cover_prompt: prompt, cover_error: null }).eq("id", journeyId);
+  const query = [j.goal, subjects[0], "educação estudo"].filter(Boolean).join(" ");
+  await db.from("edu_journeys").update({ cover_status: "generating", cover_query: query, cover_error: null }).eq("id", journeyId);
   try {
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("A geração de capas não está configurada.");
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", { method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ model: "openai/gpt-image-2.5-sunburst", prompt, size: "1536x1024", quality: "medium" }) });
-    const payload = await response.json() as { data?: { b64_json?: string }[]; error?: { message?: string }; message?: string };
-    if (!response.ok) throw new Error(payload.error?.message ?? payload.message ?? "Não foi possível gerar a capa.");
-    const b64 = payload.data?.[0]?.b64_json;
-    if (!b64) throw new Error("A capa não foi retornada pelo gerador.");
-    const path = `courses/${userId}/${journeyId}-v${Number(j.cover_version ?? 1)}.png`;
-    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const upload = await db.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
+    const key = process.env["PEXELS_API_KEY"];
+    if (!key) throw new Error("A busca licenciada de capas não está configurada.");
+    const search = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=12&orientation=landscape&size=large`, { headers: { Authorization: key } });
+    if (!search.ok) throw new Error("A fonte de imagens licenciadas não respondeu.");
+    const payload = await search.json() as { photos?: Array<{ id: number; width: number; height: number; url: string; photographer: string; photographer_url: string; alt?: string; src?: { large2x?: string; landscape?: string; large?: string } }> };
+    const candidates = (payload.photos ?? []).filter((p) => p.width >= 1200 && p.width / Math.max(1, p.height) >= 1.35 && !!(p.src?.large2x || p.src?.landscape || p.src?.large));
+    if (!candidates.length) throw new Error("Não encontramos uma imagem horizontal licenciada e relevante para este curso.");
+    const previous = String(j.cover_source_url ?? "");
+    const photo = candidates.find((p) => p.url !== previous) ?? candidates[0];
+    const sourceUrl = photo.src?.large2x || photo.src?.landscape || photo.src?.large;
+    if (!sourceUrl) throw new Error("A imagem selecionada não está disponível.");
+    const image = await fetch(sourceUrl);
+    if (!image.ok) throw new Error("Não foi possível baixar a imagem licenciada selecionada.");
+    const contentType = image.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
+    if (!contentType.startsWith("image/")) throw new Error("A fonte retornou um arquivo inválido.");
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    if (bytes.byteLength < 40_000 || bytes.byteLength > 12_000_000) throw new Error("A imagem encontrada não atende à qualidade necessária.");
+    const version = Number(j.cover_version ?? 1) + (j.cover_path ? 1 : 0);
+    const path = `courses/${userId}/${journeyId}-v${version}.jpg`;
+    const upload = await db.storage.from("ai-site-images").upload(path, bytes, { contentType, upsert: true });
     if (upload.error) throw new Error("Não foi possível salvar a capa.");
-    await db.from("edu_journeys").update({ cover_path: path, cover_status: "ready", cover_error: null }).eq("id", journeyId);
-    await emit(db, userId, journeyId, "course_cover_generated", { path });
-    return { ok: true };
+    await db.from("edu_journeys").update({ cover_path: path, cover_status: "ready", cover_error: null, cover_version: version, cover_source_url: photo.url, cover_source_name: "Pexels", cover_author: photo.photographer, cover_license: "Licença Pexels", cover_query: query }).eq("id", journeyId);
+    await emit(db, userId, journeyId, "course_cover_selected", { path, source: "Pexels", author: photo.photographer, query });
+    return { ok: true, source: "Pexels", author: photo.photographer };
   } catch (error) {
-    const message = (error as Error).message || "Não foi possível gerar a capa.";
+    const message = (error as Error).message || "Não foi possível buscar a capa licenciada.";
     await db.from("edu_journeys").update({ cover_status: "failed", cover_error: message }).eq("id", journeyId);
     throw new Error(message);
   }
@@ -355,7 +364,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const C = await import("./central");
   const db = await admin();
   const t = today();
-  const { data: js } = await db.from("edu_journeys").select("id,goal,category,description,plan_status,start_date,end_date,duration_days,minutes_per_day,study_minutes,state,prep_type,area,updated_at,cover_path,cover_status,cover_error").eq("user_id", userId).neq("plan_status", "arquivado").order("updated_at", { ascending: false }).limit(20);
+  const { data: js } = await db.from("edu_journeys").select("id,goal,category,description,plan_status,start_date,end_date,duration_days,minutes_per_day,study_minutes,state,prep_type,area,updated_at,cover_path,cover_status,cover_error,cover_source_url,cover_source_name,cover_author,cover_license,cover_query").eq("user_id", userId).neq("plan_status", "arquivado").order("updated_at", { ascending: false }).limit(20);
   const journeys = js ?? [];
   const j = journeys.find((x: any) => x.id === journeyId) ?? journeys.find((x: any) => x.plan_status === "ativo") ?? journeys[0];
   const planIds = journeys.map((x: any) => x.id);
@@ -363,7 +372,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const plans = await Promise.all(journeys.map(async (x: any) => {
     const its = (allItems ?? []).filter((i: any) => i.journey_id === x.id), complete = its.filter((i: any) => i.status === "done").length;
     const signed = x.cover_path ? await db.storage.from("ai-site-images").createSignedUrl(x.cover_path, 3600) : { data: null };
-    return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error };
+    return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error, coverSourceUrl: x.cover_source_url, coverSourceName: x.cover_source_name, coverAuthor: x.cover_author, coverLicense: x.cover_license, coverQuery: x.cover_query };
   }));
   const allMinutes = journeys.reduce((s: number, x: any) => s + Number(x.study_minutes ?? 0), 0);
   const { data: evs } = await db.from("edu_events").select("created_at").eq("user_id", userId).gte("created_at", addDays(t, -60)).order("created_at", { ascending: false }).limit(500);
@@ -437,7 +446,7 @@ export async function centralView(userId: string, journeyId?: string | null) {
 
   return {
     empty: false as const, plans, streak, minutes: allMinutes,
-    plan: { id: j.id, goal: j.goal, description: j.description, prep: C.PREP_LABEL[prep], status: j.plan_status, endDate: j.end_date, minutesPerDay: j.minutes_per_day, progress: items.length ? Math.round((done / items.length) * 100) : 0, studiedDays, totalDays, pending: withState.filter((i: any) => i.state !== "completed").length, done, coverUrl: plans.find((x: any) => x.id === j.id)?.coverUrl ?? null, coverStatus: j.cover_status, suggestedDisciplines: subjects.length ? [] : C.disciplinesForGoal(j.goal, j.category) },
+    plan: { id: j.id, goal: j.goal, description: j.description, prep: C.PREP_LABEL[prep], status: j.plan_status, endDate: j.end_date, minutesPerDay: j.minutes_per_day, progress: items.length ? Math.round((done / items.length) * 100) : 0, studiedDays, totalDays, pending: withState.filter((i: any) => i.state !== "completed").length, done, coverUrl: plans.find((x: any) => x.id === j.id)?.coverUrl ?? null, coverStatus: j.cover_status, coverSourceUrl: j.cover_source_url, coverSourceName: j.cover_source_name, coverAuthor: j.cover_author, coverLicense: j.cover_license, suggestedDisciplines: subjects.length ? [] : C.disciplinesForGoal(j.goal, j.category) },
     next,
     today: withState.filter((i: any) => i.day === t || (i.day < t && i.state !== "completed")).slice(0, 12),
     todayReviews: dueReviews.slice(0, 5),

@@ -387,11 +387,20 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const journeys = js ?? [];
   const j = journeys.find((x: any) => x.id === journeyId) ?? journeys.find((x: any) => x.plan_status === "ativo") ?? journeys[0];
   const planIds = journeys.map((x: any) => x.id);
-  const { data: allItems } = planIds.length ? await db.from("edu_plan_items").select("journey_id,status").eq("user_id", userId).in("journey_id", planIds) : { data: [] };
+  const [{ data: allItems }, { data: allLessons }, { data: allNodes }] = planIds.length ? await Promise.all([
+    db.from("edu_plan_items").select("id,journey_id,node_id,kind,title,status,state,day").eq("user_id", userId).in("journey_id", planIds).order("day"),
+    db.from("edu_lessons").select("id,journey_id,node_id,status,progress_pct,step,updated_at").eq("user_id", userId).in("journey_id", planIds).order("updated_at", { ascending: false }),
+    db.from("edu_curriculum_nodes").select("id,journey_id,title,kind,parent_id").in("journey_id", planIds),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const allNodeMap = new Map((allNodes ?? []).map((n: any) => [n.id, n]));
   const plans = await Promise.all(journeys.map(async (x: any) => {
     const its = (allItems ?? []).filter((i: any) => i.journey_id === x.id), complete = its.filter((i: any) => i.status === "done").length;
+    const open = (allLessons ?? []).find((l: any) => l.journey_id === x.id && l.status !== "COMPLETED");
+    const pending = its.find((i: any) => i.status !== "done" && i.state !== "blocked");
+    const nextTitle = open ? (allNodeMap.get(open.node_id) as any)?.title ?? "Aula em andamento" : pending?.title ?? null;
+    const nextDiscipline = (() => { let n: any = allNodeMap.get(open?.node_id ?? pending?.node_id); while (n?.parent_id && n.kind !== "subject") n = allNodeMap.get(n.parent_id); return n?.title ?? x.area ?? x.category ?? "Curso"; })();
     const signed = x.cover_path ? await db.storage.from("ai-site-images").createSignedUrl(x.cover_path, 3600) : { data: null };
-    return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error, coverSourceUrl: x.cover_source_url, coverSourceName: x.cover_source_name, coverAuthor: x.cover_author, coverLicense: x.cover_license, coverQuery: x.cover_query };
+    return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], area: x.area ?? x.category ?? nextDiscipline, days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, nextTitle, nextKind: open ? "lesson" : pending?.kind ?? null, openLessonId: open?.id ?? null, lastPosition: open ? `${nextDiscipline} · ${nextTitle} · etapa ${Number(open.step ?? 0) + 1}` : nextTitle, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error, coverSourceUrl: x.cover_source_url, coverSourceName: x.cover_source_name, coverAuthor: x.cover_author, coverLicense: x.cover_license, coverQuery: x.cover_query };
   }));
   const allMinutes = journeys.reduce((s: number, x: any) => s + Number(x.study_minutes ?? 0), 0);
   const { data: evs } = await db.from("edu_events").select("created_at").eq("user_id", userId).gte("created_at", addDays(t, -60)).order("created_at", { ascending: false }).limit(500);

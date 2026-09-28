@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSubmit, eduWorkbook,
   aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback,
@@ -51,7 +52,7 @@ function JourneyPage() {
   return (
     <div className={`mx-auto space-y-4 p-3 pb-20 sm:p-6 ${view.kind === "lesson" ? "max-w-[1500px]" : "max-w-3xl"}`}>
       <div className="flex items-center gap-2">
-        {view.kind === "dash" ? <Link to="/estudos"><ArrowLeft className="h-5 w-5" /></Link> : <button onClick={back} aria-label="Voltar"><ArrowLeft className="h-5 w-5" /></button>}
+        {view.kind === "dash" ? <Button asChild size="icon" variant="ghost"><Link to="/aulas" aria-label="Voltar para Meus Cursos"><ArrowLeft className="h-5 w-5" /></Link></Button> : <Button size="icon" variant="ghost" onClick={back} aria-label="Voltar ao curso"><ArrowLeft className="h-5 w-5" /></Button>}
         <h1 className="text-xl font-semibold">{d.journey.goal}</h1>
       </div>
       {view.kind === "attempt" && <AttemptView attemptId={view.id} onDone={back} />}
@@ -136,93 +137,39 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
     return { kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind, nodeId: na.node_id } })).attemptId };
   });
 
+  const nodeById = new Map(d.nodes.map((n: any) => [n.id, n]));
+  const subjectOf = (nodeId?: string | null) => { let node: any = nodeId ? nodeById.get(nodeId) : null; while (node?.parent_id && node.kind !== "subject") node = nodeById.get(node.parent_id); return node?.title ?? "Conteúdo geral"; };
+  const courseAttempts = d.attempts.map((attempt: any) => ({ ...attempt, assessment: d.assessments.find((a: any) => a.id === attempt.assessment_id) })).filter((attempt: any) => attempt.assessment);
+  const modules = d.nodes.filter((n: any) => n.kind === "subject").map((subject: any) => ({
+    subject,
+    items: d.plan.filter((item: any) => subjectOf(item.node_id) === subject.title),
+  }));
+  const ungrouped = d.plan.filter((item: any) => !modules.some((module: any) => module.items.some((candidate: any) => candidate.id === item.id)));
+  if (ungrouped.length) modules.push({ subject: { id: "general", title: "Conteúdo geral" }, items: ungrouped });
+  const lessonFor = (nodeId?: string | null) => d.lessons.find((lesson: any) => lesson.node_id === nodeId && lesson.status !== "COMPLETED") ?? d.lessons.find((lesson: any) => lesson.node_id === nodeId);
+  const startPlanItem = (item: any) => run(item.id, async () => {
+    if (item.kind === "lesson") {
+      const existing = lessonFor(item.node_id);
+      return { kind: "lesson", id: existing?.id ?? (await openLesson({ data: { journeyId: d.journey.id, nodeId: item.node_id } })).lessonId };
+    }
+    const kind = item.kind === "simulation" ? "simulation" : item.kind === "review" ? "review" : "exercise";
+    return { kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind, nodeId: item.node_id } })).attemptId };
+  });
+  const stateLabel = (item: any) => item.status === "done" || item.state === "completed" ? "Concluída" : item.state === "blocked" ? "Bloqueada" : lessonFor(item.node_id)?.status === "LESSON_IN_PROGRESS" ? "Em andamento" : "Disponível";
+
   return (
-    <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 space-y-2">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground"><Target className="h-4 w-4" />Próximo passo</div>
-        <div className="font-medium">{openAttempt ? "Continuar avaliação em andamento" : openL ? "Continuar aula em andamento" : na.title ? `${nextLabel[na.action]}: ${na.title}` : nextLabel[na.action] ?? "—"}</div>
-        {na.reason && <p className="text-xs text-muted-foreground">{na.reason}</p>}
-        {na.action !== "completed" && <Button className="w-full" disabled={!!busy} onClick={doNext}>{busy === "next" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}</Button>}
-      </div>
+    <Tabs defaultValue="visao" className="space-y-5">
+      <nav className="flex items-center gap-2 text-xs text-muted-foreground"><Link to="/aulas">Meus Cursos</Link><span>›</span><span className="text-foreground">{d.journey.goal}</span></nav>
+      <TabsList className="h-auto w-full justify-start overflow-x-auto rounded-none border-b bg-transparent p-0"><TabsTrigger value="visao">Visão geral</TabsTrigger><TabsTrigger value="aulas">Aulas</TabsTrigger><TabsTrigger value="materiais">Materiais</TabsTrigger><TabsTrigger value="exercicios">Exercícios</TabsTrigger></TabsList>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[["Domínio geral", `${Math.round(overall)}%`], ["Média", `${Math.round(avg)}%`], ["Questões", answered], ["Minutos", d.journey.study_minutes]].map(([l, v]) => (
-          <div key={String(l)} className="rounded-xl border bg-card p-3"><div className="text-xs text-muted-foreground">{l}</div><div className="text-lg font-semibold">{v}</div></div>
-        ))}
-      </div>
+      <TabsContent value="visao" className="space-y-4"><section className="rounded-lg border border-primary/40 bg-primary/5 p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Target className="h-4 w-4" />Próxima atividade</div><p className="mt-2 font-medium">{openAttempt ? "Continuar exercício em andamento" : openL ? "Continuar aula em andamento" : na.title ? `${nextLabel[na.action]}: ${na.title}` : nextLabel[na.action] ?? "Curso concluído"}</p>{na.reason && <p className="text-xs text-muted-foreground">{na.reason}</p>}{na.action !== "completed" && <Button className="mt-3" disabled={!!busy} onClick={doNext}>{busy === "next" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}</Button>}</section><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Domínio geral", `${Math.round(overall)}%`], ["Média", `${Math.round(avg)}%`], ["Questões", answered], ["Minutos", d.journey.study_minutes]].map(([label, value]) => <div key={String(label)} className="rounded-lg border bg-card p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="text-lg font-semibold">{value}</p></div>)}</div><div className="grid gap-4 lg:grid-cols-2"><section className="rounded-lg border bg-card p-4"><h2 className="font-medium">Evolução por matéria</h2><div className="mt-3 space-y-3">{d.nodes.filter((n: any) => n.kind === "subject").map((subject: any) => { const children = topics.filter((topic: any) => subjectOf(topic.id) === subject.title); const mastery = children.length ? children.reduce((sum: number, topic: any) => sum + Number(m(topic.id)?.mastery ?? 0), 0) / children.length : 0; return <div key={subject.id}><div className="flex justify-between text-sm"><span>{subject.title}</span><span>{Math.round(mastery)}%</span></div><Progress value={mastery} className="mt-1" /></div>; })}</div></section><section className="rounded-lg border bg-card p-4"><h2 className="font-medium">Cronograma recomendado</h2><div className="mt-3 space-y-2">{d.plan.filter((item: any) => item.status !== "done").slice(0, 8).map((item: any) => <div key={item.id} className="flex justify-between gap-3 text-sm"><span>{item.title}</span><span className="shrink-0 text-xs text-muted-foreground">{new Date(item.day + "T12:00").toLocaleDateString("pt-BR")}</span></div>)}{!d.plan.length && <p className="text-sm text-muted-foreground">O cronograma aparece após o diagnóstico.</p>}</div></section></div></TabsContent>
 
-      <div className="rounded-xl border bg-card p-4 space-y-3">
-        <div className="font-medium">Mapa de domínio</div>
-        {d.nodes.filter((n: any) => n.kind === "subject").map((s: any) => (
-          <div key={s.id} className="space-y-1">
-            <div className="text-sm font-medium">{s.title}</div>
-            {topics.filter((t: any) => t.parent_id === s.id).map((t: any) => (
-              <div key={t.id} className="flex items-center gap-2 text-xs">
-                <span className="w-40 shrink-0 truncate">{t.title}</span>
-                <Progress value={Number(m(t.id)?.mastery ?? 0)} className="h-2" />
-                <span className="w-10 text-right">{Math.round(Number(m(t.id)?.mastery ?? 0))}%</span>
-                <button className="text-primary" disabled={!!busy} aria-label={`Aula de ${t.title}`} onClick={() => run(t.id, async () => ({ kind: "lesson", id: (await openLesson({ data: { journeyId: d.journey.id, nodeId: t.id } })).lessonId }))}>
-                  {busy === t.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <PlayCircle className="h-4 w-4" />}
-                </button>
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+      <TabsContent value="aulas" className="space-y-5">{modules.map((module: any, moduleIndex: number) => <section key={module.subject.id} className="overflow-hidden rounded-lg border bg-card"><header className="border-b p-4"><p className="text-xs font-medium uppercase text-muted-foreground">Módulo {moduleIndex + 1}</p><h2 className="font-semibold">{module.subject.title}</h2></header>{module.items.length ? <ol className="divide-y">{module.items.map((item: any) => { const state = stateLabel(item); return <li key={item.id} className="flex items-center gap-3 p-4"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border">{state === "Concluída" ? <Check className="h-4 w-4 text-primary" /> : state === "Bloqueada" ? <Lock className="h-4 w-4 text-muted-foreground" /> : state === "Em andamento" ? <ArrowRight className="h-4 w-4 text-primary" /> : <Circle className="h-4 w-4 text-muted-foreground" />}</span><div className="min-w-0 flex-1"><p className="font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{KIND[item.kind] ?? "Aula"} · {state} · {item.minutes} min</p></div>{state !== "Bloqueada" && <Button size="sm" variant={state === "Em andamento" ? "default" : "outline"} disabled={!!busy} onClick={() => startPlanItem(item)}>{busy === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : state === "Em andamento" ? "Continuar" : "Abrir"}</Button>}</li>; })}</ol> : <p className="p-4 text-sm text-muted-foreground">Nenhuma atividade neste módulo.</p>}</section>)}</TabsContent>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" disabled={!!busy} onClick={() => run("sim", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "simulation" } })).attemptId }))}>{busy === "sim" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Novo simulado"}</Button>
-        <Button variant="outline" disabled={!!busy || !na.node_id} onClick={() => run("work", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "work", nodeId: na.node_id } })).attemptId }))}>Trabalho discursivo</Button>
-        <Button variant="outline" disabled={!!busy || !due.length} onClick={() => run("rev", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "review", nodeId: due[0].node_id } })).attemptId }))}>Revisões ({due.length})</Button>
-        <Button variant="outline" disabled={!!busy} onClick={async () => {
-          setBusy("pdf");
-          try { const r: any = await workbook({ data: { topic: na.title ?? d.journey.goal } }); window.location.href = `/documentos/${r.documentId ?? r.id}`; }
-          catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }
-        }}>{busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apostila em PDF"}</Button>
-      </div>
+      <TabsContent value="materiais" className="space-y-4"><div className="flex items-center justify-between"><div><h2 className="text-xl font-semibold">Materiais do curso</h2><p className="text-sm text-muted-foreground">PDFs, apostilas, slides e conteúdos gerados para este curso.</p></div><Button variant="outline" disabled={!!busy} onClick={async () => { setBusy("pdf"); try { const result: any = await workbook({ data: { topic: na.title ?? d.journey.goal } }); window.location.href = `/documentos/${result.documentId ?? result.id}`; } catch (error) { toast.error((error as Error).message); } finally { setBusy(null); } }}>{busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}Nova apostila</Button></div>{d.documents?.length ? <ul className="divide-y rounded-lg border bg-card">{d.documents.map((document: any) => <li key={document.id} className="flex items-center justify-between gap-3 p-4"><div><p className="font-medium">{document.title}</p><p className="text-xs text-muted-foreground">{document.kind ?? "Material Nexora"} · {new Date(document.created_at).toLocaleDateString("pt-BR")}</p></div><Button asChild size="sm" variant="ghost"><Link to="/documentos/$id" params={{ id: document.id }}>Abrir</Link></Button></li>)}</ul> : <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum material gerado para este curso ainda.</p>}</TabsContent>
 
-      <div className="rounded-xl border bg-card p-4 space-y-2">
-        <div className="font-medium">Plano de estudos</div>
-        {d.plan.filter((p: any) => p.status === "pending").slice(0, 10).map((p: any) => (
-          <div key={p.id} className="flex justify-between text-sm"><span>{p.title}</span><span className="text-xs text-muted-foreground">{new Date(p.day + "T12:00").toLocaleDateString("pt-BR")} · {p.minutes} min</span></div>
-        ))}
-        {!d.plan.length && <p className="text-xs text-muted-foreground">O plano aparece após o diagnóstico.</p>}
-      </div>
-
-      <div className="rounded-xl border bg-card p-4 space-y-2">
-        <div className="font-medium">Avaliações e tentativas</div>
-        {d.assessments.filter((a: any) => a.kind !== "practice").map((a: any) => {
-          const ats = d.attempts.filter((t: any) => t.assessment_id === a.id).sort((x: any, y: any) => x.number - y.number);
-          return (
-            <div key={a.id} className="border-t pt-2 text-sm">
-              <div className="flex items-center justify-between"><span>{KIND[a.kind] ?? a.kind} · {a.title}</span>
-                {ats.every((t: any) => t.status === "EVALUATED") && a.kind !== "diagnostic" && (
-                  <Button size="sm" variant="ghost" onClick={() => run(a.id, async () => ({ kind: "attempt", id: (await retake({ data: { assessmentId: a.id } })).attemptId }))}><RotateCcw className="mr-1 h-3 w-3" />Refazer</Button>)}
-              </div>
-              {ats.map((t: any) => (
-                <button key={t.id} className="flex w-full justify-between text-xs text-muted-foreground" onClick={() => go({ kind: "attempt", id: t.id })}>
-                  <span>Tentativa {t.number}</span>
-                  <span className="flex items-center gap-1">{t.status === "EVALUATED" ? <><Lock className="h-3 w-3" />{Number(t.score).toFixed(1)}/{t.max_score} · {Number(t.percent).toFixed(1)}%</> : humanizeState(t.status)}</span>
-                </button>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-
-      {!!d.videos.length && (
-        <div className="rounded-xl border bg-card p-4 space-y-1">
-          <div className="font-medium">Vídeos recomendados</div>
-          {d.videos.slice(0, 6).map((v: any) => <a key={v.url} href={v.url} target="_blank" rel="noreferrer" className="block truncate text-sm text-primary">{v.title}</a>)}
-        </div>
-      )}
-      {!!d.sources.length && (
-        <div className="rounded-xl border bg-card p-4 space-y-1">
-          <div className="font-medium">Fontes pesquisadas</div>
-          {d.sources.slice(0, 8).map((s: any, i: number) => <a key={i} href={s.url ?? "#"} target="_blank" rel="noreferrer" className="block truncate text-xs text-muted-foreground">{s.title}</a>)}
-        </div>
-      )}
-    </div>
+      <TabsContent value="exercicios" className="space-y-4"><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy} onClick={() => run("exercise", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "exercise", nodeId: na.node_id } })).attemptId }))}>Novos exercícios</Button><Button variant="outline" disabled={!!busy} onClick={() => run("sim", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "simulation" } })).attemptId }))}>Novo simulado</Button><Button variant="outline" disabled={!!busy || !due.length} onClick={() => run("rev", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "review", nodeId: due[0].node_id } })).attemptId }))}>Revisões ({due.length})</Button></div>{courseAttempts.length ? <ul className="divide-y rounded-lg border bg-card">{courseAttempts.map((attempt: any) => <li key={attempt.id} className="flex items-center justify-between gap-3 p-4"><div><p className="font-medium">{attempt.assessment.title}</p><p className="text-xs text-muted-foreground">{KIND[attempt.assessment.kind] ?? "Exercício"} · {subjectOf(attempt.assessment.blueprint?.node_id)} · {attempt.status === "EVALUATED" ? `${Math.round(Number(attempt.percent))}%` : humanizeState(attempt.status)}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => go({ kind: "attempt", id: attempt.id })}>{attempt.status === "EVALUATED" ? "Ver resultado" : "Continuar"}</Button>{attempt.status === "EVALUATED" && attempt.assessment.kind !== "diagnostic" && <Button size="sm" variant="ghost" onClick={() => run(attempt.assessment.id, async () => ({ kind: "attempt", id: (await retake({ data: { assessmentId: attempt.assessment.id } })).attemptId }))}><RotateCcw className="h-4 w-4" />Refazer</Button>}</div></li>)}</ul> : <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum exercício realizado neste curso ainda.</p>}</TabsContent>
+    </Tabs>
   );
 }
 

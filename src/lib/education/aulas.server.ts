@@ -231,15 +231,29 @@ export async function generateCourseCover(userId: string, journeyId: string) {
   try {
     const key = process.env["PEXELS_API_KEY"];
     if (!key) throw new Error("A busca licenciada de capas não está configurada.");
+    type LicensedPhoto = { imageUrl: string; pageUrl: string; author: string; source: string; license: string };
+    let selected: LicensedPhoto | null = null;
     const search = await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=12&orientation=landscape&size=large`, { headers: { Authorization: key } });
-    if (!search.ok) throw new Error("A fonte de imagens licenciadas não respondeu.");
-    const payload = await search.json() as { photos?: Array<{ id: number; width: number; height: number; url: string; photographer: string; photographer_url: string; alt?: string; src?: { large2x?: string; landscape?: string; large?: string } }> };
-    const candidates = (payload.photos ?? []).filter((p) => p.width >= 1200 && p.width / Math.max(1, p.height) >= 1.35 && !!(p.src?.large2x || p.src?.landscape || p.src?.large));
-    if (!candidates.length) throw new Error("Não encontramos uma imagem horizontal licenciada e relevante para este curso.");
-    const previous = String(j.cover_source_url ?? "");
-    const photo = candidates.find((p) => p.url !== previous) ?? candidates[0];
-    const sourceUrl = photo.src?.large2x || photo.src?.landscape || photo.src?.large;
-    if (!sourceUrl) throw new Error("A imagem selecionada não está disponível.");
+    if (search.ok) {
+      const payload = await search.json() as { photos?: Array<{ width: number; height: number; url: string; photographer: string; src?: { large2x?: string; landscape?: string; large?: string } }> };
+      const candidates = (payload.photos ?? []).filter((p) => p.width >= 1200 && p.width / Math.max(1, p.height) >= 1.35 && !!(p.src?.large2x || p.src?.landscape || p.src?.large));
+      const previous = String(j.cover_source_url ?? "");
+      const photo = candidates.find((p) => p.url !== previous) ?? candidates[0];
+      const imageUrl = photo?.src?.large2x || photo?.src?.landscape || photo?.src?.large;
+      if (photo && imageUrl) selected = { imageUrl, pageUrl: photo.url, author: photo.photographer, source: "Pexels", license: "Licença Pexels" };
+    }
+    if (!selected) {
+      const fallback = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=20&mature=false&aspect_ratio=wide&size=large`, { headers: { "User-Agent": "NexoraEducation/1.0" } });
+      if (fallback.ok) {
+        const payload = await fallback.json() as { results?: Array<{ url?: string; width?: number; height?: number; creator?: string; foreign_landing_url?: string; license?: string; license_version?: string }> };
+        const candidates = (payload.results ?? []).filter((p) => !!p.url && /^https:\/\//.test(p.url) && Number(p.width ?? 0) >= 1200 && Number(p.width ?? 0) / Math.max(1, Number(p.height ?? 1)) >= 1.35);
+        const previous = String(j.cover_source_url ?? "");
+        const photo = candidates.find((p) => p.foreign_landing_url !== previous) ?? candidates[0];
+        if (photo?.url) selected = { imageUrl: photo.url, pageUrl: photo.foreign_landing_url || photo.url, author: photo.creator || "Autor informado na fonte", source: "Openverse", license: [photo.license?.toUpperCase(), photo.license_version].filter(Boolean).join(" ") || "Licença aberta" };
+      }
+    }
+    if (!selected) throw new Error("Não encontramos uma imagem horizontal licenciada e relevante para este curso.");
+    const sourceUrl = selected.imageUrl;
     const image = await fetch(sourceUrl);
     if (!image.ok) throw new Error("Não foi possível baixar a imagem licenciada selecionada.");
     const contentType = image.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
@@ -250,9 +264,9 @@ export async function generateCourseCover(userId: string, journeyId: string) {
     const path = `courses/${userId}/${journeyId}-v${version}.jpg`;
     const upload = await db.storage.from("ai-site-images").upload(path, bytes, { contentType, upsert: true });
     if (upload.error) throw new Error("Não foi possível salvar a capa.");
-    await db.from("edu_journeys").update({ cover_path: path, cover_status: "ready", cover_error: null, cover_version: version, cover_source_url: photo.url, cover_source_name: "Pexels", cover_author: photo.photographer, cover_license: "Licença Pexels", cover_query: query }).eq("id", journeyId);
-    await emit(db, userId, journeyId, "course_cover_selected", { path, source: "Pexels", author: photo.photographer, query });
-    return { ok: true, source: "Pexels", author: photo.photographer };
+    await db.from("edu_journeys").update({ cover_path: path, cover_status: "ready", cover_error: null, cover_version: version, cover_source_url: selected.pageUrl, cover_source_name: selected.source, cover_author: selected.author, cover_license: selected.license, cover_query: query }).eq("id", journeyId);
+    await emit(db, userId, journeyId, "course_cover_selected", { path, source: selected.source, author: selected.author, license: selected.license, query });
+    return { ok: true, source: selected.source, author: selected.author };
   } catch (error) {
     const message = (error as Error).message || "Não foi possível buscar a capa licenciada.";
     await db.from("edu_journeys").update({ cover_status: "failed", cover_error: message }).eq("id", journeyId);

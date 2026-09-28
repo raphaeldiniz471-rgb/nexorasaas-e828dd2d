@@ -243,13 +243,18 @@ export async function generateCourseCover(userId: string, journeyId: string) {
       if (photo && imageUrl) selected = { imageUrl, pageUrl: photo.url, author: photo.photographer, source: "Pexels", license: "Licença Pexels" };
     }
     if (!selected) {
-      const fallback = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&page_size=20&mature=false&aspect_ratio=wide&size=large`, { headers: { "User-Agent": "NexoraEducation/1.0" } });
-      if (fallback.ok) {
+      const fallbackQueries = [query, /guarda|polícia|segurança/i.test(query) ? "public security law enforcement" : `${String(j.goal ?? "education")} learning education`];
+      for (const fallbackQuery of fallbackQueries) {
+        const fallback = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(fallbackQuery)}&page_size=20&mature=false&aspect_ratio=wide&size=large`, { headers: { "User-Agent": "NexoraEducation/1.0" } });
+        if (!fallback.ok) continue;
         const payload = await fallback.json() as { results?: Array<{ url?: string; width?: number; height?: number; creator?: string; foreign_landing_url?: string; license?: string; license_version?: string }> };
         const candidates = (payload.results ?? []).filter((p) => !!p.url && /^https:\/\//.test(p.url) && Number(p.width ?? 0) >= 1200 && Number(p.width ?? 0) / Math.max(1, Number(p.height ?? 1)) >= 1.35);
         const previous = String(j.cover_source_url ?? "");
         const photo = candidates.find((p) => p.foreign_landing_url !== previous) ?? candidates[0];
-        if (photo?.url) selected = { imageUrl: photo.url, pageUrl: photo.foreign_landing_url || photo.url, author: photo.creator || "Autor informado na fonte", source: "Openverse", license: [photo.license?.toUpperCase(), photo.license_version].filter(Boolean).join(" ") || "Licença aberta" };
+        if (photo?.url) {
+          selected = { imageUrl: photo.url, pageUrl: photo.foreign_landing_url || photo.url, author: photo.creator || "Autor informado na fonte", source: "Openverse", license: [photo.license?.toUpperCase(), photo.license_version].filter(Boolean).join(" ") || "Licença aberta" };
+          break;
+        }
       }
     }
     if (!selected) throw new Error("Não encontramos uma imagem horizontal licenciada e relevante para este curso.");

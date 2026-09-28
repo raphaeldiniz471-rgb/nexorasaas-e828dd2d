@@ -36,80 +36,37 @@ function useEduRealtime() {
 }
 
 export function AulasWorkspace() {
-  const [planId, setPlanId] = useState<string | null>(null);
-  const [disc, setDisc] = useState<string | null>(null);
-  const [section, setSection] = useState("aulas");
   const [busy, setBusy] = useState<string | null>(null);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const centralFn = useServerFn(aulasCentral), planFn = useServerFn(aulasCreatePlan), openFn = useServerFn(aulasOpenLesson), coverFn = useServerFn(aulasCourseCover);
-  const actFn = useServerFn(aulasActivity), statusFn = useServerFn(aulasPlanStatus), revFn = useServerFn(aulasCompleteReview), stateFn = useServerFn(aulasItemState);
-  const q = useQuery({ queryKey: ["aulas", "central", planId], queryFn: () => centralFn({ data: { journeyId: planId } }) });
+  const centralFn = useServerFn(aulasCentral), planFn = useServerFn(aulasCreatePlan), coverFn = useServerFn(aulasCourseCover);
+  const q = useQuery({ queryKey: ["aulas", "central", null], queryFn: () => centralFn({ data: { journeyId: null } }) });
   useEduRealtime();
 
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); qc.invalidateQueries({ queryKey: ["aulas"] }); } catch (e) { toast.error((e as Error).message || "Não foi possível concluir. Tente novamente."); } finally { setBusy(null); } };
-  const openLesson = (journeyId: string, nodeId?: string | null, itemId?: string) => run(`l${itemId ?? nodeId}`, async () => {
-    if (itemId) await stateFn({ data: { itemId, state: "in_progress" } }).catch(() => null);
-    const r: any = await openFn({ data: { journeyId, nodeId: nodeId ?? undefined } });
-    navigate({ to: "/estudos/$id", params: { id: journeyId }, search: { lesson: r.lessonId } });
-  });
-  const activity = (journeyId: string, kind: "exercise" | "simulation" | "review", nodeId?: string | null, itemId?: string) => run(`a${itemId ?? nodeId ?? kind}`, async () => {
-    if (itemId) await stateFn({ data: { itemId, state: "in_progress" } }).catch(() => null);
-    const r: any = await actFn({ data: { journeyId, kind, nodeId: nodeId ?? undefined } });
-    navigate({ to: "/estudos/$id", params: { id: journeyId }, search: { attempt: r.attemptId } });
-  });
-  const startItem = (jid: string, i: Item) => i.kind === "lesson" ? openLesson(jid, i.node_id, i.id) : activity(jid, i.kind === "simulation" ? "simulation" : i.kind === "review" ? "review" : "exercise", i.node_id, i.id);
 
   if (q.isLoading) return <Shell><LoadingState /></Shell>;
   if (q.error) return <Shell><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
   const d = q.data!;
-   if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); setPlanId(r.journeyId); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); toast.success("Curso criado."); })} /></Shell>;
+  if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
 
-  const v = d as Full, p = v.plan, jid = p.id;
-  const discItems = disc ? v.schedule.map((s) => ({ ...s, items: s.items.filter((i: any) => i.discipline === disc) })).filter((s) => s.items.length) : v.schedule;
-  const nextAction = () => {
-    const n = v.next; if (!n) return;
-    if (n.kind === "review" && n.reviewId) return activity(jid, "review", n.nodeId);
-    if (n.kind === "reinforce") return activity(jid, "exercise", n.nodeId);
-    if (n.kind === "lesson_resume" && n.lessonId) return navigate({ to: "/estudos/$id", params: { id: jid }, search: { lesson: n.lessonId } });
-    if (n.kind === "plan_item") return n.itemKind === "lesson" || !n.itemKind ? openLesson(jid, n.nodeId, n.itemId) : activity(jid, n.itemKind === "simulation" ? "simulation" : n.itemKind === "review" ? "review" : "exercise", n.nodeId, n.itemId);
-    return openLesson(jid, n.nodeId);
-  };
-
-  const coverCredit = [p.coverSourceName, p.coverAuthor].filter(Boolean).join(" · ");
   return <Shell>
-    <nav aria-label="Navegação do curso" className="flex items-center gap-2 text-sm text-muted-foreground"><span>Meus cursos</span><span>›</span><strong className="truncate text-foreground">{p.goal}</strong></nav>
-    <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{v.plans.map((x: any) => <Button key={x.id} size="sm" variant={x.id === jid ? "secondary" : "ghost"} className="shrink-0" onClick={() => { setDisc(null); setSection("aulas"); setPlanId(x.id); }}>{x.goal}</Button>)}</div>
-
-    <section aria-labelledby="obj" className="grid overflow-hidden rounded-lg border bg-card lg:grid-cols-[minmax(0,1.7fr)_320px]">
-      <div className="relative min-h-80 overflow-hidden p-6 sm:p-8">
-        {p.coverUrl ? <><img src={p.coverUrl} alt={`Capa temática do curso ${p.goal}`} className="absolute inset-0 h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/20" /></> : <div className="absolute inset-0 grid place-items-center bg-muted"><GraduationCap className="h-16 w-16 text-primary/40" /></div>}
-        <div className="relative flex h-full max-w-2xl flex-col justify-end gap-3"><Badge className="w-fit">{p.prep}</Badge><h1 id="obj" className="text-3xl font-semibold sm:text-4xl">{p.goal}</h1><p className="max-w-xl text-sm text-muted-foreground">{p.description || "Uma jornada organizada em aulas, exercícios, revisões e simulados."}</p><div className="flex flex-wrap gap-4 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Clock className="h-4 w-4" />{p.totalDays ?? "—"} dias</span><span className="inline-flex items-center gap-1"><BookOpen className="h-4 w-4" />{v.materials.lessons.length} aulas</span><span className="inline-flex items-center gap-1"><Layers3 className="h-4 w-4" />{p.done} concluídas</span></div>{coverCredit && <a href={p.coverSourceUrl ?? "#"} target="_blank" rel="noreferrer" className="w-fit text-[11px] text-muted-foreground underline">Foto: {coverCredit} · {p.coverLicense}</a>}</div>
-      </div>
-      <aside className="flex flex-col justify-between gap-6 border-t p-6 lg:border-l lg:border-t-0"><div><div className="flex items-end justify-between"><span className="text-sm font-medium">Seu progresso</span><strong className="text-3xl tabular-nums">{p.progress}%</strong></div><Progress value={p.progress} className="mt-3 h-2" /><p className="mt-3 text-xs text-muted-foreground">{p.done} de {p.done + p.pending} atividades concluídas</p></div><dl className="grid grid-cols-2 gap-4"><Metric k="Dias estudados" v={p.totalDays ? `${p.studiedDays}/${p.totalDays}` : String(p.studiedDays)} /><Metric k="Tempo total" v={`${Math.round(v.minutes)} min`} /><Metric k="Sequência" v={`${v.streak} dia${v.streak === 1 ? "" : "s"}`} /><Metric k="Desempenho" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /></dl><div className="space-y-2"><Button className="w-full" onClick={nextAction} disabled={!!busy}><PlayCircle className="h-4 w-4" />Continuar curso</Button><Button className="w-full" size="sm" variant="ghost" disabled={busy === "cover"} onClick={() => run("cover", async () => { await coverFn({ data: { journeyId: jid } }); toast.success("Nova capa licenciada aplicada."); })}>{busy === "cover" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Image className="h-4 w-4" />}{p.coverUrl ? "Trocar capa" : p.coverStatus === "failed" ? "Tentar buscar capa novamente" : "Buscar capa licenciada"}</Button></div></aside>
-    </section>
-
-    <Tabs value={section} onValueChange={setSection}>
-      <TabsList className="h-auto w-full justify-start rounded-none border-b bg-transparent p-0"><TabsTrigger value="aulas" className="rounded-none border-b-2 border-transparent py-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none">Aulas</TabsTrigger><TabsTrigger value="visao">Visão geral</TabsTrigger><TabsTrigger value="materiais">Materiais</TabsTrigger><TabsTrigger value="exercicios">Exercícios</TabsTrigger><TabsTrigger value="simulados">Simulados</TabsTrigger><TabsTrigger value="desempenho">Meu desempenho</TabsTrigger></TabsList>
-      <TabsContent value="aulas" className="space-y-5 pt-4">
-        {v.next && <section className="flex flex-col gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs font-semibold uppercase text-primary">Próxima atividade</p><h2 className="mt-1 font-semibold">{v.next.title}</h2><p className="text-xs text-muted-foreground">{[v.next.subtitle, v.next.minutes ? `${v.next.minutes} min` : null, v.next.reason].filter(Boolean).join(" · ")}</p></div><Button onClick={nextAction} disabled={!!busy}>Continuar<ArrowRight className="h-4 w-4" /></Button></section>}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">Cronograma de {p.totalDays ?? v.schedule.length} dias</h2><p className="text-sm text-muted-foreground">Aulas, práticas e revisões na ordem do seu plano.</p></div><div className="flex gap-2">{p.status === "ativo" ? <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "pausado" } }))}>Pausar</Button> : <Button size="sm" variant="outline" disabled={!!busy} onClick={() => run("st", () => statusFn({ data: { journeyId: jid, status: "ativo" } }))}>Retomar</Button>}<select aria-label="Filtrar por disciplina" value={disc ?? ""} onChange={(e) => setDisc(e.target.value || null)} className="h-9 max-w-44 rounded-md border bg-background px-3 text-sm"><option value="">Todas</option>{v.disciplines.map((subject: any) => <option key={subject.id} value={subject.title}>{subject.title}</option>)}</select></div></div>
-        {discItems.length ? <ol className="overflow-hidden rounded-lg border bg-card">{discItems.flatMap((s) => s.items.map((i: any) => <CourseScheduleRow key={i.id} day={s.n} date={s.day} i={i} busy={busy === `l${i.id}` || busy === `a${i.id}`} onStart={() => startItem(jid, i)} />))}</ol> : <Empty text="O cronograma aparece depois do diagnóstico inicial." />}
-      </TabsContent>
-      <TabsContent value="visao" className="grid gap-6 pt-4 lg:grid-cols-2"><section><SectionTitle id="disc" title="Disciplinas" /><div className="mt-3 space-y-3">{v.disciplines.map((s: any) => <div key={s.id}><div className="flex justify-between text-sm"><span>{s.title}</span><span>{s.progress}%</span></div><Progress value={s.progress} className="mt-1" /></div>)}</div></section><section className="space-y-4"><SectionTitle id="hoje" title="Hoje" />{v.today.length ? <ul className="divide-y overflow-hidden rounded-lg border">{v.today.map((item: Item) => <ActivityRow key={item.id} i={item} busy={busy === `l${item.id}` || busy === `a${item.id}`} onStart={() => startItem(jid, item)} onDone={() => run(`done${item.id}`, () => stateFn({ data: { itemId: item.id, state: "completed" } }))} />)}</ul> : <Empty text="Tudo em dia por hoje." />}{v.todayReviews.length > 0 && <div><p className="mb-2 text-sm font-medium">Revisões disponíveis</p><ul className="divide-y overflow-hidden rounded-lg border">{v.todayReviews.map((review: any) => <li key={review.id} className="flex items-center justify-between gap-3 p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{review.title}</p><p className="text-xs text-muted-foreground">Revisão programada para {fmtDay(review.due_date)}</p></div><Button size="sm" variant="outline" disabled={busy === `rev${review.id}`} onClick={() => run(`rev${review.id}`, () => revFn({ data: { reviewId: review.id } }))}>{busy === `rev${review.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : "Concluir"}</Button></li>)}</ul></div>}</section></TabsContent>
-      <TabsContent value="materiais" className="pt-4"><Materials v={v} onLesson={(l) => navigate({ to: "/estudos/$id", params: { id: jid }, search: { lesson: l } })} onNew={(k) => activity(jid, k)} busy={!!busy} /></TabsContent>
-      <TabsContent value="exercicios" className="pt-4"><MaterialsView title="Exercícios" rows={v.materials.exercises} empty="Nenhum exercício criado neste curso." action={<Button onClick={() => activity(jid, "exercise")} disabled={!!busy}>Novos exercícios</Button>} /></TabsContent>
-      <TabsContent value="simulados" className="pt-4"><MaterialsView title="Simulados" rows={v.materials.simulations} empty="Nenhum simulado criado neste curso." action={<Button onClick={() => activity(jid, "simulation")} disabled={!!busy}>Novo simulado</Button>} /></TabsContent>
-      <TabsContent value="desempenho" className="space-y-5 pt-4"><dl className="grid grid-cols-2 gap-4 sm:grid-cols-4"><Metric k="Taxa de acerto" v={v.performance.accuracy == null ? "—" : `${v.performance.accuracy}%`} /><Metric k="Questões" v={String(v.performance.answered)} /><Metric k="Atividades" v={String(v.performance.activitiesDone)} /><Metric k="Revisões" v={String(v.performance.reviewsDone)} /></dl><div className="grid gap-6 lg:grid-cols-2"><TopicList title="Precisa de reforço" icon={<Flame className="h-4 w-4 text-destructive" />} list={v.performance.weak} empty="Nenhuma dificuldade confirmada." onClick={(n) => activity(jid, "exercise", n)} action="Reforçar" /><TopicList title="Pontos fortes" icon={<Target className="h-4 w-4 text-primary" />} list={v.performance.strong} empty="Complete mais exercícios para identificar seus pontos fortes." /></div></TabsContent>
-    </Tabs>
-    <p className="text-center text-xs text-muted-foreground">Converse com o <Link to="/assistente" className="text-primary underline">Assistente</Link> para ajustar este curso.</p>
+    <header><p className="text-sm text-muted-foreground">Sua central de aprendizagem</p><h1 className="text-3xl font-semibold">Meus Cursos</h1></header>
+    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{d.plans.map((course: any) => {
+      const open = () => navigate({ to: "/estudos/$id", params: { id: course.id }, search: course.openLessonId ? { lesson: course.openLessonId } : {} });
+      return <article key={course.id} className="overflow-hidden rounded-lg border bg-card">
+        <div className="relative aspect-[16/9] overflow-hidden bg-muted">{course.coverUrl ? <img src={course.coverUrl} alt={`Capa do curso ${course.goal}`} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center"><GraduationCap className="h-14 w-14 text-primary/40" /></div>}<Badge className="absolute left-3 top-3">{course.area}</Badge></div>
+        <div className="space-y-4 p-5"><div><h2 className="text-xl font-semibold">{course.goal}</h2><p className="mt-1 text-sm text-muted-foreground">{course.prep}</p></div><div><div className="flex justify-between text-sm"><span>Progresso</span><strong>{course.progress}% concluído</strong></div><Progress value={course.progress} className="mt-2" /></div><div className="min-h-16"><p className="text-xs font-medium uppercase text-muted-foreground">Próxima aula ou atividade</p><p className="mt-1 font-medium">{course.nextTitle ?? "Curso concluído"}</p>{course.lastPosition && <p className="mt-1 text-xs text-muted-foreground">Última posição: {course.lastPosition}</p>}</div><Button className="w-full" onClick={open}>{course.openLessonId ? "Continuar aula" : "Continuar curso"}<ArrowRight className="h-4 w-4" /></Button></div>
+      </article>;
+    })}</div>
+    <p className="text-center text-xs text-muted-foreground">Converse com o <Link to="/assistente" className="text-primary underline">Assistente</Link> para criar ou ajustar seus cursos.</p>
   </Shell>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-7xl space-y-5 p-3 pb-24 sm:p-6">
-      <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" aria-hidden /><span className="text-sm font-semibold">Cursos e aulas</span></div>
+      <div className="flex items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" aria-hidden /><span className="text-sm font-semibold">Aulas</span></div>
       {children}
     </div>
   );

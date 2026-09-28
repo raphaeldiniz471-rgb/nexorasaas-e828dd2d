@@ -4173,9 +4173,14 @@ export type Database = {
         Row: {
           area: string | null
           category: string
+          cover_author: string | null
           cover_error: string | null
+          cover_license: string | null
           cover_path: string | null
           cover_prompt: string | null
+          cover_query: string | null
+          cover_source_name: string | null
+          cover_source_url: string | null
           cover_status: string
           cover_version: number
           created_at: string
@@ -4201,9 +4206,14 @@ export type Database = {
         Insert: {
           area?: string | null
           category?: string
+          cover_author?: string | null
           cover_error?: string | null
+          cover_license?: string | null
           cover_path?: string | null
           cover_prompt?: string | null
+          cover_query?: string | null
+          cover_source_name?: string | null
+          cover_source_url?: string | null
           cover_status?: string
           cover_version?: number
           created_at?: string
@@ -4229,9 +4239,14 @@ export type Database = {
         Update: {
           area?: string | null
           category?: string
+          cover_author?: string | null
           cover_error?: string | null
+          cover_license?: string | null
           cover_path?: string | null
           cover_prompt?: string | null
+          cover_query?: string | null
+          cover_source_name?: string | null
+          cover_source_url?: string | null
           cover_status?: string
           cover_version?: number
           created_at?: string

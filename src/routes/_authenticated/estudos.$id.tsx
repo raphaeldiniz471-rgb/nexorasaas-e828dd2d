@@ -137,7 +137,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
     return { kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind, nodeId: na.node_id } })).attemptId };
   });
 
-  const nodeById = new Map(d.nodes.map((n: any) => [n.id, n]));
+  const nodeById = new globalThis.Map(d.nodes.map((n: any) => [n.id, n]));
   const subjectOf = (nodeId?: string | null) => { let node: any = nodeId ? nodeById.get(nodeId) : null; while (node?.parent_id && node.kind !== "subject") node = nodeById.get(node.parent_id); return node?.title ?? "Conteúdo geral"; };
   const courseAttempts = d.attempts.map((attempt: any) => ({ ...attempt, assessment: d.assessments.find((a: any) => a.id === attempt.assessment_id) })).filter((attempt: any) => attempt.assessment);
   const modules = d.nodes.filter((n: any) => n.kind === "subject").map((subject: any) => ({

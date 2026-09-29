@@ -12645,6 +12645,251 @@ export type Database = {
         }
         Relationships: []
       }
+      nexora_presentation_assets: {
+        Row: {
+          author: string | null
+          created_at: string
+          id: string
+          license: string | null
+          presentation_id: string
+          slide_id: string | null
+          source_url: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string
+          id?: string
+          license?: string | null
+          presentation_id: string
+          slide_id?: string | null
+          source_url: string
+          title: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          author?: string | null
+          created_at?: string
+          id?: string
+          license?: string | null
+          presentation_id?: string
+          slide_id?: string | null
+          source_url?: string
+          title?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_presentation_assets_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_presentation_job_events: {
+        Row: {
+          created_at: string
+          id: string
+          job_id: string
+          level: string
+          message: string
+          state: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_id: string
+          level?: string
+          message: string
+          state: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_id?: string
+          level?: string
+          message?: string
+          state?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_presentation_job_events_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_presentation_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_presentation_jobs: {
+        Row: {
+          attempts: number
+          checkpoint: Json
+          created_at: string
+          error: string | null
+          id: string
+          locked_until: string | null
+          presentation_id: string
+          progress: number
+          state: string
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          attempts?: number
+          checkpoint?: Json
+          created_at?: string
+          error?: string | null
+          id?: string
+          locked_until?: string | null
+          presentation_id: string
+          progress?: number
+          state?: string
+          updated_at?: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          attempts?: number
+          checkpoint?: Json
+          created_at?: string
+          error?: string | null
+          id?: string
+          locked_until?: string | null
+          presentation_id?: string
+          progress?: number
+          state?: string
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_presentation_jobs_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_presentation_versions: {
+        Row: {
+          audit: Json
+          change_note: string
+          created_at: string
+          id: string
+          images_base64: string | null
+          model: Json
+          pdf_base64: string | null
+          pptx_base64: string | null
+          presentation_id: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          audit?: Json
+          change_note?: string
+          created_at?: string
+          id?: string
+          images_base64?: string | null
+          model?: Json
+          pdf_base64?: string | null
+          pptx_base64?: string | null
+          presentation_id: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          audit?: Json
+          change_note?: string
+          created_at?: string
+          id?: string
+          images_base64?: string | null
+          model?: Json
+          pdf_base64?: string | null
+          pptx_base64?: string | null
+          presentation_id?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_presentation_versions_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "nexora_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nexora_presentations: {
+        Row: {
+          aspect_ratio: string
+          conversation_id: string | null
+          created_at: string
+          current_version: number
+          id: string
+          request: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_id: string | null
+        }
+        Insert: {
+          aspect_ratio?: string
+          conversation_id?: string | null
+          created_at?: string
+          current_version?: number
+          id?: string
+          request: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          workspace_id?: string | null
+        }
+        Update: {
+          aspect_ratio?: string
+          conversation_id?: string | null
+          created_at?: string
+          current_version?: number
+          id?: string
+          request?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nexora_presentations_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nexora_presentations_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "nx_workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nexora_prompt_candidates: {
         Row: {
           base_version: number | null

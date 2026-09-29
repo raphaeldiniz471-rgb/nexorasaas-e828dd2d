@@ -213,7 +213,7 @@ async function handleAssistantPost(request: Request): Promise<Response> {
           const { withActionLinks } = await import("@/lib/capabilities/router");
           const routed = await routeForUser(identity.user.id, "assistant-chat", {
             text: current,
-            area: courseContext ? "course_assistant" : "assistant",
+            area: "assistant",
             history: history.filter((h) => h.role === "assistant").map((h) => h.text),
             level: levelState.effective,
           });

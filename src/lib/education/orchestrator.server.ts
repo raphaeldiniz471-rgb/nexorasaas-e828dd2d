@@ -391,14 +391,14 @@ export async function dashboard(userId: string, journeyId: string) {
   const [nodes, mastery, plan, assessments, attempts, lessons, videos, sources, events, documents] = await Promise.all([
     db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,objective,position").eq("journey_id", journeyId).order("position"),
     db.from("edu_mastery").select("node_id,mastery,attempts,correct,self_difficulty,next_review_at,error_streak").eq("journey_id", journeyId),
-    db.from("edu_plan_items").select("*").eq("journey_id", journeyId).order("day").limit(60),
+    db.from("edu_plan_items").select("*").eq("journey_id", journeyId).order("day").limit(1000),
     db.from("edu_assessments").select("id,kind,title,status,created_at,question_ids,blueprint,simulation_slot,node_id").eq("journey_id", journeyId).order("created_at", { ascending: false }),
     db.from("edu_attempts").select("id,assessment_id,number,status,score,max_score,percent,result,started_at,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
     db.from("edu_lessons").select("id,node_id,status,strategy,progress_pct,active_seconds,created_at,completed_at").eq("journey_id", journeyId).order("created_at", { ascending: false }),
     db.from("edu_videos").select("node_id,title,url,channel").eq("journey_id", journeyId).limit(30),
     db.from("edu_sources").select("title,url,kind,conflict,retrieved_at").eq("journey_id", journeyId).neq("kind", "material").limit(30),
     db.from("edu_events").select("type,module,level,latency_ms,created_at").eq("journey_id", journeyId).order("created_at", { ascending: false }).limit(40),
-    db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(60),
+    db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(1000),
   ]);
   const aIds = new Set((assessments.data ?? []).map((a: { id: string }) => a.id));
   const titles = (nodes.data ?? []).map((n: any) => String(n.title ?? "").toLowerCase()).filter((t: string) => t.length > 3);

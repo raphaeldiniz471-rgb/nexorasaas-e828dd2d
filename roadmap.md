@@ -9,3 +9,4 @@
 - [x] Testar jornada autenticada e responsividade
 - [x] Separar Meus Cursos do ambiente interno e retomar a última aula ou atividade
 - [x] Entregar ambiente interno com sete áreas, simulados em 10/20/30 dias, domínio adaptativo e Assistente contextual
+- [x] Manter abas próprias no curso e exibir todas as aulas do currículo, sem limitar ao cronograma diário

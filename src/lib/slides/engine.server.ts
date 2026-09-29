@@ -62,8 +62,10 @@ export async function buildPresentation(request: string): Promise<PresentationMo
   const raw = source?.text ?? `Esta apresentação organiza os principais aspectos de ${topic}. O conteúdo deve ser validado com as fontes fornecidas pelo usuário antes de decisões importantes.`;
   const sentences = raw.split(/(?<=[.!?])\s+/).map(clean).filter((sentence) => sentence.length > 45);
   const sections = Array.from({ length: Math.max(3, count - 2) }, (_, index) => sentences.slice(index * 2, index * 2 + 2).join(" ") || `Aspecto essencial ${index + 1} de ${topic}.`);
+  const cover: SlidePage = { id: id(0), layout: "cover", eyebrow: "NEXORA SLIDES", title: source?.title || topic, body: "Uma visão clara, visual e orientada a decisões.", image: assets[0] };
+  const summary: SlidePage = { id: id(count - 1), layout: "summary", eyebrow: "SÍNTESE", title: `O que levar de ${topic}`, bullets: sections.slice(0, 4).map((part) => part.split(/[.!?]/)[0].slice(0, 120)), image: assets.at(-1) };
   const slides: SlidePage[] = [
-    { id: id(0), layout: "cover", eyebrow: "NEXORA SLIDES", title: source?.title || topic, body: "Uma visão clara, visual e orientada a decisões.", image: assets[0] },
+    cover,
     ...sections.slice(0, count - 2).map((body, index): SlidePage => ({
       id: id(index + 1), layout: index % 3 === 0 ? "split" : index % 3 === 1 ? "statement" : "image",
       eyebrow: `${String(index + 1).padStart(2, "0")} · IDEIA-CHAVE`,
@@ -72,7 +74,7 @@ export async function buildPresentation(request: string): Promise<PresentationMo
       image: assets[index + 1],
       speakerNotes: body,
     })),
-    { id: id(count - 1), layout: "summary", eyebrow: "SÍNTESE", title: `O que levar de ${topic}`, bullets: sections.slice(0, 4).map((part) => part.split(/[.!?]/)[0].slice(0, 120)), image: assets.at(-1) },
+    summary,
   ].slice(0, count);
   return { title: source?.title || topic, subtitle: "Apresentação criada pelo Assistente Nexora", objective: `Apresentar ${topic} com clareza`, audience: "Público geral", theme: detectTheme(request), ratio: "16:9", slides, createdAt: new Date().toISOString() };
 }

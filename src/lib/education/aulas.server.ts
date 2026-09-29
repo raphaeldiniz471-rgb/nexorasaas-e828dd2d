@@ -300,7 +300,7 @@ export async function lessonToOutput(userId: string, lessonId: string, format: "
   const { createDocument } = await import("@/lib/documents/orchestrator.server");
   const { data: jr } = await db.from("edu_journeys").select("goal").eq("id", l.journey_id).single();
   const kind = format === "review" ? "revisao" : format === "exercises" ? "lista" : format === "simulado" ? "simulado" : "apostila";
-  const label = format === "slides" ? "apresentação em slides" : format === "review" ? "material de revisão" : format === "exercises" ? "lista de exercícios" : format === "simulado" ? "simulado" : "apostila completa";
+  const label = format === "review" ? "material de revisão" : format === "exercises" ? "lista de exercícios" : format === "simulado" ? "simulado" : "apostila completa";
   const prompt = `Crie uma ${label} sobre ${node.title}${jr?.goal ? ` para ${jr.goal}` : ""}`;
   // Usa o conteúdo real da aula (explicações, exemplos, resumo) como fonte principal — não uma apostila genérica.
   const items = ((l.sections as { items?: { kind: string; title: string; text: string }[] } | null)?.items ?? []).map((i) => ({ kind: i.kind, title: i.title, text: i.text ?? "" }));

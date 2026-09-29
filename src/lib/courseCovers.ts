@@ -8,6 +8,7 @@ import policiaFederal from "@/assets/course-covers/policia-federal.jpg.asset.jso
 import policiaPenal from "@/assets/course-covers/policia-penal.jpg.asset.json";
 import policiaRodoviariaFederal from "@/assets/course-covers/policia-rodoviaria-federal.jpg.asset.json";
 import prefeituras from "@/assets/course-covers/prefeituras.jpg.asset.json";
+import tecnicoAdministrativo from "@/assets/course-covers/tecnico-administrativo.jpg.asset.json";
 import tribunais from "@/assets/course-covers/tribunais.jpg.asset.json";
 
 export function normalizeCourseName(name: string) {

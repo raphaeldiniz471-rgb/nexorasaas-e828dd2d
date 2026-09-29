@@ -95,7 +95,8 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
     for (const c of target ? [target] : model.chapters) c.images = [];
     startState = "VISUALIZING";
   } else if (/mapa mental/.test(lower)) {
-    model.spec.wantsMindMap = true;
+    const remove = /(?:sem|remov[ae]|retir[ae]|exclu[ai])\b.*mapa mental|mapa mental\b.*(?:remov[ae]|retir[ae]|exclu[ai])/i.test(lower);
+    model.spec.wantsMindMap = !remove;
     model.mindMap = null;
     startState = "VISUALIZING";
   } else {
@@ -219,7 +220,7 @@ export async function runJobStep(db: Db, jobId: string) {
           if (assets.length) await db.from("nexora_document_assets").insert(assets);
           await log(db, job, "document_image_selected", `${assets.length} imagem(ns) selecionada(s) por relevância; ${needs.length - assets.length} capítulo(s) sem imagem adequada (layout adaptado).`);
         }
-        if (spec.wantsMindMap) model.mindMap = buildMindMap(model);
+        model.mindMap = spec.wantsMindMap ? buildMindMap(model) : null;
         if (spec.wantsExercises && model.exercises.length < 6) model.exercises = await createExercises(spec, model, doc.user_id);
         if (!model.conclusion) model.conclusion = model.chapters.map((c) => c.summary).filter(Boolean).slice(-2).join(" ");
         await log(db, job, "VISUALIZING", `Recursos: ${model.chapters.filter((c) => c.images.length).length} imagem(ns), ${model.chapters.reduce((n, c) => n + c.visuals.length, 0)} visual(is), ${model.exercises.length} exercício(s), mapa mental ${model.mindMap ? "criado" : "não solicitado"}.`);

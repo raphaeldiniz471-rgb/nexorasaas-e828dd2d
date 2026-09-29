@@ -1,7 +1,7 @@
 /**
  * Document Brain — entende o pedido (determinístico) e decide módulos/ordem.
  */
-import type { DocLevel, DocSpec } from "./model";
+import type { CompositionProfile, DocLevel, DocSpec } from "./model";
 
 const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -68,6 +68,14 @@ export function detectPages(request: string): number | null {
   return Number.isFinite(v) && v >= 2 ? Math.min(v, 150) : null;
 }
 
+export function detectComposition(kind: DocSpec["kind"]): CompositionProfile {
+  if (["lista", "prova", "simulado"].includes(kind)) return "avaliacao";
+  if (kind === "relatorio") return "analitico";
+  if (["manual", "guia"].includes(kind)) return "referencia";
+  if (["livro", "documento"].includes(kind)) return "editorial";
+  return "didatico";
+}
+
 export function understand(request: string): DocSpec {
   const r = request.toLowerCase();
   const kind = detectKind(request);
@@ -87,13 +95,14 @@ export function understand(request: string): DocSpec {
     audience: detectAudience(request, level),
     level,
     depth: completo ? "completo" : "padrao",
-    wantsMindMap: !/sem mapa/.test(r) && !assessment && kind !== "resumo",
+    wantsMindMap: /\bmapa\s+mental\b/.test(n(request)) && !/\bsem\s+(?:um\s+)?mapa\s+mental\b/.test(n(request)),
     wantsExercises: !/sem exerc/.test(r),
     wantsImages: !/sem imag/.test(r) && !assessment,
     targetChapters: byPages ?? (assessment ? 3 : short ? 4 : completo ? 8 : 5),
     subject: detectSubject(`${topic} ${request}`),
     targetPages: pages,
     wantsCharts: !assessment,
+    composition: detectComposition(kind),
     sourceLesson: null,
   };
 }

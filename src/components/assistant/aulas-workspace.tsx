@@ -37,13 +37,14 @@ export function AulasWorkspace() {
 
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); qc.invalidateQueries({ queryKey: ["aulas"] }); } catch (e) { toast.error((e as Error).message || "Não foi possível concluir. Tente novamente."); } finally { setBusy(null); } };
 
-  if (q.isLoading) return <Shell><LoadingState /></Shell>;
-  if (q.error) return <Shell><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
+  if (q.isLoading) return <Shell><CentralEstudos /><LoadingState /></Shell>;
+  if (q.error) return <Shell><CentralEstudos /><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
   const d = q.data!;
-  if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
+  if (d.empty) return <Shell><CentralEstudos /><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
 
   return <Shell>
-    <header><p className="text-sm text-muted-foreground">Sua central de aprendizagem</p><h1 className="text-3xl font-semibold">Meus Cursos</h1></header>
+    <CentralEstudos />
+    <header><h2 className="text-2xl font-semibold">Minhas trilhas de aulas</h2></header>
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{d.plans.map((course: any) => {
       // Entrar pelo cartão sempre abre a visão geral do curso. A última posição
       // continua preservada e pode ser retomada pelo botão interno "Continuar".

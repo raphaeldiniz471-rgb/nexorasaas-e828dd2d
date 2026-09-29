@@ -27,4 +27,4 @@
 - [x] Implementar cérebros especializados, busca licenciada de imagens e rastreabilidade
 - [x] Implementar editor, versões, comandos por conversa e modo apresentação
 - [x] Implementar exportações PDF/PPTX, segurança e logs
-- [ ] Validar criação, edição e apresentação em desktop e celular
+- [x] Validar criação, edição e apresentação em desktop e celular

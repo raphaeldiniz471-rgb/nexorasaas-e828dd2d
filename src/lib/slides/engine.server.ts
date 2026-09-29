@@ -5,7 +5,8 @@ const id = (index: number) => `slide_${String(index + 1).padStart(2, "0")}`;
 
 function topicFromRequest(request: string) {
   const topic = request
-    .replace(/^.*?\b(apresenta[cç][aã]o|slides?|pitch deck)\b\s*(sobre|de|do|da|para)?\s*/i, "")
+    .replace(/^.*?\b(apresenta[cç][aã]o|pitch deck)\b(?:\s+de\s+\d+\s+slides?)?\s*(sobre|de|do|da|para)?\s*/i, "")
+    .replace(/^.*?\b\d+\s+slides?\b\s*(sobre|de|do|da|para)?\s*/i, "")
     .replace(/\b(com|em)\s+\d+\s+slides?\b.*$/i, "")
     .replace(/[.!?]+$/, "");
   return clean(topic) || "Apresentação Nexora";
@@ -46,7 +47,7 @@ async function images(topic: string, limit: number): Promise<SlideAsset[]> {
     const seen = new Set<string>();
     return (payload.results ?? []).filter((item) => {
       const ratio = Number(item.width ?? 0) / Math.max(1, Number(item.height ?? 1));
-      if (!item.url || !/^https:\/\//.test(item.url) || ratio < 1.15 || seen.has(item.url)) return false;
+      if (!item.url || !/^https:\/\//.test(item.url) || (item.width && item.height && ratio < 1.15) || seen.has(item.url)) return false;
       seen.add(item.url); return true;
     }).slice(0, limit).map((item) => ({
       url: String(item.url), sourceUrl: item.foreign_landing_url || String(item.url), title: item.title || topic,

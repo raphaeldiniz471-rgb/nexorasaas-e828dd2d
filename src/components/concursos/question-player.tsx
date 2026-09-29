@@ -61,7 +61,7 @@ export function QuestionPlayer({ questions, courseSlug, simulationId, title, onE
   </section>;
 
   return <section className="space-y-5 rounded-xl border bg-card p-4 sm:p-6" aria-live="polite">
-    <div className="flex items-center justify-between gap-3 text-sm"><strong>QUESTÃO {String(i + 1).padStart(2, "0")}/{String(questions.length).padStart(2, "0")}</strong><Button variant="ghost" size="sm" onClick={onExit}>Sair</Button></div>
+    <div className="flex items-center justify-between gap-3 text-sm"><strong>QUESTÃO {String(i + 1).padStart(2, "0")}/{String(questions.length).padStart(2, "0")}</strong><Button variant="ghost" size="sm" onClick={onExit}>Encerrar sessão</Button></div>
     <Progress value={(i / questions.length) * 100} />
     <OriginBadge q={q} />
     {q.legal && <p className="flex items-start gap-2 rounded-md bg-muted/50 p-2 text-xs text-muted-foreground"><Scale className="mt-0.5 h-3.5 w-3.5 shrink-0" />Base legal: <a className="underline" href={q.legal.url} target="_blank" rel="noreferrer">{q.legal.reference}</a> · {q.legal.version} · conferido em {new Date(q.legal.checked_at + "T12:00:00").toLocaleDateString("pt-BR")}{q.legal.status !== "vigente" && " · confira alterações recentes na fonte oficial"}</p>}

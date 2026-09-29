@@ -55,6 +55,10 @@ export const eduActivity = createServerFn({ method: "POST" }).middleware([requir
   .inputValidator((i: unknown) => z.object({ journeyId: uuid, kind: z.enum(["exercise", "review", "simulation", "work"]), nodeId: uuid.optional() }).parse(i))
   .handler(async ({ data, context }) => (await O()).createActivity(context.userId, data.journeyId, data.kind, data.nodeId));
 
+export const eduSetDomain = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid, nodeId: uuid, confidence: z.enum(["strong", "learning", "difficulty"]) }).parse(i))
+  .handler(async ({ data, context }) => (await O()).setDomainConfidence(context.userId, data.journeyId, data.nodeId, data.confidence));
+
 export const eduWorkbook = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ topic: z.string().min(2).max(200) }).parse(i))
   .handler(async ({ data, context }) => {

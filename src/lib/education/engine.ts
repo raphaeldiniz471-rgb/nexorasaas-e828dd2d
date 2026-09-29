@@ -179,6 +179,19 @@ export function decideNext(nodes: NodeState[], now = new Date(), lessonsDone = n
 /* ───────── Planner ───────── */
 export type PlanItem = { day: string; kind: "lesson" | "exercise" | "review" | "simulation"; node_id: string | null; title: string; minutes: number };
 
+export const simulationSlotsForDuration = (days: number) => Math.min(3, Math.max(0, Math.floor(days / 10)));
+
+export function simulationAccess(startDate: string, now = new Date(), existingSlots: number[] = []) {
+  const start = new Date(`${startDate}T12:00:00Z`);
+  const current = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
+  const courseDay = Math.max(1, Math.floor((current.getTime() - start.getTime()) / 86400000) + 1);
+  const unlocked = Math.min(3, Math.floor(courseDay / 10));
+  const used = new Set(existingSlots.filter((slot) => slot >= 1 && slot <= 3));
+  const nextSlot = [1, 2, 3].find((slot) => slot <= unlocked && !used.has(slot)) ?? null;
+  const nextUnlockDay = [10, 20, 30].find((day) => day > courseDay) ?? null;
+  return { courseDay, unlocked, used: used.size, nextSlot, nextUnlockDay };
+}
+
 export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: string | null; minutesPerDay?: number; lessonsDone?: Set<string> }): PlanItem[] {
   const start = opts.start ?? new Date();
   const mpd = Math.max(20, opts.minutesPerDay ?? 60);
@@ -196,15 +209,16 @@ export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: s
   const out: PlanItem[] = [];
   let day = 0, used = 0;
   const dayStr = (d: number) => new Date(start.getTime() + d * 86400000).toISOString().slice(0, 10);
-  let sinceSim = 0;
   for (const item of queue) {
-    if (used + item.minutes > mpd) { day++; used = 0; sinceSim++; }
+    if (used + item.minutes > mpd) { day++; used = 0; }
     if (day >= totalDays - 1) break;
-    if (sinceSim >= 7) { out.push({ day: dayStr(day), kind: "simulation", node_id: null, title: "Simulado semanal", minutes: mpd }); day++; used = 0; sinceSim = 0; }
     out.push({ ...item, day: dayStr(day) });
     used += item.minutes;
   }
-  out.push({ day: dayStr(Math.min(totalDays - 1, day + 1)), kind: "simulation", node_id: null, title: "Simulado geral", minutes: mpd });
+  for (let slot = 1; slot <= simulationSlotsForDuration(totalDays); slot++) {
+    out.push({ day: dayStr(slot * 10 - 1), kind: "simulation", node_id: null, title: `Simulado ${slot} de 3`, minutes: mpd });
+  }
+  out.sort((a, b) => a.day.localeCompare(b.day) || (a.kind === "simulation" ? 1 : -1));
   return out;
 }
 

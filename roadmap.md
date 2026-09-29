@@ -8,3 +8,4 @@
 - [x] Integrar progresso ao Assistente e Dashboard
 - [x] Testar jornada autenticada e responsividade
 - [x] Separar Meus Cursos do ambiente interno e retomar a última aula ou atividade
+- [ ] Entregar ambiente interno com sete áreas, simulados em 10/20/30 dias, domínio adaptativo e Assistente contextual

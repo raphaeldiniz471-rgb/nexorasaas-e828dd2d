@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, canTransition, decideNext, gradeAnswer, updateMastery, validateQuestion } from "../engine";
+import { buildPlan, canTransition, decideNext, gradeAnswer, simulationAccess, updateMastery, validateQuestion } from "../engine";
 import { generateQuestions, understandGoal, curriculumFor } from "../brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, strategyFor } from "../pedagogy";
 
@@ -37,6 +37,14 @@ describe("education engine", () => {
     const plan = buildPlan(nodes, { minutesPerDay: 60 });
     expect(plan.at(-1)?.kind).toBe("simulation");
     expect(plan[0].node_id).toBe("a");
+    expect(plan.filter((item) => item.kind === "simulation")).toHaveLength(2);
+  });
+  it("unlocks at most three simulations every ten course days", () => {
+    expect(simulationAccess("2026-09-01", new Date("2026-09-09T12:00:00Z"), [])).nextSlot).toBeNull();
+    expect(simulationAccess("2026-09-01", new Date("2026-09-10T12:00:00Z"), []).nextSlot).toBe(1);
+    expect(simulationAccess("2026-09-01", new Date("2026-09-20T12:00:00Z"), [1]).nextSlot).toBe(2);
+    expect(simulationAccess("2026-09-01", new Date("2026-09-30T12:00:00Z"), [1, 2]).nextSlot).toBe(3);
+    expect(simulationAccess("2026-09-01", new Date("2026-10-20T12:00:00Z"), [1, 2, 3]).nextSlot).toBeNull();
   });
   it("brains are generic", () => {
     expect(understandGoal("Quero me preparar para a Guarda Municipal").category).toBe("concurso");

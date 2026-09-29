@@ -2,7 +2,7 @@
  * Education Orchestrator — coordena os subcérebros e controla a jornada.
  * Escritas somente no servidor (service role) após verificação de dono.
  */
-import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
+import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, simulationAccess, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
 import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
@@ -136,7 +136,14 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     }
   }
   if (!qids.length) throw new Error("Não encontrei fontes suficientes para criar questões válidas sobre esses assuntos agora.");
-  const { data: a } = await db.from("edu_assessments").insert({ journey_id: j.id, user_id: userId, kind, title, node_id: nodes.length === 1 ? nodes[0].id : null, question_ids: qids, blueprint, status: "READY" }).select("id").single();
+  const { data: a, error: assessmentError } = await db.from("edu_assessments").insert({ journey_id: j.id, user_id: userId, kind, title, node_id: nodes.length === 1 ? nodes[0].id : null, question_ids: qids, blueprint, simulation_slot: kind === "simulation" ? Number(blueprint.simulationSlot ?? 0) || null : null, status: "READY" }).select("id").single();
+  if (assessmentError) {
+    if (kind === "simulation" && assessmentError.code === "23505") {
+      const { data: existing } = await db.from("edu_assessments").select("id").eq("journey_id", j.id).eq("kind", "simulation").eq("simulation_slot", blueprint.simulationSlot).single();
+      if (existing) return existing.id as string;
+    }
+    throw assessmentError;
+  }
   await emit(db, userId, j.id, "assessment.created", "assessment", { kind, questions: qids.length }, "info", Date.now() - t0);
   return a.id as string;
 }
@@ -334,12 +341,18 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
   if (["NEW", "GOAL_IDENTIFIED", "CURRICULUM_READY", "DIAGNOSIS_PENDING", "DIAGNOSIS_RUNNING"].includes(j.state)) throw new Error("Conclua o diagnóstico primeiro.");
   let aId: string;
   if (kind === "simulation") {
+    const startDate = j.start_date ?? String(j.created_at).slice(0, 10);
+    const { data: existingSimulations } = await db.from("edu_assessments").select("id,simulation_slot").eq("journey_id", journeyId).eq("kind", "simulation");
+    const access = simulationAccess(startDate, new Date(), (existingSimulations ?? []).map((row: any) => Number(row.simulation_slot)).filter(Boolean));
+    if (!access.nextSlot) {
+      if (access.used >= 3) throw new Error("Os 3 simulados deste curso já foram utilizados.");
+      throw new Error(access.nextUnlockDay ? `O próximo simulado será liberado no dia ${access.nextUnlockDay} do curso.` : "Nenhum novo simulado está disponível agora.");
+    }
     const { data: nodes } = await db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,weight").eq("journey_id", journeyId).order("position");
     const subs = (nodes ?? []).filter((n: any) => n.kind === "subject").map((s: any) => ({ id: s.id, title: s.title, weight: Number(s.weight), topics: (nodes ?? []).filter((t: any) => t.parent_id === s.id) }));
     const bp = simulationBlueprint(subs, 20);
     const picks = bp.flatMap((b) => b.topics.slice(0, b.questions));
-    const { count } = await db.from("edu_assessments").select("id", { count: "exact", head: true }).eq("journey_id", journeyId).eq("kind", "simulation");
-    aId = await createAssessment(db, userId, j, "simulation", `Simulado #${String((count ?? 0) + 1).padStart(3, "0")}`, picks, 2, ["multiple_choice", "true_false"], { distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
+    aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de 3`, picks, 2, ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
   } else {
     const target = nodeId ?? j.next_action?.node_id;
     if (!target) throw new Error("Escolha um assunto.");
@@ -374,9 +387,9 @@ export async function dashboard(userId: string, journeyId: string) {
     db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,objective,position").eq("journey_id", journeyId).order("position"),
     db.from("edu_mastery").select("node_id,mastery,attempts,correct,self_difficulty,next_review_at,error_streak").eq("journey_id", journeyId),
     db.from("edu_plan_items").select("*").eq("journey_id", journeyId).order("day").limit(60),
-    db.from("edu_assessments").select("id,kind,title,status,created_at,question_ids,blueprint").eq("journey_id", journeyId).order("created_at", { ascending: false }),
+    db.from("edu_assessments").select("id,kind,title,status,created_at,question_ids,blueprint,simulation_slot,node_id").eq("journey_id", journeyId).order("created_at", { ascending: false }),
     db.from("edu_attempts").select("id,assessment_id,number,status,score,max_score,percent,result,started_at,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
-    db.from("edu_lessons").select("id,node_id,status,strategy,created_at,completed_at").eq("journey_id", journeyId).order("created_at", { ascending: false }),
+    db.from("edu_lessons").select("id,node_id,status,strategy,progress_pct,active_seconds,created_at,completed_at").eq("journey_id", journeyId).order("created_at", { ascending: false }),
     db.from("edu_videos").select("node_id,title,url,channel").eq("journey_id", journeyId).limit(30),
     db.from("edu_sources").select("title,url,kind,conflict,retrieved_at").eq("journey_id", journeyId).neq("kind", "material").limit(30),
     db.from("edu_events").select("type,module,level,latency_ms,created_at").eq("journey_id", journeyId).order("created_at", { ascending: false }).limit(40),
@@ -385,7 +398,23 @@ export async function dashboard(userId: string, journeyId: string) {
   const aIds = new Set((assessments.data ?? []).map((a: { id: string }) => a.id));
   const titles = (nodes.data ?? []).map((n: any) => String(n.title ?? "").toLowerCase()).filter((t: string) => t.length > 3);
   const courseDocuments = (documents.data ?? []).filter((d: any) => titles.some((t: string) => `${d.title ?? ""} ${d.request ?? ""}`.toLowerCase().includes(t)));
-  return { journey: j, nodes: nodes.data ?? [], mastery: mastery.data ?? [], plan: plan.data ?? [], assessments: assessments.data ?? [], attempts: (attempts.data ?? []).filter((a: { assessment_id: string }) => aIds.has(a.assessment_id)), lessons: lessons.data ?? [], videos: videos.data ?? [], sources: sources.data ?? [], events: events.data ?? [], documents: courseDocuments };
+  const simulations = (assessments.data ?? []).filter((a: any) => a.kind === "simulation");
+  const simulation = simulationAccess(j.start_date ?? String(j.created_at).slice(0, 10), new Date(), simulations.map((a: any) => Number(a.simulation_slot)).filter(Boolean));
+  return { journey: j, nodes: nodes.data ?? [], mastery: mastery.data ?? [], plan: plan.data ?? [], assessments: assessments.data ?? [], attempts: (attempts.data ?? []).filter((a: { assessment_id: string }) => aIds.has(a.assessment_id)), lessons: lessons.data ?? [], videos: videos.data ?? [], sources: sources.data ?? [], events: events.data ?? [], documents: courseDocuments, simulation };
+}
+
+export async function setDomainConfidence(userId: string, journeyId: string, nodeId: string, confidence: "strong" | "learning" | "difficulty") {
+  const db = await admin();
+  const j = await ownJourney(db, userId, journeyId);
+  const { data: node } = await db.from("edu_curriculum_nodes").select("id,title").eq("id", nodeId).eq("journey_id", journeyId).maybeSingle();
+  if (!node) throw new Error("Assunto não encontrado neste curso.");
+  const selfDifficulty = confidence === "strong" ? 1 : confidence === "learning" ? 2 : 3;
+  const patch: Record<string, unknown> = { self_difficulty: selfDifficulty };
+  if (confidence === "difficulty") patch.next_review_at = new Date().toISOString();
+  await db.from("edu_mastery").update(patch).eq("journey_id", journeyId).eq("node_id", nodeId).eq("user_id", userId);
+  await emit(db, userId, journeyId, "domain.self_assessed", "memory", { nodeId, confidence });
+  const next = PLAN_STATES.has(j.state) ? await recalcPlan(db, userId, j, `autoavaliação atualizada em ${node.title}`) : null;
+  return { ok: true, next };
 }
 
 export async function attemptView(userId: string, attemptId: string) {

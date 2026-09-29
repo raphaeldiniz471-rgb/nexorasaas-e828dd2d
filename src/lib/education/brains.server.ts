@@ -179,7 +179,7 @@ export const LESSON_VERSION = 2;
 
 export function sentencesOf(text: string): string[] {
   return text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map((s) => s.trim())
-    .filter((s) => s.length >= 50 && s.length <= 260 && !/[{}|=]|\bISBN\b|http/.test(s));
+    .filter((s) => s.length >= 50 && s.length <= 260 && !/[{}|=]|\bISBN\b|http|\.\.\.|…/.test(s));
 }
 
 export type ExamHint = { stem: string; explanation: string; origin?: string };

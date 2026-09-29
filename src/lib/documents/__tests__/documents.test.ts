@@ -23,7 +23,6 @@ function model(): DocumentModel {
     references: [{ id: "r1", title: "Fonte", url: "https://pt.wikipedia.org", source: "Wikipédia" }],
     conclusion: "Conclusão.",
   };
-  m.mindMap = buildMindMap(m);
   return m;
 }
 
@@ -33,17 +32,39 @@ describe("Nexora Document Creation System", () => {
     expect(s.topic).toBe("História do Brasil");
     expect(s.level).toBe("medio");
     expect(s.kind).toBe("apostila");
+    expect(s.wantsMindMap).toBe(false);
+    expect(s.wantsImages).toBe(true);
+  });
+
+  it("inclui mapa mental somente quando o pedido é explícito", () => {
+    expect(understand("Crie um PDF sobre genética").wantsMindMap).toBe(false);
+    expect(understand("Crie uma apostila com mapa mental sobre genética").wantsMindMap).toBe(true);
+    expect(understand("Crie um mapa mental sobre genética").wantsMindMap).toBe(true);
+    expect(understand("Crie uma apostila sem mapa mental sobre genética").wantsMindMap).toBe(false);
   });
 
   it("planeja, renderiza e gera PDF válido multipágina sem links quebrados", () => {
     const m = model();
-    expect(planPages(m).some((p) => p.type === "mapa")).toBe(true);
+    expect(planPages(m).some((p) => p.type === "mapa")).toBe(false);
     const { pages } = renderDocumentPages(m, new Map());
     const pdf = buildPdf(pages, { title: m.metadata.title }, []);
     expect(atob(pdf.base64).startsWith("%PDF-1.4")).toBe(true);
     expect(pdf.pageCount).toBeGreaterThan(12);
     expect(pdf.brokenLinks).toBe(0);
     expect(auditDocument(m, pdf).ok).toBe(true);
+  });
+
+  it("usa estruturas editoriais diferentes conforme o tipo de PDF", () => {
+    const didatico = model();
+    const avaliacao = model();
+    avaliacao.spec = understand("Crie um simulado de História do Brasil");
+    const relatorio = model();
+    relatorio.spec = understand("Crie um relatório sobre História do Brasil");
+    expect(didatico.spec.composition).toBe("didatico");
+    expect(avaliacao.spec.composition).toBe("avaliacao");
+    expect(relatorio.spec.composition).toBe("analitico");
+    expect(planPages(avaliacao).some((p) => p.type === "sumario")).toBe(false);
+    expect(planPages(relatorio).find((p) => p.type === "apresentacao")?.label).toBe("Síntese executiva");
   });
 
   it("reaproveita capítulos inalterados (cache por fingerprint)", () => {

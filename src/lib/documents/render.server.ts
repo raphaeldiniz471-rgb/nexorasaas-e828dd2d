@@ -177,12 +177,15 @@ function renderMindMap(root: MindNode, chapters: Chapter[]): RenderedPage[] {
 
 /* ───────────── Page Planner ───────────── */
 export function planPages(model: DocumentModel): PlannedPage[] {
-  const pages: PlannedPage[] = [{ type: "capa", label: "Capa" }, { type: "sumario", label: "Sumário" }, { type: "apresentacao", label: "Apresentação" }];
+  const compact = model.spec.composition === "avaliacao" || model.spec.kind === "resumo";
+  const pages: PlannedPage[] = [{ type: "capa", label: "Capa" }];
+  if (!compact) pages.push({ type: "sumario", label: "Sumário" });
+  pages.push({ type: "apresentacao", label: compact ? "Orientações" : model.spec.composition === "analitico" ? "Síntese executiva" : "Apresentação" });
   if (model.mindMap) pages.push({ type: "mapa", label: "Mapa mental" });
   for (const c of model.chapters) {
     pages.push({ type: c.images.length ? "texto_imagem" : "aula", label: c.title, chapterId: c.id });
     for (const v of c.visuals) if (v.kind !== "highlight") pages.push({ type: v.kind === "timeline" ? "timeline" : "tabela", label: v.title, chapterId: c.id });
-    pages.push({ type: "resumo", label: `Resumo — ${c.title}`, chapterId: c.id });
+    if (model.spec.composition === "didatico" || model.spec.kind === "revisao") pages.push({ type: "resumo", label: `Resumo — ${c.title}`, chapterId: c.id });
   }
   if (model.exercises.length) pages.push({ type: "exercicios", label: "Exercícios" }, { type: "gabarito", label: "Gabarito" });
   if (model.conclusion) pages.push({ type: "conclusao", label: "Conclusão" });
@@ -196,8 +199,9 @@ export function renderChapter(model: DocumentModel, c: Chapter, index: number, i
   f.anchor(`ch:${c.id}`);
   f.page.ops.push(`${DS.color.primary} rg 0 ${DS.H - 40} ${DS.W} 40 re f`);
   f.text(DS.M, DS.H - 26, DS.size.small, `CAPÍTULO ${index + 1}`, true, DS.color.white);
-  f.page.links.push({ rect: [DS.W - 170, DS.H - 38, DS.W - DS.M, DS.H - 12], anchor: "map" });
-  f.text(DS.W - 160, DS.H - 26, DS.size.small, "< voltar ao mapa mental", true, DS.color.white);
+  const returnAnchor = model.mindMap ? "map" : "toc";
+  f.page.links.push({ rect: [DS.W - 170, DS.H - 38, DS.W - DS.M, DS.H - 12], anchor: returnAnchor });
+  f.text(DS.W - 160, DS.H - 26, DS.size.small, model.mindMap ? "< voltar ao mapa mental" : "< voltar ao sumário", true, DS.color.white);
   f.y = DS.TOP - 10;
   f.para(c.title, { size: DS.size.h1 - 4, bold: true, rgb: DS.color.primary, gap: 4 });
   if (c.objective) f.para(`Objetivo: ${c.objective}`, { size: DS.size.body, rgb: DS.color.muted, gap: 12 });
@@ -261,12 +265,16 @@ function renderPass(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chap
   const outline: OutlineItem[] = [];
   const subject = model.spec.subject ?? "geral";
   const [bg, band] = COVER[subject] ?? [DS.color.primary, DS.color.accent];
+  const profile = model.spec.composition ?? "didatico";
   // Capa
   const cover = new Flow("Capa", "capa");
   cover.anchor("cover");
-  cover.page.ops.push(`${bg} rg 0 0 ${DS.W} ${DS.H} re f`, `${band} rg 0 ${DS.H - 14} ${DS.W} 14 re f`, `${band} rg ${DS.M} 520 80 5 re f`);
-  // Composição geométrica discreta (identidade visual, não decoração aleatória).
-  cover.page.ops.push(`${band} RG 0.6 w`, ...[0, 1, 2, 3].map((k) => `${DS.W - 60 - k * 28} ${DS.H - 60} m ${DS.W - 60 - k * 28} ${DS.H - 230 + k * 20} l S`));
+  cover.page.ops.push(`${bg} rg 0 0 ${DS.W} ${DS.H} re f`);
+  if (profile === "editorial") cover.page.ops.push(`${band} rg 0 0 18 ${DS.H} re f`, `${band} rg ${DS.M} 518 150 5 re f`);
+  else if (profile === "referencia") cover.page.ops.push(`${band} rg 0 ${DS.H - 96} ${DS.W} 96 re f`, `${band} rg ${DS.W - 92} 0 92 ${DS.H - 96} re f`);
+  else if (profile === "analitico") cover.page.ops.push(`${band} rg 0 ${DS.H - 14} ${DS.W} 14 re f`, `${band} RG 1 w ${DS.M} 110 m ${DS.W - DS.M} 110 l S`, `${band} rg ${DS.M} 520 80 5 re f`);
+  else if (profile === "avaliacao") cover.page.ops.push(`${band} rg 0 ${DS.H - 180} ${DS.W} 10 re f`, `${band} RG 1 w ${DS.M} 500 m ${DS.W - DS.M} 500 l S`);
+  else cover.page.ops.push(`${band} rg 0 ${DS.H - 14} ${DS.W} 14 re f`, `${band} rg ${DS.M} 520 80 5 re f`, `${band} RG 0.6 w`, ...[0, 1, 2, 3].map((k) => `${DS.W - 60 - k * 28} ${DS.H - 60} m ${DS.W - 60 - k * 28} ${DS.H - 230 + k * 20} l S`));
   const coverImg = model.chapters.find((c) => c.images[0] && imgs.get(c.images[0].url))?.images[0];
   const ci = coverImg ? imgs.get(coverImg.url) : undefined;
   if (ci && ci.width >= ci.height) {
@@ -274,7 +282,7 @@ function renderPass(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chap
     cover.page.ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${DS.M} 570 cm /${ci.key} Do Q`, `${band} rg ${DS.M} 566 ${w} 3 re f`);
     cover.page.images.push(ci.key);
   }
-  cover.y = 540 - 40;
+  cover.y = profile === "avaliacao" ? 470 : 500;
   if (SUBJECT_NAME[subject]) cover.text(DS.M, 540, 10, SUBJECT_NAME[subject], true, band);
   cover.para(model.metadata.title, { size: 32, bold: true, rgb: DS.color.white, gap: 12 });
   cover.para(model.metadata.subtitle, { size: 14, rgb: "0.88 0.9 0.96", gap: 30 });
@@ -285,25 +293,28 @@ function renderPass(model: DocumentModel, imgs: Map<string, EmbeddedImage>, chap
   cover.text(DS.M + 62, 58, 9, "Material editorial", false, "0.88 0.9 0.96");
   out.push(...cover.pages);
   outline.push({ title: "Capa", anchor: "cover" });
-  // Sumário
-  const toc = new Flow("Sumário", "sumario");
-  toc.anchor("toc");
-  outline.push({ title: "Sumário", anchor: "toc" });
-  toc.heading("Sumário", DS.size.h1);
-  model.chapters.forEach((c, i) => {
-    toc.ensure(20);
-    toc.text(DS.M, toc.y, 12, `${i + 1}. ${c.title}`.slice(0, 70), false, DS.color.ink);
-    const pg = pageOf?.get(`ch:${c.id}`);
-    toc.page.ops.push(`${DS.color.line} RG 0.4 w [1 2] 0 d ${DS.M + Math.min(380, (`${i + 1}. ${c.title}`.slice(0, 70).length) * 6) + 6} ${toc.y} m ${DS.W - DS.M - 26} ${toc.y} l S [] 0 d`);
-    toc.text(DS.W - DS.M - 20, toc.y, 12, pg ? String(pg) : "  ", true, DS.color.primary);
-    toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: `ch:${c.id}` });
-    toc.y -= 22;
-  });
-  if (model.exercises.length) { toc.text(DS.M, toc.y, 12, "Exercícios e gabarito", true, DS.color.primary); toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: "ex" }); toc.y -= 22; }
-  out.push(...toc.pages);
+  // Sumário nos formatos longos; avaliações e resumos vão direto ao conteúdo.
+  const compact = profile === "avaliacao" || model.spec.kind === "resumo";
+  if (!compact) {
+    const toc = new Flow("Sumário", "sumario");
+    toc.anchor("toc");
+    outline.push({ title: "Sumário", anchor: "toc" });
+    toc.heading(profile === "referencia" ? "Navegação rápida" : "Sumário", DS.size.h1);
+    model.chapters.forEach((c, i) => {
+      toc.ensure(20);
+      toc.text(DS.M, toc.y, 12, `${i + 1}. ${c.title}`.slice(0, 70), false, DS.color.ink);
+      const pg = pageOf?.get(`ch:${c.id}`);
+      toc.page.ops.push(`${DS.color.line} RG 0.4 w [1 2] 0 d ${DS.M + Math.min(380, (`${i + 1}. ${c.title}`.slice(0, 70).length) * 6) + 6} ${toc.y} m ${DS.W - DS.M - 26} ${toc.y} l S [] 0 d`);
+      toc.text(DS.W - DS.M - 20, toc.y, 12, pg ? String(pg) : "  ", true, DS.color.primary);
+      toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: `ch:${c.id}` });
+      toc.y -= 22;
+    });
+    if (model.exercises.length) { toc.text(DS.M, toc.y, 12, "Exercícios e gabarito", true, DS.color.primary); toc.page.links.push({ rect: [DS.M, toc.y - 4, DS.W - DS.M, toc.y + 12], anchor: "ex" }); toc.y -= 22; }
+    out.push(...toc.pages);
+  }
   // Apresentação
   const intro = new Flow("Apresentação", "apresentacao");
-  intro.heading("Apresentação", DS.size.h1);
+  intro.heading(compact ? "Orientações" : profile === "analitico" ? "Síntese executiva" : profile === "referencia" ? "Como consultar este material" : "Apresentação", DS.size.h1);
   if (model.metadata.objective) intro.para(model.metadata.objective, { gap: 12 });
   intro.box(model.chapters.map((c, i) => `${i + 1}. ${c.title} - ${c.objective}`), "O que você vai aprender");
   out.push(...intro.pages);

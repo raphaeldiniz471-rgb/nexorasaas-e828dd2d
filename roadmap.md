@@ -12,3 +12,19 @@
 - [x] Manter abas próprias no curso e exibir todas as aulas do currículo, sem limitar ao cronograma diário
 - [x] Remover a navegação global dentro do curso e adicionar Voltar ao Assistente ao fim da navegação própria
 - [x] Abrir todo curso na visão geral e manter as sete áreas em menu lateral vertical recolhível, sobreposto e com fechamento automático
+
+# Documentos e PDFs
+
+- [x] Tornar mapa mental opcional e somente por pedido explícito
+- [x] Variar estrutura e composição conforme o tipo editorial
+- [x] Preservar imagens relevantes com atribuição e layout adaptável
+- [x] Validar testes, compilação e PDF renderizado
+
+# Slides integrado ao Assistente
+
+- [ ] Auditar módulos existentes de apresentações, Assistente, projetos, créditos e persistência
+- [ ] Integrar detecção de intenções e orquestração do Presentation Engine antes da cobrança
+- [ ] Implementar cérebros especializados, busca licenciada de imagens e rastreabilidade
+- [ ] Implementar editor, autosave, versões, comandos por conversa e modo apresentação
+- [ ] Implementar exportações disponíveis, compartilhamento, segurança e logs
+- [ ] Validar criação, edição e apresentação em desktop e celular

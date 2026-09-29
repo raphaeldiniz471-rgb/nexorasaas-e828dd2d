@@ -8,6 +8,8 @@ export type DocKind =
   | "apostila" | "guia" | "livro" | "documento" | "revisao" | "resumo" | "manual" | "enem" | "concurso"
   | "lista" | "prova" | "simulado" | "relatorio";
 
+export type CompositionProfile = "didatico" | "editorial" | "referencia" | "analitico" | "avaliacao";
+
 export type DocSpec = {
   kind: DocKind;
   topic: string;
@@ -24,6 +26,7 @@ export type DocSpec = {
   /** Páginas pedidas explicitamente ("40 páginas"). */
   targetPages?: number | null;
   wantsCharts?: boolean;
+  composition: CompositionProfile;
   /** Material criado a partir de uma aula do sistema de Aulas. */
   sourceLesson?: { lessonId: string; journeyId: string; title: string } | null;
 };

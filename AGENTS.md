@@ -11,3 +11,4 @@
 - Simulados de curso usam slots idempotentes 1–3 liberados nos dias 10, 20 e 30; a restrição fica no servidor e no índice único — impede antecipação e duplicação concorrente.
 - `/estudos/$id` usa menu vertical exclusivo, recolhível e sobreposto ao conteúdo; abre sempre em Curso, fecha ao escolher uma área e retorna ao Assistente no fim — preserva largura total e evita duplicar a navegação global.
 - Concursos: catálogo (`edu_catalog_*`), banco compartilhado (`edu_bank_questions` + gabarito em `edu_bank_keys` só no servidor) e regras puras em `src/lib/education/concursos.ts`; origem "real" exige banca/concurso/ano/cargo/fonte via gatilho — impede questão inventada apresentada como oficial.
+- Questões adaptadas são moldadas por `forgeVariants` (src/lib/education/concursos.ts) combinando itens reais do mesmo bloco, com `derived_key` idempotente e gabarito derivado do oficial — nada inventado, sem IA externa.

@@ -147,3 +147,73 @@ export function parseEdital(text: string) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- forja de questões adaptadas
+/** Item real Certo/Errado com gabarito conhecido (apenas servidor). */
+export type SourceItem = { id: string; subject_slug: string; topic: string; group_key: string | null; stem: string; item_number: number | null; banca: string | null; concurso: string | null; ano: number | null; correct: string; explanation: string };
+export type ForgedQuestion = { derived_key: string; derived_from: string[]; subject_slug: string; topic: string; difficulty: number; stem: string; options: { key: string; text: string }[]; correct: string; explanation: string; concept: string; source_note: string };
+
+const KEYS = ["A", "B", "C", "D", "E"];
+function seeded(seed: string) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
+function seededShuffle<T>(a: T[], seed: string) { const r = seeded(seed); const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; }
+/** Separa o contexto comum (antes da linha em branco) da assertiva. */
+export function splitItem(stem: string) { const i = stem.indexOf("\n\n"); return i < 0 ? { context: "", claim: stem } : { context: stem.slice(0, i), claim: stem.slice(i + 2) }; }
+
+/**
+ * Molda questões de múltipla escolha a partir de itens reais do mesmo bloco (mesmo contexto).
+ * Nada é inventado: cada alternativa é uma assertiva oficial e o gabarito deriva do gabarito oficial.
+ */
+export function forgeVariants(items: SourceItem[]): ForgedQuestion[] {
+  const groups = new Map<string, SourceItem[]>();
+  for (const it of items) if (it.group_key && (it.correct === "C" || it.correct === "E")) { const g = groups.get(it.group_key) ?? []; g.push(it); groups.set(it.group_key, g); }
+  const out: ForgedQuestion[] = [];
+  for (const [gk, g] of groups) {
+    const certos = g.filter((i) => i.correct === "C"), errados = g.filter((i) => i.correct === "E");
+    const make = (target: SourceItem, others: SourceItem[], mode: "correta" | "incorreta") => {
+      if (others.length < 2) return;
+      const distract = seededShuffle(others, target.id).slice(0, Math.min(4, others.length));
+      const all = seededShuffle([target, ...distract], `${gk}:${target.id}:${mode}`);
+      const ids = all.map((a) => a.id);
+      const raw = splitItem(target.stem).context.replace(/[,\s]*julgue o item( a seguir)?\.?\s*$/i, "").replace(/[,;\s]+$/, "").trim();
+      const ctx = raw ? (/[.!?]$/.test(raw) ? raw : raw + ".") : "";
+      const opts = all.map((a, i) => ({ key: KEYS[i], text: splitItem(a.stem).claim }));
+      const correct = KEYS[all.indexOf(target)];
+      const refs = all.map((a, i) => `${KEYS[i]}) item ${a.item_number ?? "?"} — gabarito oficial ${a.correct === "C" ? "Certo" : "Errado"}: ${a.explanation.replace(/^Gabarito oficial definitivo: (Certo|Errado)\.\s*/, "")}`).join("\n");
+      const topics = [...new Set(all.map((a) => a.topic))];
+      out.push({
+        derived_key: `mc-${mode}:${[...ids].sort().join(",")}:${target.id}`,
+        derived_from: ids, subject_slug: target.subject_slug, topic: topics.length === 1 ? topics[0] : target.topic,
+        difficulty: all.length >= 5 ? 3 : 2,
+        stem: `${ctx ? ctx + "\n\n" : ""}Assinale a opção ${mode}.`,
+        options: opts, correct,
+        explanation: `A alternativa ${correct} é a única ${mode}, conforme o gabarito oficial dos itens de origem.\n${refs}`,
+        concept: target.topic,
+        source_note: `Adaptada pela Nexora a partir dos itens ${all.map((a) => a.item_number).join(", ")} da prova ${target.banca ?? ""} — ${target.concurso ?? ""} (${target.ano ?? ""}).`,
+      });
+    };
+    for (const c of certos) make(c, errados, "correta");
+    for (const e of errados) make(e, certos, "incorreta");
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- recuperação para perguntas abertas
+const STOP = new Set("a o os as de da do das dos e é em um uma que para por com no na nos nas se ao à qual quais como o que me sobre isso esse essa ou mais menos ser foi são tem ter pode explique explica fale quero saber".split(" "));
+export function tokens(s: string) { return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9º§]+/).filter((w) => w.length > 2 && !STOP.has(w)); }
+export type KnowledgeDoc = { id: string; kind: "questao" | "aula" | "lei"; title: string; text: string; source?: string | null };
+/** Ranqueia documentos do curso por sobreposição de termos (BM25 simplificado, determinístico). */
+export function rankDocs(query: string, docs: KnowledgeDoc[], k = 4) {
+  const q = [...new Set(tokens(query))];
+  if (!q.length) return [];
+  const toks = docs.map((d) => tokens(`${d.title} ${d.title} ${d.text}`));
+  const df = new Map<string, number>();
+  for (const t of toks) for (const w of new Set(t)) df.set(w, (df.get(w) ?? 0) + 1);
+  const avg = toks.reduce((s, t) => s + t.length, 0) / Math.max(1, toks.length);
+  const scored = docs.map((d, i) => {
+    const tf = new Map<string, number>(); for (const w of toks[i]) tf.set(w, (tf.get(w) ?? 0) + 1);
+    let s = 0, hits = 0;
+    for (const w of q) { const f = tf.get(w) ?? 0; if (!f) continue; hits++; const idf = Math.log(1 + (docs.length - (df.get(w) ?? 0) + 0.5) / ((df.get(w) ?? 0) + 0.5)); s += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * toks[i].length / avg)); }
+    return { d, s, cover: hits / q.length };
+  }).filter((x) => x.s > 0 && x.cover >= Math.min(0.5, 1 / q.length + 0.01));
+  return scored.sort((a, b) => b.s - a.s).slice(0, k);
+}

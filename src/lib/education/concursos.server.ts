@@ -1,5 +1,5 @@
 /** Nexora Concursos — operações de servidor. Gabarito e escrita de respostas só aqui. */
-import { aggregate, achievementsFor, buildStudyPlan, effectiveOrigin, errorTopics, levelFromXp, nextStreak, parseEdital, xpForLevel, type AnswerRow } from "./concursos";
+import { forgeVariants, rankDocs, splitItem, type KnowledgeDoc, type SourceItem, aggregate, achievementsFor, buildStudyPlan, effectiveOrigin, errorTopics, levelFromXp, nextStreak, parseEdital, xpForLevel, type AnswerRow } from "./concursos";
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -102,6 +102,7 @@ export async function startSession(userId: string, p: { courseSlug: string; mode
   const db = await admin();
   const { data: c } = await db.from("edu_catalog_courses").select("slug,subjects").eq("slug", p.courseSlug).maybeSingle();
   if (!c) throw new Error("Curso não encontrado");
+  await forge(db, p.subject ? [p.subject] : c.subjects).catch(() => null);
   let ids: string[] = [];
   let rows: any[] = [];
   const cols = "id,subject_slug,topic,difficulty,stem,options,origin,banca,concurso,ano,cargo,source_url,source_note,legal_source_id,status";
@@ -204,8 +205,13 @@ export function edital(text: string) {
 }
 
 /** Professor Nexora — responde apenas com dados reais do aluno e do banco (sem IA externa). */
-export async function tutor(userId: string, p: { courseSlug: string; action: "analisar" | "estudar" | "explicar" | "plano"; questionId?: string | null }) {
+export async function tutor(userId: string, p: { courseSlug: string; action: "analisar" | "estudar" | "explicar" | "plano" | "perguntar"; questionId?: string | null; question?: string | null }) {
   const db = await admin();
+  if (p.action === "perguntar") {
+    const k = await courseKnowledge(userId, p.question ?? "", p.courseSlug);
+    if (!k.hits.length) return { text: "Não encontrei esse assunto no banco deste curso ainda. Reformule com o nome do tema (ex.: \"cadeia de custódia\", \"negação da condicional\") ou pergunte no Assistente." };
+    return { text: k.hits.map((h: any) => `• ${h.title}\n${h.text.replace(/^Gabarito oficial definitivo: (Certo|Errado)\.\s*/m, "")}${h.source ? `\nFonte: ${h.source}` : ""}`).join("\n\n") };
+  }
   const data = await course(userId, p.courseSlug);
   if (p.action === "explicar" && p.questionId) {
     const { data: a } = await db.from("edu_bank_answers").select("chosen,is_correct").eq("user_id", userId).eq("question_id", p.questionId).order("created_at", { ascending: false }).limit(1).maybeSingle();
@@ -234,4 +240,51 @@ export async function flags(userId: string, isAdmin: boolean, resolveId?: string
   if (resolveId) await db.from("edu_content_flags").update({ status: "revisado", resolved_at: new Date().toISOString(), resolved_by: userId }).eq("id", resolveId);
   const { data } = await db.from("edu_content_flags").select("id,content_type,content_id,reason,status,created_at").eq("status", "aberto").order("created_at", { ascending: false }).limit(50);
   return data ?? [];
+}
+
+/** Molda questões adaptadas a partir das reais (idempotente por derived_key). */
+export async function forge(db: DB, subjects: string[]) {
+  const { data: reals } = await db.from("edu_bank_questions").select("id,subject_slug,topic,group_key,stem,item_number,banca,concurso,ano,edu_bank_keys(correct,explanation)").eq("origin", "real").eq("status", "active").in("subject_slug", subjects);
+  const items: SourceItem[] = (reals ?? []).map((r: any) => { const k = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys; return k ? { ...r, correct: k.correct, explanation: k.explanation } : null; }).filter(Boolean);
+  const forged = forgeVariants(items);
+  if (!forged.length) return { created: 0 };
+  const { data: existing } = await db.from("edu_bank_questions").select("derived_key").in("derived_key", forged.map((f) => f.derived_key));
+  const have = new Set((existing ?? []).map((e: any) => e.derived_key));
+  let created = 0;
+  for (const f of forged.filter((x) => !have.has(x.derived_key))) {
+    const { data: row, error } = await db.from("edu_bank_questions").insert({ subject_slug: f.subject_slug, topic: f.topic, difficulty: f.difficulty, stem: f.stem, options: f.options, origin: "adaptada", source_note: f.source_note, derived_from: f.derived_from, derived_key: f.derived_key, status: "active" }).select("id").single();
+    if (error || !row) continue;
+    const { error: kErr } = await db.from("edu_bank_keys").insert({ question_id: row.id, correct: f.correct, explanation: f.explanation, concept: f.concept });
+    if (kErr) { await db.from("edu_bank_questions").delete().eq("id", row.id); continue; }
+    created++;
+  }
+  return { created };
+}
+
+/** Responde perguntas abertas sobre o curso usando apenas o banco (questões, aulas e leis) — sem IA externa. */
+export async function courseKnowledge(userId: string, question: string, slug?: string | null) {
+  const db = await admin();
+  const g = await game(db, userId);
+  const courseSlug = slug ?? g.selected_course;
+  if (!courseSlug) return { course: null, hits: [] as any[], text: "" };
+  const { data: c } = await db.from("edu_catalog_courses").select("slug,title,subjects").eq("slug", courseSlug).maybeSingle();
+  if (!c) return { course: null, hits: [], text: "" };
+  const [qs, subj, legal] = await Promise.all([
+    db.from("edu_bank_questions").select("id,subject_slug,topic,stem,origin,banca,concurso,ano,source_url,item_number,edu_bank_keys(correct,explanation,concept)").eq("status", "active").in("subject_slug", c.subjects).limit(2000),
+    db.from("edu_catalog_subjects").select("slug,name,modules").in("slug", c.subjects),
+    db.from("edu_legal_sources").select("id,title,reference,url,status"),
+  ]);
+  const docs: KnowledgeDoc[] = [];
+  for (const q of qs.data ?? []) {
+    const k = Array.isArray(q.edu_bank_keys) ? q.edu_bank_keys[0] : q.edu_bank_keys;
+    if (!k) continue;
+    const src = q.origin === "real" ? `${q.banca} — ${q.concurso}, item ${q.item_number}` : q.origin === "adaptada" ? "Questão adaptada de prova real" : "Questão Nexora";
+    docs.push({ id: q.id, kind: "questao", title: `${q.topic} (${k.concept})`, text: `${splitItem(q.stem).claim}\n${k.explanation}`, source: src });
+  }
+  for (const s of subj.data ?? []) for (const m of s.modules ?? []) docs.push({ id: `${s.slug}:${m.title ?? m.name}`, kind: "aula", title: `${s.name} — ${m.title ?? m.name ?? ""}`, text: (m.lessons ?? []).map((l: any) => typeof l === "string" ? l : `${l.title ?? ""} ${l.summary ?? ""}`).join("; ") });
+  for (const l of legal.data ?? []) docs.push({ id: l.id, kind: "lei", title: l.title, text: l.reference ?? "", source: l.url });
+  const hits = rankDocs(question, docs, 4).map((h) => h.d);
+  if (!hits.length) return { course: c.title, hits: [], text: "" };
+  const text = [`Base do curso ${c.title} (banco Nexora de questões e aulas):`, ...hits.map((h) => `- [${h.kind}] ${h.title}: ${h.text.replace(/\s+/g, " ").slice(0, 600)}${h.source ? ` (fonte: ${h.source})` : ""}`)].join("\n");
+  return { course: c.title, hits, text };
 }

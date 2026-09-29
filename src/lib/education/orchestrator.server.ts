@@ -138,7 +138,7 @@ async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topi
     const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
     const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
     const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);
-    const origin = r.origin === "real" ? `${r.banca} – ${r.concurso} ${r.ano}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
+    const origin = r.origin === "real" ? `${r.banca} – ${String(r.concurso).includes(String(r.ano)) ? r.concurso : `${r.concurso} ${r.ano}`}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
     const isCE = opts.length === 2 && /certo/i.test(opts[0]);
     return { id: r.id as string, topic: r.topic as string, difficulty: r.difficulty as number, origin: r.origin as string, stem: `[${origin}]${isCE ? " Julgue o item a seguir." : ""}\n\n${r.stem}`, options: opts, correct: opts[Math.max(0, idx)], explanation: key.explanation as string, source: r.origin === "real" ? (r.source_url ?? origin) : (r.source_note ?? origin) };
   });
@@ -339,6 +339,7 @@ async function recalcPlan(db: DB, userId: string, j: any, reason: string) {
 async function buildLessonContent(db: DB, userId: string, j: any, node: { id: string; title: string }, parentTitle: string | null, strat: string) {
   let material = await timed(db, userId, j.id, "research", "lesson_material", () => materialFor(db, userId, j.id, node, j.goal));
   const hints = (await bankQuestionsFor(db, j.id, parentTitle ?? node.title, node.title, 6).catch(() => []))
+    .filter((b: any) => { const tw = bnrm(node.title).split(/\W+/).filter((w) => w.length > 3).map((w) => w.slice(0, Math.max(3, w.length - 2))); const hay = bnrm(`${b.topic} ${b.stem}`); return tw.some((w) => hay.includes(w)); })
     .map((b: any) => ({ stem: b.stem, explanation: b.explanation, origin: b.origin === "real" ? (b.stem.match(/^\[([^\]]+)\]/)?.[1] ?? "") : "Adaptada" }));
   let sections = composeLesson(node.title, material, strat, parentTitle, hints);
   if (!validateLesson(sections).ok) {

@@ -127,6 +127,9 @@ export const aulasCourseVideos = createServerFn({ method: "POST" }).middleware([
 export const aulasCourseMaterials = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ journeyId: uuid }).parse(i))
   .handler(async ({ data, context }) => J(await (await A()).courseMaterials(context.userId, data.journeyId)));
+export const aulasPrepareNext = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ journeyId: uuid }).parse(i))
+  .handler(async ({ data, context }) => (await O()).prepareNextLessons(context.userId, data.journeyId, 2));
 
 export const aulasCentral = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ journeyId: uuid.nullable().optional() }).parse(i ?? {}))

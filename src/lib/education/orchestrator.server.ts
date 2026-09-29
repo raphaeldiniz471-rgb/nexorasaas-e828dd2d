@@ -88,8 +88,10 @@ export async function startJourney(userId: string, message: string) {
   }
   await db.from("edu_journeys").update({ curriculum_confirmed: official.evidence.some((e) => e.kind === "official") }).eq("id", j.id);
   await setState(db, j, "CURRICULUM_READY");
-  await setState(db, j, "DIAGNOSIS_PENDING");
+  // Sem diagnóstico inicial: o plano nasce direto do currículo e se adapta pelos resultados reais.
+  await setState(db, j, "PROFILE_CREATED");
   await emit(db, userId, j.id, "curriculum.ready", "curriculum", { subjects: tree.length });
+  await recalcPlan(db, userId, j, "plano inicial");
   return { journeyId: j.id as string, resumed: false, goal: g.goal };
 }
 

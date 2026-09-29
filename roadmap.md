@@ -1,5 +1,6 @@
 # Cursos e Aulas
 
+- [x] Aplicar capas específicas e reutilizáveis nos cards, detalhes e retomada, com fallback seguro
 - [x] Evoluir dados com capas, feedback, vídeos e progresso em tempo real
 - [x] Gerar e persistir capas contextuais
 - [x] Reformular Meus cursos e painel do curso

@@ -4487,8 +4487,10 @@ export type Database = {
       }
       edu_gamification: {
         Row: {
+          achievements: string[]
           best_streak: number
           last_day: string | null
+          plan: Json | null
           selected_course: string | null
           streak: number
           updated_at: string
@@ -4496,8 +4498,10 @@ export type Database = {
           xp: number
         }
         Insert: {
+          achievements?: string[]
           best_streak?: number
           last_day?: string | null
+          plan?: Json | null
           selected_course?: string | null
           streak?: number
           updated_at?: string
@@ -4505,8 +4509,10 @@ export type Database = {
           xp?: number
         }
         Update: {
+          achievements?: string[]
           best_streak?: number
           last_day?: string | null
+          plan?: Json | null
           selected_course?: string | null
           streak?: number
           updated_at?: string

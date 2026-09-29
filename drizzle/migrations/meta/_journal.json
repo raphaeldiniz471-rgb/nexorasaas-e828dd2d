@@ -260,6 +260,13 @@
       "when": 1790652075154,
       "tag": "0036_concursos_central_preparacao",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790652118441,
+      "tag": "0037_concursos_study_plan",
+      "breakpoints": true
     }
   ]
 }

@@ -13,7 +13,7 @@ import type { Target } from "./entities";
 
 type DB = any;
 type Dialog = { user_id: string; active_target_key: string | null; pending_slot: string | null; queue: string[]; last_intent: string | null; last_topic: string | null; explain_depth: number; difficulty_pref: string | null; pedagogical_context: Record<string, unknown> };
-type Turn = { userId: string; message: string; history?: { role: string; content: string }[] };
+type Turn = { userId: string; message: string; history?: { role: string; content: string }[]; journeyId?: string | null };
 
 const link = (id: string, label = "Abrir meus estudos") => `\n\n[${label}](/estudos/${id})`;
 const plan = (reply: string, intent: string, suggestions: { label: string; prompt: string }[] = []): AssistantPlan => ({ reply, intent: `edu_${intent.toLowerCase()}`, actions: [], suggestions });
@@ -136,7 +136,7 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
   const db = await admin();
   const d = await loadDialog(db, t.userId);
   const profile0 = await loadProfile(db, t.userId, d.active_target_key);
-  const j0 = await activeJourney(db, t.userId, profile0);
+  const j0 = t.journeyId ? await activeJourney(db, t.userId, { journey_id: t.journeyId }) : await activeJourney(db, t.userId, profile0);
   const r = resolve(t.message, { pendingSlot: bypassPending ? null : d.pending_slot, lastIntent: d.last_intent, hasJourney: !!j0 });
   const aulas = await aulasCommand(db, t, j0).catch((e) => plan((e as Error).message, "error"));
   if (aulas) return aulas;

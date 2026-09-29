@@ -106,9 +106,16 @@ async function handleAssistantPost(request: Request): Promise<Response> {
         const rate = await consumeRateLimit("ai:chat", `user:${identity.user.id}`);
         if (!rate.allowed) return tooManyRequests(rate);
 
-        const { messages } = (await request.json()) as { messages?: UIMessage[] };
+        const { messages, journeyId } = (await request.json()) as { messages?: UIMessage[]; journeyId?: string };
         if (!Array.isArray(messages) || messages.length === 0 || messages.length > 50)
           return new Response("Messages required", { status: 400 });
+
+        let courseContext: { id: string; goal: string; profile: unknown; minutes_per_day: number | null; next_action: unknown } | null = null;
+        if (journeyId) {
+          const { data: journey } = await authClient.from("edu_journeys").select("id,goal,profile,minutes_per_day,next_action").eq("id", journeyId).eq("user_id", identity.user.id).maybeSingle();
+          if (!journey) return new Response("Curso não encontrado", { status: 404 });
+          courseContext = journey;
+        }
 
         const now = new Date();
         const turns: ConversationTurn[] = messages.map((m) => ({
@@ -117,6 +124,20 @@ async function handleAssistantPost(request: Request): Promise<Response> {
         }));
         const current = [...turns].reverse().find((t) => t.role === "user" && t.text)?.text ?? "";
         const history = turns.slice(0, Math.max(0, turns.length - 1));
+
+        if (courseContext) {
+          const normalized = current.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const minutes = normalized.match(/(?:ritmo|estudar|estudo|tempo).*?(\d{1,3})\s*(?:min|minutos)/)?.[1];
+          const difficulty = normalized.match(/(?:tenho dificuldade|dificuldade em|priorize|reforce)\s+(.{2,100})/i)?.[1]?.replace(/[.!?]+$/, "").trim();
+          const style = /mais facil|simplifique|bem simples/.test(normalized) ? "mais fácil" : /mais dificil|aprofunde|avancad/.test(normalized) ? "mais difícil" : null;
+          if (minutes || difficulty || style) {
+            const { applyLearnerProfile, markDifficulty } = await import("@/lib/education/orchestrator.server");
+            if (difficulty) await markDifficulty(identity.user.id, courseContext.id, difficulty);
+            if (minutes || style) await applyLearnerProfile(identity.user.id, courseContext.id, { minutesPerDay: minutes ? Number(minutes) : undefined, profile: style ? { explanation_style: style } : undefined });
+            const changes = [minutes ? `ritmo ajustado para ${minutes} minutos por dia` : "", difficulty ? `reforço priorizado em ${difficulty}` : "", style ? `explicações ajustadas para ${style}` : ""].filter(Boolean).join("; ");
+            return streamFinal(`✓ Curso atualizado: ${changes}.\n\nO cronograma e a próxima recomendação já foram recalculados.`, messages);
+          }
+        }
 
         // 1-4. ANÁLISE SEMÂNTICA → INTENÇÃO → CONTEXTO → REFERÊNCIAS
         const resolved = resolveIntent(current, history, now, DEFAULT_TZ);
@@ -251,6 +272,7 @@ async function handleAssistantPost(request: Request): Promise<Response> {
                   message: current,
                   level: levelState.effective,
                   userId: identity.user.id,
+                  journeyId: courseContext?.id,
                   history: history.map((t) => ({ role: t.role, content: t.text })),
                 });
             if (!plan) throw new Error("plano de PDF vazio");
@@ -304,6 +326,7 @@ async function handleAssistantPost(request: Request): Promise<Response> {
         const researchBlock = researchOut ? formatResearchBlock(researchOut) : "";
         const knowledgeBlock = formatKnowledgeBlock(knowledgeDocs);
         const system = `Você é a Assistente Nexora, integrada à conta deste usuário e capaz de responder conhecimento geral em qualquer área.
+${courseContext ? `MODO CURSO ATIVO: você está dentro do curso "${courseContext.goal}". Responda somente sobre este curso, suas matérias, atividades, progresso e ajustes pedagógicos. Se o pedido não pertence ao curso, diga brevemente que ele deve ser feito no Assistente geral. Contexto real do curso: próxima ação ${JSON.stringify(courseContext.next_action)}, ritmo ${courseContext.minutes_per_day ?? "não definido"} minutos/dia, perfil ${JSON.stringify(courseContext.profile ?? {})}.` : ""}
 
 REGRA FUNDAMENTAL: PRIMEIRO ENTENDER, DEPOIS VERIFICAR, SÓ ENTÃO RESPONDER.
 A MENSAGEM ATUAL é a autoridade. Use o histórico somente para referências e continuidade explícita; nunca troque o assunto atual pelo anterior.

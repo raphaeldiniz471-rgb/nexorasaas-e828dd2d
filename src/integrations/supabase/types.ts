@@ -3845,6 +3845,7 @@ export type Database = {
           kind: string
           node_id: string | null
           question_ids: string[]
+          simulation_slot: number | null
           status: string
           title: string
           user_id: string
@@ -3857,6 +3858,7 @@ export type Database = {
           kind?: string
           node_id?: string | null
           question_ids?: string[]
+          simulation_slot?: number | null
           status?: string
           title: string
           user_id: string
@@ -3869,6 +3871,7 @@ export type Database = {
           kind?: string
           node_id?: string | null
           question_ids?: string[]
+          simulation_slot?: number | null
           status?: string
           title?: string
           user_id?: string

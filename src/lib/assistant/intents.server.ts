@@ -198,6 +198,7 @@ export type IntentTurnInput = {
   message: string;
   level: AssistantLevel;
   userId?: string | null;
+  journeyId?: string | null;
   history?: { role: string; content: string }[];
   /** material anexado/pesquisado */
   material?: string;
@@ -232,7 +233,7 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
   if (input.userId) {
     try {
       const { runEducationTurn } = await import("@/lib/education/intent/engine.server");
-      const edu = await runEducationTurn({ userId: input.userId, message: input.message, history: input.history });
+      const edu = await runEducationTurn({ userId: input.userId, message: input.message, history: input.history, journeyId: input.journeyId });
       if (edu) return edu;
     } catch (e) { console.error("[education] intent engine", e); }
   }

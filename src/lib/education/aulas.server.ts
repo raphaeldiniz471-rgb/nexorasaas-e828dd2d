@@ -510,3 +510,67 @@ export async function educationSummary(userId: string) {
   if (v.empty) return null;
   return { objetivo: v.plan.goal, preparacao: v.plan.prep, progresso: v.plan.progress, pendentes: v.plan.pending, proxima: v.next ? `${v.next.title}${v.next.subtitle ? ` (${v.next.subtitle})` : ""}` : null, reforco: v.performance.weak.map((w: any) => w.title), dominados: v.performance.strong.map((w: any) => w.title), acerto: v.performance.accuracy, disciplinas: v.disciplines.map((d: any) => `${d.title} ${d.progress}%`) };
 }
+
+/* ───────── Vídeos essenciais do curso (mínimo 4, YouTube reais) ───────── */
+export async function courseVideos(userId: string, journeyId: string) {
+  const db = await admin();
+  const { data: j } = await db.from("edu_journeys").select("id,goal,category").eq("id", journeyId).eq("user_id", userId).maybeSingle();
+  if (!j) throw new Error("Curso não encontrado.");
+  const load = async () => (await db.from("edu_videos").select("id,title,url,channel,editorial_role,node_id,sort_order").eq("journey_id", journeyId).order("sort_order").limit(60)).data ?? [];
+  let vids: any[] = await load();
+  const uniq = () => { const seen = new Set<string>(); return vids.filter((v: any) => !seen.has(v.url) && seen.add(v.url)); };
+  if (uniq().length < 4) {
+    const { data: nodes } = await db.from("edu_curriculum_nodes").select("title,kind").eq("journey_id", journeyId).order("position").limit(40);
+    const subjects = (nodes ?? []).filter((n: any) => n.kind === "subject").map((n: any) => n.title);
+    const topics = (nodes ?? []).filter((n: any) => n.kind === "topic").map((n: any) => n.title);
+    const queries = [...subjects.slice(0, 6), ...topics.slice(0, 4)].map((t) => `${t} ${j.category === "concurso" ? "concurso" : ""} ${j.goal ?? ""}`.trim());
+    if (!queries.length) queries.push(String(j.goal ?? "aula"));
+    const { findVideos } = await import("@/lib/assistant/videos.server");
+    const have = new Set(uniq().map((v: any) => v.url));
+    let order = 100;
+    for (const q of queries) {
+      if (have.size >= 6) break;
+      const hits = await findVideos(q, 3).catch(() => []);
+      const fresh = hits.filter((h) => !have.has(h.url)).slice(0, 2);
+      if (!fresh.length) continue;
+      await db.from("edu_videos").insert(fresh.map((h) => ({ journey_id: journeyId, user_id: userId, node_id: null, title: h.title, url: h.url, channel: h.channel ?? null, editorial_role: "curso", sort_order: order++ })));
+      fresh.forEach((h) => have.add(h.url));
+    }
+    vids = await load();
+  }
+  return uniq().slice(0, 8);
+}
+
+/* ───────── Materiais prontos do curso: apostila, mapa mental, slides ───────── */
+const COURSE_MATERIALS = [
+  { role: "pdf", label: "Apostila PDF", kind: "apostila", prompt: "Crie uma apostila completa" },
+  { role: "mapa", label: "Mapa mental", kind: "revisao", prompt: "Crie um mapa mental de revisão" },
+  { role: "slides", label: "Slides", kind: "apostila", prompt: "Crie uma apresentação em slides" },
+] as const;
+export async function courseMaterials(userId: string, journeyId: string) {
+  const db = await admin();
+  const { data: j } = await db.from("edu_journeys").select("id,goal").eq("id", journeyId).eq("user_id", userId).maybeSingle();
+  if (!j) throw new Error("Curso não encontrado.");
+  const { createDocument, runJobStep } = await import("@/lib/documents/orchestrator.server");
+  const { data: nodes } = await db.from("edu_curriculum_nodes").select("title,kind").eq("journey_id", journeyId).eq("kind", "subject").order("position").limit(8);
+  const subjects = (nodes ?? []).map((n: any) => n.title).join(", ");
+  const out: { role: string; label: string; documentId: string | null; status: string; progress: number }[] = [];
+  const deadline = Date.now() + 20_000;
+  for (const m of COURSE_MATERIALS) {
+    const tag = `course:${journeyId}:${m.role}`;
+    let { data: doc } = await db.from("nexora_documents").select("id,status").eq("user_id", userId).eq("spec->sourceLesson->>lessonId", tag).neq("status", "FAILED").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (!doc) {
+      const r = await createDocument(db as never, userId, `${m.prompt} do curso ${j.goal}${subjects ? ` com as matérias ${subjects}` : ""}`, null, { kind: m.kind as never, topic: String(j.goal), sourceLesson: { lessonId: tag, journeyId, title: String(j.goal) }, included: true });
+      doc = { id: r.documentId, status: "QUEUED" };
+    }
+    const { data: job } = await db.from("nexora_document_jobs").select("id,state,progress").eq("document_id", doc.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    let state = String(job?.state ?? doc.status), progress = Number(job?.progress ?? 0);
+    while (job && state !== "COMPLETED" && state !== "FAILED" && Date.now() < deadline) {
+      const r: any = await runJobStep(db as never, job.id).catch(() => null);
+      if (!r || String(r.state) === state && Number(r.progress) === progress) break;
+      state = String(r.state); progress = Number(r.progress ?? 0);
+    }
+    out.push({ role: m.role, label: m.label, documentId: doc.id, status: state === "COMPLETED" ? "ready" : state === "FAILED" ? "failed" : "preparing", progress });
+  }
+  return out;
+}

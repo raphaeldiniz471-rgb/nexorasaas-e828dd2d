@@ -109,9 +109,9 @@ export async function startDiagnosis(userId: string, journeyId: string, difficul
 }
 
 /* ───────── Banco de questões reais → exercícios da aula ───────── */
-const nrm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const bnrm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export function bankSlugFor(subject: string, topic: string): string | null {
-  const t = nrm(`${subject} ${topic}`);
+  const t = bnrm(`${subject} ${topic}`);
   if (/portugu|interpreta|gramat|texto|redac|ortograf|concord|crase|pontua/.test(t)) return "portugues";
   if (/informat|computa|internet|seguranca da informacao|redes|software|python|dados/.test(t)) return "informatica";
   if (/raciocinio|logic|matemat|probabil|conjunt|proposic/.test(t)) return "raciocinio-logico";
@@ -129,12 +129,12 @@ async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topi
     db.from("edu_questions").select("tags").eq("journey_id", journeyId).limit(2000),
   ]);
   const seen = new Set<string>((used ?? []).flatMap((u: any) => (u.tags ?? []).filter((x: string) => x.startsWith("bank:")).map((x: string) => x.slice(5))));
-  const words = nrm(topic).split(/\W+/).filter((w) => w.length > 3);
+  const words = bnrm(topic).split(/\W+/).filter((w) => w.length > 3);
   const scored = (rows ?? []).filter((r: any) => !seen.has(r.id) && r.edu_bank_keys).map((r: any) => {
-    const hay = nrm(`${r.topic} ${r.stem}`);
+    const hay = bnrm(`${r.topic} ${r.stem}`);
     return { r, score: words.filter((w) => hay.includes(w)).length * 2 + (r.origin === "real" ? 1 : 0) + Math.random() };
-  }).sort((a, b) => b.score - a.score).slice(0, limit);
-  return scored.map(({ r }) => {
+  }).sort((a: any, b: any) => b.score - a.score).slice(0, limit);
+  return scored.map(({ r }: any) => {
     const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
     const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
     const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);

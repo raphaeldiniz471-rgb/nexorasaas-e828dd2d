@@ -149,6 +149,11 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
   const t0 = Date.now();
   const qids: string[] = [];
   const mats = await Promise.all(nodes.map((n) => materialFor(db, userId, j.id, n, "").catch(() => "")));
+  // Anti-repetição: nenhuma pergunta se repete para o aluno no curso (enunciado + resposta correta).
+  const qkey = (stem: string, correct: string) => bnrm(`${stem}|${correct}`).replace(/\W+/g, " ").trim();
+  const { data: prevQs } = await db.from("edu_questions").select("id,stem,edu_question_keys(correct_answer)").eq("journey_id", j.id).limit(3000);
+  const seenQ = new Set<string>((prevQs ?? []).map((q: any) => { const k = Array.isArray(q.edu_question_keys) ? q.edu_question_keys[0] : q.edu_question_keys; return qkey(q.stem ?? "", k?.correct_answer ?? ""); }));
+  const seenStem = new Set<string>((prevQs ?? []).map((q: any) => bnrm(q.stem ?? "")));
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     const [{ data: node }, { data: mastery }] = await Promise.all([
@@ -171,10 +176,11 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     if (bank.length >= perNode) continue;
     const need = perNode - bank.length;
     // Regra crítica: descarta questões de outra disciplina e tenta nova geração uma vez.
-    const first = generateQuestions(n.title, mats[i], need, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
-    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj));
-    if (qs.length < need) qs = qs.concat(generateQuestions(n.title, mats[i], need - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
-    if (!qs.length && !bank.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
+    const fresh = (q: { stem: string; correct: string }) => { const k = qkey(q.stem, q.correct); if (seenQ.has(k) || (q.stem.length > 60 && !/^Sobre .*assinale/.test(q.stem) && seenStem.has(bnrm(q.stem)))) return false; seenQ.add(k); seenStem.add(bnrm(q.stem)); return true; };
+    const first = generateQuestions(n.title, mats[i], need * 3, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)).filter(fresh).slice(0, need);
+    if (qs.length < need) qs = qs.concat(generateQuestions(n.title, mats[i], (need - qs.length) * 3, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)).filter(fresh)).slice(0, need);
+    if (!qs.length && !bank.length) qs = first.filter(fresh).slice(0, need); // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
     for (const q of qs) {
       const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });

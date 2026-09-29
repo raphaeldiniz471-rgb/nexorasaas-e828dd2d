@@ -59,52 +59,7 @@ function JourneyPage() {
       </div>}
       {view.kind === "attempt" && <AttemptView attemptId={view.id} onDone={back} />}
       {view.kind === "lesson" && <LessonView lessonId={view.id} onDone={back} onExercise={(a) => setView({ kind: "attempt", id: a })} journeyId={id} />}
-      {view.kind === "dash" && (d.journey.state === "DIAGNOSIS_PENDING"
-        ? <DiagnosisSetup d={d} onStart={(a) => setView({ kind: "attempt", id: a })} />
-        : <Dashboard d={d} go={setView} />)}
-    </div>
-  );
-}
-
-function DiagnosisSetup({ d, onStart }: { d: any; onStart: (attemptId: string) => void }) {
-  const topics = d.nodes.filter((n: any) => n.kind === "topic");
-  const [diff, setDiff] = useState<Record<string, number>>({});
-  const [minutes, setMinutes] = useState(60);
-  const [exam, setExam] = useState("");
-  const [busy, setBusy] = useState(false);
-  const diagnose = useServerFn(eduDiagnose);
-  const conflict = d.sources.find((s: any) => s.conflict)?.conflict;
-  return (
-    <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-4 text-sm">
-        Vou preparar seu diagnóstico. Marque onde você sente mais dificuldade.
-        {!d.journey.curriculum_confirmed && <p className="mt-2 text-xs text-muted-foreground">Conteúdo baseado no programa típico — não confirmei um edital oficial vigente.</p>}
-        {conflict && <p className="mt-2 text-xs text-destructive">{conflict}</p>}
-      </div>
-      {d.nodes.filter((n: any) => n.kind === "subject").map((s: any) => (
-        <div key={s.id} className="rounded-xl border bg-card p-4 space-y-2">
-          <div className="font-medium">{s.title}</div>
-          {topics.filter((t: any) => t.parent_id === s.id).map((t: any) => (
-            <div key={t.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span>{t.title}</span>
-              <div className="flex gap-1">
-                {["Fácil", "Médio", "Difícil"].map((l, i) => (
-                  <Button key={l} size="sm" variant={diff[t.id] === i + 1 ? "default" : "outline"} onClick={() => setDiff({ ...diff, [t.id]: i + 1 })}>{l}</Button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      ))}
-      <div className="grid grid-cols-2 gap-2 text-sm">
-        <label className="space-y-1">Minutos por dia<Input type="number" value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 60)} /></label>
-        <label className="space-y-1">Data da prova (opcional)<Input type="date" value={exam} onChange={(e) => setExam(e.target.value)} /></label>
-      </div>
-      <Button className="w-full" disabled={busy} onClick={async () => {
-        setBusy(true);
-        try { const r = await diagnose({ data: { journeyId: d.journey.id, difficulties: diff, minutesPerDay: minutes, examDate: exam || null } }); onStart(r.attemptId); }
-        catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
-      }}>{busy ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Pesquisando e criando questões…</> : "Iniciar diagnóstico"}</Button>
+      {view.kind === "dash" && <Dashboard d={d} go={setView} />}
     </div>
   );
 }

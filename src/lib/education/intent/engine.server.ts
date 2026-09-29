@@ -94,12 +94,12 @@ async function collectOrFinalize(db: DB, t: Turn, d: Dialog, p: Profile & { jour
   d.pending_slot = null; d.active_target_key = p.target_key; d.last_intent = "PREPARE";
   const nextQ = d.queue.shift();
   await saveDialog(db, d);
-  await logEvent(db, t.userId, t.message, r, history ? "use_history" : "run_diagnostic", { journeyId: j.id });
+  await logEvent(db, t.userId, t.message, r, history ? "use_history" : "plan_ready", { journeyId: j.id });
   const course = p.target_course ? ` com foco em **${p.target_course}**` : "";
   const body = history
-    ? `Perfil atualizado para **${p.target_label}**${course}. Você já tem histórico, então não vou repetir o diagnóstico: recalculei o plano pelos seus resultados.${j.next_action?.title ? `\n\n**Próximo passo:** ${j.next_action.title}` : ""}`
-    : `Tudo pronto para **${p.target_label}**${course}.\n${knownSummary(p)}\n\n${p.declared_level === "Não sei" ? "Como você não sabe seu nível, " : ""}o próximo passo é um **diagnóstico curto** para medir seu nível real em cada matéria — depois monto o plano e começo a primeira aula. Nenhuma aprovação é garantida, mas o plano vai priorizar o que mais pesa para você.`;
-  return plan(`${body}${nextQ ? `\n\nDepois, seguimos com: ${label(nextQ)}.` : ""}${link(j.id, history ? "Abrir meus estudos" : "Fazer o diagnóstico")}`, "prepare_ready", [{ label: "O que devo estudar?", prompt: "O que eu devo estudar agora?" }]);
+    ? `Perfil atualizado para **${p.target_label}**${course}. Recalculei o plano pelos seus resultados.${j.next_action?.title ? `\n\n**Próximo passo:** ${j.next_action.title}` : ""}`
+    : `Tudo pronto para **${p.target_label}**${course}.\n${knownSummary(p)}\n\nSeu plano já está montado e a primeira aula está pronta — o plano se adapta sozinho conforme seus acertos e erros. Nenhuma aprovação é garantida, mas o plano vai priorizar o que mais pesa para você.`;
+  return plan(`${body}${nextQ ? `\n\nDepois, seguimos com: ${label(nextQ)}.` : ""}${link(j.id, history ? "Abrir meus estudos" : "Começar a estudar")}`, "prepare_ready", [{ label: "O que devo estudar?", prompt: "O que eu devo estudar agora?" }]);
 }
 
 async function chatLesson(db: DB, t: Turn, d: Dialog, p: Profile, r: Resolution): Promise<AssistantPlan> {
@@ -222,7 +222,7 @@ export async function runEducationTurn(t: Turn, bypassPending = false): Promise<
     const msg = (e as Error).message || "falha";
     await logEvent(db, t.userId, t.message, r, "error", { error: msg });
     const jid = j0?.id;
-    return plan(`${/diagn[oó]stico/i.test(msg) ? "Antes disso, você precisa concluir o diagnóstico inicial." : msg}${jid ? link(jid) : ""}`, "error");
+    return plan(`${/diagn[oó]stico/i.test(msg) ? "Antes disso, seu plano precisa estar montado." : msg}${jid ? link(jid) : ""}`, "error");
   }
 }
 
@@ -255,7 +255,7 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       if (!s) return needJourney();
       const na = s.journey.next_action ?? {};
       const { data: items } = await db.from("edu_plan_items").select("title,day,kind").eq("journey_id", s.journey.id).eq("status", "pending").order("day").limit(3);
-      const where = s.openAttempt ? `Você tem uma avaliação em andamento: **${(s.openAttempt as any).edu_assessments?.title}**.` : s.openLesson ? "Você parou no meio de uma aula — vamos terminá-la." : na.title ? `**Próximo passo:** ${na.title}${na.reason ? ` — ${na.reason}` : ""}` : s.journey.state === "DIAGNOSIS_PENDING" ? "Falta fazer o diagnóstico inicial." : "Seu plano está sendo montado.";
+      const where = s.openAttempt ? `Você tem uma avaliação em andamento: **${(s.openAttempt as any).edu_assessments?.title}**.` : s.openLesson ? "Você parou no meio de uma aula — vamos terminá-la." : na.title ? `**Próximo passo:** ${na.title}${na.reason ? ` — ${na.reason}` : ""}` : "Seu plano está sendo montado.";
       const weak = s.weakest.length ? `\n\n**Prioridades pelos seus resultados:** ${s.weakest.map((w: any) => `${w.title} (${Math.round(w.mastery)}%)`).join(", ")}.` : "";
       const list = items?.length ? `\n\n**Na sequência do plano:**\n${items.map((i: any) => `- ${i.title}`).join("\n")}` : "";
       return done("resume", { journeyId: s.journey.id }, plan(`Retomando **${s.journey.goal}**.\n${where}${weak}${list}${s.dueReviews ? `\n\nRevisões pendentes: ${s.dueReviews}.` : ""}${link(s.journey.id)}`, intent, [{ label: "Começar aula", prompt: "Começar a próxima aula" }, { label: "Como estou indo?", prompt: "Como estou indo?" }]));
@@ -266,7 +266,7 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
       const topics = dash.nodes.filter((n: any) => n.kind === "topic");
       const subjects = dash.nodes.filter((n: any) => n.kind === "subject");
       const evaluated = dash.attempts.filter((a: any) => a.status === "EVALUATED");
-      if (!evaluated.length) return done("progress_empty", {}, plan(`Ainda não há resultados em **${j.goal}** para medir seu desempenho — nenhuma avaliação foi concluída. O primeiro passo é o diagnóstico.${link(j.id)}`, intent));
+      if (!evaluated.length) return done("progress_empty", {}, plan(`Ainda não há resultados em **${j.goal}** para medir seu desempenho — nenhuma avaliação foi concluída. O primeiro passo é a primeira aula do plano.${link(j.id)}`, intent));
       const bySubject = subjects.map((s: any) => {
         const ms = topics.filter((t2: any) => t2.parent_id === s.id).map((t2: any) => dash.mastery.find((m: any) => m.node_id === t2.id)).filter((m: any) => m && m.attempts > 0);
         return ms.length ? `- ${s.title}: ${Math.round(ms.reduce((a: number, m: any) => a + Number(m.mastery), 0) / ms.length)}% de domínio` : null;
@@ -290,7 +290,7 @@ async function dispatch(db: DB, t: Turn, d: Dialog, r: Resolution, j: any, profi
     }
     case "CREATE_DIAGNOSTIC": {
       if (!j) return needJourney();
-      return done("diagnostic_link", {}, plan(j.state === "DIAGNOSIS_PENDING" ? `Seu diagnóstico de **${j.goal}** está pronto para começar.${link(j.id, "Fazer o diagnóstico")}` : `Você já fez o diagnóstico de **${j.goal}**; para medir seu nível de novo sem repetir o inicial, criei a opção de simulado.${link(j.id)}`, intent, [{ label: "Fazer simulado", prompt: "Quero fazer um simulado" }]));
+      return done("diagnostic_link", {}, plan(`Não uso diagnóstico inicial: seu nível é medido pelos resultados reais das aulas e exercícios. Para medir agora, a melhor opção é um simulado de **${j.goal}**.${link(j.id)}`, intent, [{ label: "Fazer simulado", prompt: "Quero fazer um simulado" }]));
     }
     case "START_LESSON": {
       if (!j) return needJourney();

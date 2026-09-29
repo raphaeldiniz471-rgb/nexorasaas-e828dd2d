@@ -4,7 +4,7 @@
  */
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, simulationAccess, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
-import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
+import { composeLesson, LESSON_VERSION, validateLesson, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
@@ -138,7 +138,7 @@ async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topi
     const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
     const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
     const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);
-    const origin = r.origin === "real" ? `${r.banca} – ${r.concurso} ${r.ano}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
+    const origin = r.origin === "real" ? `${r.banca} – ${String(r.concurso).includes(String(r.ano)) ? r.concurso : `${r.concurso} ${r.ano}`}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
     const isCE = opts.length === 2 && /certo/i.test(opts[0]);
     return { id: r.id as string, topic: r.topic as string, difficulty: r.difficulty as number, origin: r.origin as string, stem: `[${origin}]${isCE ? " Julgue o item a seguir." : ""}\n\n${r.stem}`, options: opts, correct: opts[Math.max(0, idx)], explanation: key.explanation as string, source: r.origin === "real" ? (r.source_url ?? origin) : (r.source_note ?? origin) };
   });
@@ -149,6 +149,11 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
   const t0 = Date.now();
   const qids: string[] = [];
   const mats = await Promise.all(nodes.map((n) => materialFor(db, userId, j.id, n, "").catch(() => "")));
+  // Anti-repetição: nenhuma pergunta se repete para o aluno no curso (enunciado + resposta correta).
+  const qkey = (stem: string, correct: string) => bnrm(`${stem}|${correct}`).replace(/\W+/g, " ").trim();
+  const { data: prevQs } = await db.from("edu_questions").select("id,stem,edu_question_keys(correct_answer)").eq("journey_id", j.id).limit(3000);
+  const seenQ = new Set<string>((prevQs ?? []).map((q: any) => { const k = Array.isArray(q.edu_question_keys) ? q.edu_question_keys[0] : q.edu_question_keys; return qkey(q.stem ?? "", k?.correct_answer ?? ""); }));
+  const seenStem = new Set<string>((prevQs ?? []).map((q: any) => bnrm(q.stem ?? "")));
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
     const [{ data: node }, { data: mastery }] = await Promise.all([
@@ -171,10 +176,11 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     if (bank.length >= perNode) continue;
     const need = perNode - bank.length;
     // Regra crítica: descarta questões de outra disciplina e tenta nova geração uma vez.
-    const first = generateQuestions(n.title, mats[i], need, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
-    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj));
-    if (qs.length < need) qs = qs.concat(generateQuestions(n.title, mats[i], need - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
-    if (!qs.length && !bank.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
+    const fresh = (q: { stem: string; correct: string }) => { const k = qkey(q.stem, q.correct); if (seenQ.has(k) || (q.stem.length > 60 && !/^Sobre .*assinale/.test(q.stem) && seenStem.has(bnrm(q.stem)))) return false; seenQ.add(k); seenStem.add(bnrm(q.stem)); return true; };
+    const first = generateQuestions(n.title, mats[i], need * 3, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)).filter(fresh).slice(0, need);
+    if (qs.length < need) qs = qs.concat(generateQuestions(n.title, mats[i], (need - qs.length) * 3, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)).filter(fresh)).slice(0, need);
+    if (!qs.length && !bank.length) qs = first.filter(fresh).slice(0, need); // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
     for (const q of qs) {
       const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });
@@ -329,6 +335,43 @@ async function recalcPlan(db: DB, userId: string, j: any, reason: string) {
 }
 
 /* ───────── Teacher Brain: aula interativa ───────── */
+/** Monta o conteúdo completo da aula (texto, vídeos, perguntas finais sem repetição). */
+async function buildLessonContent(db: DB, userId: string, j: any, node: { id: string; title: string }, parentTitle: string | null, strat: string) {
+  let material = await timed(db, userId, j.id, "research", "lesson_material", () => materialFor(db, userId, j.id, node, j.goal));
+  const hints = (await bankQuestionsFor(db, j.id, parentTitle ?? node.title, node.title, 6).catch(() => []))
+    .filter((b: any) => { const tw = bnrm(node.title).split(/\W+/).filter((w) => w.length > 3).map((w) => w.slice(0, Math.max(3, w.length - 2))); const hay = bnrm(`${b.topic} ${b.stem}`); return tw.some((w) => hay.includes(w)); })
+    .map((b: any) => ({ stem: b.stem, explanation: b.explanation, origin: b.origin === "real" ? (b.stem.match(/^\[([^\]]+)\]/)?.[1] ?? "") : "Adaptada" }));
+  let sections = composeLesson(node.title, material, strat, parentTitle, hints);
+  if (!validateLesson(sections).ok) {
+    // amplia a pesquisa antes de mostrar (nunca aula rasa)
+    for (const ctx of [parentTitle ?? "", j.goal ?? "", "conceito"]) {
+      const r = await researchTopic(`${node.title} ${ctx}`.trim()).catch(() => null);
+      if (r?.material && !material.includes(r.material.slice(0, 200))) material = `${material}\n${r.material}`;
+      sections = composeLesson(node.title, material, strat, parentTitle, hints);
+      if (validateLesson(sections).ok) break;
+    }
+    if (material) await db.from("edu_sources").update({ excerpt: material.slice(0, 20000) }).eq("node_id", node.id).eq("kind", "material");
+  }
+  if (!sections.length) throw new Error(`Não encontrei fontes confiáveis suficientes para ensinar "${node.title}" agora.`);
+  const nChecks = sections.filter((s) => s.kind === "check").length;
+  const aId = await createAssessment(db, userId, j, "practice", `Verificação: ${node.title}`, [node], nChecks, ["multiple_choice", "true_false", "multiple_choice"]);
+  const { attemptId } = await startAttempt(userId, aId);
+  const { data: a } = await db.from("edu_assessments").select("question_ids").eq("id", aId).single();
+  let qi = 0;
+  for (const s of sections) if (s.kind === "check") s.question_id = a.question_ids[qi++];
+  const items = sections.filter((s) => s.kind !== "check" || s.question_id);
+  // Vídeos da aula: garantir dois
+  try {
+    const { count } = await db.from("edu_videos").select("id", { count: "exact", head: true }).eq("node_id", node.id);
+    if ((count ?? 0) < 2) {
+      const { findVideos } = await import("@/lib/assistant/videos.server");
+      const vids = await findVideos(`${node.title} ${parentTitle ?? ""} ${j.category === "concurso" ? "concurso" : "aula"}`.trim(), 3);
+      if (vids.length) await db.from("edu_videos").insert(vids.slice(0, 2 - (count ?? 0)).map((v, index) => ({ journey_id: j.id, user_id: userId, node_id: node.id, title: v.title, url: v.url, channel: v.channel ?? null, editorial_role: (count ?? 0) + index === 0 ? "explicacao" : "aprofundamento", sort_order: (count ?? 0) + index })));
+    }
+  } catch { /* vídeos opcionais */ }
+  return { items, attemptId, assessmentId: aId, version: LESSON_VERSION };
+}
+
 export async function openLesson(userId: string, journeyId: string, nodeId?: string, strategy?: string) {
   const db = await admin();
   const j = await ownJourney(db, userId, journeyId);
@@ -340,27 +383,47 @@ export async function openLesson(userId: string, journeyId: string, nodeId?: str
   const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,objective,parent_id").eq("id", target).eq("journey_id", journeyId).single();
   const { data: parent } = node.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const { data: open } = await db.from("edu_lessons").select("*").eq("node_id", target).neq("status", "COMPLETED").maybeSingle();
-  if (open) return { lessonId: open.id as string };
+  if (open) {
+    if (open.status === "LESSON_READY") await db.from("edu_lessons").update({ status: "LESSON_IN_PROGRESS" }).eq("id", open.id);
+    return { lessonId: open.id as string };
+  }
   const strat = strategy ?? na.strategy ?? "padrao";
-  const material = await timed(db, userId, j.id, "research", "lesson_material", () => materialFor(db, userId, j.id, node, j.goal));
-  const sections = buildLessonSections(node.title, material, strat, parent?.title);
-  if (!sections.length) throw new Error(`Não encontrei fontes confiáveis suficientes para ensinar "${node.title}" agora.`);
-  const aId = await createAssessment(db, userId, j, "practice", `Verificação: ${node.title}`, [node], 3, ["multiple_choice"]);
-  const { attemptId } = await startAttempt(userId, aId);
-  const { data: a } = await db.from("edu_assessments").select("question_ids").eq("id", aId).single();
-  let qi = 0;
-  for (const s of sections) if (s.kind === "check" && a.question_ids[qi]) s.question_id = a.question_ids[qi++];
-  const { data: lesson } = await db.from("edu_lessons").insert({ journey_id: j.id, user_id: userId, node_id: node.id, sections: { items: sections, attemptId, assessmentId: aId }, status: "LESSON_IN_PROGRESS", strategy: strat }).select("id").single();
-  // Video Research: complementar
-  try {
-    const { findVideos } = await import("@/lib/assistant/videos.server");
-    const vids = await findVideos(`${node.title} ${parent?.title ?? ""} ${j.category === "concurso" ? "concurso" : ""}`.trim(), 2);
-    if (vids.length) await db.from("edu_videos").insert(vids.slice(0, 2).map((v, index) => ({ journey_id: j.id, user_id: userId, node_id: node.id, lesson_id: lesson.id, title: v.title, url: v.url, channel: v.channel ?? null, editorial_role: index === 0 ? "explicacao" : "aprofundamento", sort_order: index })));
-  } catch { /* vídeos são opcionais */ }
+  const content = await buildLessonContent(db, userId, j, node, parent?.title ?? null, strat);
+  const { data: lesson } = await db.from("edu_lessons").insert({ journey_id: j.id, user_id: userId, node_id: node.id, sections: content, status: "LESSON_IN_PROGRESS", strategy: strat }).select("id").single();
   await setState(db, j, "LESSON_READY", false);
   await setState(db, j, "LESSON_IN_PROGRESS");
   await emit(db, userId, j.id, "lesson.started", "teacher", { nodeId: node.id, strategy: strat });
   return { lessonId: lesson.id as string };
+}
+
+/** Aulas antigas (v1) não concluídas são recompostas no novo formato ao abrir. */
+async function upgradeLesson(db: DB, userId: string, l: any) {
+  if (l.status === "COMPLETED" || Number(l.sections?.version ?? 1) >= LESSON_VERSION) return l;
+  const j = await ownJourney(db, userId, l.journey_id);
+  const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,parent_id").eq("id", l.node_id).single();
+  const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
+  const content = await buildLessonContent(db, userId, j, node, parent?.title ?? null, l.strategy ?? "padrao");
+  const { data } = await db.from("edu_lessons").update({ sections: content, step: 0 }).eq("id", l.id).select("*").single();
+  return data ?? l;
+}
+
+/** Pré-prepara as próximas aulas do curso em segundo plano. */
+export async function prepareNextLessons(userId: string, journeyId: string, n = 2) {
+  const db = await admin();
+  const { data: plan } = await db.from("edu_plan_items").select("node_id,kind,status").eq("journey_id", journeyId).eq("kind", "lesson").neq("status", "done").order("day").limit(8);
+  const j = await ownJourney(db, userId, journeyId);
+  const { data: have } = await db.from("edu_lessons").select("node_id").eq("journey_id", journeyId);
+  const got = new Set((have ?? []).map((x: any) => x.node_id));
+  const todo = (plan ?? []).filter((p: any) => p.node_id && !got.has(p.node_id)).slice(0, n);
+  for (const p of todo) {
+    try {
+      const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,parent_id").eq("id", p.node_id).single();
+      const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
+      const content = await buildLessonContent(db, userId, j, node, parent?.title ?? null, "padrao");
+      await db.from("edu_lessons").insert({ journey_id: journeyId, user_id: userId, node_id: node.id, sections: content, status: "LESSON_READY", strategy: "padrao" });
+    } catch { /* segue */ }
+  }
+  return { prepared: todo.length };
 }
 
 export async function completeLesson(userId: string, lessonId: string, minutes: number) {
@@ -483,7 +546,8 @@ export async function attemptView(userId: string, attemptId: string) {
 
 export async function lessonView(userId: string, lessonId: string) {
   const db = await admin();
-  const { data: l } = await db.from("edu_lessons").select("*").eq("id", lessonId).eq("user_id", userId).single();
+  const { data: raw } = await db.from("edu_lessons").select("*").eq("id", lessonId).eq("user_id", userId).single();
+  const l = await upgradeLesson(db, userId, raw);
   const { data: node } = await db.from("edu_curriculum_nodes").select("title,objective,parent_id").eq("id", l.node_id).single();
   const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const ids = (l.sections.items ?? []).map((s: { question_id?: string }) => s.question_id).filter(Boolean);

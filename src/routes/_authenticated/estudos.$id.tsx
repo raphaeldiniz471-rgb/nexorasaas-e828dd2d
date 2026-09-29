@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSetDomain, eduSubmit, eduWorkbook,
-  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback,
+  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback, aulasPrepareNext,
 } from "@/lib/education/education.functions";
 import { z } from "zod";
 import { CourseMaterials, CourseVideos } from "@/components/estudos/course-resources";
@@ -118,6 +118,8 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   const retake = useServerFn(eduRetake);
   const workbook = useServerFn(eduWorkbook);
   const setDomain = useServerFn(eduSetDomain);
+  const prepareNext = useServerFn(aulasPrepareNext);
+  useEffect(() => { prepareNext({ data: { journeyId: d.journey.id } }).catch(() => null); }, [d.journey.id, prepareNext]);
   const na = d.journey.next_action ?? {};
   const topics = d.nodes.filter((n: any) => n.kind === "topic");
   const m = (id: string) => d.mastery.find((x: any) => x.node_id === id);
@@ -283,6 +285,9 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
   );
 }
 
+const KIND_LABEL: Record<string, string> = { intro: "Abertura", definition: "Conceito", explain: "Conteúdo", analogy: "Explicação", video: "Vídeo", example: "Exemplos", exam_tip: "Como cai", pitfall: "Atenção", summary: "Resumo", check: "Pergunta" };
+function ytIdOf(url: string) { const m = url.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/); return m ? m[1] : null; }
+
 function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: string; onDone: () => void; onExercise: (a: string) => void; journeyId: string }) {
   const get = useServerFn(eduLesson);
   const answer = useServerFn(eduAnswer);
@@ -348,7 +353,8 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
     const section = items[index];
     if (!section) return 0;
     if (section.kind === "check") return 5;
-    if (section.kind === "example") return 3;
+    if (section.kind === "video") return 1;
+    if (section.kind === "example" || section.kind === "exam_tip" || section.kind === "pitfall") return 3;
     if (section.kind === "summary") return 4;
     if (index === 0) return 0;
     return 2;
@@ -376,14 +382,15 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
         <aside className="rounded-lg border bg-card p-3 lg:sticky lg:top-4"><p className="px-2 pb-2 text-xs font-semibold uppercase text-muted-foreground">Nesta aula</p><nav className="space-y-1">{stages.map((label, index) => <button key={label} disabled={index > currentStage} onClick={() => index <= currentStage && setStep(Math.min(step, items.findIndex((_item: any, itemIndex: number) => stageFor(itemIndex) >= index) < 0 ? step : items.findIndex((_item: any, itemIndex: number) => stageFor(itemIndex) >= index)))} className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-left text-sm ${index === currentStage ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted"}`}><span className="grid h-5 w-5 place-items-center rounded-full border text-[10px]">{index < currentStage ? <Check className="h-3 w-3" /> : index + 1}</span>{label}</button>)}</nav></aside>
         <main className="min-w-0 space-y-4">
       {paused && <div className="rounded-lg border bg-muted p-4 text-sm">Aula pausada. Seu progresso está salvo — volte quando quiser.</div>}
-      {!paused && !done && step === 0 && <section className="space-y-4"><div><p className="text-xs font-semibold uppercase text-primary">Vídeos da aula</p><h3 className="text-xl font-semibold">Prepare-se para o conteúdo</h3><p className="text-sm text-muted-foreground">Uma explicação principal e um aprofundamento selecionados para este assunto.</p></div><div className="grid gap-4 md:grid-cols-2">{vq.isLoading ? <><div className="aspect-video animate-pulse rounded-lg bg-muted"/><div className="aspect-video animate-pulse rounded-lg bg-muted"/></> : (vq.data ?? videos).length ? ((vq.data as any[]) ?? videos).slice(0, 2).map((v: any, index: number) => <article key={v.url} className="overflow-hidden rounded-lg border bg-card"><a href={v.url} target="_blank" rel="noreferrer" onClick={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)} className="grid aspect-video place-items-center bg-muted transition-colors hover:bg-primary/10"><span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><PlayCircle className="h-7 w-7" /></span></a><div className="p-4"><Badge variant="outline">{v.editorial_role === "aprofundamento" || index === 1 ? "Aprofundamento" : "Explicação principal"}</Badge><p className="mt-2 line-clamp-2 font-medium">{v.title}</p><p className="text-xs text-muted-foreground">{v.channel || "Conteúdo selecionado"}</p>{v.id && <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await vEvent({ data: { videoId: v.id, lessonId, action: "completed" } }); vq.refetch(); }}>{v.progress?.status === "completed" ? <><Check className="h-4 w-4" />Assistido</> : "Marcar como assistido"}</Button>}</div></article>) : <p className="col-span-full rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Ainda não encontramos dois vídeos confiáveis deste assunto. A aula continua disponível normalmente.</p>}</div></section>}
+      {!paused && !done && step === 0 && !items.some((x: any) => x.kind === "video") && <section className="space-y-4"><div><p className="text-xs font-semibold uppercase text-primary">Vídeos da aula</p><h3 className="text-xl font-semibold">Prepare-se para o conteúdo</h3><p className="text-sm text-muted-foreground">Uma explicação principal e um aprofundamento selecionados para este assunto.</p></div><div className="grid gap-4 md:grid-cols-2">{vq.isLoading ? <><div className="aspect-video animate-pulse rounded-lg bg-muted"/><div className="aspect-video animate-pulse rounded-lg bg-muted"/></> : (vq.data ?? videos).length ? ((vq.data as any[]) ?? videos).slice(0, 2).map((v: any, index: number) => <article key={v.url} className="overflow-hidden rounded-lg border bg-card"><a href={v.url} target="_blank" rel="noreferrer" onClick={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)} className="grid aspect-video place-items-center bg-muted transition-colors hover:bg-primary/10"><span className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground"><PlayCircle className="h-7 w-7" /></span></a><div className="p-4"><Badge variant="outline">{v.editorial_role === "aprofundamento" || index === 1 ? "Aprofundamento" : "Explicação principal"}</Badge><p className="mt-2 line-clamp-2 font-medium">{v.title}</p><p className="text-xs text-muted-foreground">{v.channel || "Conteúdo selecionado"}</p>{v.id && <Button size="sm" variant="ghost" className="mt-2" onClick={async () => { await vEvent({ data: { videoId: v.id, lessonId, action: "completed" } }); vq.refetch(); }}>{v.progress?.status === "completed" ? <><Check className="h-4 w-4" />Assistido</> : "Marcar como assistido"}</Button>}</div></article>) : <p className="col-span-full rounded-lg border border-dashed p-4 text-sm text-muted-foreground">Ainda não encontramos dois vídeos confiáveis deste assunto. A aula continua disponível normalmente.</p>}</div></section>}
       {shown.map((s: any, i: number) => {
         const qq = questions.find((x: any) => x.id === s.question_id);
         const f = s.question_id ? fb[s.question_id] : undefined;
         return (
           <div key={i} className={`rounded-lg border bg-card p-4 space-y-2 ${i === step ? "ring-1 ring-primary/40" : "opacity-75"}`}>
-            <div className="flex items-center justify-between gap-2"><div className="text-sm font-medium">{s.title}</div><Badge variant="outline">{s.kind === "check" ? "Exercício" : s.kind === "example" ? "Exemplo" : s.kind === "summary" ? "Resumo" : "Conteúdo"}</Badge></div>
-            {s.kind !== "check" && <p className="whitespace-pre-line text-sm leading-relaxed">{s.text}</p>}
+            <div className="flex items-center justify-between gap-2"><div className={s.kind === "check" ? "text-sm font-medium" : "text-base font-semibold"}>{s.title}</div><Badge variant={s.kind === "pitfall" ? "destructive" : "outline"}>{KIND_LABEL[s.kind] ?? "Conteúdo"}</Badge></div>
+            {s.kind === "video" ? (() => { const vl: any[] = (vq.data as any[]) ?? videos ?? []; const v = vl[s.video_index ?? 0] ?? vl[0]; const yid = v ? ytIdOf(v.url) : null; return v ? <div className="space-y-2"><p className="text-sm text-muted-foreground">{s.text}</p>{yid ? <iframe className="aspect-video w-full rounded-md border" src={`https://www.youtube.com/embed/${yid}`} title={v.title} allow="encrypted-media; picture-in-picture" allowFullScreen onLoad={() => v.id && vEvent({ data: { videoId: v.id, lessonId, action: "started" } }).catch(() => null)} /> : <a className="text-sm text-primary underline" href={v.url} target="_blank" rel="noreferrer">{v.title}</a>}<p className="text-xs text-muted-foreground">{v.title}{v.channel ? ` · ${v.channel}` : ""}</p></div> : <p className="text-sm text-muted-foreground">Vídeo indisponível no momento; siga com o texto.</p>; })()
+            : s.kind !== "check" && <div className={s.kind === "definition" ? "rounded-md border-l-4 border-primary bg-primary/5 p-3" : s.kind === "pitfall" ? "rounded-md border-l-4 border-destructive bg-destructive/5 p-3" : s.kind === "exam_tip" ? "rounded-md border-l-4 border-accent bg-accent/10 p-3" : ""}><p className={`whitespace-pre-line leading-relaxed ${s.kind === "definition" ? "text-base font-medium" : "text-[15px]"}`}>{s.text}</p>{s.bullets?.length ? <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed">{s.bullets.map((b: string, bi: number) => <li key={bi}>{b}</li>)}</ul> : null}</div>}
             {s.kind === "check" && qq && (
               <>
                 <p className="text-sm">{qq.stem}</p>

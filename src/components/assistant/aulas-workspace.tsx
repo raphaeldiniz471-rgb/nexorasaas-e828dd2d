@@ -45,7 +45,9 @@ export function AulasWorkspace() {
   return <Shell>
     <header><p className="text-sm text-muted-foreground">Sua central de aprendizagem</p><h1 className="text-3xl font-semibold">Meus Cursos</h1></header>
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{d.plans.map((course: any) => {
-      const open = () => navigate({ to: "/estudos/$id", params: { id: course.id }, search: course.openAttemptId ? { attempt: course.openAttemptId } : course.openLessonId ? { lesson: course.openLessonId } : {} });
+      // Entrar pelo cartão sempre abre a visão geral do curso. A última posição
+      // continua preservada e pode ser retomada pelo botão interno "Continuar".
+      const open = () => navigate({ to: "/estudos/$id", params: { id: course.id }, search: {} });
       return <article key={course.id} className="overflow-hidden rounded-lg border bg-card">
         <div className="relative aspect-[16/9] overflow-hidden bg-muted">{course.coverUrl ? <img src={course.coverUrl} alt={`Capa do curso ${course.goal}`} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center"><GraduationCap className="h-14 w-14 text-primary/40" /></div>}<Badge className="absolute left-3 top-3">{course.area}</Badge></div>
         <div className="space-y-4 p-5"><div><h2 className="text-xl font-semibold">{course.goal}</h2><p className="mt-1 text-sm text-muted-foreground">{course.prep}</p></div><div><div className="flex justify-between text-sm"><span>Progresso</span><strong>{course.progress}% concluído</strong></div><Progress value={course.progress} className="mt-2" /></div><div className="min-h-16"><p className="text-xs font-medium uppercase text-muted-foreground">Próxima aula ou atividade</p><p className="mt-1 font-medium">{course.nextTitle ?? "Curso concluído"}</p>{course.lastPosition && <p className="mt-1 text-xs text-muted-foreground">Última posição: {course.lastPosition}</p>}</div><Button className="w-full" onClick={open}>{course.openLessonId ? "Continuar aula" : "Continuar curso"}<ArrowRight className="h-4 w-4" /></Button></div>

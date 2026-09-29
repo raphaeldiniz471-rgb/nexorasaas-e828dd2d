@@ -174,32 +174,68 @@ export async function curriculumFromResearch(topic: string): Promise<CurriculumT
 }
 
 /* ───────── Teacher Brain ───────── */
-export type LessonSection = { kind: "explain" | "example" | "analogy" | "check" | "summary"; title: string; text: string; question_id?: string };
+export type LessonSection = { kind: "explain" | "example" | "analogy" | "check" | "summary" | "definition" | "exam_tip" | "pitfall" | "video" | "intro"; title: string; text: string; question_id?: string; video_index?: number; bullets?: string[] };
+export const LESSON_VERSION = 2;
 
 export function sentencesOf(text: string): string[] {
   return text.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/).map((s) => s.trim())
     .filter((s) => s.length >= 50 && s.length <= 260 && !/[{}|=]|\bISBN\b|http/.test(s));
 }
 
-export function buildLessonSections(topic: string, material: string, strategy: string, subject?: string | null): LessonSection[] {
-  const s = sentencesOf(material);
-  if (s.length < 3) return [];
-  const pedagogy = strategyFor(subject, topic);
-  const per = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
-  const explain1 = s.slice(0, per).join(" ");
-  const explain2 = s.slice(per, per * 2).join(" ");
-  const example = s.find((x) => /por exemplo|como |exemplo|caso |quando /i.test(x) && !explain1.includes(x)) ?? s[per * 2] ?? "";
-  const out: LessonSection[] = [
-    { kind: "explain", title: `${pedagogy.lessonOrder[0]}: ${topic}`, text: explain1 },
-  ];
-  if (strategy === "simplificada") out.push({ kind: "analogy", title: "Em outras palavras", text: `Pense em ${topic} assim: ${s[0].replace(/\.$/, "")}. Guarde a ideia principal antes dos detalhes.` });
-  out.push({ kind: "check", title: "Verifique sua compreensão", text: pedagogy.checkPrompt });
-  if (explain2) out.push({ kind: "explain", title: pedagogy.lessonOrder[1] ?? "Aprofundando", text: explain2 });
-  if (example) out.push({ kind: "example", title: pedagogy.exampleLabel, text: example });
-  out.push({ kind: "check", title: "Aplique o que aprendeu", text: pedagogy.checkPrompt });
-  out.push({ kind: "summary", title: "Resumo da aula", text: s.slice(0, 2).map((x) => "• " + x).join("\n") });
+export type ExamHint = { stem: string; explanation: string; origin?: string };
+
+/** Compositor de aula: organiza material verificado numa sequência pedagógica completa (sem inventar fatos). */
+export function composeLesson(topic: string, material: string, strategy: string, subject?: string | null, hints: ExamHint[] = [], checks = 6): LessonSection[] {
+  const all = [...new Set(sentencesOf(material))];
+  if (all.length < 4) return [];
+  const p = strategyFor(subject, topic);
+  const used = new Set<string>();
+  const take = (pred: (s: string) => boolean, n: number) => { const r = all.filter((s) => !used.has(s) && pred(s)).slice(0, n); r.forEach((s) => used.add(s)); return r; };
+  const def = take((s) => /\b(é|são|consiste|define-se|refere-se|corresponde|significa|chama-se)\b/i.test(s), 1)[0] ?? take(() => true, 1)[0];
+  const perBlock = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
+  const concept = take(() => true, perBlock + 1);
+  const examples = take((s) => /por exemplo|exemplo|como no caso|caso d|quando |ex\.:|tal como|a exemplo/i.test(s), 3);
+  const pitfalls = take((s) => /\b(não|exceto|salvo|vedad|proib|somente|apenas|nunca|obrigatori|ressalvad|independentemente)\b/i.test(s), 4);
+  const deep: string[][] = [];
+  for (let i = 0; i < 3; i++) { const b = take(() => true, perBlock); if (b.length) deep.push(b); }
+  const out: LessonSection[] = [];
+  out.push({ kind: "intro", title: `Abertura: ${topic}`, text: `Nesta aula você vai entender ${topic}${subject && subject !== topic ? ` dentro de ${subject}` : ""}: o conceito central, como ele se desdobra, exemplos, como costuma ser cobrado em prova e os erros mais comuns.\n\nComo estudar: leia cada parte com atenção, assista aos vídeos e só avance quando conseguir explicar a ideia com suas palavras. No fim há perguntas para fixar.` });
+  out.push({ kind: "definition", title: "Conceito-chave", text: def });
+  out.push({ kind: "explain", title: `Entendendo ${topic}`, text: concept.join(" ") });
+  if (strategy === "simplificada") out.push({ kind: "analogy", title: "Em outras palavras", text: `Resumo em uma frase: ${def.replace(/\.$/, "")}. Guarde essa ideia antes de seguir para os detalhes.` });
+  out.push({ kind: "video", title: "Vídeo: explicação principal", text: "Assista para ver o conceito explicado de outra forma.", video_index: 0 });
+  deep.forEach((b, i) => {
+    const head = (keyTerms(b[0])[0] ?? "").trim();
+    out.push({ kind: "explain", title: `Aprofundamento ${i + 1}${head ? `: ${head}` : ""}`, text: b.join(" ") });
+  });
+  if (examples.length) out.push({ kind: "example", title: p.exampleLabel, text: examples.join("\n\n") });
+  const tips = hints.filter((h) => h.explanation && h.explanation.length > 30).slice(0, 3);
+  out.push({ kind: "exam_tip", title: "Como cai em prova", text: tips.length
+    ? "Veja como bancas já cobraram este assunto e o raciocínio da resposta:"
+    : `Bancas costumam cobrar ${topic} trocando uma palavra-chave do conceito, invertendo regra e exceção ou pedindo aplicação em um caso concreto. ${p.checkPrompt}`,
+    bullets: tips.map((h) => `${h.origin ? `[${h.origin}] ` : ""}${h.explanation}`) });
+  if (pitfalls.length) out.push({ kind: "pitfall", title: "Pontos de atenção (pegadinhas)", text: "Atenção às palavras que restringem ou excepcionam a regra:", bullets: pitfalls });
+  out.push({ kind: "video", title: "Vídeo: revisão e aprofundamento", text: "Reforce o que aprendeu antes das perguntas.", video_index: 1 });
+  const summary = [def, concept[0], ...deep.map((b) => b[0]), pitfalls[0]].filter((x, i, a) => x && a.indexOf(x) === i) as string[];
+  out.push({ kind: "summary", title: "Resumo estratégico", text: `Para revisar ${topic} rapidamente:`, bullets: summary });
+  for (let i = 0; i < checks; i++) out.push({ kind: "check", title: `Pergunta ${i + 1}`, text: p.checkPrompt });
   return out;
 }
+
+export function buildLessonSections(topic: string, material: string, strategy: string, subject?: string | null): LessonSection[] {
+  return composeLesson(topic, material, strategy, subject);
+}
+
+/** Validador de qualidade da aula composta. */
+export function validateLesson(sections: LessonSection[]): { ok: boolean; problems: string[] } {
+  const problems: string[] = [];
+  const words = sections.filter((s) => s.kind !== "check" && s.kind !== "video").reduce((n, s) => n + (s.text + " " + (s.bullets ?? []).join(" ")).split(/\s+/).length, 0);
+  if (words < 250) problems.push("conteúdo curto");
+  if (!sections.some((s) => s.kind === "definition")) problems.push("sem conceito");
+  if (sections.filter((s) => s.kind === "explain").length < 2) problems.push("pouco desenvolvimento");
+  return { ok: problems.length === 0, problems };
+}
+
 
 /* ───────── Assessment Brain (geração original + validação + reparo) ───────── */
 const STOP = new Set(["Segundo", "Entre", "Durante", "Assim", "Além", "Após", "Esse", "Essa", "Este", "Esta", "Como", "Também", "Para", "Porém", "Contudo", "Desde", "Quando", "Nesse", "Nessa", "Brasil"]);

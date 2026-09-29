@@ -272,10 +272,10 @@ export function generateQuestions(topic: string, material: string, count: number
     if (type === "multiple_choice") {
       // Questão de compreensão: o aluno julga afirmações inteiras (uma correta, as demais com o conceito-chave trocado),
       // em vez de adivinhar uma palavra solta retirada do texto.
-      const d = distractors(term, pool, seed + out.length).slice(0, 3);
-      if (d.length < 3) continue;
+      const d = distractors(term, pool, seed + out.length).slice(0, 4);
+      if (d.length < 4) continue;
       const wrong = d.map((x) => s.replace(term, x)).filter((x) => x !== s);
-      if (wrong.length < 3) continue;
+      if (new Set(wrong).size < 4) continue;
       q = { type, stem: `Sobre ${topic}, assinale a afirmação correta.`, options: shuffle([s, ...wrong], seed + out.length), correct: s, explanation: `Correto: ${s} Nas demais alternativas, "${term}" foi trocado por outro conceito, o que torna a afirmação falsa.`, hint: `Releia a parte da aula sobre "${term}".`, criteria: [], topic, difficulty: opts.difficulty ?? 2, source: opts.source };
     } else if (type === "true_false") {
       const d = distractors(term, pool, seed + out.length)[0];

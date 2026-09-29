@@ -9,4 +9,4 @@
 - Cursos educacionais reutilizam `edu_journeys`; capas e avaliações ampliam essa jornada de forma aditiva — evita catálogo ou fluxo paralelo.
 - Aulas separa biblioteca e curso: `/aulas` lista somente cursos; `/estudos/$id` concentra Curso, Aulas, Exercícios, Simulados, Progresso, Domínio e Assistente contextual — evita conteúdo individual ou inteligência paralela fora do curso.
 - Simulados de curso usam slots idempotentes 1–3 liberados nos dias 10, 20 e 30; a restrição fica no servidor e no índice único — impede antecipação e duplicação concorrente.
-- `/estudos/$id` usa navegação exclusiva do curso em tela cheia e retorna ao Assistente por ação explícita — evita duplicar a navegação global dentro do ambiente de aprendizagem.
+- `/estudos/$id` usa navegação vertical exclusiva do curso, fixa e rolável também no celular, abre sempre em Curso pela biblioteca e retorna ao Assistente no fim — evita duplicar a navegação global e saltar direto para atividades.

@@ -174,7 +174,8 @@ export function forgeVariants(items: SourceItem[]): ForgedQuestion[] {
       const distract = seededShuffle(others, target.id).slice(0, Math.min(4, others.length));
       const all = seededShuffle([target, ...distract], `${gk}:${target.id}:${mode}`);
       const ids = all.map((a) => a.id);
-      const ctx = splitItem(target.stem).context.replace(/,?\s*julgue o item\.?$/i, "").replace(/julgue o item( a seguir)?\.?$/i, "").trim();
+      const raw = splitItem(target.stem).context.replace(/[,\s]*julgue o item( a seguir)?\.?\s*$/i, "").replace(/[,;\s]+$/, "").trim();
+      const ctx = raw ? (/[.!?]$/.test(raw) ? raw : raw + ".") : "";
       const opts = all.map((a, i) => ({ key: KEYS[i], text: splitItem(a.stem).claim }));
       const correct = KEYS[all.indexOf(target)];
       const refs = all.map((a, i) => `${KEYS[i]}) item ${a.item_number ?? "?"} — gabarito oficial ${a.correct === "C" ? "Certo" : "Errado"}: ${a.explanation.replace(/^Gabarito oficial definitivo: (Certo|Errado)\.\s*/, "")}`).join("\n");

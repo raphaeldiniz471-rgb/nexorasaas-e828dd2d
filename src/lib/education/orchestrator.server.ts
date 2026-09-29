@@ -4,7 +4,7 @@
  */
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, simulationAccess, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
-import { buildLessonSections, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
+import { composeLesson, LESSON_VERSION, validateLesson, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
 type DB = any;
@@ -376,7 +376,10 @@ export async function openLesson(userId: string, journeyId: string, nodeId?: str
   const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,objective,parent_id").eq("id", target).eq("journey_id", journeyId).single();
   const { data: parent } = node.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const { data: open } = await db.from("edu_lessons").select("*").eq("node_id", target).neq("status", "COMPLETED").maybeSingle();
-  if (open) return { lessonId: open.id as string };
+  if (open) {
+    if (open.status === "LESSON_READY") await db.from("edu_lessons").update({ status: "LESSON_IN_PROGRESS" }).eq("id", open.id);
+    return { lessonId: open.id as string };
+  }
   const strat = strategy ?? na.strategy ?? "padrao";
   const content = await buildLessonContent(db, userId, j, node, parent?.title ?? null, strat);
   const { data: lesson } = await db.from("edu_lessons").insert({ journey_id: j.id, user_id: userId, node_id: node.id, sections: content, status: "LESSON_IN_PROGRESS", strategy: strat }).select("id").single();
@@ -400,11 +403,19 @@ async function upgradeLesson(db: DB, userId: string, l: any) {
 /** Pré-prepara as próximas aulas do curso em segundo plano. */
 export async function prepareNextLessons(userId: string, journeyId: string, n = 2) {
   const db = await admin();
-  const { data: plan } = await db.from("edu_plan_items").select("node_id,kind,status").eq("journey_id", journeyId).eq("kind", "lesson").neq("status", "done").order("position").limit(8);
+  const { data: plan } = await db.from("edu_plan_items").select("node_id,kind,status").eq("journey_id", journeyId).eq("kind", "lesson").neq("status", "done").order("day").limit(8);
+  const j = await ownJourney(db, userId, journeyId);
   const { data: have } = await db.from("edu_lessons").select("node_id").eq("journey_id", journeyId);
   const got = new Set((have ?? []).map((x: any) => x.node_id));
   const todo = (plan ?? []).filter((p: any) => p.node_id && !got.has(p.node_id)).slice(0, n);
-  for (const p of todo) { try { await openLesson(userId, journeyId, p.node_id); } catch { /* segue */ } }
+  for (const p of todo) {
+    try {
+      const { data: node } = await db.from("edu_curriculum_nodes").select("id,title,parent_id").eq("id", p.node_id).single();
+      const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
+      const content = await buildLessonContent(db, userId, j, node, parent?.title ?? null, "padrao");
+      await db.from("edu_lessons").insert({ journey_id: journeyId, user_id: userId, node_id: node.id, sections: content, status: "LESSON_READY", strategy: "padrao" });
+    } catch { /* segue */ }
+  }
   return { prepared: todo.length };
 }
 
@@ -528,7 +539,8 @@ export async function attemptView(userId: string, attemptId: string) {
 
 export async function lessonView(userId: string, lessonId: string) {
   const db = await admin();
-  const { data: l } = await db.from("edu_lessons").select("*").eq("id", lessonId).eq("user_id", userId).single();
+  const { data: raw } = await db.from("edu_lessons").select("*").eq("id", lessonId).eq("user_id", userId).single();
+  const l = await upgradeLesson(db, userId, raw);
   const { data: node } = await db.from("edu_curriculum_nodes").select("title,objective,parent_id").eq("id", l.node_id).single();
   const { data: parent } = node?.parent_id ? await db.from("edu_curriculum_nodes").select("title").eq("id", node.parent_id).maybeSingle() : { data: null };
   const ids = (l.sections.items ?? []).map((s: { question_id?: string }) => s.question_id).filter(Boolean);

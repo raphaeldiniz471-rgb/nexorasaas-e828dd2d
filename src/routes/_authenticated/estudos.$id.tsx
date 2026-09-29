@@ -53,7 +53,7 @@ function JourneyPage() {
   return (
     <div className={`mx-auto space-y-4 p-3 pb-20 sm:p-6 ${view.kind === "attempt" ? "max-w-3xl" : "max-w-[1500px]"}`}>
       {view.kind !== "dash" && <div className="flex items-center gap-2">
-        {view.kind === "dash" ? <Button asChild size="icon" variant="ghost"><Link to="/aulas" aria-label="Voltar para Meus Cursos"><ArrowLeft className="h-5 w-5" /></Link></Button> : <Button size="icon" variant="ghost" onClick={back} aria-label="Voltar ao curso"><ArrowLeft className="h-5 w-5" /></Button>}
+        <Button size="icon" variant="ghost" onClick={back} aria-label="Voltar ao curso"><ArrowLeft className="h-5 w-5" /></Button>
         <h1 className="text-xl font-semibold">{d.journey.goal}</h1>
       </div>}
       {view.kind === "attempt" && <AttemptView attemptId={view.id} onDone={back} />}

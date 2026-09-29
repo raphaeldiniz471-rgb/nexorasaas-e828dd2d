@@ -211,11 +211,10 @@ export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: s
   const dayStr = (d: number) => new Date(start.getTime() + d * 86400000).toISOString().slice(0, 10);
   for (const item of queue) {
     if (used + item.minutes > mpd) { day++; used = 0; }
-    if (day >= totalDays - 1) break;
     out.push({ ...item, day: dayStr(day) });
     used += item.minutes;
   }
-  for (let slot = 1; slot <= simulationSlotsForDuration(totalDays); slot++) {
+  for (let slot = 1; slot <= simulationSlotsForDuration(Math.max(totalDays, day + 1)); slot++) {
     out.push({ day: dayStr(slot * 10 - 1), kind: "simulation", node_id: null, title: `Simulado ${slot} de 3`, minutes: mpd });
   }
   out.sort((a, b) => a.day.localeCompare(b.day) || (a.kind === "simulation" ? 1 : -1));

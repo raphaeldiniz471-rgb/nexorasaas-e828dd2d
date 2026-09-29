@@ -38,7 +38,7 @@ function CoursePage() {
   const [busy, setBusy] = useState<string | null>(null);
   const [subject, setSubject] = useState<string | null>(null);
 
-  const start = async (key: string, title: string, p: Omit<Parameters<typeof sessionFn>[0]["data"], "courseSlug">) => {
+  const start = async (key: string, title: string, p: { mode: "practice" | "errors" | "review" | "simulado" | "paper"; subject?: string | null; topic?: string | null; count: number; difficulty?: number | null; paperId?: string | null }) => {
     setBusy(key);
     try { const r: any = await sessionFn({ data: { courseSlug: slug, ...p } }); setSession({ ...r, title }); window.scrollTo({ top: 0 }); }
     catch (e) { toast.error((e as Error).message); } finally { setBusy(null); }

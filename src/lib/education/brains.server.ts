@@ -137,7 +137,7 @@ export async function researchTopic(topic: string, context = ""): Promise<{ mate
     const clean = ex.replace(/^==+.*==+$/gm, "").replace(/\n{2,}/g, "\n").trim();
     material += `\n${clean}`;
     evidence.push({ title: p.title, url: p.fullurl ?? `https://pt.wikipedia.org/wiki/${encodeURIComponent(p.title)}`, excerpt: clean.slice(0, 400), kind: "encyclopedia" });
-    if (evidence.length >= 2) break;
+    if (evidence.length >= 3) break;
   }
   return { material: material.trim(), evidence, sections: [...new Set(sections)].slice(0, 8) };
 }

@@ -25,7 +25,7 @@ export type Checkpoint = {
   started?: boolean;
 };
 
-export type CreateOptions = { lesson?: Checkpoint["lesson"]; sourceLesson?: DocSpec["sourceLesson"]; kind?: DocSpec["kind"]; topic?: string };
+export type CreateOptions = { lesson?: Checkpoint["lesson"]; sourceLesson?: DocSpec["sourceLesson"]; kind?: DocSpec["kind"]; topic?: string; included?: boolean };
 
 const PROGRESS: Record<JobState, number> = { QUEUED: 0, RESEARCHING: 8, PLANNING: 15, CREATING: 20, VISUALIZING: 75, LAYOUT: 82, RENDERING: 88, AUDITING: 94, CORRECTING: 90, COMPLETED: 100, FAILED: 0 };
 const MAX_REPAIRS = 2;
@@ -54,7 +54,7 @@ export async function createDocument(db: Db, userId: string, request: string, cr
     if (j) return { documentId: dup.id as string, jobId: j.id as string };
   }
   // Créditos: reserva antes de gerar; confirma ao concluir e estorna em falha.
-  if (!creditOp) {
+  if (!creditOp && !opts.included) {
     const { reserveCredits, buildIdempotencyKey } = await import("@/lib/credit-engine/engine.server");
     const r = await reserveCredits({ userId, operation: "document.generate", idempotencyKey: buildIdempotencyKey(["doc", userId, request, Math.floor(Date.now() / 180_000)]), metadata: { kind: spec.kind, topic: spec.topic } });
     if (!r.ok) throw new Error("Você não tem créditos suficientes para criar este material agora.");

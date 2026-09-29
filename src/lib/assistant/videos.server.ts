@@ -34,7 +34,39 @@ function youtubeUrl(href: string): string | null {
   }
 }
 
+/** Busca direta na página pública de resultados do YouTube (vídeos reais, com título e canal). */
+async function youtubeSearch(topic: string, limit: number): Promise<VideoHit[]> {
+  try {
+    const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${topic} aula`)}&hl=pt-BR&gl=BR`, {
+      headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "accept-language": "pt-BR,pt;q=0.9" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
+    if (!m) return [];
+    const out: VideoHit[] = [];
+    const seen = new Set<string>();
+    const walk = (n: any) => {
+      if (!n || typeof n !== "object" || out.length >= limit) return;
+      const v = n.videoRenderer;
+      if (v?.videoId && !seen.has(v.videoId) && !v.badges?.some((b: any) => /LIVE/.test(JSON.stringify(b)))) {
+        const title = v.title?.runs?.map((r: any) => r.text).join("") ?? "";
+        if (title) { seen.add(v.videoId); out.push({ title, url: `https://www.youtube.com/watch?v=${v.videoId}`, channel: v.ownerText?.runs?.[0]?.text }); }
+        return;
+      }
+      for (const k in n) walk(n[k]);
+    };
+    walk(JSON.parse(m[1]));
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 export async function findVideos(topic: string, limit = 3): Promise<VideoHit[]> {
+  const direct = await youtubeSearch(topic, limit);
+  if (direct.length) return direct;
   const query = `${topic} aula explicação site:youtube.com`;
   try {
     const res = await fetch("https://html.duckduckgo.com/html/", {

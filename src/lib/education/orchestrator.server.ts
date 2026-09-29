@@ -108,6 +108,42 @@ export async function startDiagnosis(userId: string, journeyId: string, difficul
   return { assessmentId, attemptId: attempt.attemptId };
 }
 
+/* ───────── Banco de questões reais → exercícios da aula ───────── */
+const bnrm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function bankSlugFor(subject: string, topic: string): string | null {
+  const t = bnrm(`${subject} ${topic}`);
+  if (/portugu|interpreta|gramat|texto|redac|ortograf|concord|crase|pontua/.test(t)) return "portugues";
+  if (/informat|computa|internet|seguranca da informacao|redes|software|python|dados/.test(t)) return "informatica";
+  if (/raciocinio|logic|matemat|probabil|conjunt|proposic/.test(t)) return "raciocinio-logico";
+  if (/constitucion/.test(t)) return "direito-constitucional";
+  if (/administrativ/.test(t)) return "direito-administrativo";
+  if (/direitos humanos/.test(t)) return "direitos-humanos";
+  if (/legisla|transito|penal|ctb|contran|lei /.test(t)) return "legislacao";
+  return null;
+}
+async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topic: string, limit: number) {
+  const slug = bankSlugFor(subject, topic);
+  if (!slug) return [];
+  const [{ data: rows }, { data: used }] = await Promise.all([
+    db.from("edu_bank_questions").select("id,topic,difficulty,stem,options,origin,banca,concurso,ano,cargo,source_url,source_note,edu_bank_keys(correct,explanation)").eq("subject_slug", slug).eq("status", "active").in("origin", ["real", "adaptada"]).limit(400),
+    db.from("edu_questions").select("tags").eq("journey_id", journeyId).limit(2000),
+  ]);
+  const seen = new Set<string>((used ?? []).flatMap((u: any) => (u.tags ?? []).filter((x: string) => x.startsWith("bank:")).map((x: string) => x.slice(5))));
+  const words = bnrm(topic).split(/\W+/).filter((w) => w.length > 3);
+  const scored = (rows ?? []).filter((r: any) => !seen.has(r.id) && r.edu_bank_keys).map((r: any) => {
+    const hay = bnrm(`${r.topic} ${r.stem}`);
+    return { r, score: words.filter((w) => hay.includes(w)).length * 2 + (r.origin === "real" ? 1 : 0) + Math.random() };
+  }).sort((a: any, b: any) => b.score - a.score).slice(0, limit);
+  return scored.map(({ r }: any) => {
+    const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
+    const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
+    const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);
+    const origin = r.origin === "real" ? `${r.banca} – ${r.concurso} ${r.ano}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
+    const isCE = opts.length === 2 && /certo/i.test(opts[0]);
+    return { id: r.id as string, topic: r.topic as string, difficulty: r.difficulty as number, origin: r.origin as string, stem: `[${origin}]${isCE ? " Julgue o item a seguir." : ""}\n\n${r.stem}`, options: opts, correct: opts[Math.max(0, idx)], explanation: key.explanation as string, source: r.origin === "real" ? (r.source_url ?? origin) : (r.source_note ?? origin) };
+  });
+}
+
 /* ───────── Assessment Brain: gerar + validar + persistir ───────── */
 async function createAssessment(db: DB, userId: string, j: { id: string; goal: string }, kind: string, title: string, nodes: { id: string; title: string }[], perNode: number, types?: QuestionType[], blueprint: Record<string, unknown> = {}) {
   const t0 = Date.now();
@@ -124,11 +160,21 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
     const appliedDifficulty = difficultyFromMastery(contract.mastery);
     const { sameSubject } = await import("./central");
     const subj = detectSubject(contract.subject, n.title);
+    // Prioridade: questões REAIS de provas oficiais (e adaptadas delas) do banco compartilhado.
+    const bank = await bankQuestionsFor(db, j.id, contract.subject, n.title, perNode);
+    for (const b of bank) {
+      const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: b.topic, subject: contract.subject, skill: "compreensão e aplicação", difficulty: b.difficulty, question_type: "multiple_choice", learning_objective: contract.objective, stem: b.stem, options: b.options, validation_status: "approved", validation_report: { ok: true, bank: b.id }, pedagogical_metadata: { ...contract, appliedDifficulty, bankOrigin: b.origin }, source: b.source, tags: [kind, contract.subjectKey, `bank:${b.id}`] }).select("id").single();
+      if (!row) continue;
+      await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: b.correct, explanation: b.explanation, hint: "Leia o enunciado inteiro e identifique a palavra que define o julgamento.", criteria: [] });
+      qids.push(row.id);
+    }
+    if (bank.length >= perNode) continue;
+    const need = perNode - bank.length;
     // Regra crítica: descarta questões de outra disciplina e tenta nova geração uma vez.
-    const first = generateQuestions(n.title, mats[i], perNode, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
+    const first = generateQuestions(n.title, mats[i], need, { seed: Date.now() % 991 + i * 13, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined });
     let qs = first.filter((q) => sameSubject(`${n.title} ${q.stem}`, subj));
-    if (qs.length < perNode) qs = qs.concat(generateQuestions(n.title, mats[i], perNode - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
-    if (!qs.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
+    if (qs.length < need) qs = qs.concat(generateQuestions(n.title, mats[i], need - qs.length, { seed: Date.now() % 977 + i * 31 + 7, types, subject: contract.subject, difficulty: appliedDifficulty, source: mats[i] ? "Nexora a partir de fontes registradas" : undefined }).filter((q) => sameSubject(`${n.title} ${q.stem}`, subj)));
+    if (!qs.length && !bank.length) qs = first; // gerado a partir do próprio assunto; nunca deixa a aula sem fixação
     for (const q of qs) {
       const { data: row } = await db.from("edu_questions").insert({ user_id: userId, journey_id: j.id, node_id: n.id, topic: n.title, subtopic: contract.subtopic, subject: contract.subject, skill: q.type === "essay" ? "argumentação" : "compreensão e aplicação", difficulty: q.difficulty, question_type: q.type, learning_objective: contract.objective, stem: q.stem, options: q.options, validation_status: "approved", validation_report: { ok: true }, pedagogical_metadata: { ...contract, appliedDifficulty }, source: q.source ?? null, tags: [kind, contract.subjectKey] }).select("id").single();
       await db.from("edu_question_keys").insert({ question_id: row.id, correct_answer: q.correct, explanation: q.explanation, hint: q.hint, criteria: q.criteria });

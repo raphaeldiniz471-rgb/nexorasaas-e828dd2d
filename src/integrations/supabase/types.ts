@@ -4032,8 +4032,12 @@ export type Database = {
           cargo: string | null
           concurso: string | null
           created_at: string
+          derived_from: string[] | null
+          derived_key: string | null
           difficulty: number
+          group_key: string | null
           id: string
+          item_number: number | null
           legal_source_id: string | null
           options: Json
           origin: string
@@ -4050,8 +4054,12 @@ export type Database = {
           cargo?: string | null
           concurso?: string | null
           created_at?: string
+          derived_from?: string[] | null
+          derived_key?: string | null
           difficulty?: number
+          group_key?: string | null
           id?: string
+          item_number?: number | null
           legal_source_id?: string | null
           options: Json
           origin?: string
@@ -4068,8 +4076,12 @@ export type Database = {
           cargo?: string | null
           concurso?: string | null
           created_at?: string
+          derived_from?: string[] | null
+          derived_key?: string | null
           difficulty?: number
+          group_key?: string | null
           id?: string
+          item_number?: number | null
           legal_source_id?: string | null
           options?: Json
           origin?: string

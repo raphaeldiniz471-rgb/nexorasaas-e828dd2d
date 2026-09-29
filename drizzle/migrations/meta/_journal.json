@@ -267,6 +267,13 @@
       "when": 1790652118441,
       "tag": "0037_concursos_study_plan",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790653577151,
+      "tag": "0038_edu_bank_lineage",
+      "breakpoints": true
     }
   ]
 }

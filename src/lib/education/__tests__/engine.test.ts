@@ -40,7 +40,7 @@ describe("education engine", () => {
     expect(plan.filter((item) => item.kind === "simulation")).toHaveLength(2);
   });
   it("unlocks at most three simulations every ten course days", () => {
-    expect(simulationAccess("2026-09-01", new Date("2026-09-09T12:00:00Z"), [])).nextSlot).toBeNull();
+    expect(simulationAccess("2026-09-01", new Date("2026-09-09T12:00:00Z"), []).nextSlot).toBeNull();
     expect(simulationAccess("2026-09-01", new Date("2026-09-10T12:00:00Z"), []).nextSlot).toBe(1);
     expect(simulationAccess("2026-09-01", new Date("2026-09-20T12:00:00Z"), [1]).nextSlot).toBe(2);
     expect(simulationAccess("2026-09-01", new Date("2026-09-30T12:00:00Z"), [1, 2]).nextSlot).toBe(3);

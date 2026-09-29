@@ -343,6 +343,11 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
   if (kind === "simulation") {
     const startDate = j.start_date ?? String(j.created_at).slice(0, 10);
     const { data: existingSimulations } = await db.from("edu_assessments").select("id,simulation_slot").eq("journey_id", journeyId).eq("kind", "simulation");
+    const existingIds = (existingSimulations ?? []).map((row: any) => row.id);
+    if (existingIds.length) {
+      const { data: openAttempt } = await db.from("edu_attempts").select("id,assessment_id").eq("user_id", userId).in("assessment_id", existingIds).in("status", ["STARTED", "IN_PROGRESS"]).order("started_at", { ascending: false }).limit(1).maybeSingle();
+      if (openAttempt) return { assessmentId: openAttempt.assessment_id as string, attemptId: openAttempt.id as string };
+    }
     const access = simulationAccess(startDate, new Date(), (existingSimulations ?? []).map((row: any) => Number(row.simulation_slot)).filter(Boolean));
     if (!access.nextSlot) {
       if (access.used >= 3) throw new Error("Os 3 simulados deste curso já foram utilizados.");

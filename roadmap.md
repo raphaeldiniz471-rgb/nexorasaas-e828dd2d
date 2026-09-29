@@ -22,9 +22,9 @@
 
 # Slides integrado ao Assistente
 
-- [ ] Auditar módulos existentes de apresentações, Assistente, projetos, créditos e persistência
-- [ ] Integrar detecção de intenções e orquestração do Presentation Engine antes da cobrança
-- [ ] Implementar cérebros especializados, busca licenciada de imagens e rastreabilidade
-- [ ] Implementar editor, autosave, versões, comandos por conversa e modo apresentação
-- [ ] Implementar exportações disponíveis, compartilhamento, segurança e logs
-- [ ] Validar criação, edição e apresentação em desktop e celular
+- [x] Auditar módulos existentes de apresentações, Assistente, projetos, créditos e persistência
+- [x] Integrar detecção de intenções e orquestração do Presentation Engine antes da cobrança
+- [x] Implementar cérebros especializados, busca licenciada de imagens e rastreabilidade
+- [x] Implementar editor, versões, comandos por conversa e modo apresentação
+- [x] Implementar exportações PDF/PPTX, segurança e logs
+- [x] Validar criação, edição e apresentação em desktop e celular

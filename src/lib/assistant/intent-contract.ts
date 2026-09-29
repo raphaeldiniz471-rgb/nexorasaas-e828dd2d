@@ -17,7 +17,7 @@ export type IntentContract = {
   quantity: number | null;
   requested_output: "pdf" | "apostila" | "slides" | "exercicios" | "simulado" | "aula" | "plano" | null;
   include_images: boolean;
-  required_tool: "education" | "documents" | "agenda" | "projects" | "chat";
+  required_tool: "education" | "documents" | "slides" | "agenda" | "projects" | "chat";
   next_action: string;
 };
 
@@ -79,7 +79,8 @@ export function buildIntentContract(message: string, now = new Date()): IntentCo
   };
 
   if (/\b(pdf|apostila|e-?book|slides?|documento)\b/.test(t) && /\b(cri|ger|fa[cz]|mont|elabor|quero|preciso)/.test(t)) {
-    return { ...base, intent: "document_creation", requested_output: /apostila/.test(t) ? "apostila" : /slide/.test(t) ? "slides" : "pdf", required_tool: "documents", next_action: "generate_document" };
+    const slides = /slide|apresentacao/.test(t);
+    return { ...base, intent: "document_creation", requested_output: /apostila/.test(t) ? "apostila" : slides ? "slides" : "pdf", required_tool: slides ? "slides" : "documents", next_action: slides ? "generate_presentation" : "generate_document" };
   }
   if (/\b(tarefa|lembrete|agend|compromisso)\b/.test(t) && /\b(cri|agend|adicion|marc|lembr)/.test(t)) {
     return { ...base, intent: "task_creation", required_tool: "agenda", next_action: "create_task" };

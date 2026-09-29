@@ -61,6 +61,7 @@ function AuthedLayout() {
       router.location.pathname === "/assistente" ||
       router.location.pathname === "/financas" ||
       router.location.pathname.startsWith("/estudos/") ||
+      router.location.pathname.startsWith("/apresentacoes/") ||
       router.location.pathname === "/owner-core" ||
       router.location.pathname.startsWith("/owner-core/"),
   });

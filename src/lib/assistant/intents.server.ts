@@ -27,6 +27,10 @@ type Detected = {
 /** Ordem importa: o padrão mais específico vence. */
 const RULES: { test: RegExp; value: Detected }[] = [
   {
+    test: /\b(apresenta[cç][aã]o|slides?|pitch deck)\b.*\b(sobre|de|do|da|para)\b|\b(cri[ae]r?|ger[ae]r?|fa[cz]a|mont[ae]r?|elabor\w*)\b.*\b(apresenta[cç][aã]o|slides?|pitch deck)\b/,
+    value: { capability: "create_pdf", kind: "write_text", intent: "criar_apresentacao" },
+  },
+  {
     test: /\b(corrij[ae]|corrigir|corrige|veja se acertei|minhas respostas)\b/,
     value: { capability: "grade_exercise", kind: "grade", intent: "corrigir_exercicios" },
   },
@@ -277,6 +281,21 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
   }
 
   const topic = extractTopic(input.message) || input.message.trim();
+  if (detected.intent === "criar_apresentacao" && input.userId) {
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { createPresentation } = await import("@/lib/slides/orchestrator.server");
+      const deck = await createPresentation(supabaseAdmin, input.userId, input.message);
+      return {
+        reply: `Apresentação **${deck.title}** criada com ${deck.slideCount} slides e revisão visual concluída.\n\n[[nx-slides:${deck.presentationId}]]`,
+        intent: "criar_apresentacao", actions: [],
+        suggestions: [{ label: "Deixar mais visual", prompt: "Edite a apresentação deixando os slides mais visuais e objetivos." }, { label: "Criar versão executiva", prompt: "Crie uma versão executiva desta apresentação." }],
+      };
+    } catch (error) {
+      const message = (error as Error).message;
+      return { reply: /cr[eé]ditos/i.test(message) ? message : "Não consegui concluir a apresentação com qualidade agora. Tente novamente em instantes.", intent: "criar_apresentacao_falhou", actions: [], suggestions: [{ label: "Tentar novamente", prompt: input.message }] };
+    }
+  }
   if (detected.kind === "workbook") return buildMindMapWorkbook(input, topic);
   // PDFs sobre um tema usam o sistema de documentos (pesquisa, imagens, layout, histórico).
   if (detected.intent === "criar_pdf" && input.userId) {

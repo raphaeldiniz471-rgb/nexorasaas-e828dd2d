@@ -290,6 +290,13 @@ export async function lessonToOutput(userId: string, lessonId: string, format: "
     await emit(db, userId, l.journey_id, "lesson_converted", { lessonId, format });
     return { kind: "test", journeyId: l.journey_id, ...r };
   }
+  if (format === "slides") {
+    const { data: jr } = await db.from("edu_journeys").select("goal").eq("id", l.journey_id).single();
+    const { createPresentation } = await import("@/lib/slides/orchestrator.server");
+    const result = await createPresentation(db as never, userId, `Crie uma apresentação didática sobre ${node.title}${jr?.goal ? ` para ${jr.goal}` : ""}. Use como base esta aula: ${JSON.stringify(l.sections)}`);
+    await emit(db, userId, l.journey_id, "lesson_converted", { lessonId, format, presentationId: result.presentationId });
+    return { kind: "slides", presentation: result };
+  }
   const { createDocument } = await import("@/lib/documents/orchestrator.server");
   const { data: jr } = await db.from("edu_journeys").select("goal").eq("id", l.journey_id).single();
   const kind = format === "review" ? "revisao" : format === "exercises" ? "lista" : format === "simulado" ? "simulado" : "apostila";

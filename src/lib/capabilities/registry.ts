@@ -10,6 +10,7 @@ export type ModuleId =
   | "assistant"
   | "creatives"
   | "documents"
+  | "slides"
   | "studies"
   | "finance"
   | "mail_center"
@@ -81,13 +82,18 @@ registerModule(
 );
 
 registerModule(
-  { id: "assistant", name: "Assistente Nexora", description: "Responde, ensina, escreve, gera PDFs, estudos e automações.", canDo: "responder perguntas, ensinar, escrever textos, resumir, traduzir, calcular, gerar PDFs e apostilas, organizar estudos e automações", route: "/assistente", related: ["documents", "studies"], fallback: "O Assistente responde, ensina e cria textos e documentos." },
+  { id: "assistant", name: "Assistente Nexora", description: "Responde, ensina, escreve, gera PDFs, apresentações, estudos e automações.", canDo: "responder perguntas, ensinar, escrever textos, resumir, traduzir, calcular, gerar PDFs, apresentações e apostilas, organizar estudos e automações", route: "/assistente", related: ["documents", "slides", "studies"], fallback: "O Assistente responde, ensina e cria textos, documentos e apresentações." },
   [
     { id: "study", label: "estudos e preparação para provas", module: "studies", alsoIn: ["assistant"], signals: [/\b(estudar|estudos|plano de estudos|simulado|enem|vestibular|concurso|me preparar|professor particular)\b/], status: "active", tools: ["education.orchestrator"] },
     { id: "performance_analysis", label: "análise avançada de desempenho", module: "assistant", minLevel: "medium", signals: [/\banalise (avancada|completa|detalhada)\b.*\b(desempenho|rendimento|progresso)\b/, /\b(analise|analisar)\b.*\bmeu desempenho\b/], status: "active" },
     { id: "workflow", label: "fluxos de trabalho complexos e agente autônomo", module: "assistant", minLevel: "plus", signals: [/\b(workflow|fluxo de trabalho|agente autonomo|orquestr)/], status: "active" },
     { id: "write_text", label: "escrever e revisar textos", module: "assistant", signals: [/\b(escreva|redija|redacao|revise meu texto|traduza|resuma|resumo)\b/], exclude: [/\b(site|landing|pagina)\b/], status: "active" },
   ],
+);
+
+registerModule(
+  { id: "slides", name: "Slides do Assistente", description: "Motor interno de apresentações.", canDo: "criar, editar, apresentar e exportar apresentações", route: "/assistente", related: ["assistant", "documents"], fallback: "Peça uma apresentação diretamente ao Assistente." },
+  [{ id: "create_presentation", label: "criar apresentações e slides", module: "slides", alsoIn: ["assistant"], signals: [/\b(apresentacao|slides?|pitch deck)\b/], status: "active", tools: ["slides.pipeline"] }],
 );
 
 registerModule(

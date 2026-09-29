@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
-import { BrainCircuit, FileText, Download } from "lucide-react";
+import { BrainCircuit, FileText, Download, Presentation } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { downloadAssistantArtifact } from "@/lib/assistant-workspace.functions";
 import { Button } from "@/components/ui/button";
@@ -122,13 +122,15 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
           const raw = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
           const files = [...raw.matchAll(/\[\[nx-artifact:([0-9a-f-]{36})\|([^\]]+)\]\]/g)].map((x) => ({ id: x[1], filename: x[2] }));
           const jobs = [...raw.matchAll(/\[\[nx-doc-job:([0-9a-f-]{36})\|([0-9a-f-]{36})\]\]/g)].map((x) => ({ documentId: x[1], jobId: x[2] }));
-          const text = raw.replace(/\[\[nx-(artifact|doc-job):[^\]]+\]\]/g, "").replace(/\*\*/g, "").trim();
+          const decks = [...raw.matchAll(/\[\[nx-slides:([0-9a-f-]{36})\]\]/g)].map((x) => x[1]);
+          const text = raw.replace(/\[\[nx-(artifact|doc-job|slides):[^\]]+\]\]/g, "").replace(/\*\*/g, "").trim();
           const isUser = m.role === "user";
           return (
             <Message key={m.id} from={m.role}>
               <MessageContent>
                 {isUser ? <span className="whitespace-pre-wrap">{text}</span> : <MessageResponse>{text}</MessageResponse>}
                 {jobs.map((j) => <DocJobCard key={j.jobId} documentId={j.documentId} jobId={j.jobId} onDownload={(id) => void downloadFile(id)} onReady={(id) => void prepareFile(id).catch(() => undefined)} />)}
+                {decks.map((id) => <Button key={id} asChild variant="outline" className="mt-2 w-full justify-start gap-2"><a href={`/apresentacoes/${id}`}><Presentation className="h-4 w-4 text-primary" />Abrir apresentação</a></Button>)}
                 {files.map((f) => (
                   <Button
                     key={f.id}

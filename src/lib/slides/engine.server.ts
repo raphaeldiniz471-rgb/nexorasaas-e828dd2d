@@ -69,7 +69,7 @@ export async function buildPresentation(request: string): Promise<PresentationMo
       eyebrow: `${String(index + 1).padStart(2, "0")} · IDEIA-CHAVE`,
       title: clean(body.split(/[.:;]/)[0]).slice(0, 78), body: body.slice(0, 460),
       bullets: body.split(/[,;]/).map(clean).filter((part) => part.length > 24).slice(0, 3),
-      image: assets[(index + 1) % Math.max(1, assets.length)],
+      image: assets[index + 1],
       speakerNotes: body,
     })),
     { id: id(count - 1), layout: "summary", eyebrow: "SÍNTESE", title: `O que levar de ${topic}`, bullets: sections.slice(0, 4).map((part) => part.split(/[.!?]/)[0].slice(0, 120)), image: assets.at(-1) },

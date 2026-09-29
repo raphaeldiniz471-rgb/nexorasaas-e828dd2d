@@ -374,11 +374,19 @@ async function buildLessonContent(db: DB, userId: string, j: any, node: { id: st
   return { items, attemptId, assessmentId: aId, version: LESSON_VERSION };
 }
 
+/** Jornadas antigas paradas no diagnóstico avançam direto para o plano (diagnóstico inicial removido). */
+async function ensurePlanReady(db: DB, userId: string, j: any) {
+  if (j.state === "CURRICULUM_READY" || j.state === "DIAGNOSIS_PENDING" || j.state === "DIAGNOSIS_RUNNING") {
+    await setState(db, j, "PROFILE_CREATED", false);
+    await recalcPlan(db, userId, j, "início direto do plano");
+  }
+}
+
 export async function openLesson(userId: string, journeyId: string, nodeId?: string, strategy?: string) {
   const db = await admin();
   const j = await ownJourney(db, userId, journeyId);
-  if (["NEW", "GOAL_IDENTIFIED", "CURRICULUM_READY", "DIAGNOSIS_PENDING", "DIAGNOSIS_RUNNING"].includes(j.state) && !(j.state === "ASSESSMENT_IN_PROGRESS"))
-    throw new Error("Conclua o diagnóstico antes da primeira aula.");
+  if (["NEW", "GOAL_IDENTIFIED"].includes(j.state)) throw new Error("Seu plano ainda está sendo montado.");
+  await ensurePlanReady(db, userId, j);
   const na = j.next_action ?? {};
   const target = nodeId ?? na.node_id;
   if (!target) throw new Error("Nenhuma aula pendente no plano.");
@@ -449,7 +457,8 @@ export async function completeLesson(userId: string, lessonId: string, minutes: 
 export async function createActivity(userId: string, journeyId: string, kind: "exercise" | "review" | "simulation" | "work", nodeId?: string) {
   const db = await admin();
   const j = await ownJourney(db, userId, journeyId);
-  if (["NEW", "GOAL_IDENTIFIED", "CURRICULUM_READY", "DIAGNOSIS_PENDING", "DIAGNOSIS_RUNNING"].includes(j.state)) throw new Error("Conclua o diagnóstico primeiro.");
+  if (["NEW", "GOAL_IDENTIFIED"].includes(j.state)) throw new Error("Seu plano ainda está sendo montado.");
+  await ensurePlanReady(db, userId, j);
   let aId: string;
   if (kind === "simulation") {
     const startDate = j.start_date ?? String(j.created_at).slice(0, 10);

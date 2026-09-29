@@ -18,7 +18,7 @@
 - [x] Tornar mapa mental opcional e somente por pedido explícito
 - [x] Variar estrutura e composição conforme o tipo editorial
 - [x] Preservar imagens relevantes com atribuição e layout adaptável
-- [ ] Validar testes, compilação e PDF renderizado
+- [x] Validar testes, compilação e PDF renderizado
 
 # Slides integrado ao Assistente
 

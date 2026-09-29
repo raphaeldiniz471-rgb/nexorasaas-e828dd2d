@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { aulasCentral, aulasCourseCover, aulasCreatePlan } from "@/lib/education/education.functions";
 import { CentralEstudos } from "@/components/concursos/central-estudos";
+import { CourseCover } from "@/components/course-cover";
 
 /** Tempo real compartilhado: qualquer mudança educacional do usuário invalida a Central e o Dashboard. */
 function useEduRealtime() {
@@ -51,7 +52,7 @@ export function AulasWorkspace() {
       // continua preservada e pode ser retomada pelo botão interno "Continuar".
       const open = () => navigate({ to: "/estudos/$id", params: { id: course.id }, search: {} });
       return <article key={course.id} className="overflow-hidden rounded-lg border bg-card">
-        <div className="relative aspect-[16/9] overflow-hidden bg-muted">{course.coverUrl ? <img src={course.coverUrl} alt={`Capa do curso ${course.goal}`} className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center"><GraduationCap className="h-14 w-14 text-primary/40" /></div>}<Badge className="absolute left-3 top-3">{course.area}</Badge></div>
+        <div className="relative"><CourseCover name={course.goal} coverUrl={course.cover_url ?? course.coverUrl} fallback={<div className="grid aspect-video place-items-center bg-muted"><GraduationCap className="h-14 w-14 text-primary/40" /></div>} /><Badge className="absolute left-3 top-3">{course.area}</Badge></div>
         <div className="space-y-4 p-5"><div><h2 className="text-xl font-semibold">{course.goal}</h2><p className="mt-1 text-sm text-muted-foreground">{course.prep}</p></div><div><div className="flex justify-between text-sm"><span>Progresso</span><strong>{course.progress}% concluído</strong></div><Progress value={course.progress} className="mt-2" /></div><div className="min-h-16"><p className="text-xs font-medium uppercase text-muted-foreground">Próxima aula ou atividade</p><p className="mt-1 font-medium">{course.nextTitle ?? "Curso concluído"}</p>{course.lastPosition && <p className="mt-1 text-xs text-muted-foreground">Última posição: {course.lastPosition}</p>}</div><Button className="w-full" onClick={open}>{course.openLessonId ? "Continuar aula" : "Continuar curso"}<ArrowRight className="h-4 w-4" /></Button></div>
       </article>;
     })}</div>

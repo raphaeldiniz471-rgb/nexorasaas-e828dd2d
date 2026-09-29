@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CourseCover } from "@/components/course-cover";
 import { concursosCentral, concursosSelect } from "@/lib/education/concursos.functions";
 
 const fmtTime = (m: number) => `${Math.floor(m / 60)}h ${m % 60}min`;
@@ -47,8 +48,8 @@ export function CentralEstudos() {
     {d.categories.map((c: any) => <section key={c.id} className="space-y-3">
       <h2 className="flex items-center gap-2 text-lg font-semibold">{c.slug === "seguranca-publica" ? <ShieldCheck className="h-5 w-5 text-primary" /> : <Briefcase className="h-5 w-5 text-primary" />}{c.name}</h2>
       <div className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-        {d.courses.filter((x: any) => x.category_id === c.id).map((x: any) => <article key={x.slug} className="flex w-72 shrink-0 snap-start flex-col rounded-xl border bg-card p-4 sm:w-auto">
-          <div className="mb-3 grid aspect-[16/7] place-items-center rounded-lg bg-gradient-to-br from-primary/25 to-muted text-center"><span className="px-3 text-lg font-semibold">{x.title}</span></div>
+        {d.courses.filter((x: any) => x.category_id === c.id).map((x: any) => <article key={x.slug} className="flex w-72 max-w-full shrink-0 snap-start flex-col overflow-hidden rounded-xl border bg-card p-4 sm:w-auto">
+          <CourseCover name={x.title} coverUrl={x.cover_url} className="mb-3 rounded-lg" fallback={<div className="mb-3 grid aspect-video place-items-center rounded-lg bg-gradient-to-br from-primary/25 to-muted text-center"><span className="px-3 text-lg font-semibold">{x.title}</span></div>} />
           <p className="text-xs text-muted-foreground">{x.cargo}</p>
           <p className="mt-1 line-clamp-2 text-sm">{x.description}</p>
           <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{x.subjectNames.join(" · ")}</p>

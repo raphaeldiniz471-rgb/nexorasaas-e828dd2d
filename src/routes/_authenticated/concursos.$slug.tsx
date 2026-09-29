@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QuestionPlayer, type PlayerQuestion } from "@/components/concursos/question-player";
+import { CourseCover } from "@/components/course-cover";
 import { concursosCourse, concursosEdital, concursosPlan, concursosSession, concursosTrail, concursosTutor } from "@/lib/education/concursos.functions";
 
 export const Route = createFileRoute("/_authenticated/concursos/$slug")({
@@ -54,11 +55,11 @@ function CoursePage() {
   const sub = subject ? d.subjects.find((s: any) => s.slug === subject) : null;
   return <div className="mx-auto max-w-6xl space-y-6 p-3 pb-24 sm:p-6">
     <Link to="/aulas" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Central de Estudos</Link>
-    <header className="grid gap-5 rounded-2xl border bg-card p-5 md:grid-cols-[1fr_280px]">
+    <header className="overflow-hidden rounded-2xl border bg-card"><CourseCover name={d.course.title} coverUrl={d.course.cover_url} eager /><div className="grid gap-5 p-5 md:grid-cols-[1fr_280px]">
       <div className="space-y-2"><Badge variant="secondary">{d.course.cargo}</Badge><h1 className="text-3xl font-semibold tracking-tight">{d.course.title}</h1><p className="text-sm text-muted-foreground">{d.course.description}</p></div>
       <div className="space-y-3"><div className="flex justify-between text-sm"><span>Progresso geral</span><strong>{d.progress}%</strong></div><Progress value={d.progress} />
         <p className="text-xs text-muted-foreground">{d.stats.total} questões · acerto {d.stats.accuracy ?? "—"}{d.stats.accuracy != null && "%"}</p>
-        <Button className="w-full" disabled={busy === "trail"} onClick={async () => { setBusy("trail"); try { const r = await trailFn({ data: { slug } }); navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); } }}>{busy === "trail" ? <Loader2 className="h-4 w-4 animate-spin" /> : d.journeyId ? "Continuar aulas" : "Iniciar trilha de aulas"}</Button></div>
+        <Button className="w-full" disabled={busy === "trail"} onClick={async () => { setBusy("trail"); try { const r = await trailFn({ data: { slug } }); navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); } }}>{busy === "trail" ? <Loader2 className="h-4 w-4 animate-spin" /> : d.journeyId ? "Continuar aulas" : "Iniciar trilha de aulas"}</Button></div></div>
     </header>
 
     <Tabs defaultValue="disciplinas">

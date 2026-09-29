@@ -108,6 +108,42 @@ export async function startDiagnosis(userId: string, journeyId: string, difficul
   return { assessmentId, attemptId: attempt.attemptId };
 }
 
+/* ───────── Banco de questões reais → exercícios da aula ───────── */
+const nrm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function bankSlugFor(subject: string, topic: string): string | null {
+  const t = nrm(`${subject} ${topic}`);
+  if (/portugu|interpreta|gramat|texto|redac|ortograf|concord|crase|pontua/.test(t)) return "portugues";
+  if (/informat|computa|internet|seguranca da informacao|redes|software|python|dados/.test(t)) return "informatica";
+  if (/raciocinio|logic|matemat|probabil|conjunt|proposic/.test(t)) return "raciocinio-logico";
+  if (/constitucion/.test(t)) return "direito-constitucional";
+  if (/administrativ/.test(t)) return "direito-administrativo";
+  if (/direitos humanos/.test(t)) return "direitos-humanos";
+  if (/legisla|transito|penal|ctb|contran|lei /.test(t)) return "legislacao";
+  return null;
+}
+async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topic: string, limit: number) {
+  const slug = bankSlugFor(subject, topic);
+  if (!slug) return [];
+  const [{ data: rows }, { data: used }] = await Promise.all([
+    db.from("edu_bank_questions").select("id,topic,difficulty,stem,options,origin,banca,concurso,ano,cargo,source_url,source_note,edu_bank_keys(correct,explanation)").eq("subject_slug", slug).eq("status", "active").in("origin", ["real", "adaptada"]).limit(400),
+    db.from("edu_questions").select("tags").eq("journey_id", journeyId).limit(2000),
+  ]);
+  const seen = new Set<string>((used ?? []).flatMap((u: any) => (u.tags ?? []).filter((x: string) => x.startsWith("bank:")).map((x: string) => x.slice(5))));
+  const words = nrm(topic).split(/\W+/).filter((w) => w.length > 3);
+  const scored = (rows ?? []).filter((r: any) => !seen.has(r.id) && r.edu_bank_keys).map((r: any) => {
+    const hay = nrm(`${r.topic} ${r.stem}`);
+    return { r, score: words.filter((w) => hay.includes(w)).length * 2 + (r.origin === "real" ? 1 : 0) + Math.random() };
+  }).sort((a, b) => b.score - a.score).slice(0, limit);
+  return scored.map(({ r }) => {
+    const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
+    const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
+    const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);
+    const origin = r.origin === "real" ? `${r.banca} – ${r.concurso} ${r.ano}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
+    const isCE = opts.length === 2 && /certo/i.test(opts[0]);
+    return { id: r.id as string, topic: r.topic as string, difficulty: r.difficulty as number, origin: r.origin as string, stem: `[${origin}]${isCE ? " Julgue o item a seguir." : ""}\n\n${r.stem}`, options: opts, correct: opts[Math.max(0, idx)], explanation: key.explanation as string, source: r.origin === "real" ? (r.source_url ?? origin) : (r.source_note ?? origin) };
+  });
+}
+
 /* ───────── Assessment Brain: gerar + validar + persistir ───────── */
 async function createAssessment(db: DB, userId: string, j: { id: string; goal: string }, kind: string, title: string, nodes: { id: string; title: string }[], perNode: number, types?: QuestionType[], blueprint: Record<string, unknown> = {}) {
   const t0 = Date.now();

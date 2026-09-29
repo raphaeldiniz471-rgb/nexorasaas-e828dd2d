@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { aulasCentral, aulasCourseCover, aulasCreatePlan } from "@/lib/education/education.functions";
+import { CentralEstudos } from "@/components/concursos/central-estudos";
 
 /** Tempo real compartilhado: qualquer mudança educacional do usuário invalida a Central e o Dashboard. */
 function useEduRealtime() {
@@ -20,7 +21,7 @@ function useEduRealtime() {
     supabase.auth.getUser().then(({ data }) => {
       const uid = data.user?.id; if (!uid) return;
       ch = supabase.channel(`aulas-${uid}-${Math.random().toString(36).slice(2, 7)}`);
-      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => qc.invalidateQueries({ queryKey: ["aulas"] }));
+      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback", "edu_bank_answers", "edu_gamification"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => { qc.invalidateQueries({ queryKey: ["aulas"] }); qc.invalidateQueries({ queryKey: ["concursos"] }); });
       ch.subscribe();
     });
     return () => { if (ch) supabase.removeChannel(ch); };
@@ -37,13 +38,14 @@ export function AulasWorkspace() {
 
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); qc.invalidateQueries({ queryKey: ["aulas"] }); } catch (e) { toast.error((e as Error).message || "Não foi possível concluir. Tente novamente."); } finally { setBusy(null); } };
 
-  if (q.isLoading) return <Shell><LoadingState /></Shell>;
-  if (q.error) return <Shell><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
+  if (q.isLoading) return <Shell><CentralEstudos /><LoadingState /></Shell>;
+  if (q.error) return <Shell><CentralEstudos /><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
   const d = q.data!;
-  if (d.empty) return <Shell><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
+  if (d.empty) return <Shell><CentralEstudos /><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
 
   return <Shell>
-    <header><p className="text-sm text-muted-foreground">Sua central de aprendizagem</p><h1 className="text-3xl font-semibold">Meus Cursos</h1></header>
+    <CentralEstudos />
+    <header><h2 className="text-2xl font-semibold">Minhas trilhas de aulas</h2></header>
     <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{d.plans.map((course: any) => {
       // Entrar pelo cartão sempre abre a visão geral do curso. A última posição
       // continua preservada e pode ser retomada pelo botão interno "Continuar".

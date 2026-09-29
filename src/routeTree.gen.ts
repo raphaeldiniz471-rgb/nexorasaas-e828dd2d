@@ -91,6 +91,7 @@ import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
 import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
 import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
+import { Route as AuthenticatedConcursosSlugRouteImport } from './routes/_authenticated/concursos.$slug'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
@@ -573,6 +574,12 @@ const AuthenticatedConfiguracoesWhatsappRoute =
     path: '/whatsapp',
     getParentRoute: () => AuthenticatedConfiguracoesRoute,
   } as any)
+const AuthenticatedConcursosSlugRoute =
+  AuthenticatedConcursosSlugRouteImport.update({
+    id: '/concursos/$slug',
+    path: '/concursos/$slug',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -916,6 +923,7 @@ export interface FileRoutesByFullPath {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -1047,6 +1055,7 @@ export interface FileRoutesByTo {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -1181,6 +1190,7 @@ export interface FileRoutesById {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/_authenticated/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
   '/_authenticated/crm/$id': typeof AuthenticatedCrmIdRouteWithChildren
   '/_authenticated/crm/auditoria': typeof AuthenticatedCrmAuditoriaRoute
@@ -1315,6 +1325,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/concursos/$slug'
     | '/configuracoes/whatsapp'
     | '/crm/$id'
     | '/crm/auditoria'
@@ -1446,6 +1457,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/concursos/$slug'
     | '/configuracoes/whatsapp'
     | '/crm/$id'
     | '/crm/auditoria'
@@ -1579,6 +1591,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/_authenticated/concursos/$slug'
     | '/_authenticated/configuracoes/whatsapp'
     | '/_authenticated/crm/$id'
     | '/_authenticated/crm/auditoria'
@@ -2309,6 +2322,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
       parentRoute: typeof AuthenticatedConfiguracoesRoute
     }
+    '/_authenticated/concursos/$slug': {
+      id: '/_authenticated/concursos/$slug'
+      path: '/concursos/$slug'
+      fullPath: '/concursos/$slug'
+      preLoaderRoute: typeof AuthenticatedConcursosSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -2765,6 +2785,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
+  AuthenticatedConcursosSlugRoute: typeof AuthenticatedConcursosSlugRoute
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
   AuthenticatedEstudosIdRoute: typeof AuthenticatedEstudosIdRoute
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
@@ -2813,6 +2834,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
+  AuthenticatedConcursosSlugRoute: AuthenticatedConcursosSlugRoute,
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,
   AuthenticatedEstudosIdRoute: AuthenticatedEstudosIdRoute,
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,

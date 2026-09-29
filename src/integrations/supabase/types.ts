@@ -3949,6 +3949,280 @@ export type Database = {
           },
         ]
       }
+      edu_bank_answers: {
+        Row: {
+          chosen: string
+          course_slug: string | null
+          created_at: string
+          id: string
+          is_correct: boolean
+          mode: string
+          question_id: string
+          simulation_id: string | null
+          time_ms: number
+          user_id: string
+        }
+        Insert: {
+          chosen: string
+          course_slug?: string | null
+          created_at?: string
+          id?: string
+          is_correct: boolean
+          mode?: string
+          question_id: string
+          simulation_id?: string | null
+          time_ms?: number
+          user_id: string
+        }
+        Update: {
+          chosen?: string
+          course_slug?: string | null
+          created_at?: string
+          id?: string
+          is_correct?: boolean
+          mode?: string
+          question_id?: string
+          simulation_id?: string | null
+          time_ms?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_bank_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "edu_bank_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_bank_keys: {
+        Row: {
+          concept: string
+          correct: string
+          explanation: string
+          question_id: string
+        }
+        Insert: {
+          concept?: string
+          correct: string
+          explanation: string
+          question_id: string
+        }
+        Update: {
+          concept?: string
+          correct?: string
+          explanation?: string
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_bank_keys_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: true
+            referencedRelation: "edu_bank_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_bank_questions: {
+        Row: {
+          ano: number | null
+          banca: string | null
+          cargo: string | null
+          concurso: string | null
+          created_at: string
+          difficulty: number
+          id: string
+          legal_source_id: string | null
+          options: Json
+          origin: string
+          source_note: string | null
+          source_url: string | null
+          status: string
+          stem: string
+          subject_slug: string
+          topic: string
+        }
+        Insert: {
+          ano?: number | null
+          banca?: string | null
+          cargo?: string | null
+          concurso?: string | null
+          created_at?: string
+          difficulty?: number
+          id?: string
+          legal_source_id?: string | null
+          options: Json
+          origin?: string
+          source_note?: string | null
+          source_url?: string | null
+          status?: string
+          stem: string
+          subject_slug: string
+          topic: string
+        }
+        Update: {
+          ano?: number | null
+          banca?: string | null
+          cargo?: string | null
+          concurso?: string | null
+          created_at?: string
+          difficulty?: number
+          id?: string
+          legal_source_id?: string | null
+          options?: Json
+          origin?: string
+          source_note?: string | null
+          source_url?: string | null
+          status?: string
+          stem?: string
+          subject_slug?: string
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_bank_questions_legal_source_id_fkey"
+            columns: ["legal_source_id"]
+            isOneToOne: false
+            referencedRelation: "edu_legal_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_catalog_categories: {
+        Row: {
+          id: string
+          name: string
+          position: number
+          slug: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          position?: number
+          slug: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          position?: number
+          slug?: string
+        }
+        Relationships: []
+      }
+      edu_catalog_courses: {
+        Row: {
+          active: boolean
+          cargo: string
+          category_id: string
+          description: string
+          id: string
+          position: number
+          slug: string
+          subjects: string[]
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          cargo?: string
+          category_id: string
+          description?: string
+          id?: string
+          position?: number
+          slug: string
+          subjects?: string[]
+          title: string
+        }
+        Update: {
+          active?: boolean
+          cargo?: string
+          category_id?: string
+          description?: string
+          id?: string
+          position?: number
+          slug?: string
+          subjects?: string[]
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_catalog_courses_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "edu_catalog_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_catalog_subjects: {
+        Row: {
+          id: string
+          legal: boolean
+          modules: Json
+          name: string
+          slug: string
+        }
+        Insert: {
+          id?: string
+          legal?: boolean
+          modules?: Json
+          name: string
+          slug: string
+        }
+        Update: {
+          id?: string
+          legal?: boolean
+          modules?: Json
+          name?: string
+          slug?: string
+        }
+        Relationships: []
+      }
+      edu_content_flags: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string
+          id: string
+          legal_source_id: string | null
+          reason: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string
+          id?: string
+          legal_source_id?: string | null
+          reason: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string
+          id?: string
+          legal_source_id?: string | null
+          reason?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_content_flags_legal_source_id_fkey"
+            columns: ["legal_source_id"]
+            isOneToOne: false
+            referencedRelation: "edu_legal_sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edu_curriculum_nodes: {
         Row: {
           created_at: string
@@ -4136,6 +4410,117 @@ export type Database = {
           },
         ]
       }
+      edu_exam_paper_questions: {
+        Row: {
+          paper_id: string
+          position: number
+          question_id: string
+        }
+        Insert: {
+          paper_id: string
+          position: number
+          question_id: string
+        }
+        Update: {
+          paper_id?: string
+          position?: number
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edu_exam_paper_questions_paper_id_fkey"
+            columns: ["paper_id"]
+            isOneToOne: false
+            referencedRelation: "edu_exam_papers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "edu_exam_paper_questions_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "edu_bank_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edu_exam_papers: {
+        Row: {
+          ano: number
+          banca: string
+          cargo: string
+          concurso: string
+          created_at: string
+          duration_min: number | null
+          id: string
+          rules: string | null
+          source_url: string
+          title: string
+          validated: boolean
+        }
+        Insert: {
+          ano: number
+          banca: string
+          cargo: string
+          concurso: string
+          created_at?: string
+          duration_min?: number | null
+          id?: string
+          rules?: string | null
+          source_url: string
+          title: string
+          validated?: boolean
+        }
+        Update: {
+          ano?: number
+          banca?: string
+          cargo?: string
+          concurso?: string
+          created_at?: string
+          duration_min?: number | null
+          id?: string
+          rules?: string | null
+          source_url?: string
+          title?: string
+          validated?: boolean
+        }
+        Relationships: []
+      }
+      edu_gamification: {
+        Row: {
+          achievements: string[]
+          best_streak: number
+          last_day: string | null
+          plan: Json | null
+          selected_course: string | null
+          streak: number
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        Insert: {
+          achievements?: string[]
+          best_streak?: number
+          last_day?: string | null
+          plan?: Json | null
+          selected_course?: string | null
+          streak?: number
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          achievements?: string[]
+          best_streak?: number
+          last_day?: string | null
+          plan?: Json | null
+          selected_course?: string | null
+          streak?: number
+          updated_at?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: []
+      }
       edu_intent_events: {
         Row: {
           action: string | null
@@ -4175,6 +4560,7 @@ export type Database = {
       edu_journeys: {
         Row: {
           area: string | null
+          catalog_course_slug: string | null
           category: string
           cover_author: string | null
           cover_error: string | null
@@ -4208,6 +4594,7 @@ export type Database = {
         }
         Insert: {
           area?: string | null
+          catalog_course_slug?: string | null
           category?: string
           cover_author?: string | null
           cover_error?: string | null
@@ -4241,6 +4628,7 @@ export type Database = {
         }
         Update: {
           area?: string | null
+          catalog_course_slug?: string | null
           category?: string
           cover_author?: string | null
           cover_error?: string | null
@@ -4347,6 +4735,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      edu_legal_sources: {
+        Row: {
+          checked_at: string
+          id: string
+          reference: string
+          slug: string
+          status: string
+          title: string
+          url: string
+          version: string
+        }
+        Insert: {
+          checked_at: string
+          id?: string
+          reference: string
+          slug: string
+          status?: string
+          title: string
+          url: string
+          version: string
+        }
+        Update: {
+          checked_at?: string
+          id?: string
+          reference?: string
+          slug?: string
+          status?: string
+          title?: string
+          url?: string
+          version?: string
+        }
+        Relationships: []
       }
       edu_lesson_feedback: {
         Row: {
@@ -4837,6 +5258,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      edu_simulations: {
+        Row: {
+          config: Json
+          correct: number | null
+          course_slug: string | null
+          duration_s: number | null
+          finished_at: string | null
+          id: string
+          mode: string
+          paper_id: string | null
+          question_ids: string[]
+          result: Json | null
+          started_at: string
+          total: number | null
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          correct?: number | null
+          course_slug?: string | null
+          duration_s?: number | null
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          paper_id?: string | null
+          question_ids?: string[]
+          result?: Json | null
+          started_at?: string
+          total?: number | null
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          correct?: number | null
+          course_slug?: string | null
+          duration_s?: number | null
+          finished_at?: string | null
+          id?: string
+          mode?: string
+          paper_id?: string | null
+          question_ids?: string[]
+          result?: Json | null
+          started_at?: string
+          total?: number | null
+          user_id?: string
+        }
+        Relationships: []
       }
       edu_sources: {
         Row: {

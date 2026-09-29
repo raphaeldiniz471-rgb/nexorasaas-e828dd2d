@@ -196,11 +196,11 @@ export function composeLesson(topic: string, material: string, strategy: string,
   const p = strategyFor(subject, topic);
   const used = new Set<string>();
   const take = (pred: (s: string) => boolean, n: number) => { const r = all.filter((s) => !used.has(s) && pred(s)).slice(0, n); r.forEach((s) => used.add(s)); return r; };
-  const def = take((s) => rel(s) && (() => { const k = norm(s).indexOf(tw[0] ?? ""); return k >= 0 && k < 12; })() && /\b(é|são|consiste|define-se|refere-se|corresponde|significa)\b/i.test(s), 1)[0] ?? take((s) => /\b(é|são|consiste|define-se|refere-se|corresponde|significa|chama-se)\b/i.test(s), 1)[0] ?? take(() => true, 1)[0];
+  const def = take((s) => rel(s) && (() => { const k = norm(s).indexOf(tw[0] ?? ""); return k >= 0 && k < 12; })() && /(^|\s)(é|são|consiste|define-se|refere-se|corresponde|significa)(?=\s)/i.test(s), 1)[0] ?? take((s) => /(^|\s)(é|são|consiste|define-se|refere-se|corresponde|significa|chama-se)(?=\s)/i.test(s), 1)[0] ?? take(() => true, 1)[0];
   const perBlock = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
   const concept = take(() => true, perBlock + 1);
   const examples = take((s) => /por exemplo|exemplo|como no caso|caso d|quando |ex\.:|tal como|a exemplo/i.test(s), 3);
-  const pitfalls = take((s) => /\b(não|exceto|salvo|vedad|proib|somente|apenas|nunca|obrigatori|ressalvad|independentemente)\b/i.test(s), 4);
+  const pitfalls = take((s) => /(^|\s)(não|exceto|salvo|vedad\w*|proib\w*|somente|apenas|nunca|obrigatori\w*|ressalvad\w*|independentemente)(?=[\s,.;])/i.test(s), 4);
   const deep: string[][] = [];
   for (let i = 0; i < 3; i++) { const b = take(() => true, perBlock); if (b.length) deep.push(b); }
   const out: LessonSection[] = [];

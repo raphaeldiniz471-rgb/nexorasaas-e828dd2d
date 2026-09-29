@@ -189,14 +189,14 @@ export function composeLesson(topic: string, material: string, strategy: string,
   const raw = [...new Set(sentencesOf(material))];
   if (raw.length < 4) return [];
   // Relevância: frases que tratam do tema vêm primeiro; as demais só completam quando falta material.
-  const tw = norm(topic).split(" ").filter((w) => w.length > 3).map((w) => w.slice(0, Math.max(4, w.length - 2)));
+  const tw = norm(topic).split(" ").filter((w) => w.length > 3).map((w) => w.slice(0, Math.max(3, w.length - 2)));
   const rel = (x: string) => !tw.length || tw.some((w) => norm(x).includes(w));
   const on = raw.filter(rel);
   const all = on.length >= 12 ? on : [...on, ...raw.filter((x) => !rel(x))].slice(0, Math.max(on.length, 18));
   const p = strategyFor(subject, topic);
   const used = new Set<string>();
   const take = (pred: (s: string) => boolean, n: number) => { const r = all.filter((s) => !used.has(s) && pred(s)).slice(0, n); r.forEach((s) => used.add(s)); return r; };
-  const def = take((s) => rel(s) && norm(s).indexOf(tw[0] ?? "") < 40 && /\b(é|são|consiste|define-se|refere-se|corresponde|significa)\b/i.test(s), 1)[0] ?? take((s) => /\b(é|são|consiste|define-se|refere-se|corresponde|significa|chama-se)\b/i.test(s), 1)[0] ?? take(() => true, 1)[0];
+  const def = take((s) => rel(s) && (() => { const k = norm(s).indexOf(tw[0] ?? ""); return k >= 0 && k < 12; })() && /\b(é|são|consiste|define-se|refere-se|corresponde|significa)\b/i.test(s), 1)[0] ?? take((s) => /\b(é|são|consiste|define-se|refere-se|corresponde|significa|chama-se)\b/i.test(s), 1)[0] ?? take(() => true, 1)[0];
   const perBlock = strategy === "simplificada" ? 2 : strategy === "aprofundada" ? 4 : 3;
   const concept = take(() => true, perBlock + 1);
   const examples = take((s) => /por exemplo|exemplo|como no caso|caso d|quando |ex\.:|tal como|a exemplo/i.test(s), 3);

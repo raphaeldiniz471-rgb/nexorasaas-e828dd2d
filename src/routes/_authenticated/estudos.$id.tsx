@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, BarChart3, BookOpen, BrainCircuit, Check, CheckCircle2, Circle, ClipboardCheck, Clock, Dumbbell, FileText, GraduationCap, Loader2, Lock, Map, Pause, PlayCircle, Presentation, RotateCcw, Star, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, BrainCircuit, Check, CheckCircle2, Circle, ClipboardCheck, Clock, Dumbbell, FileText, GraduationCap, Loader2, Lock, Map, Menu, Pause, PlayCircle, Presentation, RotateCcw, Star, Target, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -51,7 +51,7 @@ function JourneyPage() {
   const d = q.data;
 
   return (
-    <div className={`mx-auto space-y-4 p-3 pb-20 sm:p-6 ${view.kind === "attempt" ? "max-w-3xl" : "max-w-[1500px]"}`}>
+    <div className={`mx-auto space-y-4 p-3 pb-20 sm:p-6 ${view.kind === "attempt" ? "max-w-3xl" : view.kind === "dash" ? "w-full max-w-none" : "max-w-[1500px]"}`}>
       {view.kind !== "dash" && <div className="flex items-center gap-2">
         <Button size="icon" variant="ghost" onClick={back} aria-label="Voltar ao curso"><ArrowLeft className="h-5 w-5" /></Button>
         <h1 className="text-xl font-semibold">{d.journey.goal}</h1>
@@ -110,6 +110,8 @@ function DiagnosisSetup({ d, onStart }: { d: any; onStart: (attemptId: string) =
 
 function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
+  const [activeArea, setActiveArea] = useState("curso");
+  const [courseMenuOpen, setCourseMenuOpen] = useState(false);
   const openLesson = useServerFn(eduOpenLesson);
   const activity = useServerFn(eduActivity);
   const retake = useServerFn(eduRetake);
@@ -178,21 +180,31 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
     ["curso", "Curso", GraduationCap], ["aulas", "Aulas", BookOpen], ["exercicios", "Exercícios", Dumbbell],
     ["simulados", "Simulados", ClipboardCheck], ["progresso", "Meu Progresso", BarChart3], ["dominio", "Mapa de Domínio", Map], ["assistente", "IA Assistente", BrainCircuit],
   ] as const;
+  const activeAreaLabel = navigation.find(([value]) => value === activeArea)?.[1] ?? "Curso";
   const simulations = d.assessments.filter((assessment: any) => assessment.kind === "simulation");
   const simulationAttempt = (assessmentId: string) => d.attempts.find((attempt: any) => attempt.assessment_id === assessmentId);
 
   return (
-    <Tabs defaultValue="curso" orientation="vertical" className="grid min-w-0 grid-cols-[60px_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-5">
-      <aside className="sticky top-3 max-h-[calc(100dvh-1.5rem)] min-w-0 overflow-y-auto overflow-x-hidden rounded-lg border bg-card [scrollbar-width:thin]">
-        <div className="hidden border-b p-4 sm:block">
-          <p className="text-xs font-medium uppercase text-muted-foreground">Ambiente do curso</p>
-          <p className="mt-1 truncate font-semibold">{d.journey.goal}</p>
+    <Tabs value={activeArea} onValueChange={(value) => { setActiveArea(value); setCourseMenuOpen(false); }} orientation="vertical" className="min-w-0">
+      {courseMenuOpen && <div className="fixed inset-0 z-40 bg-background/70 backdrop-blur-sm" aria-hidden="true" onClick={() => setCourseMenuOpen(false)} />}
+      <aside aria-label="Menu do curso" aria-hidden={!courseMenuOpen} className={`fixed inset-y-0 left-0 z-50 flex w-[min(19rem,88vw)] min-w-0 flex-col overflow-hidden border-r bg-card shadow-xl transition-transform duration-200 motion-reduce:transition-none ${courseMenuOpen ? "translate-x-0" : "-translate-x-full"}`}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b p-4">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase text-muted-foreground">Ambiente do curso</p>
+            <p className="mt-1 truncate font-semibold">{d.journey.goal}</p>
+          </div>
+          <Button type="button" size="icon" variant="ghost" onClick={() => setCourseMenuOpen(false)} aria-label="Recolher menu do curso"><X className="h-5 w-5" /></Button>
         </div>
-        <TabsList aria-label="Áreas deste curso" className="flex h-auto w-full flex-col items-stretch justify-start gap-1 rounded-none bg-transparent p-1 sm:p-2">{navigation.map(([value, label, Icon]) => <TabsTrigger key={value} value={value} title={label} aria-label={label} className="h-11 w-full min-w-0 justify-center gap-3 rounded-md border-l-2 border-l-transparent px-2 text-muted-foreground shadow-none data-[state=active]:border-l-primary data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none sm:justify-start sm:px-3"><Icon className="h-5 w-5 shrink-0" /><span className="hidden truncate sm:inline">{label}</span></TabsTrigger>)}</TabsList>
-        <div className="border-t p-1 sm:p-2"><Button asChild variant="ghost" size="sm" className="h-11 w-full justify-center px-2 sm:justify-start sm:px-3"><Link to="/assistente" title="Voltar ao Assistente" aria-label="Voltar ao Assistente"><ArrowLeft className="h-5 w-5 shrink-0" /><span className="hidden sm:inline">Voltar ao Assistente</span></Link></Button></div>
+        <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+          <TabsList aria-label="Áreas deste curso" className="flex h-auto w-full flex-col items-stretch justify-start gap-1 rounded-none bg-transparent p-2">{navigation.map(([value, label, Icon]) => <TabsTrigger key={value} value={value} title={label} aria-label={label} className="h-11 w-full min-w-0 justify-start gap-3 rounded-md border-l-2 border-l-transparent px-3 text-muted-foreground shadow-none data-[state=active]:border-l-primary data-[state=active]:bg-primary/10 data-[state=active]:text-primary data-[state=active]:shadow-none"><Icon className="h-5 w-5 shrink-0" /><span className="truncate">{label}</span></TabsTrigger>)}</TabsList>
+        </div>
+        <div className="border-t p-2"><Button asChild variant="ghost" size="sm" className="h-11 w-full justify-start px-3"><Link to="/assistente" title="Voltar ao Assistente" aria-label="Voltar ao Assistente"><ArrowLeft className="h-5 w-5 shrink-0" /><span>Voltar ao Assistente</span></Link></Button></div>
       </aside>
-      <div className="min-w-0 space-y-5">
-      <nav className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><Link to="/aulas" className="shrink-0">Meus Cursos</Link><span>›</span><span className="truncate text-foreground">{d.journey.goal}</span></nav>
+      <div className="w-full min-w-0 space-y-5">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
+        <Button type="button" size="icon" variant="outline" onClick={() => setCourseMenuOpen(true)} aria-label="Abrir menu do curso" aria-expanded={courseMenuOpen}><Menu className="h-5 w-5" /></Button>
+        <div className="min-w-0"><nav className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><Link to="/aulas" className="shrink-0">Meus Cursos</Link><span>›</span><span className="truncate text-foreground">{d.journey.goal}</span></nav><p className="mt-1 text-xs font-medium text-muted-foreground">{activeAreaLabel}</p></div>
+      </div>
       <section className="relative overflow-hidden rounded-lg border bg-card p-5 sm:p-7"><div className="absolute inset-y-0 left-0 w-1 bg-primary" /><div className="grid gap-5 lg:grid-cols-[1fr_260px] lg:items-end"><div className="min-w-0"><Badge variant="outline">Curso em andamento</Badge><h2 className="mt-3 text-2xl font-semibold sm:text-3xl">{d.journey.goal}</h2><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Plano adaptativo com aulas, prática, revisões e três marcos de avaliação.</p></div><div><div className="flex justify-between text-sm"><span>Domínio do curso</span><strong>{Math.round(overall)}%</strong></div><Progress value={overall} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">{d.journey.study_minutes ?? 0} minutos estudados</p></div></div></section>
 
       <TabsContent value="curso" className="mt-0 space-y-4"><section className="rounded-lg border border-primary/40 bg-primary/5 p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Target className="h-4 w-4" />Próxima atividade</div><p className="mt-2 font-medium">{openAttempt ? "Continuar exercício em andamento" : openL ? "Continuar aula em andamento" : na.title ? `${nextLabel[na.action]}: ${na.title}` : nextLabel[na.action] ?? "Curso concluído"}</p>{na.reason && <p className="text-xs text-muted-foreground">{na.reason}</p>}{na.action !== "completed" && <Button className="mt-3" disabled={!!busy} onClick={doNext}>{busy === "next" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}</Button>}</section><section className="rounded-lg border bg-card p-4"><h2 className="font-medium">Sequência recomendada</h2><div className="mt-3 divide-y">{d.plan.filter((item: any) => item.status !== "done").slice(0, 8).map((item: any) => <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span>{item.title}</span><span className="shrink-0 text-xs text-muted-foreground">{new Date(item.day + "T12:00").toLocaleDateString("pt-BR")}</span></div>)}{!d.plan.length && <p className="py-4 text-sm text-muted-foreground">O cronograma aparece após o diagnóstico.</p>}</div></section><section className="rounded-lg border bg-card p-4"><div className="flex items-center justify-between gap-3"><div><h2 className="font-medium">Materiais do curso</h2><p className="text-xs text-muted-foreground">Apostilas, PDFs e slides da Nexora.</p></div><Button size="sm" variant="outline" disabled={!!busy} onClick={async () => { setBusy("pdf"); try { const result: any = await workbook({ data: { topic: na.title ?? d.journey.goal } }); window.location.href = `/documentos/${result.documentId ?? result.id}`; } catch (error) { toast.error((error as Error).message); } finally { setBusy(null); } }}><FileText className="h-4 w-4" />Gerar</Button></div>{d.documents?.length > 0 && <div className="mt-3 divide-y">{d.documents.slice(0, 4).map((document: any) => <Link key={document.id} to="/documentos/$id" params={{ id: document.id }} className="flex justify-between gap-2 py-2 text-sm"><span>{document.title}</span><span className="text-muted-foreground">Abrir</span></Link>)}</div>}</section></TabsContent>

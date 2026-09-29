@@ -1,6 +1,5 @@
 /** Nexora Concursos — operações de servidor. Gabarito e escrita de respostas só aqui. */
-import { forgeVariants, rankDocs, splitItem, type KnowledgeDoc, type SourceItem } from "./concursos";
-import { aggregate, achievementsFor, buildStudyPlan, effectiveOrigin, errorTopics, levelFromXp, nextStreak, parseEdital, xpForLevel, type AnswerRow } from "./concursos";
+import { forgeVariants, rankDocs, splitItem, type KnowledgeDoc, type SourceItem, aggregate, achievementsFor, buildStudyPlan, effectiveOrigin, errorTopics, levelFromXp, nextStreak, parseEdital, xpForLevel, type AnswerRow } from "./concursos";
 
 type DB = any;
 async function admin(): Promise<DB> {

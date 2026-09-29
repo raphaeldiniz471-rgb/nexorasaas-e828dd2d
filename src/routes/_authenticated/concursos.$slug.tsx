@@ -177,10 +177,15 @@ function Edital({ subjects }: { subjects: any[] }) {
 function Tutor({ slug }: { slug: string }) {
   const fn = useServerFn(concursosTutor);
   const [log, setLog] = useState<{ q: string; a: string }[]>([]); const [busy, setBusy] = useState(false);
-  const ask = async (label: string, action: "analisar" | "estudar" | "plano") => { setBusy(true); try { const r = await fn({ data: { courseSlug: slug, action } }); setLog((l) => [...l, { q: label, a: r.text }]); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
+  const [text, setText] = useState("");
+  const ask = async (label: string, action: "analisar" | "estudar" | "plano" | "perguntar", question?: string) => { setBusy(true); try { const r = await fn({ data: { courseSlug: slug, action, question: question ?? null } }); setLog((l) => [...l, { q: label, a: r.text }]); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); } };
   return <section className="space-y-4 rounded-xl border bg-card p-5">
     <h3 className="flex items-center gap-2 font-semibold"><Brain className="h-4 w-4 text-primary" />Professor Nexora</h3>
-    <p className="text-sm text-muted-foreground">Respostas baseadas no seu histórico real neste curso. Para explicações abertas ("explique de forma mais simples", "faça uma revisão comigo"), use o <Link to="/assistente" className="text-primary underline">Assistente</Link>.</p>
+    <p className="text-sm text-muted-foreground">Pergunte qualquer assunto do curso: as respostas usam as questões reais, adaptadas, aulas e leis do banco, além do seu histórico. O <Link to="/assistente" className="text-primary underline">Assistente</Link> também consulta esse banco.</p>
+    <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const q = text.trim(); if (q.length < 3) return; setText(""); ask(q, "perguntar", q); }}>
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Ex.: o que é flagrante preparado?" aria-label="Pergunta ao Professor" className="flex-1 rounded-md border bg-background px-3 py-2 text-sm" />
+      <Button type="submit" size="sm" disabled={busy || text.trim().length < 3}>Perguntar</Button>
+    </form>
     <div className="flex flex-wrap gap-2">{([["Analise meus erros", "analisar"], ["Quais assuntos preciso estudar?", "estudar"], ["Como está meu plano?", "plano"]] as const).map(([l, a]) => <Button key={a} variant="outline" size="sm" disabled={busy} onClick={() => ask(l, a)}>{l}</Button>)}</div>
     <div className="space-y-3">{log.map((m, i) => <div key={i} className="space-y-1 text-sm"><p className="font-medium">{m.q}</p><p className="whitespace-pre-line rounded-lg bg-muted/50 p-3">{m.a}</p></div>)}</div>
   </section>;

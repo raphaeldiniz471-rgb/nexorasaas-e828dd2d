@@ -158,6 +158,11 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       researchSources = researchOut.r.hits.map((h) => ({ title: h.title, url: h.url, tier: h.tier }));
     }
     if (kbDocs?.block) extraBlocks.push(kbDocs.block);
+    // Banco do curso de concurso selecionado (questões reais/adaptadas, aulas, leis) — sem IA externa.
+    if (!generativeIntent) {
+      const course = await import("@/lib/education/concursos.server").then((m) => m.courseKnowledge(userId, brainMessage)).catch(() => null);
+      if (course?.text) extraBlocks.push(`${course.text}\nUse esta base para responder sobre o curso; cite a fonte e não invente banca, ano ou gabarito.`);
+    }
 
     const levelState = await resolveAssistantLevelState(userId);
 

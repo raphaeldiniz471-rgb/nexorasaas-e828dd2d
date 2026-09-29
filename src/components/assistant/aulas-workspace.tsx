@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { aulasCentral, aulasCourseCover, aulasCreatePlan } from "@/lib/education/education.functions";
+import { CentralEstudos } from "@/components/concursos/central-estudos";
 
 /** Tempo real compartilhado: qualquer mudança educacional do usuário invalida a Central e o Dashboard. */
 function useEduRealtime() {
@@ -20,7 +21,7 @@ function useEduRealtime() {
     supabase.auth.getUser().then(({ data }) => {
       const uid = data.user?.id; if (!uid) return;
       ch = supabase.channel(`aulas-${uid}-${Math.random().toString(36).slice(2, 7)}`);
-      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => qc.invalidateQueries({ queryKey: ["aulas"] }));
+      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback", "edu_bank_answers", "edu_gamification"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => { qc.invalidateQueries({ queryKey: ["aulas"] }); qc.invalidateQueries({ queryKey: ["concursos"] }); });
       ch.subscribe();
     });
     return () => { if (ch) supabase.removeChannel(ch); };

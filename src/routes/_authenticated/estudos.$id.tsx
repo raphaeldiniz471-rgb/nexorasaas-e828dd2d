@@ -13,7 +13,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   eduActivity, eduAnswer, eduAttempt, eduCompleteLesson, eduDashboard, eduDiagnose, eduLesson, eduOpenLesson, eduRetake, eduSetDomain, eduSubmit, eduWorkbook,
-  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback,
+  aulasProgress, aulasSession, aulasVideos, aulasVideoEvent, aulasConvert, aulasLessonFeedback, aulasPrepareNext,
 } from "@/lib/education/education.functions";
 import { z } from "zod";
 import { CourseMaterials, CourseVideos } from "@/components/estudos/course-resources";
@@ -118,6 +118,8 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   const retake = useServerFn(eduRetake);
   const workbook = useServerFn(eduWorkbook);
   const setDomain = useServerFn(eduSetDomain);
+  const prepareNext = useServerFn(aulasPrepareNext);
+  useEffect(() => { prepareNext({ data: { journeyId: d.journey.id } }).catch(() => null); }, [d.journey.id, prepareNext]);
   const na = d.journey.next_action ?? {};
   const topics = d.nodes.filter((n: any) => n.kind === "topic");
   const m = (id: string) => d.mastery.find((x: any) => x.node_id === id);

@@ -120,7 +120,7 @@ async function handleAssistantPost(request: Request): Promise<Response> {
 
         const now = new Date();
         const experience = await loadServerExperience(authClient, identity.user.id);
-        const preferredLanguage = languageInstruction(experience.preferred_language, experience.display_name);
+        const preferredLanguage = languageInstruction(experience.preferred_language, experience.display_name, experience.experience_style);
         const turns: ConversationTurn[] = messages.map((m) => ({
           role: m.role === "assistant" ? "assistant" : "user",
           text: messageText(m),

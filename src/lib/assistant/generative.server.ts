@@ -79,7 +79,7 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { loadServerExperience, languageInstruction } = await import("@/lib/experience.server");
       const experience = await loadServerExperience(supabaseAdmin, input.userId);
-      experienceInstruction = languageInstruction(experience.preferred_language, experience.display_name);
+      experienceInstruction = languageInstruction(experience.preferred_language, experience.display_name, experience.experience_style);
     } catch { /* mantém o idioma padrão */ }
   }
   const messages = [

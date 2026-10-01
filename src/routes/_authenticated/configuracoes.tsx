@@ -45,8 +45,8 @@ export function Configuracoes() {
   return (
     <PageShell title="Configurações" description="Integrações, segurança, notificações e preferências.">
       <Tabs defaultValue="personalizacao">
-          <TabsTrigger value="personalizacao">Personalização</TabsTrigger>
         <TabsList className="flex-wrap h-auto">
+          <TabsTrigger value="personalizacao">Personalização</TabsTrigger>
           <TabsTrigger value="integracoes">Integrações</TabsTrigger>
           <TabsTrigger value="seguranca">Segurança</TabsTrigger>
           <TabsTrigger value="notif">Notificações</TabsTrigger>

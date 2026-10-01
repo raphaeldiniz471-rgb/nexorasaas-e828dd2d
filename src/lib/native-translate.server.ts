@@ -11,7 +11,7 @@ import ptBR from "@/locales/pt-BR/common.json";
 import enUS from "@/locales/en-US/common.json";
 import esES from "@/locales/es-ES/common.json";
 
-export type TargetLang = "en" | "es" | "fr" | "de" | "it" | "pt-BR" | "pt-PT";
+export type TargetLang = "en" | "en-US" | "es" | "es-ES" | "fr" | "de" | "it" | "pt-BR" | "pt-PT";
 
 function flatten(obj: unknown, prefix = "", out: Record<string, string> = {}) {
   if (!obj || typeof obj !== "object") return out;

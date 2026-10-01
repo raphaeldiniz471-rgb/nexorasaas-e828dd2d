@@ -62,6 +62,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.remove("theme-white", "theme-black", "theme-blue", "dark");
     document.documentElement.classList.add("dark");
     document.documentElement.dataset.experience = experienceStyle;
+    document.documentElement.dataset.personality = experienceStyle;
     try { localStorage.setItem("nexora.experience", experienceStyle); } catch { /* noop */ }
   }, [experienceStyle]);
 

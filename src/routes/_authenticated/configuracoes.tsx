@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { ShieldCheck, AlertTriangle, KeyRound, Bell, Trash2, Palette, Check } from "lucide-react";
 import { toast } from "sonner";
 import { useSettings } from "@/components/settings-provider";
-import { LANGUAGES, type ExperienceStyle } from "@/lib/experience";
+import { EXPERIENCE_STYLES, LANGUAGES } from "@/lib/experience";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({ component: Configuracoes });
 
@@ -57,11 +57,7 @@ export function Configuracoes() {
           <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
             <h3 className="mb-1 flex items-center gap-2 font-semibold"><Palette className="h-4 w-4"/>Experiência Nexora</h3>
             <p className="mb-4 text-sm text-muted-foreground">A aparência, densidade e movimentos mudam em toda a plataforma.</p>
-            <div className="grid gap-3 sm:grid-cols-3">{([
-              ["professional", "Profissional", "Elegante e sofisticada"],
-              ["practical", "Prática", "Rápida e objetiva"],
-              ["playful", "Lúdica", "Criativa e interativa"],
-            ] as const).map(([value, title, description]) => <Button key={value} variant="outline" className={`h-auto min-h-24 flex-col items-start whitespace-normal p-4 text-left ${experienceStyle === value ? "border-primary bg-accent" : ""}`} onClick={() => void setExperienceStyle(value as ExperienceStyle)}><span className="flex w-full justify-between font-semibold">{title}{experienceStyle === value && <Check/>}</span><span className="text-xs text-muted-foreground">{description}</span></Button>)}</div>
+            <div className="grid gap-3 sm:grid-cols-3">{EXPERIENCE_STYLES.map((item) => <Button key={item.value} variant="outline" data-style={item.value} className={`personality-preview h-auto flex-col items-start justify-end whitespace-normal p-4 text-left ${experienceStyle === item.value ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`} onClick={() => void setExperienceStyle(item.value)}><span className="personality-preview__mark mb-auto"/><span className="flex w-full justify-between font-semibold">{item.label}{experienceStyle === item.value && <Check/>}</span><span className="text-xs opacity-75">{item.description}</span><span className="mt-2 text-[10px] uppercase opacity-60">{item.keywords}</span></Button>)}</div>
           </div>
           <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
             <h3 className="mb-1 font-semibold">Idioma principal</h3>

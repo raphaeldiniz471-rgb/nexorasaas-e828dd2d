@@ -37,3 +37,5 @@
 - [x] Propagar idioma ao Assistente, documentos, Slides e cursos
 - [x] Disponibilizar personalização nas Configurações
 - [x] Validar cadastro, onboarding e áreas principais em desktop e celular
+- [ ] Aplicar o DNA visual das personalidades aos tokens, componentes, navegação e IA
+- [ ] Validar a troca instantânea e persistente em desktop e celular

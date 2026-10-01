@@ -15524,58 +15524,91 @@ export type Database = {
           assistant_level: string
           avatar_url: string | null
           created_at: string
+          display_name: string | null
+          experience_style: string
           full_name: string | null
           has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
+          nexora_personality: string
+          onboarding_completed: boolean
+          onboarding_step: number
+          onboarding_version: number
           plan: string
           plan_source: string
+          preferred_language: string
+          primary_goals: string[]
           pro_bonus_granted_at: string | null
+          role_context: string | null
           subscription_status: string
+          team_size: string | null
           timezone: string | null
           trial_ends_at: string | null
           trial_started_at: string | null
           trial_status: string
           trial_used: boolean
           updated_at: string
+          user_type: string | null
         }
         Insert: {
           assistant_level?: string
           avatar_url?: string | null
           created_at?: string
+          display_name?: string | null
+          experience_style?: string
           full_name?: string | null
           has_seen_trial_offer?: boolean
           id: string
           last_seen_at?: string | null
+          nexora_personality?: string
+          onboarding_completed?: boolean
+          onboarding_step?: number
+          onboarding_version?: number
           plan?: string
           plan_source?: string
+          preferred_language?: string
+          primary_goals?: string[]
           pro_bonus_granted_at?: string | null
+          role_context?: string | null
           subscription_status?: string
+          team_size?: string | null
           timezone?: string | null
           trial_ends_at?: string | null
           trial_started_at?: string | null
           trial_status?: string
           trial_used?: boolean
           updated_at?: string
+          user_type?: string | null
         }
         Update: {
           assistant_level?: string
           avatar_url?: string | null
           created_at?: string
+          display_name?: string | null
+          experience_style?: string
           full_name?: string | null
           has_seen_trial_offer?: boolean
           id?: string
           last_seen_at?: string | null
+          nexora_personality?: string
+          onboarding_completed?: boolean
+          onboarding_step?: number
+          onboarding_version?: number
           plan?: string
           plan_source?: string
+          preferred_language?: string
+          primary_goals?: string[]
           pro_bonus_granted_at?: string | null
+          role_context?: string | null
           subscription_status?: string
+          team_size?: string | null
           timezone?: string | null
           trial_ends_at?: string | null
           trial_started_at?: string | null
           trial_status?: string
           trial_used?: boolean
           updated_at?: string
+          user_type?: string | null
         }
         Relationships: []
       }
@@ -20569,20 +20602,31 @@ export type Database = {
           assistant_level: string
           avatar_url: string | null
           created_at: string
+          display_name: string | null
+          experience_style: string
           full_name: string | null
           has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
+          nexora_personality: string
+          onboarding_completed: boolean
+          onboarding_step: number
+          onboarding_version: number
           plan: string
           plan_source: string
+          preferred_language: string
+          primary_goals: string[]
           pro_bonus_granted_at: string | null
+          role_context: string | null
           subscription_status: string
+          team_size: string | null
           timezone: string | null
           trial_ends_at: string | null
           trial_started_at: string | null
           trial_status: string
           trial_used: boolean
           updated_at: string
+          user_type: string | null
         }
         SetofOptions: {
           from: "*"

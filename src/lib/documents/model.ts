@@ -29,6 +29,7 @@ export type DocSpec = {
   composition: CompositionProfile;
   /** Material criado a partir de uma aula do sistema de Aulas. */
   sourceLesson?: { lessonId: string; journeyId: string; title: string } | null;
+  preferredLanguage?: string;
 };
 
 export type Reference = { id: string; title: string; url: string; source: string };

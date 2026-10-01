@@ -90,7 +90,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setTheme = async (theme: "white" | "black" | "blue") => setExperienceStyle(theme === "white" ? "practical" : theme === "blue" ? "playful" : "professional");
-  const theme = experienceStyle === "practical" ? "white" : experienceStyle === "playful" ? "blue" : "black";
+  const theme: "white" | "black" | "blue" = experienceStyle === "practical" ? "white" : experienceStyle === "playful" ? "blue" : "black";
   const value = useMemo(() => ({ language, theme, experienceStyle, profile, ready, setLanguage, setTheme, setExperienceStyle, refreshExperience }), [language, theme, experienceStyle, profile, ready, refreshExperience]);
 
   return (

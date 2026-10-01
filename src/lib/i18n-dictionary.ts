@@ -306,5 +306,6 @@ const DICTS: Record<string, Dict> = {
 
 /** Dicionário estático para o idioma alvo (vazio para pt-BR). */
 export function staticDictionary(lang: string): Dict {
-  return DICTS[lang] ?? {};
+  const legacy = lang === "en" ? "en-US" : lang === "es" ? "es-ES" : lang;
+  return DICTS[legacy] ?? {};
 }

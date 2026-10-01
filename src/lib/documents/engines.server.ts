@@ -13,7 +13,7 @@ export class EngineError extends Error {
 }
 
 const UA = { "user-agent": "NexoraDocuments/1.0 (https://mynexora.org)" };
-const WIKI = "https://pt.wikipedia.org/w/api.php";
+const wikiLanguage = (language?: string) => language === "pt-BR" || language === "pt-PT" ? "pt" : ["en", "es", "fr", "de", "it"].includes(language ?? "") ? language : "pt";
 const SKIP = /^(refer[eê]ncias|notas|bibliografia|ver tamb[eé]m|liga[cç][oõ]es externas|leitura adicional|fontes|galeria|notas e refer[eê]ncias|citações)$/i;
 
 /** Seção de material pesquisado. */
@@ -40,17 +40,18 @@ function parseExtract(title: string, ref: string, extract: string): SourceSectio
   return out;
 }
 
-async function wikiJson<T>(params: Record<string, string>): Promise<T | null> {
+async function wikiJson<T>(params: Record<string, string>, language = "pt"): Promise<T | null> {
   try {
     const q = new URLSearchParams({ format: "json", origin: "*", ...params });
-    const res = await fetch(`${WIKI}?${q}`, { headers: UA });
+    const res = await fetch(`https://${language}.wikipedia.org/w/api.php?${q}`, { headers: UA });
     return res.ok ? ((await res.json()) as T) : null;
   } catch { return null; }
 }
 
 /* ───────────── Research Engine ───────────── */
 export async function researchTopic(spec: DocSpec): Promise<{ references: Reference[]; material: string; images: ImageAsset[] }> {
-  const search = await wikiJson<{ query?: { search?: { title: string }[] } }>({ action: "query", list: "search", srsearch: spec.topic, srlimit: "5" });
+  const language = wikiLanguage(spec.preferredLanguage);
+  const search = await wikiJson<{ query?: { search?: { title: string }[] } }>({ action: "query", list: "search", srsearch: spec.topic, srlimit: "5" }, language);
   const titles = [...new Set([spec.topic, ...(search?.query?.search ?? []).map((s) => s.title)])].slice(0, 5);
   const references: Reference[] = [];
   const images: ImageAsset[] = [];
@@ -60,7 +61,7 @@ export async function researchTopic(spec: DocSpec): Promise<{ references: Refere
     if (references.length >= 4) break;
     const j = await wikiJson<{ query?: { pages?: Record<string, { title?: string; extract?: string; fullurl?: string; missing?: string; original?: { source?: string } }> } }>({
       action: "query", prop: "extracts|info|pageimages", explaintext: "1", exsectionformat: "wiki", inprop: "url", piprop: "original", redirects: "1", titles: t,
-    });
+    }, language);
     const page = Object.values(j?.query?.pages ?? {})[0];
     if (!page || page.missing !== undefined || !page.extract || page.extract.length < 800 || seen.has(page.title ?? "")) continue;
     if (/pode referir-se|desambigua/i.test(page.extract.slice(0, 300))) continue;
@@ -329,7 +330,7 @@ export async function findChapterImage(spec: DocSpec, chapter: Chapter, exclude:
   const q = `${spec.topic} ${chapter.title.replace(/^Introdução:\s*/, "")}`.slice(0, 120);
   const j = await wikiJson<{ query?: { pages?: Record<string, { title?: string; fullurl?: string; thumbnail?: { source?: string; width?: number; height?: number } }> } }>({
     action: "query", generator: "search", gsrsearch: q, gsrlimit: "1", prop: "pageimages|info", inprop: "url", piprop: "thumbnail", pithumbsize: "900",
-  });
+  }, wikiLanguage(spec.preferredLanguage));
   const page = Object.values(j?.query?.pages ?? {})[0];
   const src = page?.thumbnail?.source;
   if (!src || !/\.(jpe?g)$/i.test(src) || exclude.has(src)) return null; // PDF-1.4 embute JPEG (DCT)

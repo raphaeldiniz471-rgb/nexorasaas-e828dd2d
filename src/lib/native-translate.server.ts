@@ -11,7 +11,7 @@ import ptBR from "@/locales/pt-BR/common.json";
 import enUS from "@/locales/en-US/common.json";
 import esES from "@/locales/es-ES/common.json";
 
-export type TargetLang = "en-US" | "es-ES" | "pt-BR";
+export type TargetLang = "en" | "en-US" | "es" | "es-ES" | "fr" | "de" | "it" | "pt-BR" | "pt-PT";
 
 function flatten(obj: unknown, prefix = "", out: Record<string, string> = {}) {
   if (!obj || typeof obj !== "object") return out;
@@ -197,8 +197,9 @@ function matchCase(source: string, translated: string): string {
  */
 export function nativeTranslateBatch(texts: string[], target: TargetLang): Record<string, string> {
   const out: Record<string, string> = {};
-  if (target === "pt-BR") return out;
-  const idx = buildLocaleIndex()[target];
+  if (target === "pt-BR" || target === "pt-PT") return out;
+  const legacy = target === "en" ? "en-US" : target === "es" ? "es-ES" : target;
+  const idx = buildLocaleIndex()[legacy];
   if (!idx) return out;
   for (const raw of texts) {
     const text = raw.trim();

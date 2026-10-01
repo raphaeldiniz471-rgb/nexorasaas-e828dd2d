@@ -281,6 +281,13 @@
       "when": 1790659850349,
       "tag": "0039_nexora_presentations_system",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1790821328236,
+      "tag": "0040_add_experience_engine_profile_preferences",
+      "breakpoints": true
     }
   ]
 }

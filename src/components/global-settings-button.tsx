@@ -3,13 +3,14 @@ import { useSettings } from "@/components/settings-provider";
 import { useTranslation } from "@/hooks/use-translation";
 import { Button } from "@/components/ui/button";
 import { Settings, Globe, Palette, Check } from "lucide-react";
+import { LANGUAGES, type Language } from "@/lib/experience";
 
 export function GlobalSettingsButton({ align = "right" }: { align?: "left" | "right" }) {
   const { language, theme, setLanguage, setTheme } = useSettings();
   const { t } = useTranslation();
   const detailsRef = React.useRef<HTMLDetailsElement>(null);
 
-  const chooseLanguage = (value: "pt-BR" | "en-US" | "es-ES") => {
+  const chooseLanguage = (value: Language) => {
     detailsRef.current?.removeAttribute("open");
     setLanguage(value);
   };
@@ -36,10 +37,10 @@ export function GlobalSettingsButton({ align = "right" }: { align?: "left" | "ri
             <Globe className="h-4 w-4 text-blue-400" />
             <span>{t("settings.language")}</span>
           </div>
-          {(["pt-BR", "en-US", "es-ES"] as const).map((value) => (
-            <Button key={value} variant="ghost" onClick={() => chooseLanguage(value)} className="h-8 w-full justify-between px-2 font-normal">
-              <span>{value === "pt-BR" ? "🇧🇷 Português" : value === "en-US" ? "🇺🇸 English" : "🇪🇸 Español"}</span>
-              {language === value && <Check className="h-4 w-4 text-primary" />}
+          {LANGUAGES.map((item) => (
+            <Button key={item.value} variant="ghost" onClick={() => chooseLanguage(item.value)} className="h-8 w-full justify-between px-2 font-normal">
+              <span>{item.label}</span>
+              {language === item.value && <Check className="h-4 w-4 text-primary" />}
             </Button>
           ))}
         </div>

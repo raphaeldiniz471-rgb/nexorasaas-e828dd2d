@@ -14,7 +14,8 @@ export function useTranslation() {
   
   const t = (key: string) => {
     const keys = key.split(".");
-    let current: any = translations[language] || translations["pt-BR"];
+    const legacyLanguage = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
+    let current: any = translations[legacyLanguage] || translations["pt-BR"];
     
     for (const k of keys) {
       if (current && current[k]) {

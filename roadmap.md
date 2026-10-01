@@ -29,3 +29,11 @@
 - [x] Implementar editor, versões, comandos por conversa e modo apresentação
 - [x] Implementar exportações PDF/PPTX, segurança e logs
 - [x] Validar criação, edição e apresentação em desktop e celular
+
+# Experience Engine
+
+- [x] Persistir perfil, estilo, idioma e estado do onboarding
+- [ ] Aplicar onboarding obrigatório e personalização global
+- [ ] Propagar idioma ao Assistente, documentos, Slides e cursos
+- [ ] Disponibilizar personalização nas Configurações
+- [ ] Validar cadastro, onboarding e áreas principais em desktop e celular

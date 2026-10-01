@@ -9,12 +9,8 @@ import { externalAiAvailable } from "@/lib/ai/native-sovereign.server";
  */
 
 const LANG_NAME: Record<string, string> = {
-  en: "English",
-  es: "Spanish",
-  fr: "French",
-  de: "German",
-  it: "Italian",
-  "pt-PT": "European Portuguese",
+  "en-US": "English (US)",
+  "es-ES": "Spanish (Spain)",
   "pt-BR": "Brazilian Portuguese",
 };
 

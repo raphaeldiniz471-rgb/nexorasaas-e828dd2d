@@ -43,10 +43,6 @@ function emptyModel(spec: DocSpec): DocumentModel {
 
 export async function createDocument(db: Db, userId: string, request: string, creditOp: string | null, opts: CreateOptions = {}) {
   const spec = understand(request);
-  try {
-    const { loadServerExperience } = await import("@/lib/experience.server");
-    spec.preferredLanguage = (await loadServerExperience(db, userId)).preferred_language;
-  } catch { spec.preferredLanguage = "pt-BR"; }
   if (opts.kind) spec.kind = opts.kind;
   if (opts.topic) { spec.topic = opts.topic; spec.title = opts.topic.charAt(0).toUpperCase() + opts.topic.slice(1); }
   if (opts.sourceLesson) spec.sourceLesson = opts.sourceLesson;

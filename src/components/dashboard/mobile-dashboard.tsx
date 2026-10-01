@@ -134,13 +134,13 @@ export function MobileDashboard() {
       if (!user) return null;
       const { data: p } = await supabase
         .from("profiles")
-        .select("display_name,full_name,avatar_url")
+        .select("full_name,avatar_url")
         .eq("id", user.id)
         .maybeSingle();
       return {
         id: user.id,
         email: user.email ?? "",
-        name: (p?.display_name ?? p?.full_name ?? user.email?.split("@")[0] ?? "").split(" ")[0],
+        name: (p?.full_name ?? user.email?.split("@")[0] ?? "").split(" ")[0],
         avatar: p?.avatar_url ?? null,
       };
     },

@@ -28,7 +28,6 @@ import { routeRequest, taskComplexityForRoute } from "@/lib/assistant/router.ser
 import { formatResearchBlock, research, summarizeResearch, type ResearchResult } from "@/lib/assistant/research.server";
 import { formatKnowledgeBlock, loadKnowledge } from "@/lib/assistant/knowledge.server";
 import { resolveAssistantLevelState } from "@/lib/assistant-level.functions";
-import { languageInstruction, loadServerExperience } from "@/lib/experience.server";
 
 const DEFAULT_TZ = "America/Sao_Paulo";
 
@@ -119,8 +118,6 @@ async function handleAssistantPost(request: Request): Promise<Response> {
         }
 
         const now = new Date();
-        const experience = await loadServerExperience(authClient, identity.user.id);
-        const preferredLanguage = languageInstruction(experience.preferred_language, experience.display_name, experience.experience_style);
         const turns: ConversationTurn[] = messages.map((m) => ({
           role: m.role === "assistant" ? "assistant" : "user",
           text: messageText(m),
@@ -329,7 +326,6 @@ async function handleAssistantPost(request: Request): Promise<Response> {
         const researchBlock = researchOut ? formatResearchBlock(researchOut) : "";
         const knowledgeBlock = formatKnowledgeBlock(knowledgeDocs);
         const system = `Você é a Assistente Nexora, integrada à conta deste usuário e capaz de responder conhecimento geral em qualquer área.
-${preferredLanguage}
 ${courseContext ? `MODO CURSO ATIVO: você está dentro do curso "${courseContext.goal}". Responda somente sobre este curso, suas matérias, atividades, progresso e ajustes pedagógicos. Se o pedido não pertence ao curso, diga brevemente que ele deve ser feito no Assistente geral. Contexto real do curso: próxima ação ${JSON.stringify(courseContext.next_action)}, ritmo ${courseContext.minutes_per_day ?? "não definido"} minutos/dia, perfil ${JSON.stringify(courseContext.profile ?? {})}.` : ""}
 
 REGRA FUNDAMENTAL: PRIMEIRO ENTENDER, DEPOIS VERIFICAR, SÓ ENTÃO RESPONDER.

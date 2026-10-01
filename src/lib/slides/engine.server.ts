@@ -24,9 +24,8 @@ function detectTheme(request: string): SlideTheme {
   return "editorial";
 }
 
-async function encyclopedia(topic: string, preferredLanguage = "pt-BR") {
-  const preferred = preferredLanguage.startsWith("pt") ? "pt" : preferredLanguage;
-  for (const lang of [...new Set([preferred, "pt", "en"])]) {
+async function encyclopedia(topic: string) {
+  for (const lang of ["pt", "en"]) {
     try {
       const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(topic)}&gsrlimit=1&prop=extracts&explaintext=1&redirects=1`;
       const response = await fetch(url, { headers: { "user-agent": "NexoraSlides/1.0" }, signal: AbortSignal.timeout(7000) });
@@ -57,10 +56,10 @@ async function images(topic: string, limit: number): Promise<SlideAsset[]> {
   } catch { return []; }
 }
 
-export async function buildPresentation(request: string, preferredLanguage = "pt-BR"): Promise<PresentationModel> {
+export async function buildPresentation(request: string): Promise<PresentationModel> {
   const topic = topicFromRequest(request);
   const count = requestedCount(request);
-  const [source, assets] = await Promise.all([encyclopedia(topic, preferredLanguage), images(topic, Math.min(5, count - 2))]);
+  const [source, assets] = await Promise.all([encyclopedia(topic), images(topic, Math.min(5, count - 2))]);
   const raw = source?.text ?? `Esta apresentação organiza os principais aspectos de ${topic}. O conteúdo deve ser validado com as fontes fornecidas pelo usuário antes de decisões importantes.`;
   const sentences = raw.split(/(?<=[.!?])\s+/).map(clean).filter((sentence) => sentence.length > 45);
   const sections = Array.from({ length: Math.max(3, count - 2) }, (_, index) => sentences.slice(index * 2, index * 2 + 2).join(" ") || `Aspecto essencial ${index + 1} de ${topic}.`);

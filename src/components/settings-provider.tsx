@@ -1,74 +1,63 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_EXPERIENCE, normalizeLanguage, normalizeStyle, type ExperienceProfile, type ExperienceStyle, type Language } from "@/lib/experience";
+
+type Language = "pt-BR" | "en-US" | "es-ES";
+type Theme = "white" | "black" | "blue";
 
 interface SettingsContextType {
   language: Language;
-  theme: "white" | "black" | "blue";
-  experienceStyle: ExperienceStyle;
-  profile: ExperienceProfile;
-  ready: boolean;
+  theme: Theme;
   setLanguage: (lang: Language) => Promise<void>;
-  setTheme: (theme: "white" | "black" | "blue") => Promise<void>;
-  setExperienceStyle: (style: ExperienceStyle) => Promise<void>;
-  refreshExperience: () => Promise<void>;
+  setTheme: (theme: Theme) => Promise<void>;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>("pt-BR");
-  const [experienceStyle, setExperienceStyleState] = useState<ExperienceStyle>("professional");
-  const [profile, setProfile] = useState<ExperienceProfile>(DEFAULT_EXPERIENCE);
-  const [ready, setReady] = useState(false);
-
-  const refreshExperience = useCallback(async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session) { setReady(true); return; }
-    const { data } = await supabase.from("profiles")
-      .select("display_name,avatar_url,onboarding_completed,onboarding_version,onboarding_step,experience_style,preferred_language,user_type,role_context,team_size,primary_goals")
-      .eq("id", session.user.id).maybeSingle();
-    if (data) {
-      const next = {
-        ...DEFAULT_EXPERIENCE,
-        ...data,
-        experience_style: normalizeStyle(data.experience_style),
-        preferred_language: normalizeLanguage(data.preferred_language),
-        primary_goals: Array.isArray(data.primary_goals) ? data.primary_goals : [],
-      } as ExperienceProfile;
-      setProfile(next);
-      setLanguageState(next.preferred_language);
-      setExperienceStyleState(next.experience_style);
-    }
-    setReady(true);
-  }, []);
+  const [theme, setThemeState] = useState<Theme>("black");
 
   useEffect(() => {
     // Preferência local (aplica instantaneamente, mesmo deslogado)
     try {
-      const storedLang = localStorage.getItem("nexora.language");
-      const storedStyle = localStorage.getItem("nexora.experience");
-      if (storedLang) setLanguageState(normalizeLanguage(storedLang));
-      if (storedStyle) setExperienceStyleState(normalizeStyle(storedStyle));
+      const storedLang = localStorage.getItem("nexora.language") as Language | null;
+      const storedTheme = localStorage.getItem("nexora.theme") as Theme | null;
+      if (storedLang) setLanguageState(storedLang);
+      if (storedTheme) setThemeState(storedTheme);
     } catch {
       /* storage indisponível */
     }
 
-    void refreshExperience();
-  }, [refreshExperience]);
+    const loadSettings = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", session.user.id)
+          .single();
+
+        if (data) {
+          const profile = data as any;
+          if (profile.language) setLanguageState(profile.language as Language);
+          if (profile.theme) setThemeState(profile.theme as Theme);
+        }
+      }
+    };
+    loadSettings();
+  }, []);
 
   useEffect(() => {
     // Apply theme class to body
     document.documentElement.classList.remove("theme-white", "theme-black", "theme-blue", "dark");
-    document.documentElement.classList.add("dark");
-    document.documentElement.dataset.experience = experienceStyle;
-    document.documentElement.dataset.personality = experienceStyle;
-    try { localStorage.setItem("nexora.experience", experienceStyle); } catch { /* noop */ }
-  }, [experienceStyle]);
+    document.documentElement.classList.add(`theme-${theme}`);
+    if (theme === "black" || theme === "blue") {
+      document.documentElement.classList.add("dark");
+    }
+  }, [theme]);
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.documentElement.dir = "ltr";
   }, [language]);
 
   const setLanguage = async (lang: Language) => {
@@ -76,26 +65,21 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("nexora.language", lang); } catch { /* noop */ }
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      await supabase.from("profiles").update({ preferred_language: lang }).eq("id", session.user.id);
+      await supabase.from("profiles").update({ language: lang } as any).eq("id", session.user.id);
     }
   };
 
-  const setExperienceStyle = async (style: ExperienceStyle) => {
-    setExperienceStyleState(style);
-    setProfile((current) => ({ ...current, experience_style: style }));
-    try { localStorage.setItem("nexora.experience", style); } catch { /* noop */ }
+  const setTheme = async (newTheme: Theme) => {
+    setThemeState(newTheme);
+    try { localStorage.setItem("nexora.theme", newTheme); } catch { /* noop */ }
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      await supabase.from("profiles").update({ experience_style: style, nexora_personality: style === "playful" ? "ludica" : style === "practical" ? "pratica" : "profissional" }).eq("id", session.user.id);
+      await supabase.from("profiles").update({ theme: newTheme } as any).eq("id", session.user.id);
     }
   };
 
-  const setTheme = async (theme: "white" | "black" | "blue") => setExperienceStyle(theme === "white" ? "practical" : theme === "blue" ? "playful" : "professional");
-  const theme: "white" | "black" | "blue" = experienceStyle === "practical" ? "white" : experienceStyle === "playful" ? "blue" : "black";
-  const value = useMemo(() => ({ language, theme, experienceStyle, profile, ready, setLanguage, setTheme, setExperienceStyle, refreshExperience }), [language, theme, experienceStyle, profile, ready, refreshExperience]);
-
   return (
-    <SettingsContext.Provider value={value}>
+    <SettingsContext.Provider value={{ language, theme, setLanguage, setTheme }}>
       {children}
     </SettingsContext.Provider>
   );

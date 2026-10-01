@@ -73,15 +73,6 @@ export type GenerateContentInput = {
 
 /** Gera o conteúdo pedido. Devolve `null` quando não há IA externa disponível. */
 export async function generateContent(input: GenerateContentInput): Promise<string | null> {
-  let experienceInstruction = "";
-  if (input.userId) {
-    try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { loadServerExperience, languageInstruction } = await import("@/lib/experience.server");
-      const experience = await loadServerExperience(supabaseAdmin, input.userId);
-      experienceInstruction = languageInstruction(experience.preferred_language, experience.display_name, experience.experience_style);
-    } catch { /* mantém o idioma padrão */ }
-  }
   const messages = [
     ...(input.history ?? [])
       .filter((h) => h.role === "user" || h.role === "assistant")
@@ -95,7 +86,7 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
       ].join(""),
     },
   ];
-  const system = [BASE_SYSTEM, experienceInstruction, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n");
+  const system = [BASE_SYSTEM, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n");
   try {
     const { externalAiAvailable } = await import("@/lib/ai/native-sovereign.server");
     if (externalAiAvailable()) {

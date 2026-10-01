@@ -4,8 +4,6 @@ import { auditPresentation } from "./model";
 import { presentationToPdf, presentationToPptx } from "./export.server";
 
 export async function createPresentation(db: SupabaseClient, userId: string, request: string, conversationId?: string | null) {
-  const { loadServerExperience } = await import("@/lib/experience.server");
-  const experience = await loadServerExperience(db as never, userId);
   const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
   const { withCredits } = await import("@/lib/credit-engine/engine.server");
   const creditRun = await withCredits({
@@ -13,7 +11,7 @@ export async function createPresentation(db: SupabaseClient, userId: string, req
     idempotencyKey: buildIdempotencyKey(["slides", userId, conversationId, request.slice(0, 180)]),
     correlationId: conversationId ?? null,
     metadata: { format: "slides" },
-  }, async () => buildPresentation(request, experience.preferred_language));
+  }, async () => buildPresentation(request));
   if (!creditRun.ok) throw new Error(creditRun.denial.message);
   const model = creditRun.result;
   const { data: deck, error } = await db.from("nexora_presentations").insert({ user_id: userId, conversation_id: conversationId ?? null, title: model.title, request, status: "CREATING" }).select("id").single();

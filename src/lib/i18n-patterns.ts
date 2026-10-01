@@ -45,8 +45,7 @@ const PATTERNS: Pattern[] = [
 ];
 
 /** Traduz frases dinâmicas; retorna undefined quando nenhum padrão casa. */
-export function patternTranslate(language: string, raw: string): string | undefined {
-  const lang: Lang = language === "en" ? "en-US" : language === "es" ? "es-ES" : "pt-BR";
+export function patternTranslate(lang: Lang, raw: string): string | undefined {
   if (lang === "pt-BR") return undefined;
   const text = raw.trim();
   for (const p of PATTERNS) {

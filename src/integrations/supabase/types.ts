@@ -15530,6 +15530,7 @@ export type Database = {
           has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
+          nexora_personality: string
           onboarding_completed: boolean
           onboarding_step: number
           onboarding_version: number
@@ -15559,6 +15560,7 @@ export type Database = {
           has_seen_trial_offer?: boolean
           id: string
           last_seen_at?: string | null
+          nexora_personality?: string
           onboarding_completed?: boolean
           onboarding_step?: number
           onboarding_version?: number
@@ -15588,6 +15590,7 @@ export type Database = {
           has_seen_trial_offer?: boolean
           id?: string
           last_seen_at?: string | null
+          nexora_personality?: string
           onboarding_completed?: boolean
           onboarding_step?: number
           onboarding_version?: number
@@ -20605,6 +20608,7 @@ export type Database = {
           has_seen_trial_offer: boolean
           id: string
           last_seen_at: string | null
+          nexora_personality: string
           onboarding_completed: boolean
           onboarding_step: number
           onboarding_version: number

@@ -13,6 +13,17 @@ export const LANGUAGES = [
 export type Language = (typeof LANGUAGES)[number]["value"];
 export type ExperienceStyle = "professional" | "practical" | "playful";
 
+export const EXPERIENCE_STYLES: ReadonlyArray<{
+  value: ExperienceStyle;
+  label: string;
+  description: string;
+  keywords: string;
+}> = [
+  { value: "playful", label: "Lúdica", description: "Criativa e envolvente.", keywords: "Explorar · aprender · criar" },
+  { value: "professional", label: "Profissional", description: "Premium e focada.", keywords: "Foco · produtividade · resultados" },
+  { value: "practical", label: "Prática", description: "Simples e eficiente.", keywords: "Simples · rápido · eficiente" },
+];
+
 export type ExperienceProfile = {
   display_name: string | null;
   avatar_url: string | null;
@@ -48,7 +59,12 @@ export function normalizeLanguage(value: unknown): Language {
 }
 
 export function normalizeStyle(value: unknown): ExperienceStyle {
-  return value === "practical" || value === "playful" || value === "professional" ? value : "professional";
+  if (typeof value !== "string") return "professional";
+  const normalized = value.trim().toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (normalized === "playful" || normalized === "ludica") return "playful";
+  if (normalized === "practical" || normalized === "pratica") return "practical";
+  if (normalized === "professional" || normalized === "profissional") return "professional";
+  return "professional";
 }
 
 export const LANGUAGE_NAMES: Record<Language, string> = {

@@ -62,6 +62,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.remove("theme-white", "theme-black", "theme-blue", "dark");
     document.documentElement.classList.add("dark");
     document.documentElement.dataset.experience = experienceStyle;
+    document.documentElement.dataset.personality = experienceStyle;
     try { localStorage.setItem("nexora.experience", experienceStyle); } catch { /* noop */ }
   }, [experienceStyle]);
 
@@ -85,7 +86,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     try { localStorage.setItem("nexora.experience", style); } catch { /* noop */ }
     const { data: { session } } = await supabase.auth.getSession();
     if (session) {
-      await supabase.from("profiles").update({ experience_style: style }).eq("id", session.user.id);
+      await supabase.from("profiles").update({ experience_style: style, nexora_personality: style === "playful" ? "ludica" : style === "practical" ? "pratica" : "profissional" }).eq("id", session.user.id);
     }
   };
 

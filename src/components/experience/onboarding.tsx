@@ -35,7 +35,7 @@ export function ExperienceOnboarding() {
     if (!user) { setSaving(false); return; }
     const { error } = await supabase.from("profiles").update({
       display_name: name.trim(), full_name: name.trim(), avatar_url: avatar || null, user_type: userType, role_context: role || null,
-      primary_goals: goals, experience_style: style, preferred_language: language,
+      primary_goals: goals, experience_style: style, nexora_personality: style === "playful" ? "ludica" : style === "practical" ? "pratica" : "profissional", preferred_language: language,
       onboarding_completed: true, onboarding_version: EXPERIENCE_VERSION, onboarding_step: 5,
     }).eq("id", user.id);
     if (!error) { await refreshExperience(); await navigate({ to: "/dashboard", replace: true }); }

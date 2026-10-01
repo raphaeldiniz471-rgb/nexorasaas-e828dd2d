@@ -22,13 +22,13 @@ function Perfil() {
       const { data: u } = await supabase.auth.getUser();
       if (!u.user) throw new Error("sem user");
       const { data } = await supabase.from("profiles").select("*").eq("id", u.user.id).maybeSingle();
-      return { ...data, email: u.user.email, id: u.user.id } as { id: string; email: string; full_name: string | null; avatar_url: string | null };
+      return { ...data, email: u.user.email, id: u.user.id } as { id: string; email: string; display_name: string | null; full_name: string | null; avatar_url: string | null };
     },
   });
 
   const [name, setName] = useState("");
   const [avatar, setAvatar] = useState("");
-  useEffect(() => { if (profile) { setName(profile.full_name ?? ""); setAvatar(profile.avatar_url ?? ""); } }, [profile]);
+  useEffect(() => { if (profile) { setName(profile.display_name ?? profile.full_name ?? ""); setAvatar(profile.avatar_url ?? ""); } }, [profile]);
 
   const fetchSub = useServerFn(getMySubscription);
   const { data: billing } = useQuery({
@@ -54,7 +54,7 @@ function Perfil() {
   const save = useMutation({
     mutationFn: async () => {
       if (!profile) return;
-      const { error } = await supabase.from("profiles").upsert({ id: profile.id, full_name: name, avatar_url: avatar });
+      const { error } = await supabase.from("profiles").upsert({ id: profile.id, display_name: name, full_name: name, avatar_url: avatar });
       if (error) throw error;
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["profile"] }); toast.success("Perfil atualizado"); },
@@ -79,7 +79,7 @@ function Perfil() {
         </div>
 
         <div className="space-y-4">
-          <div><Label>Nome completo</Label><Input value={name} onChange={e => setName(e.target.value)} /></div>
+          <div><Label>Como você gostaria de ser chamado?</Label><Input value={name} onChange={e => setName(e.target.value)} /></div>
           <div><Label>URL do avatar</Label><Input value={avatar} onChange={e => setAvatar(e.target.value)} placeholder="https://..." /></div>
           <div><Label>E-mail</Label><Input value={profile?.email ?? ""} disabled /></div>
           <Button onClick={() => save.mutate()} disabled={save.isPending}>

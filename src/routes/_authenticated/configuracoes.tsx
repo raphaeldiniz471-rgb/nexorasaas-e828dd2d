@@ -8,8 +8,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { ShieldCheck, AlertTriangle, KeyRound, Bell, Trash2 } from "lucide-react";
+import { ShieldCheck, AlertTriangle, KeyRound, Bell, Trash2, Palette, Check } from "lucide-react";
 import { toast } from "sonner";
+import { useSettings } from "@/components/settings-provider";
+import { LANGUAGES, type ExperienceStyle } from "@/lib/experience";
 
 export const Route = createFileRoute("/_authenticated/configuracoes")({ component: Configuracoes });
 
@@ -19,6 +21,7 @@ const DEFAULT_PREFS: Prefs = { notifTx: true, notifProj: true, weeklyReport: fal
 
 export function Configuracoes() {
   const qc = useQueryClient();
+  const { experienceStyle, language, setExperienceStyle, setLanguage } = useSettings();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   useEffect(() => { try { const r = localStorage.getItem(PREF_KEY); if (r) setPrefs({ ...DEFAULT_PREFS, ...JSON.parse(r) }); } catch {} }, []);
   const updatePref = (patch: Partial<Prefs>) => setPrefs(p => { const n = { ...p, ...patch }; try { localStorage.setItem(PREF_KEY, JSON.stringify(n)); } catch {}; return n; });
@@ -41,13 +44,31 @@ export function Configuracoes() {
 
   return (
     <PageShell title="Configurações" description="Integrações, segurança, notificações e preferências.">
-      <Tabs defaultValue="integracoes">
+      <Tabs defaultValue="personalizacao">
+          <TabsTrigger value="personalizacao">Personalização</TabsTrigger>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="integracoes">Integrações</TabsTrigger>
           <TabsTrigger value="seguranca">Segurança</TabsTrigger>
           <TabsTrigger value="notif">Notificações</TabsTrigger>
           <TabsTrigger value="dados">Dados</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="personalizacao" className="mt-4 space-y-4">
+          <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+            <h3 className="mb-1 flex items-center gap-2 font-semibold"><Palette className="h-4 w-4"/>Experiência Nexora</h3>
+            <p className="mb-4 text-sm text-muted-foreground">A aparência, densidade e movimentos mudam em toda a plataforma.</p>
+            <div className="grid gap-3 sm:grid-cols-3">{([
+              ["professional", "Profissional", "Elegante e sofisticada"],
+              ["practical", "Prática", "Rápida e objetiva"],
+              ["playful", "Lúdica", "Criativa e interativa"],
+            ] as const).map(([value, title, description]) => <Button key={value} variant="outline" className={`h-auto min-h-24 flex-col items-start whitespace-normal p-4 text-left ${experienceStyle === value ? "border-primary bg-accent" : ""}`} onClick={() => void setExperienceStyle(value as ExperienceStyle)}><span className="flex w-full justify-between font-semibold">{title}{experienceStyle === value && <Check/>}</span><span className="text-xs text-muted-foreground">{description}</span></Button>)}</div>
+          </div>
+          <div className="rounded-2xl border border-border/60 bg-card/60 p-5">
+            <h3 className="mb-1 font-semibold">Idioma principal</h3>
+            <p className="mb-4 text-sm text-muted-foreground">Define a interface, o Assistente e os novos conteúdos gerados.</p>
+            <div className="grid gap-2 sm:grid-cols-2">{LANGUAGES.map((item) => <Button key={item.value} variant={language === item.value ? "default" : "outline"} className="justify-between" onClick={() => void setLanguage(item.value)}>{item.label}{language === item.value && <Check/>}</Button>)}</div>
+          </div>
+        </TabsContent>
 
         <TabsContent value="integracoes" className="mt-4 space-y-4">
           <div className="rounded-2xl border border-border/60 bg-card/60 p-5">

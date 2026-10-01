@@ -1,9 +1,10 @@
-import { createFileRoute, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Navigate, Outlet, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
+import { EXPERIENCE_VERSION } from "@/lib/experience";
 
 // Revalidação remota no máximo a cada 5 min: troca de abas usa a sessão local (instantânea).
 let lastRemoteCheck = 0;
@@ -29,13 +30,20 @@ export const Route = createFileRoute("/_authenticated")({
 
     // O redirect é feito no componente (após hidratação) para evitar
     // "Could not find match" e tela branca em rotas ssr:false.
-    return { user: sessionData.session?.user ?? null };
+    const user = sessionData.session?.user ?? null;
+    const { data: profile } = user
+      ? await supabase.from("profiles").select("onboarding_completed,onboarding_version").eq("id", user.id).maybeSingle()
+      : { data: null };
+    return {
+      user,
+      onboardingRequired: Boolean(user) && (!profile?.onboarding_completed || Number(profile.onboarding_version ?? 0) < EXPERIENCE_VERSION),
+    };
   },
   component: AuthedLayout,
 });
 
 function AuthedLayout() {
-  const { user } = Route.useRouteContext();
+  const { user, onboardingRequired } = Route.useRouteContext();
   const navigate = useNavigate();
 
   const router = useRouter();
@@ -55,8 +63,11 @@ function AuthedLayout() {
     return () => { cancelled = true; };
   }, [user, navigate, router]);
 
+  const pathname = useRouterState({ select: (router) => router.location.pathname });
+  const isOnboarding = pathname === "/onboarding";
   const isFullscreen = useRouterState({
     select: (router) =>
+      router.location.pathname === "/onboarding" ||
       router.location.pathname === "/ai-builder" ||
       router.location.pathname === "/assistente" ||
       router.location.pathname === "/financas" ||
@@ -67,6 +78,8 @@ function AuthedLayout() {
   });
 
   if (!user) return null;
+  if (onboardingRequired && !isOnboarding) return <Navigate to="/onboarding" replace />;
+  if (!onboardingRequired && isOnboarding) return <Navigate to="/dashboard" replace />;
 
   if (isFullscreen) {
     return (

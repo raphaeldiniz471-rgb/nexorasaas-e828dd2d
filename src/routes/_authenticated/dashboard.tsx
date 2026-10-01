@@ -116,10 +116,10 @@ function Dashboard() {
       if (!u.user) return null;
       const { data } = await supabase
         .from("profiles")
-        .select("full_name")
+        .select("display_name,full_name")
         .eq("id", u.user.id)
         .maybeSingle();
-      return { name: (data?.full_name ?? u.user.email?.split("@")[0] ?? "").split(" ")[0] };
+      return { name: (data?.display_name ?? data?.full_name ?? u.user.email?.split("@")[0] ?? "").split(" ")[0] };
     },
     staleTime: 5 * 60 * 1000,
   });

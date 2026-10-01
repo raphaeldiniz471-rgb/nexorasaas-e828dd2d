@@ -12,7 +12,7 @@ describe("Experience Engine personalities", () => {
 
   it("adds personality and language to the AI contract", () => {
     const instruction = languageInstruction("pt-BR", "João", "practical");
-    expect(instruction).toContain("Português (Brasil)");
+    expect(instruction).toContain("português do Brasil");
     expect(instruction).toContain("João");
     expect(instruction).toContain("direta, curta e orientada à ação");
   });

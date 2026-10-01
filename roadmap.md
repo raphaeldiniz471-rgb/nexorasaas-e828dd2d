@@ -36,4 +36,4 @@
 - [x] Aplicar onboarding obrigatório e personalização global
 - [x] Propagar idioma ao Assistente, documentos, Slides e cursos
 - [x] Disponibilizar personalização nas Configurações
-- [ ] Validar cadastro, onboarding e áreas principais em desktop e celular
+- [x] Validar cadastro, onboarding e áreas principais em desktop e celular

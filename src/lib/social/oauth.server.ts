@@ -47,12 +47,12 @@ export function oauthCredentials(platform: "tiktok" | "instagram") {
   if (platform === "tiktok") {
     const id = process.env["TIKTOK_CLIENT_KEY"];
     const sec = process.env["TIKTOK_CLIENT_SECRET"];
-    if (!id || !sec) throw new Error("O aplicativo do TikTok ainda não foi configurado pela Nexora.");
+    if (!id || !sec || id.length < 5 || sec.length < 5) throw new Error("O aplicativo do TikTok ainda não foi configurado pela Nexora.");
     return { id, sec };
   }
   const id = process.env["INSTAGRAM_APP_ID"];
   const sec = process.env["INSTAGRAM_APP_SECRET"];
-  if (!id || !sec) throw new Error("O aplicativo do Instagram ainda não foi configurado pela Nexora.");
+  if (!id || !sec || id.length < 5 || sec.length < 5) throw new Error("O aplicativo do Instagram ainda não foi configurado pela Nexora.");
   return { id, sec };
 }
 

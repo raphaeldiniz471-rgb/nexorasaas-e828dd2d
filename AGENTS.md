@@ -15,3 +15,4 @@
 - Educação: sem diagnóstico inicial — a jornada vai direto de CURRICULUM_READY para PROFILE_CREATED→PLAN_READY; jornadas antigas paradas em DIAGNOSIS_* avançam sozinhas via ensurePlanReady no orchestrator — o nível do aluno é medido pelos resultados reais, não por prova de entrada.
 - Documentos variam por tipo; mapa mental só quando pedido. Slides é interno ao Assistente, com modelo versionado e exportações PDF/PPTX.
 - Automação social: `src/lib/social/*` (regras puras, executor idempotente por conta/horário, comandos do chat) e UI em `workspace/automations/hub.tsx` dentro de Assistente → Automações — nunca marcar "Publicado" sem confirmação real.
+- Conexão social é OAuth por usuário (oauth.server.ts/oauth.functions.ts + rota /oauth/social/return); tokens criptografados em `social_account_tokens` (só service_role) — nunca expor token ou usar credencial de workspace para conta de usuário.

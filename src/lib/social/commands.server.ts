@@ -35,7 +35,7 @@ export async function handleSocialCommand(sb: any, userId: string, message: stri
       ? `Automação criada e **ativa**: ${cmd.frequency === "daily" ? "todos os dias" : "conforme combinado"} às ${cmd.times.join(", ")}. Próxima execução: ${when(next)}.`
       : `Criei a automação como rascunho às ${cmd.times.join(", ")}. Falta ${missing} em **Automações** para ativá-la.`);
   }
-  if (!current) return done("Você ainda não tem automação de redes sociais. Diga, por exemplo: \"cria uma automação para postar meus vídeos todos os dias às 19h\".");
+  if (!current) return cmd.kind === "set_time" ? null : done("Você ainda não tem automação de redes sociais. Diga, por exemplo: \"cria uma automação para postar meus vídeos todos os dias às 19h\".");
 
   switch (cmd.kind) {
     case "pause": await save({ status: "paused" }); return done(`Automação "${current.name}" pausada. Configurações e histórico foram mantidos.`);

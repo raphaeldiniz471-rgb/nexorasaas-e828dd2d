@@ -3,7 +3,20 @@ import { createStart, createMiddleware } from "@tanstack/react-start";
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
-const errorMiddleware = createMiddleware().server(async ({ next }) => {
+const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
+  try {
+    return await next();
+  } catch (error) {
+    // Ações do app (server functions) devolvem a mensagem real ao cliente, não a página 500.
+    if (new URL(request.url).pathname.startsWith("/_serverFn/")) {
+      console.error("[serverFn]", error);
+      throw error;
+    }
+    throw error;
+  }
+});
+const pageErrorMiddleware = createMiddleware().server(async ({ next, request }) => {
+  if (new URL(request.url).pathname.startsWith("/_serverFn/")) return next();
   try {
     return await next();
   } catch (error) {

@@ -94,7 +94,7 @@ function findPlatforms(t: string): Platform[] {
 /** Interpreta comandos sobre automações sociais. Null = não é sobre isso. */
 export function parseSocialCommand(message: string): SocialCommand | null {
   const t = norm(message);
-  const social = /(automac|postar|publicar|post|video|criativ)/.test(t) || findPlatforms(t).length > 0;
+  const social = /(automac|postar|publicar|post|video|criativ|horario)/.test(t) || findPlatforms(t).length > 0;
   const aboutAutomation = /automac/.test(t) || /\bessa\b|\bdessa\b|\bnessa\b/.test(t);
   if (!social) return null;
   const platforms = findPlatforms(t);
@@ -103,6 +103,7 @@ export function parseSocialCommand(message: string): SocialCommand | null {
     const frequency: Frequency = /semana/.test(t) ? "weekly" : /uma vez|amanha|hoje/.test(t) && !/todo/.test(t) ? "once" : "daily";
     return { kind: "create", times: times.length ? times : ["19:30"], frequency, platforms };
   }
+  if (/horario/.test(t) && /(muda|altera|troca|coloca|passa)/.test(t) && times.length) return { kind: "set_time", times };
   if (!aboutAutomation && !platforms.length) return null;
   if (/\b(pausa|pause|para|desativa)\b/.test(t) && aboutAutomation) return { kind: "pause" };
   if (/\b(reativa|retoma|ativa|volta)\b/.test(t) && aboutAutomation) return { kind: "resume" };

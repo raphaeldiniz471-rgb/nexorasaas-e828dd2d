@@ -18780,6 +18780,152 @@ export type Database = {
           },
         ]
       }
+      social_accounts: {
+        Row: {
+          created_at: string
+          handle: string
+          id: string
+          platform: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          handle: string
+          id?: string
+          platform: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          handle?: string
+          id?: string
+          platform?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      social_automations: {
+        Row: {
+          account_ids: string[]
+          config: Json
+          created_at: string
+          creative_ids: string[]
+          cursor: number
+          frequency: string
+          id: string
+          last_run_at: string | null
+          name: string
+          next_run_at: string | null
+          run_at: string | null
+          same_config: boolean
+          status: string
+          times: string[]
+          timezone: string
+          updated_at: string
+          user_id: string
+          weekdays: number[]
+        }
+        Insert: {
+          account_ids?: string[]
+          config?: Json
+          created_at?: string
+          creative_ids?: string[]
+          cursor?: number
+          frequency?: string
+          id?: string
+          last_run_at?: string | null
+          name: string
+          next_run_at?: string | null
+          run_at?: string | null
+          same_config?: boolean
+          status?: string
+          times?: string[]
+          timezone?: string
+          updated_at?: string
+          user_id: string
+          weekdays?: number[]
+        }
+        Update: {
+          account_ids?: string[]
+          config?: Json
+          created_at?: string
+          creative_ids?: string[]
+          cursor?: number
+          frequency?: string
+          id?: string
+          last_run_at?: string | null
+          name?: string
+          next_run_at?: string | null
+          run_at?: string | null
+          same_config?: boolean
+          status?: string
+          times?: string[]
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: []
+      }
+      social_publish_runs: {
+        Row: {
+          account_id: string | null
+          automation_id: string
+          created_at: string
+          creative_id: string | null
+          error: string | null
+          external_url: string | null
+          handle: string | null
+          id: string
+          idempotency_key: string
+          platform: string
+          scheduled_for: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          account_id?: string | null
+          automation_id: string
+          created_at?: string
+          creative_id?: string | null
+          error?: string | null
+          external_url?: string | null
+          handle?: string | null
+          id?: string
+          idempotency_key: string
+          platform: string
+          scheduled_for: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          account_id?: string | null
+          automation_id?: string
+          created_at?: string
+          creative_id?: string | null
+          error?: string | null
+          external_url?: string | null
+          handle?: string | null
+          id?: string
+          idempotency_key?: string
+          platform?: string
+          scheduled_for?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_publish_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "social_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           amount_cents: number

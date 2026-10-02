@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+// Conectar: TikTok/Instagram abrem a autorização oficial em popup; Kwai só registra o @.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -256,10 +257,19 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
                     ))}
                   </div>
                   <div className="mt-2 flex gap-2">
-                    <Input placeholder="@usuario" value={handles[p]} onChange={(e) => setHandles({ ...handles, [p]: e.target.value })} />
-                    <Button size="sm" variant="secondary" disabled={!handles[p].trim()} onClick={() => addFn({ data: { platform: p, handle: handles[p] } }).then((r: any) => {
-                      setHandles({ ...handles, [p]: "" }); setAccountIds((x) => [...x, r.id]); refresh();
-                    })}><Plus className="h-4 w-4" /> Conectar</Button>
+                    <Input placeholder="@usuario (opcional)" value={handles[p]} onChange={(e) => setHandles({ ...handles, [p]: e.target.value })} />
+                    <Button size="sm" variant="secondary" disabled={connecting === p} onClick={() => {
+                      setConnecting(p);
+                      connectSocialAccount(p, handles[p], { add: addFn, start: startFn, complete: completeFn })
+                        .then((r: any) => {
+                          setHandles({ ...handles, [p]: "" });
+                          setAccountIds((x) => (x.includes(r.id) ? x : [...x, r.id]));
+                          refresh();
+                          toast.success(p === "kwai" ? "Conta adicionada." : `${PLATFORM_LABEL[p]} conectado de verdade!`);
+                        })
+                        .catch((e: any) => toast.error("Não consegui conectar.", { description: e?.message }))
+                        .finally(() => setConnecting(null));
+                    }}><Plus className="h-4 w-4" /> {connecting === p ? "Conectando…" : "Conectar"}</Button>
                   </div>
                 </div>
               );

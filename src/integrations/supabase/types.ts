@@ -18780,6 +18780,44 @@ export type Database = {
           },
         ]
       }
+      social_account_tokens: {
+        Row: {
+          access_token_ciphertext: string
+          account_id: string
+          created_at: string
+          expires_at: string | null
+          external_user_id: string | null
+          refresh_token_ciphertext: string | null
+          updated_at: string
+        }
+        Insert: {
+          access_token_ciphertext: string
+          account_id: string
+          created_at?: string
+          expires_at?: string | null
+          external_user_id?: string | null
+          refresh_token_ciphertext?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token_ciphertext?: string
+          account_id?: string
+          created_at?: string
+          expires_at?: string | null
+          external_user_id?: string | null
+          refresh_token_ciphertext?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_account_tokens_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: true
+            referencedRelation: "social_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_accounts: {
         Row: {
           created_at: string

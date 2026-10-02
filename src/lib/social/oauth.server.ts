@@ -1,19 +1,20 @@
 // OAuth real por usuário para TikTok e Instagram (server-only).
 // Tokens ficam criptografados em social_account_tokens (service_role apenas).
-import { createCipheriv, createDecipheriv, createHmac, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 
 const GATEWAYLESS = true; // chamadas diretas às APIs oficiais com o token do próprio usuário
 
 function secret(): Buffer {
   const raw = process.env["SOCIAL_TOKEN_SECRET"];
   if (!raw) throw new Error("SOCIAL_TOKEN_SECRET não configurado.");
-  return Buffer.from(raw, "base64");
+  return createHash("sha256").update(raw).digest();
 }
 
 export function encryptToken(plain: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", secret(), iv);
-  return Buffer.concat([iv, c.getAuthTag ? Buffer.concat([c.update(plain, "utf8"), c.final()]) : Buffer.alloc(0), c.getAuthTag()]).toString("base64");
+  const ct = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64");
 }
 
 export function decryptToken(stored: string): string {

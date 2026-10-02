@@ -172,6 +172,9 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
   const addFn = useServerFn(addSocialAccount);
   const rmFn = useServerFn(removeSocialAccount);
   const saveFn = useServerFn(saveSocialAutomation);
+  const startFn = useServerFn(startSocialOAuth);
+  const completeFn = useServerFn(completeSocialOAuth);
+  const [connecting, setConnecting] = useState<Platform | null>(null);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(edit?.name ?? "Conteúdo diário");
   const [accountIds, setAccountIds] = useState<string[]>(edit?.account_ids ?? []);
@@ -248,15 +251,34 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
                         <Checkbox checked={accountIds.includes(a.id)} onCheckedChange={() => toggle(accountIds, a.id, setAccountIds)} />
                         <span>{a.handle}</span>
                         <span className="text-xs text-muted-foreground">{a.status === "connected" ? "✓ Conectado" : a.status === "manual" ? "Publicação assistida" : "Aguardando autorização"}</span>
+                        {a.status === "pending_auth" && p !== "kwai" && (
+                          <button className="text-xs text-primary underline" disabled={connecting === p} onClick={(e) => {
+                            e.preventDefault();
+                            setConnecting(p);
+                            connectSocialAccount(p, a.handle, { add: addFn, start: startFn, complete: completeFn })
+                              .then(() => { refresh(); toast.success(`${PLATFORM_LABEL[p]} conectado!`); })
+                              .catch((err: any) => toast.error("Não consegui conectar.", { description: err?.message }))
+                              .finally(() => setConnecting(null));
+                          }}>Autorizar</button>
+                        )}
                         <button className="ml-auto text-muted-foreground" title="Remover" onClick={(e) => { e.preventDefault(); rmFn({ data: { id: a.id } }).then(refresh); }}><X className="h-3.5 w-3.5" /></button>
                       </label>
                     ))}
                   </div>
                   <div className="mt-2 flex gap-2">
-                    <Input placeholder="@usuario" value={handles[p]} onChange={(e) => setHandles({ ...handles, [p]: e.target.value })} />
-                    <Button size="sm" variant="secondary" disabled={!handles[p].trim()} onClick={() => addFn({ data: { platform: p, handle: handles[p] } }).then((r: any) => {
-                      setHandles({ ...handles, [p]: "" }); setAccountIds((x) => [...x, r.id]); refresh();
-                    })}><Plus className="h-4 w-4" /> Conectar</Button>
+                    <Input placeholder="@usuario (opcional)" value={handles[p]} onChange={(e) => setHandles({ ...handles, [p]: e.target.value })} />
+                    <Button size="sm" variant="secondary" disabled={connecting === p} onClick={() => {
+                      setConnecting(p);
+                      connectSocialAccount(p, handles[p], { add: addFn, start: startFn, complete: completeFn })
+                        .then((r: any) => {
+                          setHandles({ ...handles, [p]: "" });
+                          setAccountIds((x) => (x.includes(r.id) ? x : [...x, r.id]));
+                          refresh();
+                          toast.success(p === "kwai" ? "Conta adicionada." : `${PLATFORM_LABEL[p]} conectado de verdade!`);
+                        })
+                        .catch((e: any) => toast.error("Não consegui conectar.", { description: e?.message }))
+                        .finally(() => setConnecting(null));
+                    }}><Plus className="h-4 w-4" /> {connecting === p ? "Conectando…" : "Conectar"}</Button>
                   </div>
                 </div>
               );
@@ -347,7 +369,7 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
         {step === 5 && (
           <div className="space-y-3 text-sm">
             <h4 className="font-medium">Ativação</h4>
-            <p className="text-muted-foreground">Ao ativar, a Nexora executa nos horários definidos. Instagram e Kwai ficam prontos para você publicar e confirmar no histórico; o TikTok publica pela integração oficial quando autorizado.</p>
+            <p className="text-muted-foreground">Ao ativar, a Nexora executa nos horários definidos. TikTok e Instagram publicam sozinhos nas contas conectadas; o Kwai fica pronto para você publicar e confirmar no histórico.</p>
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={() => save.mutate(true)}>Ativar automação</Button>
               <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate(false)}>Salvar rascunho</Button>

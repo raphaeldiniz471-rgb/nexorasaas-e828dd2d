@@ -369,7 +369,7 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
         {step === 5 && (
           <div className="space-y-3 text-sm">
             <h4 className="font-medium">Ativação</h4>
-            <p className="text-muted-foreground">Ao ativar, a Nexora executa nos horários definidos. Instagram e Kwai ficam prontos para você publicar e confirmar no histórico; o TikTok publica pela integração oficial quando autorizado.</p>
+            <p className="text-muted-foreground">Ao ativar, a Nexora executa nos horários definidos. TikTok e Instagram publicam sozinhos nas contas conectadas; o Kwai fica pronto para você publicar e confirmar no histórico.</p>
             <div className="flex flex-wrap gap-2">
               <Button disabled={save.isPending} onClick={() => save.mutate(true)}>Ativar automação</Button>
               <Button variant="ghost" disabled={save.isPending} onClick={() => save.mutate(false)}>Salvar rascunho</Button>

@@ -4,10 +4,13 @@ import {
   Container,
   Head,
   Html,
+  Img,
   Preview,
   Section,
   Text,
 } from '@react-email/components'
+
+const LOGO_URL = 'https://mynexora.org/brand/nexora-email-logo.png'
 
 /** Moldura oficial Nexora para os e-mails de autenticação. */
 export const BrandEmail = ({
@@ -25,7 +28,9 @@ export const BrandEmail = ({
     <Preview>{preview}</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Section style={header} />
+        <Section style={header}>
+          <Img src={LOGO_URL} width="200" alt="Nexora" style={logo} />
+        </Section>
         <Section style={content}>{children}</Section>
         <Section style={footerBox}>
           <Text style={footer}>
@@ -88,6 +93,7 @@ const container = {
   overflow: 'hidden' as const,
 }
 const header = { padding: '30px 30px 12px', textAlign: 'center' as const }
+const logo = { display: 'block', margin: '0 auto', maxWidth: '70%', height: 'auto' }
 const content = { padding: '16px 36px 34px' }
 const footerBox = { padding: '22px 36px', borderTop: '1px solid #242424' }
 const footer = { fontSize: '12px', color: '#777777', textAlign: 'center' as const, margin: '0 0 6px' }

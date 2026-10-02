@@ -116,10 +116,10 @@ describe("Nexora Email Engine — regras", () => {
 });
 
 describe("Nexora Email Identity — marca e DNS", () => {
-  it("não repete o logo no corpo e mantém o e-mail responsivo", () => {
+  it("usa o logo oficial no cabeçalho e é responsivo", () => {
     const { html } = renderEmail("welcome", EVENT_VARS["USER_CREATED"]!);
-    expect(html).not.toContain("/brand/nexora-email-logo.png");
-    expect(html).not.toContain('<img');
+    expect(html).toContain("/brand/nexora-email-logo.png");
+    expect(html).toContain('alt="Nexora"');
     expect(html).toContain("@media only screen and (max-width:600px)");
     expect(html).toContain('name="color-scheme"');
   });

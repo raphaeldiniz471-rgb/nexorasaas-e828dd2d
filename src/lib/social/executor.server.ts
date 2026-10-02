@@ -1,34 +1,20 @@
 import { idempotencyKey, nextSocialRun, PLATFORM_MODE, type Platform } from "./social";
+import { publishInstagramWithToken, publishTikTokWithToken, validAccessToken } from "./oauth.server";
 
 type Row = any;
-
-/** Publica um criativo no TikTok pela integração oficial. */
-async function publishTikTok(creative: { title: string; mime_type: string; content_base64: string }, text: string) {
-  const lov = process.env["LOVABLE_API_KEY"];
-  const key = process.env["TIKTOK_API_KEY"];
-  if (!lov || !key) return { status: "failed" as const, error: "Integração do TikTok ainda não conectada." };
-  if (!creative.mime_type.startsWith("video/")) return { status: "failed" as const, error: "O TikTok aceita apenas vídeos." };
-  const bytes = Buffer.from(creative.content_base64, "base64");
-  const headers = { Authorization: `Bearer ${lov}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" };
-  const init = await fetch("https://connector-gateway.lovable.dev/tiktok/post/publish/video/init/", {
-    method: "POST", headers,
-    body: JSON.stringify({
-      post_info: { title: text.slice(0, 2200), privacy_level: "SELF_ONLY" },
-      source_info: { source: "FILE_UPLOAD", video_size: bytes.length, chunk_size: bytes.length, total_chunk_count: 1 },
-    }),
-  });
-  if (!init.ok) return { status: "failed" as const, error: `TikTok recusou [${init.status}]: ${(await init.text()).slice(0, 200)}` };
-  const j: any = await init.json();
-  const url = j?.data?.upload_url;
-  if (!url) return { status: "failed" as const, error: "TikTok não retornou endereço de envio." };
-  const up = await fetch(url, { method: "PUT", headers: { "Content-Type": creative.mime_type, "Content-Range": `bytes 0-${bytes.length - 1}/${bytes.length}` }, body: bytes });
-  if (!up.ok) return { status: "failed" as const, error: `Envio ao TikTok falhou [${up.status}]` };
-  return { status: "published" as const, error: null };
-}
 
 function textFor(a: Row, platform: Platform) {
   const c = a.same_config ? a.config?.shared ?? {} : a.config?.[platform] ?? {};
   return [c.title, c.description ?? c.caption, c.hashtags].filter(Boolean).join("\n\n");
+}
+
+/** Publica com o token OAuth do próprio usuário (TikTok/Instagram). */
+async function publishWithAccount(admin: any, acc: Row, creative: Row, text: string) {
+  const token = await validAccessToken(admin, acc);
+  if (!token) return { status: "failed" as const, error: "Autorização expirada — reconecte a conta nas Automações." };
+  if (acc.platform === "tiktok") return publishTikTokWithToken(token, creative, text);
+  if (acc.platform === "instagram") return publishInstagramWithToken(admin, acc, token, creative, text);
+  return { status: "pending_manual" as const, error: null };
 }
 
 /** Executa uma automação para um horário. Idempotente por conta/horário. */
@@ -47,8 +33,8 @@ export async function runSocialAutomation(admin: any, a: Row, scheduledFor: stri
     const platform = acc.platform as Platform;
     let r: { status: "published" | "failed" | "pending_manual"; error: string | null };
     if (!creative) r = { status: "failed", error: "Nenhum criativo disponível." };
-    else if (PLATFORM_MODE[platform].auto && acc.status === "connected") r = await publishTikTok(creative, textFor(a, platform)).catch((e) => ({ status: "failed" as const, error: String(e?.message ?? e) }));
-    else if (PLATFORM_MODE[platform].auto) r = { status: "failed", error: "Conta ainda não autorizada no TikTok." };
+    else if (PLATFORM_MODE[platform].auto && acc.status === "connected") r = await publishWithAccount(admin, acc, creative, textFor(a, platform)).catch((e) => ({ status: "failed" as const, error: String(e?.message ?? e).slice(0, 200) }));
+    else if (PLATFORM_MODE[platform].auto) r = { status: "failed", error: `Conta ainda não conectada no ${platform === "tiktok" ? "TikTok" : "Instagram"}.` };
     else r = { status: "pending_manual", error: null };
     const { error } = await admin.from("social_publish_runs").insert({
       user_id: a.user_id, automation_id: a.id, account_id: acc.id, platform, handle: acc.handle,

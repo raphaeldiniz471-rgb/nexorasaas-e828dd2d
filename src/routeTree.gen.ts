@@ -71,6 +71,7 @@ import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
 import { Route as AuthenticatedDocumentosIndexRouteImport } from './routes/_authenticated/documentos.index'
 import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as OauthSocialReturnRouteImport } from './routes/oauth/social/return'
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
@@ -462,6 +463,11 @@ const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const OauthSocialReturnRoute = OauthSocialReturnRouteImport.update({
+  id: '/oauth/social/return',
+  path: '/oauth/social/return',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
   id: '/api/public/translate',
@@ -952,6 +958,7 @@ export interface FileRoutesByFullPath {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/documentos/': typeof AuthenticatedDocumentosIndexRoute
   '/estudos/': typeof AuthenticatedEstudosIndexRoute
@@ -1085,6 +1092,7 @@ export interface FileRoutesByTo {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/documentos': typeof AuthenticatedDocumentosIndexRoute
   '/estudos': typeof AuthenticatedEstudosIndexRoute
@@ -1221,6 +1229,7 @@ export interface FileRoutesById {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/oauth/social/return': typeof OauthSocialReturnRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/documentos/': typeof AuthenticatedDocumentosIndexRoute
   '/_authenticated/estudos/': typeof AuthenticatedEstudosIndexRoute
@@ -1357,6 +1366,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/oauth/social/return'
     | '/crm/'
     | '/documentos/'
     | '/estudos/'
@@ -1490,6 +1500,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/oauth/social/return'
     | '/crm'
     | '/documentos'
     | '/estudos'
@@ -1625,6 +1636,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/oauth/social/return'
     | '/_authenticated/crm/'
     | '/_authenticated/documentos/'
     | '/_authenticated/estudos/'
@@ -1711,6 +1723,7 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
+  OauthSocialReturnRoute: typeof OauthSocialReturnRoute
   ApiPublicExecutionClaimRoute: typeof ApiPublicExecutionClaimRoute
   ApiPublicExecutionEventsRoute: typeof ApiPublicExecutionEventsRoute
   ApiPublicExecutionHeartbeatRoute: typeof ApiPublicExecutionHeartbeatRoute
@@ -2194,6 +2207,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/crm/'
       preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/oauth/social/return': {
+      id: '/oauth/social/return'
+      path: '/oauth/social/return'
+      fullPath: '/oauth/social/return'
+      preLoaderRoute: typeof OauthSocialReturnRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/translate': {
       id: '/api/public/translate'
@@ -2906,6 +2926,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,
+  OauthSocialReturnRoute: OauthSocialReturnRoute,
   ApiPublicExecutionClaimRoute: ApiPublicExecutionClaimRoute,
   ApiPublicExecutionEventsRoute: ApiPublicExecutionEventsRoute,
   ApiPublicExecutionHeartbeatRoute: ApiPublicExecutionHeartbeatRoute,

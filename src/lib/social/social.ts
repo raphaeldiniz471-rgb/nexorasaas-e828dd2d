@@ -22,8 +22,8 @@ export const PLATFORM_FIELDS: Record<Platform, { key: string; label: string; max
 
 /** Como cada rede publica de fato hoje. */
 export const PLATFORM_MODE: Record<Platform, { auto: boolean; note: string }> = {
-  tiktok: { auto: true, note: "Publicação pela integração oficial do TikTok." },
-  instagram: { auto: false, note: "Publicação oficial exige conta Profissional ligada ao Facebook; até lá, fica pronta para você publicar." },
+  tiktok: { auto: true, note: "Publicação automática após você conectar sua conta pelo botão Conectar." },
+  instagram: { auto: true, note: "Publicação automática após conectar uma conta Profissional/Criador pelo botão Conectar." },
   kwai: { auto: false, note: "O Kwai não oferece publicação oficial por integração; a Nexora deixa vídeo e texto prontos para você publicar." },
 };
 

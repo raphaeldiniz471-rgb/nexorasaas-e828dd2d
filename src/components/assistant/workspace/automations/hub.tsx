@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-// Conectar: TikTok/Instagram abrem a autorização oficial em popup; Kwai só registra o @.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";

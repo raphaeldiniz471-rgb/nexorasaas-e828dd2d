@@ -13,7 +13,8 @@ function secret(): Buffer {
 export function encryptToken(plain: string): string {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", secret(), iv);
-  return Buffer.concat([iv, c.getAuthTag ? Buffer.concat([c.update(plain, "utf8"), c.final()]) : Buffer.alloc(0), c.getAuthTag()]).toString("base64");
+  const ct = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64");
 }
 
 export function decryptToken(stored: string): string {

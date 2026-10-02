@@ -172,6 +172,9 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
   const addFn = useServerFn(addSocialAccount);
   const rmFn = useServerFn(removeSocialAccount);
   const saveFn = useServerFn(saveSocialAutomation);
+  const startFn = useServerFn(startSocialOAuth);
+  const completeFn = useServerFn(completeSocialOAuth);
+  const [connecting, setConnecting] = useState<Platform | null>(null);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(edit?.name ?? "Conteúdo diário");
   const [accountIds, setAccountIds] = useState<string[]>(edit?.account_ids ?? []);

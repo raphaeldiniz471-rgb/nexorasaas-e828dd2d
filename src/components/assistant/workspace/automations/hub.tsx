@@ -12,8 +12,41 @@ import {
   addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialOverview, listSocialRuns,
   removeSocialAccount, saveSocialAutomation, setSocialAutomationStatus,
 } from "@/lib/social/social.functions";
+import { completeSocialOAuth, startSocialOAuth } from "@/lib/social/oauth.functions";
 import { PLATFORMS, PLATFORM_FIELDS, PLATFORM_LABEL, PLATFORM_MODE, type Frequency, type Platform } from "@/lib/social/social";
 import { AutomationsPanel } from "../panels";
+
+/** Abre o popup oficial do TikTok/Instagram e conclui a conexão da conta. */
+async function connectSocialAccount(
+  platform: Platform,
+  handle: string,
+  fns: { add: (d: any) => Promise<any>; start: (d: any) => Promise<any>; complete: (d: any) => Promise<any> },
+): Promise<any> {
+  const acc = await fns.add({ data: { platform, handle } });
+  if (platform === "kwai") return acc;
+  const popup = window.open("", "nexora-social-oauth", "width=600,height=720");
+  if (!popup) throw new Error("Popup bloqueado. Permita popups e tente de novo.");
+  try {
+    const { authorizationUrl } = await fns.start({ data: { platform, accountId: acc.id } });
+    const result = await new Promise<{ code: string; state: string }>((resolve, reject) => {
+      let poll: number | undefined;
+      const cleanup = () => { window.removeEventListener("message", onMsg); if (poll !== undefined) window.clearInterval(poll); };
+      const onMsg = (e: MessageEvent) => {
+        if (e.origin !== window.location.origin || e.source !== popup) return;
+        if (e.data?.type === "socialOAuthComplete" && e.data.code && e.data.state) { cleanup(); resolve({ code: e.data.code, state: e.data.state }); }
+        else if (e.data?.type === "socialOAuthFailed") { cleanup(); popup.close(); reject(new Error("A autorização não foi concluída.")); }
+      };
+      window.addEventListener("message", onMsg);
+      poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("Janela fechada antes de concluir.")); } }, 500);
+    });
+    popup.close();
+    const done = await fns.complete({ data: result });
+    return { ...acc, status: "connected", handle: done.handle ?? acc.handle };
+  } catch (e) {
+    popup.close();
+    throw e;
+  }
+}
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];

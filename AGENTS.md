@@ -14,3 +14,4 @@
 - Aulas v2: `composeLesson`/`validateLesson` (brains.server.ts) montam abertura→conceito→vídeo→aprofundamento→exemplos→como cai→atenção→vídeo→resumo→perguntas; aulas v1 abertas são recompostas; perguntas não repetem por jornada (enunciado+gabarito) — aula precisa ensinar, não só testar.
 - Educação: sem diagnóstico inicial — a jornada vai direto de CURRICULUM_READY para PROFILE_CREATED→PLAN_READY; jornadas antigas paradas em DIAGNOSIS_* avançam sozinhas via ensurePlanReady no orchestrator — o nível do aluno é medido pelos resultados reais, não por prova de entrada.
 - Documentos variam por tipo; mapa mental só quando pedido. Slides é interno ao Assistente, com modelo versionado e exportações PDF/PPTX.
+- Automação social: `src/lib/social/*` (regras puras, executor idempotente por conta/horário, comandos do chat) e UI em `workspace/automations/hub.tsx` dentro de Assistente → Automações — nunca marcar "Publicado" sem confirmação real.

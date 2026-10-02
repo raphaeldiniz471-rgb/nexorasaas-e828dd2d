@@ -22,11 +22,12 @@ export const listSocialOverview = createServerFn({ method: "GET" })
 
 export const addSocialAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ platform, handle: z.string().trim().min(1).max(60) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ platform, handle: z.string().trim().max(60).default("") }).parse(d))
   .handler(async ({ data, context }) => {
-    const handle = data.handle.startsWith("@") ? data.handle : `@${data.handle}`;
-    const connected = data.platform === "tiktok" && !!process.env["TIKTOK_API_KEY"];
-    const status = data.platform === "tiktok" ? (connected ? "connected" : "pending_auth") : "manual";
+    const clean = data.handle.trim();
+    const handle = clean ? (clean.startsWith("@") ? clean : `@${clean}`) : `@${data.platform}`;
+    // TikTok/Instagram ficam pendentes até a autorização real via OAuth; Kwai é assistido.
+    const status = data.platform === "kwai" ? "manual" : "pending_auth";
     const { data: row, error } = await context.supabase.from("social_accounts")
       .upsert({ user_id: context.userId, platform: data.platform, handle, status }, { onConflict: "user_id,platform,handle" })
       .select("*").single();

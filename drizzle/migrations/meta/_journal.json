@@ -288,6 +288,13 @@
       "when": 1790907760414,
       "tag": "0040_social_automations",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1790911189150,
+      "tag": "0041_social_oauth_tokens",
+      "breakpoints": true
     }
   ]
 }

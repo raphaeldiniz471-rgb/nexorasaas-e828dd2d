@@ -27,7 +27,9 @@ async function connectSocialAccount(
   const popup = window.open("", "nexora-social-oauth", "width=600,height=720");
   if (!popup) throw new Error("Popup bloqueado. Permita popups e tente de novo.");
   try {
+    try { popup.document.title = "Conectando…"; popup.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px">Abrindo a página oficial de autorização…</p>'; } catch { /* ignore */ }
     const { authorizationUrl } = await fns.start({ data: { platform, accountId: acc.id } });
+    popup.location.href = authorizationUrl;
     const result = await new Promise<{ code: string; state: string }>((resolve, reject) => {
       let poll: number | undefined;
       const cleanup = () => { window.removeEventListener("message", onMsg); if (poll !== undefined) window.clearInterval(poll); };

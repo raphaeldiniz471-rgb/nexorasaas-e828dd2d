@@ -7,7 +7,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChatView } from "@/components/assistant/workspace/chat-view";
-import { MemoryPanel, AutomationsPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
+import { MemoryPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
+import { AutomationsHub } from "@/components/assistant/workspace/automations/hub";
 import { listConversations, deleteConversation } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
@@ -146,7 +147,7 @@ function AssistentePage() {
           ) : view === "tasks" ? (
             <TasksPanel />
           ) : view === "automations" ? (
-            <AutomationsPanel />
+            <AutomationsHub />
           ) : view === "memory" ? (
             <MemoryPanel />
           ) : (

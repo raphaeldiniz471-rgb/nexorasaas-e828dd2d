@@ -181,7 +181,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     }
     if (!plan && !images.length) {
       const { handleSocialCommand } = await import("@/lib/social/commands.server");
-      plan = await handleSocialCommand(supabase, userId, data.message.trim()).catch(() => null);
+      plan = (await handleSocialCommand(supabase, userId, data.message.trim()).catch(() => null)) as typeof plan;
     }
     plan ??= await agent.planTurn({
       userId,

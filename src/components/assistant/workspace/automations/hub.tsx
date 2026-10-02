@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-// nota: contas pendentes podem ser autorizadas depois pelo botão "Autorizar" na lista.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";

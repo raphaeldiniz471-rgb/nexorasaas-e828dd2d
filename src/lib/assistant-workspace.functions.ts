@@ -179,6 +179,10 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         plan = { reply: vision, intent: "analisar_imagem", actions: [], suggestions: [] };
       }
     }
+    if (!plan && !images.length) {
+      const { handleSocialCommand } = await import("@/lib/social/commands.server");
+      plan = await handleSocialCommand(supabase, userId, data.message.trim()).catch(() => null);
+    }
     plan ??= await agent.planTurn({
       userId,
       message: brainMessage,

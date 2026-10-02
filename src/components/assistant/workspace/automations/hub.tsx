@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+// nota: contas pendentes podem ser autorizadas depois pelo botão "Autorizar" na lista.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -251,6 +252,16 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
                         <Checkbox checked={accountIds.includes(a.id)} onCheckedChange={() => toggle(accountIds, a.id, setAccountIds)} />
                         <span>{a.handle}</span>
                         <span className="text-xs text-muted-foreground">{a.status === "connected" ? "✓ Conectado" : a.status === "manual" ? "Publicação assistida" : "Aguardando autorização"}</span>
+                        {a.status === "pending_auth" && p !== "kwai" && (
+                          <button className="text-xs text-primary underline" disabled={connecting === p} onClick={(e) => {
+                            e.preventDefault();
+                            setConnecting(p);
+                            connectSocialAccount(p, a.handle, { add: addFn, start: startFn, complete: completeFn })
+                              .then(() => { refresh(); toast.success(`${PLATFORM_LABEL[p]} conectado!`); })
+                              .catch((err: any) => toast.error("Não consegui conectar.", { description: err?.message }))
+                              .finally(() => setConnecting(null));
+                          }}>Autorizar</button>
+                        )}
                         <button className="ml-auto text-muted-foreground" title="Remover" onClick={(e) => { e.preventDefault(); rmFn({ data: { id: a.id } }).then(refresh); }}><X className="h-3.5 w-3.5" /></button>
                       </label>
                     ))}

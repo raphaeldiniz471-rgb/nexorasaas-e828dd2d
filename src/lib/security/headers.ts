@@ -87,6 +87,12 @@ export function withSecurityHeaders(response: Response, request: Request, isProd
     /* url inválida: mantém default */
   }
 
+  // Retorno de OAuth social: o popup vem do TikTok/Instagram (cross-origin);
+  // COOP restritivo faz o Chrome bloquear a resposta (ERR_BLOCKED_BY_RESPONSE).
+  if (pathname.startsWith("/oauth/")) {
+    headers.delete("cross-origin-opener-policy");
+  }
+
   if (isPrivatePath(pathname)) {
     headers.set("x-robots-tag", "noindex, nofollow, noarchive");
     if (!headers.has("cache-control")) headers.set("cache-control", "no-store, private");

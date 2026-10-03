@@ -20,8 +20,8 @@ export function encryptToken(plain: string): string {
 export function decryptToken(stored: string): string {
   const buf = Buffer.from(stored, "base64");
   const d = createDecipheriv("aes-256-gcm", secret(), buf.subarray(0, 12));
-  d.setAuthTag(buf.subarray(28, 44));
-  return Buffer.concat([d.update(buf.subarray(44)), d.final()]).toString("utf8");
+  d.setAuthTag(buf.subarray(12, 28));
+  return Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString("utf8");
 }
 
 // ---- state assinado (anti-CSRF) ----

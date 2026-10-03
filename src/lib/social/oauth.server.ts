@@ -46,7 +46,7 @@ export function verifyState(state: string): OAuthState {
 export function oauthCredentials(platform: "tiktok" | "instagram") {
   if (platform === "tiktok") {
     // Client key é público (vai na URL de autorização); o secret continua só no servidor.
-    const id = "awgfqquxk8hwgvua";
+    const id = process.env["TIKTOK_CLIENT_KEY"]?.trim() || "";
     const sec = process.env["TIKTOK_CLIENT_SECRET"]?.trim();
     if (!id || !sec || id.length < 5 || sec.length < 5) throw new Error("O aplicativo do TikTok ainda não foi configurado pela Nexora.");
     return { id, sec };

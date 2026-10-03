@@ -33,9 +33,8 @@ async function connectSocialAccount(
     const startedAt = Date.now();
     try { localStorage.removeItem(KEY); } catch { /* ignore */ }
     popup.location.href = authorizationUrl;
-    const result = await new Promise<{ code: string; state: string }>((resolve, reject) => {
+    const result = await new Promise<{ handle: string | null }>((resolve, reject) => {
       let poll: number | undefined;
-      let closedAt = 0;
       let done = false;
       const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(KEY) : null;
       const cleanup = () => {
@@ -45,7 +44,7 @@ async function connectSocialAccount(
       };
       const handle = (d: any) => {
         if (done || !d || (d.at && d.at < startedAt)) return;
-        if (d.type === "socialOAuthComplete" && d.code && d.state) { cleanup(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } resolve({ code: d.code, state: d.state }); }
+        if (d.type === "socialOAuthConnected") { cleanup(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } resolve({ handle: d.handle ?? null }); }
         else if (d.type === "socialOAuthFailed") { cleanup(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } reject(new Error(d.error && d.error !== "incomplete" ? `A autorização não foi concluída: ${d.error}` : "A autorização não foi concluída.")); }
       };
       const readStored = () => { try { const v = localStorage.getItem(KEY); if (v) handle(JSON.parse(v)); } catch { /* ignore */ } };
@@ -54,20 +53,14 @@ async function connectSocialAccount(
       window.addEventListener("message", onMsg);
       window.addEventListener("storage", onStorage);
       if (bc) bc.onmessage = (e) => handle(e.data);
+      // No celular o navegador informa "janela fechada" falsamente ao ir para o TikTok; não usamos isso para falhar.
       poll = window.setInterval(() => {
         readStored();
-        if (done) return;
-        let closed = false;
-        try { closed = popup.closed; } catch { /* ignore */ }
-        if (!closed) { closedAt = 0; return; }
-        if (!closedAt) closedAt = Date.now();
-        // tolerância: no celular a mensagem pode chegar logo após o fechamento
-        if (Date.now() - closedAt > 3000) { cleanup(); reject(new Error("Janela fechada antes de concluir.")); }
-      }, 500);
+        if (!done && Date.now() - startedAt > 10 * 60 * 1000) { cleanup(); reject(new Error("Tempo esgotado. Tente conectar de novo.")); }
+      }, 700);
     });
-    popup.close();
-    const done = await fns.complete({ data: result });
-    return { ...acc, status: "connected", handle: done.handle ?? acc.handle };
+    try { popup.close(); } catch { /* ignore */ }
+    return { ...acc, status: "connected", handle: result.handle ?? acc.handle };
   } catch (e) {
     popup.close();
     throw e;

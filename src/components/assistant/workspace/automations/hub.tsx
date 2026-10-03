@@ -29,17 +29,41 @@ async function connectSocialAccount(
   try {
     try { popup.document.title = "Conectando…"; popup.document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px">Abrindo a página oficial de autorização…</p>'; } catch { /* ignore */ }
     const { authorizationUrl } = await fns.start({ data: { platform, accountId: acc.id } });
+    const KEY = "nexora-social-oauth";
+    const startedAt = Date.now();
+    try { localStorage.removeItem(KEY); } catch { /* ignore */ }
     popup.location.href = authorizationUrl;
     const result = await new Promise<{ code: string; state: string }>((resolve, reject) => {
       let poll: number | undefined;
-      const cleanup = () => { window.removeEventListener("message", onMsg); if (poll !== undefined) window.clearInterval(poll); };
-      const onMsg = (e: MessageEvent) => {
-        if (e.origin !== window.location.origin || e.source !== popup) return;
-        if (e.data?.type === "socialOAuthComplete" && e.data.code && e.data.state) { cleanup(); resolve({ code: e.data.code, state: e.data.state }); }
-        else if (e.data?.type === "socialOAuthFailed") { cleanup(); popup.close(); reject(new Error("A autorização não foi concluída.")); }
+      let closedAt = 0;
+      let done = false;
+      const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(KEY) : null;
+      const cleanup = () => {
+        done = true;
+        window.removeEventListener("message", onMsg); window.removeEventListener("storage", onStorage);
+        bc?.close(); if (poll !== undefined) window.clearInterval(poll);
       };
+      const handle = (d: any) => {
+        if (done || !d || (d.at && d.at < startedAt)) return;
+        if (d.type === "socialOAuthComplete" && d.code && d.state) { cleanup(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } resolve({ code: d.code, state: d.state }); }
+        else if (d.type === "socialOAuthFailed") { cleanup(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } reject(new Error(d.error && d.error !== "incomplete" ? `A autorização não foi concluída: ${d.error}` : "A autorização não foi concluída.")); }
+      };
+      const readStored = () => { try { const v = localStorage.getItem(KEY); if (v) handle(JSON.parse(v)); } catch { /* ignore */ } };
+      const onMsg = (e: MessageEvent) => { if (e.origin === window.location.origin) handle(e.data); };
+      const onStorage = (e: StorageEvent) => { if (e.key === KEY) readStored(); };
       window.addEventListener("message", onMsg);
-      poll = window.setInterval(() => { if (popup.closed) { cleanup(); reject(new Error("Janela fechada antes de concluir.")); } }, 500);
+      window.addEventListener("storage", onStorage);
+      if (bc) bc.onmessage = (e) => handle(e.data);
+      poll = window.setInterval(() => {
+        readStored();
+        if (done) return;
+        let closed = false;
+        try { closed = popup.closed; } catch { /* ignore */ }
+        if (!closed) { closedAt = 0; return; }
+        if (!closedAt) closedAt = Date.now();
+        // tolerância: no celular a mensagem pode chegar logo após o fechamento
+        if (Date.now() - closedAt > 3000) { cleanup(); reject(new Error("Janela fechada antes de concluir.")); }
+      }, 500);
     });
     popup.close();
     const done = await fns.complete({ data: result });

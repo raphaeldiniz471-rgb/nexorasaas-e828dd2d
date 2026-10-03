@@ -12,8 +12,12 @@ function SocialOAuthReturn() {
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     const notify = (type: "socialOAuthComplete" | "socialOAuthFailed", code?: string, state?: string, error?: string) => {
-      window.opener?.postMessage({ type, code: code ?? null, state: state ?? null, error: error ?? null }, window.location.origin);
-      window.close();
+      const msg = { type, code: code ?? null, state: state ?? null, error: error ?? null, at: Date.now() };
+      // O opener some após navegar pelo TikTok; localStorage/BroadcastChannel chegam mesmo assim.
+      try { localStorage.setItem("nexora-social-oauth", JSON.stringify(msg)); } catch { /* ignore */ }
+      try { const bc = new BroadcastChannel("nexora-social-oauth"); bc.postMessage(msg); bc.close(); } catch { /* ignore */ }
+      try { window.opener?.postMessage(msg, window.location.origin); } catch { /* ignore */ }
+      window.setTimeout(() => window.close(), 400);
     };
     const error = p.get("error") ?? p.get("error_description");
     const code = p.get("code");

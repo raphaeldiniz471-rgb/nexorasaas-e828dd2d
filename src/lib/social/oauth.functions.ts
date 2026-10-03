@@ -6,12 +6,11 @@ import { authorizationUrl, exchangeCode, encryptToken, signState, verifyState } 
 
 const oauthPlatform = z.enum(["tiktok", "instagram"]);
 
+// URI fixa e idêntica à cadastrada nos consoles (TikTok/Meta) — qualquer variação (www, lovable.app, preview) gera erro redirect_uri.
+const OFFICIAL_REDIRECT = "https://mynexora.org/oauth/social/return";
 function redirectUri(): string {
-  const req = getRequest();
-  if (!req) throw new Error("A conexão precisa partir de uma página do app.");
-  const url = new URL(req.url);
-  const fwd = url.hostname === "localhost" ? req.headers.get("x-forwarded-host") : null;
-  return new URL("/oauth/social/return", fwd ? `https://${fwd}` : url.origin).toString();
+  if (!getRequest()) throw new Error("A conexão precisa partir de uma página do app.");
+  return OFFICIAL_REDIRECT;
 }
 
 /** Inicia a conexão real: devolve a URL oficial do TikTok/Instagram para o popup. */

@@ -276,3 +276,8 @@ export function auditPaletteHtml(html: string, p?: SemanticPalette): PaletteIssu
   }
   return issues;
 }
+
+/** Diretiva para o gerador: os tokens canônicos que o HTML deve consumir. */
+export function paletteDirective(p: SemanticPalette, source: PaletteSource): string {
+  return `\n\nDESIGN SYSTEM CANÔNICO (origem: ${source}; prevalece sobre nicho/referências):\nModo: ${p.mode === "dark" ? "escuro" : "claro"}.\nUse SOMENTE estas variáveis CSS para cor (nunca hex soltos em seções): --nx-bg ${p.bg}, --nx-surface ${p.surface}, --nx-surface-elevated ${p.surfaceElevated}, --nx-primary ${p.primary}, --nx-primary-foreground ${p.primaryForeground}, --nx-accent2 ${p.accent}, --nx-text ${p.text}, --nx-text-muted ${p.textMuted}, --nx-border ${p.border}, --nx-interactive-hover ${p.interactiveHover}, --nx-scrim (overlay para texto sobre imagem), --nx-on-image.\nRegras: fundo = --nx-bg; cartões = --nx-surface/--nx-surface-elevated; títulos/textos = --nx-text; secundários = --nx-text-muted (nunca opacidade); botões = --nx-primary com --nx-primary-foreground e hover --nx-interactive-hover; bordas = --nx-border; texto sobre foto exige camada com background:var(--nx-scrim) e color:var(--nx-on-image). Proibido !important em cor. Proibido pintar parágrafos com a cor primária.`;
+}

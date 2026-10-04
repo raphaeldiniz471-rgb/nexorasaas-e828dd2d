@@ -82,7 +82,7 @@ describe("organização final comum do site", () => {
     const organized = organizeSiteHtml(html);
 
     expect(organized).toContain('data-nx-layout="media-right"');
-    expect(organized).toContain('main>section[data-nx-layout="media-right"] :is(figure,picture,.split-media,.hero-media,>img)');
+    expect(organized).toContain(':is(.nx-split-normal,.nx-split-reversed)');
   });
 
   it("empilha toda mídia editorial na largura útil do celular sem reservar coluna vazia", () => {

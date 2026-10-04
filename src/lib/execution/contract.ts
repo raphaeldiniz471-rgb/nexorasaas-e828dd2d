@@ -194,7 +194,12 @@ export function buildApplicationContract(input: {
     routes,
     screens: ui.screens || [],
     components: Array.from(
-      new Set((ui.screens || []).flatMap((s: any) => (s.sections || []).map((sec: any) => String(sec.kind)))),
+      new Set(
+        (ui.screens || []).flatMap((s: any) => [
+          ...(s.sections || []).map((sec: any) => String(sec.kind)),
+          ...(s.components || []).map((c: any) => String(typeof c === "string" ? c : c?.kind ?? c?.name)),
+        ]),
+      ),
     ),
     api: backend,
     businessRules,

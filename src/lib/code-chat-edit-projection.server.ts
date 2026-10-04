@@ -52,7 +52,7 @@ async function applyTokenToSpec(
 ): Promise<string | null> {
   const { data: spec } = await db
     .from("system_specs")
-    .select("id,manifest")
+    .select("id,manifest,user_id")
     .eq("project_id", projectId)
     .order("version", { ascending: false })
     .limit(1)
@@ -80,6 +80,10 @@ async function applyTokenToSpec(
 
   const { error } = await db.from("system_specs").update({ manifest }).eq("id", spec.id);
   if (error) return null;
+  if (spec.user_id) {
+    const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server");
+    await invalidateBusinessRuntimeCache(projectId, spec.user_id as string);
+  }
   return `contrato: token ${token} = ${value}`;
 }
 

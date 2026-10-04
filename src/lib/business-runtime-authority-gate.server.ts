@@ -189,7 +189,8 @@ function scanFile(file: string, src: string): AuthorityFinding[] {
   }
 
   // 4) Automação fora do runtime
-  if (!rawAllowed) {
+  // Automações do Assistente (domínio próprio, não de negócio) ficam fora deste gate.
+  if (!rawAllowed && !file.startsWith("src/lib/assistant")) {
     if (/\brunAutomation\s*\(/.test(src) && !/createBusinessRuntime/.test(src)) {
       push("AUTOMATION_OUTSIDE_RUNTIME", "runAutomation chamado sem runtime");
     }

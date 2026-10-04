@@ -136,7 +136,8 @@ export function legacyPaletteFromAccents(accent: string, accent2: string, mood: 
  * Retorna null quando o usuário não pediu cor alguma (aí o nicho decide).
  */
 export function detectColorIntent(prompt: string): ColorIntent | null {
-  const raw = (prompt || "").replace(/\s+/g, " ");
+  // Texto entre aspas é nome/conteúdo literal ("Casa Verde"), não intenção de cor.
+  const raw = (prompt || "").replace(/["“”][^"“”]*["“”]/g, " ").replace(/\s+/g, " ");
   if (!raw) return null;
   const text = deburr(raw);
 

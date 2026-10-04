@@ -44,9 +44,9 @@ export function classifyMutation(prompt: string): Mutation | null {
   if (/\b(imagem|foto|banner|midia)\b/.test(f) && /\b(troc|troq|mud|substitu)/.test(f)) {
     return { intent: "MUTATE_NODE_ATTR", target: `${sec}.media`, operation: "set_media", value: quoted(prompt) ?? "" };
   }
-  if (/\b(titulo|subtitulo|botao|texto)\b/.test(f)) {
+  if (/\b(titulo|subtitulo|descricao|botao|texto)\b/.test(f)) {
     const v = quoted(prompt);
-    const field = /subtitulo/.test(f) ? "subtitle" : /botao/.test(f) ? "cta" : /titulo/.test(f) ? "title" : "text";
+    const field = /subtitulo|descricao/.test(f) ? "subtitle" : /botao/.test(f) ? "cta" : /titulo/.test(f) ? "title" : "text";
     if (v) return { intent: "MUTATE_NODE_TEXT", target: `${sec}.${field}`, operation: "set_text", value: v };
   }
   const color = detectColorIntent(prompt);

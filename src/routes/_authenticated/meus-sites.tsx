@@ -41,7 +41,7 @@ export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: str
             <Link to="/dominios"><Globe className="h-4 w-4" /> Domínios</Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="gap-1">
-            <Link to="/banco-de-dados"><Database className="h-4 w-4" /> Banco de dados</Link>
+            <Link to="/banco-de-dados" search={{ projectId: undefined }}><Database className="h-4 w-4" /> Banco de dados</Link>
           </Button>
           <Button asChild size="sm" className="gap-1">
             <Link to="/ai-builder"><Plus className="h-4 w-4" /> Novo site</Link>

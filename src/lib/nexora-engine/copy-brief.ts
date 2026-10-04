@@ -92,7 +92,7 @@ export function buildSectionCopy(
     benefits: make(
       "benefits",
       `O valor de ${brand} aparece nos detalhes que orientam a experiência de quem busca ${offerSummary}.`,
-      differential || objective,
+      differential,
     ),
     gallery: make(
       "gallery",

@@ -240,7 +240,9 @@ export function parseAddress(prompt: string): string[] {
   const firstSentence = (x: string) => clean(x).split(/(?<=\.)\s+(?=[A-ZÀ-Ý])|\s*[;|]\s*/)[0] ?? "";
   const out = [inline, ...lines]
     .map((x) => firstSentence(x).replace(/[.;,\s]+$/, ""))
-    .filter((x) => x.length > 3);
+    .filter((x) => x.length > 3)
+    // Instruções do pedido nunca viram endereço ("Criar…", "Espaço para…", "Não inventar…").
+    .filter((x) => !/^(criar|crie|espa[çc]o\s+para|n[ãa]o\s|bot[ãa]o|incluir|inclua|adicionar|adicione|colocar|coloque|deixar|mostrar|usar|com:)/i.test(x) && !/\binventar\b|\bespa[çc]o para\b/i.test(x));
   if (out.length) return Array.from(new Set(out));
   const street = prompt.match(
     /\b(?:rua|avenida|av\.|travessa|alameda|estrada)\s[^\n.]{4,90}/i,

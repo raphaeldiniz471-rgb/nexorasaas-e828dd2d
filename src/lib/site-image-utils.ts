@@ -567,6 +567,15 @@ export function organizeSiteHtml(html: string, maxEditorialImages = Number.POSIT
         }
         sectionWithKind = markedNative;
       }
+      if (/\sdata-nx-hero-cover=["']true["']/i.test(sectionWithKind)) {
+        // Capa institucional: a foto vira fundo total com máscara escura.
+        const src = heroImage?.match(/\ssrc=["']([^"']+)["']/i)?.[1] ?? bodyImages[0]?.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+        if (!src) return sectionWithKind;
+        return sectionWithKind.replace(
+          /<section\b/i,
+          `<section style="background-image:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.6)),url('${src.replace(/'/g, "%27")}')"`,
+        );
+      }
       if (useHeroBackground) {
         // Marca a primeira seção como hero de fundo (imagem/overlay vivem no
         // <style> dedicado, idempotente) e encaixa a imagem editorial ao lado

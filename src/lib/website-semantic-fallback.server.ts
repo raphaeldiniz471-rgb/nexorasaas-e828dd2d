@@ -119,6 +119,16 @@ function layoutFor(ctx: SiteContext, kind: string, position: number) {
   return rhythm.pick(kind, position);
 }
 
+/** Diferenciais como texto corrido (copy), nunca tabela; descarta itens eco (título = texto). */
+function benefitsProse(items: Array<{ h: string; p: string }>) {
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ú]+/gi, "");
+  const ok = items.filter((i) => i.p && norm(i.p) !== norm(i.h) && !norm(i.p).startsWith(norm(i.h) + "") || i.p.length > i.h.length + 25);
+  if (!ok.length) return "";
+  return `<div class="nx-prose">${ok
+    .map((i) => `<p><strong>${esc(i.h.replace(/[.:]\s*$/, ""))}.</strong> ${esc(i.p)}</p>`)
+    .join("")}</div>`;
+}
+
 function blocks(ctx: SiteContext, kind: string, position: number, items: LayoutItem[]) {
   return renderLayout(layoutFor(ctx, kind, position), items, cardsHtml);
 }
@@ -561,12 +571,30 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
   switch (kind) {
 
     // ABERTURA TIPOGRÁFICA: o título principal nunca divide espaço com imagem.
-    case "hero":
+    case "hero": {
+      // CAPA INSTITUCIONAL: nichos corporativos usam foto de fundo total,
+      // máscara escura, texto centralizado e faixa superior de contatos.
+      const cover = /contab|advoc|jur[ií]dic|consult|escrit[óo]rio|corporat|empresa|imobili|engenhar|seguro|finan|cl[ií]nica|odonto|m[ée]dic/i.test(
+        `${ctx.niche} ${ctx.businessType}`,
+      );
+      if (cover) {
+        const c = ctx.contacts;
+        const bar = [c?.address, c?.email, c?.whatsapp || c?.phone].filter(Boolean) as string[];
+        const top = bar.length
+          ? `<div class="nx-topbar">${bar.map((x) => `<span>${esc(x)}</span>`).join("")}</div>`
+          : "";
+        return `<section data-section="hero" data-nx-hero-cover="true" class="nx-hero nx-hero-cover"><style>.nx-hero-cover{position:relative;min-height:clamp(30rem,82vh,48rem);display:flex!important;flex-direction:column;justify-content:center;text-align:center;background-color:#111;background-size:cover;background-position:center;color:#fff}.nx-hero-cover .nx-hero-inner{max-width:56rem;margin-inline:auto;display:flex;flex-direction:column;align-items:center}.nx-hero-cover .nx-h1{text-transform:uppercase;color:#fff!important;-webkit-text-fill-color:#fff!important}.nx-hero-cover .nx-lead,.nx-hero-cover .nx-eyebrow{color:rgba(255,255,255,.88)!important;-webkit-text-fill-color:rgba(255,255,255,.88)!important}.nx-hero-cover .nx-actions{justify-content:center}.nx-topbar{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;gap:.4rem 2rem;padding:.55rem 1rem;font-size:.85rem;background:rgba(0,0,0,.55)}.nx-topbar span{color:#fff!important;-webkit-text-fill-color:#fff!important}</style>${top}<div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
+          v.eyebrow,
+        )}</span><h1 class="nx-h1">${esc(ctx.copy?.hero.headline || ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
+          v.ctaLabel,
+        )}</a><a class="nx-btn nx-ghost" href="#servicos">${esc(ctx.copy?.hero.ctaSecondary || "Ver serviços")}</a></div></div></section>`;
+      }
       return `<section data-section="hero" class="nx-hero"><div class="nx-wrap nx-hero-inner"><span class="nx-eyebrow">${esc(
         v.eyebrow,
       )}</span><h1 class="nx-h1">${esc(ctx.copy?.hero.headline || ctx.brand)}</h1><p class="nx-lead">${esc(v.lead)}</p><div class="nx-actions"><a class="nx-btn" href="#contato">${esc(
         v.ctaLabel,
       )}</a><a class="nx-btn nx-ghost" href="#servicos">${esc(ctx.copy?.hero.ctaSecondary || "Ver serviços")}</a></div></div></section>`;
+    }
     case "intro":
     case "context":
       return splitBlock(ctx, "intro", "Apresentação", `Sobre ${ctx.brand}`, v.intro, 1, flip);
@@ -614,7 +642,7 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
         `Por que escolher a ${ctx.brand}`,
         ctx,
         position,
-      )}${blocks(ctx, "benefits", position, v.benefits)}</div></section>`;
+      )}${benefitsProse(v.benefits)}</div></section>`;
     case "process":
     case "how-it-works":
       return v.process.length
@@ -632,7 +660,7 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
         "proof",
         "Confiança",
         "Consistência que se percebe na prática",
-        "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes. Os dados específicos do negócio podem ser adicionados aqui quando informados.",
+        "Padrão de execução mantido em todos os atendimentos, com acompanhamento de qualidade e retorno constante de clientes.",
         4,
         flip,
       );
@@ -686,7 +714,7 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
           cta: "Ver rota",
           href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.address)}`,
         });
-      if (c?.hours) items.push({ h: "Horários", p: c.hours });
+      if (c?.hours && /\d|fechad/i.test(c.hours)) items.push({ h: "Horários", p: c.hours });
       if (c?.whatsapp) items.push({ h: "Antes de vir", p: `Confirme o atendimento pelo WhatsApp ${c.whatsapp}.` });
       // Nenhum dado real de localização: a seção não é publicada.
       if (!items.length) return "";

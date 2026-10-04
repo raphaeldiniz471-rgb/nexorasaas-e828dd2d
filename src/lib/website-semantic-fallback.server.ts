@@ -855,7 +855,7 @@ html{scroll-behavior:smooth}
 section[data-section="about"] .nx-col .nx-title{font-size:clamp(36px,3vw,48px);line-height:1.08}
 section[data-section="about"] .nx-col :is(p,.nx-lead){font-size:clamp(19px,1.55vw,24px);line-height:1.55}
 .nx-about-continuation p{max-width:82ch;margin:0;font-size:clamp(17px,1.35vw,20px);line-height:1.75}
-@media(max-width:640px){section[data-section="about"] .nx-col .nx-title{font-size:clamp(28px,7vw,34px)}section[data-section="about"] .nx-col :is(p,.nx-lead){font-size:18px;line-height:1.65}.nx-about-continuation .nx-wrap,.nx-about-continuation p{width:100%;max-width:none;margin-inline:0}.nx-about-continuation p{font-size:18px;line-height:1.65}}
+@media(max-width:640px){section[data-section="about"] .nx-col .nx-title{font-size:clamp(28px,7vw,34px)}section[data-section="about"] .nx-col :is(p,.nx-lead){font-size:18px;line-height:1.65}.nx-about-continuation p{width:100%;max-width:none;margin-inline:0}.nx-about-continuation p{font-size:18px;line-height:1.65}}
 ${SECTION_LAYOUT_CSS}`;
 
 }

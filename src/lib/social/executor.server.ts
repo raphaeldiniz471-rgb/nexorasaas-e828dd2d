@@ -19,6 +19,9 @@ async function publishWithAccount(admin: any, acc: Row, creative: Row, text: str
 
 /** Executa uma automação para um horário. Idempotente por conta/horário. */
 export async function runSocialAutomation(admin: any, a: Row, scheduledFor: string) {
+  await admin.from("social_automation_events").insert({
+    user_id: a.user_id, automation_id: a.id, event_type: "execution_started", summary: "Execução iniciada", details: { scheduled_for: scheduledFor },
+  });
   const { data: accounts } = await admin.from("social_accounts").select("*").in("id", a.account_ids?.length ? a.account_ids : ["00000000-0000-0000-0000-000000000000"]).eq("user_id", a.user_id);
   const creatives: string[] = a.creative_ids ?? [];
   const creativeId = creatives.length ? creatives[(a.cursor ?? 0) % creatives.length] : null;
@@ -44,6 +47,14 @@ export async function runSocialAutomation(admin: any, a: Row, scheduledFor: stri
   }
   const next = nextSocialRun({ frequency: a.frequency, weekdays: a.weekdays, times: a.times, run_at: a.run_at, timezone: a.timezone });
   await admin.from("social_automations").update({ cursor: (a.cursor ?? 0) + 1, last_run_at: new Date().toISOString(), next_run_at: next }).eq("id", a.id);
+  const failed = results.filter((result) => result.status === "failed");
+  await admin.from("social_automation_events").insert({
+    user_id: a.user_id,
+    automation_id: a.id,
+    event_type: failed.length ? "execution_failed" : "execution_completed",
+    summary: failed.length ? `Execução concluída com ${failed.length} falha(s)` : "Execução concluída",
+    details: { scheduled_for: scheduledFor, results },
+  });
   return results;
 }
 

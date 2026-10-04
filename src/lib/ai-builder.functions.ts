@@ -4,7 +4,7 @@ import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
-import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml } from "./site-state";
+import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml, resolveSitePalette, applyCanonicalPalette, paletteDirective, relativeLuminance, type SemanticPalette } from "./site-state";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
@@ -42,7 +42,7 @@ import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journ
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
 import { contractForPage } from "./website-structural-contract.server";
-import { colorIntentDirective, detectColorIntent } from "./color-intent";
+import { detectColorIntent } from "./color-intent";
 import { repairVisualViolations } from "./design-tokens/visual-repair";
 import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
 import { auditVisualCompliance } from "./visual-compliance.server";
@@ -1145,7 +1145,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
       // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
       palette:
-        (lockedPalette(data.message) as SiteContext["palette"]) ?? {
+        {
           bg: projectTokens.color.background,
           surface: projectTokens.color.surface,
           text: projectTokens.color.foreground,

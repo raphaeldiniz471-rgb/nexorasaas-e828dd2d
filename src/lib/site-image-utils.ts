@@ -54,8 +54,8 @@ const ORGANIZATION_STYLE = `<style id="${ORGANIZATION_STYLE_ID}">
 /* V41.4: hero split (título + imagem ao lado), uma mídia por área e hierarquia legível. */
 main>section:first-child img:not([data-nx-hero-image="true"]):not(.hero-media img),main>section:first-child picture:has(img:not([data-nx-hero-image="true"]):not(.hero-media img)),main>section:first-child figure:not([data-nx-hero-media="true"]):not(:has(img[data-nx-hero-image="true"])),main>section:first-child div:has(>img:only-child:not([data-nx-hero-image="true"]):not(.hero-media img)){display:none!important}
 main>section:first-child:has(figure[data-nx-hero-media="true"]){display:grid!important;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)!important;gap:clamp(1.5rem,4vw,4rem)!important;align-items:center!important}
-main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:1!important;min-width:0!important}
-main>section:first-child figure[data-nx-hero-media="true"]{display:block!important;grid-column:2!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
+main>section:first-child:has(figure[data-nx-hero-media="true"])>*:not(figure[data-nx-hero-media="true"]){grid-column:2!important;min-width:0!important}
+main>section:first-child figure[data-nx-hero-media="true"]{display:block!important;grid-column:1!important;grid-row:1/-1!important;width:100%!important;margin:0!important;overflow:hidden}
 main>section:first-child figure[data-nx-hero-media="true"] img{display:block!important;width:100%!important;height:clamp(18rem,44vw,36rem)!important;object-fit:cover!important}
 main>section:first-child h1{max-width:100%!important;text-wrap:balance;overflow-wrap:break-word}
 main section h1,main section h2,main section h3{min-width:0!important;width:auto!important;max-width:100%!important;text-wrap:balance;overflow-wrap:normal!important;word-break:normal!important;hyphens:none!important}

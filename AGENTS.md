@@ -20,3 +20,4 @@
 
 - AI Builder: `src/lib/site-state/` é a fonte única estruturada (camadas system_defaults/ai_generated_state/user_explicit_overrides, persistida em `ai_builder_projects.site_state`); criação, edição e regeneração leem/escrevem nele e HTML é só saída — evita engines concorrentes sobrescreverem decisões do usuário.
 - Cores do AI Builder: `src/lib/site-state/palette.ts` é a única autoridade (resolveProjectPalette → tokens semânticos OKLCH validados por WCAG → bloco canônico `#nexora-palette`, sem !important); pedidos globais de cor no chat viram `set_palette` e são persistidos em `user_explicit_overrides` — evita engines concorrentes, patches de texto e perda da paleta em novas seções/regenerações.
+- Layout do AI Builder: `src/lib/site-state/layout.ts` é a única fonte de container, ritmo, split e alternância (contador só de seções split, grid-template-areas, sem rtl/display:contents) — evita eixos e lados inconsistentes entre engines.

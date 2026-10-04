@@ -595,7 +595,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         }
       }
       if (record) {
-        const log = Array.isArray((nextState as { mutation_log?: unknown[] }).mutation_log) ? (nextState as { mutation_log: unknown[] }).mutation_log : [];
+        const log = Array.isArray((nextState as { mutation_log?: unknown[] }).mutation_log) ? (nextState as unknown as { mutation_log: unknown[] }).mutation_log : [];
         const persisted = { ...nextState, updated_at: new Date().toISOString(), mutation_log: [...log, { ...(record as object), version_id: newVersionId, at: new Date().toISOString() }].slice(-50) };
         await supabaseAdmin.from("ai_builder_projects").update({ site_state: persisted } as never).eq("id", project.id).eq("user_id", context.userId);
         await supabaseAdmin.from("ai_builder_versions").update({ site_state: persisted } as never).eq("id", newVersionId as string);

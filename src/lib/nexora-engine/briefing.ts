@@ -354,6 +354,7 @@ export function buildBriefing(
 
   const contacts: Briefing["contacts"] = {};
   if (whatsapp) contacts.whatsapp = waDigits(whatsapp);
+  else if (phone && /\bwhats?app\b|\bzap\b/i.test(prompt)) contacts.whatsapp = waDigits(phone);
   if (phone) contacts.phone = waDigits(phone);
   if (email) contacts.email = email;
   if (instagram) contacts.instagram = instagram;

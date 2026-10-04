@@ -4,6 +4,7 @@ import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
+import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml } from "./site-state";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
@@ -592,6 +593,12 @@ export const saveVisualEdit = createServerFn({ method: "POST" })
       } as never,
     );
     if (error) throw new Error(error.message);
+    // Site State: edição visual atualiza só a árvore; overrides permanecem.
+    const { data: proj } = await supabaseAdmin.from("ai_builder_projects").select("site_state").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
+    const st = normalizeSiteState((proj as { site_state?: unknown } | null)?.site_state);
+    st.tree = hydrateTreeFromHtml(data.html);
+    st.updated_at = new Date().toISOString();
+    await supabaseAdmin.from("ai_builder_projects").update({ site_state: st } as never).eq("id", data.projectId).eq("user_id", context.userId);
     return { versionId: versionId as string };
   });
 
@@ -695,7 +702,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,current_version_id,category")
+      .select("id,name,current_version_id,category,site_state")
       .eq("id", data.projectId)
       .eq("user_id", userId)
       .maybeSingle();
@@ -1021,7 +1028,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const langDirective = `\n\nIDIOMA OBRIGATÓRIO DO SITE: escreva 100% do conteúdo visível (títulos, textos, botões, menus, formulários, depoimentos, FAQ, rodapé, meta tags e atributos alt) em ${outputLang}. Nenhuma palavra em outro idioma, exceto nomes próprios de marca.`;
     // COPY INTELLIGENCE ENGINE — a copy nasce do contexto (intenção, público,
     // objetivo, posicionamento) e é auditada contra genericidade.
-    const copyBrand = inferFallbackBrand(data.message, project.name);
+    // SITE STATE — carrega estado persistido (ou migra do HTML legado) e aplica
+    // o novo pedido como camada; overrides do usuário são soberanos.
+    const { isGenericProjectName: isGenericName } = await import("./architecture-resolver.server");
+    let siteState = normalizeSiteState((project as { site_state?: unknown }).site_state);
+    if (!siteState.tree.length && currentVersion?.html) siteState.tree = hydrateTreeFromHtml(String(currentVersion.html));
+    // Prompts anteriores do usuário também carregam decisões explícitas.
+    for (const m of (previousMessages ?? []).filter((x) => x.role === "user")) siteState = applyPromptToState(siteState, String(m.content ?? ""));
+    siteState = applyPromptToState(siteState, data.message, { projectName: project.name, generic: isGenericName(project.name) || looksLikePromptSentence(String(project.name ?? "")) });
+    const stateBrand = effectiveBrand(siteState);
+    const copyBrand = stateBrand.locked && stateBrand.name ? stateBrand.name : inferFallbackBrand(data.message, project.name);
     const copyNiche = detectNicheLocal(`${data.message}\n${project.name}`);
     const copyStrategy = buildCopyStrategy({
       prompt: `${data.message}\n${sessionContext}`,
@@ -1078,7 +1094,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
     const siteSpecification = buildSpecification(fidelityGraph);
     const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}${stateDirective(siteState)}`;
 
 
     const refund = async (reason: string) => {
@@ -1102,6 +1118,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // Contexto estrutural do site (contrato + reparo semântico). Nunca reduz arquitetura.
     const siteCtx: SiteContext = {
       brand: copyBrand,
+      brandLocked: stateBrand.locked,
       niche: copyNiche,
       businessType: detectNicheLocal(data.message),
       copy: copyStrategy,
@@ -1586,6 +1603,14 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         throw new Error(vErr.message);
       }
       newVersionId = versionId as string;
+      // Persiste o Site State derivado desta geração (IA abaixo dos overrides).
+      try {
+        const persisted = recordAiState(siteState, { brand_name: copyBrand, niche: String(copyNiche) }, finalHtml);
+        persisted.ai_generated_state.sections = persisted.tree.map((t) => t.type);
+        await supabaseAdmin.from("ai_builder_projects").update({ site_state: persisted } as never).eq("id", data.projectId).eq("user_id", userId);
+      } catch (e) {
+        console.warn("[ai-builder][site-state] falha ao persistir", (e as Error).message);
+      }
 
       // TRACEABILIDADE PROMPT → DESIGN + memória anti-repetição.
       await saveVisualPlan({

@@ -128,7 +128,9 @@ export function isGenericBrand(brand: string | null | undefined): boolean {
 }
 
 /** Garante um nome real por nicho quando a marca recebida é genérica. */
-export function resolveBrandName(brand: string | null | undefined, niche: string, seed: string): string {
+export function resolveBrandName(brand: string | null | undefined, niche: string, seed: string, locked = false): string {
+  // Marca explícita do usuário (Site State) é soberana: nunca troca por pool.
+  if (locked && brand && brand.trim()) return brand.trim();
   if (!isGenericBrand(brand)) return (brand as string).trim();
   const key = (niche in POOLS ? niche : "landing") as NicheKey;
   return pickBrandFromPool(key, seed || niche);

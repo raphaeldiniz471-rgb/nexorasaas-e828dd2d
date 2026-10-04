@@ -7,14 +7,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Check, Clock, History, Pause, Play, Plus, Share2, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Activity, CalendarClock, Check, Clock, FileImage, History, Link2, ListChecks, Pause, Play, Plus, Settings2, ShieldAlert, Trash2, X } from "lucide-react";
 import {
-  addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialOverview, listSocialRuns,
+  addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialAutomationEvents, listSocialOverview, listSocialRuns,
   removeSocialAccount, saveSocialAutomation, setSocialAutomationStatus,
 } from "@/lib/social/social.functions";
 import { completeSocialOAuth, startSocialOAuth } from "@/lib/social/oauth.functions";
 import { PLATFORMS, PLATFORM_FIELDS, PLATFORM_LABEL, PLATFORM_MODE, type Frequency, type Platform } from "@/lib/social/social";
 import { AutomationsPanel } from "../panels";
+import socialPublishingCover from "@/assets/automations/publicacao-automatica-redes-sociais.png.asset.json";
 
 /** Abre o popup oficial do TikTok/Instagram e conclui a conexão da conta. */
 async function connectSocialAccount(
@@ -72,10 +75,10 @@ const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const FREQ: Record<Frequency, string> = { now: "Publicar agora", once: "Uma vez", daily: "Todos os dias", weekly: "Semanalmente", days: "Dias específicos" };
 const RUN_STATUS: Record<string, string> = { published: "Publicado", failed: "Falhou", pending_manual: "Aguardando publicação manual", pending: "Pendente" };
 
-type View = { k: "overview" } | { k: "mine" } | { k: "create" } | { k: "wizard"; edit?: any } | { k: "detail"; id: string };
+type View = { k: "overview" } | { k: "mine" } | { k: "wizard"; edit?: any } | { k: "detail"; id: string };
 
 export function AutomationsHub() {
-  const [view, setView] = useState<View>({ k: "overview" });
+  const [view, setView] = useState<View>({ k: "mine" });
   const overviewFn = useServerFn(listSocialOverview);
   const qcHub = useQueryClient();
   const q = useQuery({ queryKey: ["social-overview"], queryFn: () => overviewFn() });
@@ -108,7 +111,7 @@ export function AutomationsHub() {
     };
   }, [qcHub]);
   const tabs: { k: View["k"]; label: string }[] = [
-    { k: "overview", label: "Visão geral" }, { k: "mine", label: "Minhas automações" }, { k: "create", label: "Criar automação" },
+    { k: "overview", label: "Visão geral" }, { k: "mine", label: "Minhas automações" },
   ];
   const top = view.k === "wizard" || view.k === "detail" ? null : view.k;
 
@@ -119,7 +122,7 @@ export function AutomationsHub() {
           <h2 className="text-xl font-semibold">Automações</h2>
           <p className="text-sm text-muted-foreground">Automatize tarefas que a Nexora pode executar para você.</p>
         </div>
-        <Button size="sm" className="gap-1" onClick={() => setView({ k: "create" })}><Plus className="h-4 w-4" /> Criar automação</Button>
+        <Button size="sm" className="gap-1" onClick={() => setView({ k: "wizard" })}><Plus className="h-4 w-4" /> Nova instância</Button>
       </div>
       {top && (
         <div className="flex gap-1 overflow-x-auto border-b border-border/60">
@@ -132,22 +135,8 @@ export function AutomationsHub() {
       {view.k === "overview" && <Overview data={q.data} open={(id) => setView({ k: "detail", id })} />}
       {view.k === "mine" && (
         <div className="space-y-6">
-          <SocialList data={q.data} open={(id) => setView({ k: "detail", id })} />
+          <AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} />
           <AutomationsPanel />
-        </div>
-      )}
-      {view.k === "create" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
-            <Share2 className="mb-3 h-6 w-6 text-primary" />
-            <div className="font-semibold">Redes sociais</div>
-            <p className="mt-1 text-sm text-muted-foreground">Publique seus criativos automaticamente.</p>
-            <p className="mt-2 text-xs text-muted-foreground">TikTok · Instagram · Kwai</p>
-            <Button className="mt-4 w-full" onClick={() => setView({ k: "wizard" })}>Selecionar</Button>
-          </div>
-          <div className="rounded-2xl border border-dashed border-border/60 p-5 text-sm text-muted-foreground">
-            Rotinas do Assistente (organização diária, lembretes, revisões) ficam em <b>Minhas automações</b>. Novos tipos chegarão aqui.
-          </div>
         </div>
       )}
       {view.k === "wizard" && q.data && <Wizard data={q.data} edit={view.edit} onDone={(id) => setView(id ? { k: "detail", id } : { k: "mine" })} />}
@@ -156,9 +145,17 @@ export function AutomationsHub() {
   );
 }
 
-function StatusDot({ s }: { s: string }) {
-  const label = s === "active" ? "Ativa" : s === "paused" ? "Pausada" : "Rascunho";
-  return <span className={`inline-flex items-center gap-1 text-xs ${s === "active" ? "text-primary" : "text-muted-foreground"}`}>{s === "active" ? "●" : "○"} {label}</span>;
+function automationState(a: any, runs: any[] = []) {
+  if (runs[0]?.status === "failed") return { label: "Com erro", tone: "destructive" as const };
+  if (a.status === "draft") return { label: "Configurando", tone: "secondary" as const };
+  if (a.status === "paused") return { label: "Pausada", tone: "outline" as const };
+  if (a.frequency === "once" && a.last_run_at && !a.next_run_at) return { label: "Concluída", tone: "secondary" as const };
+  return { label: "Ativa", tone: "default" as const };
+}
+
+function StatusDot({ automation, runs = [] }: { automation: any; runs?: any[] }) {
+  const state = automationState(automation, runs);
+  return <Badge variant={state.tone}>{state.label}</Badge>;
 }
 
 function platformsOf(a: any, accounts: any[]) {
@@ -186,30 +183,33 @@ function Overview({ data, open }: { data: any; open: (id: string) => void }) {
   );
 }
 
-function SocialList({ data, open }: { data: any; open: (id: string) => void }) {
-  const qc = useQueryClient();
-  const setFn = useServerFn(setSocialAutomationStatus);
+function AutomationCatalog({ data, open, create }: { data: any; open: (id: string) => void; create: () => void }) {
   const autos = data?.automations ?? [];
-  if (!autos.length) return <p className="rounded-xl border border-dashed border-border/60 p-4 text-sm text-muted-foreground">Nenhuma automação de redes sociais ainda.</p>;
+  const current = autos[0];
+  const connected = (data?.accounts ?? []).filter((a: any) => a.status === "connected" || a.status === "manual").length;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {autos.map((a: any) => (
-        <div key={a.id} className="rounded-2xl border border-border/60 bg-card/50 p-4">
-          <div className="font-medium">{a.name}</div>
-          <div className="mt-1 text-xs text-muted-foreground">{platformsOf(a, data.accounts).join(" • ") || "Sem contas"}</div>
-          <div className="mt-2"><StatusDot s={a.status} /></div>
-          <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" /> Próxima execução: {fmt(a.next_run_at)}</div>
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => open(a.id)}>Abrir</Button>
-            {a.status !== "draft" && (
-              <Button size="sm" variant="ghost" onClick={() => setFn({ data: { id: a.id, status: a.status === "active" ? "paused" : "active" } }).then(() => qc.invalidateQueries({ queryKey: ["social-overview"] }))}>
-                {a.status === "active" ? "Pausar" : "Reativar"}
-              </Button>
-            )}
-          </div>
+    <section aria-labelledby="automation-catalog-title" className="space-y-4">
+      <div>
+        <p className="text-xs font-medium uppercase text-primary">Biblioteca Nexora</p>
+        <h3 id="automation-catalog-title" className="text-lg font-semibold">Minhas Automações</h3>
+      </div>
+      <article className="group overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+        <div className="aspect-video overflow-hidden bg-muted">
+          <img src={socialPublishingCover.url} alt="Publicação automática nas redes sociais" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" />
         </div>
-      ))}
-    </div>
+        <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-base font-semibold sm:text-lg">Publicação automática nas redes sociais</h4>
+              {current ? <StatusDot automation={current} /> : <Badge variant="secondary">Configurando</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">Publica criativos automaticamente com as integrações oficiais disponíveis.</p>
+            <p className="text-xs text-muted-foreground">TikTok · Instagram · Kwai · {connected} conta(s) pronta(s) · {autos.length} instância(s)</p>
+          </div>
+          <Button className="w-full sm:w-auto" onClick={() => current ? open(current.id) : create()}>{current ? "ABRIR AUTOMAÇÃO" : "CONFIGURAR AUTOMAÇÃO"}</Button>
+        </div>
+      </article>
+    </section>
   );
 }
 

@@ -43,6 +43,6 @@ describe("V2 reparo, perguntas e loja", () => {
   });
   it("loja gera carrinho com finalização pelo WhatsApp", () => {
     const r = run2({ prompt: "Crie a loja virtual Doces da Ana. Produtos: Bolo de pote R$ 12; Brigadeiro R$ 3. WhatsApp (11) 98888-7777", projectName: "Doces da Ana" });
-    if (r.ok) { expect(r.html).toMatch(/data-add|Serviços/); } else { expect(r.reason).toBeTruthy(); }
+    expect(r.ok && r.html.includes("data-add")).toBe(true);
   });
 });

@@ -120,7 +120,49 @@ function why(c: Ctx): string {
   return `<section id="diferenciais" class="v2-sec alt" data-section="benefits"><div class="v2-wrap"><h2>Por que escolher a ${esc(c.brand)}</h2><div class="v2-grid">${items}</div></div></section>`;
 }
 
+
+/** Texto "Sobre" literal do cliente (sobre/história/quem somos: ...). Nunca inventa. */
+export function pickAbout(prompt: string): string | null {
+  const m = prompt.match(/(?:sobre(?:\s+n[oó]s)?|hist[oó]ria|quem\s+somos)\s*[:=]\s*([^\n]{20,600})/i);
+  return m ? cleanLabel(m[1].trim()) || null : null;
+}
+
+/** FAQ literal: linhas "P: ... R: ..." ou "Pergunta? Resposta". */
+export function pickFaq(prompt: string): Array<{ q: string; a: string }> {
+  const out: Array<{ q: string; a: string }> = [];
+  const re = /(?:^|\n)\s*(?:P|Pergunta)\s*[:\-]\s*([^\n]+?\?)\s*(?:\n\s*)?(?:R|Resposta)\s*[:\-]\s*([^\n]+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(prompt))) out.push({ q: m[1].trim(), a: m[2].trim() });
+  return out.slice(0, 8);
+}
+
+function about(c: Ctx, text: string | null): string {
+  if (!text) return "";
+  const img = c.images[1] ?? null;
+  const media = img ? `<img src="${esc(img)}" alt="${esc(c.brand)}" loading="lazy">` : "";
+  return `<section id="sobre" class="v2-sec${img ? " v2-split media-right" : ""}" data-section="about"><div class="v2-wrap">${media}<div><h2 style="text-align:left">Sobre a ${esc(c.brand)}</h2><p>${esc(text)}</p></div></div></section>`;
+}
+
+function proof(c: Ctx): string {
+  const t = c.b.testimonials.filter((x) => x.quote && x.author);
+  if (!t.length) return "";
+  const items = t.map((x) => `<figure class="v2-card"><blockquote>“${esc(x.quote)}”</blockquote><figcaption>— ${esc(x.author)}</figcaption></figure>`).join("");
+  return `<section id="depoimentos" class="v2-sec alt" data-section="testimonials"><div class="v2-wrap"><h2>O que dizem nossos clientes</h2><div class="v2-grid">${items}</div></div></section>`;
+}
+
+function faq(items: Array<{ q: string; a: string }>): string {
+  if (!items.length) return "";
+  const rows = items.map((x) => `<details class="v2-card"><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("");
+  return `<section id="faq" class="v2-sec" data-section="faq"><div class="v2-wrap v2-narrow"><h2>Perguntas frequentes</h2>${rows}</div></section>`;
+}
+
+function form(c: Ctx): string {
+  if (!c.wa) return "";
+  return `<form class="v2-form v2-card" data-section="form" onsubmit="event.preventDefault();var f=this;window.open(${JSON.stringify(c.wa)}+'?text='+encodeURIComponent('Olá! Sou '+f.nome.value+' ('+f.tel.value+'). '+f.msg.value),'_blank')"><label>Nome<input name="nome" required autocomplete="name"></label><label>WhatsApp<input name="tel" required inputmode="tel" autocomplete="tel"></label><label>Mensagem<textarea name="msg" rows="3" required></textarea></label><button class="v2-btn" type="submit">Enviar pelo WhatsApp</button></form>`;
+}
+
 function contact(c: Ctx): string {
+
   const rows: string[] = [];
   if (c.b.address) rows.push(`<p><strong>Endereço:</strong> ${esc(c.b.address)}</p>`);
   if (c.b.hoursLines.length) rows.push(`<p><strong>Horários:</strong> ${c.b.hoursLines.map(esc).join(" · ")}</p>`);

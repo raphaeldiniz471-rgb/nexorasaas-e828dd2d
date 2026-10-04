@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+import { normalizeSiteState, type PaletteLayer, type SiteState } from "./site-state";
 import {
   applyOps,
   buildPlannerPrompt,
   extractPlanJson,
   planDeterministic,
+  detectThemeEdit,
   SiteEditError,
   validateStructure,
   type EditOp,
@@ -47,7 +49,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     // 1) Posse + versão atual (fonte de verdade do site HTML).
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,source_prompt,current_version_id")
+      .select("id,name,source_prompt,current_version_id,site_state")
       .eq("id", data.projectId)
       .eq("user_id", context.userId)
       .maybeSingle();
@@ -187,7 +189,16 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       reason: string;
     }> = [];
 
-    const plan = planSemanticChanges(data.prompt, html, editSession, {
+    // MUTATE_TOKENS: cor/tema global é decidido antes de qualquer planner textual.
+    const themeOp = detectThemeEdit(data.prompt);
+    const siteState: SiteState = normalizeSiteState((project as { site_state?: unknown }).site_state);
+    const paletteLayer = currentPaletteLayer(siteState, html);
+    if (themeOp) {
+      ops = [themeOp];
+      planner = "deterministic";
+      summary = "Atualizei a identidade de cores do site inteiro.";
+    }
+    const plan = themeOp ? null : planSemanticChanges(data.prompt, html, editSession, {
       resolutions: data.resolutions,
       selectedElementId: data.selectedElementId ?? null,
       brandName: project.name ?? null,
@@ -466,7 +477,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
         : null;
 
     // 4.c) Aplicação determinística + blindagem estrutural.
-    let outcome = applyOps(html, ops, { name: project.name ?? undefined, images: assetUrls.length ? assetUrls : images });
+    let outcome = applyOps(html, ops, { name: project.name ?? undefined, images: assetUrls.length ? assetUrls : images, paletteLayer });
     if (hasAssetIntent) {
       const { applyUserAssetsToHtml } = await import("./user-assets");
       const withAssets = applyUserAssetsToHtml(outcome.html, data.prompt, assetUrls);
@@ -507,7 +518,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       visualFingerprintAfter = resolution.tokenFingerprintAfter;
     }
 
-    if (!canonical.legacy && visual) {
+    if (!canonical.legacy && visual && !themeOp) {
       const activeTokens = resolution?.tokens ?? canonical.tokens;
       const activeConstraints = resolution?.constraints ?? canonical.constraints;
       const gate = runEditFidelityGate(editedHtml, activeTokens, activeConstraints);
@@ -556,6 +567,21 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       } as never,
     );
     if (error) { await releaseHeld(); throw new Error(error.message); }
+
+    // Persiste a decisão de cor como override explícito do usuário (sobrevive a novas seções e regenerações).
+    if (themeOp && themeOp.op === "set_palette") {
+      const layer = themeOp.layer;
+      siteState.user_explicit_overrides = {
+        ...siteState.user_explicit_overrides,
+        primary_color: layer.primary_color,
+        theme_mode: layer.theme_mode,
+        accent_color: layer.accent_color,
+        background_color: layer.background_color,
+        minimal: layer.minimal,
+      };
+      siteState.updated_at = new Date().toISOString();
+      await supabaseAdmin.from("ai_builder_projects").update({ site_state: siteState } as never).eq("id", project.id).eq("user_id", context.userId);
+    }
 
     if (resolution?.changed) {
       await persistChatEditVisualState({
@@ -677,3 +703,17 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
   });
 
+
+/** Camada de cor vigente: Site State; para sites legados, lê o bloco canônico/tokens do HTML. */
+function currentPaletteLayer(state: SiteState, html: string): PaletteLayer {
+  for (const l of [state.user_explicit_overrides, state.project_settings, state.ai_generated_state]) {
+    if (l.primary_color) return { primary_color: l.primary_color, theme_mode: l.theme_mode, accent_color: l.accent_color, background_color: l.background_color, minimal: l.minimal };
+  }
+  const primary = html.match(/id="nexora-palette"[^>]*data-primary="(#[0-9A-Fa-f]{6})"/)?.[1]
+    ?? html.match(/--nx-accent:\s*(#[0-9A-Fa-f]{6})/)?.[1]
+    ?? html.match(/--accent:\s*(#[0-9A-Fa-f]{6})/)?.[1];
+  const mode = html.match(/id="nexora-palette"[^>]*data-mode="(light|dark)"/)?.[1] as PaletteLayer["theme_mode"] | undefined;
+  const bg = html.match(/--nx-bg:\s*(#[0-9A-Fa-f]{6})/)?.[1];
+  const dark = mode ?? (bg ? (parseInt(bg.slice(1, 3), 16) + parseInt(bg.slice(3, 5), 16) + parseInt(bg.slice(5, 7), 16) < 180 ? "dark" : "light") : undefined);
+  return { primary_color: primary, theme_mode: dark };
+}

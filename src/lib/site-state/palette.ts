@@ -98,12 +98,15 @@ export function contrastRatio(a: string, b: string): number {
 export function ensureContrast(fg: string, bg: string, min = 4.5): string {
   if (contrastRatio(fg, bg) >= min) return normHex(fg);
   const o = hexToOklch(fg);
-  const bgDark = relativeLuminance(bg) < 0.18;
-  for (let i = 1; i <= 50; i++) {
-    const cand = oklchToHex({ ...o, l: clamp(o.l + (bgDark ? 0.02 : -0.02) * i) });
-    if (contrastRatio(cand, bg) >= min) return cand;
+  // Afasta o fg do bg na direção em que já está; se não bastar, tenta a oposta.
+  const lighter = relativeLuminance(fg) >= relativeLuminance(bg);
+  for (const dir of lighter ? [1, -1] : [-1, 1]) {
+    for (let i = 1; i <= 50; i++) {
+      const cand = oklchToHex({ ...o, l: clamp(o.l + dir * 0.02 * i) });
+      if (contrastRatio(cand, bg) >= min) return cand;
+    }
   }
-  return bgDark ? "#FFFFFF" : "#000000";
+  return contrastRatio("#FFFFFF", bg) >= contrastRatio("#000000", bg) ? "#FFFFFF" : "#000000";
 }
 
 /** Melhor cor de texto sobre `bg` (claro ou escuro tingido), garantindo `min`. */
@@ -144,7 +147,9 @@ export function buildSemanticPalette(primaryIn: string, mode: ThemeMode, opts: P
     primary = ensureContrast(primary, primaryForeground, 4.5);
   }
   const po = hexToOklch(primary);
-  const interactiveHover = oklchToHex({ ...po, l: clamp(po.l + (po.l > 0.6 ? -0.07 : 0.07)) });
+  // Hover se afasta do texto do botão: o contraste só aumenta.
+  const fgLighter = relativeLuminance(primaryForeground) > relativeLuminance(primary);
+  const interactiveHover = oklchToHex({ ...po, l: clamp(po.l + (fgLighter ? -0.07 : 0.07)) });
   if (contrastRatio(primaryForeground, interactiveHover) < 4.5) primaryForeground = foregroundOn(interactiveHover, H, 4.5);
 
   const accentSeed = opts.accent && isHex(opts.accent) ? normHex(opts.accent) : oklchToHex({ l: po.l, c: po.c * 0.9, h: (H + 35) % 360 });

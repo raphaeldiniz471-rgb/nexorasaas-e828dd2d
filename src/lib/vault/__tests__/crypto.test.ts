@@ -24,6 +24,8 @@ describe("vault crypto", () => {
   it("valida caminhos", () => {
     expect(normalizePath("pedidos//2026/a.json")).toEqual({ path: "/pedidos/2026/a.json", folder: "/pedidos/2026", name: "a.json" });
     expect(() => normalizePath("/a/../b")).toThrow();
-    expect(() => deriveKeys("curta", "s")).rejects.toThrow();
+  });
+  it("exige chave mestra", async () => {
+    await expect(deriveKeys("curta", "s")).rejects.toThrow();
   });
 });

@@ -96,14 +96,14 @@ function VaultPage() {
                 <Button size="sm" variant="outline" className="ml-auto" onClick={() => setReveal(!reveal)}>
                   {reveal ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}{reveal ? "Ocultar" : "Revelar"}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => { setNewPath(file.data!.path); setEditor(JSON.stringify(file.data!.content, null, 2)); }}>Editar</Button>
+                <Button size="sm" variant="outline" onClick={() => { setNewPath(file.data!.path); setEditor(JSON.stringify(JSON.parse(file.data!.contentJson), null, 2)); }}>Editar</Button>
                 <Button size="sm" variant="destructive" onClick={async () => {
                   if (!confirm("Excluir este arquivo?")) return;
                   await del({ data: { id: sel } }); setSel(null); qc.invalidateQueries({ queryKey: ["vault"] });
                 }}><Trash2 className="h-4 w-4" /></Button>
               </div>
               {!reveal && file.data.encryptedFields.length > 0 && <p className="mb-2 text-xs text-muted-foreground">Protegidos: {file.data.encryptedFields.join(", ")}. No banco eles existem só como tokens.</p>}
-              <pre className="max-h-96 overflow-auto rounded bg-muted p-3 text-xs">{JSON.stringify(file.data.content, null, 2)}</pre>
+              <pre className="max-h-96 overflow-auto rounded bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(file.data.contentJson), null, 2)}</pre>
             </div>
           )}
           <div className="space-y-2 rounded-lg border border-border bg-card p-3">

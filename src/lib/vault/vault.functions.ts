@@ -32,7 +32,7 @@ export const readVaultFile = createServerFn({ method: "POST" })
     if (error || !row) throw new Error("NOT_FOUND");
     const sealed = row.data as Record<string, unknown>;
     const content = data.reveal ? await openDocument(await keysFor(context.userId, row.project_id), sealed) : sealed;
-    return { id: row.id, path: row.path, content: JSON.parse(JSON.stringify(content)) as Record<string, unknown>,
+    return { id: row.id, path: row.path, contentJson: JSON.stringify(content),
       encryptedFields: row.encrypted_fields, version: row.version };
   });
 

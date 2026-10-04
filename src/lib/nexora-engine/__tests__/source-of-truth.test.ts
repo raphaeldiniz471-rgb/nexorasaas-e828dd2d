@@ -42,7 +42,7 @@ describe("source of truth", () => {
   it("captura seções pedidas", () => {
     const s = buildSourceOfTruth(P).explicitRequirements.sections;
     expect(s).toContain("testimonials");
-    expect(s).toContain("gallery");
+    expect(s).not.toContain("gallery");
   });
 
   it("usuário vence o sistema e registra conflito", () => {

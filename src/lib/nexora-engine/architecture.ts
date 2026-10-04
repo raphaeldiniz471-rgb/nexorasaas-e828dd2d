@@ -377,6 +377,9 @@ export function buildArchitecture(
     const middle = sections.filter((x) => x !== hero && x !== footer);
     finalSections = [...(hero ? [hero] : []), ...middle, ...(footer ? [footer] : [])];
   }
+  // Galeria removida do motor por decisão do usuário: nunca gerar seção de galeria.
+  finalSections = finalSections.filter((x) => x.type !== "gallery");
+
 
   const wantsMulti = MULTIPAGE_RX.test(b.rawPrompt);
 

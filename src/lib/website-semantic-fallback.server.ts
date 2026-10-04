@@ -655,13 +655,8 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
     case "gallery":
     case "gallery-context":
     case "atmosphere":
-      return `<section data-section="gallery" id="galeria" class="nx-block"><div class="nx-wrap">${head(
-        "gallery",
-        "Galeria",
-        "Trabalhos e ambiente",
-        ctx,
-        position,
-      )}${galleryHtml(ctx)}</div></section>`;
+      // Galeria removida do motor por decisão do usuário.
+      return "";
     case "faq":
       return `<section data-section="faq" id="faq" class="nx-block"><div class="nx-wrap">${head("faq", "FAQ", "Perguntas frequentes", ctx, position)}<div class="nx-faq">${v.faq
         .map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`)

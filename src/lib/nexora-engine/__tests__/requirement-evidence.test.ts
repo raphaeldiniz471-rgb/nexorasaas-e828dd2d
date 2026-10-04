@@ -49,9 +49,7 @@ describe("requirement evidence", () => {
   it("pendência de conteúdo do cliente não bloqueia a entrega", () => {
     const r = traceRequirementEvidence({ html: FORM_OK, prompt: "quero uma galeria de fotos" });
     const gallery = r.items.find((i) => i.code === "GALLERY")!;
-    expect(gallery.required).toBe(true);
-    expect(gallery.pendingClientData).toBe("fotos reais do negócio");
-    expect(gallery.blocking).toBe(false);
+    expect(gallery.required).toBe(false);
     expect(runDeliveryGate({ evidence: r, afterRepair: true }).decision).toBe("APPROVED");
   });
 

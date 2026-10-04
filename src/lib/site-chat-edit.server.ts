@@ -644,21 +644,23 @@ export function detectThemeEdit(prompt: string): EditOp | null {
   if (!intent && !named) return null;
   if (!(CHANGE_VERB.test(flat) || /\b(cor|cores|tema|paleta|site|fundo)\b/.test(flat))) return null;
   const layer: PaletteLayer = {};
-  if (isBg && named && /^#/.test(named) && !intent?.requested.some((r) => !/^(escuro|claro)$/.test(r) && !/^#/.test(r) && !/\bfundo\s+\w*\s*/.test(flat))) {
-    layer.background_color = named;
-    layer.theme_mode = relativeLuminance(named) < 0.18 ? "dark" : "light";
-  } else if (intent) {
-    const hues = intent.requested.filter((r) => !/^(escuro|claro)$/.test(r));
-    if (hues.length && !(isBg && hues.length === 0)) layer.primary_color = intent.primary;
-    if (intent.accent2) layer.accent_color = intent.accent2;
+  const hues = intent ? intent.requested.filter((r) => !/^(escuro|claro)$/.test(r)) : [];
+  if (intent) {
     if (intent.explicitMood || themeWord) layer.theme_mode = intent.mood;
     if (intent.background) layer.background_color = intent.background;
-    if (isBg && !intent.background && named && /^#/.test(named) && !hues.length) {
-      layer.background_color = named;
-      layer.theme_mode = relativeLuminance(named) < 0.18 ? "dark" : "light";
+    if (hues.length) {
+      if (isBg && !intent.background) {
+        // "fundo azul": a cor pedida é o fundo; o modo segue a luminância real.
+        layer.background_color = intent.primary;
+        layer.theme_mode = relativeLuminance(intent.primary) < 0.18 ? "dark" : "light";
+      } else {
+        layer.primary_color = intent.primary;
+        if (intent.accent2) layer.accent_color = intent.accent2;
+      }
     }
   } else if (named && /^#/.test(named)) {
-    layer.primary_color = named;
+    if (isBg) { layer.background_color = named; layer.theme_mode = relativeLuminance(named) < 0.18 ? "dark" : "light"; }
+    else layer.primary_color = named;
   }
   return Object.keys(layer).length ? { op: "set_palette", layer } : null;
 }

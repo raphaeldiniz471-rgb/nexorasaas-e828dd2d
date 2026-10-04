@@ -8,7 +8,8 @@ describe("color intent — linguagem real do usuário", () => {
     expect(intent).not.toBeNull();
     expect(intent!.requested).toContain("verde");
     expect(intent!.mood).toBe("light");
-    expect(intent!.palette.accent.toUpperCase()).toBe("#4ADE80");
+    // Tom claro pedido; o Design System ajusta L só o necessário para 3:1 sobre o fundo.
+    expect(intent!.primary.toUpperCase()).toBe("#4ADE80");
   });
 
   it("entende acentuação ('âmbar e lilás')", () => {
@@ -25,10 +26,11 @@ describe("color intent — linguagem real do usuário", () => {
 describe("edição por chat — fundo do site inteiro", () => {
   it("'Ajeita o fundo para preto' cobre a página toda e ajusta contraste", () => {
     const ops = planDeterministic("Ajeita o fundo para preto");
-    const css = ops!.map((o) => ("css" in o ? o.css : "")).join("");
-    expect(css).toContain("html,body{background:#000000");
-    expect(css).toContain("body header,body main,body footer");
-    expect(css).toContain("#F8FAFC");
+    // MUTATE_TOKENS: tema escuro com fundo preto, sem CSS de patch.
+    const op = ops!.find((o) => o.op === "set_palette") as { layer: { background_color?: string; theme_mode?: string } };
+    expect(op.layer.background_color).toBe("#000000");
+    expect(op.layer.theme_mode).toBe("dark");
+    expect(ops!.some((o) => o.op === "add_css")).toBe(false);
   });
 
   it("'coloca fundo escuro' funciona sem cor nomeada", () => {

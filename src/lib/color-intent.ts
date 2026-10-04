@@ -7,6 +7,8 @@
  * default determinístico do nicho.
  */
 
+import { buildSemanticPalette } from "./site-state/palette";
+
 export type IntentPalette = {
   bg: string;
   surface: string;
@@ -20,6 +22,13 @@ export type ColorIntent = {
   /** Nomes/hex citados pelo usuário, na ordem em que apareceram. */
   requested: string[];
   mood: "light" | "dark";
+  /** true somente quando o usuário pediu explicitamente fundo/tema claro ou escuro. */
+  explicitMood: boolean;
+  primary: string;
+  accent2: string | null;
+  /** Fundo explícito ("fundo preto", "fundo branco"). */
+  background: string | null;
+  minimal: boolean;
   palette: IntentPalette;
 };
 
@@ -93,7 +102,13 @@ function mix(a: string, b: string, ratio: number): string {
 }
 
 /** Constrói uma paleta completa e acessível a partir do acento pedido. */
-export function paletteFromAccents(accent: string, accent2: string, mood: "light" | "dark"): IntentPalette {
+export function paletteFromAccents(accent: string, accent2: string, mood: "light" | "dark", background?: string | null, minimal = false): IntentPalette {
+  const sp = buildSemanticPalette(accent, mood, { accent: accent2, background, minimal });
+  return { bg: sp.bg, surface: sp.surface, text: sp.text, muted: sp.textMuted, accent: sp.primary, accent2: sp.accent };
+}
+
+/** @deprecated mistura linear legada — mantida só para compatibilidade. */
+export function legacyPaletteFromAccents(accent: string, accent2: string, mood: "light" | "dark"): IntentPalette {
   if (mood === "dark") {
     const bg = mix("#050507", accent, 0.06);
     return {
@@ -134,12 +149,21 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
   // Ordena os nomes pela posição no texto (primeira cor citada = primária).
   named.sort((a, b) => text.search(a.rx) - text.search(b.rx));
 
-  if (!hexes.length && !named.length) return null;
-
-  const wantsDark = DARK_RX.test(text);
-  const wantsLight = LIGHT_RX.test(text);
-  // Preto/branco puros contam apenas como mood, não como acento.
-  const mood: "light" | "dark" = wantsLight && !wantsDark ? "light" : wantsDark ? "dark" : "dark";
+  // "azul escuro" descreve o TOM da cor, não o tema: remove antes de medir o modo.
+  const moodText = HUES.reduce(
+    (acc, h) => acc.replace(new RegExp(`(${h.rx.source.replace(/^\\b|\\b$/g, "")})\\s+(?:bem\\s+|super\\s+|meio\\s+)?(?:escur|clar)[oa]s?\\b`, "gi"), "$1"),
+    text,
+  );
+  const wantsDark = DARK_RX.test(moodText);
+  const wantsLight = LIGHT_RX.test(moodText);
+  const minimal = /\bminimalista|minimal|clean\b/i.test(text);
+  const explicitNeutral = /\b(branc[oa]s?|pret[oa]s?|white|black|fundo\s+(?:escur|clar)|(?:tema|modo)\s+(?:escur|clar)|dark\s*mode|light\s*mode)/i.test(moodText);
+  if (!hexes.length && !named.length && !explicitNeutral) return null;
+  // Ausência de "escuro" NÃO significa dark: padrão é claro.
+  const mood: "light" | "dark" = wantsDark && !wantsLight ? "dark" : wantsDark && wantsLight ? (moodText.search(DARK_RX) < moodText.search(LIGHT_RX) ? "dark" : "light") : "light";
+  const background = /\bfundo\s+(?:para\s+|em\s+|de\s+|todo\s+)?pret[oa]|\bpreto\s+absoluto|\bblack\s+background/i.test(moodText)
+    ? "#000000"
+    : /\bfundo\s+(?:para\s+|em\s+|de\s+|todo\s+)?branc[oa]|\bwhite\s+background/i.test(moodText) ? "#FFFFFF" : null;
 
   // "verde claro", "azuis escuros": o modificador ao lado do nome muda o tom.
   const toneOf = (h: Hue): string => {
@@ -150,7 +174,8 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
   };
 
   const accents = [...hexes, ...named.map(toneOf)];
-  const accent = accents[0] ?? (mood === "dark" ? "#C9A44A" : "#2563EB");
+  // Sem matiz citado ("site branco minimalista"): primária neutra coerente com o modo.
+  const accent = accents[0] ?? (mood === "dark" ? "#E5E7EB" : "#111827");
   const secondary = accents[1] ?? (named[0] ? named[0].light : null);
   const accent2 =
     secondary && normHex(secondary) !== normHex(accent)
@@ -164,7 +189,17 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
     ...(wantsLight ? ["claro"] : []),
   ];
 
-  return { requested, mood, palette: paletteFromAccents(accent, accent2, mood) };
+  const neutral = !accents.length;
+  return {
+    requested,
+    mood,
+    explicitMood: wantsDark || wantsLight,
+    primary: normHex(accent),
+    accent2: accents[1] ? normHex(accents[1]) : null,
+    background,
+    minimal: minimal || neutral,
+    palette: paletteFromAccents(accent, accent2, mood, background, minimal || neutral),
+  };
 }
 
 /** Diretiva textual obrigatória para os motores de geração via LLM. */

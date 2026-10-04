@@ -4,7 +4,7 @@ import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
-import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml } from "./site-state";
+import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml, resolveSitePalette, applyCanonicalPalette, paletteDirective, relativeLuminance, type SemanticPalette } from "./site-state";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";
@@ -42,7 +42,7 @@ import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journ
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
 import { extractBrandIdentity, enforceBrandConsistency, auditBrandConsistency } from "./brand-identity";
 import { contractForPage } from "./website-structural-contract.server";
-import { colorIntentDirective, detectColorIntent } from "./color-intent";
+import { detectColorIntent } from "./color-intent";
 import { repairVisualViolations } from "./design-tokens/visual-repair";
 import { auditDesignTokenFidelity, tokensToProjectCss, type ProjectDesignTokens } from "./design-tokens";
 import { auditVisualCompliance } from "./visual-compliance.server";
@@ -328,14 +328,13 @@ function injectBriefingTestimonials(html: string, message: string, tokens: Proje
  * line-height, bordas de seção, layout e composição como regra universal.
  * Essas decisões pertencem exclusivamente aos tokens do projeto.
  */
-function enforceLockedPaletteHtml(html: string, message: string, tokens: ProjectDesignTokens) {
-  const p = lockedPalette(message);
+function enforceLockedPaletteHtml(html: string, tokens: ProjectDesignTokens, palette: SemanticPalette) {
   const projectCss = tokensToProjectCss(tokens);
-  const palette = p
-    ? `html,body{background:var(--nx-bg)!important;color:var(--nx-text)!important}[class*="bg-black"],[class*="bg-slate-9"],[class*="bg-gray-9"],[class*="bg-neutral-9"],[class*="bg-zinc-9"]{background:var(--nx-bg)!important;background-image:none!important}[class*="text-white"],[class*="text-slate-100"],[class*="text-gray-100"]{color:var(--nx-text)!important}[class*="text-slate-400"],[class*="text-gray-400"],[class*="text-neutral-400"]{color:var(--nx-muted)!important}section h1+p,section h2+p{color:var(--nx-muted)!important}`
-    : "";
-  const style = `<style id="nexora-project-design-tokens" data-tokens="${tokens.fingerprint}">${projectCss}${palette}</style>`;
-  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${style}</head>`) : style + html;
+  const style = `<style id="nexora-project-design-tokens" data-tokens="${tokens.fingerprint}">${projectCss}</style>`;
+  const clean = html.replace(/<style\b[^>]*id=["']nexora-project-design-tokens["'][^>]*>[\s\S]*?<\/style>/gi, "");
+  const withTokens = /<\/head>/i.test(clean) ? clean.replace(/<\/head>/i, `${style}</head>`) : style + clean;
+  // Cores: UM bloco canônico, último no head, sem !important.
+  return applyCanonicalPalette(withTokens, palette);
 }
 
 const GENERIC_BRAND_TEXT_RE = /\b(novo\s+projeto|novo\s+site|projeto\s+sem\s+t[íi]tulo|untitled\s+project)\b/gi;
@@ -1036,6 +1035,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // Prompts anteriores do usuário também carregam decisões explícitas.
     for (const m of (previousMessages ?? []).filter((x) => x.role === "user")) siteState = applyPromptToState(siteState, String(m.content ?? ""));
     siteState = applyPromptToState(siteState, data.message, { projectName: project.name, generic: isGenericName(project.name) || looksLikePromptSentence(String(project.name ?? "")) });
+    // DESIGN SYSTEM — cor resolvida UMA vez pela hierarquia oficial; nicho é só fallback.
+    const nicheColor = projectTokens.color;
+    const paletteResolution = resolveSitePalette(siteState, {
+      niche: { primary_color: nicheColor.accent, theme_mode: relativeLuminance(nicheColor.background) < 0.18 ? "dark" : "light" },
+    });
+    const sitePalette = paletteResolution.palette;
+    Object.assign(projectTokens.color, {
+      background: sitePalette.bg, surface: sitePalette.surface, foreground: sitePalette.text, muted: sitePalette.textMuted,
+      accent: sitePalette.primary, accent2: sitePalette.accent, border: sitePalette.border,
+    });
     const stateBrand = effectiveBrand(siteState);
     const copyBrand = stateBrand.locked && stateBrand.name ? stateBrand.name : inferFallbackBrand(data.message, project.name);
     const copyNiche = detectNicheLocal(`${data.message}\n${project.name}`);
@@ -1094,7 +1103,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
     const siteSpecification = buildSpecification(fidelityGraph);
     const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
-    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${colorIntentDirective(`${data.message}\n${sessionContext}`)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}${stateDirective(siteState)}`;
+    const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${paletteDirective(sitePalette, paletteResolution.source)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}${stateDirective(siteState)}`;
 
 
     const refund = async (reason: string) => {
@@ -1136,7 +1145,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
       // Paleta: cor pedida > paleta derivada da direção. NEUTRAL_PALETTE só como último recurso legado.
       palette:
-        (lockedPalette(data.message) as SiteContext["palette"]) ?? {
+        {
           bg: projectTokens.color.background,
           surface: projectTokens.color.surface,
           text: projectTokens.color.foreground,
@@ -1357,8 +1366,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             data.message,
             projectTokens,
           ),
-          data.message,
           projectTokens,
+          sitePalette,
         ),
         data.message,
       ), siteCtx.brand), data.message, userAssets);
@@ -1605,7 +1614,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       newVersionId = versionId as string;
       // Persiste o Site State derivado desta geração (IA abaixo dos overrides).
       try {
-        const persisted = recordAiState(siteState, { brand_name: copyBrand, niche: String(copyNiche) }, finalHtml);
+        const persisted = recordAiState(siteState, { brand_name: copyBrand, niche: String(copyNiche), primary_color: paletteResolution.layer.primary_color, theme_mode: paletteResolution.layer.theme_mode }, finalHtml);
         persisted.ai_generated_state.sections = persisted.tree.map((t) => t.type);
         await supabaseAdmin.from("ai_builder_projects").update({ site_state: persisted } as never).eq("id", data.projectId).eq("user_id", userId);
       } catch (e) {

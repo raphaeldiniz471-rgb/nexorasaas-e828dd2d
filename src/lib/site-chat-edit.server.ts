@@ -16,9 +16,11 @@ import {
   type SectionKind,
 } from "./site-chat-edit-advanced.server";
 import { applyContact, parseContactIntent, type ContactIntent } from "./nexora-edit/contact.server";
+import { applyCanonicalPalette, resolveProjectPalette, relativeLuminance, type PaletteLayer } from "./site-state/palette";
+import { detectColorIntent } from "./color-intent";
 
 
-export type EditContext = { name?: string; images?: string[] };
+export type EditContext = { name?: string; images?: string[]; paletteLayer?: PaletteLayer };
 
 export type EditOp =
   | { op: "replace_text"; find: string; replace: string; all?: boolean; caseInsensitive?: boolean }
@@ -28,6 +30,7 @@ export type EditOp =
   | { op: "remove_block"; find: string }
   | { op: "rename_site"; find?: string; replace: string }
   | { op: "set_contact"; contact: ContactIntent }
+  | { op: "set_palette"; layer: PaletteLayer }
   | AdvancedOp;
 
 
@@ -408,6 +411,18 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
         continue;
       }
 
+      if (op.op === "set_palette") {
+        // MUTATE_TOKENS: altera só os tokens canônicos; HTML/textos/layout intactos.
+        const base: PaletteLayer = { ...(ctx.paletteLayer ?? {}) };
+        if (op.layer.theme_mode && !op.layer.background_color) delete base.background_color;
+        if (op.layer.primary_color && !op.layer.accent_color) delete base.accent_color;
+        const merged = resolveProjectPalette({ userOverrides: { ...base, ...op.layer } });
+        op.layer = merged.layer;
+        out = applyCanonicalPalette(out, merged.palette);
+        results.push({ op: op.op, ok: true, detail: `Tema atualizado (${merged.palette.primary}, ${merged.palette.mode === "dark" ? "escuro" : "claro"})` });
+        continue;
+      }
+
       if (op.op === "set_contact") {
         const r = applyContact(out, op.contact);
         out = r.html;
@@ -616,6 +631,44 @@ const CHANGE_VERB = /\b(troc|troq|mud|substitu|renome|alter|corrig|escrev|coloc|
  * cor, cor de fundo, tamanho, peso, alinhamento, caixa alta, bordas, sombra,
  * ocultar/remover blocos e troca de textos. A IA só entra quando NADA aqui casa.
  */
+/**
+ * Pedido de cor GLOBAL ("mude o site para verde", "fundo preto", "tema escuro")
+ * vira MUTATE_TOKENS — nunca regra de cor em textos.
+ */
+export function detectThemeEdit(prompt: string): EditOp | null {
+  const flat = deburr(prompt);
+  const target = findTarget(flat);
+  const global = !target || target.selector === "body";
+  if (!global) return null;
+  if (/\b(titulo|texto|botao|botoes|link|menu|rodape|icone|borda)\b/.test(flat)) return null;
+  const intent = detectColorIntent(prompt);
+  const named = findColor(prompt, flat);
+  const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
+  const themeWord = /\b(tema|modo)\s+(escur|clar|dark|light)/.test(flat);
+  if (!intent && !named) return null;
+  if (!(CHANGE_VERB.test(flat) || /\b(cor|cores|tema|paleta|site|fundo)\b/.test(flat))) return null;
+  const layer: PaletteLayer = {};
+  const hues = intent ? intent.requested.filter((r) => !/^(escuro|claro)$/.test(r)) : [];
+  if (intent) {
+    if (intent.explicitMood || themeWord) layer.theme_mode = intent.mood;
+    if (intent.background) layer.background_color = intent.background;
+    if (hues.length) {
+      if (isBg && !intent.background) {
+        // "fundo azul": a cor pedida é o fundo; o modo segue a luminância real.
+        layer.background_color = intent.primary;
+        layer.theme_mode = relativeLuminance(intent.primary) < 0.18 ? "dark" : "light";
+      } else {
+        layer.primary_color = intent.primary;
+        if (intent.accent2) layer.accent_color = intent.accent2;
+      }
+    }
+  } else if (named && /^#/.test(named)) {
+    if (isBg) { layer.background_color = named; layer.theme_mode = relativeLuminance(named) < 0.18 ? "dark" : "light"; }
+    else layer.primary_color = named;
+  }
+  return Object.keys(layer).length ? { op: "set_palette", layer } : null;
+}
+
 export function planDeterministic(prompt: string, html?: string): EditOp[] | null {
   const flat = deburr(prompt);
   const ops: EditOp[] = [];
@@ -659,13 +712,17 @@ export function planDeterministic(prompt: string, html?: string): EditOp[] | nul
     (/\b(cor|cores|colorir|colore|pinta|pintar|fundo|background)\b/.test(flat) || !!sel || CHANGE_VERB.test(flat) || !!moodOnly);
   if (wantsColor && effectiveColor) {
     const isBg = /\b(fundo|background|plano de fundo)\b/.test(flat);
-    const wholeSite = isBg && (!sel || sel === "body");
-    if (wholeSite) {
+    const wholeSite = !sel || sel === "body";
+    const themeOp = wholeSite ? detectThemeEdit(prompt) : null;
+    if (themeOp) {
+      ops.push(themeOp);
+    } else if (wholeSite && isBg) {
       // Fundo do SITE INTEIRO: body sozinho não aparece porque header/section/footer
       // trazem o próprio background. Neutralizamos os blocos e ajustamos o contraste.
       ops.push({ op: "add_css", css: pageBackgroundCss(effectiveColor) });
     } else {
-      const selector = sel ?? "body, h1, h2, h3, p, a, li, span";
+      // Alvo específico (ex.: "título azul"). Cor global NUNCA chega aqui.
+      const selector = sel ?? "h1, h2";
       const prop = isBg ? "background-color" : "color";
       ops.push({ op: "add_css", css: `${selector}{${prop}:${effectiveColor} !important;}` });
     }

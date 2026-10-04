@@ -3,6 +3,8 @@
 // vivem aqui, em camadas, com precedência absoluta do usuário.
 import { extractBrandIdentity } from "../brand-identity";
 import { detectColorIntent } from "../color-intent";
+import { resolveProjectPalette, type PaletteLayer } from "./palette";
+export * from "./palette";
 
 export const SITE_STATE_VERSION = 1;
 
@@ -22,6 +24,8 @@ export type SiteLayer = {
   primary_color?: string;
   accent_color?: string;
   theme_mode?: "light" | "dark";
+  background_color?: string;
+  minimal?: boolean;
   font_heading?: string;
   font_body?: string;
   sections?: string[];
@@ -92,12 +96,6 @@ export function resolveField<K extends keyof SiteLayer>(
   return null;
 }
 
-const COLOR_NAMES: Record<string, string> = {
-  azul: "#2563EB", verde: "#16A34A", vermelho: "#DC2626", amarelo: "#EAB308", laranja: "#EA580C",
-  roxo: "#7C3AED", rosa: "#DB2777", preto: "#111111", dourado: "#B8860B", marrom: "#8B5A2B",
-  cinza: "#6B7280", turquesa: "#0D9488", vinho: "#7F1D1D", bege: "#D6C3A5",
-};
-
 /** Extrai SOMENTE o que o usuário declarou explicitamente no prompt. */
 export function extractExplicitIntents(prompt: string): SiteLayer {
   const out: SiteLayer = {};
@@ -105,20 +103,44 @@ export function extractExplicitIntents(prompt: string): SiteLayer {
   const identity = extractBrandIdentity(text);
   if (identity.explicit && identity.name) out.brand_name = identity.name.trim().slice(0, 48);
   const color = detectColorIntent(text);
-  if (color?.requested?.length) {
-    const first = color.requested[0]!.toLowerCase();
-    out.primary_color = /^#[0-9a-f]{3,8}$/i.test(first) ? first.toUpperCase() : (COLOR_NAMES[first] ?? color.palette.accent);
+  if (color) {
+    // Cor nova do usuário substitui a cor anterior; tom ("azul escuro") já vem em `primary`.
+    out.primary_color = color.primary;
+    if (color.accent2) out.accent_color = color.accent2;
+    if (color.explicitMood) out.theme_mode = color.mood;
+    if (color.background) out.background_color = color.background;
+    if (color.minimal) out.minimal = true;
   }
-  if (/\b(tema|modo|fundo)\s+(escuro|dark|preto)\b|\bdark\s*mode\b/i.test(text)) out.theme_mode = "dark";
-  else if (/\b(tema|modo|fundo)\s+(claro|light|branco)\b|\blight\s*mode\b/i.test(text)) out.theme_mode = "light";
   return out;
+}
+
+/** Paleta efetiva do projeto (Design System canônico) a partir do estado. */
+export function resolveSitePalette(state: SiteState, fallback: { ai?: PaletteLayer | null; niche?: PaletteLayer | null } = {}) {
+  const pl = (l: SiteLayer): PaletteLayer => ({
+    primary_color: l.primary_color, accent_color: l.accent_color, theme_mode: l.theme_mode,
+    background_color: l.background_color, minimal: l.minimal,
+  });
+  return resolveProjectPalette({
+    userOverrides: pl(state.user_explicit_overrides),
+    projectState: pl(state.project_settings),
+    persisted: pl(state.ai_generated_state),
+    aiInference: fallback.ai,
+    nicheFallback: fallback.niche,
+  });
 }
 
 /** Aplica um novo pedido ao estado existente sem apagar decisões não relacionadas. */
 export function applyPromptToState(state: SiteState, prompt: string, ctx: { projectName?: string | null; generic?: boolean } = {}): SiteState {
   const explicit = extractExplicitIntents(prompt);
   const next = normalizeSiteState(state);
-  next.user_explicit_overrides = { ...next.user_explicit_overrides, ...explicit };
+  // Nova cor explícita sem fundo/acento explícitos não herda fundo/acento da cor anterior.
+  const prev = { ...next.user_explicit_overrides };
+  if (explicit.primary_color) {
+    if (!explicit.accent_color) delete prev.accent_color;
+    if (!explicit.background_color) delete prev.background_color;
+    if (!explicit.minimal) delete prev.minimal;
+  }
+  next.user_explicit_overrides = { ...prev, ...explicit };
   if (ctx.projectName && !ctx.generic) next.project_settings = { ...next.project_settings, brand_name: ctx.projectName };
   const sec = detectAddedSection(prompt);
   if (sec) {

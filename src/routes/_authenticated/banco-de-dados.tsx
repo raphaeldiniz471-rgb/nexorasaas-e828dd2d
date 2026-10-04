@@ -20,14 +20,17 @@ export const Route = createFileRoute("/_authenticated/banco-de-dados")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>) => ({ projectId: typeof s.projectId === "string" ? s.projectId : undefined }),
   component: VaultPage,
 });
 
-const fmt = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`);
+const fmt = (b: number) => (b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : b < 1024 ** 3 ? `${(b / 1048576).toFixed(1)} MB` : b < 1024 ** 4 ? `${(b / 1024 ** 3).toFixed(0)} GB` : `${(b / 1024 ** 4).toFixed(0)} TB`);
 
 function VaultPage() {
   const qc = useQueryClient();
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const initial = Route.useSearch().projectId ?? null;
+  const [projectId, setProjectId] = useState<string | null>(initial);
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [reveal, setReveal] = useState(false);
   const [newPath, setNewPath] = useState("/clientes/exemplo.json");
@@ -48,7 +51,8 @@ function VaultPage() {
     try { content = JSON.parse(editor); } catch { return toast.error("Conteúdo inválido: use o formato JSON."); }
     try {
       const r = await write({ data: { projectId, path: newPath, content, encryptFields: [] } });
-      toast.success(`Salvo. ${r.encryptedFields.length} campo(s) protegido(s).`);
+      const msg = `Arquivo salvo com sucesso. ${r.encryptedFields.length} campo(s) protegido(s).`;
+      toast.success(msg); setSavedMsg(msg); setTimeout(() => setSavedMsg(null), 4000);
       qc.invalidateQueries({ queryKey: ["vault"] }); setSel(r.id); qc.invalidateQueries({ queryKey: ["vault-file"] });
     } catch (e) { toast.error((e as Error).message); }
   }
@@ -65,6 +69,9 @@ function VaultPage() {
           {projects.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
+      {savedMsg && (
+        <div role="status" className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-primary">{savedMsg}</div>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Arquivos" value={String(files.data?.files.length ?? 0)} />
         <Stat label="Campos criptografados" value={String(files.data?.tokens ?? 0)} />

@@ -171,7 +171,7 @@ export const uploadSocialCreative = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase.from("assistant_artifacts").insert({
       user_id: context.userId, title: data.filename.replace(/\.[^.]+$/, ""), filename: data.filename,
-      mime_type: data.mime_type, content_base64: data.content_base64, kind: "creative", metadata: { source: "gallery" },
+      mime_type: data.mime_type, content_base64: data.content_base64, kind: "document", metadata: { source: "gallery", type: "creative" },
     }).select("id,title,filename,mime_type,kind,conversation_id,created_at").single();
     if (error) throw error;
     return row;

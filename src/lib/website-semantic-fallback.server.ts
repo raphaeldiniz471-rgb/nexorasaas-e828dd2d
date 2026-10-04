@@ -953,7 +953,7 @@ ${body}
 ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
 </main>
 <footer class="nx-footer"><div class="nx-wrap nx-footin"><div><strong class="nx-logo">${esc(ctx.brand)}</strong><p>${esc(v.lead).slice(0, 140)}</p></div><nav class="nx-footlinks" aria-label="Links do rodapé">${navLinks}</nav><div class="nx-footcontact">${footerContact}</div></div><div class="nx-wrap nx-copy">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
-<style>@media (max-width:767px){body{padding-bottom:84px}.nx-sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:center;align-items:center;min-height:52px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}}@media (min-width:768px){.nx-sticky{display:none}}</style>
+<style>@media (max-width:767px){body{padding-bottom:84px}.nx-sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:center;align-items:center;min-height:52px;border-radius:var(--nx-card-radius);box-shadow:0 12px 32px rgba(0,0,0,.35)}}@media (min-width:768px){.nx-sticky{display:none}}</style>
 <a class="nx-btn nx-sticky" href="${ctx.contacts?.whatsapp ? `https://wa.me/${ctx.contacts.whatsapp.replace(/\D/g, "")}` : ctx.contacts?.phone ? `tel:${ctx.contacts.phone.replace(/\D/g, "")}` : "#contato"}" aria-label="${esc(v.ctaLabel)}">${esc(v.ctaLabel)}</a>
 </body>
 </html><!--SITE_END-->`;

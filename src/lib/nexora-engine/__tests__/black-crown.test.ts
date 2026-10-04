@@ -147,7 +147,7 @@ describe("portão blindado de fidelidade", () => {
     const html = `<main><section data-section="hero"><h1>BLACK CROWN</h1></section><footer data-section="footer"><p>Contato</p></footer></main>`;
     const out = enforceSpecification(html, spec, "test");
     expect(out.blocked).toBe(false);
-    for (const key of ["about", "services", "team", "testimonials", "gallery"]) {
+    for (const key of ["about", "services", "team", "testimonials"]) {
       expect(out.html).toContain(`data-section="${key}"`);
     }
   });

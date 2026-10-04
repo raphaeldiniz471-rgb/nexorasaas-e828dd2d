@@ -814,7 +814,8 @@ html{scroll-behavior:smooth}
 .nx-cards{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px;align-items:stretch}
 .nx-cards[data-count="2"]{grid-template-columns:${cardsTemplate}}
 .nx-card{display:flex;flex-direction:column}
-.nx-card{padding:28px;border:${t.shape.borderStyle === "none" ? "0" : "var(--nx-border-width) solid var(--line)"};border-radius:var(--nx-card-radius);background:var(--surface)}
+.nx-card{padding:28px;border:${t.shape.borderStyle === "none" ? "0" : "var(--nx-border-width) solid var(--line)"};border-radius:var(--nx-card-radius);background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 30px -12px rgba(0,0,0,.25);transition:transform .25s ease,box-shadow .25s ease}
+@media (hover:hover){.nx-card:hover{transform:translateY(-4px);box-shadow:0 2px 4px rgba(0,0,0,.1),0 22px 44px -16px rgba(0,0,0,.35)}}
 .nx-card h3{font-family:var(--nx-display-font);font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:var(--nx-body-line-height);margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}

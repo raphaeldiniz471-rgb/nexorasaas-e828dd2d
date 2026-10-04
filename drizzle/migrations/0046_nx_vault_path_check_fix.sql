@@ -1,0 +1,2 @@
+ALTER TABLE public.nx_vault_files DROP CONSTRAINT nx_vault_path_ok;
+ALTER TABLE public.nx_vault_files ADD CONSTRAINT nx_vault_path_ok CHECK (char_length(path) BETWEEN 2 AND 501 AND path ~ '^/[A-Za-z0-9_\-./ ]+$' AND path NOT LIKE '%..%');

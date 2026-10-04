@@ -1,0 +1,1 @@
+- Banco de Dados Seguro: `src/lib/vault/` (crypto.ts puro AES-256-GCM+HKDF por usuário/projeto, blind index HMAC) e tabela `nx_vault_files` com RLS por dono; chave mestra só no servidor (NEXORA_VAULT_MASTER_KEY) — campos sensíveis nunca ficam legíveis no banco.

@@ -13871,6 +13871,65 @@ export type Database = {
           },
         ]
       }
+      nx_vault_files: {
+        Row: {
+          blind_index: Json
+          checksum: string
+          created_at: string
+          data: Json
+          encrypted_fields: string[]
+          folder: string
+          id: string
+          name: string
+          path: string
+          project_id: string | null
+          size_bytes: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          blind_index?: Json
+          checksum?: string
+          created_at?: string
+          data?: Json
+          encrypted_fields?: string[]
+          folder?: string
+          id?: string
+          name: string
+          path: string
+          project_id?: string | null
+          size_bytes?: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Update: {
+          blind_index?: Json
+          checksum?: string
+          created_at?: string
+          data?: Json
+          encrypted_fields?: string[]
+          folder?: string
+          id?: string
+          name?: string
+          path?: string
+          project_id?: string | null
+          size_bytes?: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_vault_files_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_workspaces: {
         Row: {
           archived_at: string | null

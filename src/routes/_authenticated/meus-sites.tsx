@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Rocket, Globe, ExternalLink, PenSquare, Plus, Loader2, CheckCircle2, Clock } from "lucide-react";
+import { Rocket, Globe, ExternalLink, PenSquare, Plus, Loader2, CheckCircle2, Clock, Database } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,6 +39,9 @@ export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: str
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm" className="gap-1">
             <Link to="/dominios"><Globe className="h-4 w-4" /> Domínios</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="gap-1">
+            <Link to="/banco-de-dados"><Database className="h-4 w-4" /> Banco de dados</Link>
           </Button>
           <Button asChild size="sm" className="gap-1">
             <Link to="/ai-builder"><Plus className="h-4 w-4" /> Novo site</Link>

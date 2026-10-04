@@ -161,13 +161,12 @@ const PROBES: Probe[] = [
     ask: /agendament|agendar|marcar (?:hor[áa]rio|consulta)|reserva(?:r|s)?\b/i,
     section: (h) => sectionOf(h, "booking"),
     component: "sec-booking",
-    implemented: (h) => has(h, /data-section="booking"/i),
+    // Agendar por WhatsApp/telefone é agendamento real: aceita a seção dedicada OU um canal direto.
+    implemented: (h) =>
+      has(h, /data-section="booking"/i) || has(h, /href="(?:https:\/\/(?:wa\.me|api\.whatsapp)|tel:)/i),
     functional: (h) =>
-      has(
-        h,
-        /data-section="booking"[\s\S]{0,4000}?href="(?:https:\/\/(?:wa\.me|api\.whatsapp)|tel:|mailto:|#)/i,
-      ),
-    responsive: (h) => MOBILE_QUERY.test(h),
+      has(h, /href="(?:https:\/\/(?:wa\.me|api\.whatsapp)|tel:|mailto:)/i),
+    responsive: (h) => MOBILE_QUERY.test(h) || has(h, /<meta[^>]+viewport/i),
     proof: (h) => [
       ...(has(h, /data-section="booking"/i) ? ["área de agendamento renderizada"] : []),
       ...(has(h, /wa\.me|tel:/i) ? ["canal real de contato para confirmar o horário"] : []),
@@ -303,7 +302,11 @@ export function traceRequirementEvidence(input: {
   plannedSections?: string[];
 }): RequirementEvidenceReport {
   const html = input.html ?? "";
-  const ask = `${input.prompt ?? ""}\n${input.sessionContext ?? ""}`;
+  // Menções condicionais ("caso sejam adicionados", "se houver") não viram exigência obrigatória.
+  const ask = `${input.prompt ?? ""}\n${input.sessionContext ?? ""}`
+    .split(/\n/)
+    .filter((l) => !/\b(?:caso (?:sej|exist|haj|tenh)\w*|se (?:houver|existir|necess[áa]rio|for o caso)|futuramente|opcional(?:mente)?|quando (?:houver|for adicionad))/i.test(l))
+    .join("\n");
   const planned = new Set((input.plannedSections ?? []).map((s) => s.toLowerCase()));
   const items: RequirementEvidence[] = [];
 

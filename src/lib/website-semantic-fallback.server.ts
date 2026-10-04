@@ -881,7 +881,17 @@ export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePag
     : blueprint.length
       ? blueprint
       : c.plannedKinds.slice(0, Math.max(c.targetSections, c.minSections));
-  const kinds = resolveKinds(base);
+  // Família narrativa (apresentação/sobre/história) renderiza uma única vez —
+  // evita "Sobre" repetido com o mesmo texto em várias seções.
+  const NARRATIVE = new Set(["intro", "context", "about", "story"]);
+  let narrativeSeen = false;
+  const kinds = resolveKinds(base).filter((k) => {
+    const n = normalizeSectionKind(k);
+    if (!NARRATIVE.has(n)) return true;
+    if (narrativeSeen) return false;
+    narrativeSeen = true;
+    return true;
+  });
   // V40 — organização: orçamento de mídia proporcional ao tamanho da página.
   const organized: SiteContext = {
     ...ctx,

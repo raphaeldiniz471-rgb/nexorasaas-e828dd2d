@@ -101,7 +101,7 @@ export function buildSectionCopy(
     ),
     about: make(
       "about",
-      `${brand} apresenta ${offerSummary}${place ? ` em ${place}` : ""}, com uma comunicação alinhada ao objetivo de ${s.primaryGoal}.`,
+      `${brand} apresenta ${offerSummary}${place ? ` em ${place}` : ""}.`,
       differential,
     ),
     process: make(

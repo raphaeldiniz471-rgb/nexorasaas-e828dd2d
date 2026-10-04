@@ -131,6 +131,7 @@ export function extractExplicitBrandName(prompt: string): string | null {
     const found = raw.match(rx)?.[1];
     if (!found) continue;
     const name = found
+      .replace(/[.!?;:]\s.*$/s, "")
       .replace(NAME_TAIL_NOISE, "")
       .replace(/["“”'`]/g, "")
       .replace(/[.,;:!?]+$/, "")

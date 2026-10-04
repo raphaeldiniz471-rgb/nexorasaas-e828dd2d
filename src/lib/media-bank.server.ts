@@ -78,7 +78,8 @@ const RELATED_NICHES: Record<string, string[]> = {
   odontologia: ["clinica", "estetica"],
   estetica: ["spa", "salao_beleza"],
   salao_beleza: ["barbearia", "estetica"],
-  barbearia: ["salao_beleza"],
+  // Barbearia não herda fotos de salão feminino (cadeira rosa, maquiagem).
+  barbearia: [],
   spa: ["estetica", "yoga"],
   hamburgueria: ["restaurante", "pizzaria"],
   pizzaria: ["restaurante", "padaria"],

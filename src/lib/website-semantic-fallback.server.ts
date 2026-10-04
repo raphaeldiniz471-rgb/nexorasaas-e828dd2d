@@ -47,6 +47,8 @@ export const NEUTRAL_PALETTE: Palette = {
 
 export type SiteContext = {
   brand: string;
+  /** true quando a marca veio do usuário/projeto (Site State) — nunca substituir. */
+  brandLocked?: boolean;
   niche: string;
   businessType: string;
   pageType: string;
@@ -866,7 +868,7 @@ ${SECTION_LAYOUT_CSS}`;
  */
 export function buildSemanticSiteHtml(rawCtx: SiteContext, contract?: WebsitePageContract): string {
   // Nome genérico ("Novo projeto") nunca chega ao site: vira marca do nicho.
-  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`) };
+  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`, rawCtx.brandLocked) };
   // AUTORIDADE: blueprint do projeto > contrato genérico (apenas legado).
   const blueprint = (ctx.plannedSections ?? []).filter(Boolean);
   const c = contract ?? contractForPage({ slug: ctx.pageType === "home" ? "home" : ctx.pageType });
@@ -964,7 +966,7 @@ export function repairSiteStructure(
   contract: WebsitePageContract,
   presentKinds: string[],
 ): { html: string; repaired: string[] } {
-  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`) };
+  const ctx: SiteContext = { ...rawCtx, brand: resolveBrandName(rawCtx.brand, rawCtx.niche, `${rawCtx.niche}:${rawCtx.brand}`, rawCtx.brandLocked) };
   const present = new Set(presentKinds.map(normalizeSectionKind));
   const missing: string[] = [];
   // AUTORIDADE V6: blueprint do Architecture Director > contrato genérico.

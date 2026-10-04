@@ -320,6 +320,7 @@ export type Database = {
           published_at: string | null
           published_version_id: string | null
           published_version_number: number | null
+          site_state: Json
           source_prompt: string | null
           status: string | null
           tags: string[]
@@ -353,6 +354,7 @@ export type Database = {
           published_at?: string | null
           published_version_id?: string | null
           published_version_number?: number | null
+          site_state?: Json
           source_prompt?: string | null
           status?: string | null
           tags?: string[]
@@ -386,6 +388,7 @@ export type Database = {
           published_at?: string | null
           published_version_id?: string | null
           published_version_number?: number | null
+          site_state?: Json
           source_prompt?: string | null
           status?: string | null
           tags?: string[]
@@ -449,6 +452,7 @@ export type Database = {
           id: string
           project_id: string
           prompt: string | null
+          site_state: Json | null
           user_id: string
           version_number: number
         }
@@ -458,6 +462,7 @@ export type Database = {
           id?: string
           project_id: string
           prompt?: string | null
+          site_state?: Json | null
           user_id: string
           version_number: number
         }
@@ -467,6 +472,7 @@ export type Database = {
           id?: string
           project_id?: string
           prompt?: string | null
+          site_state?: Json | null
           user_id?: string
           version_number?: number
         }

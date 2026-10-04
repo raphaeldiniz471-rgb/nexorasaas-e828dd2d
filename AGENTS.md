@@ -17,3 +17,5 @@
 - Automação social: `src/lib/social/*` (regras puras, executor idempotente por conta/horário, comandos do chat) e UI em `workspace/automations/hub.tsx` dentro de Assistente → Automações — nunca marcar "Publicado" sem confirmação real.
 - Conexão social é OAuth por usuário (oauth.server.ts/oauth.functions.ts + rota /oauth/social/return); tokens criptografados em `social_account_tokens` (só service_role) — nunca expor token ou usar credencial de workspace para conta de usuário.
 - Automações são templates imutáveis que abrem instâncias isoladas por usuário; eventos operacionais ficam separados das execuções por plataforma — preserva configuração, auditoria e falhas independentes.
+
+- AI Builder: `src/lib/site-state/` é a fonte única estruturada (camadas system_defaults/ai_generated_state/user_explicit_overrides, persistida em `ai_builder_projects.site_state`); criação, edição e regeneração leem/escrevem nele e HTML é só saída — evita engines concorrentes sobrescreverem decisões do usuário.

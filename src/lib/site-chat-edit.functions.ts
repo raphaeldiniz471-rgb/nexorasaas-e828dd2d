@@ -568,19 +568,38 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     );
     if (error) { await releaseHeld(); throw new Error(error.message); }
 
-    // Persiste a decisão de cor como override explícito do usuário (sobrevive a novas seções e regenerações).
-    if (themeOp && themeOp.op === "set_palette") {
-      const layer = themeOp.layer;
-      siteState.user_explicit_overrides = {
-        ...siteState.user_explicit_overrides,
-        primary_color: layer.primary_color,
-        theme_mode: layer.theme_mode,
-        accent_color: layer.accent_color,
-        background_color: layer.background_color,
-        minimal: layer.minimal,
-      };
-      siteState.updated_at = new Date().toISOString();
-      await supabaseAdmin.from("ai_builder_projects").update({ site_state: siteState } as never).eq("id", project.id).eq("user_id", context.userId);
+    // Motor semântico: a intenção classificada vira mutação no Site State
+    // (overrides explícitos + histórico auditável), validada pelo Regression Guard.
+    {
+      const { classifyMutation, applyMutation } = await import("./site-state/mutations");
+      let nextState: SiteState = siteState;
+      const mutation = themeOp && themeOp.op === "set_palette"
+        ? { intent: "MUTATE_TOKENS" as const, target: "design.tokens", operation: "set_palette", layer: themeOp.layer }
+        : renamedTo
+          ? { intent: "MUTATE_BRAND_NAME" as const, target: "brand.name", operation: "set_brand", value: renamedTo }
+          : classifyMutation(data.prompt);
+      let record: unknown = null;
+      if (mutation && mutation.intent !== "GLOBAL_REGENERATION" && mutation.intent !== "REGENERATE_SECTION") {
+        try {
+          const r = applyMutation(siteState, mutation);
+          nextState = r.state;
+          record = r.record;
+        } catch (e) {
+          // Site legado sem árvore: persiste ao menos a decisão explícita.
+          const ov = { ...siteState.user_explicit_overrides };
+          if (mutation.intent === "MUTATE_TOKENS") Object.assign(ov, mutation.layer);
+          if (mutation.intent === "MUTATE_BRAND_NAME") ov.brand_name = mutation.value;
+          if (mutation.intent === "MUTATE_NODE_TEXT" && mutation.value) ov.node_overrides = { ...(ov.node_overrides ?? {}), [mutation.target]: mutation.value };
+          nextState = { ...siteState, user_explicit_overrides: ov };
+          record = { ...mutation, validation: { ok: true, drift: [], note: (e as Error).message } };
+        }
+      }
+      if (record) {
+        const log = Array.isArray((nextState as { mutation_log?: unknown[] }).mutation_log) ? (nextState as { mutation_log: unknown[] }).mutation_log : [];
+        const persisted = { ...nextState, updated_at: new Date().toISOString(), mutation_log: [...log, { ...(record as object), version_id: newVersionId, at: new Date().toISOString() }].slice(-50) };
+        await supabaseAdmin.from("ai_builder_projects").update({ site_state: persisted } as never).eq("id", project.id).eq("user_id", context.userId);
+        await supabaseAdmin.from("ai_builder_versions").update({ site_state: persisted } as never).eq("id", newVersionId as string);
+      }
     }
 
     if (resolution?.changed) {

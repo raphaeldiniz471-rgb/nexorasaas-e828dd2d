@@ -111,7 +111,7 @@ main :is(.card,.nx-card,.panel,details,blockquote,.ed-list>li,.show,.rich-menu-c
 
 @media(min-width:1025px){
  main>section[data-nx-layout="hero-overlay"]{display:flex!important;align-items:center!important}
- main>section[data-nx-layout="hero-overlay"]>.wrap,main>section[data-nx-layout="hero-overlay"]>.nx-wrap{width:100%!important;max-width:58rem!important;margin-inline:auto!important}
+ main>section[data-nx-layout="hero-overlay"]>:is(.wrap,.nx-wrap)>*{max-width:58rem}
  main>section[data-nx-layout="hero-overlay"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="hero-split"] h1{font-size:clamp(3.4rem,6vw,6.25rem)!important;line-height:.98!important;max-width:13ch!important}
  main>section[data-nx-layout="center"]>.wrap,main>section[data-nx-layout="center"]>.nx-wrap,main>section[data-nx-layout="center"]>*{max-width:52rem!important;margin-inline:auto!important;text-align:center!important}

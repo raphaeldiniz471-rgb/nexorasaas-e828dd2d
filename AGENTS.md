@@ -16,3 +16,4 @@
 - Documentos variam por tipo; mapa mental só quando pedido. Slides é interno ao Assistente, com modelo versionado e exportações PDF/PPTX.
 - Automação social: `src/lib/social/*` (regras puras, executor idempotente por conta/horário, comandos do chat) e UI em `workspace/automations/hub.tsx` dentro de Assistente → Automações — nunca marcar "Publicado" sem confirmação real.
 - Conexão social é OAuth por usuário (oauth.server.ts/oauth.functions.ts + rota /oauth/social/return); tokens criptografados em `social_account_tokens` (só service_role) — nunca expor token ou usar credencial de workspace para conta de usuário.
+- Automações são templates imutáveis que abrem instâncias isoladas por usuário; eventos operacionais ficam separados das execuções por plataforma — preserva configuração, auditoria e falhas independentes.

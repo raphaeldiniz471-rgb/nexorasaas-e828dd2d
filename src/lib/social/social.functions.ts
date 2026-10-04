@@ -20,6 +20,16 @@ export const listSocialOverview = createServerFn({ method: "GET" })
     return { accounts: acc.data ?? [], automations: autos.data ?? [], creatives: creatives.data ?? [] };
   });
 
+export const listSocialAutomationEvents = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ automationId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase.from("social_automation_events").select("*")
+      .eq("user_id", context.userId).eq("automation_id", data.automationId).order("created_at", { ascending: false }).limit(100);
+    if (error) throw error;
+    return rows ?? [];
+  });
+
 export const addSocialAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ platform, handle: z.string().trim().max(60).default("") }).parse(d))
@@ -78,6 +88,14 @@ export const saveSocialAutomation = createServerFn({ method: "POST" })
       : context.supabase.from("social_automations").insert(row).select("*").single();
     const { data: saved, error } = await q;
     if (error) throw error;
+    const eventType = data.id ? "updated" : data.activate ? "activated" : "created";
+    await context.supabase.from("social_automation_events").insert({
+      user_id: context.userId,
+      automation_id: saved.id,
+      event_type: eventType,
+      summary: data.id ? "Configuração atualizada" : data.activate ? "Automação criada e ativada" : "Automação criada como rascunho",
+      details: { status: saved.status, frequency: saved.frequency },
+    });
     if (data.activate && data.frequency === "now") {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { runSocialAutomation } = await import("./executor.server");
@@ -93,7 +111,15 @@ export const setSocialAutomationStatus = createServerFn({ method: "POST" })
     const { data: a, error } = await context.supabase.from("social_automations").select("*").eq("id", data.id).eq("user_id", context.userId).single();
     if (error) throw error;
     const next = data.status === "active" ? nextSocialRun(a as never) : null;
-    await context.supabase.from("social_automations").update({ status: data.status, next_run_at: next, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId);
+    const { error: updateError } = await context.supabase.from("social_automations").update({ status: data.status, next_run_at: next, updated_at: new Date().toISOString() }).eq("id", data.id).eq("user_id", context.userId);
+    if (updateError) throw updateError;
+    await context.supabase.from("social_automation_events").insert({
+      user_id: context.userId,
+      automation_id: data.id,
+      event_type: data.status === "active" ? "activated" : "paused",
+      summary: data.status === "active" ? "Automação ativada" : "Automação pausada",
+      details: {},
+    });
     return { ok: true };
   });
 
@@ -120,8 +146,17 @@ export const confirmManualPublish = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase.from("social_publish_runs").update({ status: "published" })
-      .eq("id", data.id).eq("user_id", context.userId).eq("status", "pending_manual");
+    const { data: run, error } = await context.supabase.from("social_publish_runs").update({ status: "published" })
+      .eq("id", data.id).eq("user_id", context.userId).eq("status", "pending_manual").select("id,automation_id,platform");
     if (error) throw error;
+    const row = run?.[0];
+    if (row) await context.supabase.from("social_automation_events").insert({
+      user_id: context.userId,
+      automation_id: row.automation_id,
+      event_type: "manual_confirmed",
+      platform: row.platform,
+      summary: `Publicação confirmada no ${row.platform}`,
+      details: { run_id: row.id },
+    });
     return { ok: true };
   });

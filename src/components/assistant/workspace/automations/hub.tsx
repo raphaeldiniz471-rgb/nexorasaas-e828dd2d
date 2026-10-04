@@ -7,14 +7,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Check, Clock, History, Pause, Play, Plus, Share2, Trash2, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Activity, CalendarClock, Check, Clock, FileImage, History, Link2, ListChecks, Pause, Play, Plus, Settings2, ShieldAlert, Trash2, X } from "lucide-react";
 import {
-  addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialOverview, listSocialRuns,
+  addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialAutomationEvents, listSocialOverview, listSocialRuns,
   removeSocialAccount, saveSocialAutomation, setSocialAutomationStatus,
 } from "@/lib/social/social.functions";
 import { completeSocialOAuth, startSocialOAuth } from "@/lib/social/oauth.functions";
 import { PLATFORMS, PLATFORM_FIELDS, PLATFORM_LABEL, PLATFORM_MODE, type Frequency, type Platform } from "@/lib/social/social";
-import { AutomationsPanel } from "../panels";
+import socialPublishingCover from "@/assets/automations/publicacao-automatica-redes-sociais.png.asset.json";
 
 /** Abre o popup oficial do TikTok/Instagram e conclui a conexão da conta. */
 async function connectSocialAccount(
@@ -72,10 +74,10 @@ const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const FREQ: Record<Frequency, string> = { now: "Publicar agora", once: "Uma vez", daily: "Todos os dias", weekly: "Semanalmente", days: "Dias específicos" };
 const RUN_STATUS: Record<string, string> = { published: "Publicado", failed: "Falhou", pending_manual: "Aguardando publicação manual", pending: "Pendente" };
 
-type View = { k: "overview" } | { k: "mine" } | { k: "create" } | { k: "wizard"; edit?: any } | { k: "detail"; id: string };
+type View = { k: "overview" } | { k: "mine" } | { k: "wizard"; edit?: any } | { k: "detail"; id: string };
 
 export function AutomationsHub() {
-  const [view, setView] = useState<View>({ k: "overview" });
+  const [view, setView] = useState<View>({ k: "mine" });
   const overviewFn = useServerFn(listSocialOverview);
   const qcHub = useQueryClient();
   const q = useQuery({ queryKey: ["social-overview"], queryFn: () => overviewFn() });
@@ -108,7 +110,7 @@ export function AutomationsHub() {
     };
   }, [qcHub]);
   const tabs: { k: View["k"]; label: string }[] = [
-    { k: "overview", label: "Visão geral" }, { k: "mine", label: "Minhas automações" }, { k: "create", label: "Criar automação" },
+    { k: "overview", label: "Visão geral" }, { k: "mine", label: "Minhas automações" },
   ];
   const top = view.k === "wizard" || view.k === "detail" ? null : view.k;
 
@@ -119,7 +121,7 @@ export function AutomationsHub() {
           <h2 className="text-xl font-semibold">Automações</h2>
           <p className="text-sm text-muted-foreground">Automatize tarefas que a Nexora pode executar para você.</p>
         </div>
-        <Button size="sm" className="gap-1" onClick={() => setView({ k: "create" })}><Plus className="h-4 w-4" /> Criar automação</Button>
+        <Button size="sm" className="gap-1" onClick={() => setView({ k: "wizard" })}><Plus className="h-4 w-4" /> Nova instância</Button>
       </div>
       {top && (
         <div className="flex gap-1 overflow-x-auto border-b border-border/60">
@@ -131,24 +133,7 @@ export function AutomationsHub() {
       )}
       {view.k === "overview" && <Overview data={q.data} open={(id) => setView({ k: "detail", id })} />}
       {view.k === "mine" && (
-        <div className="space-y-6">
-          <SocialList data={q.data} open={(id) => setView({ k: "detail", id })} />
-          <AutomationsPanel />
-        </div>
-      )}
-      {view.k === "create" && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
-            <Share2 className="mb-3 h-6 w-6 text-primary" />
-            <div className="font-semibold">Redes sociais</div>
-            <p className="mt-1 text-sm text-muted-foreground">Publique seus criativos automaticamente.</p>
-            <p className="mt-2 text-xs text-muted-foreground">TikTok · Instagram · Kwai</p>
-            <Button className="mt-4 w-full" onClick={() => setView({ k: "wizard" })}>Selecionar</Button>
-          </div>
-          <div className="rounded-2xl border border-dashed border-border/60 p-5 text-sm text-muted-foreground">
-            Rotinas do Assistente (organização diária, lembretes, revisões) ficam em <b>Minhas automações</b>. Novos tipos chegarão aqui.
-          </div>
-        </div>
+        <AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} />
       )}
       {view.k === "wizard" && q.data && <Wizard data={q.data} edit={view.edit} onDone={(id) => setView(id ? { k: "detail", id } : { k: "mine" })} />}
       {view.k === "detail" && q.data && <Detail data={q.data} id={view.id} back={() => setView({ k: "mine" })} edit={(a) => setView({ k: "wizard", edit: a })} />}
@@ -156,9 +141,17 @@ export function AutomationsHub() {
   );
 }
 
-function StatusDot({ s }: { s: string }) {
-  const label = s === "active" ? "Ativa" : s === "paused" ? "Pausada" : "Rascunho";
-  return <span className={`inline-flex items-center gap-1 text-xs ${s === "active" ? "text-primary" : "text-muted-foreground"}`}>{s === "active" ? "●" : "○"} {label}</span>;
+function automationState(a: any, runs: any[] = []) {
+  if (runs[0]?.status === "failed") return { label: "Com erro", tone: "destructive" as const };
+  if (a.status === "draft") return { label: "Configurando", tone: "secondary" as const };
+  if (a.status === "paused") return { label: "Pausada", tone: "outline" as const };
+  if (a.frequency === "once" && a.last_run_at && !a.next_run_at) return { label: "Concluída", tone: "secondary" as const };
+  return { label: "Ativa", tone: "default" as const };
+}
+
+function StatusDot({ automation, runs = [] }: { automation: any; runs?: any[] }) {
+  const state = automationState(automation, runs);
+  return <Badge variant={state.tone}>{state.label}</Badge>;
 }
 
 function platformsOf(a: any, accounts: any[]) {
@@ -186,30 +179,33 @@ function Overview({ data, open }: { data: any; open: (id: string) => void }) {
   );
 }
 
-function SocialList({ data, open }: { data: any; open: (id: string) => void }) {
-  const qc = useQueryClient();
-  const setFn = useServerFn(setSocialAutomationStatus);
+function AutomationCatalog({ data, open, create }: { data: any; open: (id: string) => void; create: () => void }) {
   const autos = data?.automations ?? [];
-  if (!autos.length) return <p className="rounded-xl border border-dashed border-border/60 p-4 text-sm text-muted-foreground">Nenhuma automação de redes sociais ainda.</p>;
+  const current = autos[0];
+  const connected = (data?.accounts ?? []).filter((a: any) => a.status === "connected" || a.status === "manual").length;
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      {autos.map((a: any) => (
-        <div key={a.id} className="rounded-2xl border border-border/60 bg-card/50 p-4">
-          <div className="font-medium">{a.name}</div>
-          <div className="mt-1 text-xs text-muted-foreground">{platformsOf(a, data.accounts).join(" • ") || "Sem contas"}</div>
-          <div className="mt-2"><StatusDot s={a.status} /></div>
-          <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" /> Próxima execução: {fmt(a.next_run_at)}</div>
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => open(a.id)}>Abrir</Button>
-            {a.status !== "draft" && (
-              <Button size="sm" variant="ghost" onClick={() => setFn({ data: { id: a.id, status: a.status === "active" ? "paused" : "active" } }).then(() => qc.invalidateQueries({ queryKey: ["social-overview"] }))}>
-                {a.status === "active" ? "Pausar" : "Reativar"}
-              </Button>
-            )}
-          </div>
+    <section aria-labelledby="automation-catalog-title" className="space-y-4">
+      <div>
+        <p className="text-xs font-medium uppercase text-primary">Biblioteca Nexora</p>
+        <h3 id="automation-catalog-title" className="text-lg font-semibold">Minhas Automações</h3>
+      </div>
+      <article className="group overflow-hidden rounded-lg border border-border/60 bg-card shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg">
+        <div className="aspect-video overflow-hidden bg-muted">
+          <img src={socialPublishingCover.url} alt="Publicação automática nas redes sociais" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.025]" />
         </div>
-      ))}
-    </div>
+        <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end sm:p-5">
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="text-base font-semibold sm:text-lg">Publicação automática nas redes sociais</h4>
+              {current ? <StatusDot automation={current} /> : <Badge variant="secondary">Configurando</Badge>}
+            </div>
+            <p className="text-sm text-muted-foreground">Publica criativos automaticamente com as integrações oficiais disponíveis.</p>
+            <p className="text-xs text-muted-foreground">TikTok · Instagram · Kwai · {connected} conta(s) pronta(s) · {autos.length} instância(s)</p>
+          </div>
+          <Button className="w-full sm:w-auto" onClick={() => current ? open(current.id) : create()}>{current ? "ABRIR AUTOMAÇÃO" : "CONFIGURAR AUTOMAÇÃO"}</Button>
+        </div>
+      </article>
+    </section>
   );
 }
 
@@ -438,60 +434,101 @@ function Detail({ data, id, back, edit }: { data: any; id: string; back: () => v
   const qc = useQueryClient();
   const a = data.automations.find((x: any) => x.id === id);
   const runsFn = useServerFn(listSocialRuns);
+  const eventsFn = useServerFn(listSocialAutomationEvents);
   const setFn = useServerFn(setSocialAutomationStatus);
   const delFn = useServerFn(deleteSocialAutomation);
   const confirmFn = useServerFn(confirmManualPublish);
   const runs = useQuery({ queryKey: ["social-runs", id], queryFn: () => runsFn({ data: { automationId: id } }) });
-  const [showHist, setShowHist] = useState(false);
-  if (!a) return <button onClick={back} className="text-sm">Voltar</button>;
-  const refresh = () => { qc.invalidateQueries({ queryKey: ["social-overview"] }); qc.invalidateQueries({ queryKey: ["social-runs", id] }); };
+  const events = useQuery({ queryKey: ["social-events", id], queryFn: () => eventsFn({ data: { automationId: id } }) });
+  if (!a) return <Button variant="ghost" onClick={back}>Voltar</Button>;
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["social-overview"] });
+    qc.invalidateQueries({ queryKey: ["social-runs", id] });
+    qc.invalidateQueries({ queryKey: ["social-events", id] });
+  };
   const byTime = (runs.data ?? []).reduce((m: Record<string, any[]>, r: any) => ((m[r.scheduled_for] ??= []).push(r), m), {});
+  const selectedAccounts = data.accounts.filter((account: any) => a.account_ids?.includes(account.id));
+  const selectedCreatives = data.creatives.filter((creative: any) => a.creative_ids?.includes(creative.id));
+  const published = (runs.data ?? []).filter((run: any) => run.status === "published").length;
+  const failures = (runs.data ?? []).filter((run: any) => run.status === "failed");
+  const tabItems = [
+    ["overview", "Visão geral", Activity], ["config", "Configuração", Settings2], ["accounts", "Contas", Link2],
+    ["content", "Conteúdo", FileImage], ["schedule", "Agendamento", CalendarClock], ["runs", "Execuções", ListChecks],
+    ["history", "Histórico", History], ["logs", "Logs e erros", ShieldAlert],
+  ] as const;
 
   return (
-    <div className="space-y-4">
-      <button className="inline-flex items-center gap-1 text-sm text-muted-foreground" onClick={back}><ArrowLeft className="h-4 w-4" /> Minhas automações</button>
-      <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div><h3 className="text-lg font-semibold">{a.name}</h3><StatusDot s={a.status} /></div>
-          <Button size="icon" variant="ghost" title="Excluir" onClick={() => delFn({ data: { id } }).then(() => { refresh(); back(); })}><Trash2 className="h-4 w-4" /></Button>
+    <div className="min-w-0 space-y-5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-b border-border/60 pb-4">
+        <div className="min-w-0">
+          <div className="mb-2 flex flex-wrap items-center gap-2"><StatusDot automation={a} runs={runs.data} /><span className="text-xs text-muted-foreground">Publicação automática nas redes sociais</span></div>
+          <h3 className="truncate text-xl font-semibold">{a.name}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">Ambiente independente para configurar, executar e acompanhar suas publicações.</p>
         </div>
-        {a.status === "paused" && <p className="mt-2 text-sm text-muted-foreground">As próximas publicações não serão executadas enquanto a automação estiver pausada.</p>}
-        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
-          <div><div className="text-xs text-muted-foreground">Redes</div>{platformsOf(a, data.accounts).join(", ") || "—"}</div>
-          <div><div className="text-xs text-muted-foreground">Criativos</div>{a.creative_ids?.length ?? 0}</div>
-          <div><div className="text-xs text-muted-foreground">Próxima execução</div>{fmt(a.next_run_at)}</div>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => edit(a)}>Editar</Button>
-          {a.status === "active"
-            ? <Button size="sm" variant="secondary" className="gap-1" onClick={() => setFn({ data: { id, status: "paused" } }).then(refresh)}><Pause className="h-4 w-4" /> Pausar</Button>
-            : <Button size="sm" className="gap-1" onClick={() => setFn({ data: { id, status: "active" } }).then(refresh)}><Play className="h-4 w-4" /> {a.status === "draft" ? "Ativar" : "Reativar"}</Button>}
-          <Button size="sm" variant="ghost" className="gap-1" onClick={() => setShowHist(!showHist)}><History className="h-4 w-4" /> Histórico</Button>
-        </div>
+        <Button size="icon" variant="ghost" aria-label="Fechar automação" title="Fechar automação" onClick={back}><X className="h-5 w-5" /></Button>
       </div>
-      {showHist && (
-        <div className="space-y-3">
-          <h4 className="font-medium">Histórico</h4>
-          {!Object.keys(byTime).length && <p className="text-sm text-muted-foreground">Ainda não houve execuções.</p>}
-          {Object.entries(byTime).map(([t, rs]) => (
-            <div key={t} className="rounded-xl border border-border/60 p-3">
-              <div className="text-sm font-medium">{fmt(t)}</div>
-              {(rs as any[]).map((r) => (
-                <div key={r.id} className="mt-1 flex flex-wrap items-center gap-2 text-sm">
-                  <span className="w-24">{PLATFORM_LABEL[r.platform as Platform]}</span>
-                  <span className={r.status === "published" ? "text-primary" : r.status === "failed" ? "text-destructive" : "text-muted-foreground"}>
-                    {r.status === "published" ? "✓ " : r.status === "failed" ? "✕ " : ""}{RUN_STATUS[r.status]}
-                  </span>
-                  {r.error && <span className="text-xs text-muted-foreground">{r.error}</span>}
-                  {r.status === "pending_manual" && (
-                    <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={() => confirmFn({ data: { id: r.id } }).then(refresh)}><Check className="h-3.5 w-3.5" /> Já publiquei</Button>
-                  )}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
+      <Tabs defaultValue="overview" className="min-w-0">
+        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto bg-muted/60 p-1">
+          {tabItems.map(([value, label, Icon]) => <TabsTrigger key={value} value={value} className="shrink-0 gap-1.5"><Icon className="h-3.5 w-3.5" />{label}</TabsTrigger>)}
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-5">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[["Próxima execução", fmt(a.next_run_at)], ["Última execução", fmt(a.last_run_at)], ["Publicações", published], ["Contas", selectedAccounts.length]].map(([label, value]) => (
+              <div key={label as string} className="border-b border-border/60 p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 font-semibold">{value}</div></div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="secondary" onClick={() => edit(a)}><Settings2 className="h-4 w-4" /> Configurar</Button>
+            {a.status === "active"
+              ? <Button size="sm" variant="secondary" onClick={() => setFn({ data: { id, status: "paused" } }).then(refresh)}><Pause className="h-4 w-4" /> Pausar</Button>
+              : <Button size="sm" onClick={() => setFn({ data: { id, status: "active" } }).then(refresh)}><Play className="h-4 w-4" /> {a.status === "draft" ? "Ativar" : "Reativar"}</Button>}
+          </div>
+          <ExecutionGroups groups={Object.entries(byTime).slice(0, 3)} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." />
+        </TabsContent>
+
+        <TabsContent value="config" className="space-y-4">
+          <SectionHeading title="Configuração" description="Título, legenda, hashtags e ajustes específicos por plataforma." action={<Button size="sm" onClick={() => edit(a)}>Editar configuração</Button>} />
+          <div className="space-y-3">{Object.entries((a.config as Record<string, Record<string, string>>) ?? {}).map(([scope, fields]) => <div key={scope} className="border-b border-border/60 pb-3"><div className="text-xs font-medium text-muted-foreground">{scope === "shared" ? "Configuração compartilhada" : PLATFORM_LABEL[scope as Platform]}</div>{Object.entries(fields).filter(([, value]) => value).map(([key, value]) => <p key={key} className="mt-1 text-sm"><span className="text-muted-foreground">{key}:</span> {value}</p>)}</div>)}</div>
+        </TabsContent>
+
+        <TabsContent value="accounts" className="space-y-4">
+          <SectionHeading title="Contas e integrações" description="Cada rede usa seu próprio fluxo oficial de conexão." action={<Button size="sm" onClick={() => edit(a)}>Gerenciar contas</Button>} />
+          <div className="divide-y divide-border/60">{selectedAccounts.map((account: any) => <div key={account.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"><div className="min-w-0"><div className="font-medium">{PLATFORM_LABEL[account.platform as Platform]}</div><div className="truncate text-sm text-muted-foreground">{account.handle}</div></div><Badge variant={account.status === "connected" ? "default" : "secondary"}>{account.status === "connected" ? "Conectada" : "Assistida"}</Badge></div>)}</div>
+        </TabsContent>
+
+        <TabsContent value="content" className="space-y-4">
+          <SectionHeading title="Conteúdo" description="Criativos selecionados para esta instância." action={<Button size="sm" onClick={() => edit(a)}>Selecionar criativos</Button>} />
+          <div className="divide-y divide-border/60">{selectedCreatives.map((creative: any) => <div key={creative.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3"><FileImage className="h-4 w-4 text-primary" /><span className="truncate text-sm">{creative.title || creative.filename}</span><span className="text-xs text-muted-foreground">{creative.mime_type?.split("/")[0]}</span></div>)}</div>
+        </TabsContent>
+
+        <TabsContent value="schedule" className="space-y-4">
+          <SectionHeading title="Agendamento" description="Horários interpretados no fuso de São Paulo." action={<Button size="sm" onClick={() => edit(a)}>Editar agenda</Button>} />
+          <dl className="grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Frequência</dt><dd>{FREQ[a.frequency as Frequency]}</dd></div><div><dt className="text-muted-foreground">Horários</dt><dd>{a.frequency === "once" ? fmt(a.run_at) : a.times?.join(", ") || "—"}</dd></div><div><dt className="text-muted-foreground">Dias</dt><dd>{a.weekdays?.length ? a.weekdays.map((day: number) => WD[day]).join(", ") : "Todos os dias"}</dd></div><div><dt className="text-muted-foreground">Fuso horário</dt><dd>{a.timezone}</dd></div></dl>
+        </TabsContent>
+
+        <TabsContent value="runs"><ExecutionGroups groups={Object.entries(byTime)} confirm={(runId) => confirmFn({ data: { id: runId } }).then(refresh)} empty="Ainda não houve execuções." /></TabsContent>
+
+        <TabsContent value="history" className="space-y-3">
+          <SectionHeading title="Histórico" description="Alterações, ativações, pausas e resultados desta instância." />
+          {events.data?.length ? events.data.map((event: any) => <div key={event.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-b border-border/60 py-3"><Activity className="mt-0.5 h-4 w-4 text-primary" /><div><p className="text-sm font-medium">{event.summary}</p><p className="text-xs text-muted-foreground">{fmt(event.created_at)}{event.platform ? ` · ${PLATFORM_LABEL[event.platform as Platform]}` : ""}</p></div></div>) : <p className="text-sm text-muted-foreground">O histórico começa na próxima alteração desta automação.</p>}
+        </TabsContent>
+
+        <TabsContent value="logs" className="space-y-3">
+          <SectionHeading title="Logs e erros" description="Diagnóstico das falhas por conta, plataforma e horário." />
+          {failures.length ? failures.map((run: any) => <div key={run.id} className="border-l-2 border-destructive py-2 pl-3"><div className="flex flex-wrap items-center gap-2 text-sm font-medium"><span>{PLATFORM_LABEL[run.platform as Platform]}</span><span className="text-destructive">Falhou</span></div><p className="mt-1 text-sm text-muted-foreground">{run.error}</p><p className="mt-1 text-xs text-muted-foreground">{run.handle} · {fmt(run.scheduled_for)}</p></div>) : <p className="text-sm text-muted-foreground">Nenhum erro registrado.</p>}
+          <div className="border-t border-border/60 pt-4"><Button size="sm" variant="destructive" onClick={() => delFn({ data: { id } }).then(() => { refresh(); back(); })}><Trash2 className="h-4 w-4" /> Excluir instância</Button></div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
+}
+
+function SectionHeading({ title, description, action }: { title: string; description: string; action?: React.ReactNode }) {
+  return <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><div className="min-w-0"><h4 className="font-semibold">{title}</h4><p className="text-sm text-muted-foreground">{description}</p></div>{action}</div>;
+}
+
+function ExecutionGroups({ groups, confirm, empty }: { groups: [string, unknown][]; confirm: (id: string) => void; empty: string }) {
+  if (!groups.length) return <p className="text-sm text-muted-foreground">{empty}</p>;
+  return <div className="space-y-3">{groups.map(([time, rows]) => <section key={time} className="border-b border-border/60 pb-3"><div className="mb-2 text-sm font-medium">{fmt(time)}</div><div className="space-y-2">{(rows as any[]).map((run) => <div key={run.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-sm"><div className="min-w-0"><span className="font-medium">{PLATFORM_LABEL[run.platform as Platform]}</span><span className="ml-2 truncate text-xs text-muted-foreground">{run.handle}</span>{run.error && <p className="truncate text-xs text-muted-foreground">{run.error}</p>}</div><div className="flex items-center gap-2"><Badge variant={run.status === "published" ? "default" : run.status === "failed" ? "destructive" : "secondary"}>{RUN_STATUS[run.status]}</Badge>{run.status === "pending_manual" && <Button size="sm" variant="ghost" onClick={() => confirm(run.id)}><Check className="h-3.5 w-3.5" /> Confirmar</Button>}</div></div>)}</div></section>)}</div>;
 }

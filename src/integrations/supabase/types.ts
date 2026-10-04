@@ -18845,6 +18845,47 @@ export type Database = {
         }
         Relationships: []
       }
+      social_automation_events: {
+        Row: {
+          automation_id: string
+          created_at: string
+          details: Json
+          event_type: string
+          id: string
+          platform: string | null
+          summary: string
+          user_id: string
+        }
+        Insert: {
+          automation_id: string
+          created_at?: string
+          details?: Json
+          event_type: string
+          id?: string
+          platform?: string | null
+          summary: string
+          user_id: string
+        }
+        Update: {
+          automation_id?: string
+          created_at?: string
+          details?: Json
+          event_type?: string
+          id?: string
+          platform?: string | null
+          summary?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "social_automation_events_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "social_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       social_automations: {
         Row: {
           account_ids: string[]

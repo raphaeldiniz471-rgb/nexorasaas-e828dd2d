@@ -70,7 +70,7 @@ export const SECTION_KEYS = [
 ] as const;
 
 const SECTION_RX: Array<[string, RegExp]> = [
-  ["gallery", /\bgaleria|portf[óo]lio|fotos d[eoa]|galer[íi]a\b/i],
+  ["gallery", /(?!)/], // galeria removida do motor
   ["testimonials", /\bdepoiment|avalia[çc][õo]?[eã]?[so]?\b|\breviews?\b|prova social/i],
   ["pricing", /\bpre[çc]os?\b|\bvalores\b|\bplanos\b|tabela de pre[çc]o/i],
   ["team", /\bequipe\b|\btime\b|nossos profissionais|quem somos.*equipe/i],

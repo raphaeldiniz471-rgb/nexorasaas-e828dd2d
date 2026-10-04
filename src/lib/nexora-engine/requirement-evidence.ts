@@ -190,7 +190,7 @@ const PROBES: Probe[] = [
     code: "GALLERY",
     dataDependency: "fotos reais do negócio",
     demand: "galeria de imagens",
-    ask: /galeria|portf[óo]lio|nossas fotos|fotos d[oa]s? (?:trabalhos?|ambiente|espa[çc]o)/i,
+    ask: /(?!)/, // galeria removida do motor
     section: (h) => sectionOf(h, "gallery"),
     component: "sec-gallery",
     implemented: (h) => has(h, /data-section="gallery"/i) && has(h, /<img/i),
@@ -202,7 +202,7 @@ const PROBES: Probe[] = [
     code: "LIGHTBOX",
     dataDependency: "fotos reais do negócio",
     demand: "ampliar as fotos da galeria",
-    ask: /ampliar (?:as )?(?:fotos|imagens)|lightbox|clicar na foto/i,
+    ask: /(?!)/, // galeria removida do motor
     section: (h) => sectionOf(h, "gallery"),
     component: "nx-lb",
     implemented: (h) => has(h, /data-lightbox=/i),

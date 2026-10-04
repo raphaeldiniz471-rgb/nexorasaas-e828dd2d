@@ -179,7 +179,10 @@ export async function publishTikTokWithToken(
   });
   const j: any = await init.json().catch(() => ({}));
   if (!init.ok || j?.error?.code !== "ok") {
-    return { status: "failed" as const, error: `TikTok recusou [${init.status}]: ${(j?.error?.message ?? "").slice(0, 180)}` };
+    const code = j?.error?.code ?? "";
+    if (code === "unaudited_client_can_only_post_to_private_accounts")
+      return { status: "failed" as const, error: "Enquanto o app TikTok não for aprovado, a conta precisa estar PRIVADA: no TikTok vá em Configurações → Privacidade → ative \"Conta privada\" e tente de novo." };
+    return { status: "failed" as const, error: `TikTok recusou [${init.status}] ${code}: ${(j?.error?.message ?? "").slice(0, 160)}` };
   }
   const url = j?.data?.upload_url;
   if (!url) return { status: "failed" as const, error: "TikTok não retornou endereço de envio." };

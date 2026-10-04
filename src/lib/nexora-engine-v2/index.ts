@@ -11,8 +11,10 @@ import { buildBriefing } from "../nexora-engine/briefing";
 import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
 import { prettyPhone } from "../nexora-engine/facts";
 import type { Briefing } from "../nexora-engine/types";
+import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
+export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[] };
+export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null };
 export type V2Result = { ok: true; html: string; stages: string[] } | { ok: false; reason: string; stages: string[] };
 
 export function isEngineV2Active(): boolean {
@@ -36,7 +38,7 @@ export function pickHeadline(prompt: string): string | null {
   return q ? q[1].trim() : null;
 }
 
-type Ctx = { b: Briefing; brand: string; headline: string; lead: string; wa: string; image: string | null };
+type Ctx = { b: Briefing; brand: string; headline: string; lead: string; wa: string; image: string | null; bp: Blueprint | null };
 
 function topBar(c: Ctx): string {
   const items: string[] = [];
@@ -53,11 +55,17 @@ function header(c: Ctx, nav: Array<[string, string]>): string {
 }
 
 function hero(c: Ctx): string {
+  if (c.bp?.hero.kind === "split" && c.image) {
+    const side = c.bp.hero.mediaSide === "right" ? " media-right" : "";
+    const cta0 = c.wa ? `<a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Fale conosco</a>` : `<a class="v2-btn" href="#contato">Fale conosco</a>`;
+    return `<section class="v2-split${side}" data-section="hero"><div class="v2-wrap"><img src="${esc(c.image)}" alt="${esc(c.brand)}" loading="eager"><div><h1>${esc(c.headline)}</h1>${c.lead ? `<p>${esc(c.lead)}</p>` : ""}<div class="v2-actions">${cta0}</div></div></div></section>`;
+  }
+  const left = c.bp?.hero.align === "left" ? " align-left" : "";
   const bg = c.image ? ` style="--v2-hero:url('${esc(c.image)}')"` : "";
   const cta = c.wa
     ? `<a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Fale conosco</a>`
     : `<a class="v2-btn" href="#contato">Fale conosco</a>`;
-  return `<section class="v2-hero${c.image ? " has-img" : ""}" data-section="hero"${bg}><div class="v2-wrap"><h1>${esc(c.headline)}</h1>${c.lead ? `<p>${esc(c.lead)}</p>` : ""}<div class="v2-actions">${cta}<a class="v2-btn ghost" href="#servicos">Nossos serviços</a></div></div></section>`;
+  return `<section class="v2-hero${c.image ? " has-img" : ""}${left}" data-section="hero"${bg}><div class="v2-wrap"><h1>${esc(c.headline)}</h1>${c.lead ? `<p>${esc(c.lead)}</p>` : ""}<div class="v2-actions">${cta}<a class="v2-btn ghost" href="#servicos">Nossos serviços</a></div></div></section>`;
 }
 
 function services(c: Ctx): string {
@@ -94,7 +102,16 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-
 .v2-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}.v2-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 1.6rem;border-radius:6px;background:var(--accent,#c8a24a);color:#111;font-weight:700;text-decoration:none}.v2-btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
 .v2-sec{padding:clamp(3rem,8vw,6rem) 0}.v2-sec.alt{background:var(--muted,#f4f6f9)}.v2-sec h2{font-size:clamp(1.6rem,3.5vw,2.4rem);margin:0 0 2rem;text-align:center}
 .v2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.25rem}.v2-card{min-width:0;background:var(--bg,#fff);border-radius:10px;padding:1.5rem;box-shadow:0 8px 24px rgba(0,0,0,.07)}.v2-card h3{margin:0 0 .5rem;font-size:1.1rem}.v2-price{display:block;margin-top:.75rem;font-size:1.2rem}
-#contato p{text-align:center}`;
+#contato p{text-align:center}
+.v2-hero.align-left{text-align:left;place-items:center start}.v2-hero.align-left h1,.v2-hero.align-left p{margin-left:0}.v2-hero.align-left .v2-actions{justify-content:flex-start}
+.v2-split{padding:clamp(2rem,6vw,5rem) 0}.v2-split .v2-wrap{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center}.v2-split img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.v2-split h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.1;margin:0 0 1rem}.v2-split .v2-actions{justify-content:flex-start}
+@media(min-width:900px){.v2-split .v2-wrap{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr)}.v2-split.media-right img{order:2}}`;
+
+function themeVars(bp: Blueprint | null): string {
+  if (!bp) return "";
+  const p = bp.palette;
+  return `:root{--bg:${p.bg};--fg:${p.fg};--primary:${p.primary};--accent:${p.accent};--muted:color-mix(in srgb,${p.bg} 92%,${p.fg})}`;
+}
 
 /** Pipeline: briefing → sanitização → montagem → portão. Nunca lança. */
 export function runEngineV2(input: V2Input): V2Result {
@@ -107,7 +124,13 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
-    const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null };
+    let bp = input.blueprint ?? null;
+    if (!bp && input.referenceImage) {
+      const bytes = typeof input.referenceImage === "string" ? dataUrlToBytes(input.referenceImage) : input.referenceImage;
+      bp = bytes ? analyzeLayoutImage(bytes) : null;
+      stages.push(bp ? "vision" : "vision_skipped");
+    }
+    const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null, bp };
     stages.push("sanitize");
 
     const parts = { services: services(c), benefits: why(c), contact: contact(c) };
@@ -115,8 +138,8 @@ export function runEngineV2(input: V2Input): V2Result {
     if (parts.services) nav.push(["servicos", "Serviços"]);
     if (parts.benefits) nav.push(["diferenciais", "Diferenciais"]);
     if (parts.contact) nav.push(["contato", "Contato"]);
-    const body = `${topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.services}${parts.benefits}${parts.contact}</main><footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
-    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}</style></head><body>${body}</body></html>`;
+    const body = `${bp && !bp.topbar.present ? "" : topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.services}${parts.benefits}${parts.contact}</main><footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
+    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}${themeVars(bp)}</style></head><body>${body}</body></html>`;
     stages.push("render");
 
     // PORTÃO BLINDADO

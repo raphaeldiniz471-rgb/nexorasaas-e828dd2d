@@ -29,3 +29,20 @@ describe("Nexora Engine V2", () => {
     expect(runEngineV2({ prompt: "" }).ok).toBe(false);
   });
 });
+
+import { missingInfoV2, repairHtmlV2, runEngineV2 as run2 } from "../index";
+describe("V2 reparo, perguntas e loja", () => {
+  it("pergunta quando faltam serviços e contato", () => {
+    const q = missingInfoV2({ prompt: "Crie um site para a Padaria Sol" , projectName: "Padaria Sol" });
+    expect(q.length).toBeGreaterThanOrEqual(1);
+  });
+  it("repara links mortos", () => {
+    const r = repairHtmlV2('<a href="#">x</a>');
+    expect(r.html).toContain('href="#contato"');
+    expect(r.fixes).toContain("dead_links");
+  });
+  it("loja gera carrinho com finalização pelo WhatsApp", () => {
+    const r = run2({ prompt: "Crie a loja virtual Doces da Ana. Produtos: Bolo de pote R$ 12; Brigadeiro R$ 3. WhatsApp (11) 98888-7777", projectName: "Doces da Ana" });
+    expect(r.ok && r.html.includes("data-add")).toBe(true);
+  });
+});

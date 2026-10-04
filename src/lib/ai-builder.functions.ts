@@ -759,6 +759,23 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
+    // NEXORA ENGINE V2 — dados indispensáveis ausentes viram pergunta no chat (sem cobrança).
+    if (!hasVersion) {
+      const v2m = await import("./nexora-engine-v2");
+      if (v2m.isEngineV2Active()) {
+        const ctx = (previousMessages ?? []).map((m) => `${m.role === "user" ? "Usuário" : "Nexora"}: ${m.content}`).join("\n\n");
+        const questions = v2m.missingInfoV2({ prompt: data.message, projectName: project.name, sessionContext: ctx });
+        if (questions.length) {
+          const msg = `Para criar seu site sem inventar nada, preciso de:\n\n${questions.map((q) => `- ${q}`).join("\n")}\n\nResponda aqui e eu continuo de onde parei.`;
+          await supabaseAdmin.from("ai_builder_messages").insert([
+            { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+            { project_id: data.projectId, user_id: userId, role: "assistant", content: msg },
+          ] as never);
+          return { ok: false as const, code: "ROUTED" as const, message: msg, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
+        }
+      }
+    }
+
     // NEXORA — INTELLIGENT PROJECT & SITE ARCHITECTURE RESOLVER
     // Na criação (sem versão), resolve identidade + tipo de experiência + plano de páginas.
     if (!hasVersion) {
@@ -1192,7 +1209,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // NEXORA ENGINE V2 — adormecido; só assume com NEXORA_ENGINE_V2="1" e portão aprovado.
       const { isEngineV2Active, runEngineV2 } = await import("./nexora-engine-v2");
       if (isEngineV2Active()) {
-        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean) });
+        // Foto anexada (só do nosso armazenamento) vira referência visual do layout.
+        let referenceImage: Uint8Array | null = null;
+        try {
+          const { extractUserAssetUrls } = await import("./user-assets");
+          const base = process.env["SUPABASE_URL"] ?? "";
+          const ref = extractUserAssetUrls(data.message).find((u) => base && u.startsWith(base) && /\.(jpe?g|png)(\?|$)/i.test(u));
+          if (ref) {
+            const r = await fetch(ref);
+            const len = Number(r.headers.get("content-length") ?? 0);
+            if (r.ok && len < 8_000_000) referenceImage = new Uint8Array(await r.arrayBuffer());
+          }
+        } catch (e) { console.warn("[ai-builder][v2] referência visual ignorada", (e as Error).message); }
+        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

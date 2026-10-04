@@ -15,7 +15,36 @@ import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 export type { Blueprint } from "./vision";
 
 export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null };
-export type V2Result = { ok: true; html: string; stages: string[] } | { ok: false; reason: string; stages: string[] };
+export type V2Result =
+  | { ok: true; html: string; stages: string[]; repaired?: string[] }
+  | { ok: false; reason: string; stages: string[]; questions?: string[] };
+
+/** Dados indispensáveis ausentes → perguntas objetivas para o cliente (nunca inventa). */
+export function missingInfoV2(input: Pick<V2Input, "prompt" | "projectName" | "sessionContext">): string[] {
+  const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
+  const q: string[] = [];
+  if (!cleanLabel(b.businessName) && !cleanLabel(input.projectName)) q.push("Qual é o nome da empresa/marca que deve aparecer no site?");
+  const hasServices = b.serviceFacts.length > 0 || b.services.length > 0;
+  const hasContact = !!(b.contacts.whatsapp || b.contacts.phone || b.contacts.email || b.address);
+  if (!hasServices) q.push("Quais serviços ou produtos você oferece? (se quiser, informe preços)");
+  if (!hasContact) q.push("Qual WhatsApp, telefone, e-mail ou endereço os clientes devem usar para falar com você?");
+  return q;
+}
+
+/** Auto-reparo determinístico: corrige links mortos e remove trechos vazados. */
+export function repairHtmlV2(html: string): { html: string; fixes: string[] } {
+  const fixes: string[] = [];
+  let out = html;
+  if (/href="#"|href=""/.test(out)) { out = out.replace(/href="#"|href=""/g, 'href="#contato"'); fixes.push("dead_links"); }
+  const leaks = auditHtmlLeaks(out);
+  for (const l of leaks) {
+    const t = String((l as { text?: string; match?: string }).match ?? (l as { text?: string }).text ?? "").trim();
+    if (t && out.includes(t)) { out = out.split(t).join(""); fixes.push("leak"); }
+  }
+  return { html: out, fixes };
+}
+
+const isStore = (p: string) => /\b(loja|e-?commerce|produtos?|cat[aá]logo|carrinho|delivery|card[aá]pio)\b/i.test(p);
 
 export function isEngineV2Active(): boolean {
   return (typeof process !== "undefined" ? process.env?.NEXORA_ENGINE_V2 : "") === "1";
@@ -76,6 +105,14 @@ function services(c: Ctx): string {
   return cards.length ? `<section id="servicos" class="v2-sec" data-section="services"><div class="v2-wrap"><h2>Serviços</h2><div class="v2-grid">${cards.join("")}</div></div></section>` : "";
 }
 
+function store(c: Ctx): string {
+  const items = c.b.serviceFacts.filter((s) => cleanLabel(s.name) && s.price);
+  if (!items.length || !c.wa) return "";
+  const cards = items.map((s, i) => `<article class="v2-card"><h3>${esc(cleanLabel(s.name))}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ""}<strong class="v2-price">${esc(String(s.price))}</strong><button type="button" class="v2-btn" data-add="${i}" data-name="${esc(cleanLabel(s.name))}" data-price="${esc(String(s.price))}">Adicionar</button></article>`).join("");
+  return `<section id="servicos" class="v2-sec" data-section="products"><div class="v2-wrap"><h2>Produtos</h2><div class="v2-grid">${cards}</div><aside class="v2-cart" aria-live="polite"><h3>Seu pedido</h3><ul id="v2-cart-list"></ul><a id="v2-checkout" class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Finalizar pelo WhatsApp</a></aside></div></section>
+<script>(function(){var c=[],l=document.getElementById("v2-cart-list"),k=document.getElementById("v2-checkout"),base=${JSON.stringify(c.wa)};function r(){l.innerHTML=c.map(function(x,i){return "<li>"+x.n+" — "+x.p+' <button type="button" data-rm="'+i+'">remover</button></li>'}).join("")||"<li>Nenhum item ainda.</li>";k.href=base+"?text="+encodeURIComponent("Olá! Quero pedir: "+c.map(function(x){return x.n+" ("+x.p+")"}).join(", "))}document.addEventListener("click",function(e){var t=e.target;if(t.dataset&&t.dataset.add!==undefined){c.push({n:t.dataset.name,p:t.dataset.price});r()}if(t.dataset&&t.dataset.rm!==undefined){c.splice(+t.dataset.rm,1);r()}});r()})();</script>`;
+}
+
 function why(c: Ctx): string {
   const d = c.b.differentials.map(cleanLabel).filter((x) => x.length > 3);
   if (!d.length) return "";
@@ -102,7 +139,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-
 .v2-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}.v2-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 1.6rem;border-radius:6px;background:var(--accent,#c8a24a);color:#111;font-weight:700;text-decoration:none}.v2-btn.ghost{background:transparent;color:inherit;border:2px solid currentColor}
 .v2-sec{padding:clamp(3rem,8vw,6rem) 0}.v2-sec.alt{background:var(--muted,#f4f6f9)}.v2-sec h2{font-size:clamp(1.6rem,3.5vw,2.4rem);margin:0 0 2rem;text-align:center}
 .v2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.25rem}.v2-card{min-width:0;background:var(--bg,#fff);border-radius:10px;padding:1.5rem;box-shadow:0 8px 24px rgba(0,0,0,.07)}.v2-card h3{margin:0 0 .5rem;font-size:1.1rem}.v2-price{display:block;margin-top:.75rem;font-size:1.2rem}
-#contato p{text-align:center}
+#contato p{text-align:center}.v2-card .v2-btn{margin-top:1rem}.v2-cart{margin-top:2rem;padding:1.5rem;border-radius:10px;background:var(--muted,#f4f6f9)}.v2-cart ul{padding-left:1.2rem}
 .v2-hero.align-left{text-align:left;place-items:center start}.v2-hero.align-left h1,.v2-hero.align-left p{margin-left:0}.v2-hero.align-left .v2-actions{justify-content:flex-start}
 .v2-split{padding:clamp(2rem,6vw,5rem) 0}.v2-split .v2-wrap{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center}.v2-split img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.v2-split h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.1;margin:0 0 1rem}.v2-split .v2-actions{justify-content:flex-start}
 @media(min-width:900px){.v2-split .v2-wrap{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr)}.v2-split.media-right img{order:2}}`;
@@ -120,7 +157,7 @@ export function runEngineV2(input: V2Input): V2Result {
     const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
     stages.push("briefing");
     const brand = cleanLabel(b.businessName) || cleanLabel(input.projectName);
-    if (!brand) return { ok: false, reason: "NO_BRAND", stages };
+    if (!brand) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
@@ -133,22 +170,24 @@ export function runEngineV2(input: V2Input): V2Result {
     const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null, bp };
     stages.push("sanitize");
 
-    const parts = { services: services(c), benefits: why(c), contact: contact(c) };
+    const parts = { services: (isStore(input.prompt) && store(c)) || services(c), benefits: why(c), contact: contact(c) };
     const nav: Array<[string, string]> = [["inicio", "Início"]];
     if (parts.services) nav.push(["servicos", "Serviços"]);
     if (parts.benefits) nav.push(["diferenciais", "Diferenciais"]);
     if (parts.contact) nav.push(["contato", "Contato"]);
     const body = `${bp && !bp.topbar.present ? "" : topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.services}${parts.benefits}${parts.contact}</main><footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
-    const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}${themeVars(bp)}</style></head><body>${body}</body></html>`;
+    let html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}${themeVars(bp)}</style></head><body>${body}</body></html>`;
     stages.push("render");
 
-    // PORTÃO BLINDADO
+    // PORTÃO BLINDADO — tenta reparar antes de reprovar
+    const rep = repairHtmlV2(html);
+    if (rep.fixes.length) { html = rep.html; stages.push("repair"); }
     if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
     if (/href="#"|href=""/.test(html)) return { ok: false, reason: "DEAD_LINK", stages };
     for (const [id] of nav.slice(1)) if (!html.includes(`id="${id}"`)) return { ok: false, reason: `NAV_${id}`, stages };
-    if (!parts.services && !parts.contact) return { ok: false, reason: "THIN_PAGE", stages };
+    if (!parts.services && !parts.contact) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
     stages.push("gate");
-    return { ok: true, html, stages };
+    return { ok: true, html, stages, repaired: rep.fixes };
   } catch (e) {
     return { ok: false, reason: `CRASH:${(e as Error)?.message ?? "?"}`, stages };
   }

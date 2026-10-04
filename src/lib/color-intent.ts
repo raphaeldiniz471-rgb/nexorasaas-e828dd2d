@@ -157,12 +157,13 @@ export function detectColorIntent(prompt: string): ColorIntent | null {
   const wantsDark = DARK_RX.test(moodText);
   const wantsLight = LIGHT_RX.test(moodText);
   const minimal = /\bminimalista|minimal|clean\b/i.test(text);
-  if (!hexes.length && !named.length && !wantsDark && !wantsLight) return null;
+  const explicitNeutral = /\b(branc[oa]s?|pret[oa]s?|white|black|fundo\s+(?:escur|clar)|(?:tema|modo)\s+(?:escur|clar)|dark\s*mode|light\s*mode)/i.test(moodText);
+  if (!hexes.length && !named.length && !explicitNeutral) return null;
   // Ausência de "escuro" NÃO significa dark: padrão é claro.
   const mood: "light" | "dark" = wantsDark && !wantsLight ? "dark" : wantsDark && wantsLight ? (moodText.search(DARK_RX) < moodText.search(LIGHT_RX) ? "dark" : "light") : "light";
-  const background = /\bfundo\s+pret[oa]|\bpreto\s+absoluto|\bblack\s+background/i.test(moodText)
+  const background = /\bfundo\s+(?:para\s+|em\s+|de\s+|todo\s+)?pret[oa]|\bpreto\s+absoluto|\bblack\s+background/i.test(moodText)
     ? "#000000"
-    : /\bfundo\s+branc[oa]|\bwhite\s+background/i.test(moodText) ? "#FFFFFF" : null;
+    : /\bfundo\s+(?:para\s+|em\s+|de\s+|todo\s+)?branc[oa]|\bwhite\s+background/i.test(moodText) ? "#FFFFFF" : null;
 
   // "verde claro", "azuis escuros": o modificador ao lado do nome muda o tom.
   const toneOf = (h: Hue): string => {

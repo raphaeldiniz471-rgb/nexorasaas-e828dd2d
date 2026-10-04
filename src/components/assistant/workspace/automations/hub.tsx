@@ -245,7 +245,7 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
   const [frequency, setFrequency] = useState<Frequency>(edit?.frequency ?? "daily");
   const [weekdays, setWeekdays] = useState<number[]>(edit?.weekdays ?? []);
   const [times, setTimes] = useState<string[]>(edit?.times ?? ["19:30"]);
-  const [runAt, setRunAt] = useState<string>(edit?.run_at ? edit.run_at.slice(0, 16) : "");
+  const [runAt, setRunAt] = useState<string>(edit?.run_at ? new Date(new Date(edit.run_at).getTime() - new Date(edit.run_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
   const [handles, setHandles] = useState<Record<Platform, string>>({ tiktok: "", instagram: "", kwai: "" });
   const [filter, setFilter] = useState("all");
   const refresh = () => qc.invalidateQueries({ queryKey: ["social-overview"] });

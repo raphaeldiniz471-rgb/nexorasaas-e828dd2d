@@ -46,3 +46,21 @@ describe("V2 reparo, perguntas e loja", () => {
     expect(r.ok && r.html.includes("data-add")).toBe(true);
   });
 });
+
+describe("V2 landing completa", () => {
+  it("monta sobre, depoimento, faq, formulário e botão flutuante só com dados do prompt", async () => {
+    const { runEngineV2 } = await import("../index");
+    const r = runEngineV2({ prompt: `Site da Clínica Sorriso Vivo. Serviços: Limpeza R$ 150; Clareamento R$ 600. WhatsApp: (11) 98888-7777.
+Sobre: Atendemos a família toda há 12 anos no centro de Campinas com cuidado humano.
+P: Aceitam convênio?
+R: Sim, os principais convênios odontológicos.`, images: ["https://x.test/a.jpg", "https://x.test/b.jpg"], projectName: "Clínica Sorriso Vivo" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.html).toContain('id="sobre"');
+    expect(r.html).toContain("Aceitam convênio?");
+    expect(r.html).toContain('data-section="form"');
+    expect(r.html).toContain("v2-fab");
+    expect(r.html).toContain("b.jpg");
+    expect(r.html).not.toContain('id="depoimentos"');
+  });
+});

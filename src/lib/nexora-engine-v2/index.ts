@@ -67,7 +67,7 @@ export function pickHeadline(prompt: string): string | null {
   return q ? q[1].trim() : null;
 }
 
-type Ctx = { b: Briefing; brand: string; headline: string; lead: string; wa: string; image: string | null; bp: Blueprint | null };
+type Ctx = { b: Briefing; brand: string; headline: string; lead: string; wa: string; image: string | null; images: string[]; bp: Blueprint | null };
 
 function topBar(c: Ctx): string {
   const items: string[] = [];
@@ -120,13 +120,56 @@ function why(c: Ctx): string {
   return `<section id="diferenciais" class="v2-sec alt" data-section="benefits"><div class="v2-wrap"><h2>Por que escolher a ${esc(c.brand)}</h2><div class="v2-grid">${items}</div></div></section>`;
 }
 
+
+/** Texto "Sobre" literal do cliente (sobre/história/quem somos: ...). Nunca inventa. */
+export function pickAbout(prompt: string): string | null {
+  const m = prompt.match(/(?:sobre(?:\s+n[oó]s)?|hist[oó]ria|quem\s+somos)\s*[:=]\s*([^\n]{20,600})/i);
+  return m ? cleanLabel(m[1].trim()) || null : null;
+}
+
+/** FAQ literal: linhas "P: ... R: ..." ou "Pergunta? Resposta". */
+export function pickFaq(prompt: string): Array<{ q: string; a: string }> {
+  const out: Array<{ q: string; a: string }> = [];
+  const re = /(?:^|\n)\s*(?:P|Pergunta)\s*[:\-]\s*([^\n]+?\?)\s*(?:\n\s*)?(?:R|Resposta)\s*[:\-]\s*([^\n]+)/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(prompt))) out.push({ q: m[1].trim(), a: m[2].trim() });
+  return out.slice(0, 8);
+}
+
+function about(c: Ctx, text: string | null): string {
+  if (!text) return "";
+  const img = c.images[1] ?? null;
+  const media = img ? `<img src="${esc(img)}" alt="${esc(c.brand)}" loading="lazy">` : "";
+  return `<section id="sobre" class="v2-sec${img ? " v2-split media-right" : ""}" data-section="about"><div class="v2-wrap">${media}<div><h2 style="text-align:left">Sobre a ${esc(c.brand)}</h2><p>${esc(text)}</p></div></div></section>`;
+}
+
+function proof(c: Ctx): string {
+  const t = c.b.testimonials.filter((x) => x.quote && x.author);
+  if (!t.length) return "";
+  const items = t.map((x) => `<figure class="v2-card"><blockquote>“${esc(x.quote)}”</blockquote><figcaption>— ${esc(x.author)}</figcaption></figure>`).join("");
+  return `<section id="depoimentos" class="v2-sec alt" data-section="testimonials"><div class="v2-wrap"><h2>O que dizem nossos clientes</h2><div class="v2-grid">${items}</div></div></section>`;
+}
+
+function faq(items: Array<{ q: string; a: string }>): string {
+  if (!items.length) return "";
+  const rows = items.map((x) => `<details class="v2-card"><summary>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join("");
+  return `<section id="faq" class="v2-sec" data-section="faq"><div class="v2-wrap v2-narrow"><h2>Perguntas frequentes</h2>${rows}</div></section>`;
+}
+
+function form(c: Ctx): string {
+  if (!c.wa) return "";
+  return `<form class="v2-form v2-card" data-section="form" onsubmit="event.preventDefault();var f=this;window.open(${JSON.stringify(c.wa)}+'?text='+encodeURIComponent('Olá! Sou '+f.nome.value+' ('+f.tel.value+'). '+f.msg.value),'_blank')"><label>Nome<input name="nome" required autocomplete="name"></label><label>WhatsApp<input name="tel" required inputmode="tel" autocomplete="tel"></label><label>Mensagem<textarea name="msg" rows="3" required></textarea></label><button class="v2-btn" type="submit">Enviar pelo WhatsApp</button></form>`;
+}
+
 function contact(c: Ctx): string {
+
   const rows: string[] = [];
   if (c.b.address) rows.push(`<p><strong>Endereço:</strong> ${esc(c.b.address)}</p>`);
   if (c.b.hoursLines.length) rows.push(`<p><strong>Horários:</strong> ${c.b.hoursLines.map(esc).join(" · ")}</p>`);
   if (c.b.contacts.email) rows.push(`<p><strong>E-mail:</strong> <a href="mailto:${esc(c.b.contacts.email)}">${esc(c.b.contacts.email)}</a></p>`);
   if (c.wa) rows.push(`<p><a class="v2-btn" href="${c.wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a></p>`);
-  return rows.length ? `<section id="contato" class="v2-sec" data-section="contact"><div class="v2-wrap"><h2>Fale com a ${esc(c.brand)}</h2>${rows.join("")}</div></section>` : "";
+  const f = form(c);
+  return rows.length ? `<section id="contato" class="v2-sec" data-section="contact"><div class="v2-wrap"><h2>Fale com a ${esc(c.brand)}</h2>${rows.join("")}${f}</div></section>` : "";
 }
 
 const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-ui,sans-serif;color:var(--fg,#16202e);background:var(--bg,#fff);line-height:1.6}
@@ -142,6 +185,10 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-
 #contato p{text-align:center}.v2-card .v2-btn{margin-top:1rem}.v2-cart{margin-top:2rem;padding:1.5rem;border-radius:10px;background:var(--muted,#f4f6f9)}.v2-cart ul{padding-left:1.2rem}
 .v2-hero.align-left{text-align:left;place-items:center start}.v2-hero.align-left h1,.v2-hero.align-left p{margin-left:0}.v2-hero.align-left .v2-actions{justify-content:flex-start}
 .v2-split{padding:clamp(2rem,6vw,5rem) 0}.v2-split .v2-wrap{display:grid;grid-template-columns:1fr;gap:2rem;align-items:center}.v2-split img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px}.v2-split h1{font-size:clamp(2rem,4.5vw,3.2rem);line-height:1.1;margin:0 0 1rem}.v2-split .v2-actions{justify-content:flex-start}
+.v2-narrow{max-width:760px}details.v2-card{margin-bottom:.75rem}details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}blockquote{margin:0 0 .75rem;font-style:italic}figure{margin:0}
+.v2-form{display:grid;gap:.9rem;max-width:520px;margin:2rem auto 0;text-align:left}.v2-form label{display:grid;gap:.3rem;font-weight:600}.v2-form input,.v2-form textarea{font:inherit;padding:.75rem;border:1px solid rgba(0,0,0,.18);border-radius:6px;min-height:44px}
+.v2-fab{position:fixed;right:1rem;bottom:1rem;z-index:20;background:#25d366;color:#08301a;font-weight:800;padding:.85rem 1.2rem;border-radius:999px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}@media(min-width:900px){.v2-fab{display:none}}
+.v2-sec.v2-split{padding:clamp(3rem,8vw,6rem) 0}
 @media(min-width:900px){.v2-split .v2-wrap{grid-template-columns:minmax(320px,1fr) minmax(320px,1fr)}.v2-split.media-right img{order:2}}`;
 
 function themeVars(bp: Blueprint | null): string {
@@ -167,15 +214,17 @@ export function runEngineV2(input: V2Input): V2Result {
       bp = bytes ? analyzeLayoutImage(bytes) : null;
       stages.push(bp ? "vision" : "vision_skipped");
     }
-    const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null, bp };
+    const c: Ctx = { b, brand, headline, lead, wa, image: input.images?.find(Boolean) ?? null, images: (input.images ?? []).filter(Boolean), bp };
     stages.push("sanitize");
 
-    const parts = { services: (isStore(input.prompt) && store(c)) || services(c), benefits: why(c), contact: contact(c) };
+    const parts = { about: about(c, pickAbout(input.prompt)), services: (isStore(input.prompt) && store(c)) || services(c), benefits: why(c), proof: proof(c), faq: faq(pickFaq(input.prompt)), contact: contact(c) };
     const nav: Array<[string, string]> = [["inicio", "Início"]];
+    if (parts.about) nav.push(["sobre", "Sobre"]);
     if (parts.services) nav.push(["servicos", "Serviços"]);
     if (parts.benefits) nav.push(["diferenciais", "Diferenciais"]);
+    if (parts.faq) nav.push(["faq", "Dúvidas"]);
     if (parts.contact) nav.push(["contato", "Contato"]);
-    const body = `${bp && !bp.topbar.present ? "" : topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.services}${parts.benefits}${parts.contact}</main><footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
+    const body = `${bp && !bp.topbar.present ? "" : topBar(c)}${header(c, nav)}<main id="inicio">${hero(c)}${parts.about}${parts.services}${parts.benefits}${parts.proof}${parts.faq}${parts.contact}</main>${c.wa ? `<a class="v2-fab" href="${c.wa}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>` : ""}<footer class="v2-sec alt"><div class="v2-wrap" style="text-align:center">© ${esc(brand)}</div></footer>`;
     let html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title><meta name="description" content="${esc(lead || headline)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap"><style>${CSS}${themeVars(bp)}</style></head><body>${body}</body></html>`;
     stages.push("render");
 

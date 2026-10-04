@@ -78,7 +78,7 @@ function palette(img: Img) {
   const bg = list[0].c;
   const fg = list.find((e) => Math.abs(lum(e.c) - lum(bg)) > 120)?.c ?? (lum(bg) > 128 ? [17, 24, 39] : [255, 255, 255]);
   // Destaque = cor saturada mais presente (≥0.3% da imagem): botões e marcas.
-  const vivid = list.filter((e) => sat(e.c) > 0.45 && lum(e.c) > 40 && e.n / total > 0.003);
+  const vivid = list.filter((e) => sat(e.c) > 0.5 && lum(e.c) > 50 && e.n / total > 0.0008);
   const accent = vivid[0]?.c ?? fg;
   const primary = list.find((e) => sat(e.c) > 0.25 && lum(e.c) < 110 && e.n / total > 0.01)?.c ?? (lum(bg) > 128 ? fg : bg);
   return { bg: hex(bg), fg: hex(fg as Rgb), primary: hex(primary), accent: hex(accent), bgLum: lum(bg) };

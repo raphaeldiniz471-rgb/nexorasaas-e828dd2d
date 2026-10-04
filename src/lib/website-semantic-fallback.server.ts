@@ -122,7 +122,7 @@ function layoutFor(ctx: SiteContext, kind: string, position: number) {
 /** Diferenciais como texto corrido (copy), nunca tabela; descarta itens eco (título = texto). */
 function benefitsProse(items: Array<{ h: string; p: string }>) {
   const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9à-ú]+/gi, "");
-  const ok = items.filter((i) => i.p && norm(i.p) !== norm(i.h) && !norm(i.p).startsWith(norm(i.h) + "") || i.p.length > i.h.length + 25);
+  const ok = items.filter((i) => i.p && norm(i.p) !== norm(i.h) && i.p.length > i.h.length + 25);
   if (!ok.length) return "";
   return `<div class="nx-prose">${ok
     .map((i) => `<p><strong>${esc(i.h.replace(/[.:]\s*$/, ""))}.</strong> ${esc(i.p)}</p>`)

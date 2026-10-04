@@ -734,7 +734,8 @@ function buildSectionBase(rawKind: string, ctx: SiteContext, position = 0): stri
         });
       }
 
-      return `<section data-section="contact" id="contato" class="nx-block"><div class="nx-wrap">${head(
+      const secType = kind === "booking-form" ? "booking" : "contact";
+      return `<section data-section="${secType}" id="contato" class="nx-block"><div class="nx-wrap">${head(
         "contact",
         "Contato",
         `Fale com a ${ctx.brand}`,
@@ -813,7 +814,8 @@ html{scroll-behavior:smooth}
 .nx-cards{display:grid;grid-template-columns:repeat(var(--nx-cols,3),minmax(0,1fr));gap:var(--nx-grid-gap);margin-top:32px;align-items:stretch}
 .nx-cards[data-count="2"]{grid-template-columns:${cardsTemplate}}
 .nx-card{display:flex;flex-direction:column}
-.nx-card{padding:28px;border:${t.shape.borderStyle === "none" ? "0" : "var(--nx-border-width) solid var(--line)"};border-radius:var(--nx-card-radius);background:var(--surface)}
+.nx-card{padding:28px;border:${t.shape.borderStyle === "none" ? "0" : "var(--nx-border-width) solid var(--line)"};border-radius:var(--nx-card-radius);background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.08),0 10px 30px -12px rgba(0,0,0,.25);transition:transform .25s ease,box-shadow .25s ease}
+@media (hover:hover){.nx-card:hover{transform:translateY(-4px);box-shadow:0 2px 4px rgba(0,0,0,.1),0 22px 44px -16px rgba(0,0,0,.35)}}
 .nx-card h3{font-family:var(--nx-display-font);font-size:19px;margin:0 0 10px;font-weight:700}
 .nx-card p{color:var(--muted);line-height:var(--nx-body-line-height);margin:0;font-size:15px}
 .nx-quote footer{display:flex;flex-direction:column;margin-top:18px}
@@ -951,6 +953,8 @@ ${body}
 ${hasCta ? "" : buildSectionHtml("cta", ctx, kinds.length)}
 </main>
 <footer class="nx-footer"><div class="nx-wrap nx-footin"><div><strong class="nx-logo">${esc(ctx.brand)}</strong><p>${esc(v.lead).slice(0, 140)}</p></div><nav class="nx-footlinks" aria-label="Links do rodapé">${navLinks}</nav><div class="nx-footcontact">${footerContact}</div></div><div class="nx-wrap nx-copy">© ${new Date().getFullYear()} ${esc(ctx.brand)} · Todos os direitos reservados.</div></footer>
+<style>@media (max-width:767px){body{padding-bottom:84px}.nx-sticky{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:flex;justify-content:center;align-items:center;min-height:52px;border-radius:var(--nx-card-radius);box-shadow:0 12px 32px rgba(0,0,0,.35)}}@media (min-width:768px){.nx-sticky{display:none}}</style>
+<a class="nx-btn nx-sticky" href="${ctx.contacts?.whatsapp ? `https://wa.me/${ctx.contacts.whatsapp.replace(/\D/g, "")}` : ctx.contacts?.phone ? `tel:${ctx.contacts.phone.replace(/\D/g, "")}` : "#contato"}" aria-label="${esc(v.ctaLabel)}">${esc(v.ctaLabel)}</a>
 </body>
 </html><!--SITE_END-->`;
 }

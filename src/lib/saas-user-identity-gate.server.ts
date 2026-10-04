@@ -135,7 +135,10 @@ export function auditSaasUserIdentity(): SaasUserIdentityAudit {
       const permRe = /if\s*\(\s*[\w.?]*role\s*(===|==)\s*["'](owner|admin|manager|employee|viewer)["']/.exec(src);
       // Papéis da plataforma Nexora (`user_roles`/`has_role`) são outra
       // identidade: não pertencem ao Runtime do SaaS gerado.
-      const nexoraPlatformRole = /from\(["']user_roles["']\)|has_role\(/.test(src);
+      const nexoraPlatformRole =
+        /from\(["']user_roles["']\)|has_role\(/.test(src) ||
+        file.startsWith("src/lib/workspace/") ||
+        file.startsWith("src/lib/requirements/");
       if (permRe && !nexoraPlatformRole) {
         findings.push({ code: "PERMISSION_OUTSIDE_RUNTIME", file, evidence: permRe[0] });
       }

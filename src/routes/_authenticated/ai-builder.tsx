@@ -163,6 +163,7 @@ const BUILDER_MENU: MenuEntry[] = [
   { kind: "group", label: "Mais" },
   { kind: "item", label: "Editor do site", Icon: FileText, action: { type: "view", view: "editor" } },
   { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
+  { kind: "item", label: "Banco de dados", Icon: Files, action: { type: "route", to: "/banco-de-dados" } },
   { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
   { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
   { kind: "item", label: "Páginas", Icon: Files, action: { type: "view", view: "paginas" } },
@@ -484,6 +485,7 @@ export function BuilderPage() {
 
   const runMenuAction = (action: MenuAction) => {
     if (action.type === "route") {
+      if (action.to === "/banco-de-dados") { void navigate({ to: "/banco-de-dados", search: { projectId: activeId ?? undefined } }); return; }
       void navigate({ to: action.to });
       return;
     }

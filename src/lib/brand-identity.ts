@@ -38,6 +38,9 @@ const STOP_START =
 function clean(raw: string): string {
   return raw
     .replace(/["“”'`]/g, "")
+    // Fim de frase encerra o nome: "Barbearia dos Cria. O objetivo..." → "Barbearia dos Cria".
+    .replace(/[.!?;:]\s.*$/s, "")
+    .replace(/\s+\b(IDENTIDADE|OBJETIVO|HERO|VISUAL|SERVI[ÇC]OS|CONTATO)\b.*$/, "")
     .replace(/[.,;:!?]+$/, "")
     .replace(/\s+\b(com|que|e\s+que|para|onde|usando|focad[oa]|voltad[oa]|preciso|quero)\b.*$/i, "")
     .replace(/\s+/g, " ")

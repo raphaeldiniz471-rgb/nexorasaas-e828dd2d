@@ -40,8 +40,8 @@ export function buildStrategy(b: Briefing): Strategy {
     b.differentials.length
       ? b.differentials
       : b.serviceFacts.length
-        ? b.serviceFacts.map((sv) => (sv.price ? `${sv.name} com valor fechado (${sv.price})` : `${sv.name} com escopo combinado antes de começar`))
-        : b.services.map((sv) => `${sv} com escopo combinado antes de começar`)
+        ? b.serviceFacts.map((sv) => (sv.price ? `${sv.name} por ${sv.price}` : sv.name))
+        : b.services.slice()
   );
 
 

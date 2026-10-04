@@ -4,7 +4,7 @@ import { applyUserAssetsToHtml, extractUserAssetUrls, setActiveUserAssets } from
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 import { repairSiteHtmlImages, sanitizeSiteHtmlImages } from "./site-image-utils";
 import { z } from "zod";
-import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, resolveField, stateDirective, hydrateTreeFromHtml } from "./site-state";
+import { applyPromptToState, effectiveBrand, normalizeSiteState, recordAiState, stateDirective, hydrateTreeFromHtml } from "./site-state";
 import { pickBrandFromPool } from "./site-brand-engine.server";
 import { buildDesignPlan } from "./site-design-engine.server";
 import type { NicheKey } from "./site-brain.server";

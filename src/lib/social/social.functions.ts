@@ -147,7 +147,7 @@ export const confirmManualPublish = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: run, error } = await context.supabase.from("social_publish_runs").update({ status: "published" })
-      .eq("id", data.id).eq("user_id", context.userId).eq("status", "pending_manual");
+      .eq("id", data.id).eq("user_id", context.userId).eq("status", "pending_manual").select("id,automation_id,platform");
     if (error) throw error;
     const row = run?.[0];
     if (row) await context.supabase.from("social_automation_events").insert({

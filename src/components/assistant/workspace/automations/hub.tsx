@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Activity, ArrowLeft, CalendarClock, Check, FileImage, History, Link2, ListChecks, Pause, Play, Plus, Settings2, ShieldAlert, Trash2, X } from "lucide-react";
 import {
   addSocialAccount, confirmManualPublish, deleteSocialAutomation, listSocialAutomationEvents, listSocialOverview, listSocialRuns,
-  removeSocialAccount, saveSocialAutomation, setSocialAutomationStatus,
+  removeSocialAccount, saveSocialAutomation, setSocialAutomationStatus, uploadSocialCreative,
 } from "@/lib/social/social.functions";
 import { completeSocialOAuth, startSocialOAuth } from "@/lib/social/oauth.functions";
 import { PLATFORMS, PLATFORM_FIELDS, PLATFORM_LABEL, PLATFORM_MODE, type Frequency, type Platform } from "@/lib/social/social";
@@ -218,6 +218,23 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
   const saveFn = useServerFn(saveSocialAutomation);
   const startFn = useServerFn(startSocialOAuth);
   const completeFn = useServerFn(completeSocialOAuth);
+  const uploadFn = useServerFn(uploadSocialCreative);
+  const [uploading, setUploading] = useState(false);
+  const pickFromGallery = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setUploading(true);
+    try {
+      for (const f of Array.from(files)) {
+        if (f.size > 20 * 1024 * 1024) { toast.error(`${f.name} passa de 20 MB.`); continue; }
+        const b64 = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] ?? ""); r.onerror = no; r.readAsDataURL(f); });
+        const row: any = await uploadFn({ data: { filename: f.name, mime_type: f.type || "video/mp4", content_base64: b64 } });
+        setCreativeIds((x) => [...x, row.id]);
+      }
+      refresh();
+      toast.success("Adicionado da galeria");
+    } catch (e: any) { toast.error("Não consegui enviar.", { description: e?.message }); }
+    finally { setUploading(false); }
+  };
   const [connecting, setConnecting] = useState<Platform | null>(null);
   const [step, setStep] = useState(0);
   const [name, setName] = useState(edit?.name ?? "Conteúdo diário");
@@ -333,6 +350,10 @@ function Wizard({ data, edit, onDone }: { data: any; edit?: any; onDone: (id?: s
         {step === 1 && (
           <div className="space-y-3">
             <h4 className="font-medium">Quais criativos serão publicados?</h4>
+            <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-primary/60 px-3 py-4 text-sm text-primary ${uploading ? "opacity-60" : ""}`}>
+              <Plus className="h-4 w-4" /> {uploading ? "Enviando…" : "Adicionar da galeria"}
+              <input type="file" accept="video/*,image/*" multiple className="hidden" disabled={uploading} onChange={(e) => { pickFromGallery(e.target.files); e.target.value = ""; }} />
+            </label>
             <div className="flex flex-wrap gap-2 text-xs">
               {[["all", "Todos"], ["video", "Somente vídeos"], ...groups.slice(0, 6).map((g, i) => [g, `Projeto ${i + 1}`])].map(([k, l]) => (
                 <button key={k} onClick={() => setFilter(k)} className={`rounded-full border px-3 py-1 ${filter === k ? "border-primary text-primary" : "border-border/60"}`}>{l}</button>

@@ -160,3 +160,19 @@ export const confirmManualPublish = createServerFn({ method: "POST" })
     });
     return { ok: true };
   });
+
+export const uploadSocialCreative = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    filename: z.string().trim().min(1).max(200),
+    mime_type: z.string().regex(/^(video|image)\//),
+    content_base64: z.string().min(1).max(28_000_000),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("assistant_artifacts").insert({
+      user_id: context.userId, title: data.filename.replace(/\.[^.]+$/, ""), filename: data.filename,
+      mime_type: data.mime_type, content_base64: data.content_base64, kind: "creative", metadata: { source: "gallery" },
+    }).select("id,title,filename,mime_type,kind,conversation_id,created_at").single();
+    if (error) throw error;
+    return row;
+  });

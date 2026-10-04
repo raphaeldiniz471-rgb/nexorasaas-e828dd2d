@@ -702,7 +702,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     const { data: project } = await supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,current_version_id,category")
+      .select("id,name,current_version_id,category,site_state" as "id,name,current_version_id,category")
       .eq("id", data.projectId)
       .eq("user_id", userId)
       .maybeSingle();

@@ -1189,6 +1189,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       const editorialOk = !!editorialReport && editorialReport.score >= 70;
       const useEngine = !editorialOk && !!report && report.score >= 70;
       raw = useEngine ? candidate : editorial;
+      // NEXORA ENGINE V2 — adormecido; só assume com NEXORA_ENGINE_V2="1" e portão aprovado.
+      const { isEngineV2Active, runEngineV2 } = await import("./nexora-engine-v2");
+      if (isEngineV2Active()) {
+        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean) });
+        if (v2.ok) raw = v2.html;
+        else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
+      }
       qualityStatus = "passed";
       qualityMeta = {
         score: useEngine ? report?.score : editorialReport?.score,

@@ -293,7 +293,9 @@ export function extractRequirements(rawPrompt: string): UserRequirements {
     !waRaw && !phoneRaw
       ? prompt.match(/(?:^|\s)(\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4})(?:\s|$)/)?.[1]
       : undefined;
-  const wa = waRaw ? waNumber(waRaw) : looseNumber ? waNumber(looseNumber) : null;
+  // Pedido "pelo WhatsApp" com só um telefone informado: o mesmo número vira o WhatsApp.
+  const waByIntent = !waRaw && phoneRaw && /\bwhats?app\b|\bzap\b/i.test(prompt) ? phoneRaw : null;
+  const wa = waRaw ? waNumber(waRaw) : waByIntent ? waNumber(waByIntent) : looseNumber ? waNumber(looseNumber) : null;
   if (wa) contacts.whatsapp = wa;
   if (phoneRaw) contacts.phone = waNumber(phoneRaw) ?? digitsOnly(phoneRaw);
   const email = prompt.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];

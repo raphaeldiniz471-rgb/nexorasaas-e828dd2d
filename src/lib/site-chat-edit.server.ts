@@ -413,7 +413,11 @@ export function applyOps(html: string, ops: EditOp[], ctx: EditContext = {}): Ap
 
       if (op.op === "set_palette") {
         // MUTATE_TOKENS: altera só os tokens canônicos; HTML/textos/layout intactos.
-        const merged = resolveProjectPalette({ userOverrides: op.layer, persisted: ctx.paletteLayer ?? null });
+        const base: PaletteLayer = { ...(ctx.paletteLayer ?? {}) };
+        if (op.layer.theme_mode && !op.layer.background_color) delete base.background_color;
+        if (op.layer.primary_color && !op.layer.accent_color) delete base.accent_color;
+        const merged = resolveProjectPalette({ userOverrides: { ...base, ...op.layer } });
+        op.layer = merged.layer;
         out = applyCanonicalPalette(out, merged.palette);
         results.push({ op: op.op, ok: true, detail: `Tema atualizado (${merged.palette.primary}, ${merged.palette.mode === "dark" ? "escuro" : "claro"})` });
         continue;

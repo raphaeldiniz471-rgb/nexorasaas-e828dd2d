@@ -556,6 +556,18 @@ export const editSiteByChat = createServerFn({ method: "POST" })
 
     outcome = { ...outcome, html: editedHtml };
 
+    // REGRESSION GUARD no HTML (vale também para sites legados).
+    {
+      const { classifyMutation, htmlRegressionGuard } = await import("./site-state/mutations");
+      const drift = themeOp || renamedTo ? [] : htmlRegressionGuard(html, outcome.html, classifyMutation(data.prompt)?.intent);
+      if (drift.length) {
+        console.warn("[chat-edit][regressionGuard]", { projectId: project.id, drift });
+        await releaseHeld();
+        throw new SiteEditError("NOT_APPLIED", "Alteração bloqueada: partes do site fora do seu pedido seriam modificadas. Nada foi salvo.");
+      }
+    }
+
+
     // 4) Nova versão (histórico preservado, rollback possível).
     const { data: newVersionId, error } = await supabaseAdmin.rpc(
       "ai_builder_create_version" as never,

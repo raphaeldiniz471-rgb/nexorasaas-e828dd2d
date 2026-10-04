@@ -9,185 +9,149 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as InstallRouteImport } from './routes/install'
-import { Route as CentralRouteImport } from './routes/central'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AreaRouteImport } from './routes/area'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
-import { Route as SaasUsersRouteImport } from './routes/saas.users'
-import { Route as SaasLoginRouteImport } from './routes/saas.login'
-import { Route as SaasInviteRouteImport } from './routes/saas.invite'
-import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
-import { Route as SSlugRouteImport } from './routes/s.$slug'
-import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
-import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
-import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
-import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
-import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
-import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
-import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
-import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
-import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
-import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
-import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
-import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
-import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
-import { Route as AuthenticatedPipelineMonitorRouteImport } from './routes/_authenticated/pipeline-monitor'
-import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
-import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
-import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
-import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
-import { Route as AuthenticatedOperacoesRouteImport } from './routes/_authenticated/operacoes'
-import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
-import { Route as AuthenticatedMeusSitesRouteImport } from './routes/_authenticated/meus-sites'
-import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
-import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authenticated/inteligencia'
-import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
-import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
-import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedCrescimentoRouteImport } from './routes/_authenticated/crescimento'
-import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
-import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
-import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
-import { Route as AuthenticatedBancoDeDadosRouteImport } from './routes/_authenticated/banco-de-dados'
-import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
-import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
-import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
-import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
-import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
-import { Route as AuthenticatedAfiliadosRouteImport } from './routes/_authenticated/afiliados'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AreaRouteImport } from './routes/area'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CentralRouteImport } from './routes/central'
+import { Route as InstallRouteImport } from './routes/install'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin-dashboard'
+import { Route as AuthenticatedAfiliadosRouteImport } from './routes/_authenticated/afiliados'
+import { Route as AuthenticatedAgendamentosRouteImport } from './routes/_authenticated/agendamentos'
+import { Route as AuthenticatedAiBuilderRouteImport } from './routes/_authenticated/ai-builder'
+import { Route as AuthenticatedApiKeysRouteImport } from './routes/_authenticated/api-keys'
+import { Route as AuthenticatedAssistenteRouteImport } from './routes/_authenticated/assistente'
+import { Route as AuthenticatedAulasRouteImport } from './routes/_authenticated/aulas'
+import { Route as AuthenticatedBancoDeDadosRouteImport } from './routes/_authenticated/banco-de-dados'
+import { Route as AuthenticatedBibliotecaRouteImport } from './routes/_authenticated/biblioteca'
+import { Route as AuthenticatedConfiguracoesRouteImport } from './routes/_authenticated/configuracoes'
+import { Route as AuthenticatedCreditosRouteImport } from './routes/_authenticated/creditos'
+import { Route as AuthenticatedCrescimentoRouteImport } from './routes/_authenticated/crescimento'
 import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
-import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
-import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
-import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
-import { Route as AuthenticatedDocumentosIndexRouteImport } from './routes/_authenticated/documentos.index'
-import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
-import { Route as OauthSocialReturnRouteImport } from './routes/oauth/social/return'
-import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
-import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
-import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
-import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
-import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
-import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
-import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
-import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
-import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
-import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
-import { Route as AuthenticatedEstudosIdRouteImport } from './routes/_authenticated/estudos.$id'
-import { Route as AuthenticatedDocumentosIdRouteImport } from './routes/_authenticated/documentos.$id'
-import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
-import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard/$id'
-import { Route as AuthenticatedCrmNovoRouteImport } from './routes/_authenticated/crm/novo'
-import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
-import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
-import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
-import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
-import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
-import { Route as AuthenticatedConcursosSlugRouteImport } from './routes/_authenticated/concursos.$slug'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDominiosRouteImport } from './routes/_authenticated/dominios'
+import { Route as AuthenticatedFinancasRouteImport } from './routes/_authenticated/financas'
+import { Route as AuthenticatedIaRouteImport } from './routes/_authenticated/ia'
+import { Route as AuthenticatedInteligenciaRouteImport } from './routes/_authenticated/inteligencia'
+import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
+import { Route as AuthenticatedMeusSitesRouteImport } from './routes/_authenticated/meus-sites'
+import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
+import { Route as AuthenticatedOperacoesRouteImport } from './routes/_authenticated/operacoes'
+import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
+import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
+import { Route as AuthenticatedPagamentosRouteImport } from './routes/_authenticated/pagamentos'
+import { Route as AuthenticatedPerfilRouteImport } from './routes/_authenticated/perfil'
+import { Route as AuthenticatedPipelineMonitorRouteImport } from './routes/_authenticated/pipeline-monitor'
+import { Route as AuthenticatedPlanosRouteImport } from './routes/_authenticated/planos'
+import { Route as AuthenticatedPortfolioRouteImport } from './routes/_authenticated/portfolio'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
+import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
+import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
+import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
+import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
+import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
+import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
+import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
+import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
+import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
+import { Route as SSlugRouteImport } from './routes/s.$slug'
+import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
+import { Route as SaasInviteRouteImport } from './routes/saas.invite'
+import { Route as SaasLoginRouteImport } from './routes/saas.login'
+import { Route as SaasUsersRouteImport } from './routes/saas.users'
+import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as AuthenticatedApresentacoesIdRouteImport } from './routes/_authenticated/apresentacoes.$id'
-import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
-import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
-import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
-import { Route as ApiPublicWebhooksResendInboundRouteImport } from './routes/api/public/webhooks/resend-inbound'
-import { Route as ApiPublicWebhooksResendRouteImport } from './routes/api/public/webhooks/resend'
-import { Route as ApiPublicWebhooksNexoraBillingRouteImport } from './routes/api/public/webhooks/nexora-billing'
-import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
-import { Route as ApiPublicWebhooksBankingRouteImport } from './routes/api/public/webhooks/banking'
-import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
-import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
-import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
-import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
-import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
-import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
-import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
-import { Route as ApiPublicHooksMailCenterDispatchRouteImport } from './routes/api/public/hooks/mail-center-dispatch'
-import { Route as ApiPublicHooksFinanceJobsRouteImport } from './routes/api/public/hooks/finance-jobs'
-import { Route as ApiPublicHooksEmailQueueRouteImport } from './routes/api/public/hooks/email-queue'
-import { Route as ApiPublicHooksDomainAutoConfigureRouteImport } from './routes/api/public/hooks/domain-auto-configure'
-import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
-import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
-import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
-import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
-import { Route as ApiPublicHooksBrainSelfImproveRouteImport } from './routes/api/public/hooks/brain-self-improve'
-import { Route as ApiPublicHooksBrainSeedTickRouteImport } from './routes/api/public/hooks/brain-seed-tick'
-import { Route as ApiPublicHooksBrainOrchestrateRouteImport } from './routes/api/public/hooks/brain-orchestrate'
-import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/api/public/hooks/brain-meta-analytics'
-import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
-import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
-import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
-import { Route as ApiPublicHooksAssistantAutomationsRouteImport } from './routes/api/public/hooks/assistant-automations'
-import { Route as ApiPublicExecutionResultRouteImport } from './routes/api/public/execution/result'
-import { Route as ApiPublicExecutionHeartbeatRouteImport } from './routes/api/public/execution/heartbeat'
-import { Route as ApiPublicExecutionEventsRouteImport } from './routes/api/public/execution/events'
-import { Route as ApiPublicExecutionClaimRouteImport } from './routes/api/public/execution/claim'
-import { Route as AuthenticatedProjetoProjectIdConsoleRouteImport } from './routes/_authenticated/projeto.$projectId.console'
-import { Route as AuthenticatedFinanceiroBankCallbackRouteImport } from './routes/_authenticated/financeiro.bank.callback'
+import { Route as AuthenticatedConcursosSlugRouteImport } from './routes/_authenticated/concursos.$slug'
+import { Route as AuthenticatedConfiguracoesWhatsappRouteImport } from './routes/_authenticated/configuracoes/whatsapp'
+import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as AuthenticatedCrmIdRouteImport } from './routes/_authenticated/crm/$id'
+import { Route as AuthenticatedCrmAuditoriaRouteImport } from './routes/_authenticated/crm/auditoria'
+import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
+import { Route as AuthenticatedCrmKanbanRouteImport } from './routes/_authenticated/crm/kanban'
+import { Route as AuthenticatedCrmNovoRouteImport } from './routes/_authenticated/crm/novo'
+import { Route as AuthenticatedDashboardIdRouteImport } from './routes/_authenticated/dashboard/$id'
+import { Route as AuthenticatedDashboardAuditoriaRouteImport } from './routes/_authenticated/dashboard/auditoria'
+import { Route as AuthenticatedDocumentosIndexRouteImport } from './routes/_authenticated/documentos.index'
+import { Route as AuthenticatedDocumentosIdRouteImport } from './routes/_authenticated/documentos.$id'
+import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
+import { Route as AuthenticatedEstudosIdRouteImport } from './routes/_authenticated/estudos.$id'
+import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
+import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
+import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
+import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticated/tasks/new'
+import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
+import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
+import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
+import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
+import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
+import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
+import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
+import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
+import { Route as OauthSocialReturnRouteImport } from './routes/oauth/social/return'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
-import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
-import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
-import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './routes/api/public/webhooks/mercadopago.$gatewayId'
-import { Route as ApiPublicWebhooksKiwifyGatewayIdRouteImport } from './routes/api/public/webhooks/kiwify.$gatewayId'
-import { Route as ApiPublicWebhooksHotmartGatewayIdRouteImport } from './routes/api/public/webhooks/hotmart.$gatewayId'
-import { Route as ApiPublicWebhooksEduzzGatewayIdRouteImport } from './routes/api/public/webhooks/eduzz.$gatewayId'
-import { Route as ApiPublicV1RenderProgressRouteImport } from './routes/api/public/v1/render/progress'
-import { Route as ApiPublicV1RenderNextRouteImport } from './routes/api/public/v1/render/next'
-import { Route as ApiPublicV1RenderCompleteRouteImport } from './routes/api/public/v1/render/complete'
-import { Route as ApiPublicOauthAdsCallbackRouteImport } from './routes/api/public/oauth/ads/callback'
+import { Route as AuthenticatedFinanceiroBankCallbackRouteImport } from './routes/_authenticated/financeiro.bank.callback'
+import { Route as AuthenticatedProjetoProjectIdConsoleRouteImport } from './routes/_authenticated/projeto.$projectId.console'
+import { Route as ApiPublicExecutionClaimRouteImport } from './routes/api/public/execution/claim'
+import { Route as ApiPublicExecutionEventsRouteImport } from './routes/api/public/execution/events'
+import { Route as ApiPublicExecutionHeartbeatRouteImport } from './routes/api/public/execution/heartbeat'
+import { Route as ApiPublicExecutionResultRouteImport } from './routes/api/public/execution/result'
+import { Route as ApiPublicHooksAssistantAutomationsRouteImport } from './routes/api/public/hooks/assistant-automations'
+import { Route as ApiPublicHooksBrainArchitectureManagerRouteImport } from './routes/api/public/hooks/brain-architecture-manager'
+import { Route as ApiPublicHooksBrainEvolutionCycleRouteImport } from './routes/api/public/hooks/brain-evolution-cycle'
+import { Route as ApiPublicHooksBrainEvolutionTickRouteImport } from './routes/api/public/hooks/brain-evolution-tick'
+import { Route as ApiPublicHooksBrainMetaAnalyticsRouteImport } from './routes/api/public/hooks/brain-meta-analytics'
+import { Route as ApiPublicHooksBrainOrchestrateRouteImport } from './routes/api/public/hooks/brain-orchestrate'
+import { Route as ApiPublicHooksBrainSeedTickRouteImport } from './routes/api/public/hooks/brain-seed-tick'
+import { Route as ApiPublicHooksBrainSelfImproveRouteImport } from './routes/api/public/hooks/brain-self-improve'
+import { Route as ApiPublicHooksBrainSmoke85RouteImport } from './routes/api/public/hooks/brain-smoke-8-5'
+import { Route as ApiPublicHooksBrainStrategicPlannerRouteImport } from './routes/api/public/hooks/brain-strategic-planner'
+import { Route as ApiPublicHooksBrainVerticalSelectRouteImport } from './routes/api/public/hooks/brain-vertical-select'
+import { Route as ApiPublicHooksCreativeJobsReaperRouteImport } from './routes/api/public/hooks/creative-jobs-reaper'
+import { Route as ApiPublicHooksDomainAutoConfigureRouteImport } from './routes/api/public/hooks/domain-auto-configure'
+import { Route as ApiPublicHooksEmailQueueRouteImport } from './routes/api/public/hooks/email-queue'
+import { Route as ApiPublicHooksFinanceJobsRouteImport } from './routes/api/public/hooks/finance-jobs'
+import { Route as ApiPublicHooksMailCenterDispatchRouteImport } from './routes/api/public/hooks/mail-center-dispatch'
+import { Route as ApiPublicHooksPerfMetricsRouteImport } from './routes/api/public/hooks/perf-metrics'
+import { Route as ApiPublicHooksVisualReferenceTickRouteImport } from './routes/api/public/hooks/visual-reference-tick'
+import { Route as ApiPublicPreviewProjectIdRouteImport } from './routes/api/public/preview.$projectId'
+import { Route as ApiPublicSystemBundleProjectIdRouteImport } from './routes/api/public/system-bundle.$projectId'
+import { Route as ApiPublicV1AccountRouteImport } from './routes/api/public/v1/account'
+import { Route as ApiPublicV1CreativeRouteImport } from './routes/api/public/v1/creative'
+import { Route as ApiPublicV1OpenapiRouteImport } from './routes/api/public/v1/openapi'
+import { Route as ApiPublicWebhooksBankingRouteImport } from './routes/api/public/webhooks/banking'
+import { Route as ApiPublicWebhooksMpRouteImport } from './routes/api/public/webhooks/mp'
+import { Route as ApiPublicWebhooksNexoraBillingRouteImport } from './routes/api/public/webhooks/nexora-billing'
+import { Route as ApiPublicWebhooksResendRouteImport } from './routes/api/public/webhooks/resend'
+import { Route as ApiPublicWebhooksResendInboundRouteImport } from './routes/api/public/webhooks/resend-inbound'
+import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
+import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
+import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 import { Route as ApiPublicCalendarTokenIcsRouteImport } from './routes/api/public/calendar.$token.ics'
+import { Route as ApiPublicOauthAdsCallbackRouteImport } from './routes/api/public/oauth/ads/callback'
+import { Route as ApiPublicV1RenderCompleteRouteImport } from './routes/api/public/v1/render/complete'
+import { Route as ApiPublicV1RenderNextRouteImport } from './routes/api/public/v1/render/next'
+import { Route as ApiPublicV1RenderProgressRouteImport } from './routes/api/public/v1/render/progress'
+import { Route as ApiPublicWebhooksEduzzGatewayIdRouteImport } from './routes/api/public/webhooks/eduzz.$gatewayId'
+import { Route as ApiPublicWebhooksHotmartGatewayIdRouteImport } from './routes/api/public/webhooks/hotmart.$gatewayId'
+import { Route as ApiPublicWebhooksKiwifyGatewayIdRouteImport } from './routes/api/public/webhooks/kiwify.$gatewayId'
+import { Route as ApiPublicWebhooksMercadopagoGatewayIdRouteImport } from './routes/api/public/webhooks/mercadopago.$gatewayId'
+import { Route as ApiPublicWebhooksMonetizzeGatewayIdRouteImport } from './routes/api/public/webhooks/monetizze.$gatewayId'
+import { Route as ApiPublicWebhooksStripeGatewayIdRouteImport } from './routes/api/public/webhooks/stripe.$gatewayId'
 
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
-  id: '/robots.txt',
-  path: '/robots.txt',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const InstallRoute = InstallRouteImport.update({
-  id: '/install',
-  path: '/install',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CentralRoute = CentralRouteImport.update({
-  id: '/central',
-  path: '/central',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AreaRoute = AreaRouteImport.update({
-  id: '/area',
-  path: '/area',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -195,230 +159,60 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const AreaRoute = AreaRouteImport.update({
+  id: '/area',
+  path: '/area',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SysProjectIdRoute = SysProjectIdRouteImport.update({
-  id: '/sys/$projectId',
-  path: '/sys/$projectId',
+const CentralRoute = CentralRouteImport.update({
+  id: '/central',
+  path: '/central',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SaasUsersRoute = SaasUsersRouteImport.update({
-  id: '/saas/users',
-  path: '/saas/users',
+const InstallRoute = InstallRouteImport.update({
+  id: '/install',
+  path: '/install',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SaasLoginRoute = SaasLoginRouteImport.update({
-  id: '/saas/login',
-  path: '/saas/login',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SaasInviteRoute = SaasInviteRouteImport.update({
-  id: '/saas/invite',
-  path: '/saas/invite',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
-  id: '/saas/forgot-password',
-  path: '/saas/forgot-password',
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SSlugRoute = SSlugRouteImport.update({
-  id: '/s/$slug',
-  path: '/s/$slug',
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
-  id: '/obrigado/$queueId',
-  path: '/obrigado/$queueId',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthConfirmRoute = AuthConfirmRouteImport.update({
-  id: '/auth_/confirm',
-  path: '/auth/confirm',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthCallbackRoute = AuthCallbackRouteImport.update({
-  id: '/auth_/callback',
-  path: '/auth/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiExecuteTestRoute = ApiExecuteTestRouteImport.update({
-  id: '/api/execute-test',
-  path: '/api/execute-test',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiExecuteBenchmarkRoute = ApiExecuteBenchmarkRouteImport.update({
-  id: '/api/execute-benchmark',
-  path: '/api/execute-benchmark',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
-  id: '/api/assistant-chat',
-  path: '/api/assistant-chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
-  id: '/saude-saas',
-  path: '/saude-saas',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSaudeNexoraRoute =
-  AuthenticatedSaudeNexoraRouteImport.update({
-    id: '/saude-nexora',
-    path: '/saude-nexora',
+const AuthenticatedAdminDashboardRoute =
+  AuthenticatedAdminDashboardRouteImport.update({
+    id: '/admin-dashboard',
+    path: '/admin-dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
-  id: '/relatorios',
-  path: '/relatorios',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedProjetosRoute = AuthenticatedProjetosRouteImport.update({
-  id: '/projetos',
-  path: '/projetos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPortfolioRoute = AuthenticatedPortfolioRouteImport.update({
-  id: '/portfolio',
-  path: '/portfolio',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPlanosRoute = AuthenticatedPlanosRouteImport.update({
-  id: '/planos',
-  path: '/planos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPipelineMonitorRoute =
-  AuthenticatedPipelineMonitorRouteImport.update({
-    id: '/pipeline-monitor',
-    path: '/pipeline-monitor',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
-  id: '/perfil',
-  path: '/perfil',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPagamentosRoute = AuthenticatedPagamentosRouteImport.update({
-  id: '/pagamentos',
-  path: '/pagamentos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedOwnerCoreRoute = AuthenticatedOwnerCoreRouteImport.update({
-  id: '/owner-core',
-  path: '/owner-core',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
-  id: '/owner',
-  path: '/owner',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedOperacoesRoute = AuthenticatedOperacoesRouteImport.update({
-  id: '/operacoes',
-  path: '/operacoes',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedNexoraBrainRoute =
-  AuthenticatedNexoraBrainRouteImport.update({
-    id: '/nexora-brain',
-    path: '/nexora-brain',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMeusSitesRoute = AuthenticatedMeusSitesRouteImport.update({
-  id: '/meus-sites',
-  path: '/meus-sites',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedMensagensRoute = AuthenticatedMensagensRouteImport.update({
-  id: '/mensagens',
-  path: '/mensagens',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedInteligenciaRoute =
-  AuthenticatedInteligenciaRouteImport.update({
-    id: '/inteligencia',
-    path: '/inteligencia',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedIaRoute = AuthenticatedIaRouteImport.update({
-  id: '/ia',
-  path: '/ia',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedFinancasRoute = AuthenticatedFinancasRouteImport.update({
-  id: '/financas',
-  path: '/financas',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedDominiosRoute = AuthenticatedDominiosRouteImport.update({
-  id: '/dominios',
-  path: '/dominios',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedCrescimentoRoute =
-  AuthenticatedCrescimentoRouteImport.update({
-    id: '/crescimento',
-    path: '/crescimento',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCreditosRoute = AuthenticatedCreditosRouteImport.update({
-  id: '/creditos',
-  path: '/creditos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedConfiguracoesRoute =
-  AuthenticatedConfiguracoesRouteImport.update({
-    id: '/configuracoes',
-    path: '/configuracoes',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedBibliotecaRoute = AuthenticatedBibliotecaRouteImport.update({
-  id: '/biblioteca',
-  path: '/biblioteca',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedBancoDeDadosRoute =
-  AuthenticatedBancoDeDadosRouteImport.update({
-    id: '/banco-de-dados',
-    path: '/banco-de-dados',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAulasRoute = AuthenticatedAulasRouteImport.update({
-  id: '/aulas',
-  path: '/aulas',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
-  id: '/assistente',
-  path: '/assistente',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
-  id: '/api-keys',
-  path: '/api-keys',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
-  id: '/ai-builder',
-  path: '/ai-builder',
+const AuthenticatedAfiliadosRoute = AuthenticatedAfiliadosRouteImport.update({
+  id: '/afiliados',
+  path: '/afiliados',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedAgendamentosRoute =
@@ -427,15 +221,52 @@ const AuthenticatedAgendamentosRoute =
     path: '/agendamentos',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedAfiliadosRoute = AuthenticatedAfiliadosRouteImport.update({
-  id: '/afiliados',
-  path: '/afiliados',
+const AuthenticatedAiBuilderRoute = AuthenticatedAiBuilderRouteImport.update({
+  id: '/ai-builder',
+  path: '/ai-builder',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAdminDashboardRoute =
-  AuthenticatedAdminDashboardRouteImport.update({
-    id: '/admin-dashboard',
-    path: '/admin-dashboard',
+const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAssistenteRoute = AuthenticatedAssistenteRouteImport.update({
+  id: '/assistente',
+  path: '/assistente',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAulasRoute = AuthenticatedAulasRouteImport.update({
+  id: '/aulas',
+  path: '/aulas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBancoDeDadosRoute =
+  AuthenticatedBancoDeDadosRouteImport.update({
+    id: '/banco-de-dados',
+    path: '/banco-de-dados',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedBibliotecaRoute = AuthenticatedBibliotecaRouteImport.update({
+  id: '/biblioteca',
+  path: '/biblioteca',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedConfiguracoesRoute =
+  AuthenticatedConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedCreditosRoute = AuthenticatedCreditosRouteImport.update({
+  id: '/creditos',
+  path: '/creditos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCrescimentoRoute =
+  AuthenticatedCrescimentoRouteImport.update({
+    id: '/crescimento',
+    path: '/crescimento',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
@@ -443,22 +274,236 @@ const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
   path: '/crm',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedWhatsappIndexRoute =
-  AuthenticatedWhatsappIndexRouteImport.update({
-    id: '/whatsapp/',
-    path: '/whatsapp/',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
-  id: '/tasks/',
-  path: '/tasks/',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedEstudosIndexRoute =
-  AuthenticatedEstudosIndexRouteImport.update({
-    id: '/estudos/',
-    path: '/estudos/',
+const AuthenticatedDominiosRoute = AuthenticatedDominiosRouteImport.update({
+  id: '/dominios',
+  path: '/dominios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFinancasRoute = AuthenticatedFinancasRouteImport.update({
+  id: '/financas',
+  path: '/financas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedIaRoute = AuthenticatedIaRouteImport.update({
+  id: '/ia',
+  path: '/ia',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInteligenciaRoute =
+  AuthenticatedInteligenciaRouteImport.update({
+    id: '/inteligencia',
+    path: '/inteligencia',
     getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMensagensRoute = AuthenticatedMensagensRouteImport.update({
+  id: '/mensagens',
+  path: '/mensagens',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeusSitesRoute = AuthenticatedMeusSitesRouteImport.update({
+  id: '/meus-sites',
+  path: '/meus-sites',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedNexoraBrainRoute =
+  AuthenticatedNexoraBrainRouteImport.update({
+    id: '/nexora-brain',
+    path: '/nexora-brain',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOperacoesRoute = AuthenticatedOperacoesRouteImport.update({
+  id: '/operacoes',
+  path: '/operacoes',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
+  id: '/owner',
+  path: '/owner',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOwnerCoreRoute = AuthenticatedOwnerCoreRouteImport.update({
+  id: '/owner-core',
+  path: '/owner-core',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPagamentosRoute = AuthenticatedPagamentosRouteImport.update({
+  id: '/pagamentos',
+  path: '/pagamentos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPerfilRoute = AuthenticatedPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPipelineMonitorRoute =
+  AuthenticatedPipelineMonitorRouteImport.update({
+    id: '/pipeline-monitor',
+    path: '/pipeline-monitor',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPlanosRoute = AuthenticatedPlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPortfolioRoute = AuthenticatedPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProjetosRoute = AuthenticatedProjetosRouteImport.update({
+  id: '/projetos',
+  path: '/projetos',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedRelatoriosRoute = AuthenticatedRelatoriosRouteImport.update({
+  id: '/relatorios',
+  path: '/relatorios',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSaudeNexoraRoute =
+  AuthenticatedSaudeNexoraRouteImport.update({
+    id: '/saude-nexora',
+    path: '/saude-nexora',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
+  id: '/saude-saas',
+  path: '/saude-saas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
+  id: '/api/assistant-chat',
+  path: '/api/assistant-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExecuteBenchmarkRoute = ApiExecuteBenchmarkRouteImport.update({
+  id: '/api/execute-benchmark',
+  path: '/api/execute-benchmark',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExecuteTestRoute = ApiExecuteTestRouteImport.update({
+  id: '/api/execute-test',
+  path: '/api/execute-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth_/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthConfirmRoute = AuthConfirmRouteImport.update({
+  id: '/auth_/confirm',
+  path: '/auth/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
+  id: '/obrigado/$queueId',
+  path: '/obrigado/$queueId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasForgotPasswordRoute = SaasForgotPasswordRouteImport.update({
+  id: '/saas/forgot-password',
+  path: '/saas/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasInviteRoute = SaasInviteRouteImport.update({
+  id: '/saas/invite',
+  path: '/saas/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasLoginRoute = SaasLoginRouteImport.update({
+  id: '/saas/login',
+  path: '/saas/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SaasUsersRoute = SaasUsersRouteImport.update({
+  id: '/saas/users',
+  path: '/saas/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SysProjectIdRoute = SysProjectIdRouteImport.update({
+  id: '/sys/$projectId',
+  path: '/sys/$projectId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedApresentacoesIdRoute =
+  AuthenticatedApresentacoesIdRouteImport.update({
+    id: '/apresentacoes/$id',
+    path: '/apresentacoes/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedConcursosSlugRoute =
+  AuthenticatedConcursosSlugRouteImport.update({
+    id: '/concursos/$slug',
+    path: '/concursos/$slug',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedConfiguracoesWhatsappRoute =
+  AuthenticatedConfiguracoesWhatsappRouteImport.update({
+    id: '/whatsapp',
+    path: '/whatsapp',
+    getParentRoute: () => AuthenticatedConfiguracoesRoute,
+  } as any)
+const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmIdRoute = AuthenticatedCrmIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmAuditoriaRoute =
+  AuthenticatedCrmAuditoriaRouteImport.update({
+    id: '/auditoria',
+    path: '/auditoria',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmClientesRoute =
+  AuthenticatedCrmClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
+  id: '/kanban',
+  path: '/kanban',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmNovoRoute = AuthenticatedCrmNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedDashboardIdRoute =
+  AuthenticatedDashboardIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedDashboardRoute,
+  } as any)
+const AuthenticatedDashboardAuditoriaRoute =
+  AuthenticatedDashboardAuditoriaRouteImport.update({
+    id: '/auditoria',
+    path: '/auditoria',
+    getParentRoute: () => AuthenticatedDashboardRoute,
   } as any)
 const AuthenticatedDocumentosIndexRoute =
   AuthenticatedDocumentosIndexRouteImport.update({
@@ -466,58 +511,32 @@ const AuthenticatedDocumentosIndexRoute =
     path: '/documentos/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedCrmRouteRoute,
-} as any)
-const OauthSocialReturnRoute = OauthSocialReturnRouteImport.update({
-  id: '/oauth/social/return',
-  path: '/oauth/social/return',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
-  id: '/api/public/translate',
-  path: '/api/public/translate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicSiteLeadsRoute = ApiPublicSiteLeadsRouteImport.update({
-  id: '/api/public/site-leads',
-  path: '/api/public/site-leads',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
-  id: '/api/public/site-image',
-  path: '/api/public/site-image',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicMediaBankHarvestRoute =
-  ApiPublicMediaBankHarvestRouteImport.update({
-    id: '/api/public/media-bank-harvest',
-    path: '/api/public/media-bank-harvest',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicFitcoreRecoveryRoute =
-  ApiPublicFitcoreRecoveryRouteImport.update({
-    id: '/api/public/fitcore-recovery',
-    path: '/api/public/fitcore-recovery',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const AuthenticatedWorkspaceConviteRoute =
-  AuthenticatedWorkspaceConviteRouteImport.update({
-    id: '/workspace_/convite',
-    path: '/workspace/convite',
+const AuthenticatedDocumentosIdRoute =
+  AuthenticatedDocumentosIdRouteImport.update({
+    id: '/documentos/$id',
+    path: '/documentos/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedWhatsappTemplatesRoute =
-  AuthenticatedWhatsappTemplatesRouteImport.update({
-    id: '/whatsapp/templates',
-    path: '/whatsapp/templates',
+const AuthenticatedEstudosIndexRoute =
+  AuthenticatedEstudosIndexRouteImport.update({
+    id: '/estudos/',
+    path: '/estudos/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTasksNewRoute = AuthenticatedTasksNewRouteImport.update({
-  id: '/tasks/new',
-  path: '/tasks/new',
+const AuthenticatedEstudosIdRoute = AuthenticatedEstudosIdRouteImport.update({
+  id: '/estudos/$id',
+  path: '/estudos/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedOwnerUserIdRoute =
+  AuthenticatedOwnerUserIdRouteImport.update({
+    id: '/$userId',
+    path: '/$userId',
+    getParentRoute: () => AuthenticatedOwnerRoute,
+  } as any)
+const AuthenticatedTasksIndexRoute = AuthenticatedTasksIndexRouteImport.update({
+  id: '/tasks/',
+  path: '/tasks/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedTasksTaskIdRoute =
@@ -526,263 +545,88 @@ const AuthenticatedTasksTaskIdRoute =
     path: '/tasks/$taskId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedOwnerUserIdRoute =
-  AuthenticatedOwnerUserIdRouteImport.update({
-    id: '/$userId',
-    path: '/$userId',
-    getParentRoute: () => AuthenticatedOwnerRoute,
-  } as any)
-const AuthenticatedEstudosIdRoute = AuthenticatedEstudosIdRouteImport.update({
-  id: '/estudos/$id',
-  path: '/estudos/$id',
+const AuthenticatedTasksNewRoute = AuthenticatedTasksNewRouteImport.update({
+  id: '/tasks/new',
+  path: '/tasks/new',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedDocumentosIdRoute =
-  AuthenticatedDocumentosIdRouteImport.update({
-    id: '/documentos/$id',
-    path: '/documentos/$id',
+const AuthenticatedWhatsappIndexRoute =
+  AuthenticatedWhatsappIndexRouteImport.update({
+    id: '/whatsapp/',
+    path: '/whatsapp/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedDashboardAuditoriaRoute =
-  AuthenticatedDashboardAuditoriaRouteImport.update({
-    id: '/auditoria',
-    path: '/auditoria',
-    getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
-const AuthenticatedDashboardIdRoute =
-  AuthenticatedDashboardIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedDashboardRoute,
-  } as any)
-const AuthenticatedCrmNovoRoute = AuthenticatedCrmNovoRouteImport.update({
-  id: '/novo',
-  path: '/novo',
-  getParentRoute: () => AuthenticatedCrmRouteRoute,
-} as any)
-const AuthenticatedCrmKanbanRoute = AuthenticatedCrmKanbanRouteImport.update({
-  id: '/kanban',
-  path: '/kanban',
-  getParentRoute: () => AuthenticatedCrmRouteRoute,
-} as any)
-const AuthenticatedCrmClientesRoute =
-  AuthenticatedCrmClientesRouteImport.update({
-    id: '/clientes',
-    path: '/clientes',
-    getParentRoute: () => AuthenticatedCrmRouteRoute,
-  } as any)
-const AuthenticatedCrmAuditoriaRoute =
-  AuthenticatedCrmAuditoriaRouteImport.update({
-    id: '/auditoria',
-    path: '/auditoria',
-    getParentRoute: () => AuthenticatedCrmRouteRoute,
-  } as any)
-const AuthenticatedCrmIdRoute = AuthenticatedCrmIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedCrmRouteRoute,
-} as any)
-const AuthenticatedConfiguracoesWhatsappRoute =
-  AuthenticatedConfiguracoesWhatsappRouteImport.update({
-    id: '/whatsapp',
-    path: '/whatsapp',
-    getParentRoute: () => AuthenticatedConfiguracoesRoute,
-  } as any)
-const AuthenticatedConcursosSlugRoute =
-  AuthenticatedConcursosSlugRouteImport.update({
-    id: '/concursos/$slug',
-    path: '/concursos/$slug',
+const AuthenticatedWhatsappTemplatesRoute =
+  AuthenticatedWhatsappTemplatesRouteImport.update({
+    id: '/whatsapp/templates',
+    path: '/whatsapp/templates',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedApresentacoesIdRoute =
-  AuthenticatedApresentacoesIdRouteImport.update({
-    id: '/apresentacoes/$id',
-    path: '/apresentacoes/$id',
+const AuthenticatedWorkspaceConviteRoute =
+  AuthenticatedWorkspaceConviteRouteImport.update({
+    id: '/workspace_/convite',
+    path: '/workspace/convite',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const LovableEmailTransactionalPreviewRoute =
-  LovableEmailTransactionalPreviewRouteImport.update({
-    id: '/lovable/email/transactional/preview',
-    path: '/lovable/email/transactional/preview',
+const ApiPublicFitcoreRecoveryRoute =
+  ApiPublicFitcoreRecoveryRouteImport.update({
+    id: '/api/public/fitcore-recovery',
+    path: '/api/public/fitcore-recovery',
     getParentRoute: () => rootRouteImport,
   } as any)
-const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
-  id: '/lovable/email/auth/webhook',
-  path: '/lovable/email/auth/webhook',
+const ApiPublicMediaBankHarvestRoute =
+  ApiPublicMediaBankHarvestRouteImport.update({
+    id: '/api/public/media-bank-harvest',
+    path: '/api/public/media-bank-harvest',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicSiteImageRoute = ApiPublicSiteImageRouteImport.update({
+  id: '/api/public/site-image',
+  path: '/api/public/site-image',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
-  id: '/lovable/email/auth/preview',
-  path: '/lovable/email/auth/preview',
+const ApiPublicSiteLeadsRoute = ApiPublicSiteLeadsRouteImport.update({
+  id: '/api/public/site-leads',
+  path: '/api/public/site-leads',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWebhooksResendInboundRoute =
-  ApiPublicWebhooksResendInboundRouteImport.update({
-    id: '/api/public/webhooks/resend-inbound',
-    path: '/api/public/webhooks/resend-inbound',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksResendRoute = ApiPublicWebhooksResendRouteImport.update({
-  id: '/api/public/webhooks/resend',
-  path: '/api/public/webhooks/resend',
+const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
+  id: '/api/public/translate',
+  path: '/api/public/translate',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWebhooksNexoraBillingRoute =
-  ApiPublicWebhooksNexoraBillingRouteImport.update({
-    id: '/api/public/webhooks/nexora-billing',
-    path: '/api/public/webhooks/nexora-billing',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
-  id: '/api/public/webhooks/mp',
-  path: '/api/public/webhooks/mp',
+const OauthSocialReturnRoute = OauthSocialReturnRouteImport.update({
+  id: '/oauth/social/return',
+  path: '/oauth/social/return',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicWebhooksBankingRoute =
-  ApiPublicWebhooksBankingRouteImport.update({
-    id: '/api/public/webhooks/banking',
-    path: '/api/public/webhooks/banking',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedCrmIdEditarRoute =
+  AuthenticatedCrmIdEditarRouteImport.update({
+    id: '/editar',
+    path: '/editar',
+    getParentRoute: () => AuthenticatedCrmIdRoute,
   } as any)
-const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
-  id: '/api/public/v1/openapi',
-  path: '/api/public/v1/openapi',
+const AuthenticatedFinanceiroBankCallbackRoute =
+  AuthenticatedFinanceiroBankCallbackRouteImport.update({
+    id: '/financeiro/bank/callback',
+    path: '/financeiro/bank/callback',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedProjetoProjectIdConsoleRoute =
+  AuthenticatedProjetoProjectIdConsoleRouteImport.update({
+    id: '/projeto/$projectId/console',
+    path: '/projeto/$projectId/console',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ApiPublicExecutionClaimRoute = ApiPublicExecutionClaimRouteImport.update({
+  id: '/api/public/execution/claim',
+  path: '/api/public/execution/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicV1CreativeRoute = ApiPublicV1CreativeRouteImport.update({
-  id: '/api/public/v1/creative',
-  path: '/api/public/v1/creative',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicV1AccountRoute = ApiPublicV1AccountRouteImport.update({
-  id: '/api/public/v1/account',
-  path: '/api/public/v1/account',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicSystemBundleProjectIdRoute =
-  ApiPublicSystemBundleProjectIdRouteImport.update({
-    id: '/api/public/system-bundle/$projectId',
-    path: '/api/public/system-bundle/$projectId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicPreviewProjectIdRoute =
-  ApiPublicPreviewProjectIdRouteImport.update({
-    id: '/api/public/preview/$projectId',
-    path: '/api/public/preview/$projectId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksVisualReferenceTickRoute =
-  ApiPublicHooksVisualReferenceTickRouteImport.update({
-    id: '/api/public/hooks/visual-reference-tick',
-    path: '/api/public/hooks/visual-reference-tick',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksPerfMetricsRoute =
-  ApiPublicHooksPerfMetricsRouteImport.update({
-    id: '/api/public/hooks/perf-metrics',
-    path: '/api/public/hooks/perf-metrics',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksMailCenterDispatchRoute =
-  ApiPublicHooksMailCenterDispatchRouteImport.update({
-    id: '/api/public/hooks/mail-center-dispatch',
-    path: '/api/public/hooks/mail-center-dispatch',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksFinanceJobsRoute =
-  ApiPublicHooksFinanceJobsRouteImport.update({
-    id: '/api/public/hooks/finance-jobs',
-    path: '/api/public/hooks/finance-jobs',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksEmailQueueRoute =
-  ApiPublicHooksEmailQueueRouteImport.update({
-    id: '/api/public/hooks/email-queue',
-    path: '/api/public/hooks/email-queue',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksDomainAutoConfigureRoute =
-  ApiPublicHooksDomainAutoConfigureRouteImport.update({
-    id: '/api/public/hooks/domain-auto-configure',
-    path: '/api/public/hooks/domain-auto-configure',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksCreativeJobsReaperRoute =
-  ApiPublicHooksCreativeJobsReaperRouteImport.update({
-    id: '/api/public/hooks/creative-jobs-reaper',
-    path: '/api/public/hooks/creative-jobs-reaper',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainVerticalSelectRoute =
-  ApiPublicHooksBrainVerticalSelectRouteImport.update({
-    id: '/api/public/hooks/brain-vertical-select',
-    path: '/api/public/hooks/brain-vertical-select',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainStrategicPlannerRoute =
-  ApiPublicHooksBrainStrategicPlannerRouteImport.update({
-    id: '/api/public/hooks/brain-strategic-planner',
-    path: '/api/public/hooks/brain-strategic-planner',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainSmoke85Route =
-  ApiPublicHooksBrainSmoke85RouteImport.update({
-    id: '/api/public/hooks/brain-smoke-8-5',
-    path: '/api/public/hooks/brain-smoke-8-5',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainSelfImproveRoute =
-  ApiPublicHooksBrainSelfImproveRouteImport.update({
-    id: '/api/public/hooks/brain-self-improve',
-    path: '/api/public/hooks/brain-self-improve',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainSeedTickRoute =
-  ApiPublicHooksBrainSeedTickRouteImport.update({
-    id: '/api/public/hooks/brain-seed-tick',
-    path: '/api/public/hooks/brain-seed-tick',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainOrchestrateRoute =
-  ApiPublicHooksBrainOrchestrateRouteImport.update({
-    id: '/api/public/hooks/brain-orchestrate',
-    path: '/api/public/hooks/brain-orchestrate',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainMetaAnalyticsRoute =
-  ApiPublicHooksBrainMetaAnalyticsRouteImport.update({
-    id: '/api/public/hooks/brain-meta-analytics',
-    path: '/api/public/hooks/brain-meta-analytics',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainEvolutionTickRoute =
-  ApiPublicHooksBrainEvolutionTickRouteImport.update({
-    id: '/api/public/hooks/brain-evolution-tick',
-    path: '/api/public/hooks/brain-evolution-tick',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainEvolutionCycleRoute =
-  ApiPublicHooksBrainEvolutionCycleRouteImport.update({
-    id: '/api/public/hooks/brain-evolution-cycle',
-    path: '/api/public/hooks/brain-evolution-cycle',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksBrainArchitectureManagerRoute =
-  ApiPublicHooksBrainArchitectureManagerRouteImport.update({
-    id: '/api/public/hooks/brain-architecture-manager',
-    path: '/api/public/hooks/brain-architecture-manager',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicHooksAssistantAutomationsRoute =
-  ApiPublicHooksAssistantAutomationsRouteImport.update({
-    id: '/api/public/hooks/assistant-automations',
-    path: '/api/public/hooks/assistant-automations',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicExecutionResultRoute =
-  ApiPublicExecutionResultRouteImport.update({
-    id: '/api/public/execution/result',
-    path: '/api/public/execution/result',
+const ApiPublicExecutionEventsRoute =
+  ApiPublicExecutionEventsRouteImport.update({
+    id: '/api/public/execution/events',
+    path: '/api/public/execution/events',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicExecutionHeartbeatRoute =
@@ -791,86 +635,195 @@ const ApiPublicExecutionHeartbeatRoute =
     path: '/api/public/execution/heartbeat',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicExecutionEventsRoute =
-  ApiPublicExecutionEventsRouteImport.update({
-    id: '/api/public/execution/events',
-    path: '/api/public/execution/events',
+const ApiPublicExecutionResultRoute =
+  ApiPublicExecutionResultRouteImport.update({
+    id: '/api/public/execution/result',
+    path: '/api/public/execution/result',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicExecutionClaimRoute = ApiPublicExecutionClaimRouteImport.update({
-  id: '/api/public/execution/claim',
-  path: '/api/public/execution/claim',
+const ApiPublicHooksAssistantAutomationsRoute =
+  ApiPublicHooksAssistantAutomationsRouteImport.update({
+    id: '/api/public/hooks/assistant-automations',
+    path: '/api/public/hooks/assistant-automations',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainArchitectureManagerRoute =
+  ApiPublicHooksBrainArchitectureManagerRouteImport.update({
+    id: '/api/public/hooks/brain-architecture-manager',
+    path: '/api/public/hooks/brain-architecture-manager',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainEvolutionCycleRoute =
+  ApiPublicHooksBrainEvolutionCycleRouteImport.update({
+    id: '/api/public/hooks/brain-evolution-cycle',
+    path: '/api/public/hooks/brain-evolution-cycle',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainEvolutionTickRoute =
+  ApiPublicHooksBrainEvolutionTickRouteImport.update({
+    id: '/api/public/hooks/brain-evolution-tick',
+    path: '/api/public/hooks/brain-evolution-tick',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainMetaAnalyticsRoute =
+  ApiPublicHooksBrainMetaAnalyticsRouteImport.update({
+    id: '/api/public/hooks/brain-meta-analytics',
+    path: '/api/public/hooks/brain-meta-analytics',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainOrchestrateRoute =
+  ApiPublicHooksBrainOrchestrateRouteImport.update({
+    id: '/api/public/hooks/brain-orchestrate',
+    path: '/api/public/hooks/brain-orchestrate',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainSeedTickRoute =
+  ApiPublicHooksBrainSeedTickRouteImport.update({
+    id: '/api/public/hooks/brain-seed-tick',
+    path: '/api/public/hooks/brain-seed-tick',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainSelfImproveRoute =
+  ApiPublicHooksBrainSelfImproveRouteImport.update({
+    id: '/api/public/hooks/brain-self-improve',
+    path: '/api/public/hooks/brain-self-improve',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainSmoke85Route =
+  ApiPublicHooksBrainSmoke85RouteImport.update({
+    id: '/api/public/hooks/brain-smoke-8-5',
+    path: '/api/public/hooks/brain-smoke-8-5',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainStrategicPlannerRoute =
+  ApiPublicHooksBrainStrategicPlannerRouteImport.update({
+    id: '/api/public/hooks/brain-strategic-planner',
+    path: '/api/public/hooks/brain-strategic-planner',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksBrainVerticalSelectRoute =
+  ApiPublicHooksBrainVerticalSelectRouteImport.update({
+    id: '/api/public/hooks/brain-vertical-select',
+    path: '/api/public/hooks/brain-vertical-select',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksCreativeJobsReaperRoute =
+  ApiPublicHooksCreativeJobsReaperRouteImport.update({
+    id: '/api/public/hooks/creative-jobs-reaper',
+    path: '/api/public/hooks/creative-jobs-reaper',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksDomainAutoConfigureRoute =
+  ApiPublicHooksDomainAutoConfigureRouteImport.update({
+    id: '/api/public/hooks/domain-auto-configure',
+    path: '/api/public/hooks/domain-auto-configure',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksEmailQueueRoute =
+  ApiPublicHooksEmailQueueRouteImport.update({
+    id: '/api/public/hooks/email-queue',
+    path: '/api/public/hooks/email-queue',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksFinanceJobsRoute =
+  ApiPublicHooksFinanceJobsRouteImport.update({
+    id: '/api/public/hooks/finance-jobs',
+    path: '/api/public/hooks/finance-jobs',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksMailCenterDispatchRoute =
+  ApiPublicHooksMailCenterDispatchRouteImport.update({
+    id: '/api/public/hooks/mail-center-dispatch',
+    path: '/api/public/hooks/mail-center-dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksPerfMetricsRoute =
+  ApiPublicHooksPerfMetricsRouteImport.update({
+    id: '/api/public/hooks/perf-metrics',
+    path: '/api/public/hooks/perf-metrics',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksVisualReferenceTickRoute =
+  ApiPublicHooksVisualReferenceTickRouteImport.update({
+    id: '/api/public/hooks/visual-reference-tick',
+    path: '/api/public/hooks/visual-reference-tick',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicPreviewProjectIdRoute =
+  ApiPublicPreviewProjectIdRouteImport.update({
+    id: '/api/public/preview/$projectId',
+    path: '/api/public/preview/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicSystemBundleProjectIdRoute =
+  ApiPublicSystemBundleProjectIdRouteImport.update({
+    id: '/api/public/system-bundle/$projectId',
+    path: '/api/public/system-bundle/$projectId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1AccountRoute = ApiPublicV1AccountRouteImport.update({
+  id: '/api/public/v1/account',
+  path: '/api/public/v1/account',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedProjetoProjectIdConsoleRoute =
-  AuthenticatedProjetoProjectIdConsoleRouteImport.update({
-    id: '/projeto/$projectId/console',
-    path: '/projeto/$projectId/console',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedFinanceiroBankCallbackRoute =
-  AuthenticatedFinanceiroBankCallbackRouteImport.update({
-    id: '/financeiro/bank/callback',
-    path: '/financeiro/bank/callback',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCrmIdEditarRoute =
-  AuthenticatedCrmIdEditarRouteImport.update({
-    id: '/editar',
-    path: '/editar',
-    getParentRoute: () => AuthenticatedCrmIdRoute,
-  } as any)
-const ApiPublicWebhooksStripeGatewayIdRoute =
-  ApiPublicWebhooksStripeGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/stripe/$gatewayId',
-    path: '/api/public/webhooks/stripe/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksMonetizzeGatewayIdRoute =
-  ApiPublicWebhooksMonetizzeGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/monetizze/$gatewayId',
-    path: '/api/public/webhooks/monetizze/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksMercadopagoGatewayIdRoute =
-  ApiPublicWebhooksMercadopagoGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/mercadopago/$gatewayId',
-    path: '/api/public/webhooks/mercadopago/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksKiwifyGatewayIdRoute =
-  ApiPublicWebhooksKiwifyGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/kiwify/$gatewayId',
-    path: '/api/public/webhooks/kiwify/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksHotmartGatewayIdRoute =
-  ApiPublicWebhooksHotmartGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/hotmart/$gatewayId',
-    path: '/api/public/webhooks/hotmart/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicWebhooksEduzzGatewayIdRoute =
-  ApiPublicWebhooksEduzzGatewayIdRouteImport.update({
-    id: '/api/public/webhooks/eduzz/$gatewayId',
-    path: '/api/public/webhooks/eduzz/$gatewayId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicV1RenderProgressRoute =
-  ApiPublicV1RenderProgressRouteImport.update({
-    id: '/api/public/v1/render/progress',
-    path: '/api/public/v1/render/progress',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const ApiPublicV1RenderNextRoute = ApiPublicV1RenderNextRouteImport.update({
-  id: '/api/public/v1/render/next',
-  path: '/api/public/v1/render/next',
+const ApiPublicV1CreativeRoute = ApiPublicV1CreativeRouteImport.update({
+  id: '/api/public/v1/creative',
+  path: '/api/public/v1/creative',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicV1RenderCompleteRoute =
-  ApiPublicV1RenderCompleteRouteImport.update({
-    id: '/api/public/v1/render/complete',
-    path: '/api/public/v1/render/complete',
+const ApiPublicV1OpenapiRoute = ApiPublicV1OpenapiRouteImport.update({
+  id: '/api/public/v1/openapi',
+  path: '/api/public/v1/openapi',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksBankingRoute =
+  ApiPublicWebhooksBankingRouteImport.update({
+    id: '/api/public/webhooks/banking',
+    path: '/api/public/webhooks/banking',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksMpRoute = ApiPublicWebhooksMpRouteImport.update({
+  id: '/api/public/webhooks/mp',
+  path: '/api/public/webhooks/mp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksNexoraBillingRoute =
+  ApiPublicWebhooksNexoraBillingRouteImport.update({
+    id: '/api/public/webhooks/nexora-billing',
+    path: '/api/public/webhooks/nexora-billing',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksResendRoute = ApiPublicWebhooksResendRouteImport.update({
+  id: '/api/public/webhooks/resend',
+  path: '/api/public/webhooks/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicWebhooksResendInboundRoute =
+  ApiPublicWebhooksResendInboundRouteImport.update({
+    id: '/api/public/webhooks/resend-inbound',
+    path: '/api/public/webhooks/resend-inbound',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
+  id: '/lovable/email/auth/preview',
+  path: '/lovable/email/auth/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
+  id: '/lovable/email/auth/webhook',
+  path: '/lovable/email/auth/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LovableEmailTransactionalPreviewRoute =
+  LovableEmailTransactionalPreviewRouteImport.update({
+    id: '/lovable/email/transactional/preview',
+    path: '/lovable/email/transactional/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicCalendarTokenIcsRoute =
+  ApiPublicCalendarTokenIcsRouteImport.update({
+    id: '/api/public/calendar/$token/ics',
+    path: '/api/public/calendar/$token/ics',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicOauthAdsCallbackRoute =
@@ -879,10 +832,57 @@ const ApiPublicOauthAdsCallbackRoute =
     path: '/api/public/oauth/ads/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicCalendarTokenIcsRoute =
-  ApiPublicCalendarTokenIcsRouteImport.update({
-    id: '/api/public/calendar/$token/ics',
-    path: '/api/public/calendar/$token/ics',
+const ApiPublicV1RenderCompleteRoute =
+  ApiPublicV1RenderCompleteRouteImport.update({
+    id: '/api/public/v1/render/complete',
+    path: '/api/public/v1/render/complete',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicV1RenderNextRoute = ApiPublicV1RenderNextRouteImport.update({
+  id: '/api/public/v1/render/next',
+  path: '/api/public/v1/render/next',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicV1RenderProgressRoute =
+  ApiPublicV1RenderProgressRouteImport.update({
+    id: '/api/public/v1/render/progress',
+    path: '/api/public/v1/render/progress',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksEduzzGatewayIdRoute =
+  ApiPublicWebhooksEduzzGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/eduzz/$gatewayId',
+    path: '/api/public/webhooks/eduzz/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksHotmartGatewayIdRoute =
+  ApiPublicWebhooksHotmartGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/hotmart/$gatewayId',
+    path: '/api/public/webhooks/hotmart/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksKiwifyGatewayIdRoute =
+  ApiPublicWebhooksKiwifyGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/kiwify/$gatewayId',
+    path: '/api/public/webhooks/kiwify/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksMercadopagoGatewayIdRoute =
+  ApiPublicWebhooksMercadopagoGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/mercadopago/$gatewayId',
+    path: '/api/public/webhooks/mercadopago/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksMonetizzeGatewayIdRoute =
+  ApiPublicWebhooksMonetizzeGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/monetizze/$gatewayId',
+    path: '/api/public/webhooks/monetizze/$gatewayId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicWebhooksStripeGatewayIdRoute =
+  ApiPublicWebhooksStripeGatewayIdRouteImport.update({
+    id: '/api/public/webhooks/stripe/$gatewayId',
+    path: '/api/public/webhooks/stripe/$gatewayId',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -1787,74 +1787,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/robots.txt': {
-      id: '/robots.txt'
-      path: '/robots.txt'
-      fullPath: '/robots.txt'
-      preLoaderRoute: typeof RobotsDottxtRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/install': {
-      id: '/install'
-      path: '/install'
-      fullPath: '/install'
-      preLoaderRoute: typeof InstallRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/central': {
-      id: '/central'
-      path: '/central'
-      fullPath: '/central'
-      preLoaderRoute: typeof CentralRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/area': {
-      id: '/area'
-      path: '/area'
-      fullPath: '/area'
-      preLoaderRoute: typeof AreaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -1864,312 +1801,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sys/$projectId': {
-      id: '/sys/$projectId'
-      path: '/sys/$projectId'
-      fullPath: '/sys/$projectId'
-      preLoaderRoute: typeof SysProjectIdRouteImport
+    '/area': {
+      id: '/area'
+      path: '/area'
+      fullPath: '/area'
+      preLoaderRoute: typeof AreaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/saas/users': {
-      id: '/saas/users'
-      path: '/saas/users'
-      fullPath: '/saas/users'
-      preLoaderRoute: typeof SaasUsersRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/saas/login': {
-      id: '/saas/login'
-      path: '/saas/login'
-      fullPath: '/saas/login'
-      preLoaderRoute: typeof SaasLoginRouteImport
+    '/central': {
+      id: '/central'
+      path: '/central'
+      fullPath: '/central'
+      preLoaderRoute: typeof CentralRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/saas/invite': {
-      id: '/saas/invite'
-      path: '/saas/invite'
-      fullPath: '/saas/invite'
-      preLoaderRoute: typeof SaasInviteRouteImport
+    '/install': {
+      id: '/install'
+      path: '/install'
+      fullPath: '/install'
+      preLoaderRoute: typeof InstallRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/saas/forgot-password': {
-      id: '/saas/forgot-password'
-      path: '/saas/forgot-password'
-      fullPath: '/saas/forgot-password'
-      preLoaderRoute: typeof SaasForgotPasswordRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/s/$slug': {
-      id: '/s/$slug'
-      path: '/s/$slug'
-      fullPath: '/s/$slug'
-      preLoaderRoute: typeof SSlugRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/obrigado/$queueId': {
-      id: '/obrigado/$queueId'
-      path: '/obrigado/$queueId'
-      fullPath: '/obrigado/$queueId'
-      preLoaderRoute: typeof ObrigadoQueueIdRouteImport
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth_/confirm': {
-      id: '/auth_/confirm'
-      path: '/auth/confirm'
-      fullPath: '/auth/confirm'
-      preLoaderRoute: typeof AuthConfirmRouteImport
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/auth_/callback': {
-      id: '/auth_/callback'
-      path: '/auth/callback'
-      fullPath: '/auth/callback'
-      preLoaderRoute: typeof AuthCallbackRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/execute-test': {
-      id: '/api/execute-test'
-      path: '/api/execute-test'
-      fullPath: '/api/execute-test'
-      preLoaderRoute: typeof ApiExecuteTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/execute-benchmark': {
-      id: '/api/execute-benchmark'
-      path: '/api/execute-benchmark'
-      fullPath: '/api/execute-benchmark'
-      preLoaderRoute: typeof ApiExecuteBenchmarkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/assistant-chat': {
-      id: '/api/assistant-chat'
-      path: '/api/assistant-chat'
-      fullPath: '/api/assistant-chat'
-      preLoaderRoute: typeof ApiAssistantChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/saude-saas': {
-      id: '/_authenticated/saude-saas'
-      path: '/saude-saas'
-      fullPath: '/saude-saas'
-      preLoaderRoute: typeof AuthenticatedSaudeSaasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/saude-nexora': {
-      id: '/_authenticated/saude-nexora'
-      path: '/saude-nexora'
-      fullPath: '/saude-nexora'
-      preLoaderRoute: typeof AuthenticatedSaudeNexoraRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/relatorios': {
-      id: '/_authenticated/relatorios'
-      path: '/relatorios'
-      fullPath: '/relatorios'
-      preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/projetos': {
-      id: '/_authenticated/projetos'
-      path: '/projetos'
-      fullPath: '/projetos'
-      preLoaderRoute: typeof AuthenticatedProjetosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/profile': {
-      id: '/_authenticated/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AuthenticatedProfileRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/portfolio': {
-      id: '/_authenticated/portfolio'
-      path: '/portfolio'
-      fullPath: '/portfolio'
-      preLoaderRoute: typeof AuthenticatedPortfolioRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/planos': {
-      id: '/_authenticated/planos'
-      path: '/planos'
-      fullPath: '/planos'
-      preLoaderRoute: typeof AuthenticatedPlanosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/pipeline-monitor': {
-      id: '/_authenticated/pipeline-monitor'
-      path: '/pipeline-monitor'
-      fullPath: '/pipeline-monitor'
-      preLoaderRoute: typeof AuthenticatedPipelineMonitorRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/perfil': {
-      id: '/_authenticated/perfil'
-      path: '/perfil'
-      fullPath: '/perfil'
-      preLoaderRoute: typeof AuthenticatedPerfilRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/pagamentos': {
-      id: '/_authenticated/pagamentos'
-      path: '/pagamentos'
-      fullPath: '/pagamentos'
-      preLoaderRoute: typeof AuthenticatedPagamentosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/owner-core': {
-      id: '/_authenticated/owner-core'
-      path: '/owner-core'
-      fullPath: '/owner-core'
-      preLoaderRoute: typeof AuthenticatedOwnerCoreRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/owner': {
-      id: '/_authenticated/owner'
-      path: '/owner'
-      fullPath: '/owner'
-      preLoaderRoute: typeof AuthenticatedOwnerRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/operacoes': {
-      id: '/_authenticated/operacoes'
-      path: '/operacoes'
-      fullPath: '/operacoes'
-      preLoaderRoute: typeof AuthenticatedOperacoesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/nexora-brain': {
-      id: '/_authenticated/nexora-brain'
-      path: '/nexora-brain'
-      fullPath: '/nexora-brain'
-      preLoaderRoute: typeof AuthenticatedNexoraBrainRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/meus-sites': {
-      id: '/_authenticated/meus-sites'
-      path: '/meus-sites'
-      fullPath: '/meus-sites'
-      preLoaderRoute: typeof AuthenticatedMeusSitesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/mensagens': {
-      id: '/_authenticated/mensagens'
-      path: '/mensagens'
-      fullPath: '/mensagens'
-      preLoaderRoute: typeof AuthenticatedMensagensRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/inteligencia': {
-      id: '/_authenticated/inteligencia'
-      path: '/inteligencia'
-      fullPath: '/inteligencia'
-      preLoaderRoute: typeof AuthenticatedInteligenciaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/ia': {
-      id: '/_authenticated/ia'
-      path: '/ia'
-      fullPath: '/ia'
-      preLoaderRoute: typeof AuthenticatedIaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/financas': {
-      id: '/_authenticated/financas'
-      path: '/financas'
-      fullPath: '/financas'
-      preLoaderRoute: typeof AuthenticatedFinancasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dominios': {
-      id: '/_authenticated/dominios'
-      path: '/dominios'
-      fullPath: '/dominios'
-      preLoaderRoute: typeof AuthenticatedDominiosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/crescimento': {
-      id: '/_authenticated/crescimento'
-      path: '/crescimento'
-      fullPath: '/crescimento'
-      preLoaderRoute: typeof AuthenticatedCrescimentoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/creditos': {
-      id: '/_authenticated/creditos'
-      path: '/creditos'
-      fullPath: '/creditos'
-      preLoaderRoute: typeof AuthenticatedCreditosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/configuracoes': {
-      id: '/_authenticated/configuracoes'
-      path: '/configuracoes'
-      fullPath: '/configuracoes'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/biblioteca': {
-      id: '/_authenticated/biblioteca'
-      path: '/biblioteca'
-      fullPath: '/biblioteca'
-      preLoaderRoute: typeof AuthenticatedBibliotecaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/banco-de-dados': {
-      id: '/_authenticated/banco-de-dados'
-      path: '/banco-de-dados'
-      fullPath: '/banco-de-dados'
-      preLoaderRoute: typeof AuthenticatedBancoDeDadosRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/aulas': {
-      id: '/_authenticated/aulas'
-      path: '/aulas'
-      fullPath: '/aulas'
-      preLoaderRoute: typeof AuthenticatedAulasRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/assistente': {
-      id: '/_authenticated/assistente'
-      path: '/assistente'
-      fullPath: '/assistente'
-      preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/api-keys': {
-      id: '/_authenticated/api-keys'
-      path: '/api-keys'
-      fullPath: '/api-keys'
-      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/ai-builder': {
-      id: '/_authenticated/ai-builder'
-      path: '/ai-builder'
-      fullPath: '/ai-builder'
-      preLoaderRoute: typeof AuthenticatedAiBuilderRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/agendamentos': {
-      id: '/_authenticated/agendamentos'
-      path: '/agendamentos'
-      fullPath: '/agendamentos'
-      preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
+    '/_authenticated/admin-dashboard': {
+      id: '/_authenticated/admin-dashboard'
+      path: '/admin-dashboard'
+      fullPath: '/admin-dashboard'
+      preLoaderRoute: typeof AuthenticatedAdminDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/afiliados': {
@@ -2179,11 +1885,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAfiliadosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/admin-dashboard': {
-      id: '/_authenticated/admin-dashboard'
-      path: '/admin-dashboard'
-      fullPath: '/admin-dashboard'
-      preLoaderRoute: typeof AuthenticatedAdminDashboardRouteImport
+    '/_authenticated/agendamentos': {
+      id: '/_authenticated/agendamentos'
+      path: '/agendamentos'
+      fullPath: '/agendamentos'
+      preLoaderRoute: typeof AuthenticatedAgendamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai-builder': {
+      id: '/_authenticated/ai-builder'
+      path: '/ai-builder'
+      fullPath: '/ai-builder'
+      preLoaderRoute: typeof AuthenticatedAiBuilderRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/api-keys': {
+      id: '/_authenticated/api-keys'
+      path: '/api-keys'
+      fullPath: '/api-keys'
+      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/assistente': {
+      id: '/_authenticated/assistente'
+      path: '/assistente'
+      fullPath: '/assistente'
+      preLoaderRoute: typeof AuthenticatedAssistenteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/aulas': {
+      id: '/_authenticated/aulas'
+      path: '/aulas'
+      fullPath: '/aulas'
+      preLoaderRoute: typeof AuthenticatedAulasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/banco-de-dados': {
+      id: '/_authenticated/banco-de-dados'
+      path: '/banco-de-dados'
+      fullPath: '/banco-de-dados'
+      preLoaderRoute: typeof AuthenticatedBancoDeDadosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/biblioteca': {
+      id: '/_authenticated/biblioteca'
+      path: '/biblioteca'
+      fullPath: '/biblioteca'
+      preLoaderRoute: typeof AuthenticatedBibliotecaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/configuracoes': {
+      id: '/_authenticated/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/creditos': {
+      id: '/_authenticated/creditos'
+      path: '/creditos'
+      fullPath: '/creditos'
+      preLoaderRoute: typeof AuthenticatedCreditosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/crescimento': {
+      id: '/_authenticated/crescimento'
+      path: '/crescimento'
+      fullPath: '/crescimento'
+      preLoaderRoute: typeof AuthenticatedCrescimentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/crm': {
@@ -2193,172 +1962,263 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/whatsapp/': {
-      id: '/_authenticated/whatsapp/'
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dominios': {
+      id: '/_authenticated/dominios'
+      path: '/dominios'
+      fullPath: '/dominios'
+      preLoaderRoute: typeof AuthenticatedDominiosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/financas': {
+      id: '/_authenticated/financas'
+      path: '/financas'
+      fullPath: '/financas'
+      preLoaderRoute: typeof AuthenticatedFinancasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ia': {
+      id: '/_authenticated/ia'
+      path: '/ia'
+      fullPath: '/ia'
+      preLoaderRoute: typeof AuthenticatedIaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/inteligencia': {
+      id: '/_authenticated/inteligencia'
+      path: '/inteligencia'
+      fullPath: '/inteligencia'
+      preLoaderRoute: typeof AuthenticatedInteligenciaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mensagens': {
+      id: '/_authenticated/mensagens'
+      path: '/mensagens'
+      fullPath: '/mensagens'
+      preLoaderRoute: typeof AuthenticatedMensagensRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/meus-sites': {
+      id: '/_authenticated/meus-sites'
+      path: '/meus-sites'
+      fullPath: '/meus-sites'
+      preLoaderRoute: typeof AuthenticatedMeusSitesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/nexora-brain': {
+      id: '/_authenticated/nexora-brain'
+      path: '/nexora-brain'
+      fullPath: '/nexora-brain'
+      preLoaderRoute: typeof AuthenticatedNexoraBrainRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/operacoes': {
+      id: '/_authenticated/operacoes'
+      path: '/operacoes'
+      fullPath: '/operacoes'
+      preLoaderRoute: typeof AuthenticatedOperacoesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/owner': {
+      id: '/_authenticated/owner'
+      path: '/owner'
+      fullPath: '/owner'
+      preLoaderRoute: typeof AuthenticatedOwnerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/owner-core': {
+      id: '/_authenticated/owner-core'
+      path: '/owner-core'
+      fullPath: '/owner-core'
+      preLoaderRoute: typeof AuthenticatedOwnerCoreRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pagamentos': {
+      id: '/_authenticated/pagamentos'
+      path: '/pagamentos'
+      fullPath: '/pagamentos'
+      preLoaderRoute: typeof AuthenticatedPagamentosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/perfil': {
+      id: '/_authenticated/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AuthenticatedPerfilRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pipeline-monitor': {
+      id: '/_authenticated/pipeline-monitor'
+      path: '/pipeline-monitor'
+      fullPath: '/pipeline-monitor'
+      preLoaderRoute: typeof AuthenticatedPipelineMonitorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/planos': {
+      id: '/_authenticated/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof AuthenticatedPlanosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/portfolio': {
+      id: '/_authenticated/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof AuthenticatedPortfolioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/projetos': {
+      id: '/_authenticated/projetos'
+      path: '/projetos'
+      fullPath: '/projetos'
+      preLoaderRoute: typeof AuthenticatedProjetosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/relatorios': {
+      id: '/_authenticated/relatorios'
+      path: '/relatorios'
+      fullPath: '/relatorios'
+      preLoaderRoute: typeof AuthenticatedRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/saude-nexora': {
+      id: '/_authenticated/saude-nexora'
+      path: '/saude-nexora'
+      fullPath: '/saude-nexora'
+      preLoaderRoute: typeof AuthenticatedSaudeNexoraRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/saude-saas': {
+      id: '/_authenticated/saude-saas'
+      path: '/saude-saas'
+      fullPath: '/saude-saas'
+      preLoaderRoute: typeof AuthenticatedSaudeSaasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/assistant-chat': {
+      id: '/api/assistant-chat'
+      path: '/api/assistant-chat'
+      fullPath: '/api/assistant-chat'
+      preLoaderRoute: typeof ApiAssistantChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/execute-benchmark': {
+      id: '/api/execute-benchmark'
+      path: '/api/execute-benchmark'
+      fullPath: '/api/execute-benchmark'
+      preLoaderRoute: typeof ApiExecuteBenchmarkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/execute-test': {
+      id: '/api/execute-test'
+      path: '/api/execute-test'
+      fullPath: '/api/execute-test'
+      preLoaderRoute: typeof ApiExecuteTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/callback': {
+      id: '/auth_/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth_/confirm': {
+      id: '/auth_/confirm'
+      path: '/auth/confirm'
+      fullPath: '/auth/confirm'
+      preLoaderRoute: typeof AuthConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/obrigado/$queueId': {
+      id: '/obrigado/$queueId'
+      path: '/obrigado/$queueId'
+      fullPath: '/obrigado/$queueId'
+      preLoaderRoute: typeof ObrigadoQueueIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/forgot-password': {
+      id: '/saas/forgot-password'
+      path: '/saas/forgot-password'
+      fullPath: '/saas/forgot-password'
+      preLoaderRoute: typeof SaasForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/invite': {
+      id: '/saas/invite'
+      path: '/saas/invite'
+      fullPath: '/saas/invite'
+      preLoaderRoute: typeof SaasInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/login': {
+      id: '/saas/login'
+      path: '/saas/login'
+      fullPath: '/saas/login'
+      preLoaderRoute: typeof SaasLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saas/users': {
+      id: '/saas/users'
+      path: '/saas/users'
+      fullPath: '/saas/users'
+      preLoaderRoute: typeof SaasUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sys/$projectId': {
+      id: '/sys/$projectId'
+      path: '/sys/$projectId'
+      fullPath: '/sys/$projectId'
+      preLoaderRoute: typeof SysProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/apresentacoes/$id': {
+      id: '/_authenticated/apresentacoes/$id'
+      path: '/apresentacoes/$id'
+      fullPath: '/apresentacoes/$id'
+      preLoaderRoute: typeof AuthenticatedApresentacoesIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/concursos/$slug': {
+      id: '/_authenticated/concursos/$slug'
+      path: '/concursos/$slug'
+      fullPath: '/concursos/$slug'
+      preLoaderRoute: typeof AuthenticatedConcursosSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/configuracoes/whatsapp': {
+      id: '/_authenticated/configuracoes/whatsapp'
       path: '/whatsapp'
-      fullPath: '/whatsapp/'
-      preLoaderRoute: typeof AuthenticatedWhatsappIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks/': {
-      id: '/_authenticated/tasks/'
-      path: '/tasks'
-      fullPath: '/tasks/'
-      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/estudos/': {
-      id: '/_authenticated/estudos/'
-      path: '/estudos'
-      fullPath: '/estudos/'
-      preLoaderRoute: typeof AuthenticatedEstudosIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/documentos/': {
-      id: '/_authenticated/documentos/'
-      path: '/documentos'
-      fullPath: '/documentos/'
-      preLoaderRoute: typeof AuthenticatedDocumentosIndexRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+      fullPath: '/configuracoes/whatsapp'
+      preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
+      parentRoute: typeof AuthenticatedConfiguracoesRoute
     }
     '/_authenticated/crm/': {
       id: '/_authenticated/crm/'
       path: '/'
       fullPath: '/crm/'
       preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
-    }
-    '/oauth/social/return': {
-      id: '/oauth/social/return'
-      path: '/oauth/social/return'
-      fullPath: '/oauth/social/return'
-      preLoaderRoute: typeof OauthSocialReturnRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/translate': {
-      id: '/api/public/translate'
-      path: '/api/public/translate'
-      fullPath: '/api/public/translate'
-      preLoaderRoute: typeof ApiPublicTranslateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/site-leads': {
-      id: '/api/public/site-leads'
-      path: '/api/public/site-leads'
-      fullPath: '/api/public/site-leads'
-      preLoaderRoute: typeof ApiPublicSiteLeadsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/site-image': {
-      id: '/api/public/site-image'
-      path: '/api/public/site-image'
-      fullPath: '/api/public/site-image'
-      preLoaderRoute: typeof ApiPublicSiteImageRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/media-bank-harvest': {
-      id: '/api/public/media-bank-harvest'
-      path: '/api/public/media-bank-harvest'
-      fullPath: '/api/public/media-bank-harvest'
-      preLoaderRoute: typeof ApiPublicMediaBankHarvestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/fitcore-recovery': {
-      id: '/api/public/fitcore-recovery'
-      path: '/api/public/fitcore-recovery'
-      fullPath: '/api/public/fitcore-recovery'
-      preLoaderRoute: typeof ApiPublicFitcoreRecoveryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/workspace_/convite': {
-      id: '/_authenticated/workspace_/convite'
-      path: '/workspace/convite'
-      fullPath: '/workspace/convite'
-      preLoaderRoute: typeof AuthenticatedWorkspaceConviteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/whatsapp/templates': {
-      id: '/_authenticated/whatsapp/templates'
-      path: '/whatsapp/templates'
-      fullPath: '/whatsapp/templates'
-      preLoaderRoute: typeof AuthenticatedWhatsappTemplatesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks/new': {
-      id: '/_authenticated/tasks/new'
-      path: '/tasks/new'
-      fullPath: '/tasks/new'
-      preLoaderRoute: typeof AuthenticatedTasksNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/tasks/$taskId': {
-      id: '/_authenticated/tasks/$taskId'
-      path: '/tasks/$taskId'
-      fullPath: '/tasks/$taskId'
-      preLoaderRoute: typeof AuthenticatedTasksTaskIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/owner/$userId': {
-      id: '/_authenticated/owner/$userId'
-      path: '/$userId'
-      fullPath: '/owner/$userId'
-      preLoaderRoute: typeof AuthenticatedOwnerUserIdRouteImport
-      parentRoute: typeof AuthenticatedOwnerRoute
-    }
-    '/_authenticated/estudos/$id': {
-      id: '/_authenticated/estudos/$id'
-      path: '/estudos/$id'
-      fullPath: '/estudos/$id'
-      preLoaderRoute: typeof AuthenticatedEstudosIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/documentos/$id': {
-      id: '/_authenticated/documentos/$id'
-      path: '/documentos/$id'
-      fullPath: '/documentos/$id'
-      preLoaderRoute: typeof AuthenticatedDocumentosIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard/auditoria': {
-      id: '/_authenticated/dashboard/auditoria'
-      path: '/auditoria'
-      fullPath: '/dashboard/auditoria'
-      preLoaderRoute: typeof AuthenticatedDashboardAuditoriaRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/dashboard/$id': {
-      id: '/_authenticated/dashboard/$id'
-      path: '/$id'
-      fullPath: '/dashboard/$id'
-      preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
-      parentRoute: typeof AuthenticatedDashboardRoute
-    }
-    '/_authenticated/crm/novo': {
-      id: '/_authenticated/crm/novo'
-      path: '/novo'
-      fullPath: '/crm/novo'
-      preLoaderRoute: typeof AuthenticatedCrmNovoRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
-    }
-    '/_authenticated/crm/kanban': {
-      id: '/_authenticated/crm/kanban'
-      path: '/kanban'
-      fullPath: '/crm/kanban'
-      preLoaderRoute: typeof AuthenticatedCrmKanbanRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
-    }
-    '/_authenticated/crm/clientes': {
-      id: '/_authenticated/crm/clientes'
-      path: '/clientes'
-      fullPath: '/crm/clientes'
-      preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
-      parentRoute: typeof AuthenticatedCrmRouteRoute
-    }
-    '/_authenticated/crm/auditoria': {
-      id: '/_authenticated/crm/auditoria'
-      path: '/auditoria'
-      fullPath: '/crm/auditoria'
-      preLoaderRoute: typeof AuthenticatedCrmAuditoriaRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
     '/_authenticated/crm/$id': {
@@ -2368,256 +2228,193 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCrmIdRouteImport
       parentRoute: typeof AuthenticatedCrmRouteRoute
     }
-    '/_authenticated/configuracoes/whatsapp': {
-      id: '/_authenticated/configuracoes/whatsapp'
+    '/_authenticated/crm/auditoria': {
+      id: '/_authenticated/crm/auditoria'
+      path: '/auditoria'
+      fullPath: '/crm/auditoria'
+      preLoaderRoute: typeof AuthenticatedCrmAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/clientes': {
+      id: '/_authenticated/crm/clientes'
+      path: '/clientes'
+      fullPath: '/crm/clientes'
+      preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/kanban': {
+      id: '/_authenticated/crm/kanban'
+      path: '/kanban'
+      fullPath: '/crm/kanban'
+      preLoaderRoute: typeof AuthenticatedCrmKanbanRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/novo': {
+      id: '/_authenticated/crm/novo'
+      path: '/novo'
+      fullPath: '/crm/novo'
+      preLoaderRoute: typeof AuthenticatedCrmNovoRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/dashboard/$id': {
+      id: '/_authenticated/dashboard/$id'
+      path: '/$id'
+      fullPath: '/dashboard/$id'
+      preLoaderRoute: typeof AuthenticatedDashboardIdRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/dashboard/auditoria': {
+      id: '/_authenticated/dashboard/auditoria'
+      path: '/auditoria'
+      fullPath: '/dashboard/auditoria'
+      preLoaderRoute: typeof AuthenticatedDashboardAuditoriaRouteImport
+      parentRoute: typeof AuthenticatedDashboardRoute
+    }
+    '/_authenticated/documentos/': {
+      id: '/_authenticated/documentos/'
+      path: '/documentos'
+      fullPath: '/documentos/'
+      preLoaderRoute: typeof AuthenticatedDocumentosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/documentos/$id': {
+      id: '/_authenticated/documentos/$id'
+      path: '/documentos/$id'
+      fullPath: '/documentos/$id'
+      preLoaderRoute: typeof AuthenticatedDocumentosIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/estudos/': {
+      id: '/_authenticated/estudos/'
+      path: '/estudos'
+      fullPath: '/estudos/'
+      preLoaderRoute: typeof AuthenticatedEstudosIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/estudos/$id': {
+      id: '/_authenticated/estudos/$id'
+      path: '/estudos/$id'
+      fullPath: '/estudos/$id'
+      preLoaderRoute: typeof AuthenticatedEstudosIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/owner/$userId': {
+      id: '/_authenticated/owner/$userId'
+      path: '/$userId'
+      fullPath: '/owner/$userId'
+      preLoaderRoute: typeof AuthenticatedOwnerUserIdRouteImport
+      parentRoute: typeof AuthenticatedOwnerRoute
+    }
+    '/_authenticated/tasks/': {
+      id: '/_authenticated/tasks/'
+      path: '/tasks'
+      fullPath: '/tasks/'
+      preLoaderRoute: typeof AuthenticatedTasksIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tasks/$taskId': {
+      id: '/_authenticated/tasks/$taskId'
+      path: '/tasks/$taskId'
+      fullPath: '/tasks/$taskId'
+      preLoaderRoute: typeof AuthenticatedTasksTaskIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tasks/new': {
+      id: '/_authenticated/tasks/new'
+      path: '/tasks/new'
+      fullPath: '/tasks/new'
+      preLoaderRoute: typeof AuthenticatedTasksNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/whatsapp/': {
+      id: '/_authenticated/whatsapp/'
       path: '/whatsapp'
-      fullPath: '/configuracoes/whatsapp'
-      preLoaderRoute: typeof AuthenticatedConfiguracoesWhatsappRouteImport
-      parentRoute: typeof AuthenticatedConfiguracoesRoute
-    }
-    '/_authenticated/concursos/$slug': {
-      id: '/_authenticated/concursos/$slug'
-      path: '/concursos/$slug'
-      fullPath: '/concursos/$slug'
-      preLoaderRoute: typeof AuthenticatedConcursosSlugRouteImport
+      fullPath: '/whatsapp/'
+      preLoaderRoute: typeof AuthenticatedWhatsappIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/apresentacoes/$id': {
-      id: '/_authenticated/apresentacoes/$id'
-      path: '/apresentacoes/$id'
-      fullPath: '/apresentacoes/$id'
-      preLoaderRoute: typeof AuthenticatedApresentacoesIdRouteImport
+    '/_authenticated/whatsapp/templates': {
+      id: '/_authenticated/whatsapp/templates'
+      path: '/whatsapp/templates'
+      fullPath: '/whatsapp/templates'
+      preLoaderRoute: typeof AuthenticatedWhatsappTemplatesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/lovable/email/transactional/preview': {
-      id: '/lovable/email/transactional/preview'
-      path: '/lovable/email/transactional/preview'
-      fullPath: '/lovable/email/transactional/preview'
-      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+    '/_authenticated/workspace_/convite': {
+      id: '/_authenticated/workspace_/convite'
+      path: '/workspace/convite'
+      fullPath: '/workspace/convite'
+      preLoaderRoute: typeof AuthenticatedWorkspaceConviteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/fitcore-recovery': {
+      id: '/api/public/fitcore-recovery'
+      path: '/api/public/fitcore-recovery'
+      fullPath: '/api/public/fitcore-recovery'
+      preLoaderRoute: typeof ApiPublicFitcoreRecoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lovable/email/auth/webhook': {
-      id: '/lovable/email/auth/webhook'
-      path: '/lovable/email/auth/webhook'
-      fullPath: '/lovable/email/auth/webhook'
-      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+    '/api/public/media-bank-harvest': {
+      id: '/api/public/media-bank-harvest'
+      path: '/api/public/media-bank-harvest'
+      fullPath: '/api/public/media-bank-harvest'
+      preLoaderRoute: typeof ApiPublicMediaBankHarvestRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lovable/email/auth/preview': {
-      id: '/lovable/email/auth/preview'
-      path: '/lovable/email/auth/preview'
-      fullPath: '/lovable/email/auth/preview'
-      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+    '/api/public/site-image': {
+      id: '/api/public/site-image'
+      path: '/api/public/site-image'
+      fullPath: '/api/public/site-image'
+      preLoaderRoute: typeof ApiPublicSiteImageRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/resend-inbound': {
-      id: '/api/public/webhooks/resend-inbound'
-      path: '/api/public/webhooks/resend-inbound'
-      fullPath: '/api/public/webhooks/resend-inbound'
-      preLoaderRoute: typeof ApiPublicWebhooksResendInboundRouteImport
+    '/api/public/site-leads': {
+      id: '/api/public/site-leads'
+      path: '/api/public/site-leads'
+      fullPath: '/api/public/site-leads'
+      preLoaderRoute: typeof ApiPublicSiteLeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/resend': {
-      id: '/api/public/webhooks/resend'
-      path: '/api/public/webhooks/resend'
-      fullPath: '/api/public/webhooks/resend'
-      preLoaderRoute: typeof ApiPublicWebhooksResendRouteImport
+    '/api/public/translate': {
+      id: '/api/public/translate'
+      path: '/api/public/translate'
+      fullPath: '/api/public/translate'
+      preLoaderRoute: typeof ApiPublicTranslateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/nexora-billing': {
-      id: '/api/public/webhooks/nexora-billing'
-      path: '/api/public/webhooks/nexora-billing'
-      fullPath: '/api/public/webhooks/nexora-billing'
-      preLoaderRoute: typeof ApiPublicWebhooksNexoraBillingRouteImport
+    '/oauth/social/return': {
+      id: '/oauth/social/return'
+      path: '/oauth/social/return'
+      fullPath: '/oauth/social/return'
+      preLoaderRoute: typeof OauthSocialReturnRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/mp': {
-      id: '/api/public/webhooks/mp'
-      path: '/api/public/webhooks/mp'
-      fullPath: '/api/public/webhooks/mp'
-      preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/crm/$id/editar': {
+      id: '/_authenticated/crm/$id/editar'
+      path: '/editar'
+      fullPath: '/crm/$id/editar'
+      preLoaderRoute: typeof AuthenticatedCrmIdEditarRouteImport
+      parentRoute: typeof AuthenticatedCrmIdRoute
     }
-    '/api/public/webhooks/banking': {
-      id: '/api/public/webhooks/banking'
-      path: '/api/public/webhooks/banking'
-      fullPath: '/api/public/webhooks/banking'
-      preLoaderRoute: typeof ApiPublicWebhooksBankingRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/financeiro/bank/callback': {
+      id: '/_authenticated/financeiro/bank/callback'
+      path: '/financeiro/bank/callback'
+      fullPath: '/financeiro/bank/callback'
+      preLoaderRoute: typeof AuthenticatedFinanceiroBankCallbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/public/v1/openapi': {
-      id: '/api/public/v1/openapi'
-      path: '/api/public/v1/openapi'
-      fullPath: '/api/public/v1/openapi'
-      preLoaderRoute: typeof ApiPublicV1OpenapiRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/projeto/$projectId/console': {
+      id: '/_authenticated/projeto/$projectId/console'
+      path: '/projeto/$projectId/console'
+      fullPath: '/projeto/$projectId/console'
+      preLoaderRoute: typeof AuthenticatedProjetoProjectIdConsoleRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/public/v1/creative': {
-      id: '/api/public/v1/creative'
-      path: '/api/public/v1/creative'
-      fullPath: '/api/public/v1/creative'
-      preLoaderRoute: typeof ApiPublicV1CreativeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/v1/account': {
-      id: '/api/public/v1/account'
-      path: '/api/public/v1/account'
-      fullPath: '/api/public/v1/account'
-      preLoaderRoute: typeof ApiPublicV1AccountRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/system-bundle/$projectId': {
-      id: '/api/public/system-bundle/$projectId'
-      path: '/api/public/system-bundle/$projectId'
-      fullPath: '/api/public/system-bundle/$projectId'
-      preLoaderRoute: typeof ApiPublicSystemBundleProjectIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/preview/$projectId': {
-      id: '/api/public/preview/$projectId'
-      path: '/api/public/preview/$projectId'
-      fullPath: '/api/public/preview/$projectId'
-      preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/visual-reference-tick': {
-      id: '/api/public/hooks/visual-reference-tick'
-      path: '/api/public/hooks/visual-reference-tick'
-      fullPath: '/api/public/hooks/visual-reference-tick'
-      preLoaderRoute: typeof ApiPublicHooksVisualReferenceTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/perf-metrics': {
-      id: '/api/public/hooks/perf-metrics'
-      path: '/api/public/hooks/perf-metrics'
-      fullPath: '/api/public/hooks/perf-metrics'
-      preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/mail-center-dispatch': {
-      id: '/api/public/hooks/mail-center-dispatch'
-      path: '/api/public/hooks/mail-center-dispatch'
-      fullPath: '/api/public/hooks/mail-center-dispatch'
-      preLoaderRoute: typeof ApiPublicHooksMailCenterDispatchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/finance-jobs': {
-      id: '/api/public/hooks/finance-jobs'
-      path: '/api/public/hooks/finance-jobs'
-      fullPath: '/api/public/hooks/finance-jobs'
-      preLoaderRoute: typeof ApiPublicHooksFinanceJobsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/email-queue': {
-      id: '/api/public/hooks/email-queue'
-      path: '/api/public/hooks/email-queue'
-      fullPath: '/api/public/hooks/email-queue'
-      preLoaderRoute: typeof ApiPublicHooksEmailQueueRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/domain-auto-configure': {
-      id: '/api/public/hooks/domain-auto-configure'
-      path: '/api/public/hooks/domain-auto-configure'
-      fullPath: '/api/public/hooks/domain-auto-configure'
-      preLoaderRoute: typeof ApiPublicHooksDomainAutoConfigureRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/creative-jobs-reaper': {
-      id: '/api/public/hooks/creative-jobs-reaper'
-      path: '/api/public/hooks/creative-jobs-reaper'
-      fullPath: '/api/public/hooks/creative-jobs-reaper'
-      preLoaderRoute: typeof ApiPublicHooksCreativeJobsReaperRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-vertical-select': {
-      id: '/api/public/hooks/brain-vertical-select'
-      path: '/api/public/hooks/brain-vertical-select'
-      fullPath: '/api/public/hooks/brain-vertical-select'
-      preLoaderRoute: typeof ApiPublicHooksBrainVerticalSelectRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-strategic-planner': {
-      id: '/api/public/hooks/brain-strategic-planner'
-      path: '/api/public/hooks/brain-strategic-planner'
-      fullPath: '/api/public/hooks/brain-strategic-planner'
-      preLoaderRoute: typeof ApiPublicHooksBrainStrategicPlannerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-smoke-8-5': {
-      id: '/api/public/hooks/brain-smoke-8-5'
-      path: '/api/public/hooks/brain-smoke-8-5'
-      fullPath: '/api/public/hooks/brain-smoke-8-5'
-      preLoaderRoute: typeof ApiPublicHooksBrainSmoke85RouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-self-improve': {
-      id: '/api/public/hooks/brain-self-improve'
-      path: '/api/public/hooks/brain-self-improve'
-      fullPath: '/api/public/hooks/brain-self-improve'
-      preLoaderRoute: typeof ApiPublicHooksBrainSelfImproveRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-seed-tick': {
-      id: '/api/public/hooks/brain-seed-tick'
-      path: '/api/public/hooks/brain-seed-tick'
-      fullPath: '/api/public/hooks/brain-seed-tick'
-      preLoaderRoute: typeof ApiPublicHooksBrainSeedTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-orchestrate': {
-      id: '/api/public/hooks/brain-orchestrate'
-      path: '/api/public/hooks/brain-orchestrate'
-      fullPath: '/api/public/hooks/brain-orchestrate'
-      preLoaderRoute: typeof ApiPublicHooksBrainOrchestrateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-meta-analytics': {
-      id: '/api/public/hooks/brain-meta-analytics'
-      path: '/api/public/hooks/brain-meta-analytics'
-      fullPath: '/api/public/hooks/brain-meta-analytics'
-      preLoaderRoute: typeof ApiPublicHooksBrainMetaAnalyticsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-evolution-tick': {
-      id: '/api/public/hooks/brain-evolution-tick'
-      path: '/api/public/hooks/brain-evolution-tick'
-      fullPath: '/api/public/hooks/brain-evolution-tick'
-      preLoaderRoute: typeof ApiPublicHooksBrainEvolutionTickRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-evolution-cycle': {
-      id: '/api/public/hooks/brain-evolution-cycle'
-      path: '/api/public/hooks/brain-evolution-cycle'
-      fullPath: '/api/public/hooks/brain-evolution-cycle'
-      preLoaderRoute: typeof ApiPublicHooksBrainEvolutionCycleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/brain-architecture-manager': {
-      id: '/api/public/hooks/brain-architecture-manager'
-      path: '/api/public/hooks/brain-architecture-manager'
-      fullPath: '/api/public/hooks/brain-architecture-manager'
-      preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/assistant-automations': {
-      id: '/api/public/hooks/assistant-automations'
-      path: '/api/public/hooks/assistant-automations'
-      fullPath: '/api/public/hooks/assistant-automations'
-      preLoaderRoute: typeof ApiPublicHooksAssistantAutomationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/execution/result': {
-      id: '/api/public/execution/result'
-      path: '/api/public/execution/result'
-      fullPath: '/api/public/execution/result'
-      preLoaderRoute: typeof ApiPublicExecutionResultRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/execution/heartbeat': {
-      id: '/api/public/execution/heartbeat'
-      path: '/api/public/execution/heartbeat'
-      fullPath: '/api/public/execution/heartbeat'
-      preLoaderRoute: typeof ApiPublicExecutionHeartbeatRouteImport
+    '/api/public/execution/claim': {
+      id: '/api/public/execution/claim'
+      path: '/api/public/execution/claim'
+      fullPath: '/api/public/execution/claim'
+      preLoaderRoute: typeof ApiPublicExecutionClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/execution/events': {
@@ -2627,95 +2424,242 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicExecutionEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/execution/claim': {
-      id: '/api/public/execution/claim'
-      path: '/api/public/execution/claim'
-      fullPath: '/api/public/execution/claim'
-      preLoaderRoute: typeof ApiPublicExecutionClaimRouteImport
+    '/api/public/execution/heartbeat': {
+      id: '/api/public/execution/heartbeat'
+      path: '/api/public/execution/heartbeat'
+      fullPath: '/api/public/execution/heartbeat'
+      preLoaderRoute: typeof ApiPublicExecutionHeartbeatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/projeto/$projectId/console': {
-      id: '/_authenticated/projeto/$projectId/console'
-      path: '/projeto/$projectId/console'
-      fullPath: '/projeto/$projectId/console'
-      preLoaderRoute: typeof AuthenticatedProjetoProjectIdConsoleRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/financeiro/bank/callback': {
-      id: '/_authenticated/financeiro/bank/callback'
-      path: '/financeiro/bank/callback'
-      fullPath: '/financeiro/bank/callback'
-      preLoaderRoute: typeof AuthenticatedFinanceiroBankCallbackRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/crm/$id/editar': {
-      id: '/_authenticated/crm/$id/editar'
-      path: '/editar'
-      fullPath: '/crm/$id/editar'
-      preLoaderRoute: typeof AuthenticatedCrmIdEditarRouteImport
-      parentRoute: typeof AuthenticatedCrmIdRoute
-    }
-    '/api/public/webhooks/stripe/$gatewayId': {
-      id: '/api/public/webhooks/stripe/$gatewayId'
-      path: '/api/public/webhooks/stripe/$gatewayId'
-      fullPath: '/api/public/webhooks/stripe/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksStripeGatewayIdRouteImport
+    '/api/public/execution/result': {
+      id: '/api/public/execution/result'
+      path: '/api/public/execution/result'
+      fullPath: '/api/public/execution/result'
+      preLoaderRoute: typeof ApiPublicExecutionResultRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/monetizze/$gatewayId': {
-      id: '/api/public/webhooks/monetizze/$gatewayId'
-      path: '/api/public/webhooks/monetizze/$gatewayId'
-      fullPath: '/api/public/webhooks/monetizze/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksMonetizzeGatewayIdRouteImport
+    '/api/public/hooks/assistant-automations': {
+      id: '/api/public/hooks/assistant-automations'
+      path: '/api/public/hooks/assistant-automations'
+      fullPath: '/api/public/hooks/assistant-automations'
+      preLoaderRoute: typeof ApiPublicHooksAssistantAutomationsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/mercadopago/$gatewayId': {
-      id: '/api/public/webhooks/mercadopago/$gatewayId'
-      path: '/api/public/webhooks/mercadopago/$gatewayId'
-      fullPath: '/api/public/webhooks/mercadopago/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksMercadopagoGatewayIdRouteImport
+    '/api/public/hooks/brain-architecture-manager': {
+      id: '/api/public/hooks/brain-architecture-manager'
+      path: '/api/public/hooks/brain-architecture-manager'
+      fullPath: '/api/public/hooks/brain-architecture-manager'
+      preLoaderRoute: typeof ApiPublicHooksBrainArchitectureManagerRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/kiwify/$gatewayId': {
-      id: '/api/public/webhooks/kiwify/$gatewayId'
-      path: '/api/public/webhooks/kiwify/$gatewayId'
-      fullPath: '/api/public/webhooks/kiwify/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksKiwifyGatewayIdRouteImport
+    '/api/public/hooks/brain-evolution-cycle': {
+      id: '/api/public/hooks/brain-evolution-cycle'
+      path: '/api/public/hooks/brain-evolution-cycle'
+      fullPath: '/api/public/hooks/brain-evolution-cycle'
+      preLoaderRoute: typeof ApiPublicHooksBrainEvolutionCycleRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/hotmart/$gatewayId': {
-      id: '/api/public/webhooks/hotmart/$gatewayId'
-      path: '/api/public/webhooks/hotmart/$gatewayId'
-      fullPath: '/api/public/webhooks/hotmart/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksHotmartGatewayIdRouteImport
+    '/api/public/hooks/brain-evolution-tick': {
+      id: '/api/public/hooks/brain-evolution-tick'
+      path: '/api/public/hooks/brain-evolution-tick'
+      fullPath: '/api/public/hooks/brain-evolution-tick'
+      preLoaderRoute: typeof ApiPublicHooksBrainEvolutionTickRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/webhooks/eduzz/$gatewayId': {
-      id: '/api/public/webhooks/eduzz/$gatewayId'
-      path: '/api/public/webhooks/eduzz/$gatewayId'
-      fullPath: '/api/public/webhooks/eduzz/$gatewayId'
-      preLoaderRoute: typeof ApiPublicWebhooksEduzzGatewayIdRouteImport
+    '/api/public/hooks/brain-meta-analytics': {
+      id: '/api/public/hooks/brain-meta-analytics'
+      path: '/api/public/hooks/brain-meta-analytics'
+      fullPath: '/api/public/hooks/brain-meta-analytics'
+      preLoaderRoute: typeof ApiPublicHooksBrainMetaAnalyticsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/v1/render/progress': {
-      id: '/api/public/v1/render/progress'
-      path: '/api/public/v1/render/progress'
-      fullPath: '/api/public/v1/render/progress'
-      preLoaderRoute: typeof ApiPublicV1RenderProgressRouteImport
+    '/api/public/hooks/brain-orchestrate': {
+      id: '/api/public/hooks/brain-orchestrate'
+      path: '/api/public/hooks/brain-orchestrate'
+      fullPath: '/api/public/hooks/brain-orchestrate'
+      preLoaderRoute: typeof ApiPublicHooksBrainOrchestrateRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/v1/render/next': {
-      id: '/api/public/v1/render/next'
-      path: '/api/public/v1/render/next'
-      fullPath: '/api/public/v1/render/next'
-      preLoaderRoute: typeof ApiPublicV1RenderNextRouteImport
+    '/api/public/hooks/brain-seed-tick': {
+      id: '/api/public/hooks/brain-seed-tick'
+      path: '/api/public/hooks/brain-seed-tick'
+      fullPath: '/api/public/hooks/brain-seed-tick'
+      preLoaderRoute: typeof ApiPublicHooksBrainSeedTickRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/v1/render/complete': {
-      id: '/api/public/v1/render/complete'
-      path: '/api/public/v1/render/complete'
-      fullPath: '/api/public/v1/render/complete'
-      preLoaderRoute: typeof ApiPublicV1RenderCompleteRouteImport
+    '/api/public/hooks/brain-self-improve': {
+      id: '/api/public/hooks/brain-self-improve'
+      path: '/api/public/hooks/brain-self-improve'
+      fullPath: '/api/public/hooks/brain-self-improve'
+      preLoaderRoute: typeof ApiPublicHooksBrainSelfImproveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/brain-smoke-8-5': {
+      id: '/api/public/hooks/brain-smoke-8-5'
+      path: '/api/public/hooks/brain-smoke-8-5'
+      fullPath: '/api/public/hooks/brain-smoke-8-5'
+      preLoaderRoute: typeof ApiPublicHooksBrainSmoke85RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/brain-strategic-planner': {
+      id: '/api/public/hooks/brain-strategic-planner'
+      path: '/api/public/hooks/brain-strategic-planner'
+      fullPath: '/api/public/hooks/brain-strategic-planner'
+      preLoaderRoute: typeof ApiPublicHooksBrainStrategicPlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/brain-vertical-select': {
+      id: '/api/public/hooks/brain-vertical-select'
+      path: '/api/public/hooks/brain-vertical-select'
+      fullPath: '/api/public/hooks/brain-vertical-select'
+      preLoaderRoute: typeof ApiPublicHooksBrainVerticalSelectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/creative-jobs-reaper': {
+      id: '/api/public/hooks/creative-jobs-reaper'
+      path: '/api/public/hooks/creative-jobs-reaper'
+      fullPath: '/api/public/hooks/creative-jobs-reaper'
+      preLoaderRoute: typeof ApiPublicHooksCreativeJobsReaperRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/domain-auto-configure': {
+      id: '/api/public/hooks/domain-auto-configure'
+      path: '/api/public/hooks/domain-auto-configure'
+      fullPath: '/api/public/hooks/domain-auto-configure'
+      preLoaderRoute: typeof ApiPublicHooksDomainAutoConfigureRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/email-queue': {
+      id: '/api/public/hooks/email-queue'
+      path: '/api/public/hooks/email-queue'
+      fullPath: '/api/public/hooks/email-queue'
+      preLoaderRoute: typeof ApiPublicHooksEmailQueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/finance-jobs': {
+      id: '/api/public/hooks/finance-jobs'
+      path: '/api/public/hooks/finance-jobs'
+      fullPath: '/api/public/hooks/finance-jobs'
+      preLoaderRoute: typeof ApiPublicHooksFinanceJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/mail-center-dispatch': {
+      id: '/api/public/hooks/mail-center-dispatch'
+      path: '/api/public/hooks/mail-center-dispatch'
+      fullPath: '/api/public/hooks/mail-center-dispatch'
+      preLoaderRoute: typeof ApiPublicHooksMailCenterDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/perf-metrics': {
+      id: '/api/public/hooks/perf-metrics'
+      path: '/api/public/hooks/perf-metrics'
+      fullPath: '/api/public/hooks/perf-metrics'
+      preLoaderRoute: typeof ApiPublicHooksPerfMetricsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/visual-reference-tick': {
+      id: '/api/public/hooks/visual-reference-tick'
+      path: '/api/public/hooks/visual-reference-tick'
+      fullPath: '/api/public/hooks/visual-reference-tick'
+      preLoaderRoute: typeof ApiPublicHooksVisualReferenceTickRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/preview/$projectId': {
+      id: '/api/public/preview/$projectId'
+      path: '/api/public/preview/$projectId'
+      fullPath: '/api/public/preview/$projectId'
+      preLoaderRoute: typeof ApiPublicPreviewProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/system-bundle/$projectId': {
+      id: '/api/public/system-bundle/$projectId'
+      path: '/api/public/system-bundle/$projectId'
+      fullPath: '/api/public/system-bundle/$projectId'
+      preLoaderRoute: typeof ApiPublicSystemBundleProjectIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/account': {
+      id: '/api/public/v1/account'
+      path: '/api/public/v1/account'
+      fullPath: '/api/public/v1/account'
+      preLoaderRoute: typeof ApiPublicV1AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/creative': {
+      id: '/api/public/v1/creative'
+      path: '/api/public/v1/creative'
+      fullPath: '/api/public/v1/creative'
+      preLoaderRoute: typeof ApiPublicV1CreativeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/openapi': {
+      id: '/api/public/v1/openapi'
+      path: '/api/public/v1/openapi'
+      fullPath: '/api/public/v1/openapi'
+      preLoaderRoute: typeof ApiPublicV1OpenapiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/banking': {
+      id: '/api/public/webhooks/banking'
+      path: '/api/public/webhooks/banking'
+      fullPath: '/api/public/webhooks/banking'
+      preLoaderRoute: typeof ApiPublicWebhooksBankingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/mp': {
+      id: '/api/public/webhooks/mp'
+      path: '/api/public/webhooks/mp'
+      fullPath: '/api/public/webhooks/mp'
+      preLoaderRoute: typeof ApiPublicWebhooksMpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/nexora-billing': {
+      id: '/api/public/webhooks/nexora-billing'
+      path: '/api/public/webhooks/nexora-billing'
+      fullPath: '/api/public/webhooks/nexora-billing'
+      preLoaderRoute: typeof ApiPublicWebhooksNexoraBillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/resend': {
+      id: '/api/public/webhooks/resend'
+      path: '/api/public/webhooks/resend'
+      fullPath: '/api/public/webhooks/resend'
+      preLoaderRoute: typeof ApiPublicWebhooksResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/resend-inbound': {
+      id: '/api/public/webhooks/resend-inbound'
+      path: '/api/public/webhooks/resend-inbound'
+      fullPath: '/api/public/webhooks/resend-inbound'
+      preLoaderRoute: typeof ApiPublicWebhooksResendInboundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/preview': {
+      id: '/lovable/email/auth/preview'
+      path: '/lovable/email/auth/preview'
+      fullPath: '/lovable/email/auth/preview'
+      preLoaderRoute: typeof LovableEmailAuthPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/auth/webhook': {
+      id: '/lovable/email/auth/webhook'
+      path: '/lovable/email/auth/webhook'
+      fullPath: '/lovable/email/auth/webhook'
+      preLoaderRoute: typeof LovableEmailAuthWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lovable/email/transactional/preview': {
+      id: '/lovable/email/transactional/preview'
+      path: '/lovable/email/transactional/preview'
+      fullPath: '/lovable/email/transactional/preview'
+      preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/calendar/$token/ics': {
+      id: '/api/public/calendar/$token/ics'
+      path: '/api/public/calendar/$token/ics'
+      fullPath: '/api/public/calendar/$token/ics'
+      preLoaderRoute: typeof ApiPublicCalendarTokenIcsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/oauth/ads/callback': {
@@ -2725,11 +2669,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicOauthAdsCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/calendar/$token/ics': {
-      id: '/api/public/calendar/$token/ics'
-      path: '/api/public/calendar/$token/ics'
-      fullPath: '/api/public/calendar/$token/ics'
-      preLoaderRoute: typeof ApiPublicCalendarTokenIcsRouteImport
+    '/api/public/v1/render/complete': {
+      id: '/api/public/v1/render/complete'
+      path: '/api/public/v1/render/complete'
+      fullPath: '/api/public/v1/render/complete'
+      preLoaderRoute: typeof ApiPublicV1RenderCompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/render/next': {
+      id: '/api/public/v1/render/next'
+      path: '/api/public/v1/render/next'
+      fullPath: '/api/public/v1/render/next'
+      preLoaderRoute: typeof ApiPublicV1RenderNextRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/v1/render/progress': {
+      id: '/api/public/v1/render/progress'
+      path: '/api/public/v1/render/progress'
+      fullPath: '/api/public/v1/render/progress'
+      preLoaderRoute: typeof ApiPublicV1RenderProgressRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/eduzz/$gatewayId': {
+      id: '/api/public/webhooks/eduzz/$gatewayId'
+      path: '/api/public/webhooks/eduzz/$gatewayId'
+      fullPath: '/api/public/webhooks/eduzz/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksEduzzGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/hotmart/$gatewayId': {
+      id: '/api/public/webhooks/hotmart/$gatewayId'
+      path: '/api/public/webhooks/hotmart/$gatewayId'
+      fullPath: '/api/public/webhooks/hotmart/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksHotmartGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/kiwify/$gatewayId': {
+      id: '/api/public/webhooks/kiwify/$gatewayId'
+      path: '/api/public/webhooks/kiwify/$gatewayId'
+      fullPath: '/api/public/webhooks/kiwify/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksKiwifyGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/mercadopago/$gatewayId': {
+      id: '/api/public/webhooks/mercadopago/$gatewayId'
+      path: '/api/public/webhooks/mercadopago/$gatewayId'
+      fullPath: '/api/public/webhooks/mercadopago/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksMercadopagoGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/monetizze/$gatewayId': {
+      id: '/api/public/webhooks/monetizze/$gatewayId'
+      path: '/api/public/webhooks/monetizze/$gatewayId'
+      fullPath: '/api/public/webhooks/monetizze/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksMonetizzeGatewayIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/webhooks/stripe/$gatewayId': {
+      id: '/api/public/webhooks/stripe/$gatewayId'
+      path: '/api/public/webhooks/stripe/$gatewayId'
+      fullPath: '/api/public/webhooks/stripe/$gatewayId'
+      preLoaderRoute: typeof ApiPublicWebhooksStripeGatewayIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

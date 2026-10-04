@@ -89,7 +89,7 @@ main>section:first-child{padding-block:var(--nx-section-padding-hero)}
 main>section:first-child{min-height:min(44rem,76vh)!important}
 .nx-mobile-cta{display:none!important}
 main>section>:is(.wrap,.nx-wrap,[class*="container"]){width:100%;max-width:var(--nx-site-container);margin-inline:auto;padding-inline:var(--nx-site-padding-x);box-sizing:border-box}
-main>section[data-nx-layout="hero-split"]{--nx-split-areas:"content media"}
+main>section[data-nx-layout="hero-split"]{--nx-split-areas:"media content"}
 main>section[data-nx-layout="hero-split"] :is(.wrap,.nx-wrap,.nx-grid2,.hero-grid):has(>:is(figure,picture,.hero-media,img)),main>section[data-nx-layout="hero-split"]:has(>:is(figure,picture,.hero-media,img)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:var(--nx-split-areas);gap:var(--nx-split-gap);align-items:center}
 main>section[data-nx-layout="hero-split"] :is(.wrap,.nx-wrap,.nx-grid2,.hero-grid):has(>:is(figure,picture,.hero-media,img))>*,main>section[data-nx-layout="hero-split"]:has(>:is(figure,picture,.hero-media,img))>*{grid-area:content;min-width:0}
 main>section[data-nx-layout="hero-split"] :is(.wrap,.nx-wrap,.nx-grid2,.hero-grid)>:is(figure,picture,.hero-media,img),main>section[data-nx-layout="hero-split"]>:is(figure,picture,.hero-media,img){grid-area:media;width:100%}

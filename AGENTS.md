@@ -19,3 +19,4 @@
 - Automações são templates imutáveis que abrem instâncias isoladas por usuário; eventos operacionais ficam separados das execuções por plataforma — preserva configuração, auditoria e falhas independentes.
 
 - AI Builder: `src/lib/site-state/` é a fonte única estruturada (camadas system_defaults/ai_generated_state/user_explicit_overrides, persistida em `ai_builder_projects.site_state`); criação, edição e regeneração leem/escrevem nele e HTML é só saída — evita engines concorrentes sobrescreverem decisões do usuário.
+- Cores do AI Builder: `src/lib/site-state/palette.ts` é a única autoridade (resolveProjectPalette → tokens semânticos OKLCH validados por WCAG → bloco canônico `#nexora-palette`, sem !important); pedidos globais de cor no chat viram `set_palette` e são persistidos em `user_explicit_overrides` — evita engines concorrentes, patches de texto e perda da paleta em novas seções/regenerações.

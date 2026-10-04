@@ -43,10 +43,9 @@ describe("Responsive Composition Layer", () => {
 
   it("desktop tem composição própria de tela larga", () => {
     expect(layer).toContain("@media(min-width:1025px)");
-    expect(layer).toContain('main>section[data-nx-layout^="media-"]{display:grid!important;grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
-    expect(layer).toContain('data-nx-layout="media-left"');
-    expect(layer).toContain('data-nx-layout="media-right"');
-    expect(layer).toContain('img[data-nx-hero-image="true"]');
+    expect(layer).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1fr)');
+    expect(layer).toContain('.nx-split-reversed{--nx-split-areas:"media content"}');
+    expect(layer).not.toMatch(/display:contents|direction:rtl/);
   });
 
   it("tablet recompõe em 2 colunas", () => {
@@ -56,10 +55,8 @@ describe("Responsive Composition Layer", () => {
 
   it("mobile reordena o hero em vez de comprimir o desktop", () => {
     const mobile = layer.slice(layer.indexOf("@media(max-width:640px)"));
-    expect(mobile).toContain("flex-direction:column");
-    expect(mobile).toContain('img[data-nx-hero-image="true"],>img),main>section[data-nx-layout^="media-"]');
-    expect(mobile).toContain('order:2!important');
-    expect(mobile).toContain('main>section[data-nx-layout="hero-split"]');
+    expect(layer).toContain('--nx-split-areas:"content" "media"');
+    expect(layer).toContain('main>section[data-nx-layout="hero-split"]{--nx-split-areas:"content" "media"}');
   });
 
   it("mobile adapta grids, tipografia, toque e imagens", () => {
@@ -80,9 +77,9 @@ describe("Responsive Composition Layer", () => {
     expect(organized).toContain('data-nx-section-kind="about"');
     const responsive = css(organized);
     expect(organized).toMatch(/data-nx-layout="media-(?:left|right)"/);
-    expect(responsive).toContain('grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
+    expect(responsive).toContain('grid-template-columns:minmax(0,1fr) minmax(0,1fr)');
     expect(responsive).toContain('--nx-reading:66ch');
-    expect(responsive).toContain('max-width:34rem!important');
+    expect(organized).toMatch(/nx-split-(?:normal|reversed)/);
   });
 
   it("as mesmas regras de Sobre valem para o HTML do caminho alternativo (.nx-grid2)", () => {
@@ -93,7 +90,7 @@ describe("Responsive Composition Layer", () => {
     const organized = organizeSiteHtml(fallbackAbout);
     expect(organized).toContain('data-nx-section-kind="about"');
     expect(organized).toMatch(/data-nx-layout="media-(?:left|right)"/);
-    expect(css(organized)).toContain('grid-template-columns:minmax(20rem,.9fr) minmax(0,1.1fr)');
+    expect(organized).toContain('data-nx-split="normal"');
   });
 
   it("mantém a sequência narrativa em um trilho confortável", () => {

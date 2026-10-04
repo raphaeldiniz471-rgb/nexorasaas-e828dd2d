@@ -323,6 +323,13 @@
       "when": 1791155950224,
       "tag": "0045_nexora_data_vault",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1791156702058,
+      "tag": "0046_nx_vault_path_check_fix",
+      "breakpoints": true
     }
   ]
 }

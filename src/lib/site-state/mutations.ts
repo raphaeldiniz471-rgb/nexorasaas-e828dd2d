@@ -173,3 +173,23 @@ export function regressionGuard(a: SiteState, b: SiteState, m: Mutation): string
   }
   return drift;
 }
+
+/** Regression Guard no HTML renderizado (inclui sites legados): conta seções alteradas. */
+export function changedSections(before: string, after: string): string[] {
+  const grab = (h: string) => {
+    const m = new Map<string, string>();
+    const re = /<(section|header|footer)\b[^>]*data-nx-id\s*=\s*["']([^"']+)["'][^>]*>[\s\S]*?<\/\1>/gi;
+    for (let x; (x = re.exec(h)); ) m.set(x[2]!, x[0].replace(/\s+/g, " "));
+    return m;
+  };
+  const a = grab(before), b = grab(after);
+  const ids = new Set([...a.keys(), ...b.keys()]);
+  return [...ids].filter((id) => a.get(id) !== b.get(id));
+}
+
+/** Edições pontuais (texto/imagem) só podem tocar UMA seção. */
+export function htmlRegressionGuard(before: string, after: string, intent: MutationIntent | undefined): string[] {
+  if (intent !== "MUTATE_NODE_TEXT" && intent !== "MUTATE_NODE_ATTR") return [];
+  const changed = changedSections(before, after);
+  return changed.length > 1 ? changed : [];
+}

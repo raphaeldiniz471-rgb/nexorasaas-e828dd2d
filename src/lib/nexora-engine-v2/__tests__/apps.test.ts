@@ -1,24 +1,22 @@
-// @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
+import { JSDOM } from "jsdom";
 import { runEngineV2 } from "../index";
 import { detectAppKind } from "../apps";
 
+let document: Document; let localStorage: Storage;
 function boot(html: string) {
-  localStorage.clear();
-  document.documentElement.innerHTML = html.replace(/^<!doctype html><html[^>]*>/i, "").replace(/<\/html>$/, "");
-  const code = document.querySelectorAll("script")[1].textContent!;
-  new Function(code)();
-  return document;
+  const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://app.test/" });
+  (dom.window as unknown as { open: () => null }).open = () => null;
+  document = dom.window.document; localStorage = dom.window.localStorage;
 }
 const click = (sel: string) => (document.querySelector(sel) as HTMLElement).click();
 const submit = (id: string, vals: Record<string, string>) => {
   const f = document.getElementById(id) as HTMLFormElement;
   for (const [k, v] of Object.entries(vals)) (f.elements.namedItem(k) as HTMLInputElement).value = v;
-  f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  f.dispatchEvent(new (document.defaultView as unknown as typeof window).Event("submit", { bubbles: true, cancelable: true }));
 };
 
 describe("V2 arquétipos de aplicação", () => {
-  beforeEach(() => { (window as unknown as { open: () => null }).open = () => null; });
   it("classifica corretamente", () => {
     expect(detectAppKind("Crie um marketplace com vários vendedores")).toBe("marketplace");
     expect(detectAppKind("App de streaming de músicas com playlists")).toBe("media");

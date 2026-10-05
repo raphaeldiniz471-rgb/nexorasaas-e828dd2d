@@ -1231,7 +1231,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             itemImages = await generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
           }
         } catch (e) { console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message); }
-        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages });
+        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

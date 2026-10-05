@@ -13865,6 +13865,57 @@ export type Database = {
           },
         ]
       }
+      nx_app_listings: {
+        Row: {
+          app_id: string
+          created_at: string
+          id: string
+          name: string
+          price: string | null
+          seller: string | null
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string
+          id?: string
+          name: string
+          price?: string | null
+          seller?: string | null
+          user_id?: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          price?: string | null
+          seller?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nx_app_state: {
+        Row: {
+          app_id: string
+          state: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          state?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          app_id?: string
+          state?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nx_conversations: {
         Row: {
           ai_enabled: boolean

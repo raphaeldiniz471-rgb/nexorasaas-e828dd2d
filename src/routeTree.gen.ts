@@ -28,6 +28,7 @@ import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
+import { Route as DemoLojaRouteImport } from './routes/demo.loja'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
@@ -237,6 +238,11 @@ const SSlugRoute = SSlugRouteImport.update({
 const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
   id: '/obrigado/$queueId',
   path: '/obrigado/$queueId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoLojaRoute = DemoLojaRouteImport.update({
+  id: '/demo/loja',
+  path: '/demo/loja',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthConfirmRoute = AuthConfirmRouteImport.update({
@@ -937,6 +943,7 @@ export interface FileRoutesByFullPath {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/demo/loja': typeof DemoLojaRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -1072,6 +1079,7 @@ export interface FileRoutesByTo {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
+  '/demo/loja': typeof DemoLojaRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -1210,6 +1218,7 @@ export interface FileRoutesById {
   '/api/execute-test': typeof ApiExecuteTestRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
+  '/demo/loja': typeof DemoLojaRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -1348,6 +1357,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/demo/loja'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1483,6 +1493,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth/callback'
     | '/auth/confirm'
+    | '/demo/loja'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1620,6 +1631,7 @@ export interface FileRouteTypes {
     | '/api/execute-test'
     | '/auth_/callback'
     | '/auth_/confirm'
+    | '/demo/loja'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1724,6 +1736,7 @@ export interface RootRouteChildren {
   ApiExecuteTestRoute: typeof ApiExecuteTestRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
+  DemoLojaRoute: typeof DemoLojaRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
@@ -1918,6 +1931,13 @@ declare module '@tanstack/react-router' {
       path: '/obrigado/$queueId'
       fullPath: '/obrigado/$queueId'
       preLoaderRoute: typeof ObrigadoQueueIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/loja': {
+      id: '/demo/loja'
+      path: '/demo/loja'
+      fullPath: '/demo/loja'
+      preLoaderRoute: typeof DemoLojaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth_/confirm': {
@@ -2936,6 +2956,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExecuteTestRoute: ApiExecuteTestRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
+  DemoLojaRoute: DemoLojaRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,

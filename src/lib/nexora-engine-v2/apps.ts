@@ -4,7 +4,7 @@
  * vindos SÓ do prompt. Sem itens reais → pergunta ao cliente. Nunca inventa dados.
  */
 export type AppKind = "store" | "saas" | "marketplace" | "media";
-export type AppItem = { name: string; price: string | null; description: string | null };
+export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null };
 export type AppInput = { kind: AppKind; brand: string; items: AppItem[]; wa: string };
 
 export function detectAppKind(prompt: string): AppKind | null {
@@ -62,7 +62,7 @@ const RUNTIME = `(function(){var D=JSON.parse(document.getElementById("nx-data")
 function save(){localStorage.setItem(K,JSON.stringify(S))}function e(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function num(p){var m=String(p||"").replace(/\\./g,"").replace(",",".").match(/[\\d.]+/);return m?parseFloat(m[0]):0}function brl(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function list(){var q=S.q.toLowerCase();return S.items.map(function(x,i){x.i=i;return x}).filter(function(x){return!q||(x.name+" "+(x.description||"")+" "+(x.seller||"")).toLowerCase().indexOf(q)>-1})}
-function card(x){var a=D.kind==="media"?'<button data-play="'+x.i+'">Tocar</button><button class="ghost" data-fav="'+x.i+'">'+(S.favs.indexOf(x.i)>-1?"♥":"♡")+"</button>":'<button data-add="'+x.i+'">Adicionar</button>';return'<article class="card"><strong>'+e(x.name)+"</strong>"+(x.description?'<span class="muted">'+e(x.description)+"</span>":"")+(x.seller?'<span class="muted">Vendido por '+e(x.seller)+"</span>":"")+(x.price?"<b>"+e(x.price)+"</b>":"")+a+"</article>"}
+function card(x){var a=D.kind==="media"?'<button data-play="'+x.i+'">Tocar</button><button class="ghost" data-fav="'+x.i+'">'+(S.favs.indexOf(x.i)>-1?"♥":"♡")+"</button>":'<button data-add="'+x.i+'">Adicionar</button>';return'<article class="card">'+(x.image?'<img src="'+e(x.image)+'" alt="'+e(x.name)+'" loading="lazy" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">':"")+'<strong>'+e(x.name)+"</strong>"+(x.description?'<span class="muted">'+e(x.description)+"</span>":"")+(x.seller?'<span class="muted">Vendido por '+e(x.seller)+"</span>":"")+(x.price?"<b>"+e(x.price)+"</b>":"")+a+"</article>"}
 function grid(a){return a.length?'<div class="grid">'+a.map(card).join("")+"</div>":'<p class="empty">Nada encontrado.</p>'}
 var search='<div class="bar"><input id="q" placeholder="Buscar" aria-label="Buscar" value="'+"{{q}}"+'"></div>';
 var V={catalogo:function(){return"<h1>"+e(D.brand)+"</h1>"+search.replace("{{q}}",e(S.q))+grid(list())},inicio:function(){return"<h1>"+e(D.brand)+"</h1>"+grid(list())},busca:function(){return"<h1>Buscar</h1>"+search.replace("{{q}}",e(S.q))+grid(list())},

@@ -15,7 +15,7 @@ import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null };
+export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string> };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };
@@ -198,6 +198,14 @@ function themeVars(bp: Blueprint | null): string {
   return `:root{--bg:${p.bg};--fg:${p.fg};--primary:${p.primary};--accent:${p.accent};--muted:color-mix(in srgb,${p.bg} 92%,${p.fg})}`;
 }
 
+/** Nomes dos itens de um app (para gerar fotos antes do render). Vazio se não for app. */
+export function appItemNamesV2(input: Pick<V2Input, "prompt" | "projectName" | "sessionContext">): string[] {
+  if (!detectAppKind(input.prompt)) return [];
+  const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
+  const names = b.serviceFacts.map((s) => cleanLabel(s.name)).filter(Boolean);
+  return names.length ? names : pickListItems(input.prompt).map((x) => x.name);
+}
+
 /** Pipeline: briefing → sanitização → montagem → portão. Nunca lança. */
 export function runEngineV2(input: V2Input): V2Result {
   const stages: string[] = [];
@@ -214,6 +222,7 @@ export function runEngineV2(input: V2Input): V2Result {
       stages.push(`app:${kind}`);
       const items = b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
       if (!items.length) items.push(...pickListItems(input.prompt));
+      for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
       const html = renderAppV2({ kind, brand, items, wa });

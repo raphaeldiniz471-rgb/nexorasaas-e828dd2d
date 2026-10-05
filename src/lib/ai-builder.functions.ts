@@ -1208,7 +1208,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       const useEngine = !editorialOk && !!report && report.score >= 70;
       raw = useEngine ? candidate : editorial;
       // NEXORA ENGINE V2 — adormecido; só assume com NEXORA_ENGINE_V2="1" e portão aprovado.
-      const { isEngineV2Active, runEngineV2 } = await import("./nexora-engine-v2");
+      const { isEngineV2Active, runEngineV2, appItemNamesV2 } = await import("./nexora-engine-v2");
       if (isEngineV2Active()) {
         // Foto anexada (só do nosso armazenamento) vira referência visual do layout.
         let referenceImage: Uint8Array | null = null;
@@ -1222,7 +1222,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (r.ok && len < 8_000_000) referenceImage = new Uint8Array(await r.arrayBuffer());
           }
         } catch (e) { console.warn("[ai-builder][v2] referência visual ignorada", (e as Error).message); }
-        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage });
+        // Fotos por IA só para sistemas complexos (política em image-policy.ts).
+        let itemImages: Record<string, string> = {};
+        try {
+          const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
+          if (names.length) {
+            const { generateItemImagesV2 } = await import("./nexora-engine-v2/images.server");
+            itemImages = await generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
+          }
+        } catch (e) { console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message); }
+        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

@@ -1,0 +1,45 @@
+// Geração de fotos de produto por IA (mesmo gerador "fast" usado na loja demo).
+// Só roda quando a política libera (sistemas complexos). Falha nunca bloqueia o site.
+import { canGenerateAiImages } from "./image-policy";
+
+const GATEWAY = "https://ai.gateway.lovable.dev";
+const MODEL = "lovable/image-fast";
+const MAX_IMAGES = 12;
+
+const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+
+async function generateOne(apiKey: string, prompt: string): Promise<Uint8Array | null> {
+  const res = await fetch(`${GATEWAY}/v1/images/generations`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: MODEL, prompt }),
+  });
+  if (!res.ok) {
+    console.warn("[v2][images] gateway", res.status, (await res.text()).slice(0, 200));
+    if (res.status === 402 || res.status === 403) throw new Error(`STOP_${res.status}`);
+    return null;
+  }
+  const json = (await res.json()) as { data?: Array<{ b64_json?: string }> };
+  const b64 = json.data?.[0]?.b64_json;
+  return b64 ? Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) : null;
+}
+
+/** Retorna { nomeDoItem: url } para os itens que receberam foto. */
+export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[] }): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  for (const name of opts.items.slice(0, MAX_IMAGES)) {
+    try {
+      const bytes = await generateOne(apiKey, `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". Clean light background, soft lighting, centered, photorealistic, no text, no watermark.`);
+      if (!bytes) continue;
+      const path = `${opts.projectId}/v2-${slug(name)}.png`;
+      const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
+      if (!up.error) out[name] = `/api/public/site-image?path=${encodeURIComponent(path)}`;
+    } catch (e) {
+      if ((e as Error).message.startsWith("STOP_")) break; // sem créditos/negado: não insiste
+    }
+  }
+  return out;
+}

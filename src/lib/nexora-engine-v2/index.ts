@@ -12,7 +12,7 @@ import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
 import { prettyPhone } from "../nexora-engine/facts";
 import type { Briefing } from "../nexora-engine/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
-import { detectAppKind, appQuestions, renderAppV2 } from "./apps";
+import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
 export type { Blueprint } from "./vision";
 
 export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null };
@@ -213,6 +213,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (kind) {
       stages.push(`app:${kind}`);
       const items = b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
+      if (!items.length) items.push(...pickListItems(input.prompt));
       const questions = appQuestions(kind, items);
       if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
       const html = renderAppV2({ kind, brand, items, wa });

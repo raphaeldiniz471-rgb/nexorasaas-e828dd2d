@@ -16,6 +16,16 @@ export function detectAppKind(prompt: string): AppKind | null {
   return null;
 }
 
+/** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
+export function pickListItems(prompt: string): AppItem[] {
+  const m = prompt.match(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:\s*([^\n]+)/i);
+  if (!m) return [];
+  return m[1].replace(/\.\s*$/, "").split(/;|\n/).map((x) => x.trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {
+    const pm = x.match(/R\$\s*[\d.,]+/);
+    return { name: x.replace(/R\$\s*[\d.,]+/, "").replace(/[\s\-–:]+$/, "").trim(), price: pm ? pm[0] : null, description: null };
+  }).filter((x) => x.name);
+}
+
 export function appQuestions(kind: AppKind, items: AppItem[]): string[] {
   if (items.length) return [];
   return [{
@@ -73,7 +83,7 @@ else if(d.checkout){var it=S.cart.map(function(i){return S.items[i]});var o={ite
 else if(d.play){S.now=+d.play}else if(d.next){S.now=(S.now+1)%S.items.length}else if(d.prev){S.now=(S.now-1+S.items.length)%S.items.length}
 else if(d.fav){var i=+d.fav,k=S.favs.indexOf(i);k>-1?S.favs.splice(k,1):S.favs.push(i)}else if(d.del)S.records.splice(+d.del,1);
 else if(d.plan){if(!S.user){S.view="conta"}else S.plan=S.items[+d.plan].name}else if(d.logout){S.user=null;S.plan=null}else return;r()});
-document.addEventListener("submit",function(ev){ev.preventDefault();var f=ev.target;if(f.id==="login"){S.user=f.email.value;S.view=D.views[0][0]}if(f.id==="rec")S.records.push(f.t.value);if(f.id==="sell")S.items.push({name:f.name.value,price:"R$ "+f.price.value.replace(/^R\\$\\s*/,""),description:null,seller:f.seller.value,own:true});r()});
+document.addEventListener("submit",function(ev){ev.preventDefault();var f=ev.target;if(f.id==="login"){S.user=f.elements.email.value;S.view=D.views[0][0]}if(f.id==="rec")S.records.push(f.elements.t.value);if(f.id==="sell")S.items.push({name:f.elements.name.value,price:"R$ "+f.elements.price.value.replace(/^R\\$\\s*/,""),description:null,seller:f.elements.seller.value,own:true});r()});
 document.addEventListener("input",function(ev){if(ev.target.id==="q"){S.q=ev.target.value;var p=ev.target.selectionStart;r();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}});r()})();`;
 
 export function renderAppV2(a: AppInput): string {

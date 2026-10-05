@@ -592,6 +592,7 @@ export const saveVisualEdit = createServerFn({ method: "POST" })
       } as never,
     );
     if (error) throw new Error(error.message);
+    await (await import("@/lib/vault/sync.server")).syncProjectToVault(context.userId, data.projectId, data.html, "Edição visual", versionId as string);
     // Site State: edição visual atualiza só a árvore; overrides permanecem.
     const { data: proj } = await supabaseAdmin.from("ai_builder_projects").select("site_state").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
     const st = normalizeSiteState((proj as { site_state?: unknown } | null)?.site_state);
@@ -1648,6 +1649,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         throw new Error(vErr.message);
       }
       newVersionId = versionId as string;
+      await (await import("@/lib/vault/sync.server")).syncProjectToVault(userId, data.projectId, finalHtml, data.message, newVersionId);
       // Persiste o Site State derivado desta geração (IA abaixo dos overrides).
       try {
         const persisted = recordAiState(siteState, { brand_name: copyBrand, niche: String(copyNiche), primary_color: paletteResolution.layer.primary_color, theme_mode: paletteResolution.layer.theme_mode }, finalHtml);

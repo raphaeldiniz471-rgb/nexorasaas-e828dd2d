@@ -19,7 +19,7 @@ export function extractAppAccountsV2(prompt: string): AppAccount[] {
     if (!em || !rm) continue;
     const role: AppRole = /^(dono|propriet|owner)/i.test(rm[1]) ? "owner" : "admin";
     const email = em[0].toLowerCase().replace(/\.$/, "");
-    const pw = part.match(PASS)?.[1] ?? null;
+    const pw = part.match(PASS)?.[1]?.replace(/[.!?]+$/, "") ?? null;
     const prev = out.get(email);
     if (!prev || (prev.role === "admin" && role === "owner")) out.set(email, { email, password: pw ?? prev?.password ?? null, role });
   }

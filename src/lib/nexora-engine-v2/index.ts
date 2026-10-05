@@ -12,6 +12,7 @@ import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
 import { prettyPhone } from "../nexora-engine/facts";
 import type { Briefing } from "../nexora-engine/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
+import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
 export type { Blueprint } from "./vision";
 
 export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null };
@@ -208,6 +209,18 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
+    const kind = detectAppKind(input.prompt);
+    if (kind) {
+      stages.push(`app:${kind}`);
+      const items = b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
+      if (!items.length) items.push(...pickListItems(input.prompt));
+      const questions = appQuestions(kind, items);
+      if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
+      const html = renderAppV2({ kind, brand, items, wa });
+      if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     let bp = input.blueprint ?? null;
     if (!bp && input.referenceImage) {
       const bytes = typeof input.referenceImage === "string" ? dataUrlToBytes(input.referenceImage) : input.referenceImage;

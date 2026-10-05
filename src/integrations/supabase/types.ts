@@ -13871,6 +13871,47 @@ export type Database = {
           },
         ]
       }
+      nx_vault_file_versions: {
+        Row: {
+          created_at: string
+          data: Json
+          encrypted_fields: string[]
+          file_id: string
+          id: string
+          size_bytes: number
+          user_id: string
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          encrypted_fields?: string[]
+          file_id: string
+          id?: string
+          size_bytes?: number
+          user_id: string
+          version: number
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          encrypted_fields?: string[]
+          file_id?: string
+          id?: string
+          size_bytes?: number
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_vault_file_versions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "nx_vault_files"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_vault_files: {
         Row: {
           blind_index: Json
@@ -13929,6 +13970,74 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      nx_vault_rows: {
+        Row: {
+          created_at: string
+          data: Json
+          encrypted_fields: string[]
+          id: string
+          table_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          encrypted_fields?: string[]
+          id?: string
+          table_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          encrypted_fields?: string[]
+          id?: string
+          table_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_vault_rows_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "nx_vault_tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_vault_tables: {
+        Row: {
+          columns: Json
+          created_at: string
+          id: string
+          name: string
+          project_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          columns?: Json
+          created_at?: string
+          id?: string
+          name: string
+          project_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          columns?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          project_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       nx_workspaces: {
         Row: {

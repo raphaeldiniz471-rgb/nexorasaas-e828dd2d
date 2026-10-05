@@ -7,7 +7,8 @@ import { Folder, FileJson, ShieldCheck, Trash2, Eye, EyeOff, Plus, Database } fr
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
-import { listVault, readVaultFile, writeVaultFile, deleteVaultFile } from "@/lib/vault/vault.functions";
+import { listVault, readVaultFile, writeVaultFile, deleteVaultFile, listFileVersions, readFileVersion } from "@/lib/vault/vault.functions";
+import { VaultTables } from "@/components/vault/VaultTables";
 
 export const Route = createFileRoute("/_authenticated/banco-de-dados")({
   head: () => ({
@@ -33,16 +34,21 @@ function VaultPage() {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [reveal, setReveal] = useState(false);
+  const [tab, setTab] = useState<"files" | "tables">("files");
+  const [verSel, setVerSel] = useState<string | null>(null);
   const [newPath, setNewPath] = useState("/clientes/exemplo.json");
   const [editor, setEditor] = useState('{\n  "nome": "",\n  "email": ""\n}');
   const list = useServerFn(listVault), read = useServerFn(readVaultFile);
   const write = useServerFn(writeVaultFile), del = useServerFn(deleteVaultFile);
+  const lv = useServerFn(listFileVersions), rv = useServerFn(readFileVersion);
 
   const projects = useQuery({ queryKey: ["vault-projects"], queryFn: async () =>
     (await supabase.from("ai_builder_projects").select("id,name").is("deleted_at", null).order("updated_at", { ascending: false }).limit(100)).data ?? [] });
   const files = useQuery({ queryKey: ["vault", projectId], queryFn: () => list({ data: { projectId } }) });
   const file = useQuery({ queryKey: ["vault-file", sel, reveal], enabled: !!sel, queryFn: () => read({ data: { id: sel!, reveal } }) });
 
+  const versions = useQuery({ queryKey: ["vault-versions", sel, file.data?.version], enabled: !!sel, queryFn: () => lv({ data: { fileId: sel! } }) });
+  const oldVer = useQuery({ queryKey: ["vault-ver", verSel, reveal], enabled: !!verSel, queryFn: () => rv({ data: { id: verSel!, reveal } }) });
   const folders = new Map<string, NonNullable<typeof files.data>["files"]>();
   for (const f of files.data?.files ?? []) folders.set(f.folder, [...(folders.get(f.folder) ?? []), f]);
 
@@ -72,6 +78,11 @@ function VaultPage() {
       {savedMsg && (
         <div role="status" className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm text-primary">{savedMsg}</div>
       )}
+      <div className="flex gap-2">
+        <Button size="sm" variant={tab === "files" ? "default" : "outline"} onClick={() => setTab("files")}>Arquivos</Button>
+        <Button size="sm" variant={tab === "tables" ? "default" : "outline"} onClick={() => setTab("tables")}>Tabelas</Button>
+      </div>
+      {tab === "tables" ? <VaultTables projectId={projectId} /> : <>
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat label="Arquivos" value={String(files.data?.files.length ?? 0)} />
         <Stat label="Campos criptografados" value={String(files.data?.tokens ?? 0)} />
@@ -85,7 +96,7 @@ function VaultPage() {
             <div key={folder} className="mb-2">
               <div className="flex items-center gap-1 font-medium"><Folder className="h-4 w-4 text-primary" />{folder}</div>
               {fs.map((f) => (
-                <button key={f.id} onClick={() => { setSel(f.id); setReveal(false); }}
+                <button key={f.id} onClick={() => { setSel(f.id); setReveal(false); setVerSel(null); }}
                   className={`ml-4 flex w-[calc(100%-1rem)] items-center gap-1 rounded px-1 py-0.5 text-left hover:bg-muted ${sel === f.id ? "bg-muted" : ""}`}>
                   <FileJson className="h-3.5 w-3.5" /><span className="truncate">{f.name}</span>
                   {f.encrypted_fields.length > 0 && <ShieldCheck className="ml-auto h-3.5 w-3.5 text-primary" />}
@@ -110,7 +121,17 @@ function VaultPage() {
                 }}><Trash2 className="h-4 w-4" /></Button>
               </div>
               {!reveal && file.data.encryptedFields.length > 0 && <p className="mb-2 text-xs text-muted-foreground">Protegidos: {file.data.encryptedFields.join(", ")}. No banco eles existem só como tokens.</p>}
-              <pre className="max-h-96 overflow-auto rounded bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(file.data.contentJson), null, 2)}</pre>
+              <div className={verSel && oldVer.data ? "grid gap-2 md:grid-cols-2" : ""}>
+                {verSel && oldVer.data && <div><div className="mb-1 text-xs font-medium text-muted-foreground">Antes (v{oldVer.data.version})</div>
+                  <pre className="max-h-96 overflow-auto rounded bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(oldVer.data.contentJson), null, 2)}</pre></div>}
+                <div>{verSel && <div className="mb-1 text-xs font-medium text-muted-foreground">Agora (v{file.data.version})</div>}
+                  <pre className="max-h-96 overflow-auto rounded bg-muted p-3 text-xs">{JSON.stringify(JSON.parse(file.data.contentJson), null, 2)}</pre></div>
+              </div>
+              {!!versions.data?.length && <div className="mt-2 flex flex-wrap items-center gap-1 text-xs">
+                <span className="text-muted-foreground">Versões anteriores:</span>
+                {versions.data.map((v) => <Button key={v.id} size="sm" variant={verSel === v.id ? "default" : "outline"} className="h-6 px-2 text-xs"
+                  title={new Date(v.created_at).toLocaleString("pt-BR")} onClick={() => setVerSel(verSel === v.id ? null : v.id)}>v{v.version}</Button>)}
+              </div>}
             </div>
           )}
           <div className="space-y-2 rounded-lg border border-border bg-card p-3">
@@ -123,6 +144,7 @@ function VaultPage() {
           </div>
         </section>
       </div>
+      </>}
     </div>
   );
 }

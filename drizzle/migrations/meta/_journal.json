@@ -365,6 +365,13 @@
       "when": 1791168316062,
       "tag": "0051_nx_app_cloud_data",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1791168958340,
+      "tag": "0052_nx_app_roles",
+      "breakpoints": true
     }
   ]
 }

@@ -13895,6 +13895,30 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_roles: {
+        Row: {
+          app_id: string
+          created_at: string
+          email: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          created_at?: string
+          email: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          app_id?: string
+          created_at?: string
+          email?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nx_app_state: {
         Row: {
           app_id: string
@@ -21082,6 +21106,8 @@ export type Database = {
         Args: { _project_id: string; _to_email: string }
         Returns: Json
       }
+      nx_app_is_staff: { Args: { _app: string }; Returns: boolean }
+      nx_app_user_id_by_email: { Args: { _email: string }; Returns: string }
       nx_exec_saas_migration: {
         Args: {
           _migration_hash: string

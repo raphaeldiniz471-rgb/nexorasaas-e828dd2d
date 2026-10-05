@@ -35,7 +35,8 @@ function AuthForm() {
       } else if (mode === "up") {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/nexorafinanceiro` } });
         if (error) throw error;
-        if (!data.session) toast.success("Conta criada! Confirme pelo link enviado ao seu e-mail.");
+        if (data.session) toast.success("Conta criada! Entrando no painel...");
+        else toast.success("Conta criada! Confirme pelo link enviado ao seu e-mail.");
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
         if (error) throw error;

@@ -1231,7 +1231,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             itemImages = await generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
           }
         } catch (e) { console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message); }
-        const v2 = runEngineV2({ prompt: data.message, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
+        // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.
+        let v2Prompt = data.message;
+        try {
+          const { extractAppAccountsV2, stripCredentialsV2 } = await import("./nexora-engine-v2/accounts");
+          const accs = extractAppAccountsV2(data.message);
+          v2Prompt = stripCredentialsV2(data.message);
+          if (accs.length) {
+            const { provisionAppAccountsV2 } = await import("./nexora-engine-v2/accounts.server");
+            console.log("[ai-builder][v2] contas", (await provisionAppAccountsV2(String(project.id), accs)).map((x) => `${x.role}:${x.status}`));
+          }
+        } catch (e) { console.warn("[ai-builder][v2] contas ignoradas", (e as Error).message); }
+        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

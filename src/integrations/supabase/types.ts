@@ -13740,6 +13740,131 @@ export type Database = {
         }
         Relationships: []
       }
+      nf_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nf_pdf_reports: {
+        Row: {
+          category_summary: Json
+          created_at: string
+          file_name: string
+          file_path: string
+          found_count: number
+          id: string
+          imported_count: number
+          total_expense: number
+          total_income: number
+          user_id: string
+        }
+        Insert: {
+          category_summary?: Json
+          created_at?: string
+          file_name: string
+          file_path: string
+          found_count?: number
+          id?: string
+          imported_count?: number
+          total_expense?: number
+          total_income?: number
+          user_id?: string
+        }
+        Update: {
+          category_summary?: Json
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          found_count?: number
+          id?: string
+          imported_count?: number
+          total_expense?: number
+          total_income?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nf_settings: {
+        Row: {
+          currency: string
+          display_name: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          currency?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          currency?: string
+          display_name?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nf_transactions: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          occurred_on: string
+          report_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: string
+          occurred_on?: string
+          report_id?: string | null
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          occurred_on?: string
+          report_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nf_transactions_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "nf_pdf_reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_conversations: {
         Row: {
           ai_enabled: boolean

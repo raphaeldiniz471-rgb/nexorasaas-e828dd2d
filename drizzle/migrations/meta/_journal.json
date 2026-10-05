@@ -344,6 +344,20 @@
       "when": 1791161308644,
       "tag": "0048_seed_loja_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1791165326701,
+      "tag": "0049_nexorafinanceiro",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1791165468498,
+      "tag": "0050_nf_pdfs_storage_policies",
+      "breakpoints": true
     }
   ]
 }

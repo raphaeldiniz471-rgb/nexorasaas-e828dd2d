@@ -810,3 +810,29 @@ button:not(:disabled):active,
   .nx-c-device-stage,.nx-c-results-product,.nx-c-assistant-ui,.nx-c-mini-product { animation:none!important; translate:none!important; }
   .nx-cinema * { scroll-behavior:auto!important; animation:none!important; transition:none!important; }
 }
+
+/* NexoraFinanceiro — tema preto + verde (escopo do app) */
+.nf {
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.18 0.01 155);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.18 0.01 155);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.82 0.2 152);
+  --primary-foreground: oklch(0.15 0.02 155);
+  --secondary: oklch(0.23 0.02 155);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.22 0.01 155);
+  --muted-foreground: oklch(0.7 0.02 155);
+  --accent: oklch(0.25 0.04 155);
+  --accent-foreground: oklch(0.96 0 0);
+  --destructive: oklch(0.65 0.22 25);
+  --border: oklch(0.82 0.2 152 / 18%);
+  --input: oklch(0.82 0.2 152 / 22%);
+  --ring: oklch(0.82 0.2 152);
+  --nf-glow: 0 0 24px oklch(0.82 0.2 152 / 25%);
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Sora", system-ui, sans-serif;
+}

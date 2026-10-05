@@ -14,6 +14,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as AuthRouteImport } from './routes/auth'
@@ -21,6 +22,7 @@ import { Route as AreaRouteImport } from './routes/area'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as NexorafinanceiroIndexRouteImport } from './routes/nexorafinanceiro.index'
 import { Route as SysProjectIdRouteImport } from './routes/sys.$projectId'
 import { Route as SaasUsersRouteImport } from './routes/saas.users'
 import { Route as SaasLoginRouteImport } from './routes/saas.login'
@@ -28,6 +30,10 @@ import { Route as SaasInviteRouteImport } from './routes/saas.invite'
 import { Route as SaasForgotPasswordRouteImport } from './routes/saas.forgot-password'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as ObrigadoQueueIdRouteImport } from './routes/obrigado.$queueId'
+import { Route as NexorafinanceiroPdfRouteImport } from './routes/nexorafinanceiro.pdf'
+import { Route as NexorafinanceiroLancamentosRouteImport } from './routes/nexorafinanceiro.lancamentos'
+import { Route as NexorafinanceiroHistoricoRouteImport } from './routes/nexorafinanceiro.historico'
+import { Route as NexorafinanceiroConfigRouteImport } from './routes/nexorafinanceiro.config'
 import { Route as DemoLojaRouteImport } from './routes/demo.loja'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
@@ -171,6 +177,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NexorafinanceiroRoute = NexorafinanceiroRouteImport.update({
+  id: '/nexorafinanceiro',
+  path: '/nexorafinanceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InstallRoute = InstallRouteImport.update({
   id: '/install',
   path: '/install',
@@ -204,6 +215,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const NexorafinanceiroIndexRoute = NexorafinanceiroIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => NexorafinanceiroRoute,
 } as any)
 const SysProjectIdRoute = SysProjectIdRouteImport.update({
   id: '/sys/$projectId',
@@ -239,6 +255,28 @@ const ObrigadoQueueIdRoute = ObrigadoQueueIdRouteImport.update({
   id: '/obrigado/$queueId',
   path: '/obrigado/$queueId',
   getParentRoute: () => rootRouteImport,
+} as any)
+const NexorafinanceiroPdfRoute = NexorafinanceiroPdfRouteImport.update({
+  id: '/pdf',
+  path: '/pdf',
+  getParentRoute: () => NexorafinanceiroRoute,
+} as any)
+const NexorafinanceiroLancamentosRoute =
+  NexorafinanceiroLancamentosRouteImport.update({
+    id: '/lancamentos',
+    path: '/lancamentos',
+    getParentRoute: () => NexorafinanceiroRoute,
+  } as any)
+const NexorafinanceiroHistoricoRoute =
+  NexorafinanceiroHistoricoRouteImport.update({
+    id: '/historico',
+    path: '/historico',
+    getParentRoute: () => NexorafinanceiroRoute,
+  } as any)
+const NexorafinanceiroConfigRoute = NexorafinanceiroConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
+  getParentRoute: () => NexorafinanceiroRoute,
 } as any)
 const DemoLojaRoute = DemoLojaRouteImport.update({
   id: '/demo/loja',
@@ -899,6 +937,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -944,6 +983,10 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
+  '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
+  '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
+  '/nexorafinanceiro/pdf': typeof NexorafinanceiroPdfRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -951,6 +994,7 @@ export interface FileRoutesByFullPath {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/nexorafinanceiro/': typeof NexorafinanceiroIndexRoute
   '/apresentacoes/$id': typeof AuthenticatedApresentacoesIdRoute
   '/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -1080,6 +1124,10 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
+  '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
+  '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
+  '/nexorafinanceiro/pdf': typeof NexorafinanceiroPdfRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -1087,6 +1135,7 @@ export interface FileRoutesByTo {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/nexorafinanceiro': typeof NexorafinanceiroIndexRoute
   '/apresentacoes/$id': typeof AuthenticatedApresentacoesIdRoute
   '/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -1174,6 +1223,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1219,6 +1269,10 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
+  '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
+  '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
+  '/nexorafinanceiro/pdf': typeof NexorafinanceiroPdfRoute
   '/obrigado/$queueId': typeof ObrigadoQueueIdRoute
   '/s/$slug': typeof SSlugRoute
   '/saas/forgot-password': typeof SaasForgotPasswordRoute
@@ -1226,6 +1280,7 @@ export interface FileRoutesById {
   '/saas/login': typeof SaasLoginRoute
   '/saas/users': typeof SaasUsersRoute
   '/sys/$projectId': typeof SysProjectIdRoute
+  '/nexorafinanceiro/': typeof NexorafinanceiroIndexRoute
   '/_authenticated/apresentacoes/$id': typeof AuthenticatedApresentacoesIdRoute
   '/_authenticated/concursos/$slug': typeof AuthenticatedConcursosSlugRoute
   '/_authenticated/configuracoes/whatsapp': typeof AuthenticatedConfiguracoesWhatsappRoute
@@ -1313,6 +1368,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/nexorafinanceiro'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1358,6 +1414,10 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/nexorafinanceiro/config'
+    | '/nexorafinanceiro/historico'
+    | '/nexorafinanceiro/lancamentos'
+    | '/nexorafinanceiro/pdf'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1365,6 +1425,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/nexorafinanceiro/'
     | '/apresentacoes/$id'
     | '/concursos/$slug'
     | '/configuracoes/whatsapp'
@@ -1494,6 +1555,10 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/nexorafinanceiro/config'
+    | '/nexorafinanceiro/historico'
+    | '/nexorafinanceiro/lancamentos'
+    | '/nexorafinanceiro/pdf'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1501,6 +1566,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/nexorafinanceiro'
     | '/apresentacoes/$id'
     | '/concursos/$slug'
     | '/configuracoes/whatsapp'
@@ -1587,6 +1653,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/nexorafinanceiro'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1632,6 +1699,10 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/demo/loja'
+    | '/nexorafinanceiro/config'
+    | '/nexorafinanceiro/historico'
+    | '/nexorafinanceiro/lancamentos'
+    | '/nexorafinanceiro/pdf'
     | '/obrigado/$queueId'
     | '/s/$slug'
     | '/saas/forgot-password'
@@ -1639,6 +1710,7 @@ export interface FileRouteTypes {
     | '/saas/login'
     | '/saas/users'
     | '/sys/$projectId'
+    | '/nexorafinanceiro/'
     | '/_authenticated/apresentacoes/$id'
     | '/_authenticated/concursos/$slug'
     | '/_authenticated/configuracoes/whatsapp'
@@ -1726,6 +1798,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
+  NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -1835,6 +1908,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nexorafinanceiro': {
+      id: '/nexorafinanceiro'
+      path: '/nexorafinanceiro'
+      fullPath: '/nexorafinanceiro'
+      preLoaderRoute: typeof NexorafinanceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/install': {
       id: '/install'
       path: '/install'
@@ -1884,6 +1964,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nexorafinanceiro/': {
+      id: '/nexorafinanceiro/'
+      path: '/'
+      fullPath: '/nexorafinanceiro/'
+      preLoaderRoute: typeof NexorafinanceiroIndexRouteImport
+      parentRoute: typeof NexorafinanceiroRoute
+    }
     '/sys/$projectId': {
       id: '/sys/$projectId'
       path: '/sys/$projectId'
@@ -1932,6 +2019,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/obrigado/$queueId'
       preLoaderRoute: typeof ObrigadoQueueIdRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/nexorafinanceiro/pdf': {
+      id: '/nexorafinanceiro/pdf'
+      path: '/pdf'
+      fullPath: '/nexorafinanceiro/pdf'
+      preLoaderRoute: typeof NexorafinanceiroPdfRouteImport
+      parentRoute: typeof NexorafinanceiroRoute
+    }
+    '/nexorafinanceiro/lancamentos': {
+      id: '/nexorafinanceiro/lancamentos'
+      path: '/lancamentos'
+      fullPath: '/nexorafinanceiro/lancamentos'
+      preLoaderRoute: typeof NexorafinanceiroLancamentosRouteImport
+      parentRoute: typeof NexorafinanceiroRoute
+    }
+    '/nexorafinanceiro/historico': {
+      id: '/nexorafinanceiro/historico'
+      path: '/historico'
+      fullPath: '/nexorafinanceiro/historico'
+      preLoaderRoute: typeof NexorafinanceiroHistoricoRouteImport
+      parentRoute: typeof NexorafinanceiroRoute
+    }
+    '/nexorafinanceiro/config': {
+      id: '/nexorafinanceiro/config'
+      path: '/config'
+      fullPath: '/nexorafinanceiro/config'
+      preLoaderRoute: typeof NexorafinanceiroConfigRouteImport
+      parentRoute: typeof NexorafinanceiroRoute
     }
     '/demo/loja': {
       id: '/demo/loja'
@@ -2938,6 +3053,25 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface NexorafinanceiroRouteChildren {
+  NexorafinanceiroConfigRoute: typeof NexorafinanceiroConfigRoute
+  NexorafinanceiroHistoricoRoute: typeof NexorafinanceiroHistoricoRoute
+  NexorafinanceiroLancamentosRoute: typeof NexorafinanceiroLancamentosRoute
+  NexorafinanceiroPdfRoute: typeof NexorafinanceiroPdfRoute
+  NexorafinanceiroIndexRoute: typeof NexorafinanceiroIndexRoute
+}
+
+const NexorafinanceiroRouteChildren: NexorafinanceiroRouteChildren = {
+  NexorafinanceiroConfigRoute: NexorafinanceiroConfigRoute,
+  NexorafinanceiroHistoricoRoute: NexorafinanceiroHistoricoRoute,
+  NexorafinanceiroLancamentosRoute: NexorafinanceiroLancamentosRoute,
+  NexorafinanceiroPdfRoute: NexorafinanceiroPdfRoute,
+  NexorafinanceiroIndexRoute: NexorafinanceiroIndexRoute,
+}
+
+const NexorafinanceiroRouteWithChildren =
+  NexorafinanceiroRoute._addFileChildren(NexorafinanceiroRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -2946,6 +3080,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
+  NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

@@ -1,0 +1,93 @@
+import { deriveKeys, encryptValue, decryptValue } from "@/lib/vault/crypto";
+import type { PayProvider } from "./payments";
+
+const keys = (appId: string) => deriveKeys(process.env["NEXORA_VAULT_MASTER_KEY"] ?? "", `pay:${appId}`);
+const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+
+async function call(p: PayProvider, secret: string, path: string, init: RequestInit = {}) {
+  const base = { mercadopago: "https://api.mercadopago.com", stripe: "https://api.stripe.com", asaas: secret.includes("_hmlg_") ? "https://api-sandbox.asaas.com" : "https://api.asaas.com" }[p];
+  const h = new Headers(init.headers);
+  if (p === "asaas") h.set("access_token", secret); else h.set("Authorization", `Bearer ${secret}`);
+  if (p === "asaas") h.set("User-Agent", "Nexora");
+  const r = await fetch(base + path, { ...init, headers: h });
+  const body = (await r.json().catch(() => ({}))) as Record<string, any>;
+  return { ok: r.ok, status: r.status, body };
+}
+
+/** Teste real: consulta a conta no provedor com a chave informada. */
+export async function verifyPaymentKeyV2(p: PayProvider, secret: string): Promise<{ ok: boolean; label?: string; error?: string }> {
+  try {
+    const r = p === "mercadopago" ? await call(p, secret, "/users/me") : p === "stripe" ? await call(p, secret, "/v1/account") : await call(p, secret, "/v3/myAccount");
+    if (!r.ok) return { ok: false, error: r.status === 401 || r.status === 403 ? "a chave foi recusada pelo provedor (inválida, expirada ou sem permissão)" : `o provedor respondeu com erro ${r.status}` };
+    const b = r.body;
+    return { ok: true, label: String(b.email ?? b.nickname ?? b.business_profile?.name ?? b.name ?? "").slice(0, 80) || undefined };
+  } catch { return { ok: false, error: "não foi possível falar com o provedor agora" }; }
+}
+
+export async function savePaymentConfigV2(appId: string, ownerId: string, p: PayProvider | "none", secret: string | null, label?: string) {
+  const sb = await admin();
+  const token = secret ? await encryptValue(await keys(appId), secret) : null;
+  await sb.from("nx_app_payment_configs" as never).upsert({ app_id: appId, owner_id: ownerId, provider: p, secret_token: token, status: p === "none" ? "declined" : "verified", account_label: label ?? null, verified_at: new Date().toISOString(), updated_at: new Date().toISOString() } as never);
+}
+
+export async function getPaymentConfigV2(appId: string): Promise<{ provider: PayProvider | "none"; secret: string | null; status: string } | null> {
+  const sb = await admin();
+  const { data } = await sb.from("nx_app_payment_configs" as never).select("provider,secret_token,status").eq("app_id", appId).maybeSingle();
+  const row = data as { provider: PayProvider | "none"; secret_token: string | null; status: string } | null;
+  if (!row) return null;
+  const secret = row.secret_token ? String(await decryptValue(await keys(appId), row.secret_token)) : null;
+  return { provider: row.provider, secret, status: row.status };
+}
+
+/** Cria a cobrança na conta do dono do app e devolve o link de pagamento. */
+export async function createCheckoutV2(opts: { appId: string; orderId: string; title: string; total: number; email: string | null; origin: string; returnUrl: string }): Promise<{ url: string; ref: string }> {
+  const cfg = await getPaymentConfigV2(opts.appId);
+  if (!cfg || cfg.provider === "none" || !cfg.secret || cfg.status !== "verified") throw new Error("pagamento não configurado");
+  const hook = `${opts.origin}/api/public/app-pay?webhook=1&app=${encodeURIComponent(opts.appId)}`;
+  const value = Math.round(opts.total * 100) / 100;
+  if (cfg.provider === "mercadopago") {
+    const r = await call("mercadopago", cfg.secret, "/checkout/preferences", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: [{ title: opts.title, quantity: 1, unit_price: value, currency_id: "BRL" }], external_reference: opts.orderId, notification_url: hook, back_urls: { success: opts.returnUrl, failure: opts.returnUrl, pending: opts.returnUrl }, auto_return: "approved", payer: opts.email ? { email: opts.email } : undefined }) });
+    if (!r.ok) throw new Error("Mercado Pago recusou a cobrança");
+    return { url: String(r.body.init_point), ref: String(r.body.id) };
+  }
+  if (cfg.provider === "stripe") {
+    const f = new URLSearchParams({ mode: "payment", success_url: opts.returnUrl, cancel_url: opts.returnUrl, client_reference_id: opts.orderId, "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "brl", "line_items[0][price_data][unit_amount]": String(Math.round(value * 100)), "line_items[0][price_data][product_data][name]": opts.title.slice(0, 200) });
+    if (opts.email) f.set("customer_email", opts.email);
+    const r = await call("stripe", cfg.secret, "/v1/checkout/sessions", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: f });
+    if (!r.ok) throw new Error("Stripe recusou a cobrança");
+    return { url: String(r.body.url), ref: String(r.body.id) };
+  }
+  const r = await call("asaas", cfg.secret, "/v3/paymentLinks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: opts.title.slice(0, 100), billingType: "UNDEFINED", chargeType: "DETACHED", value, dueDateLimitDays: 3, externalReference: opts.orderId, callback: { successUrl: opts.returnUrl, autoRedirect: true } }) });
+  if (!r.ok) throw new Error("Asaas recusou a cobrança");
+  return { url: String(r.body.url), ref: String(r.body.id) };
+}
+
+/** Webhook: nunca confia no corpo — reconsulta o pagamento no provedor com a chave do dono. */
+export async function confirmFromWebhookV2(appId: string, body: Record<string, any>): Promise<string> {
+  const cfg = await getPaymentConfigV2(appId);
+  if (!cfg || !cfg.secret || cfg.provider === "none") return "ignored";
+  const sb = await admin();
+  let orderId: string | null = null; let ref: string | null = null; let paid = false;
+  if (cfg.provider === "mercadopago") {
+    const id = body?.data?.id ?? (body?.type === "payment" ? body?.id : null);
+    if (!id) return "ignored";
+    const r = await call("mercadopago", cfg.secret, `/v1/payments/${encodeURIComponent(String(id))}`);
+    orderId = r.body.external_reference ?? null; paid = r.ok && r.body.status === "approved";
+  } else if (cfg.provider === "stripe") {
+    const id = body?.data?.object?.id;
+    if (!id || !String(id).startsWith("cs_")) return "ignored";
+    const r = await call("stripe", cfg.secret, `/v1/checkout/sessions/${encodeURIComponent(String(id))}`);
+    ref = String(id); orderId = r.body.client_reference_id ?? null; paid = r.ok && r.body.payment_status === "paid";
+  } else {
+    const id = body?.payment?.id;
+    if (!id) return "ignored";
+    const r = await call("asaas", cfg.secret, `/v3/payments/${encodeURIComponent(String(id))}`);
+    orderId = r.body.externalReference ?? null; ref = r.body.paymentLink ?? null; paid = r.ok && ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(r.body.status);
+  }
+  if (!paid) return "not_paid";
+  let q = sb.from("nx_app_orders" as never).update({ status: "Pago", updated_at: new Date().toISOString() } as never).eq("app_id", appId);
+  q = orderId ? q.eq("id", orderId) : ref ? q.eq("pay_ref", ref) : q;
+  if (!orderId && !ref) return "ignored";
+  const { error } = await q;
+  return error ? "error" : "paid";
+}

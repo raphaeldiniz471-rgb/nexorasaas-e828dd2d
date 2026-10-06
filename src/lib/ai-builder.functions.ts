@@ -760,6 +760,42 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
+    // NEXORA ENGINE V2 — pagamentos com o gateway e as chaves do PRÓPRIO usuário (sem cobrança de créditos).
+    {
+      const v2m = await import("./nexora-engine-v2");
+      const pm = await import("./nexora-engine-v2/payments");
+      const ctx = (previousMessages ?? []).map((m) => `${m.role === "user" ? "Usuário" : "Nexora"}: ${m.content}`).join("\n\n");
+      const kind = v2m.isEngineV2Active() ? (await import("./nexora-engine-v2/apps")).detectAppKind(`${ctx}\n${data.message}`) : null;
+      if (kind === "store" || kind === "saas" || kind === "marketplace") {
+        const ps = await import("./nexora-engine-v2/payments.server");
+        const appId = String(project.id);
+        const cfg = await ps.getPaymentConfigV2(appId).catch(() => null);
+        const last = [...(previousMessages ?? [])].reverse().find((m) => m.role === "assistant")?.content ?? "";
+        const reply = async (msg: string) => {
+          await supabaseAdmin.from("ai_builder_messages").insert([
+            { project_id: data.projectId, user_id: userId, role: "user", content: pm.stripPaymentKeysV2(data.message) },
+            { project_id: data.projectId, user_id: userId, role: "assistant", content: msg },
+          ] as never);
+          return { ok: false as const, code: "ROUTED" as const, message: msg, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
+        };
+        const key = pm.extractPaymentKeyV2(data.message);
+        if (key) {
+          const v = await ps.verifyPaymentKeyV2(key.provider, key.secret);
+          if (!v.ok) return reply(`Testei a chave do ${pm.PAY_LABEL[key.provider]} e ela não funcionou: ${v.error}.\n\n${pm.keyHelpV2(key.provider)}\n\nCole a chave correta aqui.`);
+          await ps.savePaymentConfigV2(appId, userId, key.provider, key.secret, v.label);
+          return reply(pm.paymentApprovedMsgV2(key.provider, v.label));
+        }
+        const askedPay = last.includes(pm.PAY_QUESTION) || /sistema de pagamento você usa|Cole a chave/.test(last);
+        if (!cfg && askedPay) {
+          if (pm.isNoV2(data.message)) { await ps.savePaymentConfigV2(appId, userId, "none", null); return reply("Combinado: seu aplicativo funciona sem pagamento online (pedidos confirmados por você). Responda **pode criar** para eu montar."); }
+          const prov = pm.pickProviderV2(data.message);
+          if (prov) return reply(`Ótimo, vamos usar o ${pm.PAY_LABEL[prov]}.\n\n${pm.keyHelpV2(prov)}\n\nCole a chave aqui. Eu testo a conexão antes de ativar.`);
+          if (pm.isYesV2(data.message)) return reply(pm.providerMenuV2());
+        }
+        if (!cfg && !hasVersion && !askedPay) return reply(`${pm.PAY_QUESTION}\n\nResponda **sim** (Mercado Pago, Stripe ou Asaas) ou **não**.`);
+      }
+    }
+
     // NEXORA ENGINE V2 — dados indispensáveis ausentes viram pergunta no chat (sem cobrança).
     if (!hasVersion) {
       const v2m = await import("./nexora-engine-v2");
@@ -1242,7 +1278,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][v2] contas", (await provisionAppAccountsV2(String(project.id), accs)).map((x) => `${x.role}:${x.status}`));
           }
         } catch (e) { console.warn("[ai-builder][v2] contas ignoradas", (e as Error).message); }
-        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
+        let payUrl: string | null = null;
+        try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
+        v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
+        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl } : null });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

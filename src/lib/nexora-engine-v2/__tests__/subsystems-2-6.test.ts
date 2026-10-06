@@ -71,7 +71,7 @@ describe("Sub 4 — Razão financeiro", () => {
   });
   it("detecta adulteração direta", async () => {
     const L = createLedger(); await L.deposit("a", "wallet:x", 100); await L.deposit("b", "wallet:x", 200);
-    const e = (L.entries as any)(); const ref = e[0]; ref.memo = "hack"; // mesmo objeto interno? entries() é cópia rasa → objetos compartilhados
+    L.__raw()[0]!.memo = "hack";
     expect((await L.verify()).ok).toBe(false);
   });
   it("webhook HMAC com anti-replay e conciliação", async () => {

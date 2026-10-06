@@ -10,7 +10,7 @@ export function createLedger(opts: { allowNegative?: (account: string) => boolea
   const neg = opts.allowNegative ?? ((a) => a.startsWith("external:") || a.startsWith("revenue:"));
   const balance = (account: string) => -entries.reduce((s, e) => s + e.postings.filter((p) => p.account === account).reduce((x, p) => x + p.amount, 0), 0);
   return {
-    balance, entries: () => entries.slice(),
+    balance, entries: () => entries.map((e) => ({ ...e, postings: e.postings.map((p) => ({ ...p })) })), /** só para testes de adulteração */ __raw: () => entries,
     async post(key: string, postings: Posting[], memo = "", at = Date.now()): Promise<Entry> {
       const dup = keys.get(key); if (dup) return dup; // idempotente
       if (postings.length < 2) throw new Error("NEED_TWO_LEGS");

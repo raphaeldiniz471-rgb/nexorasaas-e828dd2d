@@ -69,3 +69,18 @@ describe("V2 arquétipos de aplicação", () => {
     expect(document.body.textContent).toContain("Cidade");
   });
 });
+
+describe("apps V2 — pedidos, vendas e assinaturas na nuvem", () => {
+  it("runtime usa pedidos, status, vendas do lojista e assinaturas", async () => {
+    const { renderAppV2 } = await import("../apps");
+    const cloud = { url: "u", key: "k", app: "1" };
+    for (const kind of ["store", "saas", "marketplace"] as const) {
+      const h = renderAppV2({ kind, brand: "X", items: [{ name: "A", price: "R$ 10", description: null }], wa: "", cloud });
+      const js = h.split("<script>")[1].split("</script>")[0];
+      expect(() => new Function(js)).not.toThrow();
+      expect(js).toContain("nx_app_orders");
+      expect(js).toContain("nx_app_subscriptions");
+      expect(js).toContain("Minhas vendas");
+    }
+  });
+});

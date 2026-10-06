@@ -52,7 +52,7 @@ describe("Sub 3 — Grafo e feed", () => {
     const p1 = g.feed("ana", 4); const p2 = g.feed("ana", 4, p1.next!);
     const ids = [...p1.items, ...p2.items].map((x) => x.id); expect(new Set(ids).size).toBe(6); expect(p2.next).toBeNull(); expect(p1.items[0]!.id).toBe(p.id);
     expect(g.notifications("ana").some((n) => n.kind === "mention")).toBe(true);
-    g.block("ana", "bia"); expect(g.feed("ana").items.every((x) => x.author !== "bia")).toBe(true); expect(() => g.like("bia", p.id)).toThrow("BLOCKED");
+    g.block("ana", "bia"); expect(g.feed("ana").items.every((x) => x.author !== "bia")).toBe(true); expect(() => g.like("ana", p.id)).toThrow("BLOCKED");
   });
 });
 

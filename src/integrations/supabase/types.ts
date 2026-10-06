@@ -13902,6 +13902,7 @@ export type Database = {
           created_at: string
           id: string
           items: Json
+          pay_ref: string | null
           seller_ids: string[]
           status: string
           total: number
@@ -13914,6 +13915,7 @@ export type Database = {
           created_at?: string
           id?: string
           items?: Json
+          pay_ref?: string | null
           seller_ids?: string[]
           status?: string
           total?: number
@@ -13926,11 +13928,45 @@ export type Database = {
           created_at?: string
           id?: string
           items?: Json
+          pay_ref?: string | null
           seller_ids?: string[]
           status?: string
           total?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      nx_app_payment_configs: {
+        Row: {
+          account_label: string | null
+          app_id: string
+          owner_id: string
+          provider: string
+          secret_token: string | null
+          status: string
+          updated_at: string
+          verified_at: string | null
+        }
+        Insert: {
+          account_label?: string | null
+          app_id: string
+          owner_id: string
+          provider: string
+          secret_token?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          account_label?: string | null
+          app_id?: string
+          owner_id?: string
+          provider?: string
+          secret_token?: string | null
+          status?: string
+          updated_at?: string
+          verified_at?: string | null
         }
         Relationships: []
       }

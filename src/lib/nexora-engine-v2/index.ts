@@ -15,7 +15,7 @@ import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems } from "./apps";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; cloud?: { url: string; key: string; app: string } | null };
+export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; cloud?: { url: string; key: string; app: string; pay?: string | null } | null };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };

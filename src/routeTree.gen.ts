@@ -96,6 +96,7 @@ import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
+import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
@@ -612,6 +613,11 @@ const AuthenticatedWorkspaceConviteRoute =
     path: '/workspace/convite',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicAppPayRoute = ApiPublicAppPayRouteImport.update({
+  id: '/api/public/app-pay',
+  path: '/api/public/app-pay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFitcoreRecoveryRoute =
   ApiPublicFitcoreRecoveryRouteImport.update({
     id: '/api/public/fitcore-recovery',
@@ -1012,6 +1018,7 @@ export interface FileRoutesByFullPath {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1153,6 +1160,7 @@ export interface FileRoutesByTo {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1298,6 +1306,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1443,6 +1452,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/workspace/convite'
+    | '/api/public/app-pay'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1584,6 +1594,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/workspace/convite'
+    | '/api/public/app-pay'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1728,6 +1739,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
     | '/_authenticated/workspace_/convite'
+    | '/api/public/app-pay'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1817,6 +1829,7 @@ export interface RootRouteChildren {
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
+  ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
   ApiPublicMediaBankHarvestRoute: typeof ApiPublicMediaBankHarvestRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
@@ -2482,6 +2495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspaceConviteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/app-pay': {
+      id: '/api/public/app-pay'
+      path: '/api/public/app-pay'
+      fullPath: '/api/public/app-pay'
+      preLoaderRoute: typeof ApiPublicAppPayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fitcore-recovery': {
       id: '/api/public/fitcore-recovery'
       path: '/api/public/fitcore-recovery'
@@ -3099,6 +3119,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
+  ApiPublicAppPayRoute: ApiPublicAppPayRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
   ApiPublicMediaBankHarvestRoute: ApiPublicMediaBankHarvestRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,

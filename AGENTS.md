@@ -23,3 +23,4 @@
 - Layout do AI Builder: `src/lib/site-state/layout.ts` é a única fonte de container, ritmo, split e alternância (contador só de seções split, grid-template-areas, sem rtl/display:contents) — evita eixos e lados inconsistentes entre engines.
 - Nexora Engine V2 (`src/lib/nexora-engine-v2/`): pipeline isolado ligado só por `NEXORA_ENGINE_V2="1"`; repara antes de reprovar, pergunta no chat (sem cobrar) quando faltam dados e usa foto anexada do armazenamento como referência visual — nunca inventa dados.
 - Banco de Dados Seguro: regras em `src/lib/vault/AGENTS.md`.
+- Motor V2 subsistemas 2–6 (`media/`, `social/`, `ledger/`, `native/`, `compiler/`) usam `providers.ts` como registro único de provedores escolhidos pelo usuário — nenhum serviço fixo no código.

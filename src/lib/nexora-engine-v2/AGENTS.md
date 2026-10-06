@@ -1,0 +1,1 @@
+- Motor V2 subsistemas 2–6 (`media/`, `social/`, `ledger/`, `native/`, `compiler/`) usam `providers.ts` como registro único de provedores escolhidos pelo usuário — nenhum serviço fixo no código.

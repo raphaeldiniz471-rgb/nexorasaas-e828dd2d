@@ -13895,6 +13895,45 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_orders: {
+        Row: {
+          app_id: string
+          buyer_email: string | null
+          created_at: string
+          id: string
+          items: Json
+          seller_ids: string[]
+          status: string
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          buyer_email?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          seller_ids?: string[]
+          status?: string
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          app_id?: string
+          buyer_email?: string | null
+          created_at?: string
+          id?: string
+          items?: Json
+          seller_ids?: string[]
+          status?: string
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nx_app_roles: {
         Row: {
           app_id: string
@@ -13935,6 +13974,36 @@ export type Database = {
         Update: {
           app_id?: string
           state?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nx_app_subscriptions: {
+        Row: {
+          app_id: string
+          email: string | null
+          plan: string
+          renews_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          email?: string | null
+          plan: string
+          renews_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          app_id?: string
+          email?: string | null
+          plan?: string
+          renews_at?: string | null
+          status?: string
           updated_at?: string
           user_id?: string
         }

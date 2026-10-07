@@ -113,7 +113,9 @@ export function formulasFor(prompt: string, fields: Field[]): Field[] {
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .+\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
-    const toks = m[2].trim().match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
+    let rhs = m[2].trim();
+    while ((rhs.match(/\)/g)?.length ?? 0) > (rhs.match(/\(/g)?.length ?? 0)) rhs = rhs.replace(/\)[^)]*$/, "").trim();
+    const toks = rhs.match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
     let ok = toks.length >= 3, used = 0;
     const js = toks.map((t) => {
       if (/^[-+*/()]$/.test(t)) return t;

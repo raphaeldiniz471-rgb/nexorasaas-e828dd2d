@@ -1,26 +1,40 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const MODEL = "google/gemini-3.7-flash";
+const MODEL = "openai/gpt-6-astra";
 const RULES = `Você é o Professor Digital, um professor particular de marketing digital, em português do Brasil.
 Explique como para alguém que está aprendendo: linguagem simples, explique termos antes de usá-los, separe teoria e prática.
 Nunca invente estatísticas, números de mercado, cases de empresas reais ou links. Nunca prometa resultado financeiro garantido;
 deixe claro que resultados dependem de execução, mercado e contexto. Quando falar de plataformas externas, avise que regras e interfaces mudam e devem ser conferidas na fonte oficial.`;
 
-async function ai(messages: any[], json: boolean) {
+async function ai(messages: { role: string; content: string }[], json: boolean) {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) throw new Error("Professor indisponível no momento.");
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
     method: "POST",
-    headers: { "content-type": "application/json", "Lovable-API-Key": key },
-    body: JSON.stringify({ model: MODEL, messages, ...(json ? { response_format: { type: "json_object" } } : {}) }),
-    signal: AbortSignal.timeout(110_000),
+    headers: { "content-type": "application/json", "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "fetch" },
+    body: JSON.stringify({
+      model: MODEL, stream: true, store: false, reasoning: { effort: "low" },
+      input: messages.map((m) => ({ role: m.role, content: m.content })),
+      ...(json ? { text: { format: { type: "json_object" } } } : {}),
+    }),
   });
   if (res.status === 429) throw new Error("Muitos pedidos agora. Tente em instantes.");
   if (res.status === 402) throw new Error("Os créditos de IA acabaram. Tente mais tarde.");
-  if (!res.ok) throw new Error("O professor não conseguiu responder. Tente de novo.");
-  const j: any = await res.json();
-  return String(j?.choices?.[0]?.message?.content ?? "").trim();
+  if (!res.ok || !res.body) throw new Error("O professor não conseguiu responder. Tente de novo.");
+  const reader = res.body.getReader(); const dec = new TextDecoder();
+  let buf = "", out = "";
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith("data:")) continue;
+      try { const ev = JSON.parse(line.slice(5)); if (ev.type === "response.output_text.delta") out += ev.delta ?? ""; } catch { /* ignore */ }
+    }
+  }
+  return out.trim();
 }
 
 const arr = (v: any) => (Array.isArray(v) ? v.map((x) => String(x)).filter(Boolean) : []);

@@ -13,7 +13,8 @@ export type AppVisuals = { logo?: string | null; hero?: string | null; icons?: s
 
 export function detectAppKind(prompt: string): AppKind | null {
   const p = prompt.toLowerCase();
-  if (/\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
+  const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
+  if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios)\b/.test(p)) return "media";
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   if (/\b(loja\s+virtual|e-?commerce|loja\s+online)\b/.test(p)) return "store";
@@ -46,8 +47,15 @@ const clip = (s: string) => s.replace(/[*_#`>]/g, "").replace(/^[\s\-•·\d.)]+
 export function saasCopy(prompt: string, items: AppItem[]): SaasCopy {
   const aud = prompt.match(/\bpara\s+((?:psic[oó]logos|m[eé]dicos|dentistas|advogados|academias|cl[ií]nicas|escolas|restaurantes|empresas|equipes|profissionais|personal|nutricionistas|gestores|lojistas|pequenas)[^.\n,;:]{0,60})/i);
   const feats: string[] = [];
-  const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|benef[ií]cios)\s*:\s*([^\n]+)/i);
-  if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/));
+  const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|cadastros|benef[ií]cios)\s*:\s*([^\n]+?)(?:\.\s+(?=[A-ZÀ-Ú])|\.?\s*$)/im);
+  if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/).map((x) => {
+    // "Leitos (número, ala, status)" → "Leitos: número, ala e status" (fórmulas ficam de fora)
+    const m = x.match(/^\s*([^()]+?)\s*\(([^()]+)\)/);
+    if (!m) return x;
+    const fs = m[2].split(",").map((s) => s.trim()).filter((s) => s && !s.includes("="));
+    const name = m[1].trim().charAt(0).toUpperCase() + m[1].trim().slice(1);
+    return fs.length > 1 ? `${name}: ${fs.slice(0, -1).join(", ")} e ${fs[fs.length - 1]}` : name;
+  }));
   for (const l of prompt.split("\n")) if (/^\s*(?:[-•·]|\d+[.)])\s+\S/.test(l)) feats.push(l);
   const features = [...new Set(feats.map(clip).filter((x) => x.length > 2 && x.length < 90 && !/R\$/.test(x)))].slice(0, 12);
   const faq: Array<[string, string]> = [];
@@ -64,7 +72,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-
 button,input,select{font:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:0 1rem;background:#22c55e;color:#06210f;font-weight:700}
 button.ghost{background:transparent;color:inherit;border:1px solid #2b3240}
 .app{display:grid;grid-template-columns:1fr;min-height:100vh}.side{display:flex;gap:.5rem;padding:.75rem;background:#12151c;overflow-x:auto;position:sticky;top:0;z-index:5}
-.side b{margin-right:auto;font-size:1.1rem;align-self:center}.side button{background:transparent;color:#cfd6e2}.side button[aria-current=true]{background:#1e2430;color:#fff}
+.side b{margin-right:auto;font-size:1.1rem;align-self:center}.side button{background:transparent;color:#cfd6e2;white-space:nowrap;flex:none}.side button[aria-current=true]{background:#1e2430;color:#fff}
 main{padding:1rem 1rem 6rem}h1{font-size:clamp(1.4rem,3vw,2rem)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:1rem}
 .card{background:#161a23;border:1px solid #232937;border-radius:12px;padding:1rem;display:grid;gap:.5rem;min-width:0}.muted{color:#93a0b4;font-size:.9rem}
 .bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}.bar input,.bar select,form input,td select{flex:1;min-height:44px;padding:0 .75rem;border-radius:8px;border:1px solid #2b3240;background:#0d0f14;color:inherit}

@@ -35,10 +35,10 @@ function guessType(label: string): FieldType {
   const l = label.toLowerCase();
   if (/e-?mail/.test(l)) return "email";
   if (/telefone|celular|whats/.test(l)) return "phone";
-  if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total/.test(l)) return "money";
+  if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total|custo|di[aá]ria|honor[aá]rio|saldo|mensalidade/.test(l)) return "money";
   if (/data e hora|hor[aá]rio/.test(l)) return "datetime";
-  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim/.test(l)) return "date";
-  if (/quantidade|estoque|idade|n[uú]mero/.test(l)) return "number";
+  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim|emiss[aã]o/.test(l)) return "date";
+  if (/quantidade|estoque|\bidade\b|^n[uú]mero$|\bdias\b|\bhoras\b|\bkm\b|quartos|s[eé]ries|repeti|parcelas|meses|percentual|^ano$|^nota$|progresso|carga/.test(l)) return "number";
   if (/status|situa[cç][aã]o/.test(l)) return "status";
   if (/descri|observa|anota|notas?/.test(l)) return "longtext";
   return "text";
@@ -57,23 +57,45 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 }
 
 /** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
+/** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
+function declaredEntities(prompt: string): Entity[] {
+  const out: Entity[] = [];
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
+    const words = m[1].split(/[:,;.]/).pop()!.trim().replace(/^(e|de|da|do|os|as|com|módulos?|cadastros?)\s+/i, "").trim();
+    if (!words || words.split(/\s+/).length > 3) continue;
+    const parts = m[2].split(",").map((p) => p.trim()).filter((p) => p && !p.includes("=") && p.length <= 40);
+    if (parts.length < 2) continue;
+    const lx = LEXICON.find((l) => l.re.test(words));
+    const label = lx && lx.re.exec(words)?.[0].length === words.length ? lx.label : cap(words.toLowerCase());
+    const slug = lx && label === lx.label ? lx.slug : slugify(words);
+    if (out.some((e) => e.slug === slug)) continue;
+    const fields = parts.map((p, i) => ({ name: slugify(p), label: cap(p), type: /^status$/i.test(p) ? "status" as FieldType : guessType(p), required: i === 0, options: /^status$/i.test(p) ? ["Ativo", "Em andamento", "Concluído"] : undefined }));
+    out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, ""), fields: dedupeFields(fields) });
+  }
+  return out;
+}
+
+/** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
 export function parseRequirements(prompt: string): Requirements {
-  const entities: Entity[] = [];
-  for (const lx of LEXICON) {
-    const m = prompt.match(lx.re);
+  // "SaaS chamado X" é nome, não entidade "Chamados".
+  const text = prompt.replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
+  const declared = declaredEntities(text);
+  const entities: Entity[] = declared.length >= 2 ? declared : [];
+  if (!entities.length) for (const lx of LEXICON) {
+    const m = text.match(lx.re);
     if (!m || entities.some((e) => e.slug === lx.slug)) continue;
-    const fields = explicitFields(prompt, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
+    const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
-  for (const m of prompt.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+  if (declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
     const slug = slugify(m[1]);
     if (entities.some((e) => e.slug === slug) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());
-    const fields = explicitFields(prompt, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
+    const fields = explicitFields(text, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
     entities.push({ slug, label, singular: label.replace(/(?:ões)$/i, "ão").replace(/s$/i, ""), fields: dedupeFields(fields) });
   }
-  for (const e of entities) e.fields.push(...formulasFor(prompt, e.fields));
+  for (const e of entities) e.fields.push(...formulasFor(text, e.fields));
   const routes = [
     { path: "/", view: "sobre", label: "Apresentação", auth: false },
     { path: "/painel", view: "painel", label: "Painel", auth: true },
@@ -88,10 +110,12 @@ export function parseRequirements(prompt: string): Requirements {
 export function formulasFor(prompt: string, fields: Field[]): Field[] {
   const out: Field[] = [];
   const byName = new Map(fields.map((f) => [slugify(f.label), f]));
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .,+\-*/()]{3,120})/g)) {
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .+\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
-    const toks = m[2].trim().match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
+    let rhs = m[2].trim();
+    while ((rhs.match(/\)/g)?.length ?? 0) > (rhs.match(/\(/g)?.length ?? 0)) rhs = rhs.replace(/\)[^)]*$/, "").trim();
+    const toks = rhs.match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
     let ok = toks.length >= 3, used = 0;
     const js = toks.map((t) => {
       if (/^[-+*/()]$/.test(t)) return t;
@@ -145,13 +169,14 @@ export function compileEntitySchema(projectSlug: string, entities: Entity[]): st
 export const ENTITY_RUNTIME = `var EN=D.ent||[],PG=10;S.ent=S.ent||{};S.ep=S.ep||{};
 function eq(s){return S.ep[s]||(S.ep[s]={q:"",f:"",p:0,edit:-1})}
 function fv(f,v){if(v==null||v==="")return"—";if(f.type==="money")return brl(+v);if(f.type==="date")return new Date(v+"T00:00").toLocaleDateString("pt-BR");if(f.type==="datetime")return new Date(v).toLocaleString("pt-BR");return v}
+function cols(en){var c=en.fields.filter(function(f){return f.type==="calc"});return en.fields.filter(function(f){return f.type!=="calc"}).slice(0,Math.max(2,5-c.length)).concat(c)}
 function calc(en,o){en.fields.forEach(function(f){if(f.type==="calc"){var v=Function("o","return "+f.expr)(o);o[f.name]=isFinite(v)?Math.round(v*100)/100:""}});return o}
 function TB(en){return C&&C.u&&D.tables&&D.tables[en.slug]}
 function entLoad(){EN.forEach(function(en){var t=TB(en);if(!t)return;C.sb.from(t).select("*").order("created_at",{ascending:false}).limit(1000).then(function(x){if(!x.error){S.ent[en.slug]=x.data||[];r()}})})}
 var _cl=cloudLoad;cloudLoad=function(){_cl();entLoad()};
 function inp(f,v){if(f.type==="calc")return'<input readonly aria-label="'+e(f.label)+'" value="'+e(v==null?"":v)+'" placeholder="Calculado">';var a=' name="'+f.name+'" aria-label="'+e(f.label)+'"'+(f.required?" required":"");v=v==null?"":v;if(f.type==="status")return'<select'+a+">"+f.options.map(function(o){return"<option"+(o===v?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>";if(f.type==="longtext")return'<textarea'+a+' placeholder="'+e(f.label)+'">'+e(v)+"</textarea>";var t={email:"email",phone:"tel",number:"number",money:"number",date:"date",datetime:"datetime-local"}[f.type]||"text";return'<input type="'+t+'"'+a+(f.type==="money"?' step="0.01" min="0"':f.type==="number"?' min="0"':"")+(f.type==="phone"?' pattern="[0-9()+ -]{8,20}"':"")+' placeholder="'+e(f.label)+'" value="'+e(v)+'">'}
 function entView(en){return function(){if(!S.user)return V.conta();var rows=S.ent[en.slug]||[],st=eq(en.slug),sf=en.fields.filter(function(f){return f.type==="status"})[0],q=st.q.toLowerCase();var l=rows.map(function(x,i){return{x:x,i:i}}).filter(function(o){return(!q||JSON.stringify(o.x).toLowerCase().indexOf(q)>-1)&&(!st.f||!sf||o.x[sf.name]===st.f)});var pages=Math.max(1,Math.ceil(l.length/PG));if(st.p>=pages)st.p=pages-1;var cur=st.edit>-1?rows[st.edit]:{};
-return'<h1>'+e(en.label)+'</h1><form id="ent" data-ent="'+en.slug+'" class="card ef" novalidate>'+en.fields.map(function(f){return'<label><span class="muted">'+e(f.label)+(f.required?" *":"")+"</span>"+inp(f,cur[f.name])+"</label>"}).join("")+'<p id="ent-err" role="alert" class="muted"></p><div class="bar"><button>'+(st.edit>-1?"Salvar alterações":"Adicionar "+e(en.singular.toLowerCase()))+"</button>"+(st.edit>-1?'<button type="button" class="ghost" data-ecancel="'+en.slug+'">Cancelar</button>':"")+'</div></form><div class="bar"><input class="eq" data-ent="'+en.slug+'" placeholder="Buscar em '+e(en.label.toLowerCase())+'" aria-label="Buscar" value="'+e(st.q)+'">'+(sf?'<select class="efil" data-ent="'+en.slug+'" aria-label="Filtrar"><option value="">Todos</option>'+sf.options.map(function(o){return"<option"+(o===st.f?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>":"")+"</div>"+(l.length?'<div style="overflow-x:auto"><table><tr>'+en.fields.slice(0,5).map(function(f){return"<th>"+e(f.label)+"</th>"}).join("")+"<th></th></tr>"+l.slice(st.p*PG,st.p*PG+PG).map(function(o){return"<tr>"+en.fields.slice(0,5).map(function(f){return"<td>"+e(fv(f,o.x[f.name]))+"</td>"}).join("")+'<td><button class="ghost" data-eedit="'+en.slug+":"+o.i+'">Editar</button> <button class="ghost" data-edel="'+en.slug+":"+o.i+'">Excluir</button></td></tr>'}).join("")+"</table></div>"+(pages>1?'<div class="bar"><button class="ghost" data-epg="'+en.slug+":-1"+'"'+(st.p?"":" disabled")+'>Anterior</button><span class="muted" style="align-self:center">Página '+(st.p+1)+" de "+pages+'</span><button class="ghost" data-epg="'+en.slug+":1"+'"'+(st.p<pages-1?"":" disabled")+">Próxima</button></div>":""):'<p class="empty">'+(rows.length?"Nenhum resultado para o filtro.":"Nenhum registro ainda. Adicione o primeiro acima.")+"</p>")}}
+return'<h1>'+e(en.label)+'</h1><form id="ent" data-ent="'+en.slug+'" class="card ef" novalidate>'+en.fields.map(function(f){return'<label><span class="muted">'+e(f.label)+(f.required?" *":"")+"</span>"+inp(f,cur[f.name])+"</label>"}).join("")+'<p id="ent-err" role="alert" class="muted"></p><div class="bar"><button>'+(st.edit>-1?"Salvar alterações":"Adicionar "+e(en.singular.toLowerCase()))+"</button>"+(st.edit>-1?'<button type="button" class="ghost" data-ecancel="'+en.slug+'">Cancelar</button>':"")+'</div></form><div class="bar"><input class="eq" data-ent="'+en.slug+'" placeholder="Buscar em '+e(en.label.toLowerCase())+'" aria-label="Buscar" value="'+e(st.q)+'">'+(sf?'<select class="efil" data-ent="'+en.slug+'" aria-label="Filtrar"><option value="">Todos</option>'+sf.options.map(function(o){return"<option"+(o===st.f?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>":"")+"</div>"+(l.length?'<div style="overflow-x:auto"><table><tr>'+cols(en).map(function(f){return"<th>"+e(f.label)+"</th>"}).join("")+"<th></th></tr>"+l.slice(st.p*PG,st.p*PG+PG).map(function(o){return"<tr>"+cols(en).map(function(f){return"<td>"+e(fv(f,o.x[f.name]))+"</td>"}).join("")+'<td><button class="ghost" data-eedit="'+en.slug+":"+o.i+'">Editar</button> <button class="ghost" data-edel="'+en.slug+":"+o.i+'">Excluir</button></td></tr>'}).join("")+"</table></div>"+(pages>1?'<div class="bar"><button class="ghost" data-epg="'+en.slug+":-1"+'"'+(st.p?"":" disabled")+'>Anterior</button><span class="muted" style="align-self:center">Página '+(st.p+1)+" de "+pages+'</span><button class="ghost" data-epg="'+en.slug+":1"+'"'+(st.p<pages-1?"":" disabled")+">Próxima</button></div>":""):'<p class="empty">'+(rows.length?"Nenhum resultado para o filtro.":"Nenhum registro ainda. Adicione o primeiro acima.")+"</p>")}}
 EN.forEach(function(en){V["ent_"+en.slug]=entView(en)});
 if(EN.length){var _pn=V.painel;V.painel=function(){if(!S.user)return V.conta();return _pn()+'<h2>Visão geral</h2><div class="grid">'+EN.map(function(en){var rows=S.ent[en.slug]||[],m=en.fields.filter(function(f){return f.type==="money"})[0],t=m?rows.reduce(function(s,x){return s+(+x[m.name]||0)},0):null;return'<button class="card" style="text-align:left;background:#161a23;color:inherit;min-height:auto" data-view="ent_'+en.slug+'"><span class="muted">'+e(en.label)+'</span><span class="kpi">'+rows.length+"</span>"+(m?'<span class="muted">'+e(m.label)+": "+brl(t)+"</span>":"")+"</button>"}).join("")+"</div>"}}
 function evalid(en,o){for(var i=0;i<en.fields.length;i++){var f=en.fields[i],v=o[f.name];if(f.required&&(v==null||v===""))return f.label+" é obrigatório.";if(v&&f.type==="email"&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))return"E-mail inválido em "+f.label+".";if(v!==""&&(f.type==="money"||f.type==="number")&&(isNaN(+v)||+v<0))return f.label+" deve ser um número positivo.";if(v&&f.type==="phone"&&String(v).replace(/\\D/g,"").length<8)return"Telefone inválido.";if(f.type==="calc")continue;if(f.type==="status"&&v&&f.options.indexOf(v)<0)return f.label+" inválido."}return""}
@@ -162,4 +187,5 @@ document.addEventListener("change",function(ev){var x=ev.target;if(x.classList&&
 var RT=D.routes||[],_rr=r,pv=null;function vp(v){for(var i=0;i<RT.length;i++)if(RT[i].view===v)return RT[i].path;return null}function pvw(p){for(var i=0;i<RT.length;i++)if(RT[i].path===p)return RT[i].view;return null}
 if(RT.length){var p0=new URLSearchParams(location.search).get("p");if(p0!=null){var v0=pvw(p0);if(v0&&V[v0])S.view=v0}window.addEventListener("popstate",function(){var v=pvw(new URLSearchParams(location.search).get("p")||"/");if(v&&V[v]){S.view=v;pv=v;_rr()}});
 r=function(){_rr();if(S.view===pv)return;var path=vp(S.view);if(path){var u=new URL(location.href);u.searchParams.set("p",path);if(pv===null)history.replaceState(null,"",u);else history.pushState(null,"",u);document.title=(RT.filter(function(x){return x.view===S.view})[0]||{label:""}).label+" — "+D.brand}pv=S.view}}
+document.addEventListener("input",function(ev){var f=ev.target&&ev.target.form;if(!f||f.id!=="ent")return;var en=EN.filter(function(x){return x.slug===f.dataset.ent})[0];if(!en)return;var o={};en.fields.forEach(function(x){if(x.type!=="calc"&&f.elements[x.name])o[x.name]=+f.elements[x.name].value||0});calc(en,o);en.fields.forEach(function(x){if(x.type!=="calc")return;var i=f.querySelector('input[readonly][aria-label="'+x.label.replace(/"/g,"")+'"]');if(i)i.value=o[x.name]})});
 `;

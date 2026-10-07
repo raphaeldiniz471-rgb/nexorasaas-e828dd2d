@@ -1,5 +1,6 @@
 import { deriveKeys, encryptValue, decryptValue } from "@/lib/vault/crypto";
 import { compileStatements, prefixFor, type CapState } from "./orchestrator";
+import { compileEntitySchema, slugify, type Entity } from "./structure";
 import type { Archetype } from "./compiler/schema";
 
 const keys = (appId: string) => deriveKeys(process.env["NEXORA_VAULT_MASTER_KEY"] ?? "", `prov:${appId}`);
@@ -36,4 +37,20 @@ export async function materializeAppTables(projectId: string, archs: Archetype[]
   const { error } = await sb.rpc("nx_exec_saas_migration", { _project_id: projectId, _organization_id: null as never, _version: 1, _migration_hash: hash, _table_prefix: prefix, _statements: statements });
   if (error) return { ok: false as const, error: error.message };
   return { ok: true as const, tables, reused: false };
+}
+
+/** Uma tabela real por cadastro do app (sx_v2<projeto>_<entidade>), RLS por dono, via executor seguro. */
+export async function materializeEntityTables(projectId: string, entities: Entity[]) {
+  if (!entities.length) return { ok: true as const, tables: {} as Record<string, string> };
+  const prefix = prefixFor(projectId);
+  const sql = compileEntitySchema(prefix.slice(3), entities);
+  const statements = sql.split("\n").filter(Boolean);
+  const tables = Object.fromEntries(entities.map((e) => [e.slug, `${prefix}_${slugify(e.slug)}`]));
+  const sb = await admin();
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sql)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const { data: prev } = await sb.from("saas_schema_versions").select("version").eq("project_id", projectId).order("version", { ascending: false }).limit(1);
+  const version = ((prev?.[0] as { version?: number } | undefined)?.version ?? 0) + 1;
+  const { error } = await sb.rpc("nx_exec_saas_migration", { _project_id: projectId, _organization_id: null as never, _version: version, _migration_hash: hash, _table_prefix: prefix, _statements: statements });
+  if (error && !/already|duplicate|hash/i.test(error.message)) return { ok: false as const, error: error.message, tables };
+  return { ok: true as const, tables };
 }

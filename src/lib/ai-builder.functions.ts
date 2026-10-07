@@ -1295,6 +1295,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             itemImages = await generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
           }
         } catch (e) { console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message); }
+        // Identidade visual 3D por IA (logo, capa, ícones) para apps/SaaS; falha mantém visual padrão.
+        let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
+        try {
+          const { detectAppKind } = await import("./nexora-engine-v2/apps");
+          if (detectAppKind(data.message)) {
+            const { parseRequirements } = await import("./nexora-engine-v2/structure");
+            const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
+            const { generateBrandVisualsV2 } = await import("./nexora-engine-v2/images.server");
+            visuals = await generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", modules: mods.length ? mods : ["métricas", "clientes", "planos", "alertas"] });
+          }
+        } catch (e) { console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message); }
         // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.
         let v2Prompt = data.message;
         try {
@@ -1309,7 +1320,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let payUrl: string | null = null;
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
-        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl } : null });
+        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl } : null });
         if (v2.ok) raw = v2.html;
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

@@ -102,3 +102,22 @@ describe("V2 SaaS com apresentação", () => {
     expect(document.querySelector('[data-section="apresentacao"] [data-view="painel"]')).not.toBeNull();
   });
 });
+
+describe("V2 SaaS copy empresarial", () => {
+  it("público, benefícios, planos e FAQ vindos do prompt; sem invenção", async () => {
+    const { saasCopy } = await import("../apps");
+    const prompt = "SaaS PsiFlow, plataforma para psicólogos gerenciarem sua clínica.\n- Agenda online\n- Prontuário eletrônico\n- Financeiro\nPlanos: Básico R$ 49; Pro R$ 99.\nPode cancelar quando quiser?\nR: Sim, a qualquer momento.";
+    const c = saasCopy(prompt, [{ name: "Básico", price: "R$ 49", description: null }]);
+    expect(c.audience).toMatch(/^psicólogos/);
+    expect(c.features).toEqual(["Agenda online", "Prontuário eletrônico", "Financeiro"]);
+    expect(c.faq[0]).toEqual(["Pode cancelar quando quiser?", "Sim, a qualquer momento."]);
+    const r = runEngineV2({ prompt, projectName: "PsiFlow" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    boot(r.html);
+    for (const s of ["apresentacao", "publico", "beneficios", "faq"]) expect(document.querySelector(`[data-section="${s}"]`)).not.toBeNull();
+    expect(document.body.textContent).toContain("Prontuário eletrônico");
+    expect(document.body.textContent).not.toMatch(/depoimento|\d+\s*mil clientes/i);
+    const bare = saasCopy("SaaS X. Planos: A R$ 1.", []);
+    expect(bare.audience).toBeNull(); expect(bare.features).toEqual([]);
+  });
+});

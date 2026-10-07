@@ -37,6 +37,24 @@ export function appQuestions(kind: AppKind, items: AppItem[]): string[] {
   }[kind]];
 }
 
+export type SaasCopy = { audience: string | null; features: string[]; faq: Array<[string, string]> };
+const clip = (s: string) => s.replace(/[*_#`>]/g, "").replace(/^[\s\-•·\d.)]+/, "").replace(/\s+/g, " ").trim();
+/** Copy da apresentação SaaS extraída SÓ do prompt; FAQ só com fatos do próprio pedido/app. */
+export function saasCopy(prompt: string, items: AppItem[]): SaasCopy {
+  const aud = prompt.match(/\bpara\s+((?:psic[oó]logos|m[eé]dicos|dentistas|advogados|academias|cl[ií]nicas|escolas|restaurantes|empresas|equipes|profissionais|personal|nutricionistas|gestores|lojistas|pequenas)[^.\n,;:]{0,60})/i);
+  const feats: string[] = [];
+  const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|benef[ií]cios)\s*:\s*([^\n]+)/i);
+  if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/));
+  for (const l of prompt.split("\n")) if (/^\s*(?:[-•·]|\d+[.)])\s+\S/.test(l)) feats.push(l);
+  const features = [...new Set(feats.map(clip).filter((x) => x.length > 2 && x.length < 90 && !/R\$/.test(x)))].slice(0, 12);
+  const faq: Array<[string, string]> = [];
+  for (const m of prompt.matchAll(/(?:^|\n)\s*(?:P:|Pergunta:)?\s*([^\n?]{6,120}\?)\s*\n?\s*(?:R:|Resposta:)\s*([^\n]{3,300})/gi)) faq.push([clip(m[1]), clip(m[2])]);
+  if (items.length) faq.push(["Quais planos estão disponíveis?", items.map((x) => x.name + (x.price ? " (" + x.price + ")" : "")).join(", ") + "."]);
+  faq.push(["Como começo a usar?", "Crie sua conta com e-mail e senha e acesse o painel em seguida."]);
+  return { audience: aud ? clip(aud[1]) : null, features, faq };
+}
+
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-ui,sans-serif;background:#0d0f14;color:#eef1f6}

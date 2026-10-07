@@ -47,7 +47,7 @@ const clip = (s: string) => s.replace(/[*_#`>]/g, "").replace(/^[\s\-•·\d.)]+
 export function saasCopy(prompt: string, items: AppItem[]): SaasCopy {
   const aud = prompt.match(/\bpara\s+((?:psic[oó]logos|m[eé]dicos|dentistas|advogados|academias|cl[ií]nicas|escolas|restaurantes|empresas|equipes|profissionais|personal|nutricionistas|gestores|lojistas|pequenas)[^.\n,;:]{0,60})/i);
   const feats: string[] = [];
-  const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|benef[ií]cios)\s*:\s*([^\n]+)/i);
+  const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|cadastros|benef[ií]cios)\s*:\s*([^\n]+?)(?:\.\s+(?=[A-ZÀ-Ú])|\.?\s*$)/im);
   if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/).map((x) => {
     // "Leitos (número, ala, status)" → "Leitos: número, ala e status" (fórmulas ficam de fora)
     const m = x.match(/^\s*([^()]+?)\s*\(([^()]+)\)/);

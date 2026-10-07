@@ -19,6 +19,7 @@ import { Route as InstallRouteImport } from './routes/install'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
 import { Route as NexoratreinarRouteImport } from './routes/nexoratreinar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PsiflowRouteImport } from './routes/psiflow'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -202,6 +203,11 @@ const NexoratreinarRoute = NexoratreinarRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PsiflowRoute = PsiflowRouteImport.update({
+  id: '/psiflow',
+  path: '/psiflow',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -958,6 +964,7 @@ export interface FileRoutesByFullPath {
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1103,6 +1110,7 @@ export interface FileRoutesByTo {
   '/install': typeof InstallRoute
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1250,6 +1258,7 @@ export interface FileRoutesById {
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -1398,6 +1407,7 @@ export interface FileRouteTypes {
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
+    | '/psiflow'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -1543,6 +1553,7 @@ export interface FileRouteTypes {
     | '/install'
     | '/nexoratreinar'
     | '/privacy'
+    | '/psiflow'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -1689,6 +1700,7 @@ export interface FileRouteTypes {
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
+    | '/psiflow'
     | '/reset-password'
     | '/robots.txt'
     | '/sitemap.xml'
@@ -1837,6 +1849,7 @@ export interface RootRouteChildren {
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
   NexoratreinarRoute: typeof NexoratreinarRoute
   PrivacyRoute: typeof PrivacyRoute
+  PsiflowRoute: typeof PsiflowRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -1980,6 +1993,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/psiflow': {
+      id: '/psiflow'
+      path: '/psiflow'
+      fullPath: '/psiflow'
+      preLoaderRoute: typeof PsiflowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -3143,6 +3163,7 @@ const rootRouteChildren: RootRouteChildren = {
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
   NexoratreinarRoute: NexoratreinarRoute,
   PrivacyRoute: PrivacyRoute,
+  PsiflowRoute: PsiflowRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

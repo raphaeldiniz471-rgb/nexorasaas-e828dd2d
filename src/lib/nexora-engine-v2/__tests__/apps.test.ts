@@ -51,7 +51,7 @@ describe("V2 arquétipos de aplicação", () => {
   it("saas: login, CRUD, plano e persistência", () => {
     const r = runEngineV2({ prompt: "SaaS Gestor Fit. Planos: Básico R$ 49; Pro R$ 99.", projectName: "Gestor Fit" });
     expect(r.ok).toBe(true); if (!r.ok) return;
-    boot(r.html);
+    boot(r.html); click('[data-section="apresentacao"] [data-view="conta"]');
     submit("login", { email: "a@b.com" });
     click('[data-view="registros"]'); submit("rec", { t: "Aluno João" });
     click('[data-view="planos"]'); click('[data-plan="1"]'); click('[data-view="painel"]');
@@ -82,5 +82,23 @@ describe("apps V2 — pedidos, vendas e assinaturas na nuvem", () => {
       expect(js).toContain("nx_app_subscriptions");
       expect(js).toContain("Minhas vendas");
     }
+  });
+});
+
+describe("V2 SaaS com apresentação", () => {
+  it("visitante vê apresentação, planos e CTA; login leva ao painel", () => {
+    const r = runEngineV2({ prompt: "SaaS de gestão PsiFlow. Planos: Básico R$ 49; Pro R$ 99. WhatsApp (11) 98888-7777", projectName: "PsiFlow" });
+    expect(r.ok).toBe(true); if (!r.ok) return;
+    expect(/href="#"|href=""/.test(r.html)).toBe(false);
+    boot(r.html);
+    expect(document.querySelector('[data-section="apresentacao"]')).not.toBeNull();
+    expect(document.body.textContent).toContain("Pro");
+    click('[data-section="apresentacao"] [data-view="planos"]');
+    expect(document.querySelectorAll("[data-plan]").length).toBe(2);
+    click('[data-view="sobre"]'); click('[data-section="apresentacao"] [data-view="conta"]');
+    submit("login", { email: "a@b.com" });
+    expect(document.body.textContent).toContain("Olá, a@b.com");
+    click('[data-view="sobre"]');
+    expect(document.querySelector('[data-section="apresentacao"] [data-view="painel"]')).not.toBeNull();
   });
 });

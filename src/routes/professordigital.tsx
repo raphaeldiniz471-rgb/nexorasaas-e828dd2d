@@ -491,11 +491,9 @@ function Trilhas({ rows, go, certs }: Ctx) {
       <h1 className="text-3xl font-semibold tracking-tight">Trilhas de aprendizado</h1>
       {TRACKS.map((t) => {
         const mine = rows.filter((r) => r.track === t.id);
-        const done = t.lessons.filter((l) => mine.some((r) => r.status === "concluida" && r.content?.title && (r.topic === l || r.goal?.includes("") && r.track === t.id && (r as any)._l === l || r.topic.toLowerCase().includes(l.toLowerCase().slice(0, 12)))));
         const doneCount = Math.min(t.lessons.length, mine.filter((r) => r.status === "concluida").length);
         const pct = Math.round((doneCount / t.lessons.length) * 100);
         const cert = certs.find((c) => c.track === t.id);
-        void done;
         return (
           <div key={t.id} className="rounded-2xl border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><span>{t.icon}</span>{t.name}</h2><span className="text-sm tabular-nums text-muted-foreground">{doneCount}/{t.lessons.length}</span></div>

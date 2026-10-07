@@ -225,7 +225,7 @@ export function runEngineV2(input: V2Input): V2Result {
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
-      const html = renderAppV2({ kind, brand, items, wa, cloud: input.cloud });
+      const html = renderAppV2({ kind, brand, lead, items, wa, cloud: input.cloud });
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

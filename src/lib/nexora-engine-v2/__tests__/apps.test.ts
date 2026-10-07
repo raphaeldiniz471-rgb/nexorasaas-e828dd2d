@@ -51,7 +51,7 @@ describe("V2 arquétipos de aplicação", () => {
   it("saas: login, CRUD, plano e persistência", () => {
     const r = runEngineV2({ prompt: "SaaS Gestor Fit. Planos: Básico R$ 49; Pro R$ 99.", projectName: "Gestor Fit" });
     expect(r.ok).toBe(true); if (!r.ok) return;
-    boot(r.html);
+    boot(r.html); click('[data-section="apresentacao"] [data-view="conta"]');
     submit("login", { email: "a@b.com" });
     click('[data-view="registros"]'); submit("rec", { t: "Aluno João" });
     click('[data-view="planos"]'); click('[data-plan="1"]'); click('[data-view="painel"]');

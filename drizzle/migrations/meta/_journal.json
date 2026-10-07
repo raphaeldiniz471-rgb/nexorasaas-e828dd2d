@@ -386,6 +386,13 @@
       "when": 1791344515854,
       "tag": "0054_nx_app_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1791345486111,
+      "tag": "0055_nexora_treinar",
+      "breakpoints": true
     }
   ]
 }

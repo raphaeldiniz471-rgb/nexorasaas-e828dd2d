@@ -16091,6 +16091,125 @@ export type Database = {
           },
         ]
       }
+      pd_certificates: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          student_name: string
+          track: string
+          user_id: string
+        }
+        Insert: {
+          code?: string
+          created_at?: string
+          id?: string
+          student_name: string
+          track: string
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          student_name?: string
+          track?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pd_lessons: {
+        Row: {
+          category: string
+          content: Json
+          created_at: string
+          exercise_done: boolean
+          favorite: boolean
+          goal: string | null
+          id: string
+          level: string
+          minutes: number
+          progress: number
+          quiz_score: number | null
+          status: string
+          topic: string
+          track: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          content?: Json
+          created_at?: string
+          exercise_done?: boolean
+          favorite?: boolean
+          goal?: string | null
+          id?: string
+          level?: string
+          minutes?: number
+          progress?: number
+          quiz_score?: number | null
+          status?: string
+          topic: string
+          track?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          content?: Json
+          created_at?: string
+          exercise_done?: boolean
+          favorite?: boolean
+          goal?: string | null
+          id?: string
+          level?: string
+          minutes?: number
+          progress?: number
+          quiz_score?: number | null
+          status?: string
+          topic?: string
+          track?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      pd_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          lesson_id: string
+          section: string | null
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          lesson_id: string
+          section?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          lesson_id?: string
+          section?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pd_notes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "pd_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pf_access_logs: {
         Row: {
           action: string

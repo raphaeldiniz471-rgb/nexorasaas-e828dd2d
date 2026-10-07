@@ -19,6 +19,7 @@ import { Route as InstallRouteImport } from './routes/install'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
 import { Route as NexoratreinarRouteImport } from './routes/nexoratreinar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ProfessordigitalRouteImport } from './routes/professordigital'
 import { Route as ProspectfinderRouteImport } from './routes/prospectfinder'
 import { Route as PsiflowRouteImport } from './routes/psiflow'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -204,6 +205,11 @@ const NexoratreinarRoute = NexoratreinarRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfessordigitalRoute = ProfessordigitalRouteImport.update({
+  id: '/professordigital',
+  path: '/professordigital',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProspectfinderRoute = ProspectfinderRouteImport.update({
@@ -970,6 +976,7 @@ export interface FileRoutesByFullPath {
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/professordigital': typeof ProfessordigitalRoute
   '/prospectfinder': typeof ProspectfinderRoute
   '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1117,6 +1124,7 @@ export interface FileRoutesByTo {
   '/install': typeof InstallRoute
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/professordigital': typeof ProfessordigitalRoute
   '/prospectfinder': typeof ProspectfinderRoute
   '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1266,6 +1274,7 @@ export interface FileRoutesById {
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
+  '/professordigital': typeof ProfessordigitalRoute
   '/prospectfinder': typeof ProspectfinderRoute
   '/psiflow': typeof PsiflowRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -1416,6 +1425,7 @@ export interface FileRouteTypes {
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
+    | '/professordigital'
     | '/prospectfinder'
     | '/psiflow'
     | '/reset-password'
@@ -1563,6 +1573,7 @@ export interface FileRouteTypes {
     | '/install'
     | '/nexoratreinar'
     | '/privacy'
+    | '/professordigital'
     | '/prospectfinder'
     | '/psiflow'
     | '/reset-password'
@@ -1711,6 +1722,7 @@ export interface FileRouteTypes {
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
+    | '/professordigital'
     | '/prospectfinder'
     | '/psiflow'
     | '/reset-password'
@@ -1861,6 +1873,7 @@ export interface RootRouteChildren {
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
   NexoratreinarRoute: typeof NexoratreinarRoute
   PrivacyRoute: typeof PrivacyRoute
+  ProfessordigitalRoute: typeof ProfessordigitalRoute
   ProspectfinderRoute: typeof ProspectfinderRoute
   PsiflowRoute: typeof PsiflowRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -2006,6 +2019,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/professordigital': {
+      id: '/professordigital'
+      path: '/professordigital'
+      fullPath: '/professordigital'
+      preLoaderRoute: typeof ProfessordigitalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prospectfinder': {
@@ -3183,6 +3203,7 @@ const rootRouteChildren: RootRouteChildren = {
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
   NexoratreinarRoute: NexoratreinarRoute,
   PrivacyRoute: PrivacyRoute,
+  ProfessordigitalRoute: ProfessordigitalRoute,
   ProspectfinderRoute: ProspectfinderRoute,
   PsiflowRoute: PsiflowRoute,
   ResetPasswordRoute: ResetPasswordRoute,

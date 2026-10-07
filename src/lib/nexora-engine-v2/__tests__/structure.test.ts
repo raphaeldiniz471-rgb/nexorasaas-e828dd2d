@@ -54,10 +54,10 @@ describe("estrutura SaaS", () => {
     f = d.querySelector("#ent"); f.elements.descricao.value = "Sessão"; f.elements.valor.value = "-5"; sub();
     expect(d.querySelector("#ent-err").textContent).toMatch(/positivo/);
     f.elements.valor.value = "150"; f.elements.tipo.value = "Receita"; sub();
-    const fil = d.querySelector(".efil"); fil.value = "Pago"; fil.dispatchEvent(new w.Event("change", { bubbles: true }));
+    const fil = d.querySelector(".efil"); fil.value = "Despesa"; fil.dispatchEvent(new w.Event("change", { bubbles: true }));
     expect(d.body.textContent).toContain("Nenhum resultado");
     d.querySelector('[data-view="painel"]').click();
-    expect(d.body.textContent).toContain("R$ 150,00");
+    expect(d.body.textContent).toMatch(/R\$\s150,00/);
     expect(w.location.search).toBe("?p=%2Fpainel");
   });
   it("SaaS sem entidades reconhecidas mantém comportamento antigo", () => {

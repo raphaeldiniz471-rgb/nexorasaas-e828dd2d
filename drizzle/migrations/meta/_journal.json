@@ -379,6 +379,13 @@
       "when": 1791299739338,
       "tag": "0053_nx_app_orders_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1791344515854,
+      "tag": "0054_nx_app_providers",
+      "breakpoints": true
     }
   ]
 }

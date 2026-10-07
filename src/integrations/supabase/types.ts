@@ -13970,6 +13970,33 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_providers: {
+        Row: {
+          app_id: string
+          capability: string
+          owner_id: string
+          provider: string | null
+          secret_token: string | null
+          updated_at: string
+        }
+        Insert: {
+          app_id: string
+          capability: string
+          owner_id: string
+          provider?: string | null
+          secret_token?: string | null
+          updated_at?: string
+        }
+        Update: {
+          app_id?: string
+          capability?: string
+          owner_id?: string
+          provider?: string | null
+          secret_token?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nx_app_roles: {
         Row: {
           app_id: string

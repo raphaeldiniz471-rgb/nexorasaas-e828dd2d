@@ -796,6 +796,34 @@ export const chatBuilder = createServerFn({ method: "POST" })
       }
     }
 
+    // NEXORA ENGINE V2 — subsistemas 2–6: o usuário escolhe cada serviço e envia as chaves; depois as tabelas reais são criadas.
+    if (!hasVersion) {
+      const v2m = await import("./nexora-engine-v2");
+      if (v2m.isEngineV2Active()) {
+        const orch = await import("./nexora-engine-v2/orchestrator");
+        const ctx = (previousMessages ?? []).filter((m) => m.role === "user").map((m) => String(m.content)).join("\n");
+        const plan = orch.capsForIdea(`${ctx}\n${data.message}`);
+        if (plan) {
+          const os = await import("./nexora-engine-v2/orchestrator.server");
+          const appId = String(project.id);
+          const step = orch.advanceCaps(plan.caps, await os.loadCapState(appId), data.message);
+          await os.saveCapState(appId, userId, step.state);
+          const secrets = Object.values(step.state).flatMap((s) => Object.values(s.keys));
+          const ask = async (msg: string) => {
+            const { maskSecrets } = await import("./nexora-engine-v2/providers");
+            await supabaseAdmin.from("ai_builder_messages").insert([
+              { project_id: data.projectId, user_id: userId, role: "user", content: maskSecrets(data.message, secrets) },
+              { project_id: data.projectId, user_id: userId, role: "assistant", content: msg },
+            ] as never);
+            return { ok: false as const, code: "ROUTED" as const, message: msg, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
+          };
+          if (!step.done) return ask(step.question);
+          const t = await os.materializeAppTables(String(project.id), plan.archetypes);
+          if (!t.ok) return ask(`Não consegui criar as tabelas do seu aplicativo agora (${t.error}). Nada foi cobrado. Tente de novo em instantes.`);
+        }
+      }
+    }
+
     // NEXORA ENGINE V2 — dados indispensáveis ausentes viram pergunta no chat (sem cobrança).
     if (!hasVersion) {
       const v2m = await import("./nexora-engine-v2");

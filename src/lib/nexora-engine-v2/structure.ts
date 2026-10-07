@@ -1,0 +1,129 @@
+/** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
+export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext";
+export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[] };
+export type Entity = { slug: string; label: string; singular: string; fields: Field[] };
+export type Requirements = { entities: Entity[]; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };
+
+const F = (label: string, type: FieldType = "text", required = false, options?: string[]): Field => ({ name: slugify(label), label, type, required, options });
+const ST = (...o: string[]) => F("Status", "status", true, o);
+
+/** Léxico: sinônimos → entidade canônica com campos padrão. */
+const LEXICON: Array<{ re: RegExp; slug: string; label: string; singular: string; fields: Field[] }> = [
+  { re: /\b(pacientes?)\b/i, slug: "pacientes", label: "Pacientes", singular: "Paciente", fields: [F("Nome", "text", true), F("E-mail", "email"), F("Telefone", "phone"), F("Nascimento", "date"), ST("Ativo", "Inativo")] },
+  { re: /\b(clientes?|contatos?)\b/i, slug: "clientes", label: "Clientes", singular: "Cliente", fields: [F("Nome", "text", true), F("E-mail", "email"), F("Telefone", "phone"), ST("Ativo", "Inativo")] },
+  { re: /\b(leads?|prospec\w*|oportunidades?)\b/i, slug: "leads", label: "Leads", singular: "Lead", fields: [F("Empresa", "text", true), F("Contato"), F("Telefone", "phone"), F("Valor estimado", "money"), ST("Novo", "Em contato", "Proposta", "Ganho", "Perdido")] },
+  { re: /\b(agendamentos?|agenda|consultas?|sess[oõ]es|reservas?|hor[aá]rios marcados)\b/i, slug: "agendamentos", label: "Agendamentos", singular: "Agendamento", fields: [F("Título", "text", true), F("Data e hora", "datetime", true), F("Responsável"), ST("Agendado", "Confirmado", "Concluído", "Cancelado")] },
+  { re: /\b(tarefas?|to-?dos?|atividades?|kanban)\b/i, slug: "tarefas", label: "Tarefas", singular: "Tarefa", fields: [F("Título", "text", true), F("Prazo", "date"), F("Descrição", "longtext"), ST("A fazer", "Fazendo", "Feito")] },
+  { re: /\b(projetos?)\b/i, slug: "projetos", label: "Projetos", singular: "Projeto", fields: [F("Nome", "text", true), F("Prazo", "date"), F("Orçamento", "money"), ST("Planejado", "Em andamento", "Concluído")] },
+  { re: /\b(produtos?|estoque|invent[aá]rio)\b/i, slug: "produtos", label: "Produtos", singular: "Produto", fields: [F("Nome", "text", true), F("Preço", "money", true), F("Estoque", "number"), ST("Ativo", "Inativo")] },
+  { re: /\b(pedidos?|vendas?|ordens? de servi[cç]o)\b/i, slug: "pedidos", label: "Pedidos", singular: "Pedido", fields: [F("Cliente", "text", true), F("Valor", "money", true), F("Data", "date"), ST("Aberto", "Pago", "Entregue", "Cancelado")] },
+  { re: /\b(faturas?|cobran[cç]as?|recebimentos?|pagamentos? recebidos|financeiro|receitas?)\b/i, slug: "lancamentos", label: "Financeiro", singular: "Lançamento", fields: [F("Descrição", "text", true), F("Valor", "money", true), F("Vencimento", "date"), F("Tipo", "status", true, ["Receita", "Despesa"]), ST("Pendente", "Pago", "Atrasado")] },
+  { re: /\b(alunos?|estudantes?)\b/i, slug: "alunos", label: "Alunos", singular: "Aluno", fields: [F("Nome", "text", true), F("E-mail", "email"), F("Turma"), ST("Matriculado", "Trancado", "Formado")] },
+  { re: /\b(funcion[aá]rios?|colaboradores?|equipe|profissionais)\b/i, slug: "equipe", label: "Equipe", singular: "Membro", fields: [F("Nome", "text", true), F("Cargo"), F("E-mail", "email"), ST("Ativo", "Afastado")] },
+  { re: /\b(fornecedores?)\b/i, slug: "fornecedores", label: "Fornecedores", singular: "Fornecedor", fields: [F("Nome", "text", true), F("CNPJ"), F("Telefone", "phone"), ST("Ativo", "Inativo")] },
+  { re: /\b(contratos?)\b/i, slug: "contratos", label: "Contratos", singular: "Contrato", fields: [F("Título", "text", true), F("Valor", "money"), F("Início", "date"), F("Fim", "date"), ST("Rascunho", "Assinado", "Encerrado")] },
+  { re: /\b(prontu[aá]rios?|anota[cç][oõ]es cl[ií]nicas|evolu[cç][aã]o)\b/i, slug: "prontuarios", label: "Prontuários", singular: "Registro", fields: [F("Paciente", "text", true), F("Data", "date", true), F("Anotação", "longtext", true)] },
+  { re: /\b(chamados?|tickets?|suporte)\b/i, slug: "chamados", label: "Chamados", singular: "Chamado", fields: [F("Assunto", "text", true), F("Descrição", "longtext"), F("Prioridade", "status", true, ["Baixa", "Média", "Alta"]), ST("Aberto", "Em atendimento", "Resolvido")] },
+  { re: /\b(im[oó]veis|im[oó]vel)\b/i, slug: "imoveis", label: "Imóveis", singular: "Imóvel", fields: [F("Endereço", "text", true), F("Valor", "money"), ST("Disponível", "Reservado", "Vendido")] },
+];
+
+export function slugify(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "campo";
+}
+
+function guessType(label: string): FieldType {
+  const l = label.toLowerCase();
+  if (/e-?mail/.test(l)) return "email";
+  if (/telefone|celular|whats/.test(l)) return "phone";
+  if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total/.test(l)) return "money";
+  if (/data e hora|hor[aá]rio/.test(l)) return "datetime";
+  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim/.test(l)) return "date";
+  if (/quantidade|estoque|idade|n[uú]mero/.test(l)) return "number";
+  if (/status|situa[cç][aã]o/.test(l)) return "status";
+  if (/descri|observa|anota|notas?/.test(l)) return "longtext";
+  return "text";
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Campos explícitos: "Clientes (nome, e-mail, telefone)" ou "cadastro de clientes com nome, e-mail e telefone". */
+function explicitFields(prompt: string, word: string): Field[] | null {
+  const w = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = prompt.match(new RegExp(`${w}\\s*\\(([^)]{2,200})\\)`, "i")) ?? prompt.match(new RegExp(`${w}\\s+com\\s+(?:os\\s+campos\\s+)?([^.;\\n]{2,200})`, "i"));
+  if (!m) return null;
+  const parts = m[1].split(/,|\s+e\s+/).map((p) => p.trim().replace(/^(o|a|os|as|seu|sua)\s+/i, "")).filter((p) => p && p.length <= 40);
+  if (parts.length < 2) return null;
+  return parts.map((p, i) => ({ name: slugify(p), label: cap(p), type: guessType(p), required: i === 0 }));
+}
+
+/** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
+export function parseRequirements(prompt: string): Requirements {
+  const entities: Entity[] = [];
+  for (const lx of LEXICON) {
+    const m = prompt.match(lx.re);
+    if (!m || entities.some((e) => e.slug === lx.slug)) continue;
+    const fields = explicitFields(prompt, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
+    entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
+  }
+  const routes = [
+    { path: "/", view: "sobre", label: "Apresentação", auth: false },
+    { path: "/painel", view: "painel", label: "Painel", auth: true },
+    ...entities.map((e) => ({ path: `/${e.slug}`, view: `ent_${e.slug}`, label: e.label, auth: true })),
+    { path: "/planos", view: "planos", label: "Planos", auth: false },
+    { path: "/conta", view: "conta", label: "Conta", auth: false },
+  ];
+  return { entities: entities.slice(0, 8), routes };
+}
+
+function dedupeFields(fs: Field[]): Field[] {
+  const seen = new Set<string>(["id", "user_id", "created_at"]);
+  return fs.filter((f) => !seen.has(f.name) && (seen.add(f.name), true));
+}
+
+const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz" };
+const ident = (s: string) => { if (!/^[a-z][a-z0-9_]{0,40}$/.test(s)) throw new Error("BAD_IDENT:" + s); return s; };
+const lit = (s: string) => "'" + s.replace(/'/g, "''") + "'";
+
+/** (2) SQL tipado por entidade, RLS por dono, sem acesso anônimo. Prefixo isolado por projeto. */
+export function compileEntitySchema(projectSlug: string, entities: Entity[]): string {
+  if (!entities.length) return "";
+  const p = ident("sx_" + slugify(projectSlug).slice(0, 24));
+  const out: string[] = [];
+  for (const e of entities) {
+    const n = `public.${ident(p + "_" + e.slug)}`;
+    const cols = e.fields.map((f) => {
+      const col = /^[a-z]/.test(f.name) ? f.name : "f_" + f.name;
+      let d = `${ident(col)} ${SQLT[f.type]}${f.required ? " not null" : ""}`;
+      if (f.type === "status" && f.options?.length) d += ` check (${col} in (${f.options.map(lit).join(", ")}))`;
+      if (f.type === "money" || f.type === "number") d += ` check (${col} >= 0)`;
+      return d;
+    });
+    out.push(
+      `create table if not exists ${n} (id uuid primary key default gen_random_uuid(), user_id uuid not null default auth.uid(), ${cols.join(", ")}, created_at timestamptz not null default now());`,
+      `grant select, insert, update, delete on ${n} to authenticated;`, `grant all on ${n} to service_role;`,
+      `alter table ${n} enable row level security;`,
+      `create policy "${e.slug}_own" on ${n} for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);`,
+      `create index if not exists ${ident(p + "_" + e.slug + "_uidx")} on ${n} (user_id, created_at desc);`,
+    );
+  }
+  return out.join("\n");
+}
+
+/** (3)+(4) Runtime injetado no app: rotas por URL (?p=), histórico do navegador, formulários validados, lista com busca/filtro/paginação e KPIs. */
+export const ENTITY_RUNTIME = `var EN=D.ent||[],PG=10;S.ent=S.ent||{};S.ep=S.ep||{};
+function eq(s){return S.ep[s]||(S.ep[s]={q:"",f:"",p:0,edit:-1})}
+function fv(f,v){if(v==null||v==="")return"—";if(f.type==="money")return brl(+v);if(f.type==="date")return new Date(v+"T00:00").toLocaleDateString("pt-BR");if(f.type==="datetime")return new Date(v).toLocaleString("pt-BR");return v}
+function inp(f,v){var a=' name="'+f.name+'" aria-label="'+e(f.label)+'"'+(f.required?" required":"");v=v==null?"":v;if(f.type==="status")return'<select'+a+">"+f.options.map(function(o){return"<option"+(o===v?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>";if(f.type==="longtext")return'<textarea'+a+' placeholder="'+e(f.label)+'">'+e(v)+"</textarea>";var t={email:"email",phone:"tel",number:"number",money:"number",date:"date",datetime:"datetime-local"}[f.type]||"text";return'<input type="'+t+'"'+a+(f.type==="money"?' step="0.01" min="0"':f.type==="number"?' min="0"':"")+(f.type==="phone"?' pattern="[0-9()+ -]{8,20}"':"")+' placeholder="'+e(f.label)+'" value="'+e(v)+'">'}
+function entView(en){return function(){if(!S.user)return V.conta();var rows=S.ent[en.slug]||[],st=eq(en.slug),sf=en.fields.filter(function(f){return f.type==="status"})[0],q=st.q.toLowerCase();var l=rows.map(function(x,i){return{x:x,i:i}}).filter(function(o){return(!q||JSON.stringify(o.x).toLowerCase().indexOf(q)>-1)&&(!st.f||!sf||o.x[sf.name]===st.f)});var pages=Math.max(1,Math.ceil(l.length/PG));if(st.p>=pages)st.p=pages-1;var cur=st.edit>-1?rows[st.edit]:{};
+return'<h1>'+e(en.label)+'</h1><form id="ent" data-ent="'+en.slug+'" class="card ef" novalidate>'+en.fields.map(function(f){return'<label><span class="muted">'+e(f.label)+(f.required?" *":"")+"</span>"+inp(f,cur[f.name])+"</label>"}).join("")+'<p id="ent-err" role="alert" class="muted"></p><div class="bar"><button>'+(st.edit>-1?"Salvar alterações":"Adicionar "+e(en.singular.toLowerCase()))+"</button>"+(st.edit>-1?'<button type="button" class="ghost" data-ecancel="'+en.slug+'">Cancelar</button>':"")+'</div></form><div class="bar"><input class="eq" data-ent="'+en.slug+'" placeholder="Buscar em '+e(en.label.toLowerCase())+'" aria-label="Buscar" value="'+e(st.q)+'">'+(sf?'<select class="efil" data-ent="'+en.slug+'" aria-label="Filtrar"><option value="">Todos</option>'+sf.options.map(function(o){return"<option"+(o===st.f?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>":"")+"</div>"+(l.length?'<div style="overflow-x:auto"><table><tr>'+en.fields.slice(0,5).map(function(f){return"<th>"+e(f.label)+"</th>"}).join("")+"<th></th></tr>"+l.slice(st.p*PG,st.p*PG+PG).map(function(o){return"<tr>"+en.fields.slice(0,5).map(function(f){return"<td>"+e(fv(f,o.x[f.name]))+"</td>"}).join("")+'<td><button class="ghost" data-eedit="'+en.slug+":"+o.i+'">Editar</button> <button class="ghost" data-edel="'+en.slug+":"+o.i+'">Excluir</button></td></tr>'}).join("")+"</table></div>"+(pages>1?'<div class="bar"><button class="ghost" data-epg="'+en.slug+":-1"+'"'+(st.p?"":" disabled")+'>Anterior</button><span class="muted" style="align-self:center">Página '+(st.p+1)+" de "+pages+'</span><button class="ghost" data-epg="'+en.slug+":1"+'"'+(st.p<pages-1?"":" disabled")+">Próxima</button></div>":""):'<p class="empty">'+(rows.length?"Nenhum resultado para o filtro.":"Nenhum registro ainda. Adicione o primeiro acima.")+"</p>")}}
+EN.forEach(function(en){V["ent_"+en.slug]=entView(en)});
+if(EN.length){var _pn=V.painel;V.painel=function(){if(!S.user)return V.conta();return _pn()+'<h2>Visão geral</h2><div class="grid">'+EN.map(function(en){var rows=S.ent[en.slug]||[],m=en.fields.filter(function(f){return f.type==="money"})[0],t=m?rows.reduce(function(s,x){return s+(+x[m.name]||0)},0):null;return'<button class="card" style="text-align:left;background:#161a23;color:inherit;min-height:auto" data-view="ent_'+en.slug+'"><span class="muted">'+e(en.label)+'</span><span class="kpi">'+rows.length+"</span>"+(m?'<span class="muted">'+e(m.label)+": "+brl(t)+"</span>":"")+"</button>"}).join("")+"</div>"}}
+function evalid(en,o){for(var i=0;i<en.fields.length;i++){var f=en.fields[i],v=o[f.name];if(f.required&&(v==null||v===""))return f.label+" é obrigatório.";if(v&&f.type==="email"&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))return"E-mail inválido em "+f.label+".";if(v!==""&&(f.type==="money"||f.type==="number")&&(isNaN(+v)||+v<0))return f.label+" deve ser um número positivo.";if(v&&f.type==="phone"&&String(v).replace(/\\D/g,"").length<8)return"Telefone inválido.";if(f.type==="status"&&v&&f.options.indexOf(v)<0)return f.label+" inválido."}return""}
+document.addEventListener("submit",function(ev){var f=ev.target;if(f.id!=="ent")return;ev.stopImmediatePropagation();ev.preventDefault();var en=EN.filter(function(x){return x.slug===f.dataset.ent})[0];if(!en)return;var o={};en.fields.forEach(function(x){var v=f.elements[x.name].value.trim();o[x.name]=(x.type==="money"||x.type==="number")&&v!==""?+v:v});var er=evalid(en,o);if(er){document.getElementById("ent-err").textContent=er;return}var rows=S.ent[en.slug]=S.ent[en.slug]||[],st=eq(en.slug);if(st.edit>-1)rows[st.edit]=o;else rows.unshift(o);st.edit=-1;r()},true);
+document.addEventListener("click",function(ev){var t=ev.target.closest("button");if(!t)return;var d=t.dataset,k;if(d.eedit){k=d.eedit.split(":");eq(k[0]).edit=+k[1]}else if(d.ecancel){eq(d.ecancel).edit=-1}else if(d.edel){k=d.edel.split(":");if(!confirm("Excluir este registro?"))return;S.ent[k[0]].splice(+k[1],1);eq(k[0]).edit=-1}else if(d.epg){k=d.epg.split(":");eq(k[0]).p=Math.max(0,eq(k[0]).p+ +k[1])}else return;ev.stopImmediatePropagation();r()},true);
+document.addEventListener("input",function(ev){var x=ev.target;if(!x.classList)return;if(x.classList.contains("eq")){var st=eq(x.dataset.ent);st.q=x.value;st.p=0;var p=x.selectionStart;r();var n=document.querySelector('.eq[data-ent="'+x.dataset.ent+'"]');if(n){n.focus();n.setSelectionRange(p,p)}}},true);
+document.addEventListener("change",function(ev){var x=ev.target;if(x.classList&&x.classList.contains("efil")){var st=eq(x.dataset.ent);st.f=x.value;st.p=0;r()}});
+var RT=D.routes||[],_rr=r,pv=null;function vp(v){for(var i=0;i<RT.length;i++)if(RT[i].view===v)return RT[i].path;return null}function pvw(p){for(var i=0;i<RT.length;i++)if(RT[i].path===p)return RT[i].view;return null}
+if(RT.length){var p0=new URLSearchParams(location.search).get("p");if(p0!=null){var v0=pvw(p0);if(v0&&V[v0])S.view=v0}window.addEventListener("popstate",function(){var v=pvw(new URLSearchParams(location.search).get("p")||"/");if(v&&V[v]){S.view=v;pv=v;_rr()}});
+r=function(){_rr();if(S.view===pv)return;var path=vp(S.view);if(path){var u=new URL(location.href);u.searchParams.set("p",path);if(pv===null)history.replaceState(null,"",u);else history.pushState(null,"",u);document.title=(RT.filter(function(x){return x.view===S.view})[0]||{label:""}).label+" — "+D.brand}pv=S.view}}
+`;

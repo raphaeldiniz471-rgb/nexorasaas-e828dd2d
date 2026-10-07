@@ -1,3 +1,4 @@
+import { ENTITY_RUNTIME, type Requirements } from "./structure";
 /**
  * NEXORA ENGINE V2 — arquétipos de aplicação (loja, SaaS, marketplace, app de mídia).
  * Gera SPA autocontida (HTML+JS), estado local persistente (localStorage) e itens
@@ -6,7 +7,7 @@
 export type AppKind = "store" | "saas" | "marketplace" | "media";
 export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null };
 export type AppCloud = { url: string; key: string; app: string; pay?: string | null };
-export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null };
+export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null };
 
 export function detectAppKind(prompt: string): AppKind | null {
   const p = prompt.toLowerCase();
@@ -67,6 +68,7 @@ main{padding:1rem 1rem 6rem}h1{font-size:clamp(1.4rem,3vw,2rem)}.grid{display:gr
 .bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}.bar input,.bar select,form input,td select{flex:1;min-height:44px;padding:0 .75rem;border-radius:8px;border:1px solid #2b3240;background:#0d0f14;color:inherit}
 .kpi{font-size:1.6rem;font-weight:800}.player{position:fixed;left:0;right:0;bottom:0;background:#12151c;border-top:1px solid #232937;padding:.75rem 1rem;display:flex;gap:1rem;align-items:center}
 table{width:100%;border-collapse:collapse}td,th{padding:.6rem;border-bottom:1px solid #232937;text-align:left}.empty{padding:2rem;text-align:center;color:#93a0b4}
+.ef{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.ef label{display:grid;gap:.25rem}.ef .bar,.ef p{grid-column:1/-1;margin:0}.ef input,.ef select,.ef textarea{min-height:44px;padding:.5rem .75rem;border-radius:8px;border:1px solid #2b3240;background:#0d0f14;color:inherit;font:inherit}button:disabled{opacity:.4}
 @media(min-width:900px){.app{grid-template-columns:240px 1fr}.side{flex-direction:column;height:100vh}.side b{margin:0 0 1rem}}`;
 
 const VIEWS: Record<AppKind, Array<[string, string]>> = {
@@ -99,7 +101,7 @@ sobre:function(){var P=D.copy||{features:[],faq:[]};return'<section class="card"
 planos:function(){return"<h1>Planos</h1>"+'<div class="grid">'+S.items.map(function(x,i){return'<article class="card"><strong>'+e(x.name)+"</strong>"+(x.description?'<span class="muted">'+e(x.description)+"</span>":"")+(x.price?"<b>"+e(x.price)+"</b>":"")+'<button data-plan="'+i+'">'+(S.plan===x.name?(S.sub&&S.sub.status!=="ativo"?"Aguardando confirmação":"Plano atual"):"Assinar")+"</button></article>"}).join("")+"</div>"},
 admin:function(){if(!S.role)return V.conta();if(!S.adm){admLoad();return"<h1>Carregando painel...</h1>"}var a=S.adm,t=a.orders.filter(function(o){return o.status!=="Cancelado"}).reduce(function(s,o){return s+(o.total||0)},0);return"<h1>Painel do "+(S.role==="owner"?"dono":"administrador")+'</h1><div class="grid"><div class="card"><span class="muted">Faturamento</span><span class="kpi">'+brl(t)+'</span></div><div class="card"><span class="muted">Pedidos</span><span class="kpi">'+a.orders.length+'</span></div><div class="card"><span class="muted">Ticket médio</span><span class="kpi">'+brl(a.orders.length?t/a.orders.length:0)+'</span></div><div class="card"><span class="muted">Clientes</span><span class="kpi">'+a.users+"</span></div></div><h2>Pedidos</h2>"+(a.orders.length?"<table>"+a.orders.map(function(o){return"<tr><td>"+e(o.buyer||"")+"</td><td>"+e((o.items||[]).join(", "))+"</td><td>"+brl(o.total||0)+"</td><td>"+sel(ST,o.status,"ost",o.id)+"</td></tr>"}).join("")+"</table>":'<p class="empty">Nenhum pedido.</p>')+"<h2>Anúncios publicados</h2>"+(a.listings.length?"<table>"+a.listings.map(function(l){return"<tr><td>"+e(l.name)+"</td><td>"+e(l.price||"")+"</td><td>"+e(l.seller||"")+'</td><td><button class="ghost" data-admdel="'+e(l.id)+'">Remover</button></td></tr>'}).join("")+"</table>":'<p class="empty">Nenhum anúncio.</p>')+(D.kind==="saas"?"<h2>Assinaturas</h2>"+(a.subs.length?"<table>"+a.subs.map(function(u){return"<tr><td>"+e(u.email||"")+"</td><td>"+e(u.plan)+"</td><td>"+sel(SS,u.status,"sst",u.user_id)+"</td></tr>"}).join("")+"</table>":'<p class="empty">Nenhuma assinatura.</p>'):"")+'<p><button class="ghost" data-admref="1">Atualizar</button></p>'},
 conta:function(){return S.user?'<h1>Conta</h1><p>'+e(S.user)+'</p><button class="ghost" data-logout="1">Sair</button>':'<h1>Entrar</h1><form id="login" class="bar"><input name="email" type="email" placeholder="Seu e-mail" required autocomplete="email">'+(D.cloud?'<input name="pw" type="password" placeholder="Senha (mín. 6)" minlength="6" required autocomplete="current-password"><button name="act" value="in">Entrar</button><button class="ghost" name="act" value="up">Criar conta</button>':'<button>Entrar</button>')+'</form><p class="muted" id="nx-msg"></p>'}};
-function nav(){return D.views.concat(S.role?[["admin",S.role==="owner"?"Painel do dono":"Administração"]]:[]).map(function(v){return'<button data-view="'+v[0]+'" aria-current="'+(S.view===v[0])+'">'+e(v[1])+"</button>"}).join("")}
+${ENTITY_RUNTIME}function nav(){return D.views.concat(S.role?[["admin",S.role==="owner"?"Painel do dono":"Administração"]]:[]).map(function(v){return'<button data-view="'+v[0]+'" aria-current="'+(S.view===v[0])+'">'+e(v[1])+"</button>"}).join("")}
 function player(){if(D.kind!=="media"||S.now<0)return"";return'<div class="player" data-section="player"><strong>'+e(S.items[S.now].name)+'</strong><button class="ghost" data-prev="1">‹</button><button data-next="1">›</button></div>'}
 function r(){document.getElementById("nx-side").innerHTML="<b>"+e(D.brand)+"</b>"+nav();document.getElementById("nx-main").innerHTML=(V[S.view]||V[D.views[0][0]])()+player();save()}
 document.addEventListener("click",function(ev){var t=ev.target.closest("button");if(!t)return;var d=t.dataset;
@@ -113,6 +115,8 @@ document.addEventListener("change",function(ev){var d=ev.target.dataset;if(!C||!
 document.addEventListener("input",function(ev){if(ev.target.id==="q"){S.q=ev.target.value;var p=ev.target.selectionStart;r();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}});r()})();`;
 
 export function renderAppV2(a: AppInput): string {
-  const data = JSON.stringify({ kind: a.kind, brand: a.brand, lead: a.lead ?? "", wa: a.wa, views: VIEWS[a.kind], items: a.items, cloud: a.cloud ?? null, copy: a.copy ?? null }).replace(/</g, "\\u003c");
+  const st = a.kind === "saas" && a.structure?.entities.length ? a.structure : null;
+  const views = st ? [VIEWS.saas[0], ...st.entities.map((e) => [`ent_${e.slug}`, e.label] as [string, string]), ...VIEWS.saas.slice(2)] : VIEWS[a.kind];
+  const data = JSON.stringify({ kind: a.kind, brand: a.brand, lead: a.lead ?? "", wa: a.wa, views, ent: st?.entities ?? [], routes: st?.routes ?? [], items: a.items, cloud: a.cloud ?? null, copy: a.copy ?? null }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.brand)}</title><meta name="description" content="${esc(a.brand)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap"><style>${CSS}</style></head><body><div class="app" data-app="${a.kind}"><nav id="nx-side" class="side" aria-label="Principal"></nav><main id="nx-main"></main></div><script type="application/json" id="nx-data">${data}</script><script>${RUNTIME}</script></body></html>`;
 }

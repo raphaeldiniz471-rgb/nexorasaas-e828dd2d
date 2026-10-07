@@ -1,2 +1,3 @@
 - Motor V2 subsistemas 2–6 (`media/`, `social/`, `ledger/`, `native/`, `compiler/`) usam `providers.ts` como registro único de provedores escolhidos pelo usuário — nenhum serviço fixo no código.
 - `orchestrator.ts`/`orchestrator.server.ts` ligam os subsistemas ao chat do criador (só com V2 ativa): entrevista de serviço/chaves cifradas em `nx_app_providers` e tabelas reais via `nx_exec_saas_migration` com prefixo `sx_v2<projeto>` — reaproveita o executor seguro existente.
+- `structure.ts` é a fonte única da estrutura SaaS (requisitos→entidades, SQL+RLS por dono `sx_<projeto>_<entidade>`, rotas `?p=`, CRUD validado/paginado) — evita telas genéricas por SaaS.

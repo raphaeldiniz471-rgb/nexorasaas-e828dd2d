@@ -13865,6 +13865,108 @@ export type Database = {
           },
         ]
       }
+      nt_evaluations: {
+        Row: {
+          created_at: string
+          feedback: string
+          id: string
+          user_id: string
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string
+          feedback: string
+          id?: string
+          user_id: string
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          feedback?: string
+          id?: string
+          user_id?: string
+          weight_kg?: number | null
+        }
+        Relationships: []
+      }
+      nt_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          provider_ref: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          provider_ref?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          provider_ref?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      nt_profiles: {
+        Row: {
+          age: number
+          created_at: string
+          days_per_week: number
+          goal: string
+          height_cm: number
+          intensity: string
+          level: string
+          premium: boolean
+          premium_at: string | null
+          sex: string
+          trains: boolean
+          updated_at: string
+          user_id: string
+          weight_kg: number
+        }
+        Insert: {
+          age: number
+          created_at?: string
+          days_per_week?: number
+          goal?: string
+          height_cm: number
+          intensity?: string
+          level?: string
+          premium?: boolean
+          premium_at?: string | null
+          sex?: string
+          trains?: boolean
+          updated_at?: string
+          user_id: string
+          weight_kg: number
+        }
+        Update: {
+          age?: number
+          created_at?: string
+          days_per_week?: number
+          goal?: string
+          height_cm?: number
+          intensity?: string
+          level?: string
+          premium?: boolean
+          premium_at?: string | null
+          sex?: string
+          trains?: boolean
+          updated_at?: string
+          user_id?: string
+          weight_kg?: number
+        }
+        Relationships: []
+      }
       nx_app_listings: {
         Row: {
           app_id: string

@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
+import { Route as NexoratreinarRouteImport } from './routes/nexoratreinar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -102,6 +103,7 @@ import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/publ
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
+import { Route as ApiPublicTreinarWebhookRouteImport } from './routes/api/public/treinar-webhook'
 import { Route as OauthSocialReturnRouteImport } from './routes/oauth/social/return'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as AuthenticatedFinanceiroBankCallbackRouteImport } from './routes/_authenticated/financeiro.bank.callback'
@@ -190,6 +192,11 @@ const InstallRoute = InstallRouteImport.update({
 const NexorafinanceiroRoute = NexorafinanceiroRouteImport.update({
   id: '/nexorafinanceiro',
   path: '/nexorafinanceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NexoratreinarRoute = NexoratreinarRouteImport.update({
+  id: '/nexoratreinar',
+  path: '/nexoratreinar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -645,6 +652,11 @@ const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
   path: '/api/public/translate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTreinarWebhookRoute = ApiPublicTreinarWebhookRouteImport.update({
+  id: '/api/public/treinar-webhook',
+  path: '/api/public/treinar-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthSocialReturnRoute = OauthSocialReturnRouteImport.update({
   id: '/oauth/social/return',
   path: '/oauth/social/return',
@@ -944,6 +956,7 @@ export interface FileRoutesByFullPath {
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1024,6 +1037,7 @@ export interface FileRoutesByFullPath {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/documentos/': typeof AuthenticatedDocumentosIndexRoute
@@ -1087,6 +1101,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1166,6 +1181,7 @@ export interface FileRoutesByTo {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/documentos': typeof AuthenticatedDocumentosIndexRoute
@@ -1232,6 +1248,7 @@ export interface FileRoutesById {
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1312,6 +1329,7 @@ export interface FileRoutesById {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/documentos/': typeof AuthenticatedDocumentosIndexRoute
@@ -1378,6 +1396,7 @@ export interface FileRouteTypes {
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1458,6 +1477,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/crm/'
     | '/documentos/'
@@ -1521,6 +1541,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1600,6 +1621,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/crm'
     | '/documentos'
@@ -1665,6 +1687,7 @@ export interface FileRouteTypes {
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1745,6 +1768,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/_authenticated/crm/'
     | '/_authenticated/documentos/'
@@ -1811,6 +1835,7 @@ export interface RootRouteChildren {
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
+  NexoratreinarRoute: typeof NexoratreinarRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -1835,6 +1860,7 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
+  ApiPublicTreinarWebhookRoute: typeof ApiPublicTreinarWebhookRoute
   OauthSocialReturnRoute: typeof OauthSocialReturnRoute
   ApiPublicExecutionClaimRoute: typeof ApiPublicExecutionClaimRoute
   ApiPublicExecutionEventsRoute: typeof ApiPublicExecutionEventsRoute
@@ -1940,6 +1966,13 @@ declare module '@tanstack/react-router' {
       path: '/nexorafinanceiro'
       fullPath: '/nexorafinanceiro'
       preLoaderRoute: typeof NexorafinanceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nexoratreinar': {
+      id: '/nexoratreinar'
+      path: '/nexoratreinar'
+      fullPath: '/nexoratreinar'
+      preLoaderRoute: typeof NexoratreinarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -2537,6 +2570,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTranslateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/treinar-webhook': {
+      id: '/api/public/treinar-webhook'
+      path: '/api/public/treinar-webhook'
+      fullPath: '/api/public/treinar-webhook'
+      preLoaderRoute: typeof ApiPublicTreinarWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/social/return': {
       id: '/oauth/social/return'
       path: '/oauth/social/return'
@@ -3101,6 +3141,7 @@ const rootRouteChildren: RootRouteChildren = {
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
+  NexoratreinarRoute: NexoratreinarRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
@@ -3125,6 +3166,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,
+  ApiPublicTreinarWebhookRoute: ApiPublicTreinarWebhookRoute,
   OauthSocialReturnRoute: OauthSocialReturnRoute,
   ApiPublicExecutionClaimRoute: ApiPublicExecutionClaimRoute,
   ApiPublicExecutionEventsRoute: ApiPublicExecutionEventsRoute,

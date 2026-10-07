@@ -6,7 +6,7 @@
 export type AppKind = "store" | "saas" | "marketplace" | "media";
 export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null };
 export type AppCloud = { url: string; key: string; app: string; pay?: string | null };
-export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null };
+export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null };
 
 export function detectAppKind(prompt: string): AppKind | null {
   const p = prompt.toLowerCase();
@@ -113,6 +113,8 @@ document.addEventListener("change",function(ev){var d=ev.target.dataset;if(!C||!
 document.addEventListener("input",function(ev){if(ev.target.id==="q"){S.q=ev.target.value;var p=ev.target.selectionStart;r();var n=document.getElementById("q");n.focus();n.setSelectionRange(p,p)}});r()})();`;
 
 export function renderAppV2(a: AppInput): string {
-  const data = JSON.stringify({ kind: a.kind, brand: a.brand, lead: a.lead ?? "", wa: a.wa, views: VIEWS[a.kind], items: a.items, cloud: a.cloud ?? null, copy: a.copy ?? null }).replace(/</g, "\\u003c");
+  const st = a.kind === "saas" && a.structure?.entities.length ? a.structure : null;
+  const views = st ? [VIEWS.saas[0], ...st.entities.map((e) => [`ent_${e.slug}`, e.label] as [string, string]), ...VIEWS.saas.slice(2)] : VIEWS[a.kind];
+  const data = JSON.stringify({ kind: a.kind, brand: a.brand, lead: a.lead ?? "", wa: a.wa, views, ent: st?.entities ?? [], routes: st?.routes ?? [], items: a.items, cloud: a.cloud ?? null, copy: a.copy ?? null }).replace(/</g, "\\u003c");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(a.brand)}</title><meta name="description" content="${esc(a.brand)}"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap"><style>${CSS}</style></head><body><div class="app" data-app="${a.kind}"><nav id="nx-side" class="side" aria-label="Principal"></nav><main id="nx-main"></main></div><script type="application/json" id="nx-data">${data}</script><script>${RUNTIME}</script></body></html>`;
 }

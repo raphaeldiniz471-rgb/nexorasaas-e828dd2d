@@ -43,7 +43,7 @@ export const pxSearch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ niche: z.string().trim().min(2).max(80), location: z.string().trim().min(2).max(120), radiusKm: z.number().int().min(1).max(50) }).parse(d))
   .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin: any = (await import("@/integrations/supabase/client.server")).supabaseAdmin;
     const uid = context.userId;
     await supabaseAdmin.from("px_credits").upsert({ user_id: uid }, { onConflict: "user_id", ignoreDuplicates: true });
     const { data: cr } = await supabaseAdmin.from("px_credits").select("balance").eq("user_id", uid).single();

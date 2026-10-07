@@ -297,7 +297,7 @@ const List = ({ items, ordered }: { items: string[]; ordered?: boolean }) => (
   <ol className="space-y-3">{items.map((s, i) => <li key={i} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs text-primary">{ordered ? i + 1 : "•"}</span><span className="leading-relaxed">{s}</span></li>)}</ol>
 );
 
-function Aula({ id, rows, patch, go }: Ctx) {
+function Aula({ id, rows, patch, go }: Ctx & { id: string }) {
   const row = rows.find((r) => r.id === id);
   const [sec, setSec] = useState("intro");
   const [menu, setMenu] = useState(false);
@@ -491,11 +491,9 @@ function Trilhas({ rows, go, certs }: Ctx) {
       <h1 className="text-3xl font-semibold tracking-tight">Trilhas de aprendizado</h1>
       {TRACKS.map((t) => {
         const mine = rows.filter((r) => r.track === t.id);
-        const done = t.lessons.filter((l) => mine.some((r) => r.status === "concluida" && r.content?.title && (r.topic === l || r.goal?.includes("") && r.track === t.id && (r as any)._l === l || r.topic.toLowerCase().includes(l.toLowerCase().slice(0, 12)))));
         const doneCount = Math.min(t.lessons.length, mine.filter((r) => r.status === "concluida").length);
         const pct = Math.round((doneCount / t.lessons.length) * 100);
         const cert = certs.find((c) => c.track === t.id);
-        void done;
         return (
           <div key={t.id} className="rounded-2xl border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><span>{t.icon}</span>{t.name}</h2><span className="text-sm tabular-nums text-muted-foreground">{doneCount}/{t.lessons.length}</span></div>

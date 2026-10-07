@@ -43,3 +43,31 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   }
   return out;
 }
+
+/** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
+export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[] }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
+  const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
+  const apiKey = process.env["LOVABLE_API_KEY"];
+  if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const style = "premium 3D render, frosted glass and brushed metal, soft studio lighting, dark background with subtle green glow, no text, no letters, no watermark";
+  const jobs: Array<[string, string]> = [
+    ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
+    ["hero", `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
+    ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
+  ];
+  for (const [key, prompt] of jobs) {
+    try {
+      const bytes = await generateOne(apiKey, prompt);
+      if (!bytes) continue;
+      const path = `${opts.projectId}/v2-visual-${key}.png`;
+      const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
+      if (up.error) continue;
+      const url = `/api/public/site-image?path=${encodeURIComponent(path)}`;
+      if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url);
+    } catch (e) {
+      if ((e as Error).message.startsWith("STOP_")) break;
+    }
+  }
+  return out;
+}

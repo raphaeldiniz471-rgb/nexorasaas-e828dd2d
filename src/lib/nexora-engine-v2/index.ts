@@ -12,6 +12,7 @@ import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
 import { prettyPhone } from "../nexora-engine/facts";
 import type { Briefing } from "../nexora-engine/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
+import { parseRequirements, compileEntitySchema } from "./structure";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } from "./apps";
 export type { Blueprint } from "./vision";
 
@@ -225,7 +226,7 @@ export function runEngineV2(input: V2Input): V2Result {
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
-      const html = renderAppV2({ kind, brand, lead, items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null });
+      const html = renderAppV2({ kind, brand, lead, items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null, structure: kind === "saas" ? parseRequirements(input.prompt) : null });
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

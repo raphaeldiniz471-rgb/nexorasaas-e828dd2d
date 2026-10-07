@@ -12,7 +12,7 @@ import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
 import { prettyPhone } from "../nexora-engine/facts";
 import type { Briefing } from "../nexora-engine/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
-import { parseRequirements, compileEntitySchema } from "./structure";
+import { parseRequirements } from "./structure";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } from "./apps";
 export type { Blueprint } from "./vision";
 

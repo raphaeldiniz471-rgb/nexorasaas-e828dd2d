@@ -35,10 +35,10 @@ function guessType(label: string): FieldType {
   const l = label.toLowerCase();
   if (/e-?mail/.test(l)) return "email";
   if (/telefone|celular|whats/.test(l)) return "phone";
-  if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total/.test(l)) return "money";
+  if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total|custo|di[aá]ria|honor[aá]rio|saldo|mensalidade/.test(l)) return "money";
   if (/data e hora|hor[aá]rio/.test(l)) return "datetime";
-  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim/.test(l)) return "date";
-  if (/quantidade|estoque|idade|n[uú]mero/.test(l)) return "number";
+  if (/data|nascimento|prazo|vencimento|in[ií]cio|fim|emiss[aã]o/.test(l)) return "date";
+  if (/quantidade|estoque|idade|n[uú]mero|dias|horas|km|quartos|s[eé]ries|repeti|parcelas|meses|percentual|ano|nota|progresso|carga/.test(l)) return "number";
   if (/status|situa[cç][aã]o/.test(l)) return "status";
   if (/descri|observa|anota|notas?/.test(l)) return "longtext";
   return "text";
@@ -57,23 +57,45 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 }
 
 /** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
+/** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
+function declaredEntities(prompt: string): Entity[] {
+  const out: Entity[] = [];
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
+    const words = m[1].split(/[:,;.]/).pop()!.trim().replace(/^(e|de|da|do|os|as|com|módulos?|cadastros?)\s+/i, "").trim();
+    if (!words || words.split(/\s+/).length > 3) continue;
+    const parts = m[2].split(",").map((p) => p.trim()).filter((p) => p && !p.includes("=") && p.length <= 40);
+    if (parts.length < 2) continue;
+    const lx = LEXICON.find((l) => l.re.test(words));
+    const label = lx && lx.re.exec(words)?.[0].length === words.length ? lx.label : cap(words.toLowerCase());
+    const slug = lx && label === lx.label ? lx.slug : slugify(words);
+    if (out.some((e) => e.slug === slug)) continue;
+    const fields = parts.map((p, i) => ({ name: slugify(p), label: cap(p), type: /^status$/i.test(p) ? "status" as FieldType : guessType(p), required: i === 0, options: /^status$/i.test(p) ? ["Ativo", "Em andamento", "Concluído"] : undefined }));
+    out.push({ slug, label, singular: lx && label === lx.label ? lx.singular : label.replace(/(?:ões)$/i, "ão").replace(/(?:is)$/i, "l").replace(/s$/i, ""), fields: dedupeFields(fields) });
+  }
+  return out;
+}
+
+/** (1) Parser semântico: entende sinônimos e campos explícitos; nada fora do prompt é inventado como entidade. */
 export function parseRequirements(prompt: string): Requirements {
-  const entities: Entity[] = [];
-  for (const lx of LEXICON) {
-    const m = prompt.match(lx.re);
+  // "SaaS chamado X" é nome, não entidade "Chamados".
+  const text = prompt.replace(/\b(chamad[oa]s?|denominad[oa])\s+(?=[A-ZÀ-Ú"“])/g, "nome ");
+  const declared = declaredEntities(text);
+  const entities: Entity[] = declared.length >= 2 ? declared : [];
+  if (!entities.length) for (const lx of LEXICON) {
+    const m = text.match(lx.re);
     if (!m || entities.some((e) => e.slug === lx.slug)) continue;
-    const fields = explicitFields(prompt, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
+    const fields = explicitFields(text, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
-  for (const m of prompt.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+  if (declared.length < 2) for (const m of text.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
     const slug = slugify(m[1]);
     if (entities.some((e) => e.slug === slug) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());
-    const fields = explicitFields(prompt, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
+    const fields = explicitFields(text, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
     entities.push({ slug, label, singular: label.replace(/(?:ões)$/i, "ão").replace(/s$/i, ""), fields: dedupeFields(fields) });
   }
-  for (const e of entities) e.fields.push(...formulasFor(prompt, e.fields));
+  for (const e of entities) e.fields.push(...formulasFor(text, e.fields));
   const routes = [
     { path: "/", view: "sobre", label: "Apresentação", auth: false },
     { path: "/painel", view: "painel", label: "Painel", auth: true },

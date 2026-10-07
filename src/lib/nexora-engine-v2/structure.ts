@@ -1,8 +1,8 @@
 /** Estrutura SaaS: (1) requisitos semânticos → (2) SQL+RLS por entidade → (3) rotas reais → (4) componentes (form/lista/KPI). Regras puras, determinísticas. */
-export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext";
-export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[] };
+export type FieldType = "text" | "email" | "phone" | "number" | "money" | "date" | "datetime" | "status" | "longtext" | "calc";
+export type Field = { name: string; label: string; type: FieldType; required: boolean; options?: string[]; expr?: string };
 export type Entity = { slug: string; label: string; singular: string; fields: Field[] };
-export type Requirements = { entities: Entity[]; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };
+export type Requirements = { entities: Entity[]; tables?: Record<string, string>; routes: Array<{ path: string; view: string; label: string; auth: boolean }> };
 
 const F = (label: string, type: FieldType = "text", required = false, options?: string[]): Field => ({ name: slugify(label), label, type, required, options });
 const ST = (...o: string[]) => F("Status", "status", true, o);
@@ -68,11 +68,12 @@ export function parseRequirements(prompt: string): Requirements {
   // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
   for (const m of prompt.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
     const slug = slugify(m[1]);
-    if (entities.some((e) => e.slug === slug) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
+    if (entities.some((e) => e.slug === slug) || LEXICON.some((lx) => lx.re.test(m[1])) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
     const label = cap(m[1].toLowerCase());
     const fields = explicitFields(prompt, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
     entities.push({ slug, label, singular: label.replace(/(?:ões)$/i, "ão").replace(/s$/i, ""), fields: dedupeFields(fields) });
   }
+  for (const e of entities) e.fields.push(...formulasFor(prompt, e.fields));
   const routes = [
     { path: "/", view: "sobre", label: "Apresentação", auth: false },
     { path: "/painel", view: "painel", label: "Painel", auth: true },
@@ -83,12 +84,35 @@ export function parseRequirements(prompt: string): Requirements {
   return { entities: entities.slice(0, 8), routes };
 }
 
+/** Fórmulas do prompt: "Total = Valor * Quantidade". Só nomes de campos existentes, números e + - * / ( ) — compila para expressão segura. */
+export function formulasFor(prompt: string, fields: Field[]): Field[] {
+  const out: Field[] = [];
+  const byName = new Map(fields.map((f) => [slugify(f.label), f]));
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .,+\-*/()]{3,120})/g)) {
+    const name = slugify(m[1]);
+    if (byName.has(name) || out.some((f) => f.name === name)) continue;
+    const toks = m[2].trim().match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];
+    let ok = toks.length >= 3, used = 0;
+    const js = toks.map((t) => {
+      if (/^[-+*/()]$/.test(t)) return t;
+      if (/^\d/.test(t)) return t.replace(",", ".");
+      const f = byName.get(slugify(t));
+      if (!f || !["money", "number", "calc"].includes(f.type)) { ok = false; return ""; }
+      used++; return `(+o.${/^[a-z]/.test(f.name) ? f.name : "f_" + f.name}||0)`;
+    }).join("");
+    if (!ok || !used) continue;
+    try { new Function("o", "return " + js); } catch { continue; }
+    out.push({ name, label: cap(m[1].trim()), type: "calc", required: false, expr: js });
+  }
+  return out;
+}
+
 function dedupeFields(fs: Field[]): Field[] {
   const seen = new Set<string>(["id", "user_id", "created_at"]);
   return fs.filter((f) => !seen.has(f.name) && (seen.add(f.name), true));
 }
 
-const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz" };
+const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz", calc: "numeric(18,4)" };
 const ident = (s: string) => { if (!/^[a-z][a-z0-9_]{0,40}$/.test(s)) throw new Error("BAD_IDENT:" + s); return s; };
 const lit = (s: string) => "'" + s.replace(/'/g, "''") + "'";
 
@@ -121,14 +145,18 @@ export function compileEntitySchema(projectSlug: string, entities: Entity[]): st
 export const ENTITY_RUNTIME = `var EN=D.ent||[],PG=10;S.ent=S.ent||{};S.ep=S.ep||{};
 function eq(s){return S.ep[s]||(S.ep[s]={q:"",f:"",p:0,edit:-1})}
 function fv(f,v){if(v==null||v==="")return"—";if(f.type==="money")return brl(+v);if(f.type==="date")return new Date(v+"T00:00").toLocaleDateString("pt-BR");if(f.type==="datetime")return new Date(v).toLocaleString("pt-BR");return v}
-function inp(f,v){var a=' name="'+f.name+'" aria-label="'+e(f.label)+'"'+(f.required?" required":"");v=v==null?"":v;if(f.type==="status")return'<select'+a+">"+f.options.map(function(o){return"<option"+(o===v?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>";if(f.type==="longtext")return'<textarea'+a+' placeholder="'+e(f.label)+'">'+e(v)+"</textarea>";var t={email:"email",phone:"tel",number:"number",money:"number",date:"date",datetime:"datetime-local"}[f.type]||"text";return'<input type="'+t+'"'+a+(f.type==="money"?' step="0.01" min="0"':f.type==="number"?' min="0"':"")+(f.type==="phone"?' pattern="[0-9()+ -]{8,20}"':"")+' placeholder="'+e(f.label)+'" value="'+e(v)+'">'}
+function calc(en,o){en.fields.forEach(function(f){if(f.type==="calc"){var v=Function("o","return "+f.expr)(o);o[f.name]=isFinite(v)?Math.round(v*100)/100:""}});return o}
+function TB(en){return C&&C.u&&D.tables&&D.tables[en.slug]}
+function entLoad(){EN.forEach(function(en){var t=TB(en);if(!t)return;C.sb.from(t).select("*").order("created_at",{ascending:false}).limit(1000).then(function(x){if(!x.error){S.ent[en.slug]=x.data||[];r()}})})}
+var _cl=cloudLoad;cloudLoad=function(){_cl();entLoad()};
+function inp(f,v){if(f.type==="calc")return'<input readonly aria-label="'+e(f.label)+'" value="'+e(v==null?"":v)+'" placeholder="Calculado">';var a=' name="'+f.name+'" aria-label="'+e(f.label)+'"'+(f.required?" required":"");v=v==null?"":v;if(f.type==="status")return'<select'+a+">"+f.options.map(function(o){return"<option"+(o===v?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>";if(f.type==="longtext")return'<textarea'+a+' placeholder="'+e(f.label)+'">'+e(v)+"</textarea>";var t={email:"email",phone:"tel",number:"number",money:"number",date:"date",datetime:"datetime-local"}[f.type]||"text";return'<input type="'+t+'"'+a+(f.type==="money"?' step="0.01" min="0"':f.type==="number"?' min="0"':"")+(f.type==="phone"?' pattern="[0-9()+ -]{8,20}"':"")+' placeholder="'+e(f.label)+'" value="'+e(v)+'">'}
 function entView(en){return function(){if(!S.user)return V.conta();var rows=S.ent[en.slug]||[],st=eq(en.slug),sf=en.fields.filter(function(f){return f.type==="status"})[0],q=st.q.toLowerCase();var l=rows.map(function(x,i){return{x:x,i:i}}).filter(function(o){return(!q||JSON.stringify(o.x).toLowerCase().indexOf(q)>-1)&&(!st.f||!sf||o.x[sf.name]===st.f)});var pages=Math.max(1,Math.ceil(l.length/PG));if(st.p>=pages)st.p=pages-1;var cur=st.edit>-1?rows[st.edit]:{};
 return'<h1>'+e(en.label)+'</h1><form id="ent" data-ent="'+en.slug+'" class="card ef" novalidate>'+en.fields.map(function(f){return'<label><span class="muted">'+e(f.label)+(f.required?" *":"")+"</span>"+inp(f,cur[f.name])+"</label>"}).join("")+'<p id="ent-err" role="alert" class="muted"></p><div class="bar"><button>'+(st.edit>-1?"Salvar alterações":"Adicionar "+e(en.singular.toLowerCase()))+"</button>"+(st.edit>-1?'<button type="button" class="ghost" data-ecancel="'+en.slug+'">Cancelar</button>':"")+'</div></form><div class="bar"><input class="eq" data-ent="'+en.slug+'" placeholder="Buscar em '+e(en.label.toLowerCase())+'" aria-label="Buscar" value="'+e(st.q)+'">'+(sf?'<select class="efil" data-ent="'+en.slug+'" aria-label="Filtrar"><option value="">Todos</option>'+sf.options.map(function(o){return"<option"+(o===st.f?" selected":"")+">"+e(o)+"</option>"}).join("")+"</select>":"")+"</div>"+(l.length?'<div style="overflow-x:auto"><table><tr>'+en.fields.slice(0,5).map(function(f){return"<th>"+e(f.label)+"</th>"}).join("")+"<th></th></tr>"+l.slice(st.p*PG,st.p*PG+PG).map(function(o){return"<tr>"+en.fields.slice(0,5).map(function(f){return"<td>"+e(fv(f,o.x[f.name]))+"</td>"}).join("")+'<td><button class="ghost" data-eedit="'+en.slug+":"+o.i+'">Editar</button> <button class="ghost" data-edel="'+en.slug+":"+o.i+'">Excluir</button></td></tr>'}).join("")+"</table></div>"+(pages>1?'<div class="bar"><button class="ghost" data-epg="'+en.slug+":-1"+'"'+(st.p?"":" disabled")+'>Anterior</button><span class="muted" style="align-self:center">Página '+(st.p+1)+" de "+pages+'</span><button class="ghost" data-epg="'+en.slug+":1"+'"'+(st.p<pages-1?"":" disabled")+">Próxima</button></div>":""):'<p class="empty">'+(rows.length?"Nenhum resultado para o filtro.":"Nenhum registro ainda. Adicione o primeiro acima.")+"</p>")}}
 EN.forEach(function(en){V["ent_"+en.slug]=entView(en)});
 if(EN.length){var _pn=V.painel;V.painel=function(){if(!S.user)return V.conta();return _pn()+'<h2>Visão geral</h2><div class="grid">'+EN.map(function(en){var rows=S.ent[en.slug]||[],m=en.fields.filter(function(f){return f.type==="money"})[0],t=m?rows.reduce(function(s,x){return s+(+x[m.name]||0)},0):null;return'<button class="card" style="text-align:left;background:#161a23;color:inherit;min-height:auto" data-view="ent_'+en.slug+'"><span class="muted">'+e(en.label)+'</span><span class="kpi">'+rows.length+"</span>"+(m?'<span class="muted">'+e(m.label)+": "+brl(t)+"</span>":"")+"</button>"}).join("")+"</div>"}}
-function evalid(en,o){for(var i=0;i<en.fields.length;i++){var f=en.fields[i],v=o[f.name];if(f.required&&(v==null||v===""))return f.label+" é obrigatório.";if(v&&f.type==="email"&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))return"E-mail inválido em "+f.label+".";if(v!==""&&(f.type==="money"||f.type==="number")&&(isNaN(+v)||+v<0))return f.label+" deve ser um número positivo.";if(v&&f.type==="phone"&&String(v).replace(/\\D/g,"").length<8)return"Telefone inválido.";if(f.type==="status"&&v&&f.options.indexOf(v)<0)return f.label+" inválido."}return""}
-document.addEventListener("submit",function(ev){var f=ev.target;if(f.id!=="ent")return;ev.stopImmediatePropagation();ev.preventDefault();var en=EN.filter(function(x){return x.slug===f.dataset.ent})[0];if(!en)return;var o={};en.fields.forEach(function(x){var v=f.elements[x.name].value.trim();o[x.name]=(x.type==="money"||x.type==="number")&&v!==""?+v:v});var er=evalid(en,o);if(er){document.getElementById("ent-err").textContent=er;return}var rows=S.ent[en.slug]=S.ent[en.slug]||[],st=eq(en.slug);if(st.edit>-1)rows[st.edit]=o;else rows.unshift(o);st.edit=-1;r()},true);
-document.addEventListener("click",function(ev){var t=ev.target.closest("button");if(!t)return;var d=t.dataset,k;if(d.eedit){k=d.eedit.split(":");eq(k[0]).edit=+k[1]}else if(d.ecancel){eq(d.ecancel).edit=-1}else if(d.edel){k=d.edel.split(":");if(!confirm("Excluir este registro?"))return;S.ent[k[0]].splice(+k[1],1);eq(k[0]).edit=-1}else if(d.epg){k=d.epg.split(":");eq(k[0]).p=Math.max(0,eq(k[0]).p+ +k[1])}else return;ev.stopImmediatePropagation();r()},true);
+function evalid(en,o){for(var i=0;i<en.fields.length;i++){var f=en.fields[i],v=o[f.name];if(f.required&&(v==null||v===""))return f.label+" é obrigatório.";if(v&&f.type==="email"&&!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(v))return"E-mail inválido em "+f.label+".";if(v!==""&&(f.type==="money"||f.type==="number")&&(isNaN(+v)||+v<0))return f.label+" deve ser um número positivo.";if(v&&f.type==="phone"&&String(v).replace(/\\D/g,"").length<8)return"Telefone inválido.";if(f.type==="calc")continue;if(f.type==="status"&&v&&f.options.indexOf(v)<0)return f.label+" inválido."}return""}
+document.addEventListener("submit",function(ev){var f=ev.target;if(f.id!=="ent")return;ev.stopImmediatePropagation();ev.preventDefault();var en=EN.filter(function(x){return x.slug===f.dataset.ent})[0];if(!en)return;var o={};en.fields.forEach(function(x){if(x.type==="calc")return;var v=f.elements[x.name].value.trim();o[x.name]=(x.type==="money"||x.type==="number")&&v!==""?+v:v});calc(en,o);var er=evalid(en,o);if(er){document.getElementById("ent-err").textContent=er;return}var rows=S.ent[en.slug]=S.ent[en.slug]||[],st=eq(en.slug);var t=TB(en);if(t){var old=st.edit>-1?rows[st.edit]:null;(old&&old.id?C.sb.from(t).update(o).eq("id",old.id):C.sb.from(t).insert(o)).then(function(x){if(x.error){document.getElementById("ent-err").textContent="Não foi possível salvar: "+x.error.message;return}st.edit=-1;entLoad()});return}if(st.edit>-1)rows[st.edit]=o;else rows.unshift(o);st.edit=-1;r()},true);
+document.addEventListener("click",function(ev){var t=ev.target.closest("button");if(!t)return;var d=t.dataset,k;if(d.eedit){k=d.eedit.split(":");eq(k[0]).edit=+k[1]}else if(d.ecancel){eq(d.ecancel).edit=-1}else if(d.edel){k=d.edel.split(":");if(!confirm("Excluir este registro?"))return;var en2=EN.filter(function(x){return x.slug===k[0]})[0],rw=S.ent[k[0]][+k[1]],t2=en2&&TB(en2);if(t2&&rw&&rw.id){C.sb.from(t2).delete().eq("id",rw.id).then(function(){entLoad()})}S.ent[k[0]].splice(+k[1],1);eq(k[0]).edit=-1}else if(d.epg){k=d.epg.split(":");eq(k[0]).p=Math.max(0,eq(k[0]).p+ +k[1])}else return;ev.stopImmediatePropagation();r()},true);
 document.addEventListener("input",function(ev){var x=ev.target;if(!x.classList)return;if(x.classList.contains("eq")){var st=eq(x.dataset.ent);st.q=x.value;st.p=0;var p=x.selectionStart;r();var n=document.querySelector('.eq[data-ent="'+x.dataset.ent+'"]');if(n){n.focus();n.setSelectionRange(p,p)}}},true);
 document.addEventListener("change",function(ev){var x=ev.target;if(x.classList&&x.classList.contains("efil")){var st=eq(x.dataset.ent);st.f=x.value;st.p=0;r()}});
 var RT=D.routes||[],_rr=r,pv=null;function vp(v){for(var i=0;i<RT.length;i++)if(RT[i].view===v)return RT[i].path;return null}function pvw(p){for(var i=0;i<RT.length;i++)if(RT[i].path===p)return RT[i].view;return null}

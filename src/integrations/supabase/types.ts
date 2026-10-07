@@ -16091,6 +16091,222 @@ export type Database = {
           },
         ]
       }
+      pf_access_logs: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          owner_id: string
+          target: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          target?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          target?: string | null
+        }
+        Relationships: []
+      }
+      pf_appointments: {
+        Row: {
+          created_at: string
+          duration_min: number
+          id: string
+          modality: string
+          owner_id: string
+          paid: boolean
+          patient_id: string
+          price: number
+          starts_at: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          duration_min?: number
+          id?: string
+          modality?: string
+          owner_id?: string
+          paid?: boolean
+          patient_id: string
+          price?: number
+          starts_at: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          duration_min?: number
+          id?: string
+          modality?: string
+          owner_id?: string
+          paid?: boolean
+          patient_id?: string
+          price?: number
+          starts_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pf_appointments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "pf_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pf_patients: {
+        Row: {
+          active: boolean
+          address: string | null
+          admin_notes: string | null
+          birth_date: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          emergency_contact: string | null
+          id: string
+          name: string
+          owner_id: string
+          phone: string | null
+          session_price: number | null
+          start_date: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          active?: boolean
+          address?: string | null
+          admin_notes?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          emergency_contact?: string | null
+          id?: string
+          name: string
+          owner_id?: string
+          phone?: string | null
+          session_price?: number | null
+          start_date?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          active?: boolean
+          address?: string | null
+          admin_notes?: string | null
+          birth_date?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          emergency_contact?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+          phone?: string | null
+          session_price?: number | null
+          start_date?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      pf_record_history: {
+        Row: {
+          changed_at: string
+          id: string
+          owner_id: string
+          record_id: string
+          snapshot: Json
+        }
+        Insert: {
+          changed_at?: string
+          id?: string
+          owner_id: string
+          record_id: string
+          snapshot: Json
+        }
+        Update: {
+          changed_at?: string
+          id?: string
+          owner_id?: string
+          record_id?: string
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pf_record_history_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "pf_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pf_records: {
+        Row: {
+          created_at: string
+          evolution: string | null
+          id: string
+          modality: string | null
+          mood: number | null
+          next_plan: string | null
+          observations: string | null
+          owner_id: string
+          patient_id: string
+          private_notes: string | null
+          session_date: string
+          theme: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          evolution?: string | null
+          id?: string
+          modality?: string | null
+          mood?: number | null
+          next_plan?: string | null
+          observations?: string | null
+          owner_id?: string
+          patient_id: string
+          private_notes?: string | null
+          session_date?: string
+          theme?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          evolution?: string | null
+          id?: string
+          modality?: string | null
+          mood?: number | null
+          next_plan?: string | null
+          observations?: string | null
+          owner_id?: string
+          patient_id?: string
+          private_notes?: string | null
+          session_date?: string
+          theme?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pf_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "pf_patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       plans: {
         Row: {
           created_at: string

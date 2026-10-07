@@ -110,7 +110,7 @@ export function parseRequirements(prompt: string): Requirements {
 export function formulasFor(prompt: string, fields: Field[]): Field[] {
   const out: Field[] = [];
   const byName = new Map(fields.map((f) => [slugify(f.label), f]));
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .,+\-*/()]{3,120})/g)) {
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{1,30}?)\s*=\s*([A-Za-zÀ-ú0-9 .+\-*/()]{3,120})/g)) {
     const name = slugify(m[1]);
     if (byName.has(name) || out.some((f) => f.name === name)) continue;
     const toks = m[2].trim().match(/[A-Za-zÀ-ú][A-Za-zÀ-ú ]*[A-Za-zÀ-ú]|[A-Za-zÀ-ú]|\d+(?:[.,]\d+)?|[-+*/()]/g) ?? [];

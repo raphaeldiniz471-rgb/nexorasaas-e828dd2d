@@ -39,7 +39,7 @@ export function advanceCaps(caps: Capability[], state: CapState, reply: string |
       step = nextProviderStep(c, s.provider, s.keys);
       if (step.kind === "ready") continue;
     }
-    const opts = "options" in step ? `\n\nOpções: ${step.options.join(", ")}.` : "";
+    const opts = "options" in step ? `\n\nOpções: ${(step.options ?? []).join(", ")}.` : "";
     const fmt = step.kind === "ask_keys" && step.missing.length > 1 ? `\n\nEnvie no formato \`nome: valor\`, uma por linha.` : "";
     return { done: false as const, state: next, capability: c, question: step.question + opts + fmt };
   }

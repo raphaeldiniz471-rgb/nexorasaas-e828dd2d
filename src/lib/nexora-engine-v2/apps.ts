@@ -72,7 +72,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:"Manrope",system-
 button,input,select{font:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:8px;padding:0 1rem;background:#22c55e;color:#06210f;font-weight:700}
 button.ghost{background:transparent;color:inherit;border:1px solid #2b3240}
 .app{display:grid;grid-template-columns:1fr;min-height:100vh}.side{display:flex;gap:.5rem;padding:.75rem;background:#12151c;overflow-x:auto;position:sticky;top:0;z-index:5}
-.side b{margin-right:auto;font-size:1.1rem;align-self:center}.side button{background:transparent;color:#cfd6e2}.side button[aria-current=true]{background:#1e2430;color:#fff}
+.side b{margin-right:auto;font-size:1.1rem;align-self:center}.side button{background:transparent;color:#cfd6e2;white-space:nowrap;flex:none}.side button[aria-current=true]{background:#1e2430;color:#fff}
 main{padding:1rem 1rem 6rem}h1{font-size:clamp(1.4rem,3vw,2rem)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:1rem}
 .card{background:#161a23;border:1px solid #232937;border-radius:12px;padding:1rem;display:grid;gap:.5rem;min-width:0}.muted{color:#93a0b4;font-size:.9rem}
 .bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}.bar input,.bar select,form input,td select{flex:1;min-height:44px;padding:0 .75rem;border-radius:8px;border:1px solid #2b3240;background:#0d0f14;color:inherit}

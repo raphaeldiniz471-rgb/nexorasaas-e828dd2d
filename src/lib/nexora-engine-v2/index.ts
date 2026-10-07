@@ -229,7 +229,9 @@ export function runEngineV2(input: V2Input): V2Result {
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
-      const html = renderAppV2({ kind, brand, lead: lead2 ? lead2.charAt(0).toUpperCase() + lead2.slice(1) : (items.some((x) => x.name === lead) ? "" : lead), items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null, structure: kind === "saas" ? { ...parseRequirements(input.prompt), tables: input.entityTables ?? undefined } : null, visuals: input.visuals ?? null });
+      const named = input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
+      const appBrand = named ? named[1].trim() : brand;
+      const html = renderAppV2({ kind, brand: appBrand, lead: lead2 ? lead2.charAt(0).toUpperCase() + lead2.slice(1) : (items.some((x) => x.name === lead) ? "" : lead), items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null, structure: kind === "saas" ? { ...parseRequirements(input.prompt), tables: input.entityTables ?? undefined } : null, visuals: input.visuals ?? null });
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

@@ -46,7 +46,8 @@ describe("estrutura SaaS", () => {
     expect(d.querySelectorAll("table tr").length).toBe(2);
     d.querySelector('[data-eedit^="pacientes:"]').click();
     f = d.querySelector("#ent"); expect(f.elements.nome.value).toBe("P11"); f.elements.nome.value = "Editado"; sub();
-    expect(d.body.textContent).toContain("Editado");
+    const q2 = d.querySelector(".eq"); q2.value = "Editado"; q2.dispatchEvent(new w.Event("input", { bubbles: true }));
+    expect(d.querySelectorAll("table tr").length).toBe(2);
     d.querySelector('[data-edel^="pacientes:"]').click();
     expect(d.body.textContent).toContain("Nenhum resultado");
     d.querySelector('[data-view="ent_lancamentos"]').click();

@@ -102,6 +102,7 @@ import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/publ
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
 import { Route as ApiPublicSiteLeadsRouteImport } from './routes/api/public/site-leads'
 import { Route as ApiPublicTranslateRouteImport } from './routes/api/public/translate'
+import { Route as ApiPublicTreinarWebhookRouteImport } from './routes/api/public/treinar-webhook'
 import { Route as OauthSocialReturnRouteImport } from './routes/oauth/social/return'
 import { Route as AuthenticatedCrmIdEditarRouteImport } from './routes/_authenticated/crm/$id/editar'
 import { Route as AuthenticatedFinanceiroBankCallbackRouteImport } from './routes/_authenticated/financeiro.bank.callback'
@@ -645,6 +646,11 @@ const ApiPublicTranslateRoute = ApiPublicTranslateRouteImport.update({
   path: '/api/public/translate',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicTreinarWebhookRoute = ApiPublicTreinarWebhookRouteImport.update({
+  id: '/api/public/treinar-webhook',
+  path: '/api/public/treinar-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OauthSocialReturnRoute = OauthSocialReturnRouteImport.update({
   id: '/oauth/social/return',
   path: '/oauth/social/return',
@@ -1024,6 +1030,7 @@ export interface FileRoutesByFullPath {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm/': typeof AuthenticatedCrmIndexRoute
   '/documentos/': typeof AuthenticatedDocumentosIndexRoute
@@ -1166,6 +1173,7 @@ export interface FileRoutesByTo {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/crm': typeof AuthenticatedCrmIndexRoute
   '/documentos': typeof AuthenticatedDocumentosIndexRoute
@@ -1312,6 +1320,7 @@ export interface FileRoutesById {
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
   '/api/public/site-leads': typeof ApiPublicSiteLeadsRoute
   '/api/public/translate': typeof ApiPublicTranslateRoute
+  '/api/public/treinar-webhook': typeof ApiPublicTreinarWebhookRoute
   '/oauth/social/return': typeof OauthSocialReturnRoute
   '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
   '/_authenticated/documentos/': typeof AuthenticatedDocumentosIndexRoute
@@ -1458,6 +1467,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/crm/'
     | '/documentos/'
@@ -1600,6 +1610,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/crm'
     | '/documentos'
@@ -1745,6 +1756,7 @@ export interface FileRouteTypes {
     | '/api/public/site-image'
     | '/api/public/site-leads'
     | '/api/public/translate'
+    | '/api/public/treinar-webhook'
     | '/oauth/social/return'
     | '/_authenticated/crm/'
     | '/_authenticated/documentos/'
@@ -1835,6 +1847,7 @@ export interface RootRouteChildren {
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
   ApiPublicSiteLeadsRoute: typeof ApiPublicSiteLeadsRoute
   ApiPublicTranslateRoute: typeof ApiPublicTranslateRoute
+  ApiPublicTreinarWebhookRoute: typeof ApiPublicTreinarWebhookRoute
   OauthSocialReturnRoute: typeof OauthSocialReturnRoute
   ApiPublicExecutionClaimRoute: typeof ApiPublicExecutionClaimRoute
   ApiPublicExecutionEventsRoute: typeof ApiPublicExecutionEventsRoute
@@ -2537,6 +2550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTranslateRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/treinar-webhook': {
+      id: '/api/public/treinar-webhook'
+      path: '/api/public/treinar-webhook'
+      fullPath: '/api/public/treinar-webhook'
+      preLoaderRoute: typeof ApiPublicTreinarWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oauth/social/return': {
       id: '/oauth/social/return'
       path: '/oauth/social/return'
@@ -3125,6 +3145,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,
   ApiPublicSiteLeadsRoute: ApiPublicSiteLeadsRoute,
   ApiPublicTranslateRoute: ApiPublicTranslateRoute,
+  ApiPublicTreinarWebhookRoute: ApiPublicTreinarWebhookRoute,
   OauthSocialReturnRoute: OauthSocialReturnRoute,
   ApiPublicExecutionClaimRoute: ApiPublicExecutionClaimRoute,
   ApiPublicExecutionEventsRoute: ApiPublicExecutionEventsRoute,

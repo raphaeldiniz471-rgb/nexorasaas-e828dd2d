@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { _ntMarkPaid } from "@/lib/nexoratreinar/treinar.functions";
+import { markPaidIfApproved as _ntMarkPaid } from "@/lib/nexoratreinar/treinar.server";
 
 // Webhook do Mercado Pago: nunca confia no corpo; reconsulta o pagamento na API antes de liberar.
 export const Route = createFileRoute("/api/public/treinar-webhook")({

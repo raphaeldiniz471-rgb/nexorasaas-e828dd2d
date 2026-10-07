@@ -65,6 +65,14 @@ export function parseRequirements(prompt: string): Requirements {
     const fields = explicitFields(prompt, m[1]) ?? lx.fields.map((f) => ({ ...f, options: f.options?.slice() }));
     entities.push({ slug: lx.slug, label: lx.label, singular: lx.singular, fields: dedupeFields(fields) });
   }
+  // Entidades arbitrárias: "cadastro/gestão/controle de X" — qualquer nome que o usuário citar.
+  for (const m of prompt.matchAll(/\b(?:cadastros?|gest[aã]o|controle|m[oó]dulo|lista|registro)\s+de\s+([a-zà-ú]{3,30}s)\b/gi)) {
+    const slug = slugify(m[1]);
+    if (entities.some((e) => e.slug === slug) || /^(dados|informa|usu[aá]rios$)/.test(slug)) continue;
+    const label = cap(m[1].toLowerCase());
+    const fields = explicitFields(prompt, m[1]) ?? [F("Nome", "text", true), F("Descrição", "longtext"), ST("Ativo", "Inativo")];
+    entities.push({ slug, label, singular: label.replace(/(?:ões)$/i, "ão").replace(/s$/i, ""), fields: dedupeFields(fields) });
+  }
   const routes = [
     { path: "/", view: "sobre", label: "Apresentação", auth: false },
     { path: "/painel", view: "painel", label: "Painel", auth: true },

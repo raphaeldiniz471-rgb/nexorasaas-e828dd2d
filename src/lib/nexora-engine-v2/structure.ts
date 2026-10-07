@@ -38,7 +38,7 @@ function guessType(label: string): FieldType {
   if (/valor|pre[cç]o|or[cç]amento|sal[aá]rio|total|custo|di[aá]ria|honor[aá]rio|saldo|mensalidade/.test(l)) return "money";
   if (/data e hora|hor[aá]rio/.test(l)) return "datetime";
   if (/data|nascimento|prazo|vencimento|in[ií]cio|fim|emiss[aã]o/.test(l)) return "date";
-  if (/quantidade|estoque|idade|n[uú]mero|dias|horas|km|quartos|s[eé]ries|repeti|parcelas|meses|percentual|ano|nota|progresso|carga/.test(l)) return "number";
+  if (/quantidade|estoque|\bidade\b|^n[uú]mero$|\bdias\b|\bhoras\b|\bkm\b|quartos|s[eé]ries|repeti|parcelas|meses|percentual|^ano$|^nota$|progresso|carga/.test(l)) return "number";
   if (/status|situa[cç][aã]o/.test(l)) return "status";
   if (/descri|observa|anota|notas?/.test(l)) return "longtext";
   return "text";
@@ -60,7 +60,7 @@ function explicitFields(prompt: string, word: string): Field[] | null {
 /** Entidades declaradas: "Leitos (número, ala, status)" — o prompt é a autoridade. */
 function declaredEntities(prompt: string): Entity[] {
   const out: Entity[] = [];
-  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú ]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
+  for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
     const words = m[1].split(/[:,;.]/).pop()!.trim().replace(/^(e|de|da|do|os|as|com|módulos?|cadastros?)\s+/i, "").trim();
     if (!words || words.split(/\s+/).length > 3) continue;
     const parts = m[2].split(",").map((p) => p.trim()).filter((p) => p && !p.includes("=") && p.length <= 40);

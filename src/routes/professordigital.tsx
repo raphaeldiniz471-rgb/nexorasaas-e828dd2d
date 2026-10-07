@@ -297,7 +297,7 @@ const List = ({ items, ordered }: { items: string[]; ordered?: boolean }) => (
   <ol className="space-y-3">{items.map((s, i) => <li key={i} className="flex gap-3"><span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-xs text-primary">{ordered ? i + 1 : "•"}</span><span className="leading-relaxed">{s}</span></li>)}</ol>
 );
 
-function Aula({ id, rows, patch, go }: Ctx) {
+function Aula({ id, rows, patch, go }: Ctx & { id: string }) {
   const row = rows.find((r) => r.id === id);
   const [sec, setSec] = useState("intro");
   const [menu, setMenu] = useState(false);

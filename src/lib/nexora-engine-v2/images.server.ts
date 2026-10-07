@@ -3,7 +3,7 @@
 import { canGenerateAiImages } from "./image-policy";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
-const MODEL = "lovable/image-fast";
+const MODEL = "lovable/image-standard";
 const MAX_IMAGES = 12;
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
@@ -50,7 +50,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const style = "premium 3D render, frosted glass and brushed metal, soft studio lighting, dark background with subtle green glow, no text, no letters, no watermark";
+  const style = "ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background with subtle green glow, no text, no letters, no watermark";
   const jobs: Array<[string, string]> = [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
     ["hero", `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],

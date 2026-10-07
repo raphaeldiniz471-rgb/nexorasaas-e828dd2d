@@ -13,7 +13,8 @@ export type AppVisuals = { logo?: string | null; hero?: string | null; icons?: s
 
 export function detectAppKind(prompt: string): AppKind | null {
   const p = prompt.toLowerCase();
-  if (/\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
+  const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
+  if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios)\b/.test(p)) return "media";
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   if (/\b(loja\s+virtual|e-?commerce|loja\s+online)\b/.test(p)) return "store";
@@ -47,7 +48,14 @@ export function saasCopy(prompt: string, items: AppItem[]): SaasCopy {
   const aud = prompt.match(/\bpara\s+((?:psic[oó]logos|m[eé]dicos|dentistas|advogados|academias|cl[ií]nicas|escolas|restaurantes|empresas|equipes|profissionais|personal|nutricionistas|gestores|lojistas|pequenas)[^.\n,;:]{0,60})/i);
   const feats: string[] = [];
   const lab = prompt.match(/(?:funcionalidades|recursos|m[oó]dulos|benef[ií]cios)\s*:\s*([^\n]+)/i);
-  if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/));
+  if (lab) feats.push(...lab[1].split(/;|,(?![^(]*\))/).map((x) => {
+    // "Leitos (número, ala, status)" → "Leitos: número, ala e status" (fórmulas ficam de fora)
+    const m = x.match(/^\s*([^()]+?)\s*\(([^()]+)\)/);
+    if (!m) return x;
+    const fs = m[2].split(",").map((s) => s.trim()).filter((s) => s && !s.includes("="));
+    const name = m[1].trim().charAt(0).toUpperCase() + m[1].trim().slice(1);
+    return fs.length > 1 ? `${name}: ${fs.slice(0, -1).join(", ")} e ${fs[fs.length - 1]}` : name;
+  }));
   for (const l of prompt.split("\n")) if (/^\s*(?:[-•·]|\d+[.)])\s+\S/.test(l)) feats.push(l);
   const features = [...new Set(feats.map(clip).filter((x) => x.length > 2 && x.length < 90 && !/R\$/.test(x)))].slice(0, 12);
   const faq: Array<[string, string]> = [];

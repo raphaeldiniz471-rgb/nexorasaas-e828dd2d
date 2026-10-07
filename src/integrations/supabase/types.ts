@@ -17961,6 +17961,135 @@ export type Database = {
           },
         ]
       }
+      px_credits: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      px_leads: {
+        Row: {
+          address: string | null
+          category: string | null
+          created_at: string
+          crm_status: string
+          favorite: boolean
+          hours: string[] | null
+          id: string
+          lat: number | null
+          lng: number | null
+          maps_url: string | null
+          name: string
+          notes: string | null
+          phone: string | null
+          place_id: string
+          rating: number | null
+          reviews: number | null
+          score: number
+          site_status: string
+          tags: string[]
+          updated_at: string
+          user_id: string
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          category?: string | null
+          created_at?: string
+          crm_status?: string
+          favorite?: boolean
+          hours?: string[] | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          maps_url?: string | null
+          name: string
+          notes?: string | null
+          phone?: string | null
+          place_id: string
+          rating?: number | null
+          reviews?: number | null
+          score?: number
+          site_status?: string
+          tags?: string[]
+          updated_at?: string
+          user_id: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          category?: string | null
+          created_at?: string
+          crm_status?: string
+          favorite?: boolean
+          hours?: string[] | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          maps_url?: string | null
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          place_id?: string
+          rating?: number | null
+          reviews?: number | null
+          score?: number
+          site_status?: string
+          tags?: string[]
+          updated_at?: string
+          user_id?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
+      px_searches: {
+        Row: {
+          cost: number
+          created_at: string
+          error: string | null
+          id: string
+          location: string | null
+          query: string
+          radius_km: number | null
+          results: number
+          user_id: string
+        }
+        Insert: {
+          cost?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          location?: string | null
+          query: string
+          radius_km?: number | null
+          results?: number
+          user_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          location?: string | null
+          query?: string
+          radius_km?: number | null
+          results?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       release_approval_logs: {
         Row: {
           action: string

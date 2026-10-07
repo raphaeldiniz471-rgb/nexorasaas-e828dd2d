@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
+import { Route as NexoratreinarRouteImport } from './routes/nexoratreinar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
@@ -191,6 +192,11 @@ const InstallRoute = InstallRouteImport.update({
 const NexorafinanceiroRoute = NexorafinanceiroRouteImport.update({
   id: '/nexorafinanceiro',
   path: '/nexorafinanceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NexoratreinarRoute = NexoratreinarRouteImport.update({
+  id: '/nexoratreinar',
+  path: '/nexoratreinar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -950,6 +956,7 @@ export interface FileRoutesByFullPath {
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1094,6 +1101,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1240,6 +1248,7 @@ export interface FileRoutesById {
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
+  '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/robots.txt': typeof RobotsDottxtRoute
@@ -1387,6 +1396,7 @@ export interface FileRouteTypes {
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1531,6 +1541,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/central'
     | '/install'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1676,6 +1687,7 @@ export interface FileRouteTypes {
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
+    | '/nexoratreinar'
     | '/privacy'
     | '/reset-password'
     | '/robots.txt'
@@ -1823,6 +1835,7 @@ export interface RootRouteChildren {
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
+  NexoratreinarRoute: typeof NexoratreinarRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
@@ -1953,6 +1966,13 @@ declare module '@tanstack/react-router' {
       path: '/nexorafinanceiro'
       fullPath: '/nexorafinanceiro'
       preLoaderRoute: typeof NexorafinanceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nexoratreinar': {
+      id: '/nexoratreinar'
+      path: '/nexoratreinar'
+      fullPath: '/nexoratreinar'
+      preLoaderRoute: typeof NexoratreinarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -3121,6 +3141,7 @@ const rootRouteChildren: RootRouteChildren = {
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
+  NexoratreinarRoute: NexoratreinarRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,

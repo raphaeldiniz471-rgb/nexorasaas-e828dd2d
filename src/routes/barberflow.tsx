@@ -96,7 +96,7 @@ function Landing({ go }: { go: (m: "login" | "signup") => void }) {
       <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Logo />
-          <div className="flex gap-2"><button className="btn ghost !py-2" onClick={() => go("login")}>Entrar</button><button className="btn gold !py-2 hidden sm:inline-flex" onClick={() => go("signup")}>Começar agora</button></div>
+          <div className="flex gap-2"><button className="btn ghost !py-2" onClick={() => go("login")}>Entrar</button><span className="hidden sm:block"><button className="btn gold !py-2" onClick={() => go("signup")}>Começar agora</button></span></div>
         </div>
       </header>
       <section className="relative mx-auto max-w-6xl px-5 pb-16 pt-14 md:pt-24">

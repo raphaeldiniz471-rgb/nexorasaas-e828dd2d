@@ -1510,7 +1510,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         .select("plan")
         .eq("id", userId)
         .maybeSingle();
-      const repairedHtml = applyUserAssetsToHtml(replaceGenericBrandText(applyProductLinkToCtas(
+      // V2: entrega pura — sem fotos de nicho, paleta travada ou depoimentos injetados da V1.
+      const repairedHtml = v2Html ? v2Html : applyUserAssetsToHtml(replaceGenericBrandText(applyProductLinkToCtas(
         enforceLockedPaletteHtml(
           injectBriefingTestimonials(
             repairSiteHtmlImages(sanitizeSiteHtmlImages(html, availableImages, data.message), availableImages, data.message),
@@ -1734,7 +1735,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       });
 
       const badged =
-        ["pro", "pro_plus"].includes((prof as { plan?: string } | null)?.plan ?? "")
+        v2Html || ["pro", "pro_plus"].includes((prof as { plan?: string } | null)?.plan ?? "")
           ? structuredHtml
           : injectBadge(structuredHtml);
 

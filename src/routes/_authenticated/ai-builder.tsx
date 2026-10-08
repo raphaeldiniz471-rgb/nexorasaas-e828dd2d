@@ -958,7 +958,9 @@ export function BuilderPage() {
     // Primeira geração do projeto (sem versões ainda) → abre o briefing.
     const versionsCount = detail.data?.versions?.length ?? 0;
     const projectAlreadyHasSystem = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
-    const isFirstGeneration = !activeId || (!projectAlreadyHasSystem && versionsCount === 0);
+    // Resposta a perguntas pendentes: o projeto já começou — sem cores/entrevista, segue direto.
+    const answeringPending = !!activeId && (detail.data?.messages?.length ?? 0) > 0;
+    const isFirstGeneration = !answeringPending && (!activeId || (!projectAlreadyHasSystem && versionsCount === 0));
     
     console.log("[ai-builder] isFirstGeneration:", isFirstGeneration, "activeId:", activeId, "versionsCount:", versionsCount);
 

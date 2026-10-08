@@ -29,7 +29,7 @@ export function missingInfoV2(input: Pick<V2Input, "prompt" | "projectName" | "s
   const hasServices = b.serviceFacts.length > 0 || b.services.length > 0;
   const hasContact = !!(b.contacts.whatsapp || b.contacts.phone || b.contacts.email || b.address);
   if (!hasServices) q.push("Quais serviços ou produtos você oferece? (se quiser, informe preços)");
-  if (!hasContact) q.push("Qual WhatsApp, telefone, e-mail ou endereço os clientes devem usar para falar com você?");
+  if (!hasContact) q.push("Qual é o número de WhatsApp (com DDD) ou e-mail para os clientes falarem com você?");
   return q;
 }
 

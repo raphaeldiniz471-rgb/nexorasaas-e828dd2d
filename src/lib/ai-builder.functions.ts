@@ -835,8 +835,13 @@ export const chatBuilder = createServerFn({ method: "POST" })
         const questions = v2m.missingInfoV2({ prompt: data.message, projectName: project.name, sessionContext: ctx });
         if (questions.length) {
           const msg = `Para criar seu site sem inventar nada, preciso de:\n\n${questions.map((q) => `- ${q}`).join("\n")}\n\nResponda aqui e eu continuo de onde parei.`;
-          // Pergunta sem parar a produção: o projeto segue sendo criado e a resposta é incorporada depois.
-          await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: msg.replace("Para criar seu site sem inventar nada, preciso de:", "Já estou criando seu projeto. Para deixá-lo com seus dados reais, me envie:").replace("Responda aqui e eu continuo de onde parei.", "Responda quando puder e eu atualizo o projeto.") } as never);
+          // Aguarda a resposta: só conclui o projeto depois de integrar os dados reais (sem cobrança).
+          const wait = msg.replace("Para criar seu site sem inventar nada, preciso de:", "Aguardando a sua resposta. Para concluir o projeto com seus dados reais, me envie:").replace("Responda aqui e eu continuo de onde parei.", "Assim que você responder, eu integro e concluo o projeto.");
+          await supabaseAdmin.from("ai_builder_messages").insert([
+            { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+            { project_id: data.projectId, user_id: userId, role: "assistant", content: wait },
+          ] as never);
+          return { ok: false as const, code: "ROUTED" as const, message: "Aguardando a sua resposta no chat para concluir o projeto.", actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
         }
       }
     }

@@ -729,9 +729,10 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .order("created_at", { ascending: true });
     const intent = classifyIntent(data.message, hasVersion);
 
-    // NEXORA CAPABILITY ROUTER — antes de qualquer cobrança: pedidos de outra
-    // área, inexistentes ou incompletos recebem resposta e não gastam créditos.
-    {
+    // Criador de Projetos: o Motor V2 é a autoridade primária — nenhum filtro
+    // genérico responde antes dele. O roteador só atua com o V2 desligado.
+    const { isEngineV2Active: v2First } = await import("./nexora-engine-v2");
+    if (!v2First()) {
       const { routeForUser } = await import("@/lib/capabilities/router.server");
       const routed = await routeForUser(userId, "ai-builder", {
         text: data.message,

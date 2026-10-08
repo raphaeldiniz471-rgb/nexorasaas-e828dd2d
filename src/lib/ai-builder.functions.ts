@@ -794,7 +794,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     }
 
     // NEXORA ENGINE V2 — subsistemas 2–6: o usuário escolhe cada serviço e envia as chaves; depois as tabelas reais são criadas.
-    if (!hasVersion) {
+    { // roda também após a criação: respostas posteriores são integradas
       const v2m = await import("./nexora-engine-v2");
       if (v2m.isEngineV2Active()) {
         const orch = await import("./nexora-engine-v2/orchestrator");

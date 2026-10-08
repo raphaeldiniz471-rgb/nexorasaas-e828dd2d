@@ -7,10 +7,10 @@
  * se qualquer etapa falhar no portão, devolve ok:false e o motor atual assume.
  * Determinístico, sem IA externa, sem dado inventado.
  */
-import { buildBriefing } from "../nexora-engine/briefing";
-import { auditHtmlLeaks } from "../nexora-engine/sanitizer";
-import { prettyPhone } from "../nexora-engine/facts";
-import type { Briefing } from "../nexora-engine/types";
+import { buildBriefing } from "./core/briefing";
+import { auditHtmlLeaks } from "./core/sanitizer";
+import { prettyPhone } from "./core/facts";
+import type { Briefing } from "./core/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { parseRequirements } from "./structure";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } from "./apps";

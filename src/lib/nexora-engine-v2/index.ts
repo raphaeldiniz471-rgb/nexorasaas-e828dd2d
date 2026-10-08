@@ -49,7 +49,7 @@ export function repairHtmlV2(html: string): { html: string; fixes: string[] } {
 const isStore = (p: string) => /\b(loja|e-?commerce|produtos?|cat[aá]logo|carrinho|delivery|card[aá]pio)\b/i.test(p);
 
 export function isEngineV2Active(): boolean {
-  return (typeof process !== "undefined" ? process.env?.NEXORA_ENGINE_V2 : "") === "1";
+  return (typeof process !== "undefined" ? process.env?.NEXORA_ENGINE_V2 : "") !== "0";
 }
 
 const esc = (s: string) =>

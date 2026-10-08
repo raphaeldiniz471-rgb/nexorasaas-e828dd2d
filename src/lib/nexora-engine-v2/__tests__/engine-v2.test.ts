@@ -9,8 +9,8 @@ E-mail: contato@demo.com.br
 WhatsApp (11) 99999-9999`;
 
 describe("Nexora Engine V2", () => {
-  it("fica desligado por padrão", () => {
-    expect(isEngineV2Active()).toBe(false);
+  it("é o motor único (ligado por padrão)", () => {
+    expect(isEngineV2Active()).toBe(true);
   });
   it("remove rótulo de instrução do nome", () => {
     expect(cleanLabel("Barbearia dos Cria. IDENTIDADE")).toBe("Barbearia dos Cria");

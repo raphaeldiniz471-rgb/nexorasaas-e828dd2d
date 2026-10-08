@@ -24,10 +24,10 @@ describe("V2 arquétipos de aplicação", () => {
     expect(detectAppKind("Loja virtual de roupas")).toBe("store");
     expect(detectAppKind("Site institucional da clínica")).toBe(null);
   });
-  it("pergunta quando faltam itens reais", () => {
+  it("não trava quando faltam itens (pergunta segue no chat)", () => {
     const r = runEngineV2({ prompt: "Crie uma loja virtual", projectName: "Moda X" });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.questions?.length).toBe(1);
+    expect(r.ok).toBe(true);
+    
   });
   it("loja: busca, carrinho, total e pedido", () => {
     const r = runEngineV2({ prompt: "Loja virtual Moda X. Produtos: Camiseta R$ 50; Calça R$ 120. WhatsApp (11) 98888-7777", projectName: "Moda X" });

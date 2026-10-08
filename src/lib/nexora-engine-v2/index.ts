@@ -213,8 +213,8 @@ export function runEngineV2(input: V2Input): V2Result {
   try {
     const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
     stages.push("briefing");
-    const brand = cleanLabel(b.businessName) || cleanLabel(input.projectName);
-    if (!brand) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
+    const brand0 = cleanLabel(b.businessName) || cleanLabel(input.projectName === "Novo projeto" ? "" : input.projectName);
+    const brand = brand0 || "Seu Negócio"; // não bloqueia: o chat pergunta e o projeto é refeito com o nome real
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
@@ -228,7 +228,7 @@ export function runEngineV2(input: V2Input): V2Result {
       if (!items.length) items.push(...pickListItems(input.prompt));
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
-      if (questions.length) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions };
+      void questions; // perguntas não bloqueiam: seguem no chat
       const named = input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
       const appBrand = named ? named[1].trim() : brand;
       const html = renderAppV2({ kind, brand: appBrand, lead: lead2 ? lead2.charAt(0).toUpperCase() + lead2.slice(1) : (items.some((x) => x.name === lead) ? "" : lead), items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null, structure: kind === "saas" ? { ...parseRequirements(input.prompt), tables: input.entityTables ?? undefined } : null, visuals: input.visuals ?? null });

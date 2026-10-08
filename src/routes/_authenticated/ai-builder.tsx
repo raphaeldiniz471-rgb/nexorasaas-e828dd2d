@@ -120,6 +120,7 @@ import {
 } from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
+import { ApiKeyCard } from "@/components/ai-builder/api-key-card";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";
@@ -810,7 +811,7 @@ export function BuilderPage() {
 
     // Feedback instantâneo: limpa o input e abre o painel de build ANTES de
     // qualquer chamada de rede (criação do projeto, documento mestre, etc).
-    const cinematic = !hasContentRef.current;
+    const cinematic = false; // tela cheia removida: o progresso aparece no chat
     setInput("");
     setSending(true);
     if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
@@ -1541,6 +1542,7 @@ export function BuilderPage() {
                       }`}
                     >
                       {shownText}
+                      {!isUser && /Cole a chave|chave de API|token de acesso/i.test(shownText) && <ApiKeyCard onSave={(a: string, b: string) => void send(`Chave pública: ${a}\nChave secreta: ${b}`)} />}
                       {thumbs.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {thumbs.map((src) => (
@@ -2794,12 +2796,6 @@ export function BuilderPage() {
           </button>
         </div>
       )}
-      <BuildCinematic
-        open={buildOpen}
-        step={buildStep}
-        error={buildError}
-        onExit={() => { setBuildOpen(false); setBuildStep(0); }}
-      />
       {!detectExplicitApplicationIntent(wizardPrompt) && classifyProjectIntent(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
           open={wizardOpen}

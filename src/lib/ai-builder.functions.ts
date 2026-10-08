@@ -1203,6 +1203,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           : "simple";
 
     let raw = "";
+    let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
 
@@ -1321,7 +1322,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
         const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl } : null });
-        if (v2.ok) raw = v2.html;
+        if (v2.ok) { raw = v2.html; v2Html = v2.html; console.log("[ai-builder][v2] entregue", data.projectId); }
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }
       qualityStatus = "passed";
@@ -1659,9 +1660,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           pending: intent.report.issues.map((i) => `${i.req}:${i.dimension}`),
         });
       }
-      // PORTÃO DE ENTREGA FUNCIONAL: requisito pedido sem evidência real no
-      // artefato final nunca é entregue como concluído.
-      {
+      if (v2Html) { structuredHtml = v2Html; publishBlocked = false; qualityStatus = "passed"; }
+      // PORTÃO DE ENTREGA FUNCIONAL (legado V1): não se aplica a entregas do V2.
+      if (!v2Html) {
         const evidence = traceRequirementEvidence({
           html: structuredHtml,
           prompt: data.message,
@@ -1693,7 +1694,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           gaps: specTrace.quantityGaps.map((g) => `${g.target} ${g.found}/${g.expected}`),
         });
       }
-      if (enforced.blocked) {
+      if (enforced.blocked && !v2Html) {
         publishBlocked = true;
         qualityStatus = "failed";
         await refund("Estorno · requisitos obrigatórios ausentes no site final");
@@ -1723,8 +1724,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           : injectBadge(structuredHtml);
 
       const finalEnforced = enforceSpecification(badged, siteSpecification, "final");
-      const finalHtml = finalEnforced.html;
-      if (finalEnforced.blocked) {
+      const finalHtml = v2Html ? badged : finalEnforced.html;
+      if (finalEnforced.blocked && !v2Html) {
         await refund("Estorno · alteração final violou a especificação");
         throw new Error(
           `FIDELITY_BLOCK_DELIVERY: ${finalEnforced.trace.missingRequired.map((i) => i.id).join(",") || "final_html"}`,

@@ -50,7 +50,9 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const style = "ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background with subtle green glow, no text, no letters, no watermark";
+  const colors = [...new Set((opts.prompt.toLowerCase().match(/\b(preto|branco|cinza|dourad[oa]s?|ouro|verde|azul|roxo|violeta|vermelho|laranja|rosa|amarelo|bege|marrom|bronze|prata|ciano|turquesa)\b/g) ?? []))].slice(0, 4).join(", ");
+  const glow = colors ? `color palette strictly: ${colors}` : "subtle accent glow";
+  const style = `ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background, ${glow}, no text, no letters, no watermark`;
   const jobs: Array<[string, string]> = [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
     ["hero", `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],

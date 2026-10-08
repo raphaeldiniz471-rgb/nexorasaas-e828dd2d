@@ -26,6 +26,8 @@ export function isCanonicalSiteHtml(html: string) {
 export function renderCanonicalSiteHtml(html: string, context = ""): string {
   if (!html) return html;
   if (isCanonicalSiteHtml(html)) return html;
+  // Apps/SaaS do Motor V2 trazem visual próprio (imagens IA); não injetar fundos de nicho.
+  if (/data-app="/.test(html)) return html;
   const source = html.replace(ANY_CANONICAL_MARK_RE, "");
   const safe = repairSiteHtmlImages(sanitizeSiteHtmlImages(source, [], context), [], context);
   const normalized = normalizeWhatsAppLinks(safe).html;

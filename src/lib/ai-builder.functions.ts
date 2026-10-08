@@ -748,7 +748,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       });
       if (routed.decision !== "executar" && routed.message) {
         await supabaseAdmin.from("ai_builder_messages").insert([
-          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+          { project_id: data.projectId, user_id: userId, role: "user", content: rawUserMessage },
           { project_id: data.projectId, user_id: userId, role: "assistant", content: routed.message },
         ] as never);
         return {

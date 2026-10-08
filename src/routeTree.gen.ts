@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AreaRouteImport } from './routes/area'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BarberflowRouteImport } from './routes/barberflow'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as InstallRouteImport } from './routes/install'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
@@ -101,6 +102,7 @@ import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
+import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
@@ -180,6 +182,11 @@ const AreaRoute = AreaRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BarberflowRoute = BarberflowRouteImport.update({
+  id: '/barberflow',
+  path: '/barberflow',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CentralRoute = CentralRouteImport.update({
@@ -643,6 +650,12 @@ const ApiPublicAppPayRoute = ApiPublicAppPayRouteImport.update({
   path: '/api/public/app-pay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicBarberflowWebhookRoute =
+  ApiPublicBarberflowWebhookRouteImport.update({
+    id: '/api/public/barberflow-webhook',
+    path: '/api/public/barberflow-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicFitcoreRecoveryRoute =
   ApiPublicFitcoreRecoveryRouteImport.update({
     id: '/api/public/fitcore-recovery',
@@ -971,6 +984,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
@@ -1053,6 +1067,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1120,6 +1135,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexoratreinar': typeof NexoratreinarRoute
@@ -1200,6 +1216,7 @@ export interface FileRoutesByTo {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1269,6 +1286,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/area': typeof AreaRoute
   '/auth': typeof AuthRoute
+  '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
@@ -1351,6 +1369,7 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1420,6 +1439,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/area'
     | '/auth'
+    | '/barberflow'
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
@@ -1502,6 +1522,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-pay'
+    | '/api/public/barberflow-webhook'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1569,6 +1590,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/area'
     | '/auth'
+    | '/barberflow'
     | '/central'
     | '/install'
     | '/nexoratreinar'
@@ -1649,6 +1671,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-pay'
+    | '/api/public/barberflow-webhook'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1717,6 +1740,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/area'
     | '/auth'
+    | '/barberflow'
     | '/central'
     | '/install'
     | '/nexorafinanceiro'
@@ -1799,6 +1823,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/templates'
     | '/_authenticated/workspace_/convite'
     | '/api/public/app-pay'
+    | '/api/public/barberflow-webhook'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1868,6 +1893,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AreaRoute: typeof AreaRoute
   AuthRoute: typeof AuthRoute
+  BarberflowRoute: typeof BarberflowRoute
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
@@ -1894,6 +1920,7 @@ export interface RootRouteChildren {
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
+  ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
   ApiPublicMediaBankHarvestRoute: typeof ApiPublicMediaBankHarvestRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
@@ -1984,6 +2011,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/barberflow': {
+      id: '/barberflow'
+      path: '/barberflow'
+      fullPath: '/barberflow'
+      preLoaderRoute: typeof BarberflowRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/central': {
@@ -2595,6 +2629,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppPayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/barberflow-webhook': {
+      id: '/api/public/barberflow-webhook'
+      path: '/api/public/barberflow-webhook'
+      fullPath: '/api/public/barberflow-webhook'
+      preLoaderRoute: typeof ApiPublicBarberflowWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/fitcore-recovery': {
       id: '/api/public/fitcore-recovery'
       path: '/api/public/fitcore-recovery'
@@ -3198,6 +3239,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AreaRoute: AreaRoute,
   AuthRoute: AuthRoute,
+  BarberflowRoute: BarberflowRoute,
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
@@ -3224,6 +3266,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
+  ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
   ApiPublicMediaBankHarvestRoute: ApiPublicMediaBankHarvestRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,

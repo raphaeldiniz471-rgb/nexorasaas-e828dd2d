@@ -11,16 +11,7 @@ import type { NicheKey } from "./site-brain.server";
 import { runWithQualityGate, evaluateProjectHtml, QualityGateFailure, buildSemanticRetryDirective } from "./quality-gate.server";
 import { analyzeSiteHtml, evaluateContractCompliance, reconcileStages, type StageMetrics } from "./website-structure-analyzer";
 import { buildSemanticSiteHtml, repairSiteStructure, type SiteContext } from "./website-semantic-fallback.server";
-import { runGenerativeEngine } from "./nexora-engine/orchestrator.server";
-import { extractRequirements, requirementsDirective } from "./nexora-engine/requirements";
-import { buildRequirementGraph, graphDirective, setRequirementGraph } from "./nexora-engine/requirement-graph";
-import { buildSpecification, enforceSpecification, logFidelity, requiredSectionPlan, traceSpecification } from "./nexora-engine/specification";
 import { renderCanonicalSiteHtml } from "./site-canonical-render";
-import { extractArtDirection } from "./nexora-engine/art-direction";
-import { enforceIntentFidelity } from "./nexora-engine/intent-fidelity";
-import { evidenceLogLine, traceRequirementEvidence } from "./nexora-engine/requirement-evidence";
-import { runDeliveryGate } from "./nexora-engine/delivery-gate";
-import type { MobilePlan } from "./nexora-engine/mobile-composition";
 
 /**
  * Contexto do projeto atual sem perda destrutiva: em vez de cortar o fim do
@@ -32,11 +23,6 @@ function chunkedHtmlContext(html: string, limit = 220000) {
   const tail = limit - head;
   return `${html.slice(0, head)}\n<!--CHUNK_OMITIDO: ${html.length - limit} caracteres do meio-->\n${html.slice(-tail)}`;
 }
-import { runFinalFidelityGate } from "./nexora-engine/fidelity-final";
-import { enforceContentPreservation } from "./nexora-engine/content-preservation";
-import { setUserSourceOfTruth } from "./nexora-engine/user-content";
-import { buildSectionItems } from "./nexora-engine/section-items";
-import { parseTestimonials } from "./nexora-engine/facts";
 
 import { planSiteJourney, journeyDirective, serviceLabelFor } from "./site-journey.server";
 import { buildCopyStrategy, copyStrategyDirective } from "./copy-intelligence.server";
@@ -236,7 +222,7 @@ function lockedPalette(message: string) {
 
 function extractLockedTestimonials(message: string) {
   const raw = extractBriefLine(message, /Depoimentos?/);
-  if (!raw) return parseTestimonials(message).map((item) => ({ name: item.author, quote: item.quote, role: "Cliente" }));
+  if (!raw) return [];
   return raw.split(/\n|;/).map((line) => line.replace(/^[-–•]\s*/, "").trim()).filter(Boolean).map((line, i) => {
     const [name, quote, role] = line.split("|").map((p) => p.trim());
     return { name: name || `Cliente ${i + 1}`, quote: quote || line, role: role || "Cliente" };
@@ -986,7 +972,6 @@ export const chatBuilder = createServerFn({ method: "POST" })
 
     // FONTE DE VERDADE: pedido original + conversa ficam disponíveis para todas
     // as etapas (extração, copy, filtros, fallback e validação final).
-    setUserSourceOfTruth(data.message, sessionContext);
 
 
     const { data: memoryRow } = await supabaseAdmin
@@ -1161,45 +1146,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     });
     const journeyServiceLabel = serviceLabelFor(copyNiche, data.message);
     const journeyDir = journeyDirective(journeyPlan, journeyServiceLabel);
-    // ── NEXORA GENERATIVE ENGINE V1 ──────────────────────────────────────
-    // Roda em paralelo ao motor atual: decide briefing → estratégia → copy →
-    // arquitetura → direção de arte → composição → build → QA → auto-reparo,
-    // injeta a diretiva no prompt e serve como fallback determinístico.
-    let engineRun: Awaited<ReturnType<typeof runGenerativeEngine>> | null = null;
-    let engineDirective = "";
-    // Motor V2 ativo: o motor V1 não roda mais em paralelo.
-    const v2Primary = (await import("./nexora-engine-v2")).isEngineV2Active();
-    if (!v2Primary) try {
-      engineRun = await runGenerativeEngine({
-        projectId: data.projectId,
-        prompt: data.message,
-        sessionContext,
-        projectName: project.name,
-        userImages: (availableImages ?? []).filter(Boolean),
-      });
-      engineDirective = `\n\n${engineRun.directive}`;
-      console.log("[ai-builder][nge-v1]", {
-        projectId: data.projectId,
-        niche: engineRun.briefing.niche,
-        sections: engineRun.composition.pages[0]?.sections.length ?? 0,
-        variants: engineRun.composition.variantsUsed.length,
-        similarity: Number(engineRun.fingerprint.similarity.toFixed(2)),
-        recomposed: engineRun.fingerprint.recomposeAttempts,
-        qaOk: engineRun.qa.ok,
-        repairs: engineRun.repairs.length,
-        score: engineRun.score.total,
-        ms: engineRun.stages.reduce((n, s) => n + s.ms, 0),
-      });
-    } catch (e) {
-      console.warn("[ai-builder][nge-v1] indisponível, seguindo com o motor atual", (e as Error)?.message);
-    }
-    // CONTRATO DO PEDIDO: o que o usuário escreveu é lei e vai literal para o modelo.
-    const userReq = extractRequirements(`${data.message}\n${sessionContext}`);
-    const reqDirective = `\n\n${requirementsDirective(userReq)}`;
-    // PROMPT FIDELITY ENGINE — grafo de requisitos + prompt integral do cliente.
-    const fidelityGraph = setRequirementGraph(buildRequirementGraph(data.message, sessionContext));
-    const siteSpecification = buildSpecification(fidelityGraph);
-    const fidelityDirective = `\n\n${graphDirective(fidelityGraph)}`;
+    // Motor V1 removido: só o Motor V2 gera projetos.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const engineRun = null as any;
+    const engineDirective = "";
+    const reqDirective = "";
+    const fidelityDirective = "";
     const strictUserPrompt = `${userPrompt}\n\nEDIÇÃO DIRETA: se o usuário pediu para mudar algo no projeto atual, identifique exatamente o alvo pedido e aplique literalmente, sem trocar o nicho, sem ignorar depoimentos/cores/textos e sem substituir o projeto inteiro quando uma edição pontual resolver.\n\nLINKS DE PRODUTO OBRIGATÓRIOS: qualquer URL http(s) informada pelo usuário (no briefing em "productList", nas mensagens do chat, em linhas com "link:" ou "url:") DEVE virar o href real do botão de compra/CTA do produto correspondente. Nunca use href="#", "#contato", "mailto:" ou href vazio quando existir link do produto. Cada card/produto usa exatamente o link que veio para ele. Botões de CTA principais (Comprar, Assinar, Quero agora, Garantir, Comprar agora) devem apontar para o link do produto do usuário quando fornecido, abrindo em nova aba com target="_blank" rel="noopener".${langDirective}${compositionDirective}${paletteDirective(sitePalette, paletteResolution.source)}${copyDirective}${journeyDir}${engineDirective}${reqDirective}${fidelityDirective}${stateDirective(siteState)}`;
 
 
@@ -1232,7 +1184,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // COPY NATIVA: escrita determinística do motor da Nexora para cada seção.
       sectionCopy: engineRun?.copy.sectionCopy,
       // CONTEÚDO NATIVO: itens de cada seção escritos a partir do pedido.
-      sectionItems: engineRun ? buildSectionItems(engineRun.briefing, engineRun.strategy, engineRun.copy) : undefined,
+      sectionItems: undefined,
 
 
       journeyRoles: journeyPlan.roles,
@@ -1256,7 +1208,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       tokens: projectTokens,
       // Estrutura soberana: seções derivadas do plano canônico (não do contrato universal).
       plannedSections: Array.from(new Set([
-        ...requiredSectionPlan(siteSpecification),
         ...visualPlan.architecture.sections.map((sec) => sec.kind),
       ])),
       userTestimonials: extractLockedTestimonials(data.message),
@@ -1612,143 +1563,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
       }
 
-      // PORTÃO FINAL DE FIDELIDADE: roda DEPOIS de todo o pós-processamento.
-      // O HTML salvo é exatamente o que passou por aqui.
-      const fidelity = runFinalFidelityGate(structuredHtml, userReq);
-      structuredHtml = fidelity.html;
-
-      // CONTENT_PRESERVATION_CHECK — vale para geração principal E fallback:
-      // o que o usuário escreveu precisa estar no site final.
-      const preservation = enforceContentPreservation(structuredHtml, `${data.message}\n${sessionContext}`);
-      structuredHtml = preservation.html;
-
-      // A ESPECIFICAÇÃO governa o artefato real, independentemente de qual
-      // gerador produziu o primeiro HTML. Repara e revalida após TODAS as
-      // mutações de conteúdo e antes de criar a versão.
-      let enforced = enforceSpecification(structuredHtml, siteSpecification, "post-process");
-      structuredHtml = enforced.html;
-      let specTrace = enforced.trace;
-      logFidelity(siteSpecification, specTrace, "post-process");
-
-      // O HTML persistido já é o HTML canônico exibido. Assim, preview e
-      // publicação não ganham uma nova oportunidade de remover requisitos.
       structuredHtml = renderCanonicalSiteHtml(structuredHtml, `${data.message}\n${sessionContext}`);
-      enforced = enforceSpecification(structuredHtml, siteSpecification, "canonical");
-      structuredHtml = enforced.html;
-      specTrace = enforced.trace;
-      logFidelity(siteSpecification, specTrace, "canonical");
-
-      // INTENT FIDELITY — a intenção visual/mobile/conversão precisa ter
-      // consequência REAL no HTML entregue (não basta a palavra existir).
-      {
-        const art = engineRun?.artDirection ?? extractArtDirection(`${data.message}\n${sessionContext}`);
-        const htmlOrder = Array.from(structuredHtml.matchAll(/data-section="([a-z-]+)"/g)).map((m) => m[1]!);
-        const ctaHref =
-          engineRun?.contract?.ctaDestinations.primary.href ??
-          structuredHtml.match(/href="((?:https?:|tel:|mailto:)[^"]+)"/)?.[1] ??
-          "";
-        const mobile: MobilePlan =
-          engineRun?.mobilePlan ??
-          {
-            version: "NGE_MOBILE_V1",
-            order: Array.from(new Set(htmlOrder)),
-            collapsed: [],
-            stickyCta: ctaHref
-              ? { label: engineRun?.contract?.ctaDestinations.primary.label ?? "Falar agora", href: ctaHref }
-              : null,
-            reasons: ["ordem preservada do artefato entregue; CTA fixo garantido no celular"],
-          };
-        const intent = enforceIntentFidelity({
-          html: structuredHtml,
-          art,
-          mobile,
-          facts: engineRun?.canonicalBrief?.explicitValues ?? [],
-          sections: siteSpecification.plan,
-          ctaHref,
-        });
-        structuredHtml = intent.html;
-        console.log("[ai-builder][intent-fidelity]", {
-          projectId: data.projectId,
-          ok: intent.report.ok,
-          total: intent.report.scores.total,
-          scores: intent.report.scores,
-          repairs: intent.repairs,
-          pending: intent.report.issues.map((i) => `${i.req}:${i.dimension}`),
-        });
-      }
       if (v2Html) { structuredHtml = v2Html; publishBlocked = false; qualityStatus = "passed"; }
-      // PORTÃO DE ENTREGA FUNCIONAL (legado V1): não se aplica a entregas do V2.
-      if (!v2Html) {
-        const evidence = traceRequirementEvidence({
-          html: structuredHtml,
-          prompt: data.message,
-          sessionContext,
-          plannedSections: (siteSpecification.plan as unknown as Array<string | { type?: string }>).map(
-            (p) => (typeof p === "string" ? p : (p.type ?? "")),
-          ),
-        });
-        const gate = runDeliveryGate({ evidence, afterRepair: true });
-        console.log("[ai-builder][evidence]", {
-          projectId: data.projectId,
-          line: evidenceLogLine(evidence),
-          decision: gate.decision,
-          blocking: gate.blocking,
-        });
-        if (evidence.missingRequired.length) {
-          publishBlocked = true;
-          qualityStatus = "failed";
-          await refund("Estorno · funcionalidade pedida ausente no site final");
-          throw new Error(
-            `FIDELITY_BLOCK_DELIVERY: ${evidence.missingRequired.map((i) => `${i.id}:${i.code}`).join(",")}`,
-          );
-        }
-      }
-
-      if (specTrace.quantityGaps.length) {
-        console.log("[ai-builder][fidelity-qty-gaps]", {
-          projectId: data.projectId,
-          gaps: specTrace.quantityGaps.map((g) => `${g.target} ${g.found}/${g.expected}`),
-        });
-      }
-      if (enforced.blocked && !v2Html) {
-        publishBlocked = true;
-        qualityStatus = "failed";
-        await refund("Estorno · requisitos obrigatórios ausentes no site final");
-        throw new Error(
-          `FIDELITY_BLOCK_DELIVERY: ${specTrace.missingRequired.map((item) => item.id).join(",") || "quantidades"}`,
-        );
-      }
-
-      console.log("[ai-builder][preservation]", {
-        projectId: data.projectId,
-        checked: preservation.report.checked,
-        coverage: preservation.report.coverage,
-        restored: preservation.restored,
-        stillMissing: preservation.report.missing.map((m) => `${m.kind}:${m.value}`).slice(0, 12),
-      });
-      console.log("[ai-builder][fidelity-final]", {
-        projectId: data.projectId,
-        ok: fidelity.report.ok,
-        score: fidelity.report.score,
-        repairs: fidelity.repairs,
-        findings: fidelity.report.findings.map((f) => f.code),
-      });
 
       const badged =
         v2Html || ["pro", "pro_plus"].includes((prof as { plan?: string } | null)?.plan ?? "")
           ? structuredHtml
           : injectBadge(structuredHtml);
 
-      const finalEnforced = enforceSpecification(badged, siteSpecification, "final");
-      const finalHtml = v2Html ? badged : finalEnforced.html;
-      if (finalEnforced.blocked && !v2Html) {
-        await refund("Estorno · alteração final violou a especificação");
-        throw new Error(
-          `FIDELITY_BLOCK_DELIVERY: ${finalEnforced.trace.missingRequired.map((i) => i.id).join(",") || "final_html"}`,
-        );
-      }
-
-
+      const finalHtml = badged;
 
       const { data: versionId, error: vErr } = await supabaseAdmin.rpc(
         "ai_builder_create_version" as never,

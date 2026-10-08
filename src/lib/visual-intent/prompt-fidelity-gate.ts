@@ -7,7 +7,6 @@
  */
 import type { QualityIssue, QualityReport } from "../quality-gate.server";
 import { auditConstraintViolations } from "./constraint-priority";
-import { requirementGraph } from "../nexora-engine/requirement-graph";
 import type { VisualGenerationPlan } from "./types";
 
 const strip = (html: string) =>
@@ -63,7 +62,7 @@ export function auditPromptFidelity(html: string, plan: VisualGenerationPlan): Q
   for (const v of violations) issues.push({ code: "constraint_violation", message: `Pedido explícito desrespeitado: ${v}`, weight: 25 });
 
   // 4) Seções EXPLÍCITAS do cliente = FAIL. Contagem planejada interna = WARNING.
-  const graph = requirementGraph();
+  const graph = null as null | { requestedSections: string[] };
   if (graph) {
     const missingSections = graph.requestedSections.filter((kind) => !new RegExp(kind.replace(/_/g, "[ -]?"), "i").test(text));
     if (missingSections.length)

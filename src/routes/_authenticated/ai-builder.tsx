@@ -120,6 +120,7 @@ import {
 } from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
+import { ApiKeyCard } from "@/components/ai-builder/api-key-card";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
 import { tracePreview } from "@/lib/preview-trace";
 import { supabase } from "@/integrations/supabase/client";

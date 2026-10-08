@@ -787,11 +787,13 @@ export const chatBuilder = createServerFn({ method: "POST" })
           const v = await ps.verifyPaymentKeyV2(key.provider, key.secret);
           if (!v.ok) return reply(`Testei a chave do ${pm.PAY_LABEL[key.provider]} e ela não funcionou: ${v.error}.\n\n${pm.keyHelpV2(key.provider)}\n\nCole a chave correta aqui.`);
           await ps.savePaymentConfigV2(appId, userId, key.provider, key.secret, v.label);
-          return reply(pm.paymentApprovedMsgV2(key.provider, v.label));
+          // Tudo certo: registra e segue criando direto, sem pedir confirmação.
+          await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: pm.paymentApprovedMsgV2(key.provider, v.label) } as never);
+          (data as { message: string }).message = pm.stripPaymentKeysV2(data.message);
         }
         const askedPay = last.includes(pm.PAY_QUESTION) || /sistema de pagamento você usa|Cole a chave/.test(last);
-        if (!cfg && askedPay) {
-          if (pm.isNoV2(data.message)) { await ps.savePaymentConfigV2(appId, userId, "none", null); return reply("Combinado: seu aplicativo funciona sem pagamento online (pedidos confirmados por você). Responda **pode criar** para eu montar."); }
+        if (!key && !cfg && askedPay) {
+          if (pm.isNoV2(data.message)) { await ps.savePaymentConfigV2(appId, userId, "none", null); await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: "Combinado: seu aplicativo funciona sem pagamento online. Já estou montando." } as never); }
           const prov = pm.pickProviderV2(data.message);
           if (prov) return reply(`Ótimo, vamos usar o ${pm.PAY_LABEL[prov]}.\n\n${pm.keyHelpV2(prov)}\n\nCole a chave aqui. Eu testo a conexão antes de ativar.`);
           if (pm.isYesV2(data.message)) return reply(pm.providerMenuV2());

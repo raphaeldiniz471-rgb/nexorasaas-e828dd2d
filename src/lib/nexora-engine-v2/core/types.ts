@@ -346,9 +346,7 @@ export type EngineRun = {
   /** Grafo de requisitos do cliente (autoridade central de fidelidade). */
   requirementGraph?: unknown;
   /** Auditoria pós-geração: requisitos do cliente × site entregue. */
-  fidelityAudit?: ReturnType<
-    typeof unknown
-  >;
+  fidelityAudit?: unknown;
   /** Especificação verificável derivada do pedido (REQ-001, REQ-002 …). */
   specification?: unknown;
   /** Rastreio REQUISITO → ONDE FOI IMPLEMENTADO + Fidelity Score. */

@@ -44,4 +44,4 @@ export function providerMenuV2(): string {
 }
 
 export const paymentApprovedMsgV2 = (p: PayProvider, label?: string | null) =>
-  `Integração com ${PAY_LABEL[p]} aprovada e testada${label ? ` (conta ${label})` : ""}. Seu aplicativo já aceita pagamentos de forma segura e confiável.\n\nResponda **pode criar** para eu montar o aplicativo com o pagamento ativo.`;
+  `Integração com ${PAY_LABEL[p]} aprovada e testada${label ? ` (conta ${label})` : ""}. Já estou montando o aplicativo com o pagamento ativo.`;

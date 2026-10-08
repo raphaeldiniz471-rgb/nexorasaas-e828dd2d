@@ -320,7 +320,7 @@ export type EngineRun = {
   projectId: string;
   /** Pedido original íntegro — fonte de verdade absoluta durante todo o pipeline. */
   originalUserPrompt: string;
-  preservation?: import("./content-preservation").PreservationReport;
+  preservation?: unknown;
   briefing: Briefing;
   strategy: Strategy;
   copy: CopyBrief;
@@ -344,36 +344,36 @@ export type EngineRun = {
   }>;
   stages: Array<{ stage: string; ms: number; ok: boolean }>;
   /** Grafo de requisitos do cliente (autoridade central de fidelidade). */
-  requirementGraph?: import("./requirement-graph").RequirementGraph;
+  requirementGraph?: unknown;
   /** Auditoria pós-geração: requisitos do cliente × site entregue. */
   fidelityAudit?: ReturnType<
-    typeof import("./requirement-graph").auditGeneratedSiteAgainstSourceOfTruth
+    typeof unknown
   >;
   /** Especificação verificável derivada do pedido (REQ-001, REQ-002 …). */
-  specification?: import("./specification").SiteSpecification;
+  specification?: unknown;
   /** Rastreio REQUISITO → ONDE FOI IMPLEMENTADO + Fidelity Score. */
-  specTrace?: import("./specification").SpecTrace;
+  specTrace?: unknown;
   /** IDs de requisitos reinjetados pela autocorreção. */
   specRepairs?: string[];
   /** Direção de arte extraída do pedido (com as consequências aplicadas). */
-  artDirection?: import("./art-direction").ArtDirection;
+  artDirection?: unknown;
   /** Composição própria do celular (ordem, colapsos, CTA fixo). */
-  mobilePlan?: import("./mobile-composition").MobilePlan;
+  mobilePlan?: unknown;
   /** Briefing canônico (pedido integral + representação estruturada). */
-  canonicalBrief?: import("./canonical-brief").CanonicalBrief;
+  canonicalBrief?: unknown;
   /** Validação de INTENÇÃO (anti fake compliance) + reparos aplicados. */
-  intentFidelity?: import("./intent-fidelity").FidelityReport;
+  intentFidelity?: unknown;
   intentRepairs?: string[];
   /** Afirmações do site sem origem no pedido (antialucinação de fato). */
-  inventedFacts?: import("./invented-facts").InventedFactReport;
+  inventedFacts?: unknown;
   /** Conflitos do pedido, decisões tomadas e motivo. */
-  conflicts?: import("./conflicts").ConflictReport;
+  conflicts?: unknown;
   /** Evidência verificável por requisito funcional (implementado/funcional/responsivo). */
-  evidence?: import("./requirement-evidence").RequirementEvidenceReport;
+  evidence?: unknown;
   /** Decisão final do portão de entrega (APPROVED/REPAIR/BLOCKED). */
-  delivery?: import("./delivery-gate").DeliveryGateResult;
+  delivery?: unknown;
   /** Erros estruturados do motor (estágio, causa, recuperação). */
-  errors?: import("./errors").EngineErrorRecord[];
+  errors?: unknown[];
   /** Diagnóstico do pipeline utilizado (sem dados sensíveis). */
   diagnostics?: {
     pipelineUsed: string;

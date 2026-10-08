@@ -56,18 +56,16 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
     ["hero", `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ];
-  for (const [key, prompt] of jobs) {
+  // Em paralelo: ~10s no total em vez de 1 min em série.
+  const urls = await Promise.all(jobs.map(async ([key, prompt]) => {
     try {
       const bytes = await generateOne(apiKey, prompt);
-      if (!bytes) continue;
+      if (!bytes) return null;
       const path = `${opts.projectId}/v2-visual-${key}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (up.error) continue;
-      const url = `/api/public/site-image?path=${encodeURIComponent(path)}`;
-      if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url);
-    } catch (e) {
-      if ((e as Error).message.startsWith("STOP_")) break;
-    }
-  }
+      return up.error ? null : `/api/public/site-image?path=${encodeURIComponent(path)}`;
+    } catch { return null; }
+  }));
+  jobs.forEach(([key], i) => { const url = urls[i]; if (!url) return; if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url); });
   return out;
 }

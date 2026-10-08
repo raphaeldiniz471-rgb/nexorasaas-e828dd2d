@@ -1542,7 +1542,7 @@ export function BuilderPage() {
                       }`}
                     >
                       {shownText}
-                      {!isUser && /Cole a chave|chave de API|token de acesso/i.test(shownText) && <ApiKeyCard onSave={(a, b) => void send(`Chave pública: ${a}\nChave secreta: ${b}`)} />}
+                      {!isUser && /Cole a chave|chave de API|token de acesso/i.test(shownText) && <ApiKeyCard onSave={(a: string, b: string) => void send(`Chave pública: ${a}\nChave secreta: ${b}`)} />}
                       {thumbs.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {thumbs.map((src) => (

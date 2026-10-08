@@ -727,6 +727,12 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .select("role,content")
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: true });
+    // Resposta a perguntas pendentes (projeto ainda sem versão): junta o pedido original + respostas.
+    const rawUserMessage = data.message;
+    if (!hasVersion) {
+      const prevUser = (previousMessages ?? []).filter((m) => m.role === "user").map((m) => String(m.content ?? "")).filter(Boolean);
+      if (prevUser.length) (data as { message: string }).message = [...prevUser, data.message].join("\n\n");
+    }
     const intent = classifyIntent(data.message, hasVersion);
 
     // Criador de Projetos: o Motor V2 é a autoridade primária — nenhum filtro
@@ -742,7 +748,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       });
       if (routed.decision !== "executar" && routed.message) {
         await supabaseAdmin.from("ai_builder_messages").insert([
-          { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+          { project_id: data.projectId, user_id: userId, role: "user", content: rawUserMessage },
           { project_id: data.projectId, user_id: userId, role: "assistant", content: routed.message },
         ] as never);
         return {
@@ -838,7 +844,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           // Aguarda a resposta: só conclui o projeto depois de integrar os dados reais (sem cobrança).
           const wait = msg.replace("Para criar seu site sem inventar nada, preciso de:", "Aguardando a sua resposta. Para concluir o projeto com seus dados reais, me envie:").replace("Responda aqui e eu continuo de onde parei.", "Assim que você responder, eu integro e concluo o projeto.");
           await supabaseAdmin.from("ai_builder_messages").insert([
-            { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+            { project_id: data.projectId, user_id: userId, role: "user", content: rawUserMessage },
             { project_id: data.projectId, user_id: userId, role: "assistant", content: wait },
           ] as never);
           return { ok: false as const, code: "ROUTED" as const, message: "Aguardando a sua resposta no chat para concluir o projeto.", actions: [], decision: "perguntar", cost: 0, intent, versionId: null };

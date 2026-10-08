@@ -15,7 +15,7 @@ export function parseQuestions(text: string): Step[] {
   const list = bullets.length ? bullets : (text.match(/[^.\n]*\?/)?.[0].trim() ? [text.match(/[^.\n]*\?/)![0].trim()] : []);
   const steps: Step[] = list.map((q) => ({
     q,
-    options: /pagamento|cobran|gateway|banco/i.test(q) ? (opt.length ? opt : ["Mercado Pago", "Stripe", "Asaas"]) : /whatsapp|telefone|e-?mail/i.test(q) ? ["WhatsApp", "E-mail", "Telefone"] : opt,
+    options: /pagamento|cobran|gateway|banco/i.test(q) ? (opt.length ? opt : ["Mercado Pago", "Stripe", "Asaas"]) : /whatsapp|telefone|e-?mail|endere/i.test(q) ? [] : opt,
   }));
   if (keys) steps.push({ q: "Cole as chaves do serviço", options: [], keys: true });
   return steps;
@@ -80,7 +80,7 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
         </>
       )}
       <Button type="button" size="sm" className="w-full" disabled={!value} onClick={next}>
-        <Send className="mr-1 h-4 w-4" /> {i + 1 >= steps.length ? "Enviar respostas" : "Próxima"}
+        <Send className="mr-1 h-4 w-4" /> {i + 1 >= steps.length ? "Enviar e concluir projeto" : "Próxima"}
       </Button>
     </div>
   );

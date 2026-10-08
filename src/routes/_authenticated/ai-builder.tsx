@@ -1040,7 +1040,7 @@ export function BuilderPage() {
       return;
     }
 
-    if (activeId && isApplicationProject) {
+    if (activeId && isApplicationProject && versionsCount > 0) {
       setSending(true);
       setInput("");
       startLiveTurn(t);

@@ -727,6 +727,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .select("role,content")
       .eq("project_id", data.projectId)
       .order("created_at", { ascending: true });
+    // Resposta a perguntas pendentes (projeto ainda sem versão): junta o pedido original + respostas.
+    if (!hasVersion) {
+      const prevUser = (previousMessages ?? []).filter((m) => m.role === "user").map((m) => String(m.content ?? "")).filter(Boolean);
+      if (prevUser.length) (data as { message: string }).message = [...prevUser, data.message].join("\n\n");
+    }
     const intent = classifyIntent(data.message, hasVersion);
 
     // Criador de Projetos: o Motor V2 é a autoridade primária — nenhum filtro

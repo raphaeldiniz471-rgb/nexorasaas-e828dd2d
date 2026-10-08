@@ -48,10 +48,7 @@ export async function pipelineRouter(deps: {
 
   if (!normalized) throw new Error("CATEGORY_REQUIRED");
 
-  // 11. REGRA DE PRIORIDADE: Classificação explícita decide o pipeline.
-  if (isSystemCategory(normalized)) {
-    return runSystem({ projectId, prompt, category: normalized });
-  }
-  
+  // Motor V2 é o único motor do criador: o pipeline V1 (runSystem) não é mais acionado.
+  void runSystem;
   return runWeb({ projectId, prompt });
 }

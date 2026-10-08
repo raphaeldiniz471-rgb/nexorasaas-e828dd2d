@@ -707,10 +707,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .eq("user_id", userId)
       .maybeSingle();
     if (!project) throw new Error("Projeto não encontrado");
-    const SYSTEM_CATS = ["ecommerce", "saas", "dashboard", "marketplace", "internal"];
-    if (project.category && SYSTEM_CATS.includes(project.category)) {
-      throw new Error("BLOCKED_PAGE_FIRST: este projeto é SYSTEM-FIRST. Use o pipeline de sistema (generateAndPersistSystem).");
-    }
+    // Motor V2 é o único motor do criador: todas as categorias passam por aqui.
     if (!project.category) {
       throw new Error("CATEGORY_REQUIRED: selecione uma categoria antes de gerar.");
     }

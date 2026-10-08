@@ -1543,8 +1543,7 @@ export function BuilderPage() {
                       }`}
                     >
                       {shownText}
-                      {!isUser && (() => { const m = shownText.match(/Opções:\s*([^\n]+?)\.?\s*$/m); return m ? <OptionsCard options={m[1].split(/,\s*/).filter(Boolean)} onPick={(v: string) => void send(v)} /> : null; })()}
-                      {!isUser && /Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) && <ApiKeyCard onSave={(a: string, b: string) => void send(`Chave pública: ${a}\nChave secreta: ${b}`)} />}
+                      {!isUser && /\?|Opções:|Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) && (() => { const st = parseQuestions(shownText); return st.length ? <QuestionsCard steps={st} onSubmit={(v: string) => void send(v)} /> : null; })()}
                       {thumbs.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-2">
                           {thumbs.map((src) => (

@@ -794,7 +794,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     }
 
     // NEXORA ENGINE V2 — subsistemas 2–6: o usuário escolhe cada serviço e envia as chaves; depois as tabelas reais são criadas.
-    if (!hasVersion) {
+    { // roda também após a criação: respostas posteriores são integradas
       const v2m = await import("./nexora-engine-v2");
       if (v2m.isEngineV2Active()) {
         const orch = await import("./nexora-engine-v2/orchestrator");
@@ -814,9 +814,14 @@ export const chatBuilder = createServerFn({ method: "POST" })
             ] as never);
             return { ok: false as const, code: "ROUTED" as const, message: msg, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
           };
-          if (!step.done) return ask(step.question);
-          const t = await os.materializeAppTables(String(project.id), plan.archetypes);
-          if (!t.ok) return ask(`Não consegui criar as tabelas do seu aplicativo agora (${t.error}). Nada foi cobrado. Tente de novo em instantes.`);
+          void ask;
+          // Nunca para a produção: pergunta no chat e segue criando; a resposta é integrada depois.
+          if (!step.done) {
+            await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: `Já estou criando seu projeto. ${step.question}` } as never);
+          } else {
+            const t = await os.materializeAppTables(String(project.id), plan.archetypes);
+            if (!t.ok) console.warn("[ai-builder][v2] tabelas adiadas", t.error);
+          }
         }
       }
     }

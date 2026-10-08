@@ -262,7 +262,8 @@ export function runEngineV2(input: V2Input): V2Result {
     if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
     if (/href="#"|href=""/.test(html)) return { ok: false, reason: "DEAD_LINK", stages };
     for (const [id] of nav.slice(1)) if (!html.includes(`id="${id}"`)) return { ok: false, reason: `NAV_${id}`, stages };
-    // Nunca bloqueia: dados faltantes viram pergunta no chat e são integrados depois.
+    // Nunca bloqueia: dados faltantes viram pergunta no chat e são integrados depois (só prompt vazio falha).
+    if (!String(input.prompt ?? "").trim()) return { ok: false, reason: "NEEDS_USER_INPUT", stages, questions: missingInfoV2(input) };
     stages.push("gate");
     return { ok: true, html, stages, repaired: rep.fixes };
   } catch (e) {

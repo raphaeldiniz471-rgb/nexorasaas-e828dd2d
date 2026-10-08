@@ -1154,7 +1154,9 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     // injeta a diretiva no prompt e serve como fallback determinístico.
     let engineRun: Awaited<ReturnType<typeof runGenerativeEngine>> | null = null;
     let engineDirective = "";
-    try {
+    // Motor V2 ativo: o motor V1 não roda mais em paralelo.
+    const v2Primary = (await import("./nexora-engine-v2")).isEngineV2Active();
+    if (!v2Primary) try {
       engineRun = await runGenerativeEngine({
         projectId: data.projectId,
         prompt: data.message,

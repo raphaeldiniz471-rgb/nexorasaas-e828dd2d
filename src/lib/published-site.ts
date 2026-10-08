@@ -8,7 +8,8 @@ const leadScript = (slug: string) =>
 
 export function preparePublishedHtml(html: string, slug: string, canonicalOrigin?: string, shareImage?: string | null) {
   const origin = (canonicalOrigin ?? `https://${slug}.mynexora.org`).replace(/\/$/, "");
-  const base = isCanonicalSiteHtml(html) ? html : renderCanonicalSiteHtml(html);
+  const isV2App = /data-app="/.test(html);
+  const base = isV2App || isCanonicalSiteHtml(html) ? html : renderCanonicalSiteHtml(html);
   const clean = base
 
     .replace(/<base\b[^>]*>/gi, "")
@@ -23,6 +24,8 @@ export function preparePublishedHtml(html: string, slug: string, canonicalOrigin
   const withSeo = /<\/head>/i.test(withoutOldShareMeta)
     ? withoutOldShareMeta.replace(/<\/head>/i, `${seo}</head>`)
     : `${seo}${withoutOldShareMeta}`;
+  // Apps/SaaS do Motor V2 têm formulários próprios (login, cadastros): sem captura de leads.
+  if (isV2App) return withSeo;
   const captureScript = leadScript(slug);
   const withLeadCapture = withSeo
     .replace(/<form\b/gi, '<form data-nexora-lead="true"')

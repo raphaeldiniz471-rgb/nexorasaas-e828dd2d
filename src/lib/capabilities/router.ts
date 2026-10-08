@@ -81,8 +81,10 @@ export function routeCapability(input: RouterInput): RouterResult {
     return { decision: "ambiguo", capabilityId: null, targetModule: null, confidence: 0, message: UNKNOWN_MESSAGE, actions: [], reason: "empty" };
   }
 
-  // 1. Não existe na Nexora
-  const ns = NOT_SUPPORTED.find((n) => n.signals.some((r) => r.test(t)));
+  // 1. Não existe na Nexora — no Criador, pedidos de software (SaaS/app/site/sistema)
+  // descrevem funcionalidades, não comandos ao assistente: nunca bloquear.
+  const softwareIntent = input.area === "project_builder" && /\b(saas|app|aplicativo|plataforma|sistema|site|landing|software|dashboard|loja)\b/.test(t);
+  const ns = softwareIntent ? undefined : NOT_SUPPORTED.find((n) => n.signals.some((r) => r.test(t)));
   if (ns) {
     const again = insisting(input.history, ns.label);
     const message = again

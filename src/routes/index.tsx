@@ -8,7 +8,6 @@ import { ScrollReveal } from "@/components/landing/scroll-reveal";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { supabase } from "@/integrations/supabase/client";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
-import presentationScene from "@/assets/nexora-presentation-continuous.jpg.asset.json";
 import {
   ArrowDown, ArrowRight, Blocks, Check, ChevronRight, CircleUserRound, Clock3,
   FileText, FolderKanban, Globe2, History, KeyRound, Layers3, LayoutDashboard,
@@ -91,9 +90,7 @@ function Landing() {
 
   return (
     <div className="nx-cinema">
-      <div className="nx-c-continuous-scene" aria-hidden="true">
-        <img src={presentationScene.url} width={1920} height={1088} alt="" fetchPriority="high" />
-      </div>
+      <div className="nx-c-continuous-scene" aria-hidden="true" />
       <header className="nx-c-header">
         <div className="nx-c-nav">
           <Brand />

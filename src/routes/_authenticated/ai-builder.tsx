@@ -1254,7 +1254,7 @@ export function BuilderPage() {
 
   const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
   const externalPreviewUrl =
-    activeId && previewToken ? `https://mynexora.org/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+    activeId && previewToken ? `${typeof window !== "undefined" ? window.location.origin : "https://mynexora.org"}/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
   const openInlinePreview = () => {
     const isMobileViewport = typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
     setPreviewDevice(isMobileViewport ? "mobile" : "desktop");

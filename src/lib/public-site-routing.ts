@@ -157,6 +157,6 @@ export function resolvePublicUrl(args: {
     const host = normalizeHostname(primary.domain);
     return { url: `https://${host}`, host, source: "custom-domain" };
   }
-  const host = normalizeHostname(nexoraSubdomainUrl(args.slug));
-  return { url: `https://${host}`, host, source: "nexora-subdomain" };
+  // Subdomínios não têm DNS curinga: usar caminho no domínio principal.
+  return { url: nexoraPathUrl(args.slug), host: NEXORA_SITE_ROOT, source: "nexora-path" };
 }

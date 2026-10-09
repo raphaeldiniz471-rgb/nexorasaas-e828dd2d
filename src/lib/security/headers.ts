@@ -19,7 +19,7 @@ const CONNECT = [
 const CSP = [
   "default-src 'self'",
   // Vite/HMR e a hidratação do TanStack exigem inline; eval fica fora.
-  "script-src 'self' 'unsafe-inline' https://*.lovable.app https://*.lovable.dev https://accounts.google.com",
+  "script-src 'self' 'unsafe-inline' https://*.lovable.app https://*.lovable.dev https://accounts.google.com https://esm.sh",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",

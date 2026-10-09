@@ -30,17 +30,16 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  for (const name of opts.items.slice(0, MAX_IMAGES)) {
+  // Em paralelo: o tempo total é o de uma imagem só.
+  await Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name) => {
     try {
       const bytes = await generateOne(apiKey, `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". Clean light background, soft lighting, centered, photorealistic, no text, no watermark.`);
-      if (!bytes) continue;
+      if (!bytes) return;
       const path = `${opts.projectId}/v2-${slug(name)}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (!up.error) out[name] = `/api/public/site-image?path=${encodeURIComponent(path)}`;
-    } catch (e) {
-      if ((e as Error).message.startsWith("STOP_")) break; // sem créditos/negado: não insiste
-    }
-  }
+    } catch { /* falha individual mantém visual padrão */ }
+  }));
   return out;
 }
 

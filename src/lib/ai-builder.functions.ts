@@ -933,12 +933,15 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .map((url, i) => `${i + 1}. ${url}`)
         .join("\n")}\nUse estas imagens nos elementos <img> (hero, galeria, destaques) antes de qualquer outra. Nunca as substitua por fotos de banco.`;
     }
-    const needsImages = userAssets.length < 3 &&
+    // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
+    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" &&
+      !!(await import("./nexora-engine-v2/apps")).detectAppKind(data.message);
+    const needsImages = !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
         )) ||
-      /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message);
+      /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message));
     if (needsImages) {
       try {
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");
@@ -1253,26 +1256,26 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (r.ok && len < 8_000_000) referenceImage = new Uint8Array(await r.arrayBuffer());
           }
         } catch (e) { console.warn("[ai-builder][v2] referência visual ignorada", (e as Error).message); }
-        // Fotos por IA só para sistemas complexos (política em image-policy.ts).
+        // Imagens IA na quantidade necessária por tipo, todas em paralelo:
+        // lojas/marketplaces → fotos de produtos; SaaS/apps → logo + capa + 2 ícones.
         let itemImages: Record<string, string> = {};
-        try {
-          const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
-          if (names.length) {
-            const { generateItemImagesV2 } = await import("./nexora-engine-v2/images.server");
-            itemImages = await generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names });
-          }
-        } catch (e) { console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message); }
-        // Identidade visual 3D por IA (logo, capa, ícones) para apps/SaaS; falha mantém visual padrão.
         let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
-        try {
-          const { detectAppKind } = await import("./nexora-engine-v2/apps");
-          if (detectAppKind(data.message)) {
+        const { detectAppKind } = await import("./nexora-engine-v2/apps");
+        const kindV2 = detectAppKind(data.message);
+        const imgs = await import("./nexora-engine-v2/images.server");
+        await Promise.all([
+          (async () => {
+            if (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace") return;
+            const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
+            if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, 4) });
+          })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
+          (async () => {
+            if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
-            const { generateBrandVisualsV2 } = await import("./nexora-engine-v2/images.server");
-            visuals = await generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", modules: mods.length ? mods : ["métricas", "clientes", "planos", "alertas"] });
-          }
-        } catch (e) { console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message); }
+            visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", modules: (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
+          })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
+        ]);
         // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.
         let v2Prompt = data.message;
         try {

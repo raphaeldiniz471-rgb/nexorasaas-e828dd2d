@@ -38,7 +38,12 @@ export const Route = createFileRoute("/api/public/preview/$projectId")({
           .order("version", { ascending: false })
           .limit(1)
           .maybeSingle();
-        if (spec) {
+        let v2Html = "";
+        if (project.current_version_id) {
+          const { data: cv } = await supabaseAdmin.from("ai_builder_versions").select("html").eq("id", project.current_version_id).maybeSingle();
+          if (cv?.html && /data-app="/.test(cv.html)) v2Html = cv.html;
+        }
+        if (spec && !v2Html) {
           return Response.redirect(`${url.origin}/sys/${params.projectId}?t=${encodeURIComponent(token)}`, 302);
         }
 

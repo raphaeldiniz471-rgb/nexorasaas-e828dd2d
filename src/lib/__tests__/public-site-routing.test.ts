@@ -46,13 +46,13 @@ describe("public-site-routing", () => {
     expect(r.url).toBe("https://petshop.com.br");
   });
 
-  it("usa subdomínio Nexora quando o domínio não está ativo", () => {
+  it("usa caminho /s/ no domínio Nexora quando o domínio não está ativo", () => {
     const r = resolvePublicUrl({
       slug: "pet-shop",
       domains: [{ domain: "petshop.com.br", status: "pending" }],
     });
-    expect(r.url).toBe("https://pet-shop.mynexora.org");
-    expect(r.host).toBe("pet-shop.mynexora.org");
-    expect(r.source).toBe("nexora-subdomain");
+    expect(r.url).toBe("https://mynexora.org/s/pet-shop");
+    expect(r.host).toBe("mynexora.org");
+    expect(r.source).toBe("nexora-path");
   });
 });

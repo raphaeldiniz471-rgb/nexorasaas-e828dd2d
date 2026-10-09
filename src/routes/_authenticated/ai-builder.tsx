@@ -482,7 +482,7 @@ export function BuilderPage() {
   const publishedSlug = publication.data?.slug ?? null;
   const publicUrl =
     (publication.data as { publicUrl?: string } | null | undefined)?.publicUrl ??
-    (publishedSlug ? `https://${publishedSlug}.mynexora.org` : "");
+    (publishedSlug ? `https://mynexora.org/s/${publishedSlug}` : "");
 
   const runMenuAction = (action: MenuAction) => {
     if (action.type === "route") {
@@ -585,7 +585,7 @@ export function BuilderPage() {
     }
     setCoverBusy(true);
     try {
-      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://${slug}.mynexora.org`;
+      const auto = `https://image.thum.io/get/width/1920/crop/1080/noanimate/refresh/1/https://mynexora.org/s/${slug}`;
       await setCoverFn({ data: { projectId: activeId, url: auto } });
       await refreshCover();
       await qc.invalidateQueries({ queryKey: ["my-sites"] });
@@ -620,7 +620,7 @@ export function BuilderPage() {
     setPublishing(true);
     try {
       const res = await publishFn({ data: { projectId: activeId, slug } });
-      toast.success(`Publicado em ${(res as { publicUrl?: string }).publicUrl ?? `${res.slug}.mynexora.org`}`);
+      toast.success(`Publicado em ${(res as { publicUrl?: string }).publicUrl ?? `mynexora.org/s/${res.slug}`}`);
       await qc.invalidateQueries({ queryKey: ["aib-publication", activeId] });
       await qc.invalidateQueries({ queryKey: ["aib-cover", activeId] });
       await qc.invalidateQueries({ queryKey: ["my-sites"] });

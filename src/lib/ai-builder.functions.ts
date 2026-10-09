@@ -936,7 +936,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
     // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
     const v2App = process.env["NEXORA_ENGINE_V2"] === "1" &&
       !!(await import("./nexora-engine-v2/apps")).detectAppKind(data.message);
-    const needsImages = !v2App && (userAssets.length < 3 &&
+    const needsImages = process.env["NEXORA_ENGINE_V2"] !== "1" && !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
@@ -1500,7 +1500,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       let structuredHtml = repairedHtml;
       let repairedRoles: string[] = [];
       let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
-      if (!compliance.ok) {
+      if (!v2Html && !compliance.ok) {
         const fix = repairSiteStructure(structuredHtml, siteCtx, siteContract, analyzeSiteHtml(structuredHtml).kinds);
         structuredHtml = fix.html;
         repairedRoles = fix.repaired;
@@ -1547,7 +1547,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       const visualConstraintsForGate = canonicalPlan?.plan?.interpretation?.visualConstraints;
       const gateAttempts: Array<{ attempt: number; score: number; violations: string[]; repaired: string[] }> = [];
       let gateReport = auditDesignTokenFidelity(structuredHtml, projectTokens, visualConstraintsForGate);
-      for (let attempt = 1; attempt <= 2 && !gateReport.ok; attempt++) {
+      for (let attempt = 1; attempt <= 2 && !v2Html && !gateReport.ok; attempt++) {
         const repair = repairVisualViolations(structuredHtml, gateReport.violations, projectTokens, visualConstraintsForGate);
         gateAttempts.push({
           attempt,

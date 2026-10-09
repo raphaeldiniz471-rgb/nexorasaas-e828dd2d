@@ -1519,6 +1519,213 @@ export type Database = {
         }
         Relationships: []
       }
+      bf_appointments: {
+        Row: {
+          client_id: string | null
+          created_at: string | null
+          id: string
+          paid: boolean
+          price: number
+          service_id: string | null
+          starts_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          paid?: boolean
+          price?: number
+          service_id?: string | null
+          starts_at: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          client_id?: string | null
+          created_at?: string | null
+          id?: string
+          paid?: boolean
+          price?: number
+          service_id?: string | null
+          starts_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bf_appointments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "bf_clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bf_appointments_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "bf_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bf_barbershops: {
+        Row: {
+          address: string | null
+          close_time: string | null
+          created_at: string | null
+          name: string
+          open_days: string | null
+          open_time: string | null
+          owner_name: string | null
+          phone: string | null
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          close_time?: string | null
+          created_at?: string | null
+          name?: string
+          open_days?: string | null
+          open_time?: string | null
+          owner_name?: string | null
+          phone?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          close_time?: string | null
+          created_at?: string | null
+          name?: string
+          open_days?: string | null
+          open_time?: string | null
+          owner_name?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bf_clients: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          phone: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          phone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bf_payments: {
+        Row: {
+          amount: number
+          created_at: string | null
+          id: string
+          provider_ref: string | null
+          status: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          id?: string
+          provider_ref?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          id?: string
+          provider_ref?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bf_services: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          duration_min: number
+          id: string
+          name: string
+          price: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          duration_min?: number
+          id?: string
+          name: string
+          price?: number
+          user_id?: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          duration_min?: number
+          id?: string
+          name?: string
+          price?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bf_subscriptions: {
+        Row: {
+          amount: number
+          canceled_at: string | null
+          next_billing: string | null
+          plan: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          canceled_at?: string | null
+          next_billing?: string | null
+          plan?: string
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          canceled_at?: string | null
+          next_billing?: string | null
+          plan?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       billing_events: {
         Row: {
           created_at: string

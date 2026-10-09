@@ -1255,6 +1255,9 @@ export function BuilderPage() {
   const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
   const externalPreviewUrl =
     activeId && previewToken ? `${typeof window !== "undefined" ? window.location.origin : "https://mynexora.org"}/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
+  // Apps da V2: o visualizador abre o endereço real do projeto (mesmo do publicado).
+  const isV2Html = !!html && /data-app="/.test(html);
+  const v2FrameSrc = isV2Html && externalPreviewUrl ? externalPreviewUrl : "";
   const openInlinePreview = () => {
     const isMobileViewport = typeof window !== "undefined" && window.matchMedia("(max-width: 1023px)").matches;
     setPreviewDevice(isMobileViewport ? "mobile" : "desktop");
@@ -2223,7 +2226,7 @@ export function BuilderPage() {
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
               <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
-                {hasSystemSpec && activeId ? (
+                {hasSystemSpec && activeId && !isV2Html ? (
                   <div className="h-full w-full text-left">
                     <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} refreshKey={previewKey} /></PreviewErrorBoundary>
                   </div>
@@ -2232,7 +2235,7 @@ export function BuilderPage() {
                     key={previewKey}
                     ref={iframeRef}
                     title="site"
-                    srcDoc={previewHtml}
+                    {...(v2FrameSrc && !editMode ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                     style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
                     className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
@@ -2779,7 +2782,7 @@ export function BuilderPage() {
                     transform: `translateX(${offsetX}px) scale(${scale})`,
                   }}
                 >
-                  {hasSystemSpec && activeId ? (
+                  {hasSystemSpec && activeId && !isV2Html ? (
                     <div className="h-full w-full overflow-auto bg-background text-left">
                       <PreviewErrorBoundary key={previewKey}>
                         <SystemRenderEngine projectId={activeId} refreshKey={previewKey} />
@@ -2789,7 +2792,7 @@ export function BuilderPage() {
                     <iframe
                       key={previewKey}
                       title="Pré-visualização completa"
-                      srcDoc={previewHtml}
+                      {...(v2FrameSrc ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                       className="block h-full w-full border-0 bg-white"
                       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                     />

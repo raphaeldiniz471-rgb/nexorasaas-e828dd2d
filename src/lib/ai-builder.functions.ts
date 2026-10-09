@@ -933,12 +933,15 @@ export const chatBuilder = createServerFn({ method: "POST" })
         .map((url, i) => `${i + 1}. ${url}`)
         .join("\n")}\nUse estas imagens nos elementos <img> (hero, galeria, destaques) antes de qualquer outra. Nunca as substitua por fotos de banco.`;
     }
-    const needsImages = userAssets.length < 3 &&
+    // Apps/SaaS do Motor V2 usam só imagens IA próprias: sem busca externa de fotos.
+    const v2App = process.env["NEXORA_ENGINE_V2"] === "1" &&
+      !!(await import("./nexora-engine-v2/apps")).detectAppKind(data.message);
+    const needsImages = !v2App && (userAssets.length < 3 &&
       (!hasVersion &&
         !/(dashboard|crm|erp|sistema administrativo|painel interno|backoffice)/i.test(
           data.message,
         )) ||
-      /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message);
+      /(imagem|foto|visual|hero|galeria|cat[áa]logo|produto)/i.test(data.message));
     if (needsImages) {
       try {
         const { searchAndStoreSiteImages } = await import("./site-image-search.server");

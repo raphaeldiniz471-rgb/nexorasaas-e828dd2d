@@ -518,7 +518,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
       visualFingerprintAfter = resolution.tokenFingerprintAfter;
     }
 
-    if (!canonical.legacy && visual && !themeOp) {
+    if (!/data-app="/.test(html) && !canonical.legacy && visual && !themeOp) {
       const activeTokens = resolution?.tokens ?? canonical.tokens;
       const activeConstraints = resolution?.constraints ?? canonical.constraints;
       const gate = runEditFidelityGate(editedHtml, activeTokens, activeConstraints);
@@ -559,7 +559,7 @@ export const editSiteByChat = createServerFn({ method: "POST" })
     // REGRESSION GUARD no HTML (vale também para sites legados).
     {
       const { classifyMutation, htmlRegressionGuard } = await import("./site-state/mutations");
-      const drift = themeOp || renamedTo ? [] : htmlRegressionGuard(html, outcome.html, classifyMutation(data.prompt)?.intent);
+      const drift = themeOp || renamedTo || /data-app="/.test(html) ? [] : htmlRegressionGuard(html, outcome.html, classifyMutation(data.prompt)?.intent);
       if (drift.length) {
         console.warn("[chat-edit][regressionGuard]", { projectId: project.id, drift });
         await releaseHeld();

@@ -2223,7 +2223,7 @@ export function BuilderPage() {
                     srcDoc={previewHtml}
                     style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
                     className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
-                    sandbox="allow-scripts allow-same-origin"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   />
                 ) : (
                   <div className="px-4">

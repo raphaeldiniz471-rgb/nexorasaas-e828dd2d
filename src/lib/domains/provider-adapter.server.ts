@@ -119,14 +119,12 @@ export async function checkMany(sld: string, tlds: string[]): Promise<Availabili
 }
 
 /** Credencial do registrador ativa? Sem isso o registro fica em fila (nunca "fake ativo"). */
-export function registrarConfigured(provider: TldProvider): boolean {
-  return provider === "br"
-    ? Boolean(process.env["REGISTROBR_API_KEY"])
-    : Boolean(process.env["DOMAIN_REGISTRAR_API_KEY"]);
+export function registrarConfigured(_provider?: TldProvider): boolean {
+  return Boolean(process.env["OPENPROVIDER_USERNAME"] && process.env["OPENPROVIDER_PASSWORD"]);
 }
 
 /**
- * Registro no provider. Sem credencial configurada a operação fica
+ * Registro REAL no registrador. Sem credencial a operação fica
  * `PENDING_REGISTRATION` (fila operacional) — jamais marcada como ativa.
  */
 export async function providerRegister(args: {
@@ -134,39 +132,46 @@ export async function providerRegister(args: {
   provider: TldProvider;
   years: number;
   idempotencyKey: string;
+  registrant?: import("./registrar-payload").Registrant | null;
 }): Promise<ProviderOpResult> {
   if (!registrarConfigured(args.provider)) {
     return { ok: true, state: "PENDING_REGISTRATION", reference: args.idempotencyKey, errorCode: "REGISTRAR_NOT_CONFIGURED" };
   }
-  return { ok: true, state: "REGISTERING", reference: args.idempotencyKey };
+  if (!args.registrant) return { ok: false, state: "FAILED", errorCode: "MISSING_REGISTRANT" };
+  const opr = await import("./registrar-openprovider.server");
+  try {
+    // Idempotência: se já existe na conta do registrador, não registra de novo.
+    const existing = await opr.opDomainState(args.domain).catch(() => null);
+    if (existing) return { ok: true, state: existing.state, reference: existing.id };
+    const handle = await opr.opCreateCustomer(args.registrant);
+    const r = await opr.opRegister({ domain: args.domain, years: args.years, handle, document: args.registrant.document });
+    return { ok: true, state: r.state, reference: r.id };
+  } catch (e) {
+    console.error("[registrar] register", (e as Error).message);
+    return { ok: false, state: "PENDING_REGISTRATION", reference: args.idempotencyKey, errorCode: "REGISTRAR_ERROR" };
+  }
 }
 
-/**
- * Aplica os registros de DNS (A/TXT) no registrador quando a Nexora gerencia o
- * DNS do domínio. Sem credencial ativa o pedido fica na fila operacional — o
- * ciclo de reconciliação reaplica automaticamente.
- */
+/** Consulta o estado atual no registrador (usado pela reconciliação). */
+export async function providerDomainState(domain: string) {
+  if (!registrarConfigured()) return null;
+  const opr = await import("./registrar-openprovider.server");
+  return opr.opDomainState(domain).catch(() => null);
+}
+
+/** Aplica a zona DNS no registrador (Nexora gerencia o DNS). */
 export async function providerConfigureDns(args: {
   domain: string;
   provider: TldProvider;
   records: Array<{ type: "A" | "TXT" | "CNAME"; name: string; value: string }>;
 }): Promise<{ applied: boolean; reason?: string }> {
-  if (!registrarConfigured(args.provider)) {
-    return { applied: false, reason: "REGISTRAR_NOT_CONFIGURED" };
-  }
-  const base = process.env["DOMAIN_DNS_API_URL"];
-  const key = args.provider === "br" ? process.env["REGISTROBR_API_KEY"] : process.env["DOMAIN_REGISTRAR_API_KEY"];
-  if (!base) return { applied: false, reason: "DNS_API_NOT_CONFIGURED" };
+  if (!registrarConfigured(args.provider)) return { applied: false, reason: "REGISTRAR_NOT_CONFIGURED" };
   try {
-    const res = await fetch(`${base.replace(/\/$/, "")}/zones/${encodeURIComponent(args.domain)}/records`, {
-      method: "PUT",
-      headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
-      body: JSON.stringify({ records: args.records }),
-    });
-    if (!res.ok) return { applied: false, reason: `DNS_API_${res.status}` };
+    const opr = await import("./registrar-openprovider.server");
+    await opr.opApplyZone(args.domain, args.records);
     return { applied: true };
   } catch (e) {
-    return { applied: false, reason: `DNS_API_ERROR:${(e as Error).name}` };
+    return { applied: false, reason: (e as Error).message.slice(0, 80) };
   }
 }
 
@@ -174,22 +179,45 @@ export async function providerRenew(args: { domain: string; provider: TldProvide
   if (!registrarConfigured(args.provider)) {
     return { ok: true, state: "PENDING_REGISTRATION", errorCode: "REGISTRAR_NOT_CONFIGURED" };
   }
-  return { ok: true, state: "ACTIVE" };
+  try {
+    const opr = await import("./registrar-openprovider.server");
+    await opr.opRenew(args.domain, args.years);
+    return { ok: true, state: "ACTIVE" };
+  } catch (e) {
+    console.error("[registrar] renew", (e as Error).message);
+    return { ok: false, state: "FAILED", errorCode: "REGISTRAR_ERROR" };
+  }
 }
 
-export async function providerTransfer(args: { domain: string; provider: TldProvider; authCode: string }): Promise<ProviderOpResult> {
+export async function providerTransfer(args: {
+  domain: string;
+  provider: TldProvider;
+  authCode: string;
+  registrant?: import("./registrar-payload").Registrant | null;
+}): Promise<ProviderOpResult> {
   const entry = findTld(args.domain.split(".").slice(1).join("."));
   if (entry && !entry.transferable) return { ok: false, state: "FAILED", errorCode: "TLD_TRANSFER_UNSUPPORTED" };
   if (!args.authCode.trim()) return { ok: false, state: "FAILED", errorCode: "MISSING_AUTH_CODE" };
-  if (!registrarConfigured(args.provider)) return { ok: true, state: "TRANSFER_PENDING", errorCode: "REGISTRAR_NOT_CONFIGURED" };
-  return { ok: true, state: "TRANSFER_PENDING" };
+  if (!registrarConfigured(args.provider) || !args.registrant) return { ok: true, state: "TRANSFER_PENDING", errorCode: "REGISTRAR_NOT_CONFIGURED" };
+  try {
+    const opr = await import("./registrar-openprovider.server");
+    const handle = await opr.opCreateCustomer(args.registrant);
+    await opr.opTransfer(args.domain, args.authCode, handle);
+    return { ok: true, state: "TRANSFER_PENDING" };
+  } catch (e) {
+    console.error("[registrar] transfer", (e as Error).message);
+    return { ok: false, state: "FAILED", errorCode: "REGISTRAR_ERROR" };
+  }
 }
 
 /** Mensagem amigável: o código técnico permanece só nos logs. */
 export function friendlyError(code?: string): string {
   switch (code) {
     case "REGISTRAR_NOT_CONFIGURED":
+    case "REGISTRAR_ERROR":
       return "Seu pedido entrou na fila e será concluído automaticamente. Nenhuma cobrança extra será feita.";
+    case "MISSING_REGISTRANT":
+      return "Faltam os dados do titular do domínio. Atualize-os para concluir o registro.";
     case "TLD_TRANSFER_UNSUPPORTED":
       return "Essa extensão não permite transferência por aqui.";
     case "MISSING_AUTH_CODE":

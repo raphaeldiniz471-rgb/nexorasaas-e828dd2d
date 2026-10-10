@@ -1,0 +1,1 @@
+- Veracidade do Assistente: `src/lib/assistant/epistemic.ts` (puro) interpreta a pergunta, triangula fontes por domínio/nível, descarta redes sociais, valores divergentes do consenso e frases implausíveis; `research.server.ts` anexa o veredito e respostas só afirmam o que passou — evita fato inventado ou de fonte única fraca.

@@ -23,4 +23,3 @@
 - Layout do AI Builder: `src/lib/site-state/layout.ts` é a única fonte de container, ritmo, split e alternância (contador só de seções split, grid-template-areas, sem rtl/display:contents) — evita eixos e lados inconsistentes entre engines.
 - Nexora Engine V2 (`src/lib/nexora-engine-v2/`): pipeline isolado ligado só por `NEXORA_ENGINE_V2="1"`; repara antes de reprovar, pergunta no chat (sem cobrar) quando faltam dados e usa foto anexada do armazenamento como referência visual — nunca inventa dados. Regras internas em `src/lib/nexora-engine-v2/AGENTS.md`.
 - Banco de Dados Seguro: regras em `src/lib/vault/AGENTS.md`.
-- Veracidade do Assistente: `src/lib/assistant/epistemic.ts` (puro) interpreta a pergunta, triangula fontes por domínio/nível, descarta redes sociais, valores divergentes do consenso e frases implausíveis; `research.server.ts` anexa o veredito e respostas só afirmam o que passou — evita fato inventado ou de fonte única fraca.

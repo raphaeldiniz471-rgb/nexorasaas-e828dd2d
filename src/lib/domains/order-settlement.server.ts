@@ -64,6 +64,7 @@ export async function settleDomainOrder(args: {
     provider,
     years: Number(o["years"] ?? 1),
     idempotencyKey: String(o["idempotency_key"] ?? args.orderId),
+    registrant: (o["registrant"] as never) ?? null,
   });
 
   // O site escolhido na compra só é aplicado se ainda pertencer ao usuário.

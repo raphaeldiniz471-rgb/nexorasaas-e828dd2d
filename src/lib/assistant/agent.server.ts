@@ -270,9 +270,9 @@ async function reasonedAnswer(
     ]);
     if (!text || text.length < 2) return null;
     const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
-    const contract = buildRequestContract(params.message, params.history as never);
-    const check = validateAgainstContract(contract, text) as { ok?: boolean };
-    if (check && check.ok === false) return null;
+    const contract = buildRequestContract(params.message, params.history.map((h) => ({ role: h.role, content: h.content })) as never);
+    const check = validateAgainstContract(contract, text);
+    if (!check.overallValid) return null;
     return { reply: text, intent: native.intent === "sem_resposta" ? "conhecimento_geral" : native.intent, actions: [], suggestions: native.suggestions };
   } catch (err) {
     console.error("[assistant] raciocínio falhou, usando motor nativo:", (err as Error)?.message);

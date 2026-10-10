@@ -457,10 +457,8 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
 
   // 6. Roteamento: o que respondo sozinho x o que preciso pesquisar
   const route = classifyQuestion(msg);
-  const topic = msg
-    .replace(/^(o que (e|é)|quem (e|é)|me (explique|fale sobre)|explique|defina|qual (e|é)|pesquise( sobre)?|busque|procure)\s+/i, "")
-    .replace(/\?+$/, "")
-    .trim();
+  const { interpretQuery } = await import("./epistemic");
+  const topic = interpretQuery(msg).topic;
 
   const webSearch = async () => {
     const r = await safe(async () => {

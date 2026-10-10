@@ -222,9 +222,8 @@ export async function planTurn(params: {
   mode?: string;
   level?: import("./levels").AssistantLevel;
 }): Promise<AssistantPlan> {
-  // Motor 100% nativo: zero chamadas a IA externa.
   const { nativePlan } = await import("./native-brain.server");
-  return nativePlan({
+  const native = await nativePlan({
     message: params.message,
     context: params.context,
     extraBlocks: params.extraBlocks,
@@ -232,6 +231,53 @@ export async function planTurn(params: {
     level: params.level ?? "simple",
     userId: params.userId,
   });
+  // Dados reais, cálculos e ações continuam determinísticos (nunca passam pela IA).
+  if (!OPEN_KNOWLEDGE_INTENTS.has(native.intent) || native.actions.length) return native;
+  return (await reasonedAnswer(params, native)) ?? native;
+}
+
+/** Intenções de conhecimento aberto: aqui a IA raciocina sobre o pedido inteiro. */
+const OPEN_KNOWLEDGE_INTENTS = new Set(["sem_resposta", "conhecimento_geral", "pesquisa_web", "conversar"]);
+
+const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
+1. Primeiro identifique o objetivo real do pedido inteiro — não responda só a palavras soltas.
+2. Fatos externos: use apenas afirmações validadas no bloco PESQUISA WEB/CRÍTICO; nunca use as DESCARTADAS.
+3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
+4. Separe fato confirmado de estimativa. Sem confirmação, diga claramente que não foi possível confirmar — nunca invente números, datas, nomes ou citações.
+5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.`;
+
+async function reasonedAnswer(
+  params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel },
+  native: AssistantPlan,
+): Promise<AssistantPlan | null> {
+  try {
+    const { generateContent } = await import("./generative.server");
+    const material = [
+      ...(params.extraBlocks ?? []),
+      native.intent !== "sem_resposta" ? `RESPOSTA VERIFICADA PELO MOTOR NATIVO:\n${native.reply}` : "",
+    ].filter(Boolean).join("\n\n");
+    const text = await Promise.race([
+      generateContent({
+        kind: "answer",
+        level: params.level ?? "simple",
+        userId: params.userId,
+        userMessage: params.message,
+        history: params.history,
+        material: material || undefined,
+        extraInstruction: CRITIC_RULES,
+      }),
+      new Promise<null>((r) => setTimeout(() => r(null), 25000)),
+    ]);
+    if (!text || text.length < 2) return null;
+    const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
+    const contract = buildRequestContract(params.message, params.history.map((h) => ({ role: h.role, content: h.content })) as never);
+    const check = validateAgainstContract(contract, text);
+    if (!check.overallValid) return null;
+    return { reply: text, intent: native.intent === "sem_resposta" ? "conhecimento_geral" : native.intent, actions: [], suggestions: native.suggestions };
+  } catch (err) {
+    console.error("[assistant] raciocínio falhou, usando motor nativo:", (err as Error)?.message);
+    return null;
+  }
 }
 
 

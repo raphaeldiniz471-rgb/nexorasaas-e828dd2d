@@ -4,6 +4,7 @@
  * memória, contexto, base de conhecimento Nexora, ferramentas/ações).
  * Determinístico e testável: nada de IA aqui, apenas classificação.
  */
+import { interpretQuery } from "./epistemic";
 
 export type AssistantMode =
   | "conversa"
@@ -60,17 +61,9 @@ const ANALYZE = ["analise", "analisar", "compare", "comparar", "avalie", "metric
 const CREATE = ["escreva", "crie um texto", "roteiro", "campanha", "post", "gere", "monte", "elabore", "plano de"];
 const CODE = ["codigo", "code", "bug", "erro no", "typescript", "javascript", "python", "sql", "api", "funcao", "regex", "stacktrace"];
 
-/** Extrai consultas de pesquisa a partir da mensagem (sem inventar termos). */
+/** Consultas pelo interpretador epistêmico (preserva o assunto completo). */
 function buildQueries(message: string): string[] {
-  const clean = message
-    .replace(/^(pesquise|pesquisar|busque|procure|me diga|qual e|qual é|quais)\s+/i, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  const base = clean.slice(0, 180);
-  const out = [base];
-  const year = new Date().getFullYear();
-  if (!/\d{4}/.test(base)) out.push(`${base} ${year}`);
-  return out.filter(Boolean).slice(0, 2);
+  return interpretQuery(message.slice(0, 300)).queries.slice(0, 3);
 }
 
 export function routeRequest(message: string, opts?: { hasHistory?: boolean }): RouteDecision {

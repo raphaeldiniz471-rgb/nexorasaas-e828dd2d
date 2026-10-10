@@ -206,7 +206,7 @@ export async function autoConfigureDomain(args: {
           .update({ primary_domain: domain, updated_at: now } as never)
           .eq("id", s["id"]);
       }
-      publicUrl = status === "active" ? `https://${domain}` : `https://${s["slug"]}.mynexora.org`;
+      publicUrl = status === "active" ? `https://${domain}` : `https://mynexora.org/s/${s["slug"]}`;
     }
   }
 
@@ -244,6 +244,7 @@ export async function autoConfigureDomain(args: {
  */
 export async function reconcilePendingDomains(limit = 25): Promise<AutoConfigureResult[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await retryPaidRegistrations(supabaseAdmin);
   const { data } = await supabaseAdmin
     .from("custom_domains")
     .select("id,project_id")
@@ -261,4 +262,44 @@ export async function reconcilePendingDomains(limit = 25): Promise<AutoConfigure
     }
   }
   return out;
+}
+
+/**
+ * Pedidos PAGOS cujo registro ficou em fila (registrador fora do ar ou sem
+ * credencial no momento do pagamento) são registrados agora — idempotente.
+ */
+async function retryPaidRegistrations(db: any) {
+  const { registrarConfigured, providerRegister, providerDomainState } = await import("./provider-adapter.server");
+  if (!registrarConfigured()) return;
+  const { data } = await db
+    .from("domain_orders")
+    .select("id,domain,provider,years,idempotency_key,registrant,status,domain_id")
+    .eq("payment_status", "paid")
+    .in("status", ["PENDING_REGISTRATION", "REGISTERING"])
+    .limit(20);
+  for (const o of (data ?? []) as any[]) {
+    try {
+      const op =
+        o.status === "REGISTERING"
+          ? await providerDomainState(o.domain).then((s) => (s ? { state: s.state, reference: s.id, errorCode: null } : null))
+          : await providerRegister({
+              domain: o.domain,
+              provider: o.provider === "br" ? "br" : "generic",
+              years: Number(o.years ?? 1),
+              idempotencyKey: String(o.idempotency_key ?? o.id),
+              registrant: o.registrant ?? null,
+            });
+      if (!op) continue;
+      const now = new Date().toISOString();
+      await db
+        .from("domain_orders")
+        .update({ status: op.state, provider_reference: op.reference ?? null, error_code: op.errorCode ?? null, updated_at: now })
+        .eq("id", o.id);
+      if (op.state === "ACTIVE" && o.domain_id) {
+        await db.from("custom_domains").update({ registered_at: now, updated_at: now }).eq("id", o.domain_id);
+      }
+    } catch (e) {
+      console.warn("[domain-register-retry]", o.id, (e as Error).message);
+    }
+  }
 }

@@ -464,7 +464,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     const r = await safe(async () => {
       const { research, summarizeResearch } = await import("./research.server");
       const out = await research([topic], 4);
-      return out.ok && out.hits.length ? summarizeResearch(out) : null;
+      return out.ok && out.hits.length && out.verdict?.status !== "insufficient" ? summarizeResearch(out) : null;
     }, 9000);
     return r ?? null;
   };

@@ -1,0 +1,1 @@
+- Aulas v2: `composeLesson`/`validateLesson` (brains.server.ts) montam abertura→conceito→vídeo→aprofundamento→exemplos→como cai→atenção→vídeo→resumo→perguntas; aulas v1 abertas são recompostas; perguntas não repetem por jornada (enunciado+gabarito) — aula precisa ensinar, não só testar.

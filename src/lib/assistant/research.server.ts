@@ -20,6 +20,7 @@ export type ResearchResult = {
   queries: string[];
   hits: ResearchHit[];
   error?: string;
+  verdict?: import("./epistemic").EpistemicVerdict;
 };
 
 const TIER1 = [".gov", ".gov.br", "who.int", "un.org", "europa.eu", "bcb.gov.br", "ibge.gov.br", "inpe.br", "planalto.gov.br"];
@@ -94,7 +95,10 @@ async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> 
 
 /** Executa as consultas, deduplica por domínio e ordena por confiança. */
 export async function research(queries: string[], limitPerQuery = 5): Promise<ResearchResult> {
-  const qs = queries.filter(Boolean).slice(0, 2);
+  const { interpretQuery } = await import("./epistemic");
+  const base = queries.filter(Boolean);
+  const expanded = base.length ? [...base, ...interpretQuery(base[0]!).queries] : [];
+  const qs = Array.from(new Set(expanded.map((q) => q.trim()).filter(Boolean))).slice(0, 3);
   if (!qs.length) return { ok: false, queries: [], hits: [], error: "sem consulta" };
   try {
     const batches = await Promise.all(qs.map((q) => searchOnce(q, limitPerQuery).catch(() => [] as ResearchHit[])));
@@ -108,7 +112,11 @@ export async function research(queries: string[], limitPerQuery = 5): Promise<Re
       }
     }
     hits.sort((a, b) => a.tier - b.tier);
-    return { ok: hits.length > 0, queries: qs, hits: hits.slice(0, 8) };
+    const { evaluateEvidence } = await import("./epistemic");
+    const verdict = evaluateEvidence(interpretQuery(qs[0]!).topic, hits);
+    // Redes sociais/fóruns nunca entram como fato.
+    const trusted = hits.filter((h) => h.tier <= 4).slice(0, 8);
+    return { ok: trusted.length > 0, queries: qs, hits: trusted, verdict };
   } catch (err: unknown) {
     return { ok: false, queries: qs, hits: [], error: err instanceof Error ? err.message : "falha na pesquisa" };
   }
@@ -122,13 +130,22 @@ export function formatResearchBlock(r: ResearchResult): string {
   const lines = r.hits.map(
     (h, i) => `[${i + 1}] (nível ${h.tier}) ${h.title} — ${h.domain}\n    ${h.snippet}\n    ${h.url}`,
   );
-  return `PESQUISA WEB (consultas: ${r.queries.join(" | ")}). Use apenas o que está aqui como fato externo e cite as fontes usadas com o link:\n${lines.join("\n")}`;
+  const v = r.verdict;
+  const critic = v
+    ? `\nCRÍTICO EPISTÊMICO: veredito=${v.status}. Afirmações validadas por triangulação:\n${v.claims.map((c) => `- (${c.confidence}, ${c.domains.length} fonte(s)) ${c.text}`).join("\n") || "- nenhuma"}${v.rejected.length ? `\nDESCARTADAS (não use): ${v.rejected.slice(0, 5).map((x) => `"${x.text.slice(0, 80)}" — ${x.reason}`).join("; ")}` : ""}\nSe o veredito for insufficient, diga que não foi possível confirmar.`
+    : "";
+  return `PESQUISA WEB (consultas: ${r.queries.join(" | ")}). Use apenas o que está aqui como fato externo e cite as fontes usadas com o link:\n${lines.join("\n")}${critic}`;
 }
 
 /** Resumo objetivo sem expor fontes — usado nas respostas ao usuário. */
+import { renderVerdict as renderVerdictSafe } from "./epistemic";
+
 export function summarizeResearch(r: ResearchResult): string {
   if (!r.ok || !r.hits.length) {
     return "Não encontrei informações suficientes para responder com segurança.";
+  }
+  if (r.verdict) {
+    return renderVerdictSafe(r.verdict);
   }
   const lines = r.hits
     .slice(0, 3)

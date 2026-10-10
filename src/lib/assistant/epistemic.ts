@@ -198,10 +198,15 @@ export function evaluateEvidence(topic: string, hits: EvidenceHit[], now = new D
   // Agrupa frases equivalentes e mede apoio independente
   const claims: Claim[] = [];
   const used = new Set<number>();
+  cands.forEach((c, i) => {
+    if (numericFacts(c.text).some((f) => losing.has(`${f.key}=${f.value}`))) {
+      used.add(i);
+      rejected.push({ text: c.text, reason: "valor divergente do consenso das fontes", domain: c.domain });
+    }
+  });
   for (let i = 0; i < cands.length; i++) {
     if (used.has(i)) continue;
     const base = cands[i]!;
-    if (numericFacts(base.text).some((f) => losing.has(`${f.key}=${f.value}`))) { rejected.push({ text: base.text, reason: "valor divergente do consenso das fontes", domain: base.domain }); continue; }
     const domains = new Map<string, Tier>([[base.domain, base.tier]]);
     for (let j = i + 1; j < cands.length; j++) {
       const o = cands[j]!;

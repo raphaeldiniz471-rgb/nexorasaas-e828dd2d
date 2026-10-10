@@ -271,7 +271,7 @@ async function reasonedAnswer(
     if (!text || text.length < 2) return null;
     const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
     const contract = buildRequestContract(params.message, params.history as never);
-    const check = validateAgainstContract(text, contract as never) as { ok?: boolean };
+    const check = validateAgainstContract(contract, text) as { ok?: boolean };
     if (check && check.ok === false) return null;
     return { reply: text, intent: native.intent === "sem_resposta" ? "conhecimento_geral" : native.intent, actions: [], suggestions: native.suggestions };
   } catch (err) {

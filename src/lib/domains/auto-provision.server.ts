@@ -31,12 +31,10 @@ export type AutoConfigureResult = {
   isPrimary: boolean;
 };
 
-function desiredRecords(domain: string, token: string): DnsRecord[] {
-  return [
-    { type: "A", name: "@", value: NEXORA_A_RECORD },
-    { type: "A", name: "www", value: NEXORA_A_RECORD },
-    { type: "TXT", name: "_nexora", value: `nexora-verify=${token}` },
-  ];
+async function desiredRecords(_domain: string, token: string): Promise<DnsRecord[]> {
+  const { edgeRecords } = await import("./registrar-payload");
+  const { edgeCnameTarget, edgeApexIps } = await import("./edge-cloudflare.server");
+  return edgeRecords({ token, cnameTarget: edgeCnameTarget(), apexIps: edgeApexIps(), fallbackIp: NEXORA_A_RECORD });
 }
 
 async function resolveDns(name: string, type: "A" | "TXT" | "CNAME"): Promise<string[]> {

@@ -73,7 +73,7 @@ export async function autoConfigureDomain(args: {
   const userId = String(rec["user_id"]);
   const token = String(rec["verification_token"] ?? "");
   const projectId: string | null = (args.projectId ?? rec["project_id"] ?? null) as string | null;
-  const records = desiredRecords(domain, token);
+  const records = await desiredRecords(domain, token);
   const checks: AutoConfigureResult["checks"] = [];
 
   // Subdomínio Nexora: DNS e SSL já são gerenciados (wildcard).
@@ -82,7 +82,7 @@ export async function autoConfigureDomain(args: {
   let dnsApplied = managed;
   let dnsReason: string | undefined;
 
-  if (!managed) {
+  if (!managed && String(rec["dns_mode"] ?? "nexora") === "nexora") {
     const { providerConfigureDns } = await import("./provider-adapter.server");
     const applied = await providerConfigureDns({
       domain,
@@ -103,12 +103,19 @@ export async function autoConfigureDomain(args: {
     status = "active";
     sslStatus = "issued";
   } else {
-    const [a, cname, txt] = await Promise.all([
+    const edge = await import("./edge-cloudflare.server");
+    const target = edge.edgeCnameTarget();
+    const apexIps = edge.edgeApexIps();
+    const [a, cname, wwwCname, txt] = await Promise.all([
       resolveDns(domain, "A"),
       resolveDns(domain, "CNAME"),
+      resolveDns(`www.${domain}`, "CNAME"),
       resolveDns(`_nexora.${domain}`, "TXT"),
     ]);
-    const pointed = a.includes(NEXORA_A_RECORD) || cname.some((c) => c.includes("lovable.app") || c.includes("mynexora.org"));
+    const okIps = apexIps.length ? apexIps : [NEXORA_A_RECORD];
+    const pointed =
+      a.some((ip) => okIps.includes(ip)) ||
+      [...cname, ...wwwCname].some((c) => (target && c.includes(target)) || c.includes("mynexora.org"));
     const anyRecord = a.length > 0 || cname.length > 0;
     const ownership = !!token && txt.some((v) => v.includes(token));
 
@@ -116,33 +123,43 @@ export async function autoConfigureDomain(args: {
       area: "dns",
       ok: pointed,
       detail: pointed
-        ? `apontando para a Nexora (${[...a, ...cname].join(", ")})`
+        ? `apontando para a Nexora (${[...a, ...cname, ...wwwCname].join(", ")})`
         : anyRecord
-          ? `aponta para ${[...a, ...cname].join(", ")} — esperado ${NEXORA_A_RECORD}`
+          ? `aponta para ${[...a, ...cname].join(", ")} — esperado ${okIps.join(", ")}`
           : "DNS ainda propagando",
     });
     checks.push({ area: "ownership", ok: ownership, detail: ownership ? "verificação confirmada" : "TXT de verificação ainda não visível" });
 
+    // SSL e roteamento: confirmados pela borda (estado real do certificado).
     let sslOk = false;
-    let httpOk = false;
-    if (pointed) {
+    let edgeFailed = false;
+    if (edge.edgeConfigured()) {
+      try {
+        const hosts = [domain, `www.${domain}`];
+        const states = await Promise.all(hosts.map((h) => edge.ensureEdgeHostname(h)));
+        sslOk = states[0]!.ssl === "issued";
+        edgeFailed = states[0]!.status === "failed";
+        checks.push({ area: "ssl", ok: sslOk, detail: sslOk ? "certificado ativo (HTTPS)" : `certificado ${states[0]!.raw.ssl ?? "sendo emitido"}` });
+      } catch (e) {
+        checks.push({ area: "ssl", ok: false, detail: "borda indisponível, nova tentativa automática" });
+        console.warn("[domain-edge]", (e as Error).message);
+      }
+    } else if (pointed) {
       try {
         const res = await fetch(`https://${domain}/`, { method: "HEAD" });
-        sslOk = true;
-        httpOk = res.status < 500;
+        sslOk = res.status < 500;
       } catch {
         sslOk = false;
       }
+      checks.push({ area: "ssl", ok: sslOk, detail: sslOk ? "certificado ativo (HTTPS)" : "certificado sendo emitido" });
     }
-    checks.push({ area: "ssl", ok: sslOk, detail: sslOk ? "certificado ativo (HTTPS)" : "certificado sendo emitido" });
-    if (pointed) checks.push({ area: "http", ok: httpOk, detail: httpOk ? "site respondendo no domínio" : "aguardando primeira resposta" });
 
     if (pointed && sslOk) {
       status = "active";
       sslStatus = "issued";
-    } else {
-      status = "verifying";
-      sslStatus = "pending";
+    } else if (edgeFailed) {
+      status = "failed";
+      sslStatus = "failed";
     }
   }
 

@@ -446,8 +446,9 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
   // 4. Base de conhecimento
   const docs = docsFromBlocks(params.extraBlocks ?? []);
   if (docs.length) {
-    const top = docs.slice(0, 2);
-    return plan(top.map((d) => `**${d.title}**\n\n${d.content}`).join("\n\n---\n\n"), "consultar_conhecimento");
+    // Objetivo: só o documento mais relevante, resumido em até 2 frases, sem título.
+    const sentences = docs[0].content.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+    return plan(sentences, "consultar_conhecimento");
   }
 
   // 5. Saudações

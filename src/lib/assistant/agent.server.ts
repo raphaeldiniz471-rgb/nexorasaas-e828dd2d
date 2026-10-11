@@ -222,9 +222,22 @@ export async function planTurn(params: {
   mode?: string;
   level?: import("./levels").AssistantLevel;
 }): Promise<AssistantPlan> {
+  const g = await import("./greetings");
+  const parsed = g.parseGreeting(params.message);
+  const name = (params.context?.memories ?? []).find((m: any) => m.key === "nome_preferido")?.value as string | undefined;
+  const sugg = [{ label: "Ver planos", prompt: "Quais são os planos da Nexora?" }, { label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" }];
+  if (g.isCourtesy(parsed) && !parsed.rest) {
+    return { reply: g.pureGreetingReply(parsed, name), intent: "conversar", actions: [], suggestions: sugg };
+  }
+  const prefix = g.isCourtesy(parsed) ? `${g.courtesyLine(parsed, name)}\n\n` : "";
+  const question = prefix ? parsed.rest : params.message;
+  const quick = g.quickAnswer(question);
+  if (quick) return { reply: prefix + quick, intent: "consultar_conhecimento", actions: [], suggestions: sugg };
+
   const { nativePlan } = await import("./native-brain.server");
+  const inner = { ...params, message: question };
   const native = await nativePlan({
-    message: params.message,
+    message: question,
     context: params.context,
     extraBlocks: params.extraBlocks,
     history: params.history,
@@ -232,8 +245,10 @@ export async function planTurn(params: {
     userId: params.userId,
   });
   // Dados reais, cálculos e ações continuam determinísticos (nunca passam pela IA).
-  if (!OPEN_KNOWLEDGE_INTENTS.has(native.intent) || native.actions.length) return native;
-  return (await reasonedAnswer(params, native)) ?? native;
+  const result = !OPEN_KNOWLEDGE_INTENTS.has(native.intent) || native.actions.length
+    ? native
+    : (await reasonedAnswer(inner, native)) ?? native;
+  return prefix ? { ...result, reply: prefix + result.reply } : result;
 }
 
 /** Intenções de conhecimento aberto: aqui a IA raciocina sobre o pedido inteiro. */
@@ -244,7 +259,8 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 2. Fatos externos: use apenas afirmações validadas no bloco PESQUISA WEB/CRÍTICO; nunca use as DESCARTADAS.
 3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
 4. Separe fato confirmado de estimativa. Sem confirmação, diga claramente que não foi possível confirmar — nunca invente números, datas, nomes ou citações.
-5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.`;
+5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.
+6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir.`;
 
 async function reasonedAnswer(
   params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel },

@@ -99,7 +99,7 @@ function AssistentePage() {
                   </div>
                 )}
                 <div className="my-1 h-px bg-border/50" />
-                <Link to="/settings" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><Settings className="h-5 w-5 text-violet-200" /> Configurações</Link>
+                <Link to="/configuracoes" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><Settings className="h-5 w-5 text-violet-200" /> Configurações</Link>
                 <div className="my-1 h-px bg-border/50" />
                 <Link to="/dashboard" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><LogOut className="h-5 w-5 text-violet-200" /> Sair do assistente</Link>
               </div>
@@ -108,7 +108,7 @@ function AssistentePage() {
         </div>
         <div className="flex items-center gap-2">
           <AssistantLevelSelector compact />
-          <Link to="/settings" aria-label="Perfil" className="grid h-10 w-10 place-items-center rounded-full border border-violet-400/30 bg-card/60"><User className="h-5 w-5" /></Link>
+          <Link to="/configuracoes" aria-label="Perfil" className="grid h-10 w-10 place-items-center rounded-full border border-violet-400/30 bg-card/60"><User className="h-5 w-5" /></Link>
         </div>
       </header>
       {view !== "chat" && active && <div className="relative z-10 px-6 pb-1 text-xs uppercase tracking-wide text-muted-foreground">{active.label}</div>}

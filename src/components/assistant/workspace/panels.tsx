@@ -16,6 +16,8 @@ import {
   listActivity,
 } from "@/lib/assistant-workspace.functions";
 import { getTasks, updateTask, deleteTask } from "@/lib/tasks.functions";
+import { MemoryConfigPanel } from "./memory-config-panel";
+import { CONFIG_KEY } from "@/lib/assistant/memory-config";
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -57,6 +59,7 @@ export function MemoryPanel() {
   const [value, setValue] = useState("");
 
   const refresh = () => qc.invalidateQueries({ queryKey: ["assistant-memories"] });
+  const items = (list.data ?? []).filter((m: any) => m.key !== CONFIG_KEY);
   const save = useMutation({
     mutationFn: () => saveFn({ data: { id: edit?.id, key, value, category: "geral", pinned: false } }),
     onSuccess: () => { refresh(); setOpen(false); setKey(""); setValue(""); setEdit(null); toast.success("Memória salva"); },
@@ -83,11 +86,12 @@ export function MemoryPanel() {
         </Dialog>
       }
     >
-      {!list.data?.length ? (
+      <MemoryConfigPanel row={list.data?.find((m: any) => m.key === CONFIG_KEY)} />
+      {!items.length ? (
         <Empty text="Nenhuma memória ainda. Peça ao assistente para lembrar algo importante." />
       ) : (
         <div className="space-y-2">
-          {list.data.map((m: any) => (
+          {items.map((m: any) => (
             <div key={m.id} className="flex items-start gap-3 rounded-xl border border-border/60 bg-card/40 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{m.key}</div>

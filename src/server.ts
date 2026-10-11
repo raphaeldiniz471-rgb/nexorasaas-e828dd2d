@@ -77,8 +77,14 @@ function isProduction(): boolean {
  * Hosts que não pertencem à Nexora (subdomínio <slug>.mynexora.org ou domínio
  * personalizado) servem SOMENTE o site publicado, nunca o editor/dashboard.
  */
-async function routePublicHost(request: Request, url: URL): Promise<Request | Response | null> {
+async function routePublicHost(request: Request, rawUrl: URL): Promise<Request | Response | null> {
   const { classifyHost } = await import("./lib/public-site-routing");
+  // A borda (Cloudflare for SaaS) reescreve o Host para a Nexora e informa o
+  // domínio original em `x-nexora-host`, autenticado por `x-nexora-edge-key`.
+  const url = new URL(rawUrl.toString());
+  const edgeKey = process.env["NEXORA_EDGE_KEY"];
+  const fwd = request.headers.get("x-nexora-host");
+  if (edgeKey && fwd && request.headers.get("x-nexora-edge-key") === edgeKey) url.hostname = fwd.split(":")[0]!;
   const classified = classifyHost(url.hostname);
   if (classified.kind === "app") return null;
 

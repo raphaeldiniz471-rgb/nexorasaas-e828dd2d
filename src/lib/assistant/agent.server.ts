@@ -268,7 +268,8 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
 4. Sempre responda: sem pesquisa web, use seu conhecimento consolidado e dê a resposta mais confiável. Separe fato de estimativa; só ressalve números/datas recentes incertos — nunca invente citações.
 5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.
-6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir — ou se as PREFERÊNCIAS DO USUÁRIO pedirem outro tamanho/estilo.`;
+6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir — ou se as PREFERÊNCIAS DO USUÁRIO pedirem outro tamanho/estilo.
+7. CONTEXTO: antes de responder, leia todo o histórico do chat. Perguntas como "estou certo?", "por quê?", "e agora?" referem-se à conversa; se o usuário respondeu a um exercício, confira a resposta dele e diga se está certa e por quê. Nunca troque, reinterprete ou substitua as palavras do usuário.`;
 
 async function reasonedAnswer(
   params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string },

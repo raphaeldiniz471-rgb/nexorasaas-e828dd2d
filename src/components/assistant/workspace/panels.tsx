@@ -68,8 +68,8 @@ export function MemoryPanel() {
 
   return (
     <Section
-      title="Memória"
-      description="O que o assistente pode lembrar sobre você. Tudo é editável e removível."
+      title="Lembranças salvas"
+      description="Fatos que o assistente guardou sobre você. Tudo é editável e removível."
       action={
         <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { setEdit(null); setKey(""); setValue(""); } }}>
           <DialogTrigger asChild><Button size="sm" className="gap-1"><Plus className="h-4 w-4" /> Nova</Button></DialogTrigger>

@@ -61,16 +61,21 @@ export function MemoryConfigPanel({ row }: { row?: { id: string; value: string }
         {MODULES.map((m) => (
           <Card key={m.id} n={m.n} title={m.title} desc={m.desc} tone={m.tone} icon={ICONS[m.id]} example={m.example}>
             {m.settings.map((s) => {
-              const idx = Math.max(0, s.options.indexOf(cfg.settings[s.id]));
+              const cur = s.options.includes(cfg.settings[s.id]) ? cfg.settings[s.id] : s.options[0];
               return (
                 <div key={s.id} className="rounded-xl bg-background/40 px-3 py-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <div><div className="text-sm font-medium">{s.label}</div><div className="text-[11px] text-muted-foreground">({s.hint})</div></div>
-                    <span className="text-xs font-medium" style={{ color: m.tone }}>{s.options[idx]}</span>
+                  <div className="text-sm font-medium">{s.label}</div>
+                  <div className="mt-2 flex flex-wrap gap-1.5" role="radiogroup" aria-label={s.label}>
+                    {s.options.map((o) => {
+                      const on = o === cur;
+                      return (
+                        <button key={o} type="button" role="radio" aria-checked={on}
+                          onClick={() => set((c) => ({ ...c, settings: { ...c.settings, [s.id]: o } }))}
+                          className={`rounded-full border px-3 py-1 text-xs transition ${on ? "font-semibold text-background" : "border-border/60 text-muted-foreground hover:text-foreground"}`}
+                          style={on ? { background: m.tone, borderColor: m.tone } : undefined}>{o}</button>
+                      );
+                    })}
                   </div>
-                  <input type="range" min={0} max={s.options.length - 1} step={1} value={idx} aria-label={s.label}
-                    className="mt-1 w-full" style={{ accentColor: m.tone }}
-                    onChange={(e) => set((c) => ({ ...c, settings: { ...c.settings, [s.id]: s.options[+e.target.value] } }))} />
                 </div>
               );
             })}

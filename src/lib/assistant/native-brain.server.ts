@@ -109,7 +109,7 @@ export function sourceMatchesQuestion(question: string, source: string): boolean
     .filter((term) => term.length >= 4 && !SOURCE_STOP_WORDS.has(term));
   if (!terms.length) return false;
   const hay = norm(source);
-  return terms.some((term) => hay.includes(term));
+  return terms.every((term) => hay.includes(term));
 }
 
 export function classifyQuestion(message: string): AnswerRoute {

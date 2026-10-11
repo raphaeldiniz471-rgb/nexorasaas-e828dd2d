@@ -87,6 +87,10 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
     },
   ];
   const system = [BASE_SYSTEM, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n");
+  // IA integrada primeiro (rápida, sem depender de saldo externo).
+  const { lovableGenerate } = await import("./lovable-ai.server");
+  const fast = await lovableGenerate(system, messages);
+  if (fast) return fast;
   try {
     const { externalAiAvailable } = await import("@/lib/ai/native-sovereign.server");
     if (externalAiAvailable()) {
@@ -103,8 +107,7 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
       if (text && res.model !== "nexora-native" && !/^\{\s*"?__native/i.test(text)) return text;
     }
   } catch {
-    /* segue para o Lovable AI */
+    /* sem reserva externa */
   }
-  const { lovableGenerate } = await import("./lovable-ai.server");
-  return lovableGenerate(system, messages);
+  return null;
 }

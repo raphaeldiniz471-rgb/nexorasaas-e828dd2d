@@ -358,8 +358,8 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
     });
     if (!candidate) break;
     const verdict = validateAgainstContract(contract, candidate);
-    if (verdict.overallValid) {
-      text = candidate;
+    if (verdict.overallValid || attempt === 2) {
+      text = candidate; // filtro flexível: a 2ª tentativa é entregue mesmo com ressalvas
       break;
     }
     lastFailures = verdict.failures;

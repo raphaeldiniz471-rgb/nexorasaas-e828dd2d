@@ -291,7 +291,7 @@ async function reasonedAnswer(
         material: material || undefined,
         extraInstruction: [CRITIC_RULES, params.directives].filter(Boolean).join("\n\n"),
       }),
-      new Promise<null>((r) => setTimeout(() => r(null), 25000)),
+      new Promise<null>((r) => setTimeout(() => r(null), 90000)),
     ]);
     if (!text || text.length < 2) return null;
     // Validador só reprova quando já existe resposta verificada melhor; nunca deixa o usuário sem resposta.

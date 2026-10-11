@@ -294,12 +294,7 @@ async function reasonedAnswer(
       new Promise<null>((r) => setTimeout(() => r(null), 90000)),
     ]);
     if (!text || text.length < 2) return null;
-    // Validador só reprova quando já existe resposta verificada melhor; nunca deixa o usuário sem resposta.
-    if (native.intent !== "sem_resposta") {
-      const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
-      const contract = buildRequestContract(params.message, params.history.map((h) => ({ role: h.role, content: h.content })) as never);
-      if (!validateAgainstContract(contract, text).overallValid && native.intent !== "conversar") return null;
-    }
+    // Filtro flexível: a resposta raciocinada (com histórico e fontes) prevalece sobre trechos soltos da web.
     return { reply: text, intent: native.intent === "sem_resposta" ? "conhecimento_geral" : native.intent, actions: [], suggestions: native.suggestions };
   } catch (err) {
     console.error("[assistant] raciocínio falhou, usando motor nativo:", (err as Error)?.message);

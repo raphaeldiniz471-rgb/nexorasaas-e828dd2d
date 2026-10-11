@@ -23,8 +23,8 @@ export type ResearchResult = {
   verdict?: import("./epistemic").EpistemicVerdict;
 };
 
-const TIER1 = [".gov", ".gov.br", "who.int", "un.org", "europa.eu", "bcb.gov.br", "ibge.gov.br", "inpe.br", "planalto.gov.br"];
-const TIER2 = [".edu", ".edu.br", ".ac.uk", "nasa.gov", "nature.com", "science.org", "nih.gov", "fiocruz.br", "usp.br"];
+const TIER1 = [".gov", ".gov.br", "who.int", "un.org", "europa.eu", "bcb.gov.br", "ibge.gov.br", "inpe.br", "planalto.gov.br", "imf.org", "worldbank.org", "oecd.org", "ipea.gov.br", ".jus.br", ".leg.br", ".mil.br"];
+const TIER2 = [".edu", ".edu.br", ".ac.uk", "nasa.gov", "nature.com", "science.org", "nih.gov", "fiocruz.br", "usp.br", "fgv.br", "scielo.org", "scielo.br", "embrapa.br", "dieese.org.br", "fipe.org.br", "unicamp.br", "unesp.br", "ufrj.br", "ufmg.br", "ufrgs.br", "unb.br", "butantan.gov.br", "capes.gov.br", "cnpq.br", "sciencedirect.com", "springer.com", "jstor.org", "pubmed.ncbi.nlm.nih.gov", "thelancet.com", "nejm.org", "britannica.com"];
 const TIER3 = ["reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "folha.uol.com.br", "estadao.com.br", "g1.globo.com", "valor.globo.com", "bloomberg.com", "ft.com", "developer.mozilla.org", "docs.python.org", "arxiv.org"];
 const TIER5 = ["reddit.com", "quora.com", "x.com", "twitter.com", "facebook.com", "tiktok.com", "medium.com", "blogspot.", "wordpress.com"];
 

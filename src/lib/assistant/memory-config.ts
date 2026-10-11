@@ -105,7 +105,12 @@ export function configDirectives(c: AssistantConfig): string {
 
 /** Nome pelo qual o usuário quer ser chamado (memórias salvas > campo pessoal). */
 export function preferredName(memories: { key?: string; value?: unknown }[]): string | undefined {
-  const clean = (s: string) => s.trim().replace(/[.!,;].*$/, "").split(/\s+/).slice(0, 2).join(" ") || undefined;
+  const NOISE = /^(salv[aeo]r?|guard[ae]r?|lembr[ae]r?|anot[ae]r?|ess[ae]|est[ae]|isso|na|no|minha|mem[oó]ria|por|favor|pfv|pf|ok|t[aá]|beleza|obrigad[oa]|e|de|do|da)$/i;
+  const clean = (s: string) => {
+    const w = s.trim().replace(/[.!,;?].*$/, "").split(/\s+/);
+    const cut = w.findIndex((x, i) => i > 0 && NOISE.test(x));
+    return w.slice(0, cut > 0 ? Math.min(cut, 2) : 2).join(" ") || undefined;
+  };
   const pick = (text: string) => {
     const m = text.match(/(?:me\s+cham[ae]r?\s+(?:de|como)|quero\s+ser\s+chamad[oa]\s+(?:de|como)|pode\s+me\s+chamar\s+de|apelido\s*[:=-]?|chamar\s+de|nome\s+preferido\s*[:=-]?|meu\s+nome\s+[eé]|nome\s*[:=-])\s*([\p{L}][\p{L}' -]{0,40})/iu);
     return m ? clean(m[1]) : undefined;

@@ -1,3 +1,4 @@
+import { preferredName as pickName } from "./memory-config";
 /**
  * Native Brain — motor de resposta 100% local (zero IA externa).
  * Fonte de verdade: dados do usuário + base de conhecimento (assistant_knowledge).
@@ -380,7 +381,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     /(?:me chame de|me chama de|pode me chamar de|quero ser chamado de|quero ser chamada de|meu nome (?:e|é)|prefiro ser chamado de|prefiro ser chamada de)\s+([\p{L}][\p{L}\s.'-]{1,40})/iu,
   );
   if (nameM) {
-    const nome = nameM[1].trim().replace(/[.,!?]+$/, "");
+    const nome = pickName([{ key: "nome_preferido", value: nameM[1] }]) ?? nameM[1].trim();
     return {
       reply: `Combinado, **${nome}**. Vou te chamar assim daqui pra frente.`,
       intent: "salvar_memoria",
@@ -388,7 +389,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
       suggestions,
     };
   }
-  const preferredName = (ctx?.memories ?? []).find((m: any) => m.key === "nome_preferido")?.value as string | undefined;
+  const preferredName = pickName(ctx?.memories ?? []);
   if (preferredName && /(como (voce |vc )?me chama|qual (e|é) o meu nome|meu nome)/.test(q)) {
     return plan(`Você é **${preferredName}**.`, "consultar_memoria");
   }

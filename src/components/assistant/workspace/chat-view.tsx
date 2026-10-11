@@ -75,7 +75,7 @@ export function ChatView({
       setAccountName(String(m.full_name || m.name || "").trim().split(/\s+/)[0]);
     });
   }, []);
-  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 15_000 });
+  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 0, refetchOnMount: "always", refetchOnWindowFocus: true });
   const name = preferredName(Array.isArray(mems.data) ? mems.data : []) || accountName;
 
   const history = useQuery({

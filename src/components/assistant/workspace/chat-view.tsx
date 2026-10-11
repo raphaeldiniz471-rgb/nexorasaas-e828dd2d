@@ -5,7 +5,8 @@ import ReactMarkdown from "react-markdown";
 import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText, Download, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
-import { downloadAssistantArtifact, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
+import { downloadAssistantArtifact, listMemories, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
+import { preferredName } from "@/lib/assistant/memory-config";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import orbImg from "@/assets/assistant-orb.jpg";
@@ -67,14 +68,15 @@ export function ChatView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [accountName, setAccountName] = useState("");
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       const m: any = data.user?.user_metadata ?? {};
-      const n = String(m.full_name || m.name || "").trim().split(/\s+/)[0];
-      setName(n);
+      setAccountName(String(m.full_name || m.name || "").trim().split(/\s+/)[0]);
     });
   }, []);
+  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 15_000 });
+  const name = preferredName(Array.isArray(mems.data) ? mems.data : []) || accountName;
 
   const history = useQuery({
     queryKey: ["assistant-messages", conversationId],

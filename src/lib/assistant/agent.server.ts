@@ -224,7 +224,7 @@ export async function planTurn(params: {
 }): Promise<AssistantPlan> {
   const g = await import("./greetings");
   const parsed = g.parseGreeting(params.message);
-  const name = (params.context?.memories ?? []).find((m: any) => m.key === "nome_preferido")?.value as string | undefined;
+  const name = (await import("./memory-config")).preferredName((params.context?.memories ?? []) as any[]);
   const sugg = [{ label: "Ver planos", prompt: "Quais são os planos da Nexora?" }, { label: "Minhas tarefas", prompt: "Quais são minhas tarefas em aberto?" }];
   if (g.isCourtesy(parsed) && !parsed.rest) {
     return { reply: g.pureGreetingReply(parsed, name), intent: "conversar", actions: [], suggestions: sugg };
@@ -266,7 +266,7 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 1. Primeiro identifique o objetivo real do pedido inteiro — não responda só a palavras soltas.
 2. Fatos externos: use apenas afirmações validadas no bloco PESQUISA WEB/CRÍTICO; nunca use as DESCARTADAS.
 3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
-4. Separe fato confirmado de estimativa. Sem confirmação, diga claramente que não foi possível confirmar — nunca invente números, datas, nomes ou citações.
+4. Sempre responda: sem pesquisa web, use seu conhecimento consolidado e dê a resposta mais confiável. Separe fato de estimativa; só ressalve números/datas recentes incertos — nunca invente citações.
 5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.
 6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir — ou se as PREFERÊNCIAS DO USUÁRIO pedirem outro tamanho/estilo.`;
 
@@ -293,10 +293,12 @@ async function reasonedAnswer(
       new Promise<null>((r) => setTimeout(() => r(null), 25000)),
     ]);
     if (!text || text.length < 2) return null;
-    const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
-    const contract = buildRequestContract(params.message, params.history.map((h) => ({ role: h.role, content: h.content })) as never);
-    const check = validateAgainstContract(contract, text);
-    if (!check.overallValid) return null;
+    // Validador só reprova quando já existe resposta verificada melhor; nunca deixa o usuário sem resposta.
+    if (native.intent !== "sem_resposta") {
+      const { buildRequestContract, validateAgainstContract } = await import("./reliability/request-contract");
+      const contract = buildRequestContract(params.message, params.history.map((h) => ({ role: h.role, content: h.content })) as never);
+      if (!validateAgainstContract(contract, text).overallValid && native.intent !== "conversar") return null;
+    }
     return { reply: text, intent: native.intent === "sem_resposta" ? "conhecimento_geral" : native.intent, actions: [], suggestions: native.suggestions };
   } catch (err) {
     console.error("[assistant] raciocínio falhou, usando motor nativo:", (err as Error)?.message);

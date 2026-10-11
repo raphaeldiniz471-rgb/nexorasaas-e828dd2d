@@ -102,3 +102,21 @@ export function configDirectives(c: AssistantConfig): string {
   if (c.learning.patterns === false) lines.push("Não infira padrões de comportamento do usuário.");
   return `CONFIGURAÇÃO DO USUÁRIO (obrigatória, prevalece sobre o estilo padrão):\n${lines.join("\n")}`;
 }
+
+/** Nome pelo qual o usuário quer ser chamado (memórias salvas > campo pessoal). */
+export function preferredName(memories: { key?: string; value?: unknown }[]): string | undefined {
+  const clean = (s: string) => s.trim().replace(/[.!,;].*$/, "").split(/\s+/).slice(0, 2).join(" ") || undefined;
+  const pick = (text: string) => {
+    const m = text.match(/(?:me\s+cham[ae]r?\s+(?:de|como)|quero\s+ser\s+chamad[oa]\s+(?:de|como)|pode\s+me\s+chamar\s+de|apelido\s*[:=-]?|chamar\s+de|nome\s+preferido\s*[:=-]?|meu\s+nome\s+[eé]|nome\s*[:=-])\s*([\p{L}][\p{L}' -]{0,40})/iu);
+    return m ? clean(m[1]) : undefined;
+  };
+  for (const m of memories) {
+    const k = String(m.key ?? "").toLowerCase();
+    if (k === CONFIG_KEY || !m.value) continue;
+    if (/(nome_preferido|apelido|como_me_chamar|chamar|^nome$)/.test(k)) return clean(String(m.value));
+  }
+  const cfg = memories.find((m) => m.key === CONFIG_KEY);
+  if (cfg) { const n = pick(String(parseConfig(cfg.value as never).personal?.info ?? "")); if (n) return n; }
+  for (const m of memories) if (m.key !== CONFIG_KEY && m.value) { const n = pick(String(m.value)); if (n) return n; }
+  return undefined;
+}

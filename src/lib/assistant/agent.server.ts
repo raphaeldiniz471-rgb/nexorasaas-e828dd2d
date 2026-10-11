@@ -236,8 +236,14 @@ export async function planTurn(params: {
 
   const { nativePlan } = await import("./native-brain.server");
   const mc = await import("./memory-config");
-  const cfgRow = (params.context?.memories ?? []).find((m: any) => m.key === mc.CONFIG_KEY);
-  const inner = { ...params, message: question, directives: cfgRow ? mc.configDirectives(mc.parseConfig(cfgRow.value)) : "" };
+  const mems = (params.context?.memories ?? []) as any[];
+  const cfgRow = mems.find((m) => m.key === mc.CONFIG_KEY);
+  const facts = mems.filter((m) => m.key !== mc.CONFIG_KEY && m.value).slice(0, 40).map((m) => `- ${m.key}: ${String(m.value).slice(0, 300)}`);
+  const directives = [
+    cfgRow ? `PREFERÊNCIAS DO USUÁRIO (prioridade sobre a regra de objetividade):\n${mc.configDirectives(mc.parseConfig(cfgRow.value))}` : "",
+    facts.length ? `MEMÓRIAS DO USUÁRIO (use como contexto quando relevante):\n${facts.join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+  const inner = { ...params, message: question, directives };
   const native = await nativePlan({
     message: question,
     context: params.context,

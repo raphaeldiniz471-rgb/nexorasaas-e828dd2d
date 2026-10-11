@@ -438,7 +438,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
   if (/(memoria|lembra de mim|meus dados salvos)/.test(q)) {
     const me = ctx.memories ?? [];
     return plan(
-      me.length ? `O que eu lembro de você:\n${me.map((m: any) => `- ${m.content}`).join("\n")}` : "Ainda não guardei memórias suas.",
+      me.filter((m: any) => m.key !== "__assistant_config").length ? `O que eu lembro de você:\n${me.filter((m: any) => m.key !== "__assistant_config").map((m: any) => `- ${m.key}: ${String(m.value ?? "").slice(0, 200)}`).join("\n")}` : "Ainda não guardei memórias suas.",
       "consultar_memoria",
     );
   }

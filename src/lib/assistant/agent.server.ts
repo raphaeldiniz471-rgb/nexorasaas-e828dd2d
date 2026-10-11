@@ -236,8 +236,14 @@ export async function planTurn(params: {
 
   const { nativePlan } = await import("./native-brain.server");
   const mc = await import("./memory-config");
-  const cfgRow = (params.context?.memories ?? []).find((m: any) => m.key === mc.CONFIG_KEY);
-  const inner = { ...params, message: question, directives: cfgRow ? mc.configDirectives(mc.parseConfig(cfgRow.value)) : "" };
+  const mems = (params.context?.memories ?? []) as any[];
+  const cfgRow = mems.find((m) => m.key === mc.CONFIG_KEY);
+  const facts = mems.filter((m) => m.key !== mc.CONFIG_KEY && m.value).slice(0, 40).map((m) => `- ${m.key}: ${String(m.value).slice(0, 300)}`);
+  const directives = [
+    cfgRow ? `PREFERÊNCIAS DO USUÁRIO (prioridade sobre a regra de objetividade):\n${mc.configDirectives(mc.parseConfig(cfgRow.value))}` : "",
+    facts.length ? `MEMÓRIAS DO USUÁRIO (use como contexto quando relevante):\n${facts.join("\n")}` : "",
+  ].filter(Boolean).join("\n\n");
+  const inner = { ...params, message: question, directives };
   const native = await nativePlan({
     message: question,
     context: params.context,
@@ -262,7 +268,7 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
 4. Separe fato confirmado de estimativa. Sem confirmação, diga claramente que não foi possível confirmar — nunca invente números, datas, nomes ou citações.
 5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.
-6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir.`;
+6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir — ou se as PREFERÊNCIAS DO USUÁRIO pedirem outro tamanho/estilo.`;
 
 async function reasonedAnswer(
   params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string },

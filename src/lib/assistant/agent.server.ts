@@ -268,7 +268,7 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 3. Se uma fonte contradiz princípios conhecidos ou o consenso, diga que está incorreta e explique o correto com base em princípios verificáveis.
 4. Separe fato confirmado de estimativa. Sem confirmação, diga claramente que não foi possível confirmar — nunca invente números, datas, nomes ou citações.
 5. Responda exatamente o que foi pedido, em português, direto e sem preâmbulo.
-6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir.`;
+6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir — ou se as PREFERÊNCIAS DO USUÁRIO pedirem outro tamanho/estilo.`;
 
 async function reasonedAnswer(
   params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string },

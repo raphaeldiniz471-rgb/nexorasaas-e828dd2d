@@ -67,14 +67,15 @@ export function ChatView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
+  const [accountName, setAccountName] = useState("");
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       const m: any = data.user?.user_metadata ?? {};
-      const n = String(m.full_name || m.name || "").trim().split(/\s+/)[0];
-      setName(n);
+      setAccountName(String(m.full_name || m.name || "").trim().split(/\s+/)[0]);
     });
   }, []);
+  const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: useServerFn(listMemories) as any, staleTime: 15_000 });
+  const name = preferredName(Array.isArray(mems.data) ? mems.data : []) || accountName;
 
   const history = useQuery({
     queryKey: ["assistant-messages", conversationId],

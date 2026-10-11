@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { downloadAssistantArtifact, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import orbImg from "@/assets/assistant-orb.jpg";
 
 type Attachment = { name: string; type: string; dataUrl?: string; text?: string };
 type Msg = { id: string; role: string; content: string; actions: any; metadata?: any; created_at: string };
@@ -65,6 +67,14 @@ export function ChatView({
   const scrollRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [name, setName] = useState("");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const m: any = data.user?.user_metadata ?? {};
+      const n = String(m.full_name || m.name || "").trim().split(/\s+/)[0];
+      setName(n);
+    });
+  }, []);
 
   const history = useQuery({
     queryKey: ["assistant-messages", conversationId],
@@ -153,9 +163,14 @@ export function ChatView({
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="mx-auto w-full max-w-3xl space-y-6">
           {empty ? (
-            <div className="pt-6 sm:pt-16">
-              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{greeting()}</h1>
-              <p className="mt-1 text-muted-foreground">Como posso ajudar você hoje?</p>
+            <div className="pt-2 sm:pt-6">
+              <div className="flex flex-col items-center text-center">
+                <img src={orbImg} alt="" width={1024} height={1024} className="w-64 max-w-[75vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen sm:w-80" />
+                <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
+                  {greeting().replace(".", "")}{name ? <>, <span className="bg-gradient-to-r from-blue-400 to-violet-500 bg-clip-text text-transparent">{name}!</span></> : "!"}
+                </h1>
+                <p className="mt-2 text-lg text-foreground/75">Como posso ajudar você hoje?</p>
+              </div>
             </div>
           ) : (
             <>
@@ -195,7 +210,7 @@ export function ChatView({
         </div>
       </div>
 
-      <div className="border-t border-border/50 bg-background/80 px-4 py-3 backdrop-blur sm:px-6">
+      <div className="px-4 pb-6 pt-3 sm:px-6">
         <div className="mx-auto w-full max-w-3xl">
           {files.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
@@ -217,7 +232,7 @@ export function ChatView({
               ))}
             </div>
           )}
-          <div className="flex items-end gap-2 rounded-2xl border border-border bg-card/70 px-3 py-2 focus-within:border-violet-500/50">
+          <div className="flex items-end gap-2 items-center rounded-full border border-violet-400/25 bg-card/60 px-3 py-2 backdrop-blur-xl focus-within:border-blue-400/50">
             <input
               ref={fileRef}
               type="file"
@@ -250,12 +265,12 @@ export function ChatView({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(input); }
               }}
-              placeholder="Como posso ajudar você hoje?"
+              placeholder="Digite sua mensagem..."
               className="max-h-40 flex-1 resize-none bg-transparent py-1.5 text-sm outline-none placeholder:text-muted-foreground"
             />
             <Button
               size="icon"
-              className="h-8 w-8 shrink-0 rounded-lg"
+              className="h-10 w-10 shrink-0 rounded-full bg-blue-600 shadow-[0_0_20px_hsl(225_90%_55%/0.6)] hover:bg-blue-500"
               disabled={(!input.trim() && files.length === 0) || send.isPending}
               onClick={() => submit(input)}
             >

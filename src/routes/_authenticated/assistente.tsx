@@ -3,14 +3,14 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Bot, MessageSquare, ListTodo, Zap, Brain, Activity, Plus, Trash2, Menu, X, ArrowLeft, GraduationCap,
+  MessageSquare, ListTodo, Zap, Brain, Activity, Trash2, GraduationCap, ChevronDown, Settings, LogOut, User,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { ChatView } from "@/components/assistant/workspace/chat-view";
 import { MemoryPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
 import { AutomationsHub } from "@/components/assistant/workspace/automations/hub";
 import { listConversations, deleteConversation } from "@/lib/assistant-workspace.functions";
 import { toast } from "sonner";
+import logoAsset from "@/assets/nexora-logo.png.asset.json";
 import { AssistantLevelSelector } from "@/components/assistant/assistant-level-selector";
 import { AulasWorkspace } from "@/components/assistant/aulas-workspace";
 
@@ -54,106 +54,68 @@ function AssistentePage() {
     setMobileNav(false);
   };
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const active = NAV.find((n) => n.id === view);
   return (
-    <div className="flex h-dvh min-h-0 overflow-hidden">
-      {/* painel lateral */}
-      <aside
-        className={`${mobileNav ? "fixed inset-y-0 left-0 z-50 w-60 shadow-2xl" : "hidden"} flex-col border-r border-border/50 bg-card/40 backdrop-blur md:relative md:flex md:w-64`}
-      >
-        <div className="flex items-center gap-2 border-b border-border/40 px-3 py-2.5 md:px-4 md:py-3">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-blue-500">
-            <Bot className="h-4 w-4 text-white" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">Assistente Nexora</div>
-            <div className="truncate text-[11px] text-muted-foreground">Entende, planeja e executa</div>
-          </div>
-          <div className="hidden md:block"><AssistantLevelSelector compact /></div>
-          <button className="md:hidden" onClick={() => setMobileNav(false)}><X className="h-4 w-4" /></button>
-        </div>
-
-        <div className="p-3">
-          <Button className="w-full justify-start gap-2" size="sm" onClick={() => openChat(null)}>
-            <Plus className="h-4 w-4" /> Nova conversa
-          </Button>
-        </div>
-
-        <nav className="space-y-0.5 px-2">
-          <Link
-            to="/dashboard"
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition hover:bg-accent/50 hover:text-foreground"
+    <div className="relative flex h-dvh min-h-0 flex-col overflow-hidden bg-background">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,hsl(230_90%_45%/0.22),transparent_60%)]" />
+      <header className="relative z-30 flex items-center justify-between gap-2 px-4 pb-2 pt-4 sm:px-6">
+        <div className="relative">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-expanded={menuOpen}
+            aria-label="Abrir menu do Assistente"
+            className="flex items-center gap-2 rounded-xl px-1 py-1"
           >
-            <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
-          </Link>
-          {NAV.map((n) => (
-            <button
-              key={n.id}
-              onClick={() => { setView(n.id); setMobileNav(false); }}
-              className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                view === n.id ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
-              }`}
-            >
-              <n.icon className="h-4 w-4" /> {n.label}
-            </button>
-          ))}
-        </nav>
-
-        <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2 pb-4">
-          <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Recentes</div>
-          {!conversations.data?.length ? (
-            <p className="px-3 py-2 text-xs text-muted-foreground">Nenhuma conversa ainda.</p>
-          ) : (
-            conversations.data.map((c: any) => (
-              <div
-                key={c.id}
-                className={`group flex items-center gap-1 rounded-lg px-2 ${conversationId === c.id && view === "chat" ? "bg-accent" : "hover:bg-accent/50"}`}
-              >
-                <button onClick={() => openChat(c.id)} className="min-w-0 flex-1 truncate py-2 text-left text-xs">
-                  {c.title || "Conversa"}
-                </button>
-                <button
-                  className="opacity-0 transition group-hover:opacity-100"
-                  onClick={() =>
-                    delConv({ data: { id: c.id } }).then(() => {
-                      if (conversationId === c.id) setConversationId(null);
-                      qc.invalidateQueries({ queryKey: ["assistant-conversations"] });
-                      toast.success("Conversa excluída");
-                    })
-                  }
-                >
-                  <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
+            <img src={logoAsset.url} alt="" className="h-9 w-9 object-contain" />
+            <span className="bg-gradient-to-r from-violet-400 to-blue-400 bg-clip-text text-xl font-semibold tracking-[0.12em] text-transparent">NEXORA</span>
+            <ChevronDown className={`h-4 w-4 text-violet-300 transition ${menuOpen ? "rotate-180" : ""}`} />
+          </button>
+          {menuOpen && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
+              <div className="absolute left-0 top-12 z-40 w-64 rounded-2xl border border-violet-400/25 bg-card/85 p-2 shadow-[0_20px_60px_-10px_hsl(240_90%_50%/0.45)] backdrop-blur-xl">
+                {NAV.map((n) => (
+                  <button
+                    key={n.id}
+                    onClick={() => { if (n.id === "chat") openChat(null); else setView(n.id); setMenuOpen(false); }}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
+                      view === n.id ? "border border-blue-400/40 bg-gradient-to-r from-blue-600/70 to-violet-600/50 text-foreground" : "text-foreground/85 hover:bg-accent/50"
+                    }`}
+                  >
+                    <n.icon className="h-5 w-5 text-violet-200" /> {n.label}
+                  </button>
+                ))}
+                {!!conversations.data?.length && (
+                  <div className="mt-1 max-h-40 overflow-y-auto border-t border-border/40 pt-1">
+                    {conversations.data.slice(0, 8).map((c: any) => (
+                      <div key={c.id} className="group flex items-center rounded-lg px-2 hover:bg-accent/40">
+                        <button onClick={() => { openChat(c.id); setMenuOpen(false); }} className="min-w-0 flex-1 truncate py-1.5 text-left text-xs text-muted-foreground">{c.title || "Conversa"}</button>
+                        <button aria-label="Excluir conversa" onClick={() => delConv({ data: { id: c.id } }).then(() => { if (conversationId === c.id) setConversationId(null); qc.invalidateQueries({ queryKey: ["assistant-conversations"] }); toast.success("Conversa excluída"); })}>
+                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div className="my-1 h-px bg-border/50" />
+                <Link to="/configuracoes" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><Settings className="h-5 w-5 text-violet-200" /> Configurações</Link>
+                <div className="my-1 h-px bg-border/50" />
+                <Link to="/dashboard" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><LogOut className="h-5 w-5 text-violet-200" /> Sair do assistente</Link>
               </div>
-            ))
+            </>
           )}
         </div>
-      </aside>
-
-      {/* conteúdo */}
-      <main className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 border-b border-border/40 px-4 py-2 md:hidden">
-          <Button size="icon" variant="ghost" aria-label="Abrir menu" onClick={() => setMobileNav(true)}><Menu className="h-5 w-5" /></Button>
-          <span className="text-sm font-medium">Assistente Nexora</span>
-          <div className="ml-auto"><AssistantLevelSelector compact /></div>
+        <div className="flex items-center gap-2">
+          <AssistantLevelSelector compact />
+          <Link to="/configuracoes" aria-label="Perfil" className="grid h-10 w-10 place-items-center rounded-full border border-violet-400/30 bg-card/60"><User className="h-5 w-5" /></Link>
         </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {view === "chat" ? (
-            <div className="h-full">
-              <ChatView conversationId={conversationId} onConversationCreated={setConversationId} />
-            </div>
-          ) : view === "aulas" ? (
-            <AulasWorkspace />
-          ) : view === "tasks" ? (
-            <TasksPanel />
-          ) : view === "automations" ? (
-            <AutomationsHub />
-          ) : view === "memory" ? (
-            <MemoryPanel />
-          ) : (
-            <ActivityPanel />
-          )}
-        </div>
+      </header>
+      {view !== "chat" && active && <div className="relative z-10 px-6 pb-1 text-xs uppercase tracking-wide text-muted-foreground">{active.label}</div>}
+      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto">
+        {view === "chat" ? (
+          <div className="h-full"><ChatView conversationId={conversationId} onConversationCreated={setConversationId} /></div>
+        ) : view === "aulas" ? <AulasWorkspace /> : view === "tasks" ? <TasksPanel /> : view === "automations" ? <AutomationsHub /> : view === "memory" ? <MemoryPanel /> : <ActivityPanel />}
       </main>
     </div>
   );

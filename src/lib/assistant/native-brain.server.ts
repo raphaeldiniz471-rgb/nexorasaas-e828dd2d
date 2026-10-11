@@ -381,7 +381,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     /(?:me chame de|me chama de|pode me chamar de|quero ser chamado de|quero ser chamada de|meu nome (?:e|é)|prefiro ser chamado de|prefiro ser chamada de)\s+([\p{L}][\p{L}\s.'-]{1,40})/iu,
   );
   if (nameM) {
-    const nome = nameM[1].trim().replace(/[.,!?]+$/, "");
+    const nome = pickName([{ key: "nome_preferido", value: nameM[1] }]) ?? nameM[1].trim();
     return {
       reply: `Combinado, **${nome}**. Vou te chamar assim daqui pra frente.`,
       intent: "salvar_memoria",

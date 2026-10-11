@@ -34,10 +34,8 @@ const NAV: { id: View; label: string; icon: any }[] = [
   { id: "chat", label: "Conversas", icon: MessageSquare },
   { id: "history", label: "Histórico", icon: History },
   { id: "aulas", label: "Aulas", icon: GraduationCap },
-  { id: "tasks", label: "Tarefas", icon: ListTodo },
   { id: "automations", label: "Automações", icon: Zap },
   { id: "memory", label: "Memória", icon: Brain },
-  { id: "activity", label: "Atividade", icon: Activity },
 ];
 
 function AssistentePage() {

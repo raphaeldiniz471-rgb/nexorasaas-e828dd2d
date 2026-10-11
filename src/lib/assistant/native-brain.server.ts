@@ -1,3 +1,4 @@
+import { preferredName as pickName } from "./memory-config";
 /**
  * Native Brain — motor de resposta 100% local (zero IA externa).
  * Fonte de verdade: dados do usuário + base de conhecimento (assistant_knowledge).

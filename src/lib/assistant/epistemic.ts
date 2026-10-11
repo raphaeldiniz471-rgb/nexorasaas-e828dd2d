@@ -215,7 +215,7 @@ export function evaluateEvidence(topic: string, hits: EvidenceHit[], now = new D
     }
     const weight = [...domains.values()].reduce((s, t) => s + TIER_WEIGHT[t], 0);
     const bestTier = Math.min(...domains.values()) as Tier;
-    const confidence: Claim["confidence"] = (domains.size >= 2 && weight >= 4) || bestTier === 1 ? "alta" : weight >= 3 ? "media" : "baixa";
+    const confidence: Claim["confidence"] = (domains.size >= 2 && weight >= 4) || bestTier <= 2 ? "alta" : weight >= 3 ? "media" : "baixa";
     claims.push({ text: base.text, domains: [...domains.keys()], weight, bestTier, confidence });
   }
   claims.sort((a, b) => b.weight - a.weight || a.bestTier - b.bestTier);

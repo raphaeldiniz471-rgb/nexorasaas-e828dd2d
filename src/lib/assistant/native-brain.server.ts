@@ -394,6 +394,16 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     return plan(`Você é **${preferredName}**.`, "consultar_memoria");
   }
 
+  // 0. Contexto do chat primeiro: continuações/validações e respostas a exercícios
+  // vão ao raciocínio com histórico — nunca a cálculo solto ou busca lexical.
+  const hasHistory = (params.history ?? []).some((t) => t.content?.trim());
+  const followUp = /^(e )?(eu )?(estou|to|tô|esta|está|ta|tá) (certo|certa|correto|correta|errado|errada)|^(acertei|errei|esta certo|está certo|ta certo|tá certo|é isso|e isso|correto|certo)\b|^(por ?que|porque|como assim|e agora|continua|continue|explica melhor|e depois|proximo|próximo)\b|\b(sobre isso|disso|nisso|isso mesmo)\b/.test(q);
+  const answerStatement = hasHistory && !/\?\s*$/.test(msg) && /\b(e|é|da|dá|sao|são|resultado|resposta)\b/.test(q) && /\d/.test(q) && !/^(quanto|calcule|calcula|resolva)/.test(q);
+  if (followUp || answerStatement) {
+    if (!hasHistory && followUp) return plan("Sobre o que exatamente? Me diga o assunto ou a resposta que você quer que eu confira.", "pedir_contexto");
+    if (hasHistory) return plan("Não consegui analisar o contexto agora. Pode repetir sua resposta junto com a pergunta?", "sem_resposta");
+  }
+
   // 1. Matemática em linguagem natural
   const mathAnswer = solveMath(msg);
   if (mathAnswer) return plan(mathAnswer, "calcular");

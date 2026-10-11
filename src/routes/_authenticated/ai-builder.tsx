@@ -132,6 +132,7 @@ import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { renderCanonicalSiteHtml } from "@/lib/site-canonical-render";
@@ -2369,11 +2370,18 @@ export function BuilderPage() {
                 </div>
               ) : (
                 <>
-              {/* Desktop: resizable chat + preview */}
+              {/* Desktop: chat à esquerda + preview à direita, com divisor arrastável (estilo Lovable) */}
               <div className="hidden lg:block h-full">
-                <div ref={workspaceRef} className="flex h-full w-full min-w-0 overflow-hidden">
-                  <div className="h-full min-w-0 flex-1">{ChatPanel}</div>
-                  <div className="h-full w-[300px] shrink-0 xl:w-[330px]">{PreviewPanel}</div>
+                <div ref={workspaceRef} className="h-full w-full min-w-0 overflow-hidden">
+                  <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
+                    <ResizablePanel defaultSize="38%" minSize="25%" maxSize="65%" className="min-w-0">
+                      {ChatPanel}
+                    </ResizablePanel>
+                    <ResizableHandle withHandle className="w-1.5 bg-border/40 hover:bg-primary/40 transition-colors" />
+                    <ResizablePanel minSize="30%" className="min-w-0">
+                      {PreviewPanel}
+                    </ResizablePanel>
+                  </ResizablePanelGroup>
                 </div>
               </div>
 

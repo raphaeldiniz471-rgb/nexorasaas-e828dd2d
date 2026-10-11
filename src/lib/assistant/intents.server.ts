@@ -65,7 +65,7 @@ const RULES: { test: RegExp; value: Detected }[] = [
     value: { capability: "script", kind: "script", intent: "criar_roteiro" },
   },
   {
-    test: /\b(traduz[ae]|traduzir|traducao|para (o )?(ingles|espanhol|frances|alemao|italiano|portugues)|em ingles|em espanhol)\b/,
+    test: /\b(traduz[ae]|traduzir|traducao|para (o )?(ingles|espanhol|frances|alemao|italiano|portugues))\b/,
     value: { capability: "translate", kind: "translate", intent: "traduzir" },
   },
   {
@@ -358,8 +358,8 @@ export async function resolveIntentTurn(input: IntentTurnInput): Promise<Assista
     });
     if (!candidate) break;
     const verdict = validateAgainstContract(contract, candidate);
-    if (verdict.overallValid) {
-      text = candidate;
+    if (verdict.overallValid || attempt === 2) {
+      text = candidate; // filtro flexível: a 2ª tentativa é entregue mesmo com ressalvas
       break;
     }
     lastFailures = verdict.failures;

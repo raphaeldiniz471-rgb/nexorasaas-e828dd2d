@@ -91,7 +91,7 @@ const FRESH_HINTS = [
   "eleicao", "quanto custa", "preco", "lancamento", "quem e o presidente", "este ano", "em 2026",
 ];
 const LOCAL_HINTS = [
-  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "memoria",
+  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "minhas memorias",
   "que horas", "que dia", "data de hoje", "meu plano", "meus creditos", "nexora", "ai builder",
 ];
 const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "obrigado", "valeu"];
@@ -109,7 +109,7 @@ export function sourceMatchesQuestion(question: string, source: string): boolean
     .filter((term) => term.length >= 4 && !SOURCE_STOP_WORDS.has(term));
   if (!terms.length) return false;
   const hay = norm(source);
-  return terms.some((term) => hay.includes(term));
+  return terms.every((term) => hay.includes(term));
 }
 
 export function classifyQuestion(message: string): AnswerRoute {
@@ -117,7 +117,7 @@ export function classifyQuestion(message: string): AnswerRoute {
   if (!q) return "conversa";
   if (CHAT_HINTS.some((w) => q === w || q.startsWith(`${w} `) || q.startsWith(`${w},`))) return "conversa";
   if (solveMath(message)) return "local";
-  if (LOCAL_HINTS.some((w) => q.includes(w))) return "local";
+  if (LOCAL_HINTS.some((w) => new RegExp(`\\b${w}`).test(q))) return "local";
   if (FRESH_HINTS.some((w) => q.includes(w))) return "pesquisa";
   if (/\b(pesquise|pesquisar|busque|procure|fontes|referencias)\b/.test(q)) return "pesquisa";
   return "conhecimento";
@@ -416,7 +416,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
 
 
   // 3. Dados reais do usuário
-  if (/(tarefa|pendencia|to-?do)/.test(q)) {
+  if (/\b(tarefas?|pendencias?|to-?do)\b/.test(q)) {
     const pending = (ctx.tasks ?? []).filter((t: any) => t.status !== "completed");
     return plan(
       pending.length
@@ -446,7 +446,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
       "consultar_automacoes",
     );
   }
-  if (/(memoria|lembra de mim|meus dados salvos)/.test(q)) {
+  if (/(minhas? memorias?|memorias? (salvas?|sobre mim|que voce)|lembra de mim|meus dados salvos)/.test(q)) {
     const me = ctx.memories ?? [];
     return plan(
       me.filter((m: any) => m.key !== "__assistant_config").length ? `O que eu lembro de você:\n${me.filter((m: any) => m.key !== "__assistant_config").map((m: any) => `- ${m.key}: ${String(m.value ?? "").slice(0, 200)}`).join("\n")}` : "Ainda não guardei memórias suas.",

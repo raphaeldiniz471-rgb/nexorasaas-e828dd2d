@@ -116,7 +116,12 @@ async function chatLesson(db: DB, t: Turn, d: Dialog, p: Profile, r: Resolution)
   await saveDialog(db, d);
   const sections = mat ? buildLessonSections(focus, mat.material, "padrao", subject).filter((x) => x.kind !== "check") : [];
   await logEvent(db, t.userId, t.message, r, sections.length ? "chat_lesson" : "chat_lesson_no_sources", { subject, focus });
-  if (!sections.length) return plan(`Não consegui encontrar agora fontes confiáveis sobre **${focus}** para montar a aula. Pode me dizer o assunto de outra forma (por exemplo, "frações" ou "concordância verbal")?`, "edu_lesson_retry");
+  if (!sections.length) {
+    const { generateContent } = await import("@/lib/assistant/generative.server");
+    const txt = await generateContent({ kind: "lesson", level: "simple", userId: t.userId, userMessage: `Aula sobre: ${focus} (${subject})`, history: t.history as never }).catch(() => null);
+    if (txt) return plan(txt, "chat_lesson");
+    return plan(`Não consegui montar a aula sobre **${focus}** agora. Pode me dizer o assunto de outra forma (por exemplo, "frações" ou "concordância verbal")?`, "edu_lesson_retry");
+  }
   const body = sections.map((x) => `### ${x.title}\n${x.text}`).join("\n\n");
   const src = mat!.evidence.map((e) => `[${e.title}](${e.url})`).join(" · ");
   const why = hp && hp !== "__inicio__" ? `Como você tem mais dificuldade em **${hp}**, a aula começa por aí.` : `Vamos começar ${subject} do início.`;

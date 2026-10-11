@@ -251,7 +251,7 @@ export const saveMemory = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({
     id: z.string().uuid().optional(),
     key: z.string().min(1).max(80),
-    value: z.string().min(1).max(2000),
+    value: z.string().min(1).max(8000),
     category: z.string().max(40).default("geral"),
     pinned: z.boolean().default(false),
   }).parse(d))

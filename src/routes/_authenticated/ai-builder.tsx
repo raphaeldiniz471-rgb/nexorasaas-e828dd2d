@@ -132,6 +132,7 @@ import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import { audit as auditSite, autoFix as autoFixSite } from "@/lib/site-autofix";
 import { normalizeWhatsAppLinks } from "@/lib/whatsapp-normalize";
 import { renderCanonicalSiteHtml } from "@/lib/site-canonical-render";

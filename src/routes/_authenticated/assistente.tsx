@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  MessageSquare, ListTodo, Zap, Brain, Activity, Trash2, GraduationCap, ChevronDown, Settings, LogOut, User,
+  MessageSquare, ListTodo, Zap, Brain, Activity, Trash2, GraduationCap, ChevronDown, Settings, LogOut, User, History,
 } from "lucide-react";
 import { ChatView } from "@/components/assistant/workspace/chat-view";
 import { MemoryPanel, ActivityPanel, TasksPanel } from "@/components/assistant/workspace/panels";
@@ -28,10 +28,11 @@ export const Route = createFileRoute("/_authenticated/assistente")({
   }),
 });
 
-type View = "chat" | "aulas" | "tasks" | "automations" | "memory" | "activity";
+type View = "chat" | "history" | "aulas" | "tasks" | "automations" | "memory" | "activity";
 
 const NAV: { id: View; label: string; icon: any }[] = [
   { id: "chat", label: "Conversas", icon: MessageSquare },
+  { id: "history", label: "Histórico", icon: History },
   { id: "aulas", label: "Aulas", icon: GraduationCap },
   { id: "tasks", label: "Tarefas", icon: ListTodo },
   { id: "automations", label: "Automações", icon: Zap },
@@ -86,18 +87,6 @@ function AssistentePage() {
                     <n.icon className="h-5 w-5 text-violet-200" /> {n.label}
                   </button>
                 ))}
-                {!!conversations.data?.length && (
-                  <div className="mt-1 max-h-40 overflow-y-auto border-t border-border/40 pt-1">
-                    {conversations.data.slice(0, 8).map((c: any) => (
-                      <div key={c.id} className="group flex items-center rounded-lg px-2 hover:bg-accent/40">
-                        <button onClick={() => { openChat(c.id); setMenuOpen(false); }} className="min-w-0 flex-1 truncate py-1.5 text-left text-xs text-muted-foreground">{c.title || "Conversa"}</button>
-                        <button aria-label="Excluir conversa" onClick={() => delConv({ data: { id: c.id } }).then(() => { if (conversationId === c.id) setConversationId(null); qc.invalidateQueries({ queryKey: ["assistant-conversations"] }); toast.success("Conversa excluída"); })}>
-                          <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
                 <div className="my-1 h-px bg-border/50" />
                 <Link to="/configuracoes" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><Settings className="h-5 w-5 text-violet-200" /> Configurações</Link>
                 <div className="my-1 h-px bg-border/50" />
@@ -115,6 +104,22 @@ function AssistentePage() {
       <main className="relative z-10 min-h-0 flex-1 overflow-y-auto">
         {view === "chat" ? (
           <div className="h-full"><ChatView conversationId={conversationId} onConversationCreated={setConversationId} /></div>
+        ) : view === "history" ? (
+          <div className="mx-auto w-full max-w-2xl space-y-2 px-4 py-4">
+            {conversations.isLoading ? <p className="text-sm text-muted-foreground">Carregando…</p>
+              : !conversations.data?.length ? <p className="text-sm text-muted-foreground">Nenhuma conversa ainda.</p>
+              : conversations.data.map((c: any) => (
+                <div key={c.id} className="flex items-center gap-2 rounded-xl border border-border/50 bg-card/60 px-3 hover:bg-accent/40">
+                  <button onClick={() => openChat(c.id)} className="min-w-0 flex-1 py-3 text-left">
+                    <div className="truncate text-sm text-foreground">{c.title || "Conversa"}</div>
+                    {(c.updated_at || c.created_at) && <div className="text-xs text-muted-foreground">{new Date(c.updated_at || c.created_at).toLocaleString("pt-BR")}</div>}
+                  </button>
+                  <button aria-label="Excluir conversa" className="p-2" onClick={() => delConv({ data: { id: c.id } }).then(() => { if (conversationId === c.id) setConversationId(null); qc.invalidateQueries({ queryKey: ["assistant-conversations"] }); toast.success("Conversa excluída"); })}>
+                    <Trash2 className="h-4 w-4 text-muted-foreground" />
+                  </button>
+                </div>
+              ))}
+          </div>
         ) : view === "aulas" ? <AulasWorkspace /> : view === "tasks" ? <TasksPanel /> : view === "automations" ? <AutomationsHub /> : view === "memory" ? <MemoryPanel /> : <ActivityPanel />}
       </main>
     </div>

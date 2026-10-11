@@ -388,7 +388,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
       suggestions,
     };
   }
-  const preferredName = (ctx?.memories ?? []).find((m: any) => m.key === "nome_preferido")?.value as string | undefined;
+  const preferredName = pickName(ctx?.memories ?? []);
   if (preferredName && /(como (voce |vc )?me chama|qual (e|é) o meu nome|meu nome)/.test(q)) {
     return plan(`Você é **${preferredName}**.`, "consultar_memoria");
   }

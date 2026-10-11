@@ -176,6 +176,9 @@ export function ChatView({
             </div>
           ) : (
             <>
+              <div className="flex justify-center">
+                <img src={orbImg} alt="" width={1024} height={1024} className="w-40 max-w-[50vw] animate-[pulse_6s_ease-in-out_infinite] mix-blend-screen sm:w-52" />
+              </div>
               {history.data?.hasMore && (
                 <div className="text-center">
                   <Button
@@ -280,9 +283,6 @@ export function ChatView({
             </Button>
           </div>
 
-          <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-            O assistente executa ações reais na sua conta: tarefas, memória e automações.
-          </p>
         </div>
       </div>
     </div>

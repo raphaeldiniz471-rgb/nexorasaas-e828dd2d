@@ -65,7 +65,7 @@ const RULES: { test: RegExp; value: Detected }[] = [
     value: { capability: "script", kind: "script", intent: "criar_roteiro" },
   },
   {
-    test: /\b(traduz[ae]|traduzir|traducao|para (o )?(ingles|espanhol|frances|alemao|italiano|portugues)|em ingles|em espanhol)\b/,
+    test: /\b(traduz[ae]|traduzir|traducao|para (o )?(ingles|espanhol|frances|alemao|italiano|portugues))\b/,
     value: { capability: "translate", kind: "translate", intent: "traduzir" },
   },
   {

@@ -91,7 +91,7 @@ const FRESH_HINTS = [
   "eleicao", "quanto custa", "preco", "lancamento", "quem e o presidente", "este ano", "em 2026",
 ];
 const LOCAL_HINTS = [
-  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "memoria",
+  "tarefa", "pendencia", "to-do", "agenda", "compromisso", "reuniao", "automacao", "minhas memorias",
   "que horas", "que dia", "data de hoje", "meu plano", "meus creditos", "nexora", "ai builder",
 ];
 const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem", "obrigado", "valeu"];
@@ -446,7 +446,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
       "consultar_automacoes",
     );
   }
-  if (/(memoria|lembra de mim|meus dados salvos)/.test(q)) {
+  if (/(minhas? memorias?|memorias? (salvas?|sobre mim|que voce)|lembra de mim|meus dados salvos)/.test(q)) {
     const me = ctx.memories ?? [];
     return plan(
       me.filter((m: any) => m.key !== "__assistant_config").length ? `O que eu lembro de você:\n${me.filter((m: any) => m.key !== "__assistant_config").map((m: any) => `- ${m.key}: ${String(m.value ?? "").slice(0, 200)}`).join("\n")}` : "Ainda não guardei memórias suas.",

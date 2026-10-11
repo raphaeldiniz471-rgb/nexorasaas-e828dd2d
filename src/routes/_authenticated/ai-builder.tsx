@@ -2385,19 +2385,50 @@ export function BuilderPage() {
                 </div>
               </div>
 
-              {/* Mobile: apenas chat; a visão do projeto abre em tela cheia pelo botão de preview */}
-              <div className="lg:hidden h-full min-h-0">{ChatPanel}</div>
-
-              {/* Mobile: botão flutuante que abre a visão completa do projeto */}
-              <div className="lg:hidden pointer-events-none fixed bottom-4 right-4 z-40">
-                <Button
-                  size="sm"
-                  disabled={!hasContent}
-                  onClick={() => { if (hasContent) { openPreview("user_click_visualize"); setPreviewDevice("mobile"); setPreviewOpen(true); } }}
-                  className="pointer-events-auto rounded-full shadow-lg gap-1.5"
-                >
-                  <Eye className="h-4 w-4" /> Ver preview
-                </Button>
+              {/* Mobile: alternador suave Chat / Preview (estilo Lovable) */}
+              <div className="lg:hidden flex h-full min-h-0 flex-col">
+                <div className="shrink-0 px-3 pt-2">
+                  <div className="relative grid grid-cols-2 rounded-full border border-border bg-muted/40 p-1">
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary/20 ring-1 ring-primary/30 transition-transform duration-300 ease-out"
+                      style={{ transform: mobilePane === 2 ? "translateX(100%)" : "translateX(0)" }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setMobilePane(1)}
+                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors ${mobilePane === 1 ? "text-foreground" : "text-muted-foreground"}`}
+                    >
+                      <Send className="h-3.5 w-3.5" /> Chat
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasContent}
+                      onClick={() => { if (hasContent) openPreview("user_click_visualize"); }}
+                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors disabled:opacity-40 ${mobilePane === 2 ? "text-foreground" : "text-muted-foreground"}`}
+                    >
+                      <Eye className="h-3.5 w-3.5" /> Preview
+                    </button>
+                  </div>
+                </div>
+                <div className="relative min-h-0 flex-1 overflow-hidden">
+                  <div
+                    className="flex h-full w-[200%] transition-transform duration-300 ease-out"
+                    style={{ transform: mobilePane === 2 ? "translateX(-50%)" : "translateX(0)" }}
+                  >
+                    <div className="h-full w-1/2 min-h-0">{ChatPanel}</div>
+                    <div className="h-full w-1/2 min-h-0 overflow-y-auto">
+                      {PreviewPanel}
+                      {hasContent && (
+                        <div className="flex justify-center p-3">
+                          <Button size="sm" variant="outline" className="gap-1.5 rounded-full" onClick={() => { setPreviewDevice("mobile"); setPreviewOpen(true); }}>
+                            <ExternalLink className="h-3.5 w-3.5" /> Tela cheia
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
               </>
               )}

@@ -235,7 +235,9 @@ export async function planTurn(params: {
   if (quick) return { reply: prefix + quick, intent: "consultar_conhecimento", actions: [], suggestions: sugg };
 
   const { nativePlan } = await import("./native-brain.server");
-  const inner = { ...params, message: question };
+  const mc = await import("./memory-config");
+  const cfgRow = (params.context?.memories ?? []).find((m: any) => m.key === mc.CONFIG_KEY);
+  const inner = { ...params, message: question, directives: cfgRow ? mc.configDirectives(mc.parseConfig(cfgRow.value)) : "" };
   const native = await nativePlan({
     message: question,
     context: params.context,
@@ -263,7 +265,7 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 6. OBJETIVIDADE: pergunta simples = 1 a 4 linhas. Sem títulos, sem repetir a pergunta, sem explicar como você funciona. Só aprofunde se o usuário pedir.`;
 
 async function reasonedAnswer(
-  params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel },
+  params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string },
   native: AssistantPlan,
 ): Promise<AssistantPlan | null> {
   try {
@@ -280,7 +282,7 @@ async function reasonedAnswer(
         userMessage: params.message,
         history: params.history,
         material: material || undefined,
-        extraInstruction: CRITIC_RULES,
+        extraInstruction: [CRITIC_RULES, params.directives].filter(Boolean).join("\n\n"),
       }),
       new Promise<null>((r) => setTimeout(() => r(null), 25000)),
     ]);

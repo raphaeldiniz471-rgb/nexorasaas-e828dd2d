@@ -117,7 +117,7 @@ export function classifyQuestion(message: string): AnswerRoute {
   if (!q) return "conversa";
   if (CHAT_HINTS.some((w) => q === w || q.startsWith(`${w} `) || q.startsWith(`${w},`))) return "conversa";
   if (solveMath(message)) return "local";
-  if (LOCAL_HINTS.some((w) => q.includes(w))) return "local";
+  if (LOCAL_HINTS.some((w) => new RegExp(`\\b${w}`).test(q))) return "local";
   if (FRESH_HINTS.some((w) => q.includes(w))) return "pesquisa";
   if (/\b(pesquise|pesquisar|busque|procure|fontes|referencias)\b/.test(q)) return "pesquisa";
   return "conhecimento";
@@ -416,7 +416,7 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
 
 
   // 3. Dados reais do usuário
-  if (/(tarefa|pendencia|to-?do)/.test(q)) {
+  if (/\b(tarefas?|pendencias?|to-?do)\b/.test(q)) {
     const pending = (ctx.tasks ?? []).filter((t: any) => t.status !== "completed");
     return plan(
       pending.length

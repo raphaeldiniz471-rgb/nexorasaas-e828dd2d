@@ -715,9 +715,12 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .order("created_at", { ascending: true });
     // Resposta a perguntas pendentes (projeto ainda sem versão): junta o pedido original + respostas.
     const rawUserMessage = data.message;
-    if (!hasVersion) {
+    // Também após a criação: se a última fala da Nexora foi uma pergunta, a resposta é integrada ao pedido completo.
+    const lastAssistant = [...(previousMessages ?? [])].reverse().find((m) => m.role === "assistant")?.content ?? "";
+    const answeringQuestion = /^(Já estou criando seu projeto|Aguardando a sua resposta|Para criar seu site)/.test(String(lastAssistant).trim());
+    if (!hasVersion || answeringQuestion) {
       const prevUser = (previousMessages ?? []).filter((m) => m.role === "user").map((m) => String(m.content ?? "")).filter(Boolean);
-      if (prevUser.length) (data as { message: string }).message = [...prevUser, data.message].join("\n\n");
+      if (prevUser.length) (data as { message: string }).message = [...prevUser, `Resposta do cliente à pergunta "${String(lastAssistant).slice(0, 200)}": ${data.message}`].join("\n\n");
     }
     const intent = classifyIntent(data.message, hasVersion);
 

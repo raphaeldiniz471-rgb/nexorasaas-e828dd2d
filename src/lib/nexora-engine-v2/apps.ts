@@ -16,8 +16,8 @@ export function detectAppKind(prompt: string): AppKind | null {
   const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios)\b/.test(p)) return "media";
+  if (!/\bsaas\b/.test(p) && /\b(loja\s+virtual|e-?commerce|loja\s+online|loja\s+de|carrinho|checkout)\b/.test(p)) return "store";
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
-  if (/\b(loja\s+virtual|e-?commerce|loja\s+online)\b/.test(p)) return "store";
   return null;
 }
 

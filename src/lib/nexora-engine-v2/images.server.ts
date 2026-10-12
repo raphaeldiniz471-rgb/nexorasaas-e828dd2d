@@ -25,6 +25,31 @@ async function generateOne(apiKey: string, prompt: string, size = "1024x1024"): 
   return b64 ? Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)) : null;
 }
 
+// ===== Acervo de imagens: reutiliza antes de gerar (custo zero) e guarda toda imagem nova. =====
+type Admin = (typeof import("@/integrations/supabase/client.server"))["supabaseAdmin"];
+const STOP = new Set(["de", "da", "do", "das", "dos", "com", "para", "e", "em", "the", "and"]);
+const tokens = (s: string) => slug(s).split("-").filter((t) => t.length > 2 && !STOP.has(t));
+const urlFor = (path: string) => `/api/public/site-image?path=${encodeURIComponent(path)}`;
+
+async function findInCatalog(db: Admin, kind: string, subject: string): Promise<string | null> {
+  const tk = tokens(subject);
+  if (!tk.length) return null;
+  const { data } = await db.from("ai_image_catalog").select("id,path,tags,subject,uses").eq("kind", kind).overlaps("tags", tk).limit(30);
+  let best: { id: string; path: string; uses: number } | null = null; let score = 0;
+  for (const r of data ?? []) {
+    const hit = tk.filter((t) => (r.tags as string[]).includes(t)).length / Math.max(tk.length, (r.tags as string[]).length);
+    if (hit > score) { score = hit; best = r; }
+  }
+  // Exige características iguais ou muito parecidas (≥ 60% das palavras em comum).
+  if (!best || score < 0.6) return null;
+  await db.from("ai_image_catalog").update({ uses: best.uses + 1 }).eq("id", best.id);
+  return urlFor(best.path);
+}
+
+async function saveToCatalog(db: Admin, kind: string, subject: string, path: string, prompt: string) {
+  await db.from("ai_image_catalog").upsert({ path, kind, subject: slug(subject), tags: tokens(subject), prompt }, { onConflict: "path" });
+}
+
 /** Retorna { nomeDoItem: url } para os itens que receberam foto. */
 export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[] }): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
@@ -34,11 +59,14 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   // Em paralelo: o tempo total é o de uma imagem só.
   await Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name) => {
     try {
-      const bytes = await generateOne(apiKey, `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". Clean light background, soft lighting, centered, photorealistic, no text, no watermark.`);
+      const reused = await findInCatalog(supabaseAdmin, "item", name).catch(() => null);
+      if (reused) { out[name] = reused; return; }
+      const prompt = `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". Clean light background, soft lighting, centered, photorealistic, no text, no watermark.`;
+      const bytes = await generateOne(apiKey, prompt);
       if (!bytes) return;
       const path = `${opts.projectId}/v2-${slug(name)}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (!up.error) out[name] = `/api/public/site-image?path=${encodeURIComponent(path)}`;
+      if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, "item", name, path, prompt).catch(() => {}); }
     } catch { /* falha individual mantém visual padrão */ }
   }));
   return out;
@@ -59,13 +87,18 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ];
   // Em paralelo: ~10s no total em vez de 1 min em série.
-  const urls = await Promise.all(jobs.map(async ([key, prompt]) => {
+  const urls = await Promise.all(jobs.map(async ([key, prompt], i) => {
     try {
+      // Ícones de módulo são genéricos: reaproveita do acervo. Logo e capa são da marca.
+      const mod = key.startsWith("icon") ? opts.modules[i - 2] : null;
+      if (mod) { const reused = await findInCatalog(supabaseAdmin, "icon", mod).catch(() => null); if (reused) return reused; }
       const bytes = await generateOne(apiKey, prompt, key === "hero" ? "1536x1024" : "1024x1024");
       if (!bytes) return null;
       const path = `${opts.projectId}/v2-visual-${key}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      return up.error ? null : `/api/public/site-image?path=${encodeURIComponent(path)}`;
+      if (up.error) return null;
+      await saveToCatalog(supabaseAdmin, mod ? "icon" : "brand", mod ?? `${opts.brand} ${key}`, path, prompt).catch(() => {});
+      return urlFor(path);
     } catch { return null; }
   }));
   jobs.forEach(([key], i) => { const url = urls[i]; if (!url) return; if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url); });

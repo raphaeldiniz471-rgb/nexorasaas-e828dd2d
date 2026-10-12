@@ -540,6 +540,39 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_image_catalog: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          path: string
+          prompt: string | null
+          subject: string
+          tags: string[]
+          uses: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          path: string
+          prompt?: string | null
+          subject: string
+          tags?: string[]
+          uses?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          path?: string
+          prompt?: string | null
+          subject?: string
+          tags?: string[]
+          uses?: number
+        }
+        Relationships: []
+      }
       application_execution_events: {
         Row: {
           created_at: string

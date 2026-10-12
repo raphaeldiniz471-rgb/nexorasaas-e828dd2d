@@ -17,23 +17,28 @@ export const Route = createFileRoute("/financeiro-teste")({
 });
 
 const css = `
-.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.19 0.015 160/.72);--line:oklch(0.5 0.08 160/.25);--fg:oklch(0.96 0.01 160);--mut:oklch(0.7 0.02 160);--acc:oklch(0.8 0.15 158);
-background:linear-gradient(oklch(0.12 0.01 160/.82),oklch(0.12 0.01 160/.92)),var(--img) center/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;display:flex;gap:16px;padding:16px}
-.ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(18px);padding:18px}
-.ft aside{width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
-.ft aside button{all:unset;cursor:pointer;padding:8px 12px;border-radius:6px;color:var(--mut);font-size:13px;font-weight:500;transition:background .2s,color .2s}
-.ft aside button:hover{color:var(--fg);background:oklch(0.3 0.03 160/.35)}
-.ft aside button.on{background:oklch(0.3 0.03 160/.6);color:var(--fg);box-shadow:inset 2px 0 0 var(--acc)}
-.ft main{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
-.ft .hero{padding:28px}
-.ft h1{font-size:clamp(26px,3.5vw,40px);line-height:1.1;margin:6px 0;font-weight:500}
+.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.16 0.015 160/.38);--line:oklch(0.7 0.1 160/.18);--fg:oklch(0.97 0.01 160);--mut:oklch(0.78 0.02 160);--acc:oklch(0.8 0.15 158);
+background:linear-gradient(180deg,oklch(0.1 0.01 160/.15),oklch(0.1 0.01 160/.55) 55%,oklch(0.1 0.01 160/.8)),var(--img) center top/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;padding:14px 16px 32px}
+.ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);padding:18px}
+.ft .top{display:flex;align-items:center;gap:12px;position:relative;z-index:20}
+.ft .burger{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:oklch(0.16 0.015 160/.4);backdrop-filter:blur(6px)}
+.ft .burger span{display:block;width:16px;height:1.5px;background:var(--fg);box-shadow:0 5px 0 var(--fg),0 -5px 0 var(--fg)}
+.ft .menu{position:absolute;top:44px;left:0;width:240px;display:flex;flex-direction:column;gap:2px;padding:8px;transform-origin:top;animation:ftd .2s ease}
+@keyframes ftd{from{opacity:0;transform:scaleY(.9)}to{opacity:1;transform:none}}
+.ft .menu{background:oklch(0.14 0.015 160/.92);backdrop-filter:blur(16px)}
+.ft .menu button{all:unset;cursor:pointer;padding:9px 12px;border-radius:6px;color:var(--mut);font-size:13px;font-weight:500}
+.ft .menu button:hover{color:var(--fg);background:oklch(0.3 0.03 160/.35)}
+.ft .menu button.on{background:oklch(0.3 0.03 160/.6);color:var(--fg);box-shadow:inset 2px 0 0 var(--acc)}
+.ft main{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:16px;min-width:0}
+.ft .hero{padding:48px 4px 24px;text-shadow:0 2px 24px oklch(0.1 0.01 160/.7)}
+.ft .tag{letter-spacing:.35em;font-size:10px;color:var(--mut);text-transform:uppercase}
+.ft h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:8px 0;font-weight:400;letter-spacing:-.02em}
 .ft .acc{color:var(--acc)}.ft .mut{color:var(--mut);font-size:13px}
 .ft .g{display:grid;gap:16px}.ft .g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.ft .big{font-size:28px;font-weight:600;margin:6px 0}
+.ft .big{font-size:26px;font-weight:500;margin:6px 0}
 .ft .btn{all:unset;cursor:pointer;height:34px;line-height:34px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg);background:oklch(0.8 0.15 158/.12);border:1px solid oklch(0.8 0.15 158/.4);transition:background .2s,border-color .2s}
 .ft .btn:hover{background:oklch(0.8 0.15 158/.2);border-color:var(--acc)}
 .ft .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
-@media(max-width:800px){.ft{flex-direction:column}.ft aside{width:auto;flex-direction:row;overflow-x:auto}}
 `;
 
 const tx = [
@@ -46,19 +51,26 @@ const months = [120, 150, 210, 170, 230, 280, 300, 340, 330, 370, 360, 390];
 
 function Page() {
   const [tab, setTab] = useState("Painel");
+  const [open, setOpen] = useState(false);
   const max = 400, pts = months.map((v, i) => `${(i / 11) * 100},${100 - (v / max) * 100}`).join(" ");
   return (
     <div className="ft" style={{ ["--img" as string]: `url(${hero})` }}>
       <style>{css}</style>
-      <aside className="c">
-        <strong style={{ padding: "8px 14px 16px", fontSize: 18 }}>Financeiro Teste</strong>
-        {["Painel", "Transações", "Análises", "Investimentos", "Cartões", "Relatórios", "Configurações"].map((t) => (
-          <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>{t}</button>
-        ))}
-      </aside>
       <main>
-        <section className="hero c">
-          <span className="mut">BOM DIA</span>
+        <div className="top">
+          <button className="burger" aria-label="Abrir menu" aria-expanded={open} onClick={() => setOpen(!open)}><span /></button>
+          <strong style={{ fontSize: 15, fontWeight: 500 }}>Financeiro Teste</strong>
+          {open && (
+            <nav className="menu c">
+              {["Painel", "Transações", "Análises", "Investimentos", "Cartões", "Relatórios", "Configurações"].map((t) => (
+                <button key={t} className={tab === t ? "on" : ""} onClick={() => { setTab(t); setOpen(false); }}>{t}</button>
+              ))}
+            </nav>
+          )}
+        </div>
+        <section className="hero">
+          <div className="tag">Disciplina · Constância · Liberdade</div>
+          <div className="mut" style={{ marginTop: 18 }}>BOM DIA</div>
           <h1>Seu dinheiro se move<br /><span className="acc">de outro jeito</span> aqui.</h1>
           <span className="mut">Ferramentas inteligentes. Visão clara. Futuro financeiro melhor.</span>
         </section>

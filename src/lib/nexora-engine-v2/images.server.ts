@@ -3,7 +3,8 @@
 import { canGenerateAiImages } from "./image-policy";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
-const MODEL = "openai/gpt-image-2.5-sunburst";
+// Nível "fast": modelo econômico e rápido (o antigo lovable/image-fast saiu do catálogo).
+const MODEL = "openai/gpt-image-1-mini";
 const MAX_IMAGES = 12;
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
@@ -12,7 +13,7 @@ async function generateOne(apiKey: string, prompt: string, size = "1024x1024"): 
   const res = await fetch(`${GATEWAY}/v1/images/generations`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, prompt, quality: "high", size }),
+    body: JSON.stringify({ model: MODEL, prompt, quality: "low", size }),
   });
   if (!res.ok) {
     console.warn("[v2][images] gateway", res.status, (await res.text()).slice(0, 200));

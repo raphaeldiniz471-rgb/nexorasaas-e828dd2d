@@ -342,8 +342,12 @@ export function buildBriefing(
     prompt.match(/\b(?:objetivo|quero|preciso|meta)\s*(?:é|:)?\s*([^.\n]{6,120})/i)?.[1] ?? null;
   if (goal) push(provided, "goal", clean(goal), "provided");
 
-  const whatsapp = prompt.match(/\bwhats?(?:app)?\D{0,12}(\+?\d[\d\s().-]{8,18})/i)?.[1];
-  const phone = prompt.match(/\b(?:tel(?:efone)?|fone)\D{0,10}(\+?\d[\d\s().-]{8,18})/i)?.[1];
+  // Remove chaves de pagamento/UUIDs para não confundir fragmentos com telefone.
+  const phoneSrc = prompt.replace(/APP_USR-\S+/gi, " ").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, " ");
+  const whatsapp = phoneSrc.match(/\b(?:whats?(?:app)?|zap|wpp)\D{0,12}(\+?\d[\d\s().-]{8,18}\d)/i)?.[1]
+    ?? phoneSrc.match(/\b(?:n[uú]mero|contato|cel(?:ular)?)\D{0,10}(\+?\d[\d\s().-]{8,18}\d)/i)?.[1]
+    ?? phoneSrc.match(/(?<![\d,.])(?:\+?55\s*)?\(?[1-9]{2}\)?\s*9\s?\d{4}[-.\s]?\d{4}(?![\d,])/)?.[0];
+  const phone = phoneSrc.match(/\b(?:tel(?:efone)?|fone)\D{0,10}(\+?\d[\d\s().-]{8,18}\d)/i)?.[1] ?? whatsapp;
   const email = prompt.match(/[\w.+-]+@[\w-]+\.[\w.]{2,}/)?.[0];
   const instagram = prompt.match(/@([A-Za-z0-9._]{3,30})/)?.[0];
   const addressLines = parseAddress(prompt).filter(looksLikeAddress);

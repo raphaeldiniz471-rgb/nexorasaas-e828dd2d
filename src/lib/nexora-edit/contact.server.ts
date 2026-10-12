@@ -78,6 +78,9 @@ export function parseContactIntent(prompt: string): ContactIntent | null {
   if ((mentionsPhone || (mentionsContact && !mentionsWa)) && phoneRaw && !mentionsWa)
     return { kind: "phone", value: phoneRaw, wantsButton, action };
   if (mentionsContact && phoneRaw) return { kind: "whatsapp", value: phoneRaw, wantsButton, action };
+  // Número sozinho ou "use o número X": vira WhatsApp do site.
+  if (phoneRaw && (/\bnumero\b/.test(flat) || flat.replace(/[\d\s().+-]/g, "").length === 0))
+    return { kind: "whatsapp", value: phoneRaw, wantsButton, action };
   if (mentionsContact && email) return { kind: "email", value: email, wantsButton, action };
   if (/\binstagram\b/.test(flat) && insta) return { kind: "instagram", value: insta, wantsButton, action };
   if (mentionsAddr && /\b(rua|avenida|av\.|numero|bairro)\b/.test(flat)) {
@@ -168,7 +171,7 @@ export function applyContact(html: string, intent: ContactIntent): ContactApplyR
 
     // 3) Garantir presença: botão de WhatsApp quando pedido ou quando não há link algum.
     const hasWaLink = /wa\.me\//i.test(out);
-    if (intent.kind === "whatsapp" && (intent.wantsButton || !hasWaLink)) {
+    if ((intent.kind === "whatsapp" && (intent.wantsButton || !hasWaLink)) || (intent.kind === "phone" && !changes && !hasWaLink)) {
       const btn = waButtonHtml(waHref, buttonLabel(action));
       const contact =
         /<section\b[^>]*(?:id|class|data-nx-role)\s*=\s*["'][^"']*(contato|contact)[^"']*["'][^>]*>[\s\S]*?<\/section>/i.exec(out)?.[0] ??

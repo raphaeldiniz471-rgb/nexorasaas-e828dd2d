@@ -36,52 +36,65 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
   const s = steps[i];
   if (!s) return null;
   const value = s.keys ? (sec.trim() ? `Chave pública: ${pub.trim()}\nChave secreta: ${sec.trim()}` : "") : [picked, text.trim()].filter(Boolean).join(" — ");
-  const next = () => {
-    if (!value) return;
-    const all = [...answers, s.keys ? value : `${s.q}\n${value}`];
+  const advance = (entry: string | null) => {
+    const all = entry ? [...answers, entry] : answers;
     let list = steps;
-    if (!s.keys && GATEWAYS.test(value) && !steps.some((x) => x.keys)) {
+    if (entry && !s.keys && GATEWAYS.test(value) && !steps.some((x) => x.keys)) {
       list = [...steps.slice(0, i + 1), { q: `Cole as chaves do ${value.match(GATEWAYS)![0]}`, options: [], keys: true }, ...steps.slice(i + 1)];
       setSteps(list);
     }
     setPicked(""); setText(""); setPub(""); setSec("");
-    if (i + 1 >= list.length) { setDone(true); onSubmit(all.join("\n\n")); return; }
+    if (i + 1 >= list.length) { setDone(true); onSubmit(all.length ? all.join("\n\n") : "Pode seguir com o que já tem."); return; }
     setAnswers(all); setI(i + 1);
   };
+  const next = () => { if (value) advance(s.keys ? value : `${s.q}\n${value}`); };
+  const last = i + 1 >= steps.length;
+  const pct = Math.round(((i + 1) / steps.length) * 100);
   return (
-    <div className="mt-3 space-y-3 rounded-lg border border-border bg-background/60 p-3 whitespace-normal">
-      <div className="text-[11px] text-muted-foreground">Pergunta {i + 1} de {steps.length}</div>
-      <p className="text-sm font-medium text-foreground">{s.q}</p>
-      {s.keys ? (
-        <>
-          <Input placeholder="Chave pública / ID (opcional)" value={pub} onChange={(e) => setPub(e.target.value)} />
-          <div className="relative">
-            <Input type={show ? "text" : "password"} placeholder="Chave secreta / token de acesso" value={sec} onChange={(e) => setSec(e.target.value)} className="pr-9" />
-            <button type="button" aria-label={show ? "Ocultar" : "Mostrar"} onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground">
-              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-        </>
-      ) : (
-        <>
-          {s.options.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {s.options.map((o) => (
-                <Button key={o} type="button" size="sm" variant={picked === o ? "default" : "outline"} onClick={() => setPicked(picked === o ? "" : o)}>{o}</Button>
-              ))}
+    <div className="mt-3 overflow-hidden rounded-xl border border-border bg-background/70 shadow-sm backdrop-blur whitespace-normal">
+      <div className="h-1 w-full bg-muted">
+        <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${pct}%` }} />
+      </div>
+      <div key={i} className="space-y-3 p-3 animate-in fade-in slide-in-from-right-4 duration-300">
+        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <span className="font-medium uppercase tracking-wide">Sobre o projeto</span>
+          <span>Pergunta {i + 1} de {steps.length}</span>
+        </div>
+        <p className="text-sm font-medium text-foreground">{s.q}</p>
+        {s.keys ? (
+          <>
+            <Input placeholder="Chave pública / ID (opcional)" value={pub} onChange={(e) => setPub(e.target.value)} />
+            <div className="relative">
+              <Input type={show ? "text" : "password"} placeholder="Chave secreta / token de acesso" value={sec} onChange={(e) => setSec(e.target.value)} className="pr-9" />
+              <button type="button" aria-label={show ? "Ocultar" : "Mostrar"} onClick={() => setShow(!show)} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground">
+                {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
             </div>
-          )}
-          <textarea
-            className="min-h-[70px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-            placeholder={s.options.length ? "Escreva aqui se sua opção não estiver acima (ou complete a resposta)..." : "Escreva sua resposta..."}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </>
-      )}
-      <Button type="button" size="sm" className="w-full" disabled={!value} onClick={next}>
-        <Send className="mr-1 h-4 w-4" /> {i + 1 >= steps.length ? "Enviar e concluir projeto" : "Próxima"}
-      </Button>
+          </>
+        ) : (
+          <>
+            {s.options.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {s.options.map((o) => (
+                  <Button key={o} type="button" size="sm" variant={picked === o ? "default" : "outline"} className="h-8 rounded-md text-xs" onClick={() => setPicked(picked === o ? "" : o)}>{o}</Button>
+                ))}
+              </div>
+            )}
+            <textarea
+              className="min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+              placeholder={s.options.length ? "Ou escreva sua própria resposta..." : "Escreva sua resposta..."}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </>
+        )}
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => advance(null)}>Pular</Button>
+          <Button type="button" size="sm" className="h-8 flex-1 text-xs" disabled={!value} onClick={next}>
+            <Send className="mr-1 h-3.5 w-3.5" /> {last ? "Concluir e aplicar ao projeto" : "Continuar"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

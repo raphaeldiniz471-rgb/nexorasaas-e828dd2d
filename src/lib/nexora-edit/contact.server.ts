@@ -171,7 +171,7 @@ export function applyContact(html: string, intent: ContactIntent): ContactApplyR
 
     // 3) Garantir presença: botão de WhatsApp quando pedido ou quando não há link algum.
     const hasWaLink = /wa\.me\//i.test(out);
-    if (intent.kind === "whatsapp" && (intent.wantsButton || !hasWaLink)) {
+    if ((intent.kind === "whatsapp" && (intent.wantsButton || !hasWaLink)) || (intent.kind === "phone" && !changes && !hasWaLink)) {
       const btn = waButtonHtml(waHref, buttonLabel(action));
       const contact =
         /<section\b[^>]*(?:id|class|data-nx-role)\s*=\s*["'][^"']*(contato|contact)[^"']*["'][^>]*>[\s\S]*?<\/section>/i.exec(out)?.[0] ??

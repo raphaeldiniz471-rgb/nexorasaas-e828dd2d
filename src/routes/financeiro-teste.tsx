@@ -17,8 +17,8 @@ export const Route = createFileRoute("/financeiro-teste")({
 });
 
 const css = `
-.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.16 0.015 160/.38);--line:oklch(0.7 0.1 160/.18);--fg:oklch(0.97 0.01 160);--mut:oklch(0.78 0.02 160);--acc:oklch(0.8 0.15 158);
-background:linear-gradient(180deg,oklch(0.1 0.01 160/.15),oklch(0.1 0.01 160/.55) 55%,oklch(0.1 0.01 160/.8)),var(--img) center top/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;padding:14px 16px 32px}
+.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.16 0.015 160/.18);--line:oklch(0.7 0.1 160/.18);--fg:oklch(0.97 0.01 160);--mut:oklch(0.78 0.02 160);--acc:oklch(0.8 0.15 158);
+background:linear-gradient(180deg,oklch(0.1 0.01 160/.05),oklch(0.1 0.01 160/.3) 55%,oklch(0.1 0.01 160/.55)),var(--img) center top/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;padding:14px 16px 32px}
 .ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);padding:18px}
 .ft .top{display:flex;align-items:center;gap:12px;position:relative;z-index:20}
 .ft .burger{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:oklch(0.16 0.015 160/.4);backdrop-filter:blur(6px)}

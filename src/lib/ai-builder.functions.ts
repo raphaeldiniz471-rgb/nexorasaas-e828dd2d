@@ -891,7 +891,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         "builder",
         data.projectId,
         operationCode,
-        String(data.message ?? "").slice(0, 80),
+        String(rawUserMessage ?? "").slice(0, 80),
         String(currentVersion?.version_number ?? 0),
       ]),
       projectId: data.projectId,

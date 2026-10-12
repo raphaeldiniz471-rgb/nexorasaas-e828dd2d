@@ -17,6 +17,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BarberflowRouteImport } from './routes/barberflow'
 import { Route as CentralRouteImport } from './routes/central'
 import { Route as InstallRouteImport } from './routes/install'
+import { Route as JlgrupRouteImport } from './routes/jlgrup'
 import { Route as NexorafinanceiroRouteImport } from './routes/nexorafinanceiro'
 import { Route as NexoratreinarRouteImport } from './routes/nexoratreinar'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -197,6 +198,11 @@ const CentralRoute = CentralRouteImport.update({
 const InstallRoute = InstallRouteImport.update({
   id: '/install',
   path: '/install',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JlgrupRoute = JlgrupRouteImport.update({
+  id: '/jlgrup',
+  path: '/jlgrup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NexorafinanceiroRoute = NexorafinanceiroRouteImport.update({
@@ -987,6 +993,7 @@ export interface FileRoutesByFullPath {
   '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/jlgrup': typeof JlgrupRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
@@ -1138,6 +1145,7 @@ export interface FileRoutesByTo {
   '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/jlgrup': typeof JlgrupRoute
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
   '/professordigital': typeof ProfessordigitalRoute
@@ -1289,6 +1297,7 @@ export interface FileRoutesById {
   '/barberflow': typeof BarberflowRoute
   '/central': typeof CentralRoute
   '/install': typeof InstallRoute
+  '/jlgrup': typeof JlgrupRoute
   '/nexorafinanceiro': typeof NexorafinanceiroRouteWithChildren
   '/nexoratreinar': typeof NexoratreinarRoute
   '/privacy': typeof PrivacyRoute
@@ -1442,6 +1451,7 @@ export interface FileRouteTypes {
     | '/barberflow'
     | '/central'
     | '/install'
+    | '/jlgrup'
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
@@ -1593,6 +1603,7 @@ export interface FileRouteTypes {
     | '/barberflow'
     | '/central'
     | '/install'
+    | '/jlgrup'
     | '/nexoratreinar'
     | '/privacy'
     | '/professordigital'
@@ -1743,6 +1754,7 @@ export interface FileRouteTypes {
     | '/barberflow'
     | '/central'
     | '/install'
+    | '/jlgrup'
     | '/nexorafinanceiro'
     | '/nexoratreinar'
     | '/privacy'
@@ -1896,6 +1908,7 @@ export interface RootRouteChildren {
   BarberflowRoute: typeof BarberflowRoute
   CentralRoute: typeof CentralRoute
   InstallRoute: typeof InstallRoute
+  JlgrupRoute: typeof JlgrupRoute
   NexorafinanceiroRoute: typeof NexorafinanceiroRouteWithChildren
   NexoratreinarRoute: typeof NexoratreinarRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -2032,6 +2045,13 @@ declare module '@tanstack/react-router' {
       path: '/install'
       fullPath: '/install'
       preLoaderRoute: typeof InstallRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jlgrup': {
+      id: '/jlgrup'
+      path: '/jlgrup'
+      fullPath: '/jlgrup'
+      preLoaderRoute: typeof JlgrupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nexorafinanceiro': {
@@ -3242,6 +3262,7 @@ const rootRouteChildren: RootRouteChildren = {
   BarberflowRoute: BarberflowRoute,
   CentralRoute: CentralRoute,
   InstallRoute: InstallRoute,
+  JlgrupRoute: JlgrupRoute,
   NexorafinanceiroRoute: NexorafinanceiroRouteWithChildren,
   NexoratreinarRoute: NexoratreinarRoute,
   PrivacyRoute: PrivacyRoute,

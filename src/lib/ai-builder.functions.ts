@@ -917,7 +917,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
       project_id: data.projectId,
       user_id: userId,
       role: "user",
-      content: data.message,
+      content: rawUserMessage,
     });
 
     // Build prompt

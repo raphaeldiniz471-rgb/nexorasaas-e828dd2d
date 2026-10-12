@@ -18,20 +18,20 @@ export const Route = createFileRoute("/financeiro-teste")({
 
 const css = `
 .ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.19 0.015 160/.72);--line:oklch(0.5 0.08 160/.25);--fg:oklch(0.96 0.01 160);--mut:oklch(0.7 0.02 160);--acc:oklch(0.8 0.15 158);
-background:var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;display:flex;gap:16px;padding:16px}
-.ft .c{background:var(--card);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);padding:18px}
-.ft aside{width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
-.ft aside button{all:unset;cursor:pointer;padding:10px 14px;border-radius:10px;color:var(--mut)}
-.ft aside button.on{background:oklch(0.3 0.03 160/.6);color:var(--fg)}
+background:linear-gradient(oklch(0.12 0.01 160/.82),oklch(0.12 0.01 160/.92)),var(--img) center/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;display:flex;gap:16px;padding:16px}
+.ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(18px);padding:18px}
+.ft aside{width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:2px}
+.ft aside button{all:unset;cursor:pointer;padding:8px 12px;border-radius:6px;color:var(--mut);font-size:13px;font-weight:500;transition:background .2s,color .2s}
+.ft aside button:hover{color:var(--fg);background:oklch(0.3 0.03 160/.35)}
+.ft aside button.on{background:oklch(0.3 0.03 160/.6);color:var(--fg);box-shadow:inset 2px 0 0 var(--acc)}
 .ft main{flex:1;display:flex;flex-direction:column;gap:16px;min-width:0}
-.ft .hero{position:relative;border-radius:16px;overflow:hidden;min-height:260px;padding:28px;display:flex;flex-direction:column;justify-content:center}
-.ft .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.85}
-.ft .hero>*:not(img){position:relative}
-.ft h1{font-size:clamp(28px,4vw,46px);line-height:1.05;margin:6px 0;font-weight:500}
+.ft .hero{padding:28px}
+.ft h1{font-size:clamp(26px,3.5vw,40px);line-height:1.1;margin:6px 0;font-weight:500}
 .ft .acc{color:var(--acc)}.ft .mut{color:var(--mut);font-size:13px}
 .ft .g{display:grid;gap:16px}.ft .g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .ft .big{font-size:28px;font-weight:600;margin:6px 0}
-.ft .btn{all:unset;cursor:pointer;background:var(--acc);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;text-align:center}
+.ft .btn{all:unset;cursor:pointer;height:34px;line-height:34px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:500;color:var(--fg);background:oklch(0.8 0.15 158/.12);border:1px solid oklch(0.8 0.15 158/.4);transition:background .2s,border-color .2s}
+.ft .btn:hover{background:oklch(0.8 0.15 158/.2);border-color:var(--acc)}
 .ft .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
 @media(max-width:800px){.ft{flex-direction:column}.ft aside{width:auto;flex-direction:row;overflow-x:auto}}
 `;
@@ -48,7 +48,7 @@ function Page() {
   const [tab, setTab] = useState("Painel");
   const max = 400, pts = months.map((v, i) => `${(i / 11) * 100},${100 - (v / max) * 100}`).join(" ");
   return (
-    <div className="ft">
+    <div className="ft" style={{ ["--img" as string]: `url(${hero})` }}>
       <style>{css}</style>
       <aside className="c">
         <strong style={{ padding: "8px 14px 16px", fontSize: 18 }}>Financeiro Teste</strong>
@@ -58,7 +58,6 @@ function Page() {
       </aside>
       <main>
         <section className="hero c">
-          <img src={hero} alt="Cristais verdes em formato de gráfico" width={1536} height={768} />
           <span className="mut">BOM DIA</span>
           <h1>Seu dinheiro se move<br /><span className="acc">de outro jeito</span> aqui.</h1>
           <span className="mut">Ferramentas inteligentes. Visão clara. Futuro financeiro melhor.</span>

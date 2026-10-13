@@ -17,11 +17,12 @@ export const Route = createFileRoute("/financeiro-teste")({
 });
 
 const css = `
-.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.16 0.015 160/.18);--line:oklch(0.7 0.1 160/.18);--fg:oklch(0.97 0.01 160);--mut:oklch(0.78 0.02 160);--acc:oklch(0.8 0.15 158);
-background:linear-gradient(180deg,oklch(0.1 0.01 160/.05),oklch(0.1 0.01 160/.3) 55%,oklch(0.1 0.01 160/.55)),var(--img) center top/cover fixed,var(--bg);color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;padding:14px 16px 32px}
-.ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px);padding:18px}
+.ft{--bg:oklch(0.14 0.01 160);--card:oklch(0.16 0.015 160/.08);--line:oklch(0.7 0.1 160/.14);--fg:oklch(0.97 0.01 160);--mut:oklch(0.8 0.02 160);--acc:oklch(0.8 0.15 158);
+position:relative;isolation:isolate;color:var(--fg);min-height:100vh;font-family:system-ui,sans-serif;padding:14px 16px 32px}
+.ft:before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,oklch(0.1 0.01 160/.05),oklch(0.1 0.01 160/.25) 55%,oklch(0.1 0.01 160/.5)),var(--img) center top/cover no-repeat,var(--bg)}
+.ft .c{background:var(--card);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(3px);padding:18px;text-shadow:0 1px 14px oklch(0.1 0.01 160/.55)}
 .ft .top{display:flex;align-items:center;gap:12px;position:relative;z-index:20}
-.ft .burger{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:oklch(0.16 0.015 160/.4);backdrop-filter:blur(6px)}
+.ft .burger{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px;opacity:.85}
 .ft .burger span{display:block;width:16px;height:1.5px;background:var(--fg);box-shadow:0 5px 0 var(--fg),0 -5px 0 var(--fg)}
 .ft .menu{position:absolute;top:44px;left:0;width:240px;display:flex;flex-direction:column;gap:2px;padding:8px;transform-origin:top;animation:ftd .2s ease}
 @keyframes ftd{from{opacity:0;transform:scaleY(.9)}to{opacity:1;transform:none}}

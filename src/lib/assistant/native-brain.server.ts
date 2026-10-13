@@ -106,7 +106,7 @@ export function sourceMatchesQuestion(question: string, source: string): boolean
   const terms = norm(question)
     .replace(/[^a-z0-9\s]/g, " ")
     .split(/\s+/)
-    .filter((term) => term.length >= 4 && !SOURCE_STOP_WORDS.has(term));
+    .filter((term) => term.length >= 3 && !SOURCE_STOP_WORDS.has(term));
   if (!terms.length) return false;
   const hay = norm(source);
   return terms.every((term) => hay.includes(term));
@@ -229,7 +229,7 @@ function solveLinear(eq: string): number | null {
   const [lhs, rhs] = eq.split("=");
   const side = (t: string) => {
     let a = 0, b = 0;
-    const terms = t.replace(/-/g, "+-").split("+").map((x) => x.trim()).filter(Boolean);
+    const terms = t.replace(/\s+/g, "").replace(/-/g, "+-").split("+").map((x) => x.trim()).filter(Boolean);
     for (const term of terms) {
       if (/x/.test(term)) {
         const c = term.replace(/\*?x/, "").replace(",", ".").trim();

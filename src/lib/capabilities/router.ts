@@ -40,7 +40,7 @@ export type RouterResult = {
   reason: string;
 };
 
-export const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+export const norm = (s: string | null | undefined) => String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
 export const TECH_FAILURE_MESSAGE =
   "Tentei executar essa ação, mas ocorreu um problema durante a execução. A ação não foi concluída. Você pode tentar novamente.";

@@ -5,14 +5,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { harvestMediaBankBatch } from "@/lib/media-bank-harvest.server";
 
-const TOKEN = "nexora-harvest-2026-08";
 
 export const Route = createFileRoute("/api/public/media-bank-harvest")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const url = new URL(request.url);
-        if (url.searchParams.get("token") !== TOKEN) {
+        const secret = request.headers.get("x-nexora-secret");
+        if (!secret || !process.env.NEXORA_RENDER_SECRET || secret !== process.env.NEXORA_RENDER_SECRET) {
           return new Response("Unauthorized", { status: 401 });
         }
         const niches = (url.searchParams.get("niches") ?? "").split(",").filter(Boolean);

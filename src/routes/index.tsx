@@ -74,7 +74,7 @@ function Brand() {
 }
 
 function PrimaryCta({ authenticated = false }: { authenticated?: boolean }) {
-  return <Button asChild className="nx-c-primary"><Link to={authenticated ? "/dashboard" : "/auth"}>{authenticated ? "Ir para a Nexora" : "Começar gratuitamente"}<ArrowRight /></Link></Button>;
+  return <Button asChild className="nx-c-primary"><Link to={authenticated ? "/dashboard" : "/auth"} preload="render">{authenticated ? "Ir para a Nexora" : "Começar gratuitamente"}<ArrowRight /></Link></Button>;
 }
 
 function Landing() {
@@ -97,7 +97,7 @@ function Landing() {
           <nav className="nx-c-desktop-links" aria-label="Navegação principal">
             <a href="#inicio">Início</a><a href="#plataforma">Recursos</a><a href="#beneficios">Soluções</a><Link to="/planos">Preços</Link><a href="#faq">Sobre</a>
           </nav>
-          <div className="nx-c-actions"><GlobalSettingsButton align="right" /><Button asChild variant="ghost" size="sm"><Link to={authenticated ? "/dashboard" : "/auth"}>{authenticated ? "Minha área" : "Entrar"}</Link></Button><PrimaryCta authenticated={authenticated} /></div>
+          <div className="nx-c-actions"><GlobalSettingsButton align="right" /><Button asChild variant="ghost" size="sm"><Link to={authenticated ? "/dashboard" : "/auth"} preload="render">{authenticated ? "Minha área" : "Entrar"}</Link></Button><PrimaryCta authenticated={authenticated} /></div>
           <Button variant="ghost" size="icon" className="nx-c-menu" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"} onClick={() => setMenuOpen((value) => !value)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
         {menuOpen && <nav className="nx-c-mobile-links" aria-label="Navegação móvel">{[["Início","#inicio"],["Recursos","#plataforma"],["Soluções","#beneficios"],["Como funciona","#como-funciona"],["Dúvidas","#faq"]].map(([label,href]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}<ChevronRight /></a>)}<PrimaryCta authenticated={authenticated} /></nav>}

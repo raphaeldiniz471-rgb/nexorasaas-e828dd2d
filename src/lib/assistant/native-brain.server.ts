@@ -170,7 +170,8 @@ const fact = (n: number): number => (n <= 1 ? 1 : n * fact(n - 1));
 
 /** Resolve perguntas matemáticas em linguagem natural. Retorna texto ou null. */
 export function solveMath(raw: string): string | null {
-  let s = norm(raw).replace(/[?!]+/g, " ").replace(/\s+/g, " ").trim();
+  let s = norm(raw).replace(/[?!]+/g, " ").replace(/\s+/g, " ").trim()
+    .replace(/^(resolva|resolve|calcule|calcula|encontre|ache)( a| o)?( equacao| conta| expressao)?:?\s+(?=.*\d)/, "");
   if (!/[0-9]/.test(s) && !/\b(zero|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quinze|vinte|trinta|cem|mil)\b/.test(s)) return null;
 
   // raiz quadrada

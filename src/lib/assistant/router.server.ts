@@ -47,14 +47,12 @@ const FRESH = [
   "placar", "campeonato", "eleicao", "em 2025", "em 2026", "este ano", "nova lei",
   "mudou", "quem e o presidente", "quanto custa",
   "nesse momento", "neste momento", "no momento", "ao vivo", "tempo real", "ate agora", "atualizado",
-  "quantos gols", "quantas assistencias", "quantos titulos", "quem ganhou", "quem venceu", "quem lidera",
+  "quantos gols", "quantos seguidores", "quantas assistencias", "quantos titulos", "quem ganhou", "quem venceu", "quem lidera",
   "classificacao", "artilheiro", "proximo jogo", "jogo de", "copa do mundo", "brasileirao", "libertadores",
   "champions", "ranking", "quem e o atual", "quem e a atual", "atual campeao", "ultimo jogo", "taxa selic",
   "inflacao", "ipca", "esta semana", "ontem", "semana passada", "mes passado", "em 2027",
 ];
-const FRESH_RE = /\b(quant[oa]s .{0,40}(tem|possui|marcou|fez|soma)|qual (e|foi) o (placar|resultado|valor|preco))\b/;
-const _FRESH_TAIL = [
-];
+const FRESH_RE = /\b(quant[oa]s (gols|titulos|seguidores|habitantes|pontos|medalhas|vitorias)\b.{0,40}(tem|possui|marcou|fez|soma|ganhou)|qual (e|foi) o (placar|resultado|valor|preco))\b/;
 const RESEARCH = ["pesquise", "pesquisa", "busque", "procure na internet", "fontes", "referencias", "estudo sobre"];
 const NEXORA = ["nexora", "ai builder", "creditos", "credito", "meu plano", "plano pro", "publicar site", "assinatura", "trial", "teste gratis"];
 const MEMORY = ["lembra", "lembre", "memoria", "meu projeto", "eu disse", "falei antes", "minhas preferencias", "guardar", "memorize"];

@@ -91,7 +91,26 @@ async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> 
     if (hits.some((h) => h.domain === domain)) continue;
     hits.push({ title, url, snippet, domain, tier: classifySource(domain) });
   }
-  return hits;
+  return hits.length ? hits : wikiSearch(query, limit);
+}
+
+/** Fallback quando o buscador bloqueia (captcha/202): busca textual da Wikipédia. */
+async function wikiSearch(rawQuery: string, limit: number): Promise<ResearchHit[]> {
+  const hits: ResearchHit[] = [];
+  const DROP = /^(quantos?|quantas?|qual|quais|quem|nesse|neste|momento|agora|hoje|atual|atualmente|ao|vivo|tempo|real|dados|oficiais|fonte|oficial|tem|possui|20\d\d)$/i;
+  const query = rawQuery.split(/\s+/).filter((w) => w.length > 2 && !DROP.test(w.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))).join(" ") || rawQuery;
+  for (const lang of ["pt", "en"]) {
+    try {
+      const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${limit}&srsearch=${encodeURIComponent(query)}`, { headers: { "user-agent": "NexoraAssistant/1.0 (https://mynexora.org)" } });
+      if (!r.ok) continue;
+      const j = (await r.json()) as { query?: { search?: { title: string; snippet: string }[] } };
+      for (const s of j.query?.search ?? []) {
+        hits.push({ title: s.title, url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g, "_"))}`, snippet: decode(s.snippet).slice(0, 400), domain: `${lang}.wikipedia.org`, tier: 3 });
+      }
+      if (hits.length) break;
+    } catch { /* tenta próximo idioma */ }
+  }
+  return hits.slice(0, limit);
 }
 
 /** Executa as consultas, deduplica por domínio e ordena por confiança. */

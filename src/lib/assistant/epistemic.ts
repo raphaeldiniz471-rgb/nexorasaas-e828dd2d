@@ -56,7 +56,7 @@ export function interpretQuery(message: string): QueryIntent {
   }
   topic = topic.replace(/^(a|o|as|os)\s+/i, "").replace(/[?!.]+$/, "").trim() || raw.replace(/[?!.]+$/, "");
   const n = norm(raw);
-  const wantsCurrent = /\b(hoje|atual|atualmente|agora|ultim[oa]s?|recente|neste ano|esse ano|20[2-3]\d)\b/.test(n);
+  const wantsCurrent = /\b(hoje|nesse momento|neste momento|ao vivo|tempo real|quantos gols|placar|atual|atualmente|agora|ultim[oa]s?|recente|neste ano|esse ano|20[2-3]\d)\b/.test(n);
   const kind: QueryIntent["kind"] = /\b(vs|versus|diferenca|comparar|melhor que|ou)\b/.test(n) && /\b(entre|vs|versus|diferenca|comparar)\b/.test(n)
     ? "comparacao"
     : /\b(quanto|quantos|quantas|valor|taxa|preco|percentual|populacao|numero de)\b/.test(n)

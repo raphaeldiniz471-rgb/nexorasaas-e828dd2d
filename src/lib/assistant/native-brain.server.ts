@@ -98,7 +98,7 @@ const CHAT_HINTS = ["oi", "ola", "bom dia", "boa tarde", "boa noite", "tudo bem"
 
 const SOURCE_STOP_WORDS = new Set([
   "a", "ao", "as", "como", "da", "das", "de", "do", "dos", "e", "em", "explique", "fale", "me", "o", "os",
-  "para", "por", "qual", "que", "quem", "sobre", "um", "uma",
+  "para", "por", "qual", "que", "quem", "sobre", "um", "uma", "funciona", "funcionam", "funcionar", "ocorre", "acontece", "serve", "servem", "surgiu", "significa", "porque", "onde", "quando", "quais", "existe", "pode", "fazer",
 ]);
 
 /** Impede que o primeiro resultado enciclopédico de outro assunto vire resposta. */

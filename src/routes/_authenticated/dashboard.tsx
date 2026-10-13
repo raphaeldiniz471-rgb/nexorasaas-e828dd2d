@@ -87,7 +87,7 @@ function Dashboard() {
     const invalidate = () => {
       LIVE_KEYS.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     };
-    invalidate();
+    // Sem recarga forçada ao abrir: usa o cache na hora; tempo real e foco mantêm tudo atualizado.
     const channel = supabase.channel("dashboard-live");
 
     LIVE_TABLES.forEach((table) => {
@@ -95,7 +95,9 @@ function Dashboard() {
     });
     channel.subscribe();
 
-    const onFocus = () => invalidate();
+    const onFocus = () => {
+      if (document.visibilityState === "visible") invalidate();
+    };
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onFocus);
     const timer = window.setInterval(invalidate, 30000);

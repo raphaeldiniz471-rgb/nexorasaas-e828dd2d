@@ -25,7 +25,8 @@ export type ResearchResult = {
 
 const TIER1 = [".gov", ".gov.br", "who.int", "un.org", "europa.eu", "bcb.gov.br", "ibge.gov.br", "inpe.br", "planalto.gov.br", "imf.org", "worldbank.org", "oecd.org", "ipea.gov.br", ".jus.br", ".leg.br", ".mil.br"];
 const TIER2 = [".edu", ".edu.br", ".ac.uk", "nasa.gov", "nature.com", "science.org", "nih.gov", "fiocruz.br", "usp.br", "fgv.br", "scielo.org", "scielo.br", "embrapa.br", "dieese.org.br", "fipe.org.br", "unicamp.br", "unesp.br", "ufrj.br", "ufmg.br", "ufrgs.br", "unb.br", "butantan.gov.br", "capes.gov.br", "cnpq.br", "sciencedirect.com", "springer.com", "jstor.org", "pubmed.ncbi.nlm.nih.gov", "thelancet.com", "nejm.org", "britannica.com"];
-const TIER3 = ["reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "folha.uol.com.br", "estadao.com.br", "g1.globo.com", "valor.globo.com", "bloomberg.com", "ft.com", "developer.mozilla.org", "docs.python.org", "arxiv.org"];
+const TIER3 = ["reuters.com", "apnews.com", "bbc.com", "bbc.co.uk", "folha.uol.com.br", "estadao.com.br", "g1.globo.com", "valor.globo.com", "bloomberg.com", "ft.com", "developer.mozilla.org", "docs.python.org", "arxiv.org",
+  "ge.globo.com", "globo.com", "uol.com.br", "cnnbrasil.com.br", "cnn.com", "espn.com", "espn.com.br", "transfermarkt", "goal.com", "fifa.com", "uefa.com", "cbf.com.br", "olympics.com", "nba.com", "formula1.com", "sofascore.com", "flashscore", "ogol.com.br", "infomoney.com.br", "exame.com", "nytimes.com", "theguardian.com", "theverge.com", "techcrunch.com", "tecmundo.com.br", "wikipedia.org"];
 const TIER5 = ["reddit.com", "quora.com", "x.com", "twitter.com", "facebook.com", "tiktok.com", "medium.com", "blogspot.", "wordpress.com"];
 
 export function classifySource(domain: string): SourceTier {
@@ -68,7 +69,7 @@ async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> 
     `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}&kl=br-pt`,
     {
       headers: {
-        "user-agent": "Mozilla/5.0 (compatible; NexoraAssistant/1.0)",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         "accept-language": "pt-BR,pt;q=0.9,en;q=0.8",
       },
     },

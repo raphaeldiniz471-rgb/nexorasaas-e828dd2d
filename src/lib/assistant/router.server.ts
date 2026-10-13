@@ -47,7 +47,7 @@ const FRESH = [
   "placar", "campeonato", "eleicao", "em 2025", "em 2026", "este ano", "nova lei",
   "mudou", "quem e o presidente", "quanto custa",
   "nesse momento", "neste momento", "no momento", "ao vivo", "tempo real", "ate agora", "atualizado",
-  "quantos gols", "quantas assistencias", "quantos titulos", "quem ganhou", "quem venceu", "quem lidera",
+  "quantos gols", "quantos seguidores", "quantas assistencias", "quantos titulos", "quem ganhou", "quem venceu", "quem lidera",
   "classificacao", "artilheiro", "proximo jogo", "jogo de", "copa do mundo", "brasileirao", "libertadores",
   "champions", "ranking", "quem e o atual", "quem e a atual", "atual campeao", "ultimo jogo", "taxa selic",
   "inflacao", "ipca", "esta semana", "ontem", "semana passada", "mes passado", "em 2027",

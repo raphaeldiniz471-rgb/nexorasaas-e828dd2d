@@ -95,8 +95,10 @@ async function searchOnce(query: string, limit: number): Promise<ResearchHit[]> 
 }
 
 /** Fallback quando o buscador bloqueia (captcha/202): busca textual da Wikipédia. */
-async function wikiSearch(query: string, limit: number): Promise<ResearchHit[]> {
+async function wikiSearch(rawQuery: string, limit: number): Promise<ResearchHit[]> {
   const hits: ResearchHit[] = [];
+  const DROP = /^(quantos?|quantas?|qual|quais|quem|nesse|neste|momento|agora|hoje|atual|atualmente|ao|vivo|tempo|real|dados|oficiais|fonte|oficial|tem|possui|20\d\d)$/i;
+  const query = rawQuery.split(/\s+/).filter((w) => w.length > 2 && !DROP.test(w.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))).join(" ") || rawQuery;
   for (const lang of ["pt", "en"]) {
     try {
       const r = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${limit}&srsearch=${encodeURIComponent(query)}`, { headers: { "user-agent": "NexoraAssistant/1.0 (https://mynexora.org)" } });

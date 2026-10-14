@@ -19,6 +19,7 @@ export async function createPresentation(db: SupabaseClient, userId: string, req
   const { data: job, error: jobError } = await db.from("nexora_presentation_jobs").insert({ presentation_id: deck.id, user_id: userId, version: 1, state: "RENDERING", progress: 75 }).select("id").single();
   if (jobError) throw jobError;
   const audit = auditPresentation(model);
+  const photos = await fetchSlideImages(model);
   const { error: versionError } = await db.from("nexora_presentation_versions").insert({ presentation_id: deck.id, user_id: userId, version: 1, model, audit, pdf_base64: presentationToPdf(model, photos), pptx_base64: presentationToPptx(model, photos) });
   if (versionError) throw versionError;
   await Promise.all([

@@ -70,7 +70,7 @@ export function presentationToPdf(model: PresentationModel, imgs: SlideImages = 
   const gs = add("<< /Type /ExtGState /ca 0.62 >>");
   const pageRefs: number[] = [];
   const xobj = new Map<string, number>();
-  for (const [url, { img }] of imgs) xobj.set(url, add(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.data.length} >>\nstream\n${img.data}\nendstream`));
+  for (const [url, { img }] of imgs) xobj.set(url, add(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /${img.gray ? "DeviceGray" : "DeviceRGB"} /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.data.length} >>\nstream\n${img.data}\nendstream`));
   const escape = (text: string) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/·/g, "\xB7").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
   for (const slide of model.slides) {
     const lines: string[] = [slide.eyebrow || "NEXORA", slide.title, ...(slide.bullets ?? (slide.body ? [slide.body] : []))].flatMap((line) => line.match(/.{1,76}(?:\s|$)/g) ?? [line]);

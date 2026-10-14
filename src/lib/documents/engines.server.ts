@@ -332,10 +332,12 @@ export async function findChapterImage(spec: DocSpec, chapter: Chapter, exclude:
   });
   const page = Object.values(j?.query?.pages ?? {})[0];
   const src = page?.thumbnail?.source;
-  if (!src || !/\.(jpe?g)$/i.test(src) || exclude.has(src)) return null; // PDF-1.4 embute JPEG (DCT)
+  // Miniaturas PNG/WebP da Wikipédia: o servidor de miniaturas entrega JPEG quando o nome termina em .jpg.
+  const jpg = src && !/\.(jpe?g)$/i.test(src) && /\/thumb\//.test(src) ? `${src}.jpg` : src;
+  if (!jpg || !/\.(jpe?g)$/i.test(jpg) || exclude.has(jpg)) return null; // PDF-1.4 embute JPEG (DCT)
   if (!imageIsRelevant(`${page?.title ?? ""} ${src}`, chapter.title, spec.topic)) return null;
   return {
-    id: `img-${chapter.id}`, url: src, title: page?.title ?? chapter.title, source: page?.fullurl ?? "", license: "Wikimedia Commons — ver página de origem",
+    id: `img-${chapter.id}`, url: jpg, title: page?.title ?? chapter.title, source: page?.fullurl ?? "", license: "Wikimedia Commons — ver página de origem",
     accessedAt: new Date().toISOString().slice(0, 10), caption: page?.title ?? chapter.title, description: `Ilustração para "${chapter.title}"`,
     role: roleFor(spec.subject, page?.title ?? ""), origin: "wikipedia", width: page?.thumbnail?.width, height: page?.thumbnail?.height,
   };

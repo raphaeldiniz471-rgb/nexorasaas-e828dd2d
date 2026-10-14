@@ -128,8 +128,9 @@ function Jarvis() {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,hsl(190_90%_45%/0.18),transparent_60%)]" />
       <header className="relative z-10 flex items-center justify-between px-4 pt-4">
         <Link to="/assistente" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
-        <span className="text-sm font-semibold tracking-[0.35em] text-primary">JARVIS</span>
+        <span className="text-sm font-semibold tracking-[0.25em] text-primary">NEXT SORA TALK</span>
         <div className="flex gap-2">
+          <button onClick={testVoice} title="Testar voz da Sora" aria-label="Testar voz da Sora" className="rounded-lg border border-border p-2"><Volume2 className="h-4 w-4" /></button>
           <button onClick={() => setVoiceOn((v) => !v)} title="Voz das respostas" className="rounded-lg border border-border p-2"><Settings2 className="h-4 w-4" /></button>
           {(isAdmin.data as any)?.admin && <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border p-2"><Plug className="h-4 w-4" /></Link>}
         </div>
@@ -146,7 +147,7 @@ function Jarvis() {
       </div>
 
       <div className="relative z-10 mx-auto mt-4 w-full max-w-2xl flex-1 space-y-3 overflow-y-auto px-4">
-        {msgs.length === 0 && <p className="text-center text-sm text-muted-foreground">Toque no microfone ou digite um comando. O JARVIS usa o mesmo cérebro, memórias e tarefas do Assistente.</p>}
+        {msgs.length === 0 && <p className="text-center text-sm text-muted-foreground">Toque no microfone ou digite um comando. A Sora usa o mesmo cérebro, memórias e tarefas do Assistente.</p>}
         {msgs.map((m, i) => (
           <div key={i} className={`rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto max-w-[85%] bg-primary text-primary-foreground" : "max-w-[92%] border border-primary/20 bg-card/60 backdrop-blur"}`}>{m.text}</div>
         ))}
@@ -157,7 +158,7 @@ function Jarvis() {
         <button type="button" onClick={active ? stop : listen} aria-label={active ? "Interromper" : "Falar"} className={`rounded-full p-3 ${active ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}>
           {st === "listening" ? <MicOff className="h-5 w-5" /> : active ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
         </button>
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Comando para o JARVIS…" className="flex-1 rounded-full border border-border bg-card/70 px-4 py-3 text-sm outline-none focus:border-primary" />
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Fale ou escreva para a Sora…" className="flex-1 rounded-full border border-border bg-card/70 px-4 py-3 text-sm outline-none focus:border-primary" />
         <button type="submit" disabled={!input.trim() || st === "processing"} className="rounded-full bg-primary p-3 text-primary-foreground disabled:opacity-40"><Send className="h-5 w-5" /></button>
       </form>
     </div>

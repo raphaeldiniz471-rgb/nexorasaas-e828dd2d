@@ -1,19 +1,19 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
-import { jarvisSpeak, jarvisTranscribe } from "@/lib/jarvis/voice.functions";
+import { jarvisTranscribe } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   component: Jarvis,
   head: () => ({ meta: [
-    { title: "Modo JARVIS — Nexora" },
-    { name: "description", content: "Assistente pessoal por voz e texto com o cérebro central da Nexora." },
-    { property: "og:title", content: "Modo JARVIS — Nexora" },
-    { property: "og:description", content: "Converse por voz, planeje e execute ações reais." },
+    { title: "Next Sora Talk — Nexora" },
+    { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },
+    { property: "og:title", content: "Next Sora Talk — Nexora" },
+    { property: "og:description", content: "Converse por voz com a Sora e execute ações reais." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
 });
@@ -24,7 +24,9 @@ type Msg = { role: "user" | "jarvis"; text: string };
 
 function Jarvis() {
   const send = useServerFn(sendAssistantMessage);
-  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: useServerFn(jarvisIsAdmin) as any, staleTime: 300_000 });
+  const hydrated = useHydrated();
+  const adminFn = useServerFn(jarvisIsAdmin);
+  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: () => adminFn().catch(() => ({ admin: false })), enabled: hydrated, staleTime: 300_000, retry: false });
   const [st, setSt] = useState<St>("idle");
   const [conv, setConv] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -32,37 +34,33 @@ function Jarvis() {
   const [voiceOn, setVoiceOn] = useState(true);
   const recRef = useRef<any>(null);
   const ctxRef = useRef<AudioContext | null>(null);
-  const tts = useServerFn(jarvisSpeak);
   const stt = useServerFn(jarvisTranscribe);
+  useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 
+  // Voz SORA: melhor voz feminina pt-BR do aparelho, tom suave; fala frase a frase (começa na hora).
+  const soraVoice = () => {
+    const vs = window.speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang));
+    return vs.find((v) => /luciana|francisca|female|feminin|maria|vitoria|thalita|camila/i.test(v.name))
+      ?? vs.find((v) => /google/i.test(v.name)) ?? vs[0];
+  };
   const speakNative = (t: string) => {
     if (!("speechSynthesis" in window)) return setSt("done");
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = "pt-BR"; u.onend = () => setSt("done"); u.onerror = () => setSt("done");
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    window.speechSynthesis.cancel();
+    const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
+    const v = soraVoice();
+    parts.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1.15; u.rate = 1.05;
+      if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
+      window.speechSynthesis.speak(u);
+    });
   };
-  const speak = async (raw: string) => {
+  const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
-    const t = raw.replace(/[#*_`>]/g, "").slice(0, 1200);
     setSt("speaking");
-    try {
-      const r: any = await tts({ data: { text: t } });
-      if (!r?.audio) return speakNative(t);
-      const ctx = new AudioContext(); ctxRef.current = ctx;
-      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer);
-      // Efeito robótico: modulação em anel leve + passa-banda + eco metálico curto
-      const src = ctx.createBufferSource(); src.buffer = buf;
-      const ring = ctx.createGain(); ring.gain.value = 0.7;
-      const osc = ctx.createOscillator(); osc.frequency.value = 50; const og = ctx.createGain(); og.gain.value = 0.3;
-      osc.connect(og).connect(ring.gain);
-      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600; bp.Q.value = 0.6;
-      const dl = ctx.createDelay(); dl.delayTime.value = 0.012; const fb = ctx.createGain(); fb.gain.value = 0.35;
-      src.connect(ring).connect(bp); bp.connect(ctx.destination); bp.connect(dl).connect(fb).connect(dl); fb.connect(ctx.destination);
-      src.onended = () => { setSt("done"); ctx.close(); };
-      osc.start(); src.start();
-    } catch { speakNative(t); }
+    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -77,7 +75,29 @@ function Jarvis() {
     } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Tente novamente." }]); }
     finally { clearTimeout(t); }
   };
+  // Escuta contínua nativa: transcreve enquanto fala e envia após 500ms de silêncio.
+  const listenNative = (SR: any) => {
+    const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
+    let finalTxt = "", interim = "", timer: any = null, sent = false;
+    const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (finalTxt + " " + interim).trim(); setInput(""); q ? ask(q) : setSt("idle"); };
+    r.onresult = (e: any) => {
+      interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const tx = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalTxt += " " + tx; else interim += tx;
+      }
+      setInput((finalTxt + " " + interim).trim());
+      clearTimeout(timer); timer = setTimeout(fire, 500);
+    };
+    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); } };
+    r.onend = () => { if (!sent) fire(); };
+    recRef.current = { stop: fire, state: "recording", native: r };
+    setSt("listening"); r.start();
+  };
   const listen = async () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SR) { try { return listenNative(SR); } catch {} }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
@@ -94,12 +114,13 @@ function Jarvis() {
         else { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: r?.error ?? "Não ouvi nada. Tente de novo." }]); }
       };
       recRef.current = rec; setSt("listening"); rec.start();
-    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o JARVIS." }]); }
+    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); }
   };
   const stop = () => {
-    if (recRef.current?.state === "recording") return recRef.current.stop();
+    if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
     ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
   };
+  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (
@@ -107,8 +128,9 @@ function Jarvis() {
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_30%,hsl(190_90%_45%/0.18),transparent_60%)]" />
       <header className="relative z-10 flex items-center justify-between px-4 pt-4">
         <Link to="/assistente" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
-        <span className="text-sm font-semibold tracking-[0.35em] text-primary">JARVIS</span>
+        <span className="whitespace-nowrap text-xs font-semibold tracking-[0.15em] text-primary">NEXT SORA TALK</span>
         <div className="flex gap-2">
+          <button onClick={testVoice} title="Testar voz da Sora" aria-label="Testar voz da Sora" className="rounded-lg border border-border p-2"><Volume2 className="h-4 w-4" /></button>
           <button onClick={() => setVoiceOn((v) => !v)} title="Voz das respostas" className="rounded-lg border border-border p-2"><Settings2 className="h-4 w-4" /></button>
           {(isAdmin.data as any)?.admin && <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border p-2"><Plug className="h-4 w-4" /></Link>}
         </div>
@@ -125,9 +147,9 @@ function Jarvis() {
       </div>
 
       <div className="relative z-10 mx-auto mt-4 w-full max-w-2xl flex-1 space-y-3 overflow-y-auto px-4">
-        {msgs.length === 0 && <p className="text-center text-sm text-muted-foreground">Toque no microfone ou digite um comando. O JARVIS usa o mesmo cérebro, memórias e tarefas do Assistente.</p>}
+        {msgs.length === 0 && <p className="text-center text-sm text-muted-foreground">Toque no microfone ou digite um comando. A Sora usa o mesmo cérebro, memórias e tarefas do Assistente.</p>}
         {msgs.map((m, i) => (
-          <div key={i} className={`rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto max-w-[85%] bg-primary text-primary-foreground" : "max-w-[92%] border border-primary/20 bg-card/60 backdrop-blur"}`}>{m.text}</div>
+          <div key={i} className={`rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto max-w-[85%] bg-primary text-primary-foreground" : "max-w-[92%] border border-primary/20 bg-card/60 backdrop-blur"}`}>{m.text.replace(/\*\*/g, "")}</div>
         ))}
         <div ref={endRef} />
       </div>
@@ -136,7 +158,7 @@ function Jarvis() {
         <button type="button" onClick={active ? stop : listen} aria-label={active ? "Interromper" : "Falar"} className={`rounded-full p-3 ${active ? "bg-destructive text-destructive-foreground" : "bg-primary text-primary-foreground"}`}>
           {st === "listening" ? <MicOff className="h-5 w-5" /> : active ? <Square className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
         </button>
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Comando para o JARVIS…" className="flex-1 rounded-full border border-border bg-card/70 px-4 py-3 text-sm outline-none focus:border-primary" />
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Fale ou escreva para a Sora…" className="flex-1 rounded-full border border-border bg-card/70 px-4 py-3 text-sm outline-none focus:border-primary" />
         <button type="submit" disabled={!input.trim() || st === "processing"} className="rounded-full bg-primary p-3 text-primary-foreground disabled:opacity-40"><Send className="h-5 w-5" /></button>
       </form>
     </div>

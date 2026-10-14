@@ -56,23 +56,57 @@ async function images(topic: string, limit: number): Promise<SlideAsset[]> {
   } catch { return []; }
 }
 
+/** Fallback: Wikimedia Commons (JPEG horizontal, licença registrada). */
+async function commonsImages(topic: string, limit: number): Promise<SlideAsset[]> {
+  try {
+    const u = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6", gsrsearch: `${topic} filetype:bitmap`, gsrlimit: String(limit + 6), prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "1280" });
+    const r = await fetch(`https://commons.wikimedia.org/w/api.php?${u}`, { headers: { "user-agent": "Mozilla/5.0 NexoraSlides" }, signal: AbortSignal.timeout(9000) });
+    if (!r.ok) return [];
+    const j = await r.json() as { query?: { pages?: Record<string, { title: string; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }> }> } };
+    return Object.values(j.query?.pages ?? {}).flatMap((p) => {
+      const ii = p.imageinfo?.[0];
+      if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width / Math.max(1, ii.height) < 1.15) return [];
+      const m = ii.extmetadata ?? {};
+      return [{ url: ii.thumburl, sourceUrl: ii.descriptionurl ?? ii.thumburl, title: p.title.replace(/^File:|\.jpe?g$/gi, ""), author: (m.Artist?.value ?? "").replace(/<[^>]+>/g, "").trim().slice(0, 80) || undefined, license: m.LicenseShortName?.value || "Wikimedia Commons" }];
+    }).slice(0, limit);
+  } catch { return []; }
+}
+
+/** Sequência de layouts variada por apresentação (semente = tema), sem repetir o mesmo layout em seguida. */
+function layoutPlan(topic: string, n: number, hasImage: (i: number) => boolean): SlidePage["layout"][] {
+  const seed = [...topic].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const pool: SlidePage["layout"][] = ["split", "image", "statement", "split", "statement", "image"];
+  const out: SlidePage["layout"][] = [];
+  for (let i = 0; i < n; i++) {
+    let l = pool[(seed + i * 5) % pool.length];
+    if (l === "image" && !hasImage(i)) l = "statement";
+    if (out[i - 1] === l) l = l === "split" ? "statement" : hasImage(i) ? "split" : "statement";
+    out.push(l);
+  }
+  return out;
+}
+
 export async function buildPresentation(request: string): Promise<PresentationModel> {
   const topic = topicFromRequest(request);
   const count = requestedCount(request);
-  const [source, assets] = await Promise.all([encyclopedia(topic), images(topic, Math.min(5, count - 2))]);
+  const want = Math.min(8, count);
+  const [source, open, commons] = await Promise.all([encyclopedia(topic), images(topic, want), commonsImages(topic, want)]);
+  // Commons primeiro (JPEG garantido para embutir no PPTX/PDF), Openverse completa.
+  const assets = [...commons, ...open.filter((a) => /\.jpe?g(\?|$)/i.test(a.url))].filter((a, i, all) => all.findIndex((b) => b.url === a.url) === i).slice(0, want);
   const raw = source?.text ?? `Esta apresentação organiza os principais aspectos de ${topic}. O conteúdo deve ser validado com as fontes fornecidas pelo usuário antes de decisões importantes.`;
   const sentences = raw.split(/(?<=[.!?])\s+/).map(clean).filter((sentence) => sentence.length > 45);
   const sections = Array.from({ length: Math.max(3, count - 2) }, (_, index) => sentences.slice(index * 2, index * 2 + 2).join(" ") || `Aspecto essencial ${index + 1} de ${topic}.`);
   const cover: SlidePage = { id: id(0), layout: "cover", eyebrow: "NEXORA SLIDES", title: source?.title || topic, body: "Uma visão clara, visual e orientada a decisões.", image: assets[0] };
   const summary: SlidePage = { id: id(count - 1), layout: "summary", eyebrow: "SÍNTESE", title: `O que levar de ${topic}`, bullets: sections.slice(0, 4).map((part) => part.split(/[.!?]/)[0].slice(0, 120)), image: assets.at(-1) };
+  const plan = layoutPlan(topic, Math.max(0, count - 2), (i) => Boolean(assets[i + 1]));
   const slides: SlidePage[] = [
     cover,
     ...sections.slice(0, count - 2).map((body, index): SlidePage => ({
-      id: id(index + 1), layout: index % 3 === 0 ? "split" : index % 3 === 1 ? "statement" : "image",
+      id: id(index + 1), layout: plan[index] ?? "statement",
       eyebrow: `${String(index + 1).padStart(2, "0")} · IDEIA-CHAVE`,
       title: clean(body.split(/[.:;]/)[0]).slice(0, 78), body: body.slice(0, 460),
       bullets: body.split(/[,;]/).map(clean).filter((part) => part.length > 24).slice(0, 3),
-      image: assets[index + 1],
+      image: plan[index] === "statement" ? undefined : assets[index + 1],
       speakerNotes: body,
     })),
     summary,

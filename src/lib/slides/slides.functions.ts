@@ -25,9 +25,10 @@ export const savePresentation = createServerFn({ method: "POST" }).middleware([r
     if (error) throw error;
     const version = deck.current_version + 1;
     const { auditPresentation } = await import("./model");
-    const { presentationToPdf, presentationToPptx } = await import("./export.server");
+    const { fetchSlideImages, presentationToPdf, presentationToPptx } = await import("./export.server");
+    const photos = await fetchSlideImages(data.model as PresentationModel);
     const audit = auditPresentation(data.model as PresentationModel);
-    const { error: insertError } = await context.supabase.from("nexora_presentation_versions").insert({ presentation_id: data.id, user_id: context.userId, version, model: data.model, pdf_base64: presentationToPdf(data.model as PresentationModel), pptx_base64: presentationToPptx(data.model as PresentationModel), audit, change_note: data.note });
+    const { error: insertError } = await context.supabase.from("nexora_presentation_versions").insert({ presentation_id: data.id, user_id: context.userId, version, model: data.model, pdf_base64: presentationToPdf(data.model as PresentationModel, photos), pptx_base64: presentationToPptx(data.model as PresentationModel, photos), audit, change_note: data.note });
     if (insertError) throw insertError;
     const { error: updateError } = await context.supabase.from("nexora_presentations").update({ current_version: version, title: data.model.title, status: "COMPLETED" }).eq("id", data.id);
     if (updateError) throw updateError;

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { J_CATEGORIES, J_INTEGRATIONS, J_STATUS, type JIntegration } from "@/lib/jarvis/catalog";
 import { listJarvisIntegrations, saveJarvisIntegration, testJarvisIntegration, disconnectJarvisIntegration } from "@/lib/jarvis/jarvis.functions";
 
-export const Route = createFileRoute("/_authenticated/jarvis/integracoes")({
+export const Route = createFileRoute("/_authenticated/jarvis_/integracoes")({
   component: Central,
   head: () => ({ meta: [
     { title: "APIs e Integrações do JARVIS — Nexora" },

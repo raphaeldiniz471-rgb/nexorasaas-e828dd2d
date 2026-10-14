@@ -7,6 +7,8 @@ const fail = (r: Response, what: string): TestOut => ({ status: statusFromHttp(r
 
 export async function runTest(id: string, cfg: Record<string, string>, sec: Record<string, string>, ctx: { supabase: any }): Promise<TestOut> {
   const oai = process.env.OPENAI_API_KEY;
+  const envK: Record<string, string> = { brave: "BRAVE_API_KEY", openweather: "OPENWEATHER_API_KEY", google_routes: "GOOGLE_ROUTES_API_KEY" };
+  if (envK[id] && !sec.api_key && process.env[envK[id]]) sec = { ...sec, api_key: process.env[envK[id]]! };
   switch (id) {
     case "openai": {
       if (!oai) return { status: "not_configured", result: "Chave OpenAI não configurada no servidor" };

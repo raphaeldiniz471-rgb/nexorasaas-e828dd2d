@@ -28,12 +28,17 @@ function detectTheme(request: string): SlideTheme {
 async function encyclopedia(topic: string) {
   for (const lang of ["pt", "en"]) {
     try {
-      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(topic)}&gsrlimit=1&prop=extracts&explaintext=1&redirects=1`;
-      const response = await fetch(url, { headers: { "user-agent": "NexoraSlides/1.0" }, signal: AbortSignal.timeout(7000) });
+      const url = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=${encodeURIComponent(topic)}&gsrlimit=3&prop=extracts&exintro=0&explaintext=1&exlimit=3&redirects=1`;
+      const response = await fetch(url, { headers: { "user-agent": "Mozilla/5.0 (compatible; NexoraSlides/1.1)" }, signal: AbortSignal.timeout(7000) });
       if (!response.ok) continue;
       const payload = await response.json() as { query?: { pages?: Record<string, { title?: string; extract?: string }> } };
-      const page = Object.values(payload.query?.pages ?? {})[0];
-      if (page?.extract && page.extract.length > 180) return { title: page.title ?? topic, text: clean(page.extract) };
+      const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const pages = Object.values(payload.query?.pages ?? {}) as Array<{ title?: string; extract?: string; index?: number }>;
+      pages.sort((a, b) => (a.index ?? 9) - (b.index ?? 9));
+      // Só aceita artigo cujo título contenha o tema (evita "Disco Ruido" para "Sistema Solar").
+      const words = norm(topic).split(/\W+/).filter((w) => w.length > 3);
+      const page = pages.find((p) => words.length === 0 || words.some((w) => norm(p.title ?? "").includes(w)));
+      if (page?.extract && page.extract.length > 180) return { title: page.title ?? topic, text: clean(page.extract.replace(/={2,}[^=\n]+={2,}/g, " ")) };
     } catch { /* tenta a próxima fonte */ }
   }
   return null;

@@ -65,13 +65,13 @@ export function presentationToPptx(model: PresentationModel, imgs: SlideImages =
 export function presentationToPdf(model: PresentationModel, imgs: SlideImages = new Map()): string {
   const objects: string[] = [];
   const add = (body: string) => { objects.push(body); return objects.length; };
-  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  const bold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const bold = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   const gs = add("<< /Type /ExtGState /ca 0.62 >>");
   const pageRefs: number[] = [];
   const xobj = new Map<string, number>();
   for (const [url, { img }] of imgs) xobj.set(url, add(`<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.data.length} >>\nstream\n${img.data}\nendstream`));
-  const escape = (text: string) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[^\x20-\x7E]/g, "?");
+  const escape = (text: string) => text.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[–—]/g, "-").replace(/·/g, "\xB7").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
   for (const slide of model.slides) {
     const lines: string[] = [slide.eyebrow || "NEXORA", slide.title, ...(slide.bullets ?? (slide.body ? [slide.body] : []))].flatMap((line) => line.match(/.{1,76}(?:\s|$)/g) ?? [line]);
     const photo = slide.image ? imgs.get(slide.image.url) : undefined;
@@ -87,7 +87,10 @@ export function presentationToPdf(model: PresentationModel, imgs: SlideImages = 
     }
     const wrapped = [slide.eyebrow || "NEXORA", slide.title, ...(slide.bullets ?? (slide.body ? [slide.body] : []))].flatMap((line, k) => k < 2 ? [line] : (line.match(new RegExp(`.{1,${wrap}}(?:\\s|$)`, "g")) ?? [line]));
     lines.splice(0, lines.length, ...wrapped);
-    commands.push("0.286 0.839 0.698 rg BT /F2 12 Tf 60 470 Td", `(${escape(lines[0] || "")}) Tj ET`, `0.969 0.953 0.918 rg BT /F2 ${wrap < 76 ? 24 : 29} Tf 60 405 Td`, `(${escape((lines[1] || "").slice(0, wrap + 6))}) Tj ET`, "0.784 0.808 0.839 rg BT /F1 15 Tf 60 330 Td");
+    commands.push("0.286 0.839 0.698 rg BT /F2 12 Tf 60 470 Td", `(${escape(lines[0] || "")}) Tj ET`, `0.969 0.953 0.918 rg BT /F2 ${wrap < 76 ? 24 : 29} Tf 60 415 Td`);
+    const tl = (lines[1] || "").match(new RegExp(`.{1,${Math.round(wrap * 0.55)}}(?:\\s|$)`, "g")) ?? [lines[1] || ""];
+    tl.slice(0, 2).forEach((t, k) => commands.push(`${k ? "0 -32 Td " : ""}(${escape(t.trim())}) Tj`));
+    commands.push("ET", "0.784 0.808 0.839 rg BT /F1 15 Tf 60 330 Td");
     lines.slice(2, 12).forEach((line, index) => commands.push(`${index ? "0 -25 Td" : ""}(${escape(line)}) Tj`));
     commands.push("ET");
     const stream = commands.join("\n");

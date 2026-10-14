@@ -5,10 +5,10 @@ const id = (index: number) => `slide_${String(index + 1).padStart(2, "0")}`;
 
 function topicFromRequest(request: string) {
   const topic = request
+    .replace(/\b(com|em)\s+\d+\s+slides?\b.*$/i, "")
     .replace(/^.*?\b(apresenta[cç][aã]o|pitch deck)\b(?:\s+de\s+\d+\s+slides?)?\s*(sobre|de|do|da|para)?\s*/i, "")
     .replace(/^.*?\bslides?\s+(sobre|de|do|da|para)\s+/i, "")
     .replace(/^.*?\b\d+\s+slides?\b\s*(sobre|de|do|da|para)?\s*/i, "")
-    .replace(/\b(com|em)\s+\d+\s+slides?\b.*$/i, "")
     .replace(/[.!?]+$/, "");
   return clean(topic) || "Apresentação Nexora";
 }

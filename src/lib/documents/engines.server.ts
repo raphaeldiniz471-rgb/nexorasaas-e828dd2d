@@ -332,8 +332,7 @@ export async function findChapterImage(spec: DocSpec, chapter: Chapter, exclude:
   });
   const page = Object.values(j?.query?.pages ?? {})[0];
   const src = page?.thumbnail?.source;
-  // Miniaturas PNG/WebP da Wikipédia: o servidor de miniaturas entrega JPEG quando o nome termina em .jpg.
-  const jpg = src && !/\.(jpe?g)$/i.test(src) && /\/thumb\//.test(src) ? `${src}.jpg` : src;
+  const jpg = src;
   if (!jpg || !/\.(jpe?g)$/i.test(jpg) || exclude.has(jpg)) return null; // PDF-1.4 embute JPEG (DCT)
   if (!imageIsRelevant(`${page?.title ?? ""} ${src}`, chapter.title, spec.topic)) return null;
   return {

@@ -39,7 +39,7 @@ export function presentationToPptx(model: PresentationModel, imgs: SlideImages =
   const slides = model.slides.map((slide, index) => {
     const bulletText = slide.bullets?.map((item) => `• ${item}`).join("\n") || slide.body || "";
     const photo = slide.image ? imgs.get(slide.image.url) : undefined;
-    let pic = ""; let tx = 650000, tw = 7800000, ty = 1000000;
+    let pic = ""; let tw = 7800000, ty = 1000000;
     if (photo) {
       files[`ppt/media/image${index + 1}.jpg`] = photo.bytes;
       rels[index] = `<Relationship Id="rIdImg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${index + 1}.jpg"/>`;
@@ -50,7 +50,6 @@ export function presentationToPptx(model: PresentationModel, imgs: SlideImages =
       else { tw = slide.layout === "split" ? 3900000 : 5400000; }
       if (slide.layout === "cover") ty = 1700000;
     }
-    void fit; void tx;
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="12151A"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${pic}${textShape(2, slide.eyebrow || "NEXORA", 650000, ty - 560000, tw, 400000, 11, "49D6B2", true)}${textShape(3, slide.title, 650000, ty, tw, 1400000, index === 0 ? 34 : 27, "F7F3EA", true)}${textShape(4, bulletText, 650000, ty + 1550000, tw, 1800000, 15, "C8CED6")}${slide.image && photo ? textShape(11, `Foto: ${slide.image.author ?? slide.image.title} · ${slide.image.license ?? "ver fonte"}`.slice(0, 110), 650000, 4750000, 7800000, 300000, 8, "8A929C") : ""}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
   });
   const overrides = slides.map((_, index) => `<Override PartName="/ppt/slides/slide${index + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join("");

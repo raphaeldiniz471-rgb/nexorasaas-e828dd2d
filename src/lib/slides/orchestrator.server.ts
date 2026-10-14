@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildPresentation } from "./engine.server";
 import { auditPresentation } from "./model";
-import { presentationToPdf, presentationToPptx } from "./export.server";
+import { fetchSlideImages, presentationToPdf, presentationToPptx } from "./export.server";
 
 export async function createPresentation(db: SupabaseClient, userId: string, request: string, conversationId?: string | null) {
   const { OPERATION, buildIdempotencyKey } = await import("@/lib/credit-engine/policy");
@@ -19,7 +19,8 @@ export async function createPresentation(db: SupabaseClient, userId: string, req
   const { data: job, error: jobError } = await db.from("nexora_presentation_jobs").insert({ presentation_id: deck.id, user_id: userId, version: 1, state: "RENDERING", progress: 75 }).select("id").single();
   if (jobError) throw jobError;
   const audit = auditPresentation(model);
-  const { error: versionError } = await db.from("nexora_presentation_versions").insert({ presentation_id: deck.id, user_id: userId, version: 1, model, audit, pdf_base64: presentationToPdf(model), pptx_base64: presentationToPptx(model) });
+  const photos = await fetchSlideImages(model);
+  const { error: versionError } = await db.from("nexora_presentation_versions").insert({ presentation_id: deck.id, user_id: userId, version: 1, model, audit, pdf_base64: presentationToPdf(model, photos), pptx_base64: presentationToPptx(model, photos) });
   if (versionError) throw versionError;
   await Promise.all([
     db.from("nexora_presentations").update({ status: "COMPLETED" }).eq("id", deck.id),

@@ -7035,6 +7035,75 @@ export type Database = {
         }
         Relationships: []
       }
+      jarvis_audit: {
+        Row: {
+          action: string
+          created_at: string
+          id: string
+          integration_id: string
+          outcome: string
+          owner_id: string
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          id?: string
+          integration_id: string
+          outcome: string
+          owner_id: string
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: string
+          integration_id?: string
+          outcome?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      jarvis_integrations: {
+        Row: {
+          config: Json
+          id: string
+          integration_id: string
+          last_error: string | null
+          last_test_at: string | null
+          last_test_result: string | null
+          owner_id: string
+          secret_masks: Json
+          secrets_sealed: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          id?: string
+          integration_id: string
+          last_error?: string | null
+          last_test_at?: string | null
+          last_test_result?: string | null
+          owner_id: string
+          secret_masks?: Json
+          secrets_sealed?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          id?: string
+          integration_id?: string
+          last_error?: string | null
+          last_test_at?: string | null
+          last_test_result?: string | null
+          owner_id?: string
+          secret_masks?: Json
+          secrets_sealed?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       knowledge_change_log: {
         Row: {
           action: string

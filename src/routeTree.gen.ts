@@ -98,7 +98,7 @@ import { Route as AuthenticatedDocumentosIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedDocumentosIdRouteImport } from './routes/_authenticated/documentos.$id'
 import { Route as AuthenticatedEstudosIndexRouteImport } from './routes/_authenticated/estudos.index'
 import { Route as AuthenticatedEstudosIdRouteImport } from './routes/_authenticated/estudos.$id'
-import { Route as AuthenticatedJarvisIntegracoesRouteImport } from './routes/_authenticated/jarvis.integracoes'
+import { Route as AuthenticatedJarvisIntegracoesRouteImport } from './routes/_authenticated/jarvis_.integracoes'
 import { Route as AuthenticatedOwnerUserIdRouteImport } from './routes/_authenticated/owner.$userId'
 import { Route as AuthenticatedTasksIndexRouteImport } from './routes/_authenticated/tasks/index'
 import { Route as AuthenticatedTasksTaskIdRouteImport } from './routes/_authenticated/tasks/$taskId'
@@ -632,9 +632,9 @@ const AuthenticatedEstudosIdRoute = AuthenticatedEstudosIdRouteImport.update({
 } as any)
 const AuthenticatedJarvisIntegracoesRoute =
   AuthenticatedJarvisIntegracoesRouteImport.update({
-    id: '/integracoes',
-    path: '/integracoes',
-    getParentRoute: () => AuthenticatedJarvisRoute,
+    id: '/jarvis_/integracoes',
+    path: '/jarvis/integracoes',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedOwnerUserIdRoute =
   AuthenticatedOwnerUserIdRouteImport.update({
@@ -1049,7 +1049,7 @@ export interface FileRoutesByFullPath {
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
-  '/jarvis': typeof AuthenticatedJarvisRouteWithChildren
+  '/jarvis': typeof AuthenticatedJarvisRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
@@ -1203,7 +1203,7 @@ export interface FileRoutesByTo {
   '/financas': typeof AuthenticatedFinancasRoute
   '/ia': typeof AuthenticatedIaRoute
   '/inteligencia': typeof AuthenticatedInteligenciaRoute
-  '/jarvis': typeof AuthenticatedJarvisRouteWithChildren
+  '/jarvis': typeof AuthenticatedJarvisRoute
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
@@ -1361,7 +1361,7 @@ export interface FileRoutesById {
   '/_authenticated/financas': typeof AuthenticatedFinancasRoute
   '/_authenticated/ia': typeof AuthenticatedIaRoute
   '/_authenticated/inteligencia': typeof AuthenticatedInteligenciaRoute
-  '/_authenticated/jarvis': typeof AuthenticatedJarvisRouteWithChildren
+  '/_authenticated/jarvis': typeof AuthenticatedJarvisRoute
   '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
   '/_authenticated/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/_authenticated/nexora-brain': typeof AuthenticatedNexoraBrainRoute
@@ -1408,7 +1408,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard/auditoria': typeof AuthenticatedDashboardAuditoriaRoute
   '/_authenticated/documentos/$id': typeof AuthenticatedDocumentosIdRoute
   '/_authenticated/estudos/$id': typeof AuthenticatedEstudosIdRoute
-  '/_authenticated/jarvis/integracoes': typeof AuthenticatedJarvisIntegracoesRoute
+  '/_authenticated/jarvis_/integracoes': typeof AuthenticatedJarvisIntegracoesRoute
   '/_authenticated/owner/$userId': typeof AuthenticatedOwnerUserIdRoute
   '/_authenticated/tasks/$taskId': typeof AuthenticatedTasksTaskIdRoute
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
@@ -1877,7 +1877,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard/auditoria'
     | '/_authenticated/documentos/$id'
     | '/_authenticated/estudos/$id'
-    | '/_authenticated/jarvis/integracoes'
+    | '/_authenticated/jarvis_/integracoes'
     | '/_authenticated/owner/$userId'
     | '/_authenticated/tasks/$taskId'
     | '/_authenticated/tasks/new'
@@ -2665,12 +2665,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEstudosIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/jarvis/integracoes': {
-      id: '/_authenticated/jarvis/integracoes'
-      path: '/integracoes'
+    '/_authenticated/jarvis_/integracoes': {
+      id: '/_authenticated/jarvis_/integracoes'
+      path: '/jarvis/integracoes'
       fullPath: '/jarvis/integracoes'
       preLoaderRoute: typeof AuthenticatedJarvisIntegracoesRouteImport
-      parentRoute: typeof AuthenticatedJarvisRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/owner/$userId': {
       id: '/_authenticated/owner/$userId'
@@ -3195,17 +3195,6 @@ const AuthenticatedDashboardRouteWithChildren =
     AuthenticatedDashboardRouteChildren,
   )
 
-interface AuthenticatedJarvisRouteChildren {
-  AuthenticatedJarvisIntegracoesRoute: typeof AuthenticatedJarvisIntegracoesRoute
-}
-
-const AuthenticatedJarvisRouteChildren: AuthenticatedJarvisRouteChildren = {
-  AuthenticatedJarvisIntegracoesRoute: AuthenticatedJarvisIntegracoesRoute,
-}
-
-const AuthenticatedJarvisRouteWithChildren =
-  AuthenticatedJarvisRoute._addFileChildren(AuthenticatedJarvisRouteChildren)
-
 interface AuthenticatedOwnerRouteChildren {
   AuthenticatedOwnerUserIdRoute: typeof AuthenticatedOwnerUserIdRoute
 }
@@ -3236,7 +3225,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFinancasRoute: typeof AuthenticatedFinancasRoute
   AuthenticatedIaRoute: typeof AuthenticatedIaRoute
   AuthenticatedInteligenciaRoute: typeof AuthenticatedInteligenciaRoute
-  AuthenticatedJarvisRoute: typeof AuthenticatedJarvisRouteWithChildren
+  AuthenticatedJarvisRoute: typeof AuthenticatedJarvisRoute
   AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
   AuthenticatedMeusSitesRoute: typeof AuthenticatedMeusSitesRoute
   AuthenticatedNexoraBrainRoute: typeof AuthenticatedNexoraBrainRoute
@@ -3257,6 +3246,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedConcursosSlugRoute: typeof AuthenticatedConcursosSlugRoute
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
   AuthenticatedEstudosIdRoute: typeof AuthenticatedEstudosIdRoute
+  AuthenticatedJarvisIntegracoesRoute: typeof AuthenticatedJarvisIntegracoesRoute
   AuthenticatedTasksTaskIdRoute: typeof AuthenticatedTasksTaskIdRoute
   AuthenticatedTasksNewRoute: typeof AuthenticatedTasksNewRoute
   AuthenticatedWhatsappTemplatesRoute: typeof AuthenticatedWhatsappTemplatesRoute
@@ -3288,7 +3278,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFinancasRoute: AuthenticatedFinancasRoute,
   AuthenticatedIaRoute: AuthenticatedIaRoute,
   AuthenticatedInteligenciaRoute: AuthenticatedInteligenciaRoute,
-  AuthenticatedJarvisRoute: AuthenticatedJarvisRouteWithChildren,
+  AuthenticatedJarvisRoute: AuthenticatedJarvisRoute,
   AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,
   AuthenticatedMeusSitesRoute: AuthenticatedMeusSitesRoute,
   AuthenticatedNexoraBrainRoute: AuthenticatedNexoraBrainRoute,
@@ -3309,6 +3299,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedConcursosSlugRoute: AuthenticatedConcursosSlugRoute,
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,
   AuthenticatedEstudosIdRoute: AuthenticatedEstudosIdRoute,
+  AuthenticatedJarvisIntegracoesRoute: AuthenticatedJarvisIntegracoesRoute,
   AuthenticatedTasksTaskIdRoute: AuthenticatedTasksTaskIdRoute,
   AuthenticatedTasksNewRoute: AuthenticatedTasksNewRoute,
   AuthenticatedWhatsappTemplatesRoute: AuthenticatedWhatsappTemplatesRoute,

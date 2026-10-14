@@ -71,7 +71,7 @@ async function commonsImages(topic: string, limit: number): Promise<SlideAsset[]
     const j = await r.json() as { query?: { pages?: Record<string, { title: string; imageinfo?: Array<{ thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }> }> } };
     return Object.values(j.query?.pages ?? {}).flatMap((p) => {
       const ii = p.imageinfo?.[0];
-      if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width / Math.max(1, ii.height) < 1.15) return [];
+      if (!ii?.thumburl || ii.mime !== "image/jpeg" || ii.width < 900 || ii.width / Math.max(1, ii.height) < 1.15) return [];
       const m = ii.extmetadata ?? {};
       return [{ url: ii.thumburl, sourceUrl: ii.descriptionurl ?? ii.thumburl, title: p.title.replace(/^File:|\.jpe?g$/gi, ""), author: (m.Artist?.value ?? "").replace(/<[^>]+>/g, "").trim().slice(0, 80) || undefined, license: m.LicenseShortName?.value || "Wikimedia Commons" }];
     }).slice(0, limit);

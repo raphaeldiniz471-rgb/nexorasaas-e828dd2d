@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
+import { jarvisSpeak, jarvisTranscribe } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   component: Jarvis,
@@ -30,14 +31,38 @@ function Jarvis() {
   const [input, setInput] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
   const recRef = useRef<any>(null);
+  const ctxRef = useRef<AudioContext | null>(null);
+  const tts = useServerFn(jarvisSpeak);
+  const stt = useServerFn(jarvisTranscribe);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 
-  const speak = (t: string) => {
-    if (!voiceOn || !("speechSynthesis" in window)) return setSt("done");
-    const u = new SpeechSynthesisUtterance(t.replace(/[#*_`>]/g, "").slice(0, 1200));
+  const speakNative = (t: string) => {
+    if (!("speechSynthesis" in window)) return setSt("done");
+    const u = new SpeechSynthesisUtterance(t);
     u.lang = "pt-BR"; u.onend = () => setSt("done"); u.onerror = () => setSt("done");
-    setSt("speaking"); speechSynthesis.cancel(); speechSynthesis.speak(u);
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  };
+  const speak = async (raw: string) => {
+    if (!voiceOn) return setSt("done");
+    const t = raw.replace(/[#*_`>]/g, "").slice(0, 1200);
+    setSt("speaking");
+    try {
+      const r: any = await tts({ data: { text: t } });
+      if (!r?.audio) return speakNative(t);
+      const ctx = new AudioContext(); ctxRef.current = ctx;
+      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer);
+      // Efeito robótico: modulação em anel leve + passa-banda + eco metálico curto
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const ring = ctx.createGain(); ring.gain.value = 0.7;
+      const osc = ctx.createOscillator(); osc.frequency.value = 50; const og = ctx.createGain(); og.gain.value = 0.3;
+      osc.connect(og).connect(ring.gain);
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600; bp.Q.value = 0.6;
+      const dl = ctx.createDelay(); dl.delayTime.value = 0.012; const fb = ctx.createGain(); fb.gain.value = 0.35;
+      src.connect(ring).connect(bp); bp.connect(ctx.destination); bp.connect(dl).connect(fb).connect(dl); fb.connect(ctx.destination);
+      src.onended = () => { setSt("done"); ctx.close(); };
+      osc.start(); src.start();
+    } catch { speakNative(t); }
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -52,16 +77,29 @@ function Jarvis() {
     } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Tente novamente." }]); }
     finally { clearTimeout(t); }
   };
-  const listen = () => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Seu navegador não suporta voz. Use o Chrome ou digite o comando." }]); return; }
-    speechSynthesis?.cancel();
-    const rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = false;
-    rec.onresult = (e: any) => ask(e.results[0][0].transcript);
-    rec.onerror = () => setSt("error"); rec.onend = () => setSt((s) => (s === "listening" ? "idle" : s));
-    recRef.current = rec; setSt("listening"); rec.start();
+  const listen = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach((k) => k.stop());
+        if (!chunks.length) return setSt("idle");
+        setSt("processing");
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const bytes = new Uint8Array(await blob.arrayBuffer()); let s = "";
+        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        const r: any = await stt({ data: { audio: btoa(s), mime: blob.type } }).catch(() => null);
+        if (r?.text) ask(r.text);
+        else { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: r?.error ?? "Não ouvi nada. Tente de novo." }]); }
+      };
+      recRef.current = rec; setSt("listening"); rec.start();
+    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o JARVIS." }]); }
   };
-  const stop = () => { recRef.current?.stop(); speechSynthesis?.cancel(); setSt("idle"); };
+  const stop = () => {
+    if (recRef.current?.state === "recording") return recRef.current.stop();
+    ctxRef.current?.close().catch(() => {}); speechSynthesis?.cancel(); setSt("idle");
+  };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

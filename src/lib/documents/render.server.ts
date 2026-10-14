@@ -19,7 +19,7 @@ export type PageType =
 
 export type PlannedPage = { type: PageType; label: string; chapterId?: string };
 export type RenderedPage = { type: PageType; label: string; ops: string[]; links: { rect: number[]; anchor: string }[]; anchors: string[]; images: string[]; fill: number };
-export type EmbeddedImage = { key: string; width: number; height: number; data: string /* binary string */ };
+export type EmbeddedImage = { key: string; width: number; height: number; data: string /* binary string */; gray?: boolean };
 
 /* ───────────── Texto ───────────── */
 function winAnsi(v: string) {
@@ -385,15 +385,18 @@ export function readJpeg(bytes: Uint8Array, key: string): EmbeddedImage | null {
   let i = 2;
   while (i < bytes.length) {
     if (bytes[i] !== 0xff) return null;
+    if (bytes[i + 1] === 0xff) { i++; continue; } // bytes de preenchimento
     const m = bytes[i + 1];
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
     const len = (bytes[i + 2] << 8) | bytes[i + 3];
     if (m >= 0xc0 && m <= 0xc2) {
       const height = (bytes[i + 5] << 8) | bytes[i + 6];
       const width = (bytes[i + 7] << 8) | bytes[i + 8];
-      if (bytes[i + 9] !== 3) return null; // só RGB
+      const comps = bytes[i + 9];
+      if (comps !== 3 && comps !== 1) return null; // RGB ou tons de cinza (CMYK descartado)
       let data = "";
       for (let k = 0; k < bytes.length; k++) data += String.fromCharCode(bytes[k]);
-      return { key, width, height, data };
+      return { key, width, height, data, gray: comps === 1 };
     }
     i += 2 + len;
   }
@@ -432,7 +435,7 @@ export function buildPdf(pages: RenderedPage[], meta: { title: string }, imgs: E
   const f1 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
   const f2 = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
   const imgIds = new Map<string, number>();
-  for (const im of imgs) imgIds.set(im.key, add(`<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`));
+  for (const im of imgs) imgIds.set(im.key, add(`<< /Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} /ColorSpace /${im.gray ? "DeviceGray" : "DeviceRGB"} /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`));
   const info = add(`<< /Title (${esc(winAnsi(meta.title))}) /Producer (Nexora Document Creation System) /Creator (Nexora) >>`);
   const pageIds = pages.map(() => add(""));
   let broken = 0;

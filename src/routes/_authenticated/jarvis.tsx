@@ -37,32 +37,28 @@ function Jarvis() {
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 
+  // Voz SORA: melhor voz feminina pt-BR do aparelho, tom suave; fala frase a frase (começa na hora).
+  const soraVoice = () => {
+    const vs = window.speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang));
+    return vs.find((v) => /luciana|francisca|female|feminin|maria|vitoria|thalita|camila/i.test(v.name))
+      ?? vs.find((v) => /google/i.test(v.name)) ?? vs[0];
+  };
   const speakNative = (t: string) => {
     if (!("speechSynthesis" in window)) return setSt("done");
-    const u = new SpeechSynthesisUtterance(t);
-    u.lang = "pt-BR"; u.onend = () => setSt("done"); u.onerror = () => setSt("done");
-    speechSynthesis.cancel(); speechSynthesis.speak(u);
+    window.speechSynthesis.cancel();
+    const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
+    const v = soraVoice();
+    parts.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p);
+      u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1.15; u.rate = 1.05;
+      if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
+      window.speechSynthesis.speak(u);
+    });
   };
-  const speak = async (raw: string) => {
+  const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
-    const t = raw.replace(/[#*_`>]/g, "").slice(0, 1200);
     setSt("speaking");
-    try {
-      const r: any = await tts({ data: { text: t } });
-      if (!r?.audio) return speakNative(t);
-      const ctx = new AudioContext(); ctxRef.current = ctx;
-      const buf = await ctx.decodeAudioData(Uint8Array.from(atob(r.audio), (c) => c.charCodeAt(0)).buffer);
-      // Efeito robótico: modulação em anel leve + passa-banda + eco metálico curto
-      const src = ctx.createBufferSource(); src.buffer = buf;
-      const ring = ctx.createGain(); ring.gain.value = 0.7;
-      const osc = ctx.createOscillator(); osc.frequency.value = 50; const og = ctx.createGain(); og.gain.value = 0.3;
-      osc.connect(og).connect(ring.gain);
-      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 1600; bp.Q.value = 0.6;
-      const dl = ctx.createDelay(); dl.delayTime.value = 0.012; const fb = ctx.createGain(); fb.gain.value = 0.35;
-      src.connect(ring).connect(bp); bp.connect(ctx.destination); bp.connect(dl).connect(fb).connect(dl); fb.connect(ctx.destination);
-      src.onended = () => { setSt("done"); ctx.close(); };
-      osc.start(); src.start();
-    } catch { speakNative(t); }
+    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -77,7 +73,29 @@ function Jarvis() {
     } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Tente novamente." }]); }
     finally { clearTimeout(t); }
   };
+  // Escuta contínua nativa: transcreve enquanto fala e envia após 500ms de silêncio.
+  const listenNative = (SR: any) => {
+    const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
+    let finalTxt = "", interim = "", timer: any = null, sent = false;
+    const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (finalTxt + " " + interim).trim(); setInput(""); q ? ask(q) : setSt("idle"); };
+    r.onresult = (e: any) => {
+      interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const tx = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalTxt += " " + tx; else interim += tx;
+      }
+      setInput((finalTxt + " " + interim).trim());
+      clearTimeout(timer); timer = setTimeout(fire, 500);
+    };
+    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); } };
+    r.onend = () => { if (!sent) fire(); };
+    recRef.current = { stop: fire, state: "recording", native: r };
+    setSt("listening"); r.start();
+  };
   const listen = async () => {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SR) { try { return listenNative(SR); } catch {} }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
@@ -94,12 +112,13 @@ function Jarvis() {
         else { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: r?.error ?? "Não ouvi nada. Tente de novo." }]); }
       };
       recRef.current = rec; setSt("listening"); rec.start();
-    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o JARVIS." }]); }
+    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); }
   };
   const stop = () => {
-    if (recRef.current?.state === "recording") return recRef.current.stop();
+    if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
     ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
   };
+  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

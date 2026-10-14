@@ -8,6 +8,7 @@ import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { jarvisSpeak, jarvisTranscribe } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
+  ssr: false,
   component: Jarvis,
   head: () => ({ meta: [
     { title: "Modo JARVIS — Nexora" },

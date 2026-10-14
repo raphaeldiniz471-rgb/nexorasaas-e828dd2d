@@ -98,7 +98,7 @@ function Jarvis() {
   };
   const stop = () => {
     if (recRef.current?.state === "recording") return recRef.current.stop();
-    ctxRef.current?.close().catch(() => {}); speechSynthesis?.cancel(); setSt("idle");
+    ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
   };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 

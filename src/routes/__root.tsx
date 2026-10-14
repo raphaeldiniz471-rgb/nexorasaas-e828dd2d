@@ -42,6 +42,11 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: import("@tanstack/react-router").ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  // Recarrega sozinho uma vez quando o celular tem uma versão antiga da página em cache.
+  if (typeof window !== "undefined" && /dynamically imported module|Importing a module script|chunk/i.test(String((error as any)?.message ?? error)) && !sessionStorage.getItem("nx-chunk-reload")) {
+    sessionStorage.setItem("nx-chunk-reload", "1");
+    setTimeout(() => window.location.reload(), 50);
+  }
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -55,6 +60,11 @@ function ErrorComponent({ error, reset }: import("@tanstack/react-router").Error
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
+              // Arquivo da página desatualizado (após atualização) só volta com recarga real.
+              if (/dynamically imported module|Importing a module script|chunk/i.test(String((error as any)?.message ?? error))) {
+                window.location.reload();
+                return;
+              }
               router.invalidate();
               reset();
             }}

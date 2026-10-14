@@ -1,19 +1,19 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
-import { jarvisSpeak, jarvisTranscribe } from "@/lib/jarvis/voice.functions";
+import { jarvisTranscribe } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   component: Jarvis,
   head: () => ({ meta: [
-    { title: "Modo JARVIS — Nexora" },
-    { name: "description", content: "Assistente pessoal por voz e texto com o cérebro central da Nexora." },
-    { property: "og:title", content: "Modo JARVIS — Nexora" },
-    { property: "og:description", content: "Converse por voz, planeje e execute ações reais." },
+    { title: "Next Sora Talk — Nexora" },
+    { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },
+    { property: "og:title", content: "Next Sora Talk — Nexora" },
+    { property: "og:description", content: "Converse por voz com a Sora e execute ações reais." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
 });
@@ -24,7 +24,9 @@ type Msg = { role: "user" | "jarvis"; text: string };
 
 function Jarvis() {
   const send = useServerFn(sendAssistantMessage);
-  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: useServerFn(jarvisIsAdmin) as any, staleTime: 300_000 });
+  const hydrated = useHydrated();
+  const adminFn = useServerFn(jarvisIsAdmin);
+  const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: () => adminFn().catch(() => ({ admin: false })), enabled: hydrated, staleTime: 300_000, retry: false });
   const [st, setSt] = useState<St>("idle");
   const [conv, setConv] = useState<string | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -32,8 +34,8 @@ function Jarvis() {
   const [voiceOn, setVoiceOn] = useState(true);
   const recRef = useRef<any>(null);
   const ctxRef = useRef<AudioContext | null>(null);
-  const tts = useServerFn(jarvisSpeak);
   const stt = useServerFn(jarvisTranscribe);
+  useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 

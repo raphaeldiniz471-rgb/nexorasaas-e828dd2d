@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
-import { jarvisTranscribe } from "@/lib/jarvis/voice.functions";
+import { jarvisTranscribe, jarvisSpeak } from "@/lib/jarvis/voice.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
@@ -46,6 +46,7 @@ function Jarvis() {
   const recRef = useRef<any>(null);
   const ctxRef = useRef<AudioContext | null>(null);
   const stt = useServerFn(jarvisTranscribe);
+  const tts = useServerFn(jarvisSpeak);
   useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
@@ -64,10 +65,19 @@ function Jarvis() {
       window.speechSynthesis.speak(u);
     });
   };
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakCloud = async (t: string) => {
+    const r: any = await tts({ data: { text: t } }).catch(() => null);
+    if (!r?.audio) return speakNative(t);
+    audioRef.current?.pause();
+    const a = new Audio(`data:audio/mpeg;base64,${r.audio}`); audioRef.current = a;
+    a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
+    a.play().catch(() => speakNative(t));
+  };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -125,9 +135,9 @@ function Jarvis() {
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
-    ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
+    audioRef.current?.pause(); ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
   };
-  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
+  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

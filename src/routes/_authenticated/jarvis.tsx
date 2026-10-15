@@ -6,6 +6,7 @@ import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { jarvisTranscribe } from "@/lib/jarvis/voice.functions";
+import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -50,11 +51,7 @@ function Jarvis() {
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 
   // Voz SORA: melhor voz feminina pt-BR do aparelho, tom suave; fala frase a frase (começa na hora).
-  const soraVoice = () => {
-    const vs = window.speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang));
-    return vs.find((v) => /luciana|francisca|female|feminin|maria|vitoria|thalita|camila/i.test(v.name))
-      ?? vs.find((v) => /google/i.test(v.name)) ?? vs[0];
-  };
+  const soraVoice = getSoraVoice;
   const speakNative = (t: string) => {
     if (!("speechSynthesis" in window)) return setSt("done");
     window.speechSynthesis.cancel();

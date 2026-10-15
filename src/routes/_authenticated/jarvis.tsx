@@ -64,10 +64,23 @@ function Jarvis() {
       });
     } catch { setSt("done"); }
   };
+  // Voz humanizada "nova" vinda do servidor Nexora (igual em todo celular); aparelho só como reserva.
+  const tts = useServerFn(jarvisSpeak);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakCloud = async (t: string) => {
+    try {
+      const r: any = await tts({ data: { text: t } }).catch(() => null);
+      if (!r?.audio) return speakNative(t);
+      audioRef.current?.pause();
+      const a = new Audio(`data:audio/mpeg;base64,${r.audio}`); audioRef.current = a;
+      a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
+      await a.play().catch(() => speakNative(t));
+    } catch { speakNative(t); }
+  };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;

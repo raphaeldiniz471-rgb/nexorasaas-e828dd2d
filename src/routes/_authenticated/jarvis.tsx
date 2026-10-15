@@ -58,7 +58,7 @@ function Jarvis() {
       const v = getSoraVoice();
       parts.forEach((p, i) => {
         const u = new SpeechSynthesisUtterance(p);
-        u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1.15; u.rate = 1.05;
+        u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1; u.rate = 0.98;
         if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
         window.speechSynthesis.speak(u);
       });

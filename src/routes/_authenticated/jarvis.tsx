@@ -54,14 +54,12 @@ function Jarvis() {
     try {
       if (!("speechSynthesis" in window)) return setSt("done");
       window.speechSynthesis.cancel();
-      const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
+      // Fala contínua: um único bloco, sem pausas entre frases, começa na hora.
       const v = getSoraVoice();
-      parts.forEach((p, i) => {
-        const u = new SpeechSynthesisUtterance(p);
-        u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1; u.rate = 0.98;
-        if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
-        window.speechSynthesis.speak(u);
-      });
+      const u = new SpeechSynthesisUtterance(t.replace(/\s*\n+\s*/g, " "));
+      u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1; u.rate = 1.05;
+      u.onend = () => setSt("done"); u.onerror = () => setSt("done");
+      window.speechSynthesis.speak(u);
     } catch { setSt("done"); }
   };
   // Voz Piper neural local (grátis, pré-baixada no boot); sem ela, voz nativa do aparelho.
@@ -95,7 +93,8 @@ function Jarvis() {
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    runRef.current++; try { audioRef.current?.pause(); } catch {}
+    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;

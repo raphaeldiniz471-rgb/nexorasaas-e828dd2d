@@ -148,7 +148,11 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function ManifestLink() {
   const [isOwner, setIsOwner] = useState(false);
   
-  useEffect(() => { void import("@/lib/jarvis/voice-cache").then((m) => m.warmVoices()); }, []);
+  useEffect(() => {
+    void import("@/lib/jarvis/voice-cache").then((m) => m.warmVoices());
+    const id = setTimeout(() => { void import("@/lib/jarvis/piper").then((m) => m.warmPiper()).catch(() => {}); }, 4000);
+    return () => clearTimeout(id);
+  }, []);
   useEffect(() => {
     async function check() {
       const { data: { user } } = await supabase.auth.getUser();

@@ -135,9 +135,9 @@ function Jarvis() {
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
-    ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
+    audioRef.current?.pause(); ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
   };
-  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
+  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

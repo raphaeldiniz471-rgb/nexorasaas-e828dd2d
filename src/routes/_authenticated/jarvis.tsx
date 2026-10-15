@@ -6,7 +6,6 @@ import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
-import { jarvisSpeak } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,

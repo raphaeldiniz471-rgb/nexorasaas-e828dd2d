@@ -66,35 +66,28 @@ function Jarvis() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   useEffect(() => { void import("@/lib/jarvis/piper").then((m) => m.warmPiper()).catch(() => {}); }, []);
   const runRef = useRef(0);
-  // Frase a frase: gera a próxima enquanto a atual toca (começa a falar rápido).
+  // Piper fala a resposta inteira num único áudio contínuo (sem pausas entre frases).
   const speakCloud = async (t: string) => {
     const run = ++runRef.current;
     try {
       const { piperSpeak, piperReady } = await import("@/lib/jarvis/piper");
       if (!piperReady()) return speakNative(t);
-      const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
       audioRef.current?.pause();
-      let next = piperSpeak(parts[0]);
-      for (let i = 0; i < parts.length; i++) {
-        const wav = await next;
-        if (run !== runRef.current) return;
-        if (!wav) return speakNative(parts.slice(i).join(" "));
-        if (i + 1 < parts.length) next = piperSpeak(parts[i + 1]);
-        const url = URL.createObjectURL(wav);
-        const a = new Audio(url); audioRef.current = a;
-        const ok = await new Promise<boolean>((res) => { a.onended = () => res(true); a.onerror = () => res(false); a.onpause = () => res(a.ended); a.play().catch(() => res(false)); });
-        URL.revokeObjectURL(url);
-        if (run !== runRef.current) return;
-        if (!ok) return i === 0 ? speakNative(t) : setSt("done");
-      }
-      setSt("done");
+      const wav = await piperSpeak(t.replace(/\s*\n+\s*/g, " "));
+      if (run !== runRef.current) return;
+      if (!wav) return speakNative(t);
+      const url = URL.createObjectURL(wav);
+      const a = new Audio(url); a.playbackRate = 1.1; audioRef.current = a;
+      a.onended = () => { URL.revokeObjectURL(url); setSt("done"); };
+      a.onerror = () => { URL.revokeObjectURL(url); speakNative(t); };
+      a.play().catch(() => speakNative(t));
     } catch { if (run === runRef.current) speakNative(t); }
   };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    runRef.current++; try { audioRef.current?.pause(); } catch {}
-    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    try { audioRef.current?.pause(); } catch {}
+    void speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;

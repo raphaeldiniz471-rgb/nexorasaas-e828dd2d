@@ -28,7 +28,7 @@ export const jarvisSpeak = createServerFn({ method: "POST" }).middleware([requir
     if (!key) return { audio: null };
     const r = await fetch("https://api.openai.com/v1/audio/speech", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "onyx", input: data.text, response_format: "mp3", instructions: "Fale em português do Brasil, tom calmo, preciso e confiante, como um assistente de IA futurista." }),
+      body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: "nova", input: data.text, response_format: "mp3", instructions: "Fale em português do Brasil, voz feminina suave, calorosa e confiante, como a assistente Sora." }),
     });
     if (!r.ok) { console.error("jarvis tts", r.status); return { audio: null }; }
     return { audio: b64(await r.arrayBuffer()) };

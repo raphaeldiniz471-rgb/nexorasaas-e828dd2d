@@ -150,8 +150,6 @@ function ManifestLink() {
   
   useEffect(() => {
     void import("@/lib/jarvis/voice-cache").then((m) => m.warmVoices());
-    const id = setTimeout(() => { void import("@/lib/jarvis/piper").then((m) => m.warmPiper()).catch(() => {}); }, 4000);
-    return () => clearTimeout(id);
   }, []);
   useEffect(() => {
     async function check() {

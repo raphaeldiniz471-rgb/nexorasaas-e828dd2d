@@ -1,14 +1,16 @@
-// Pré-carrega vozes do aparelho no boot e escolhe a mais humana (neural) em pt-BR. 100% grátis/local.
+// Pré-carrega vozes do aparelho no boot e escolhe a mais clara/humana em pt-BR: masculina neural primeiro,
+// senão a melhor feminina neural. 100% grátis/local, sem download.
 let cached: SpeechSynthesisVoice | undefined;
-const score = (v: SpeechSynthesisVoice) => {
-  const n = v.name;
-  let s = /br/i.test(v.lang) ? 50 : 0;
-  if (/natural|neural|online/i.test(n)) s += 40; // Microsoft Natural (Francisca/Thalita) — as mais humanas
-  if (/premium|enhanced|aprimorad|siri/i.test(n)) s += 35; // iPhone/Mac vozes aprimoradas
-  if (/google/i.test(n)) s += 25; // Android/Chrome neural
-  if (/francisca|thalita|luciana|luiza|camila|vitoria|fernanda|female|feminin/i.test(n)) s += 10;
-  if (/compact|espeak|daniel|antonio/i.test(n)) s -= 30; // vozes robóticas/masculinas
-  if (!v.localService) s += 5;
+const MALE = /antonio|donato|fabio|humberto|julio|nicolau|valerio|felipe|daniel|male|masculin|pt-br-x-(ptd|pte)|#male/i;
+const FEMALE = /francisca|thalita|brenda|elza|giovanna|leila|leticia|manuela|yara|luciana|luiza|camila|vitoria|fernanda|female|feminin|pt-br-x-(afs|pta|ptc)/i;
+export const score = (v: SpeechSynthesisVoice) => {
+  const n = `${v.name} ${v.voiceURI}`;
+  let s = /br/i.test(v.lang) ? 100 : 0;
+  if (/natural|neural|online/i.test(n)) s += 60; // Microsoft Antonio/Francisca Natural (Windows/Edge, inclusive Android)
+  if (/premium|enhanced|aprimorad|siri/i.test(n)) s += 55; // iPhone/Mac: vozes Aprimoradas/Premium
+  if (/google|network|x-pt/i.test(n)) s += 40; // Android: voz neural do Google
+  if (/compact|espeak|eloquence|robot/i.test(n)) s -= 80; // robóticas
+  if (MALE.test(n) && !FEMALE.test(n)) s += 30; // masculina tem prioridade entre vozes de mesma qualidade
   return s;
 };
 const pick = () => {

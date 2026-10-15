@@ -25,7 +25,7 @@ const FILES = walk(SRC);
 
 describe("headers de segurança", () => {
   it("CSP não usa curinga em connect-src nem unsafe-eval em produção", () => {
-    expect(SECURITY_CSP).not.toContain("unsafe-eval");
+    expect(SECURITY_CSP).not.toContain("'unsafe-eval'");
     expect(SECURITY_CSP).not.toContain("connect-src *");
     expect(SECURITY_CSP).toContain("object-src 'none'");
     expect(SECURITY_CSP).toContain("frame-ancestors");

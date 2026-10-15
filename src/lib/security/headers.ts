@@ -14,12 +14,18 @@ const CONNECT = [
   "https://api.pexels.com",
   "https://openverse.org",
   "https://api.openverse.org",
+  // Voz Piper local (modelo + motor WASM baixados uma vez e guardados no aparelho)
+  "https://huggingface.co",
+  "https://*.huggingface.co",
+  "https://*.hf.co",
+  "https://cdn.jsdelivr.net",
+  "https://cdnjs.cloudflare.com",
 ].join(" ");
 
 const CSP = [
   "default-src 'self'",
   // Vite/HMR e a hidratação do TanStack exigem inline; eval fica fora.
-  "script-src 'self' 'unsafe-inline' https://*.lovable.app https://*.lovable.dev https://accounts.google.com https://esm.sh",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://*.lovable.app https://*.lovable.dev https://accounts.google.com https://esm.sh",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -36,8 +42,8 @@ const CSP = [
 ].join("; ");
 
 const DEV_CSP = CSP.replace(
-  "script-src 'self' 'unsafe-inline'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval'",
 ).replace(`connect-src ${CONNECT}`, `connect-src ${CONNECT} ws: http://localhost:* https://localhost:*`);
 
 const STATIC_HEADERS: Record<string, string> = {

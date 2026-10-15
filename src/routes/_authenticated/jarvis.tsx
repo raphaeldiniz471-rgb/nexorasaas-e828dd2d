@@ -6,7 +6,6 @@ import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
-import { jarvisSpeak } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -65,16 +64,19 @@ function Jarvis() {
       });
     } catch { setSt("done"); }
   };
-  // Voz humanizada "nova" vinda do servidor Nexora (igual em todo celular); aparelho só como reserva.
-  const tts = useServerFn(jarvisSpeak);
+  // Voz Piper neural local (grátis, pré-baixada no boot); sem ela, voz nativa do aparelho.
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => { void import("@/lib/jarvis/piper").then((m) => m.warmPiper()).catch(() => {}); }, []);
   const speakCloud = async (t: string) => {
     try {
-      const r: any = await tts({ data: { text: t } }).catch(() => null);
-      if (!r?.audio) return speakNative(t);
+      const { piperSpeak } = await import("@/lib/jarvis/piper");
+      const wav = await piperSpeak(t);
+      if (!wav) return speakNative(t);
       audioRef.current?.pause();
-      const a = new Audio(`data:audio/mpeg;base64,${r.audio}`); audioRef.current = a;
-      a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
+      const url = URL.createObjectURL(wav);
+      const a = new Audio(url); audioRef.current = a;
+      a.onended = () => { URL.revokeObjectURL(url); setSt("done"); };
+      a.onerror = () => { URL.revokeObjectURL(url); speakNative(t); };
       await a.play().catch(() => speakNative(t));
     } catch { speakNative(t); }
   };

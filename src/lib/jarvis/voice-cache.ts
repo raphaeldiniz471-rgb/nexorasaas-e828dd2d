@@ -25,6 +25,7 @@ export function warmVoices() {
   } catch {}
 }
 export function getSoraVoice() {
-  try { if (!cached) pick(); } catch {}
+  // Android: não força voz — usa a escolhida pelo usuário nas configurações (ex.: Google Voz 4).
+  try { if (/android/i.test(navigator.userAgent)) return undefined; if (!cached) pick(); } catch {}
   return cached;
 }

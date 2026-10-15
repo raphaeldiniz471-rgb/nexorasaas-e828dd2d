@@ -148,6 +148,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function ManifestLink() {
   const [isOwner, setIsOwner] = useState(false);
   
+  useEffect(() => { void import("@/lib/jarvis/voice-cache").then((m) => m.warmVoices()); }, []);
   useEffect(() => {
     async function check() {
       const { data: { user } } = await supabase.auth.getUser();

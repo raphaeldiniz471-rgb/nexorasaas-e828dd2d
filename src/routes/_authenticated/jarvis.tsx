@@ -8,7 +8,17 @@ import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { jarvisTranscribe } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
+  ssr: false,
   component: Jarvis,
+  errorComponent: ({ reset }) => (
+    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+      <p className="text-sm">A Sora não carregou neste aparelho.</p>
+      <div className="flex gap-2">
+        <button onClick={() => { reset(); window.location.reload(); }} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Tentar de novo</button>
+        <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
+      </div>
+    </div>
+  ),
   head: () => ({ meta: [
     { title: "Next Sora Talk — Nexora" },
     { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },

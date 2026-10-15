@@ -55,7 +55,7 @@ function Jarvis() {
   const ctxRef = useRef<AudioContext | null>(null);
   const stt = useServerFn(jarvisTranscribe);
   const tts = useServerFn(jarvisSpeak);
-  useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
+  useEffect(() => { try { sessionStorage.removeItem("nx-sora-reload"); if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 

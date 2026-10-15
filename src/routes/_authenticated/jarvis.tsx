@@ -62,27 +62,10 @@ function Jarvis() {
       window.speechSynthesis.speak(u);
     } catch { setSt("done"); }
   };
-  // Voz Piper neural local (grátis, pré-baixada no boot); sem ela, voz nativa do aparelho.
+  // Voz principal: melhor voz neural nativa do aparelho (instantânea, grátis, sem download).
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => { void import("@/lib/jarvis/piper").then((m) => m.warmPiper()).catch(() => {}); }, []);
   const runRef = useRef(0);
-  // Piper fala a resposta inteira num único áudio contínuo (sem pausas entre frases).
-  const speakCloud = async (t: string) => {
-    const run = ++runRef.current;
-    try {
-      const { piperSpeak, piperReady } = await import("@/lib/jarvis/piper");
-      if (!piperReady()) return speakNative(t);
-      audioRef.current?.pause();
-      const wav = await piperSpeak(t.replace(/\s*\n+\s*/g, " "));
-      if (run !== runRef.current) return;
-      if (!wav) return speakNative(t);
-      const url = URL.createObjectURL(wav);
-      const a = new Audio(url); a.playbackRate = 1.1; audioRef.current = a;
-      a.onended = () => { URL.revokeObjectURL(url); setSt("done"); };
-      a.onerror = () => { URL.revokeObjectURL(url); speakNative(t); };
-      a.play().catch(() => speakNative(t));
-    } catch { if (run === runRef.current) speakNative(t); }
-  };
+  const speakCloud = (t: string) => { ++runRef.current; speakNative(t); };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");

@@ -6,6 +6,7 @@ import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
+import { jarvisSpeak } from "@/lib/jarvis/voice.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -64,10 +65,23 @@ function Jarvis() {
       });
     } catch { setSt("done"); }
   };
+  // Voz humanizada "nova" vinda do servidor Nexora (igual em todo celular); aparelho só como reserva.
+  const tts = useServerFn(jarvisSpeak);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const speakCloud = async (t: string) => {
+    try {
+      const r: any = await tts({ data: { text: t } }).catch(() => null);
+      if (!r?.audio) return speakNative(t);
+      audioRef.current?.pause();
+      const a = new Audio(`data:audio/mpeg;base64,${r.audio}`); audioRef.current = a;
+      a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
+      await a.play().catch(() => speakNative(t));
+    } catch { speakNative(t); }
+  };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -109,9 +123,9 @@ function Jarvis() {
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
-    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
+    try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
   };
-  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
+  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

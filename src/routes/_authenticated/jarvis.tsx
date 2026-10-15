@@ -11,15 +11,23 @@ import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
   component: Jarvis,
-  errorComponent: ({ reset }) => (
-    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-      <p className="text-sm">A Sora não carregou neste aparelho.</p>
-      <div className="flex gap-2">
-        <button onClick={() => { reset(); window.location.reload(); }} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Tentar de novo</button>
-        <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
+  errorComponent: ({ error, reset }) => {
+    // Versão antiga da página em cache no celular: recarrega sozinho (até 2x) com a versão nova.
+    useEffect(() => {
+      const n = Number(sessionStorage.getItem("nx-sora-reload") ?? 0);
+      if (n < 2) { sessionStorage.setItem("nx-sora-reload", String(n + 1)); window.location.replace("/jarvis?v=" + Date.now()); }
+    }, []);
+    return (
+      <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+        <p className="text-sm">Atualizando a Sora…</p>
+        <p className="max-w-xs break-words text-xs text-muted-foreground">{String((error as any)?.message ?? error).slice(0, 160)}</p>
+        <div className="flex gap-2">
+          <button onClick={() => { sessionStorage.removeItem("nx-sora-reload"); reset(); window.location.replace("/jarvis?v=" + Date.now()); }} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Tentar de novo</button>
+          <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
   head: () => ({ meta: [
     { title: "Next Sora Talk — Nexora" },
     { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },
@@ -47,7 +55,7 @@ function Jarvis() {
   const ctxRef = useRef<AudioContext | null>(null);
   const stt = useServerFn(jarvisTranscribe);
   const tts = useServerFn(jarvisSpeak);
-  useEffect(() => { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); }, []);
+  useEffect(() => { try { sessionStorage.removeItem("nx-sora-reload"); if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 

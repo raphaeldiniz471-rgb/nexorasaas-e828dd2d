@@ -5,29 +5,20 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "lucide-react";
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
-import { jarvisTranscribe, jarvisSpeak } from "@/lib/jarvis/voice.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
   component: Jarvis,
-  errorComponent: ({ error, reset }) => {
-    // Versão antiga da página em cache no celular: recarrega sozinho (até 2x) com a versão nova.
-    useEffect(() => {
-      const n = Number(sessionStorage.getItem("nx-sora-reload") ?? 0);
-      if (n < 2) { sessionStorage.setItem("nx-sora-reload", String(n + 1)); window.location.replace("/jarvis?v=" + Date.now()); }
-    }, []);
-    return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-        <p className="text-sm">Atualizando a Sora…</p>
-        <p className="max-w-xs break-words text-xs text-muted-foreground">{String((error as any)?.message ?? error).slice(0, 160)}</p>
-        <div className="flex gap-2">
-          <button onClick={() => { sessionStorage.removeItem("nx-sora-reload"); reset(); window.location.replace("/jarvis?v=" + Date.now()); }} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Tentar de novo</button>
-          <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
-        </div>
+  errorComponent: ({ reset }) => (
+    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+      <p className="text-sm">A Sora teve um imprevisto.</p>
+      <div className="flex gap-2">
+        <button onClick={() => reset()} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Abrir de novo</button>
+        <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
       </div>
-    );
-  },
+    </div>
+  ),
   head: () => ({ meta: [
     { title: "Next Sora Talk — Nexora" },
     { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },
@@ -52,40 +43,31 @@ function Jarvis() {
   const [input, setInput] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
   const recRef = useRef<any>(null);
-  const ctxRef = useRef<AudioContext | null>(null);
-  const stt = useServerFn(jarvisTranscribe);
-  const tts = useServerFn(jarvisSpeak);
-  useEffect(() => { try { sessionStorage.removeItem("nx-sora-reload"); if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
+  useEffect(() => { try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
 
   // Voz SORA: melhor voz feminina pt-BR do aparelho, tom suave; fala frase a frase (começa na hora).
   const soraVoice = getSoraVoice;
+  // Voz 100% autônoma e gratuita (sintetizador nativo). Qualquer falha só silencia; nunca derruba a tela.
   const speakNative = (t: string) => {
-    if (!("speechSynthesis" in window)) return setSt("done");
-    window.speechSynthesis.cancel();
-    const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
-    const v = soraVoice();
-    parts.forEach((p, i) => {
-      const u = new SpeechSynthesisUtterance(p);
-      u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1.15; u.rate = 1.05;
-      if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
-      window.speechSynthesis.speak(u);
-    });
-  };
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const speakCloud = async (t: string) => {
-    const r: any = await tts({ data: { text: t } }).catch(() => null);
-    if (!r?.audio) return speakNative(t);
-    audioRef.current?.pause();
-    const a = new Audio(`data:audio/mpeg;base64,${r.audio}`); audioRef.current = a;
-    a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
-    a.play().catch(() => speakNative(t));
+    try {
+      if (!("speechSynthesis" in window)) return setSt("done");
+      window.speechSynthesis.cancel();
+      const parts = t.match(/[^.!?\n]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [t];
+      const v = getSoraVoice();
+      parts.forEach((p, i) => {
+        const u = new SpeechSynthesisUtterance(p);
+        u.lang = "pt-BR"; if (v) u.voice = v; u.pitch = 1.15; u.rate = 1.05;
+        if (i === parts.length - 1) { u.onend = () => setSt("done"); u.onerror = () => setSt("done"); }
+        window.speechSynthesis.speak(u);
+      });
+    } catch { setSt("done"); }
   };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
-    speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    speakNative(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -120,32 +102,16 @@ function Jarvis() {
     setSt("listening"); r.start();
   };
   const listen = async () => {
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SR) { try { return listenNative(SR); } catch {} }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream); const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-      rec.onstop = async () => {
-        stream.getTracks().forEach((k) => k.stop());
-        if (!chunks.length) return setSt("idle");
-        setSt("processing");
-        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
-        const bytes = new Uint8Array(await blob.arrayBuffer()); let s = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        const r: any = await stt({ data: { audio: btoa(s), mime: blob.type } }).catch(() => null);
-        if (r?.text) ask(r.text);
-        else { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: r?.error ?? "Não ouvi nada. Tente de novo." }]); }
-      };
-      recRef.current = rec; setSt("listening"); rec.start();
-    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); }
+    setSt("idle"); setMsgs((m) => [...m, { role: "jarvis", text: "Este navegador não tem reconhecimento de voz. Digite sua mensagem para a Sora." }]);
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
-    audioRef.current?.pause(); ctxRef.current?.close().catch(() => {}); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); setSt("idle");
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
   };
-  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
+  const testVoice = () => { setSt("speaking"); speakNative("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   return (

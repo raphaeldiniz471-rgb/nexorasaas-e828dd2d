@@ -137,7 +137,7 @@ function Jarvis() {
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
-    try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
+    runRef.current++; try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
   };
   const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";

@@ -10,6 +10,8 @@ import { soraSpeak } from "@/lib/jarvis/tts.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
+import bgLandscape from "@/assets/sora-bg-landscape.png.asset.json";
+import bgPortrait from "@/assets/sora-bg-portrait.jpg";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -171,20 +173,23 @@ function Jarvis() {
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+      <img src={bgPortrait} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center portrait:block" />
+      <img src={bgLandscape.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center landscape:block" />
       <header className="relative z-10 flex items-center justify-between px-4 pt-4">
         <Link to="/assistente" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
         <span className="whitespace-nowrap text-xs font-semibold tracking-[0.15em] text-primary">NEXT SORA TALK</span>
-        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border p-2"><Plug className="h-4 w-4" /></Link> : <span className="w-8" />}
+        {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border bg-background/40 p-2 backdrop-blur"><Plug className="h-4 w-4" /></Link> : <span className="w-8" />}
       </header>
 
-      <div className="relative z-10 flex flex-col items-center pt-4">
-        <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com a Sora"} className={`relative h-64 w-64 rounded-full transition-transform sm:h-80 sm:w-80 ${active ? "animate-pulse scale-105" : ""}`}>
+      {/* Orbe no centro do portal do fundo (49% em pé, 42% deitado). */}
+      <div className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 portrait:top-[49.5%] landscape:top-[42%]">
+        <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com a Sora"} className={`relative block aspect-square rounded-full transition-transform portrait:w-[min(62vw,34vh)] landscape:w-[min(30vw,38vh)] ${active ? "animate-pulse scale-105" : ""}`}>
           <img src={orb.url} alt="Sora" className={`h-full w-full rounded-full object-cover ${st === "error" ? "opacity-60" : ""}`} />
         </button>
         <span className="sr-only" aria-live="polite">{LABEL[st]}</span>
       </div>
 
-      <div className="relative z-10 mx-auto mt-4 w-full max-w-2xl flex-1 space-y-3 overflow-y-auto px-4 pb-6">
+      <div className="absolute inset-x-0 bottom-0 z-10 mx-auto max-h-[28vh] w-full max-w-2xl space-y-3 overflow-y-auto px-4 pb-6">
         {msgs.map((m, i) => (
           <div key={i} className={`rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto max-w-[85%] bg-primary text-primary-foreground" : "max-w-[92%] border border-primary/20 bg-card/60 backdrop-blur"}`}>{m.text.replace(/\*\*/g, "")}</div>
         ))}

@@ -6,6 +6,7 @@ import { ArrowLeft, Mic, MicOff, Send, Square, Settings2, Plug, Volume2 } from "
 import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
+import { soraSpeak } from "@/lib/jarvis/tts.functions";
 
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
@@ -34,6 +35,7 @@ type Msg = { role: "user" | "jarvis"; text: string };
 
 function Jarvis() {
   const send = useServerFn(sendAssistantMessage);
+  const tts = useServerFn(soraSpeak);
   const hydrated = useHydrated();
   const adminFn = useServerFn(jarvisIsAdmin);
   const isAdmin = useQuery({ queryKey: ["jarvis-admin"], queryFn: () => adminFn().catch(() => ({ admin: false })), enabled: hydrated, staleTime: 300_000, retry: false });
@@ -65,7 +67,18 @@ function Jarvis() {
   // Voz principal: melhor voz neural nativa do aparelho (instantânea, grátis, sem download).
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const runRef = useRef(0);
-  const speakCloud = (t: string) => { ++runRef.current; speakNative(t); };
+  // Voz principal: Microsoft Antonio Neural gerada no servidor (MP3); falhou → voz do aparelho.
+  const speakCloud = async (t: string) => {
+    const run = ++runRef.current;
+    try {
+      const r = await tts({ data: { text: t.replace(/\s*\n+\s*/g, " ") } });
+      if (run !== runRef.current) return;
+      if (!r.audio) throw 0;
+      const a = new Audio(`data:audio/mpeg;base64,${r.audio}`);
+      audioRef.current = a; a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
+      await a.play();
+    } catch { if (run === runRef.current) speakNative(t); }
+  };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
     setSt("speaking");

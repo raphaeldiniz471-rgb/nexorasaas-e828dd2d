@@ -73,16 +73,32 @@ function Jarvis() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const runRef = useRef(0);
   // Voz principal: Microsoft Antonio Neural gerada no servidor (MP3); falhou → voz do aparelho.
+  // Esteira: divide em blocos de frases completas, gera todos em paralelo e toca em fila sem cortar nada.
   const speakCloud = async (t: string) => {
     const run = ++runRef.current;
-    try {
-      const r = await tts({ data: { text: t.replace(/\s*\n+\s*/g, " ") } });
+    const full = t.replace(/\s*\n+\s*/g, " ").trim();
+    const parts: string[] = [];
+    for (const s of full.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) ?? [full]) {
+      const last = parts[parts.length - 1];
+      // 1º bloco curto (começa rápido); demais agrupados até ~220 caracteres.
+      if (last && (parts.length > 1 || last.length < 40) && (last + s).length < 220) parts[parts.length - 1] = last + s;
+      else parts.push(s);
+    }
+    const jobs = parts.map((p) => tts({ data: { text: p.trim() } }).then((r) => r.audio || null).catch(() => null));
+    for (let i = 0; i < parts.length; i++) {
+      const audio = await jobs[i];
       if (run !== runRef.current) return;
-      if (!r.audio) throw 0;
-      const a = new Audio(`data:audio/mpeg;base64,${r.audio}`);
-      audioRef.current = a; a.onended = () => setSt("done"); a.onerror = () => speakNative(t);
-      await a.play();
-    } catch { if (run === runRef.current) speakNative(t); }
+      const rest = parts.slice(i).join(" ");
+      if (!audio) return speakNative(rest);
+      const ok = await new Promise<boolean>((res) => {
+        const a = new Audio(`data:audio/mpeg;base64,${audio}`);
+        audioRef.current = a; a.onended = () => res(true); a.onerror = () => res(false);
+        a.play().catch(() => res(false));
+      });
+      if (run !== runRef.current) return;
+      if (!ok) return speakNative(rest);
+    }
+    setSt("done");
   };
   const speak = (raw: string) => {
     if (!voiceOn) return setSt("done");
@@ -115,7 +131,7 @@ function Jarvis() {
         if (e.results[i].isFinal) finalTxt += " " + tx; else interim += tx;
       }
       setInput((finalTxt + " " + interim).trim());
-      clearTimeout(timer); timer = setTimeout(fire, 500);
+      clearTimeout(timer); timer = setTimeout(fire, 900);
     };
     r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); } };
     r.onend = () => { if (!sent) fire(); };

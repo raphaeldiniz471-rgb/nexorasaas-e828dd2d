@@ -787,7 +787,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           if (prov) return reply(`Ótimo, vamos usar o ${pm.PAY_LABEL[prov]}.\n\n${pm.keyHelpV2(prov)}\n\nCole a chave aqui. Eu testo a conexão antes de ativar.`);
           if (pm.isYesV2(data.message)) return reply(pm.providerMenuV2());
         }
-        if (!cfg && !hasVersion && !askedPay) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: `Já estou criando seu projeto. ${pm.PAY_QUESTION}\n\nResponda **sim** (Mercado Pago, Stripe ou Asaas) ou **não**.` } as never);
+        if (!cfg && !hasVersion && !askedPay) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: `Já estou criando seu projeto. ${pm.PAY_QUESTION}\n\n(Opcional) Se quiser ativar agora ou depois, responda **sim** (Mercado Pago, Stripe ou Asaas). Sem resposta, o projeto fica pronto sem pagamento online.` } as never);
       }
     }
 
@@ -815,7 +815,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           void ask;
           // Nunca para a produção: pergunta no chat e segue criando; a resposta é integrada depois.
           if (!step.done) {
-            await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: `Já estou criando seu projeto. ${step.question}` } as never);
+            await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: `Já estou criando seu projeto. (Opcional, pode configurar depois) ${step.question}` } as never);
           } else {
             const t = await os.materializeAppTables(String(project.id), plan.archetypes);
             if (!t.ok) console.warn("[ai-builder][v2] tabelas adiadas", t.error);

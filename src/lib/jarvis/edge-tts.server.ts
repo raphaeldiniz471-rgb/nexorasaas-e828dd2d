@@ -1,21 +1,16 @@
 // Voz da Sora no servidor: Microsoft Neural (Edge "Read Aloud"), devolve MP3 pronto — o aparelho não baixa nada.
 const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
-const VER = "1-130.0.2849.68";
+const VER = "2-143.0.3650.75";
+import { secMsGec } from "./edge-drm";
 export const SORA_VOICE = "pt-BR-AntonioNeural";
 
-async function gec() {
-  let t = Math.floor(Date.now() / 1000) + 11644473600;
-  t -= t % 300;
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${BigInt(t) * 10000000n}${TOKEN}`));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const id = () => crypto.randomUUID().replace(/-/g, "");
 
 export async function edgeTts(text: string, voice = SORA_VOICE, rate = "+8%"): Promise<Uint8Array> {
-  const q = `TrustedClientToken=${TOKEN}&Sec-MS-GEC=${await gec()}&Sec-MS-GEC-Version=${VER}&ConnectionId=${id()}`;
+  const q = `TrustedClientToken=${TOKEN}&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=${VER}&ConnectionId=${id()}`;
   const base = "speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?" + q;
-  const headers = { Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 Edg/130.0.0.0" };
+  const headers = { Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", Pragma: "no-cache", "Cache-Control": "no-cache", Cookie: `muid=${id().toUpperCase()};`" };
   let ws: any;
   try {
     const r: any = await fetch("https://" + base, { headers: { ...headers, Upgrade: "websocket" } });

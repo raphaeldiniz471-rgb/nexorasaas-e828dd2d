@@ -10,7 +10,7 @@ const id = () => crypto.randomUUID().replace(/-/g, "");
 export async function edgeTts(text: string, voice = SORA_VOICE, rate = "+8%"): Promise<Uint8Array> {
   const q = `TrustedClientToken=${TOKEN}&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=${VER}&ConnectionId=${id()}`;
   const base = "speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?" + q;
-  const headers = { Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", Pragma: "no-cache", "Cache-Control": "no-cache", Cookie: `muid=${id().toUpperCase()};`" };
+  const headers = { Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", Pragma: "no-cache", "Cache-Control": "no-cache", Cookie: `muid=${id().toUpperCase()};` };
   let ws: any;
   try {
     const r: any = await fetch("https://" + base, { headers: { ...headers, Upgrade: "websocket" } });

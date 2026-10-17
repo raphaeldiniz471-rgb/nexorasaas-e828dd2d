@@ -7,7 +7,7 @@ export const SORA_VOICE = "pt-BR-AntonioNeural";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const id = () => crypto.randomUUID().replace(/-/g, "");
 
-export async function edgeTts(text: string, voice = SORA_VOICE, rate = "+8%"): Promise<Uint8Array> {
+export async function edgeTts(text: string, voice = SORA_VOICE, rate = "+8%", onChunk?: (c: Uint8Array) => void): Promise<Uint8Array> {
   const q = `TrustedClientToken=${TOKEN}&Sec-MS-GEC=${secMsGec()}&Sec-MS-GEC-Version=${VER}&ConnectionId=${id()}`;
   const base = "speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1?" + q;
   const headers = { Origin: "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", Pragma: "no-cache", "Cache-Control": "no-cache", Cookie: `muid=${id().toUpperCase()};` };
@@ -30,7 +30,7 @@ export async function edgeTts(text: string, voice = SORA_VOICE, rate = "+8%"): P
       if (typeof d === "string") { if (d.includes("Path:turn.end")) { clearTimeout(timer); ok(); } return; }
       if (d instanceof Blob) d = await d.arrayBuffer();
       const u = new Uint8Array(d); const h = (u[0] << 8) | u[1];
-      if (u.length > h + 2) chunks.push(u.slice(h + 2));
+      if (u.length > h + 2) { const c = u.slice(h + 2); chunks.push(c); try { onChunk?.(c); } catch {} }
     });
     ws.addEventListener("close", () => { clearTimeout(timer); ok(); });
     ws.addEventListener("error", () => { clearTimeout(timer); no(new Error("tts ws error")); });

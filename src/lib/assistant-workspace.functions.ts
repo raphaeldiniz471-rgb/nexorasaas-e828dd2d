@@ -209,7 +209,17 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     const failed = executed.filter((a) => !a.ok);
     let reply = plan.reply;
-    if (failed.length) {
+    let talkReason: string | null = null;
+    if (data.voiceMode) {
+      // Nexora Talk Core: fala limpa, status real das ações e motivo honesto se a IA estiver fora.
+      const [{ finalizeVoiceTurn }, { aiHealth }] = await Promise.all([
+        import("@/lib/talk-core/core"),
+        import("@/lib/talk-core/gateway-health"),
+      ]);
+      const out = finalizeVoiceTurn({ reply, intent: plan.intent, executed: executed as never, aiHealth: aiHealth() });
+      reply = out.speech;
+      if (out.reason !== "answer") talkReason = out.reason;
+    } else if (failed.length) {
       reply += `\n\n> Não consegui concluir ${failed.length} ação(ões). Você pode tentar novamente.`;
     }
 

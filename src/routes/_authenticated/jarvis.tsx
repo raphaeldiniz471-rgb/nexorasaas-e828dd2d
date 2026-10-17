@@ -95,6 +95,29 @@ function Jarvis() {
   // Voz principal: melhor voz neural nativa do aparelho (instantânea, grátis, sem download).
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const runRef = useRef(0);
+  // Toca o MP3 enquanto a Microsoft ainda gera (MediaSource). Falhou → false (cai na voz do aparelho).
+  const playStream = async (text: string, run: number): Promise<boolean> => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch("/api/talk-tts", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify({ text }) });
+      if (!res.ok || !res.body || run !== runRef.current) return false;
+      const ms = new MediaSource(); const a = new Audio(URL.createObjectURL(ms)); audioRef.current = a;
+      const ended = new Promise<boolean>((r) => { a.onended = () => r(true); a.onerror = () => r(false); });
+      await new Promise((r) => ms.addEventListener("sourceopen", r, { once: true }));
+      const sb = ms.addSourceBuffer("audio/mpeg"); const reader = res.body.getReader();
+      let started = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (run !== runRef.current) { try { reader.cancel(); } catch {} return true; }
+        sb.appendBuffer(value); await new Promise((r) => sb.addEventListener("updateend", r, { once: true }));
+        if (!started) { started = true; a.play().catch(() => {}); }
+      }
+      if (!started) return false;
+      try { ms.endOfStream(); } catch {}
+      return await ended;
+    } catch { return false; }
+  };
   // Voz principal: Microsoft Antonio Neural gerada no servidor (MP3); falhou → voz do aparelho.
   // Esteira: divide em blocos de frases completas, gera todos em paralelo e toca em fila sem cortar nada.
   const speakCloud = async (t: string) => {

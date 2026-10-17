@@ -75,7 +75,7 @@ function Jarvis() {
   const recRef = useRef<any>(null);
   useEffect(() => { try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
+  useEffect(() => { try { endRef.current?.scrollIntoView({ behavior: "smooth" }); } catch {} }, [msgs]);
 
   // Voz SORA: melhor voz feminina pt-BR do aparelho, tom suave; fala frase a frase (começa na hora).
   const soraVoice = getSoraVoice;
@@ -127,7 +127,7 @@ function Jarvis() {
     if (!voiceOn) return setSt("done");
     setSt("speaking");
     try { audioRef.current?.pause(); } catch {}
-    void speakCloud(raw.replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
+    void speakCloud(raw.replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "").replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
@@ -190,19 +190,23 @@ function Jarvis() {
 
   // Saudação ao entrar e escuta contínua após cada fala da Sora.
   const greeted = useRef(false);
+  const [greetTick, setGreetTick] = useState(0);
   const autoListen = useRef(false);
   useEffect(() => {
-    if (!hydrated || greeted.current || mems.isLoading) return;
+    if (!hydrated || greeted.current) return;
+    // Não espera memórias além de 600ms: saudação sai na hora.
+    if (mems.isLoading) { const t = setTimeout(() => setGreetTick((n) => n + 1), 600); if (greetTick === 0) return () => clearTimeout(t); }
     greeted.current = true;
     (async () => {
       let nome = preferredName(Array.isArray(mems.data) ? mems.data : []);
-      if (!nome) { try { const { data } = await supabase.auth.getUser(); const m: any = data.user?.user_metadata ?? {}; nome = String(m.full_name || m.name || "").trim().split(/\s+/)[0]; } catch {} }
+      // Sessão local (sem rede) em vez de getUser(), que consultava o servidor.
+      if (!nome) { try { const { data } = await supabase.auth.getSession(); const m: any = data.session?.user?.user_metadata ?? {}; nome = String(m.full_name || m.name || "").trim().split(/\s+/)[0]; } catch {} }
       const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
       const s = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
       autoListen.current = true;
       speak(`${s}${nome ? `, ${nome}` : ""}! Para começar a nossa conversa e eu poder te compreender e te ajudar, apenas fale o que você precisa, que eu te ajudarei. Lembrando: quando você parar de falar, para mim é como se tivesse acabado, então não dê pausas no seu pedido.`);
     })();
-  }, [hydrated, mems.isLoading]);
+  }, [hydrated, mems.isLoading, greetTick]);
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
   const tapOrb = () => { autoListen.current = true; active ? stop() : listen(); };
 

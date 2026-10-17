@@ -85,7 +85,7 @@ function AssistentePage() {
                     <n.icon className="h-5 w-5 text-violet-200" /> {n.label}
                   </button>
                 ))}
-                <Link to="/jarvis" preload="intent" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-accent/50"><Activity className="h-5 w-5 text-cyan-300" /> Next Sora Talk</Link>
+                <Link to="/jarvis" preload="intent" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-cyan-200 hover:bg-accent/50"><Activity className="h-5 w-5 text-cyan-300" /> Nexora Talk</Link>
                 <div className="my-1 h-px bg-border/50" />
                 <Link to="/configuracoes" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-foreground/85 hover:bg-accent/50"><Settings className="h-5 w-5 text-violet-200" /> Configurações</Link>
                 <div className="my-1 h-px bg-border/50" />

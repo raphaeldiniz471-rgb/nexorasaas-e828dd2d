@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/jarvis")({
   component: Jarvis,
   errorComponent: ({ reset }) => (
     <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-      <p className="text-sm">A Sora teve um imprevisto.</p>
+      <p className="text-sm">O Nexora Talk teve um imprevisto.</p>
       <div className="flex gap-2">
         <button onClick={() => reset()} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Abrir de novo</button>
         <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
@@ -26,10 +26,10 @@ export const Route = createFileRoute("/_authenticated/jarvis")({
     </div>
   ),
   head: () => ({ meta: [
-    { title: "Next Sora Talk — Nexora" },
-    { name: "description", content: "Converse por voz com a Sora, assistente da Nexora, com respostas faladas na hora." },
-    { property: "og:title", content: "Next Sora Talk — Nexora" },
-    { property: "og:description", content: "Converse por voz com a Sora e execute ações reais." },
+    { title: "Nexora Talk — Nexora" },
+    { name: "description", content: "Converse por voz com o Nexora Talk, assistente da Nexora, com respostas faladas na hora." },
+    { property: "og:title", content: "Nexora Talk — Nexora" },
+    { property: "og:description", content: "Converse por voz com o Nexora Talk e execute ações reais." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
 });
@@ -135,7 +135,7 @@ function Jarvis() {
       setInput((finalTxt + " " + interim).trim());
       clearTimeout(timer); timer = setTimeout(fire, 900);
     };
-    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com a Sora." }]); } };
+    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o Nexora Talk." }]); } };
     r.onend = () => { if (!sent) fire(); };
     recRef.current = { stop: fire, state: "recording", native: r };
     setSt("listening"); r.start();
@@ -144,13 +144,13 @@ function Jarvis() {
     try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {}
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (SR) { try { return listenNative(SR); } catch {} }
-    setSt("idle"); setMsgs((m) => [...m, { role: "jarvis", text: "Este navegador não tem reconhecimento de voz. Digite sua mensagem para a Sora." }]);
+    setSt("idle"); setMsgs((m) => [...m, { role: "jarvis", text: "Este navegador não tem reconhecimento de voz. Digite sua mensagem para o Nexora Talk." }]);
   };
   const stop = () => {
     if (recRef.current?.state === "recording") { const r = recRef.current; recRef.current = null; return r.stop(); }
     runRef.current++; try { audioRef.current?.pause(); if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch {} setSt("idle");
   };
-  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou a Sora. Estou pronta para conversar com você."); };
+  const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou o Nexora Talk. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
   // Saudação ao entrar e escuta contínua após cada fala da Sora.
@@ -177,14 +177,14 @@ function Jarvis() {
       <img src={bgLandscape.url} alt="" aria-hidden className="pointer-events-none absolute inset-0 hidden h-full w-full object-cover object-center landscape:block" />
       <header className="relative z-10 flex items-center justify-between px-4 pt-4">
         <Link to="/assistente" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Assistente</Link>
-        <span className="whitespace-nowrap text-xs font-semibold tracking-[0.15em] text-primary">NEXT SORA TALK</span>
+        <span className="whitespace-nowrap text-xs font-semibold tracking-[0.15em] text-primary">NEXORA TALK</span>
         {(isAdmin.data as any)?.admin ? <Link to="/jarvis/integracoes" title="APIs e Integrações" className="rounded-lg border border-border bg-background/40 p-2 backdrop-blur"><Plug className="h-4 w-4" /></Link> : <span className="w-8" />}
       </header>
 
       {/* Orbe no centro do portal do fundo (49% em pé, 42% deitado). */}
       <div className="absolute left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 portrait:top-[49.5%] landscape:top-[42%]">
-        <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com a Sora"} className={`relative block aspect-square rounded-full transition-transform portrait:w-[min(62vw,34vh)] landscape:w-[min(30vw,38vh)] ${active ? "animate-pulse scale-105" : ""}`}>
-          <img src={orb.url} alt="Sora" className={`h-full w-full rounded-full object-cover ${st === "error" ? "opacity-60" : ""}`} />
+        <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com o Nexora Talk"} className={`relative block aspect-square rounded-full transition-transform portrait:w-[min(62vw,34vh)] landscape:w-[min(30vw,38vh)] ${active ? "animate-pulse scale-105" : ""}`}>
+          <img src={orb.url} alt="Nexora Talk" className={`h-full w-full rounded-full object-cover ${st === "error" ? "opacity-60" : ""}`} />
         </button>
         <span className="sr-only" aria-live="polite">{LABEL[st]}</span>
       </div>

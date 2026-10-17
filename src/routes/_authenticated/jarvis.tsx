@@ -32,16 +32,25 @@ type Msg = { role: "user" | "jarvis"; text: string };
 
 // Falha ao abrir (geralmente versão antiga em cache após atualização): recarrega sozinho 1x.
 const RELOAD_KEY = "nx-talk-reload";
-const hardReload = () => { try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch {} window.location.reload(); };
+// Limpa caches do navegador e recarrega com versão única (evita arquivos antigos do celular).
+const hardReload = async () => {
+  try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch {}
+  try { if ("caches" in window) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } } catch {}
+  try { const regs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((regs ?? []).map((r) => r.update().catch(() => {}))); } catch {}
+  const u = new URL(window.location.href); u.searchParams.set("v", String(Date.now()));
+  window.location.replace(u.toString());
+};
 function TalkError({ error }: { error: unknown }) {
   useEffect(() => {
     console.error("[Nexora Talk]", error);
     let last = 0; try { last = Number(sessionStorage.getItem(RELOAD_KEY) || 0); } catch {}
-    if (Date.now() - last > 30_000) hardReload();
+    if (Date.now() - last > 30_000) void hardReload();
   }, [error]);
+  const detail = error instanceof Error ? error.message : String(error ?? "");
   return (
     <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
       <p className="text-sm">Atualizando o Nexora Talk…</p>
+      {detail && <p className="max-w-sm break-words text-xs text-muted-foreground">Motivo: {detail.slice(0, 160)}</p>}
       <div className="flex gap-2">
         <button onClick={hardReload} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Abrir de novo</button>
         <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>

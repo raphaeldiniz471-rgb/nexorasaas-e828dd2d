@@ -52,6 +52,7 @@ import { Route as AuthenticatedJarvisRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedMensagensRouteImport } from './routes/_authenticated/mensagens'
 import { Route as AuthenticatedMeusSitesRouteImport } from './routes/_authenticated/meus-sites'
 import { Route as AuthenticatedNexoraBrainRouteImport } from './routes/_authenticated/nexora-brain'
+import { Route as AuthenticatedNexoraTalkRouteImport } from './routes/_authenticated/nexora-talk'
 import { Route as AuthenticatedOperacoesRouteImport } from './routes/_authenticated/operacoes'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedOwnerCoreRouteImport } from './routes/_authenticated/owner-core'
@@ -65,6 +66,7 @@ import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedSaudeNexoraRouteImport } from './routes/_authenticated/saude-nexora'
 import { Route as AuthenticatedSaudeSaasRouteImport } from './routes/_authenticated/saude-saas'
+import { Route as AuthenticatedSoraRouteImport } from './routes/_authenticated/sora'
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
@@ -386,6 +388,11 @@ const AuthenticatedNexoraBrainRoute =
     path: '/nexora-brain',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedNexoraTalkRoute = AuthenticatedNexoraTalkRouteImport.update({
+  id: '/nexora-talk',
+  path: '/nexora-talk',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedOperacoesRoute = AuthenticatedOperacoesRouteImport.update({
   id: '/operacoes',
   path: '/operacoes',
@@ -451,6 +458,11 @@ const AuthenticatedSaudeNexoraRoute =
 const AuthenticatedSaudeSaasRoute = AuthenticatedSaudeSaasRouteImport.update({
   id: '/saude-saas',
   path: '/saude-saas',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSoraRoute = AuthenticatedSoraRouteImport.update({
+  id: '/sora',
+  path: '/sora',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiAssistantChatRoute = ApiAssistantChatRouteImport.update({
@@ -1053,6 +1065,7 @@ export interface FileRoutesByFullPath {
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
+  '/nexora-talk': typeof AuthenticatedNexoraTalkRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/owner-core': typeof AuthenticatedOwnerCoreRoute
@@ -1066,6 +1079,7 @@ export interface FileRoutesByFullPath {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/sora': typeof AuthenticatedSoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -1207,6 +1221,7 @@ export interface FileRoutesByTo {
   '/mensagens': typeof AuthenticatedMensagensRoute
   '/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/nexora-brain': typeof AuthenticatedNexoraBrainRoute
+  '/nexora-talk': typeof AuthenticatedNexoraTalkRoute
   '/operacoes': typeof AuthenticatedOperacoesRoute
   '/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/owner-core': typeof AuthenticatedOwnerCoreRoute
@@ -1220,6 +1235,7 @@ export interface FileRoutesByTo {
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/sora': typeof AuthenticatedSoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -1365,6 +1381,7 @@ export interface FileRoutesById {
   '/_authenticated/mensagens': typeof AuthenticatedMensagensRoute
   '/_authenticated/meus-sites': typeof AuthenticatedMeusSitesRoute
   '/_authenticated/nexora-brain': typeof AuthenticatedNexoraBrainRoute
+  '/_authenticated/nexora-talk': typeof AuthenticatedNexoraTalkRoute
   '/_authenticated/operacoes': typeof AuthenticatedOperacoesRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRouteWithChildren
   '/_authenticated/owner-core': typeof AuthenticatedOwnerCoreRoute
@@ -1378,6 +1395,7 @@ export interface FileRoutesById {
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/saude-nexora': typeof AuthenticatedSaudeNexoraRoute
   '/_authenticated/saude-saas': typeof AuthenticatedSaudeSaasRoute
+  '/_authenticated/sora': typeof AuthenticatedSoraRoute
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
@@ -1523,6 +1541,7 @@ export interface FileRouteTypes {
     | '/mensagens'
     | '/meus-sites'
     | '/nexora-brain'
+    | '/nexora-talk'
     | '/operacoes'
     | '/owner'
     | '/owner-core'
@@ -1536,6 +1555,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
+    | '/sora'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -1677,6 +1697,7 @@ export interface FileRouteTypes {
     | '/mensagens'
     | '/meus-sites'
     | '/nexora-brain'
+    | '/nexora-talk'
     | '/operacoes'
     | '/owner'
     | '/owner-core'
@@ -1690,6 +1711,7 @@ export interface FileRouteTypes {
     | '/relatorios'
     | '/saude-nexora'
     | '/saude-saas'
+    | '/sora'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -1834,6 +1856,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mensagens'
     | '/_authenticated/meus-sites'
     | '/_authenticated/nexora-brain'
+    | '/_authenticated/nexora-talk'
     | '/_authenticated/operacoes'
     | '/_authenticated/owner'
     | '/_authenticated/owner-core'
@@ -1847,6 +1870,7 @@ export interface FileRouteTypes {
     | '/_authenticated/relatorios'
     | '/_authenticated/saude-nexora'
     | '/_authenticated/saude-saas'
+    | '/_authenticated/sora'
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
@@ -2343,6 +2367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNexoraBrainRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/nexora-talk': {
+      id: '/_authenticated/nexora-talk'
+      path: '/nexora-talk'
+      fullPath: '/nexora-talk'
+      preLoaderRoute: typeof AuthenticatedNexoraTalkRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/operacoes': {
       id: '/_authenticated/operacoes'
       path: '/operacoes'
@@ -2432,6 +2463,13 @@ declare module '@tanstack/react-router' {
       path: '/saude-saas'
       fullPath: '/saude-saas'
       preLoaderRoute: typeof AuthenticatedSaudeSaasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sora': {
+      id: '/_authenticated/sora'
+      path: '/sora'
+      fullPath: '/sora'
+      preLoaderRoute: typeof AuthenticatedSoraRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/assistant-chat': {
@@ -3229,6 +3267,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMensagensRoute: typeof AuthenticatedMensagensRoute
   AuthenticatedMeusSitesRoute: typeof AuthenticatedMeusSitesRoute
   AuthenticatedNexoraBrainRoute: typeof AuthenticatedNexoraBrainRoute
+  AuthenticatedNexoraTalkRoute: typeof AuthenticatedNexoraTalkRoute
   AuthenticatedOperacoesRoute: typeof AuthenticatedOperacoesRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRouteWithChildren
   AuthenticatedOwnerCoreRoute: typeof AuthenticatedOwnerCoreRoute
@@ -3242,6 +3281,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRelatoriosRoute: typeof AuthenticatedRelatoriosRoute
   AuthenticatedSaudeNexoraRoute: typeof AuthenticatedSaudeNexoraRoute
   AuthenticatedSaudeSaasRoute: typeof AuthenticatedSaudeSaasRoute
+  AuthenticatedSoraRoute: typeof AuthenticatedSoraRoute
   AuthenticatedApresentacoesIdRoute: typeof AuthenticatedApresentacoesIdRoute
   AuthenticatedConcursosSlugRoute: typeof AuthenticatedConcursosSlugRoute
   AuthenticatedDocumentosIdRoute: typeof AuthenticatedDocumentosIdRoute
@@ -3282,6 +3322,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMensagensRoute: AuthenticatedMensagensRoute,
   AuthenticatedMeusSitesRoute: AuthenticatedMeusSitesRoute,
   AuthenticatedNexoraBrainRoute: AuthenticatedNexoraBrainRoute,
+  AuthenticatedNexoraTalkRoute: AuthenticatedNexoraTalkRoute,
   AuthenticatedOperacoesRoute: AuthenticatedOperacoesRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRouteWithChildren,
   AuthenticatedOwnerCoreRoute: AuthenticatedOwnerCoreRoute,
@@ -3295,6 +3336,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRelatoriosRoute: AuthenticatedRelatoriosRoute,
   AuthenticatedSaudeNexoraRoute: AuthenticatedSaudeNexoraRoute,
   AuthenticatedSaudeSaasRoute: AuthenticatedSaudeSaasRoute,
+  AuthenticatedSoraRoute: AuthenticatedSoraRoute,
   AuthenticatedApresentacoesIdRoute: AuthenticatedApresentacoesIdRoute,
   AuthenticatedConcursosSlugRoute: AuthenticatedConcursosSlugRoute,
   AuthenticatedDocumentosIdRoute: AuthenticatedDocumentosIdRoute,

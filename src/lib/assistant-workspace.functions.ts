@@ -83,6 +83,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({
     conversationId: z.string().uuid().nullable().optional(),
     message: z.string().max(6000).default(""),
+    voiceMode: z.boolean().optional(),
     attachments: z.array(z.object({
       name: z.string().max(200),
       type: z.string().max(100),
@@ -139,6 +140,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const generativeIntent = detectIntent(brainMessage);
 
     const extraBlocks: string[] = [];
+    // Nexora Talk: resposta falada, direta e completa (sem markdown/listas) — menos texto = voz sai antes.
+    if (data.voiceMode) extraBlocks.push("MODO VOZ: responda em fala natural, direta e completa, em 1 a 3 frases curtas, sem markdown, listas, títulos ou links. Não omita a informação essencial.");
     let researchSources: { title: string; url: string; tier: number }[] = [];
 
     const [researchOut, kbDocs] = await Promise.all([

@@ -134,7 +134,7 @@ function Jarvis() {
     setMsgs((m) => [...m, { role: "user", text }]); setInput(""); setSt("processing");
     const t = setTimeout(() => setSt("executing"), 2500);
     try {
-      const r: any = await send({ data: { conversationId: conv, message: text } });
+      const r: any = await send({ data: { conversationId: conv, message: text, voiceMode: true } });
       setConv(r.conversationId);
       const reply = String(r.message?.content ?? r.message?.text ?? "Pronto.");
       setMsgs((m) => [...m, { role: "jarvis", text: reply }]);
@@ -165,7 +165,7 @@ function Jarvis() {
         if (e.results[i].isFinal) appendFinal(tx); else interim = tx;
       }
       setInput((finalTxt + " " + interim).trim());
-      clearTimeout(timer); timer = setTimeout(fire, 900);
+      clearTimeout(timer); timer = setTimeout(fire, 700);
     };
     r.onerror = (e: any) => {
       // Pausas/ruído ("no-speech", "aborted", "audio-capture") não são erro: deixa o onend continuar.
@@ -228,12 +228,8 @@ function Jarvis() {
         <span className="sr-only" aria-live="polite">{LABEL[st]}</span>
       </div>
 
-      <div className="absolute inset-x-0 bottom-0 z-10 mx-auto max-h-[28vh] w-full max-w-2xl space-y-3 overflow-y-auto px-4 pb-6">
-        {msgs.map((m, i) => (
-          <div key={i} className={`rounded-2xl px-4 py-2 text-sm whitespace-pre-wrap ${m.role === "user" ? "ml-auto max-w-[85%] bg-primary text-primary-foreground" : "max-w-[92%] border border-primary/20 bg-card/60 backdrop-blur"}`}>{m.text.replace(/\*\*/g, "")}</div>
-        ))}
-        <div ref={endRef} />
-      </div>
+      {/* Mensagens invisíveis: conversa fica só gravada no histórico; tela limpa. */}
+      <div ref={endRef} className="sr-only" aria-live="polite">{msgs[msgs.length - 1]?.text ?? ""}</div>
     </div>
   );
 }

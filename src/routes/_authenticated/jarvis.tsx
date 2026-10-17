@@ -16,15 +16,7 @@ import bgPortrait from "@/assets/sora-bg-portrait.jpg";
 export const Route = createFileRoute("/_authenticated/jarvis")({
   ssr: false,
   component: Jarvis,
-  errorComponent: ({ reset }) => (
-    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
-      <p className="text-sm">O Nexora Talk teve um imprevisto.</p>
-      <div className="flex gap-2">
-        <button onClick={() => reset()} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Abrir de novo</button>
-        <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
-      </div>
-    </div>
-  ),
+  errorComponent: TalkError,
   head: () => ({ meta: [
     { title: "Nexora Talk — Nexora" },
     { name: "description", content: "Converse por voz com o Nexora Talk, assistente da Nexora, com respostas faladas na hora." },
@@ -37,6 +29,26 @@ export const Route = createFileRoute("/_authenticated/jarvis")({
 type St = "idle" | "listening" | "processing" | "speaking" | "executing" | "done" | "error";
 const LABEL: Record<St, string> = { idle: "Em espera", listening: "Ouvindo", processing: "Processando", speaking: "Falando", executing: "Executando", done: "Concluído", error: "Erro" };
 type Msg = { role: "user" | "jarvis"; text: string };
+
+// Falha ao abrir (geralmente versão antiga em cache após atualização): recarrega sozinho 1x.
+const RELOAD_KEY = "nx-talk-reload";
+const hardReload = () => { try { sessionStorage.setItem(RELOAD_KEY, String(Date.now())); } catch {} window.location.reload(); };
+function TalkError({ error }: { error: unknown }) {
+  useEffect(() => {
+    console.error("[Nexora Talk]", error);
+    let last = 0; try { last = Number(sessionStorage.getItem(RELOAD_KEY) || 0); } catch {}
+    if (Date.now() - last > 30_000) hardReload();
+  }, [error]);
+  return (
+    <div className="flex h-dvh flex-col items-center justify-center gap-3 bg-background p-6 text-center text-foreground">
+      <p className="text-sm">Atualizando o Nexora Talk…</p>
+      <div className="flex gap-2">
+        <button onClick={hardReload} className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Abrir de novo</button>
+        <Link to="/assistente" className="rounded-lg border border-border px-4 py-2 text-sm">Voltar</Link>
+      </div>
+    </div>
+  );
+}
 
 function Jarvis() {
   const send = useServerFn(sendAssistantMessage);

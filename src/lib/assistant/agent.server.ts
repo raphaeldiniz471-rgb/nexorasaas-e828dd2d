@@ -221,6 +221,7 @@ export async function planTurn(params: {
   /** modo escolhido pelo Intelligence Router */
   mode?: string;
   level?: import("./levels").AssistantLevel;
+  voiceMode?: boolean;
 }): Promise<AssistantPlan> {
   const g = await import("./greetings");
   const parsed = g.parseGreeting(params.message);
@@ -251,6 +252,7 @@ export async function planTurn(params: {
     history: params.history,
     level: params.level ?? "simple",
     userId: params.userId,
+    voiceMode: params.voiceMode,
   });
   // Dados reais, cálculos e ações continuam determinísticos (nunca passam pela IA).
   const result = !OPEN_KNOWLEDGE_INTENTS.has(native.intent) || native.actions.length
@@ -272,7 +274,7 @@ const CRITIC_RULES = `CRÍTICO EPISTÊMICO (obrigatório):
 7. CONTEXTO: antes de responder, leia todo o histórico do chat. Perguntas como "estou certo?", "por quê?", "e agora?" referem-se à conversa; se o usuário respondeu a um exercício, confira a resposta dele e diga se está certa e por quê. Nunca troque, reinterprete ou substitua as palavras do usuário.`;
 
 async function reasonedAnswer(
-  params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string },
+  params: { userId: string; message: string; history: { role: string; content: string }[]; extraBlocks?: string[]; level?: import("./levels").AssistantLevel; directives?: string; voiceMode?: boolean },
   native: AssistantPlan,
 ): Promise<AssistantPlan | null> {
   try {
@@ -290,8 +292,9 @@ async function reasonedAnswer(
         history: params.history,
         material: material || undefined,
         extraInstruction: [CRITIC_RULES, params.directives].filter(Boolean).join("\n\n"),
+        fast: params.voiceMode,
       }),
-      new Promise<null>((r) => setTimeout(() => r(null), 90000)),
+      new Promise<null>((r) => setTimeout(() => r(null), params.voiceMode ? 6000 : 90000)),
     ]);
     if (!text || text.length < 2) return null;
     // Filtro flexível: a resposta raciocinada (com histórico e fontes) prevalece sobre trechos soltos da web.

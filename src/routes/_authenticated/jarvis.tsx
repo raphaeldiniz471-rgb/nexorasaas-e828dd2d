@@ -95,6 +95,29 @@ function Jarvis() {
   // Voz principal: melhor voz neural nativa do aparelho (instantânea, grátis, sem download).
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const runRef = useRef(0);
+  // Toca o MP3 enquanto a Microsoft ainda gera (MediaSource). Falhou → false (cai na voz do aparelho).
+  const playStream = async (text: string, run: number): Promise<boolean> => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch("/api/talk-tts", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify({ text }) });
+      if (!res.ok || !res.body || run !== runRef.current) return false;
+      const ms = new MediaSource(); const a = new Audio(URL.createObjectURL(ms)); audioRef.current = a;
+      const ended = new Promise<boolean>((r) => { a.onended = () => r(true); a.onerror = () => r(false); });
+      await new Promise((r) => ms.addEventListener("sourceopen", r, { once: true }));
+      const sb = ms.addSourceBuffer("audio/mpeg"); const reader = res.body.getReader();
+      let started = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (run !== runRef.current) { try { reader.cancel(); } catch {} return true; }
+        sb.appendBuffer(value); await new Promise((r) => sb.addEventListener("updateend", r, { once: true }));
+        if (!started) { started = true; a.play().catch(() => {}); }
+      }
+      if (!started) return false;
+      try { ms.endOfStream(); } catch {}
+      return await ended;
+    } catch { return false; }
+  };
   // Voz principal: Microsoft Antonio Neural gerada no servidor (MP3); falhou → voz do aparelho.
   // Esteira: divide em blocos de frases completas, gera todos em paralelo e toca em fila sem cortar nada.
   const speakCloud = async (t: string) => {
@@ -103,21 +126,27 @@ function Jarvis() {
     const parts: string[] = [];
     for (const s of full.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) ?? [full]) {
       const last = parts[parts.length - 1];
-      // 1º bloco curto (começa rápido); demais agrupados até ~220 caracteres.
-      if (last && (parts.length > 1 || last.length < 40) && (last + s).length < 220) parts[parts.length - 1] = last + s;
+      // 1º bloco curto (até ~60 caracteres, começa rápido); demais agrupados até ~220 caracteres.
+      if (last && (parts.length > 1 ? (last + s).length < 220 : (last + s).length <= 60)) parts[parts.length - 1] = last + s;
       else parts.push(s);
     }
-    const jobs = parts.map((p) => tts({ data: { text: p.trim() } }).then((r) => r.audio || null).catch(() => null));
+    const canStream = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported?.("audio/mpeg");
+    const jobs = parts.map((p, i) => (i === 0 && canStream ? Promise.resolve(null) : tts({ data: { text: p.trim() } }).then((r) => r.audio || null).catch(() => null)));
     for (let i = 0; i < parts.length; i++) {
-      const audio = await jobs[i];
-      if (run !== runRef.current) return;
       const rest = parts.slice(i).join(" ");
-      if (!audio) return speakNative(rest);
-      const ok = await new Promise<boolean>((res) => {
-        const a = new Audio(`data:audio/mpeg;base64,${audio}`);
-        audioRef.current = a; a.onended = () => res(true); a.onerror = () => res(false);
-        a.play().catch(() => res(false));
-      });
+      let ok: boolean;
+      if (i === 0 && canStream) {
+        ok = await playStream(parts[0].trim(), run);
+      } else {
+        const audio = await jobs[i];
+        if (run !== runRef.current) return;
+        if (!audio) return speakNative(rest);
+        ok = await new Promise<boolean>((res) => {
+          const a = new Audio(`data:audio/mpeg;base64,${audio}`);
+          audioRef.current = a; a.onended = () => res(true); a.onerror = () => res(false);
+          a.play().catch(() => res(false));
+        });
+      }
       if (run !== runRef.current) return;
       if (!ok) return speakNative(rest);
     }

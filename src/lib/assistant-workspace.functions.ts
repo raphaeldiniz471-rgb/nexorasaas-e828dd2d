@@ -148,7 +148,11 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const [researchOut, kbDocs, course, levelState] = await Promise.all([
       route.needsResearch && !generativeIntent
         ? import("@/lib/assistant/research.server").then((m) =>
-            m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
+            Promise.race([
+              m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
+              // Voz: busca ao vivo tem teto de 1,2 s; sem resultado, o cérebro responde direto.
+              ...(data.voiceMode ? [new Promise<null>((res) => setTimeout(() => res(null), 1200))] : []),
+            ]),
           )
         : Promise.resolve(null),
       route.needsNexoraKb && !generativeIntent
@@ -157,7 +161,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
           )
         : Promise.resolve(null),
       // Banco do curso de concurso selecionado (questões reais/adaptadas, aulas, leis) — sem IA externa.
-      !generativeIntent
+      !generativeIntent && !data.voiceMode
         ? import("@/lib/education/concursos.server").then((m) => m.courseKnowledge(userId, brainMessage)).catch(() => null)
         : Promise.resolve(null),
       resolveAssistantLevelState(userId),
@@ -194,6 +198,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       extraBlocks,
       mode: route.mode,
       level: levelState.effective,
+      voiceMode: data.voiceMode,
     });
 
 

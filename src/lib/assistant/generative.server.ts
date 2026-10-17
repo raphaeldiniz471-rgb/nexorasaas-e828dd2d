@@ -69,6 +69,8 @@ export type GenerateContentInput = {
   material?: string;
   history?: { role: string; content: string }[];
   extraInstruction?: string;
+  /** Nexora Talk: resposta rápida sem raciocínio oculto. */
+  fast?: boolean;
 };
 
 /** Gera o conteúdo pedido. Devolve `null` quando não há IA externa disponível. */
@@ -89,7 +91,8 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
   const system = [BASE_SYSTEM, KIND_PROMPT[input.kind], input.extraInstruction ?? ""].filter(Boolean).join("\n\n");
   // IA integrada primeiro (rápida, sem depender de saldo externo).
   const { lovableGenerate } = await import("./lovable-ai.server");
-  const fast = await lovableGenerate(system, messages);
+  const fast = await lovableGenerate(system, messages, { fast: input.fast });
+  if (input.fast) return fast;
   if (fast) return fast;
   try {
     const { externalAiAvailable } = await import("@/lib/ai/native-sovereign.server");

@@ -1,15 +1,30 @@
 /** Geração via Lovable AI Gateway (servidor apenas). Devolve null em falha. */
-export async function lovableGenerate(system: string, messages: { role: "user" | "assistant"; content: string }[]): Promise<string | null> {
+export async function lovableGenerate(
+  system: string,
+  messages: { role: "user" | "assistant"; content: string }[],
+  opts?: { fast?: boolean },
+): Promise<string | null> {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return null;
   try {
     const { createOpenAI } = await import("@ai-sdk/openai");
-    const { streamText } = await import("ai");
+    const { streamText, generateText } = await import("ai");
     const lovable = createOpenAI({
       baseURL: "https://ai.gateway.lovable.dev/v1",
       apiKey: key,
       headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     });
+    if (opts?.fast) {
+      // Nexora Talk: modelo conversacional sem raciocínio oculto — primeiro token em centenas de ms.
+      const r = await generateText({
+        model: lovable.chat("google/gemini-2.5-flash-lite"),
+        system,
+        messages,
+        maxRetries: 0,
+        maxOutputTokens: 220,
+      });
+      return r.text.trim() || null;
+    }
     const result = streamText({
       model: lovable.responses("openai/gpt-6-astra"),
       system,

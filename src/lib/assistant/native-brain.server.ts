@@ -257,6 +257,7 @@ export type NativePlanParams = {
   history?: { role: string; content: string }[];
   level?: AssistantLevel;
   userId?: string | null;
+  voiceMode?: boolean;
 };
 
 export async function nativePlan(params: NativePlanParams): Promise<AssistantPlan> {
@@ -482,7 +483,8 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
     return r ?? null;
   };
 
-  if (topic.length > 2) {
+  // Nexora Talk (voz): sem raspagem síncrona — a IA rápida responde direto.
+  if (topic.length > 2 && !params.voiceMode) {
     if (route === "pesquisa") {
       const web = await webSearch();
       if (web) return plan(web, "pesquisa_web");

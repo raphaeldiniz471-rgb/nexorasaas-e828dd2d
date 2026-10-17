@@ -144,7 +144,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     if (data.voiceMode) extraBlocks.push("MODO VOZ: responda em fala natural, direta e completa, em 1 a 3 frases curtas, sem markdown, listas, títulos ou links. Não omita a informação essencial.");
     let researchSources: { title: string; url: string; tier: number }[] = [];
 
-    const [researchOut, kbDocs] = await Promise.all([
+    // Pesquisa, base Nexora, curso e nível rodam em paralelo (mesmo conteúdo, menos espera).
+    const [researchOut, kbDocs, course, levelState] = await Promise.all([
       route.needsResearch && !generativeIntent
         ? import("@/lib/assistant/research.server").then((m) =>
             m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
@@ -155,19 +156,18 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
             m.loadKnowledge(supabase, brainMessage).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
           )
         : Promise.resolve(null),
+      // Banco do curso de concurso selecionado (questões reais/adaptadas, aulas, leis) — sem IA externa.
+      !generativeIntent
+        ? import("@/lib/education/concursos.server").then((m) => m.courseKnowledge(userId, brainMessage)).catch(() => null)
+        : Promise.resolve(null),
+      resolveAssistantLevelState(userId),
     ]);
     if (researchOut) {
       extraBlocks.push(researchOut.block);
       researchSources = researchOut.r.hits.map((h) => ({ title: h.title, url: h.url, tier: h.tier }));
     }
     if (kbDocs?.block) extraBlocks.push(kbDocs.block);
-    // Banco do curso de concurso selecionado (questões reais/adaptadas, aulas, leis) — sem IA externa.
-    if (!generativeIntent) {
-      const course = await import("@/lib/education/concursos.server").then((m) => m.courseKnowledge(userId, brainMessage)).catch(() => null);
-      if (course?.text) extraBlocks.push(`${course.text}\nUse esta base para responder sobre o curso; cite a fonte e não invente banca, ano ou gabarito.`);
-    }
-
-    const levelState = await resolveAssistantLevelState(userId);
+    if (course?.text) extraBlocks.push(`${course.text}\nUse esta base para responder sobre o curso; cite a fonte e não invente banca, ano ou gabarito.`);
 
     // 4. plano (imagens → análise visual real)
     let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
@@ -216,23 +216,23 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;
 
-    // 6.1 observabilidade interna (não exibida ao usuário comum)
-    await supabase.from("assistant_turn_logs").insert({
-      user_id: userId,
-      conversation_id: conversationId,
-      intent: plan.intent,
-      mode: route.mode,
-      researched: researchSources.length > 0,
-      sources: researchSources as never,
-      actions_count: executed.length,
-      duration_ms: Date.now() - startedAt,
-      error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
-    });
-
-
-    await supabase.from("assistant_conversations")
-      .update({ last_message_at: new Date().toISOString() })
-      .eq("id", conversationId).eq("user_id", userId);
+    // 6.1 observabilidade interna + data da conversa, gravadas em paralelo.
+    await Promise.all([
+      supabase.from("assistant_turn_logs").insert({
+        user_id: userId,
+        conversation_id: conversationId,
+        intent: plan.intent,
+        mode: route.mode,
+        researched: researchSources.length > 0,
+        sources: researchSources as never,
+        actions_count: executed.length,
+        duration_ms: Date.now() - startedAt,
+        error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
+      }),
+      supabase.from("assistant_conversations")
+        .update({ last_message_at: new Date().toISOString() })
+        .eq("id", conversationId).eq("user_id", userId),
+    ]);
 
     return { conversationId, userMessage: userMsg, message: aiMsg, intent: plan.intent };
   });

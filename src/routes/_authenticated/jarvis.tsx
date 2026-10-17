@@ -190,6 +190,7 @@ function Jarvis() {
 
   // Saudação ao entrar e escuta contínua após cada fala da Sora.
   const greeted = useRef(false);
+  const [greetTick, setGreetTick] = useState(0);
   const autoListen = useRef(false);
   useEffect(() => {
     if (!hydrated || greeted.current) return;
@@ -205,7 +206,7 @@ function Jarvis() {
       autoListen.current = true;
       speak(`${s}${nome ? `, ${nome}` : ""}! Para começar a nossa conversa e eu poder te compreender e te ajudar, apenas fale o que você precisa, que eu te ajudarei. Lembrando: quando você parar de falar, para mim é como se tivesse acabado, então não dê pausas no seu pedido.`);
     })();
-  }, [hydrated, mems.isLoading]);
+  }, [hydrated, mems.isLoading, greetTick]);
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
   const tapOrb = () => { autoListen.current = true; active ? stop() : listen(); };
 

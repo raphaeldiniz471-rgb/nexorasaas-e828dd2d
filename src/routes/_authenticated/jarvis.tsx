@@ -103,21 +103,27 @@ function Jarvis() {
     const parts: string[] = [];
     for (const s of full.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) ?? [full]) {
       const last = parts[parts.length - 1];
-      // 1º bloco curto (começa rápido); demais agrupados até ~220 caracteres.
-      if (last && (parts.length > 1 || last.length < 40) && (last + s).length < 220) parts[parts.length - 1] = last + s;
+      // 1º bloco curto (até ~60 caracteres, começa rápido); demais agrupados até ~220 caracteres.
+      if (last && (parts.length > 1 ? (last + s).length < 220 : (last + s).length <= 60)) parts[parts.length - 1] = last + s;
       else parts.push(s);
     }
-    const jobs = parts.map((p) => tts({ data: { text: p.trim() } }).then((r) => r.audio || null).catch(() => null));
+    const canStream = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported?.("audio/mpeg");
+    const jobs = parts.map((p, i) => (i === 0 && canStream ? Promise.resolve(null) : tts({ data: { text: p.trim() } }).then((r) => r.audio || null).catch(() => null)));
     for (let i = 0; i < parts.length; i++) {
-      const audio = await jobs[i];
-      if (run !== runRef.current) return;
       const rest = parts.slice(i).join(" ");
-      if (!audio) return speakNative(rest);
-      const ok = await new Promise<boolean>((res) => {
-        const a = new Audio(`data:audio/mpeg;base64,${audio}`);
-        audioRef.current = a; a.onended = () => res(true); a.onerror = () => res(false);
-        a.play().catch(() => res(false));
-      });
+      let ok: boolean;
+      if (i === 0 && canStream) {
+        ok = await playStream(parts[0].trim(), run);
+      } else {
+        const audio = await jobs[i];
+        if (run !== runRef.current) return;
+        if (!audio) return speakNative(rest);
+        ok = await new Promise<boolean>((res) => {
+          const a = new Audio(`data:audio/mpeg;base64,${audio}`);
+          audioRef.current = a; a.onended = () => res(true); a.onerror = () => res(false);
+          a.play().catch(() => res(false));
+        });
+      }
       if (run !== runRef.current) return;
       if (!ok) return speakNative(rest);
     }

@@ -28,7 +28,7 @@ function Central() {
   return (
     <div className="mx-auto max-w-5xl space-y-8 p-4 md:p-8">
       <header className="space-y-1">
-        <Link to="/jarvis" className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Next Sora Talk</Link>
+        <Link to="/jarvis" className="flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="h-4 w-4" /> Nexora Talk</Link>
         <h1 className="text-2xl font-bold">APIs e Integrações do JARVIS</h1>
         <p className="text-sm text-muted-foreground">Segredos ficam cifrados no servidor e nunca voltam inteiros para a tela. "Conectada" só após teste real.</p>
       </header>

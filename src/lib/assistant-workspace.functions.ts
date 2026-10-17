@@ -242,7 +242,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         sources: researchSources as never,
         actions_count: executed.length,
         duration_ms: Date.now() - startedAt,
-        error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
+        error: [talkReason, ...failed.map((f) => f.error)].filter(Boolean).join(" | ").slice(0, 400) || null,
       }),
       supabase.from("assistant_conversations")
         .update({ last_message_at: new Date().toISOString() })

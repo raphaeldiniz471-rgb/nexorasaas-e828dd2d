@@ -6,30 +6,24 @@ export async function lovableGenerate(
 ): Promise<string | null> {
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return null;
+  const health = await import("@/lib/talk-core/gateway-health");
+  // Sem créditos confirmado há pouco: não espera uma chamada que vai falhar.
+  if (health.aiPaused()) return null;
   try {
     const { createOpenAI } = await import("@ai-sdk/openai");
-    const { streamText, generateText } = await import("ai");
+    const { streamText } = await import("ai");
     const lovable = createOpenAI({
       baseURL: "https://ai.gateway.lovable.dev/v1",
       apiKey: key,
       headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     });
-    if (opts?.fast) {
-      // Nexora Talk: mesmo modelo, raciocínio oculto desligado — primeiro token em centenas de ms.
-      const r = streamText({
-        model: lovable.responses("openai/gpt-6-astra"),
-        system,
-        messages,
-        maxRetries: 0,
-        providerOptions: { openai: { store: false } },
-      });
-      return (await r.text).trim() || null;
-    }
-    const result = streamText({
+    let streamError: unknown = null;
+    const r = streamText({
       model: lovable.responses("openai/gpt-6-astra"),
       system,
       messages,
-      maxRetries: 1,
+      maxRetries: opts?.fast ? 0 : 1,
+      onError: ({ error }) => { streamError = error; },
       providerOptions: {
         openai: {
           forceReasoning: true,
@@ -40,10 +34,14 @@ export async function lovableGenerate(
         },
       },
     });
-    const text = (await result.text).trim();
+    const text = (await Promise.resolve(r.text).catch(() => "")).trim();
+    if (streamError) throw streamError;
+    health.recordAiResult("ok");
     return text || null;
   } catch (error) {
-    console.error("[assistant] lovable ai falhou:", (error as Error)?.message);
+    const status = Number((error as any)?.statusCode ?? (error as any)?.cause?.statusCode ?? 0);
+    health.recordAiResult(status || 500);
+    console.error("[assistant] lovable ai falhou:", status || "", (error as Error)?.message);
     return null;
   }
 }

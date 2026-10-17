@@ -1,0 +1,1 @@
+- Nexora Talk Core: módulos puros finalizam todo turno de voz (fala sem markdown, status real das ações, motivo honesto quando a IA está sem créditos); `gateway-health.ts` pausa chamadas por 5 min após 402/403 — evita espera inútil e resposta genérica.

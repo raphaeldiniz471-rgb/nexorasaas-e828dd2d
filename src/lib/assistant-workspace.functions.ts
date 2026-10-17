@@ -216,23 +216,23 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;
 
-    // 6.1 observabilidade interna (não exibida ao usuário comum)
-    await supabase.from("assistant_turn_logs").insert({
-      user_id: userId,
-      conversation_id: conversationId,
-      intent: plan.intent,
-      mode: route.mode,
-      researched: researchSources.length > 0,
-      sources: researchSources as never,
-      actions_count: executed.length,
-      duration_ms: Date.now() - startedAt,
-      error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
-    });
-
-
-    await supabase.from("assistant_conversations")
-      .update({ last_message_at: new Date().toISOString() })
-      .eq("id", conversationId).eq("user_id", userId);
+    // 6.1 observabilidade interna + data da conversa, gravadas em paralelo.
+    await Promise.all([
+      supabase.from("assistant_turn_logs").insert({
+        user_id: userId,
+        conversation_id: conversationId,
+        intent: plan.intent,
+        mode: route.mode,
+        researched: researchSources.length > 0,
+        sources: researchSources as never,
+        actions_count: executed.length,
+        duration_ms: Date.now() - startedAt,
+        error: failed.length ? failed.map((f) => f.error).join(" | ").slice(0, 400) : null,
+      }),
+      supabase.from("assistant_conversations")
+        .update({ last_message_at: new Date().toISOString() })
+        .eq("id", conversationId).eq("user_id", userId),
+    ]);
 
     return { conversationId, userMessage: userMsg, message: aiMsg, intent: plan.intent };
   });

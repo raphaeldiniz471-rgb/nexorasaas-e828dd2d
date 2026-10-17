@@ -15,15 +15,15 @@ export async function lovableGenerate(
       headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
     });
     if (opts?.fast) {
-      // Nexora Talk: modelo conversacional sem raciocínio oculto — primeiro token em centenas de ms.
-      const r = await generateText({
-        model: lovable.chat("google/gemini-2.5-flash-lite"),
+      // Nexora Talk: mesmo modelo, raciocínio oculto desligado — primeiro token em centenas de ms.
+      const r = streamText({
+        model: lovable.responses("openai/gpt-6-astra"),
         system,
         messages,
         maxRetries: 0,
-        maxOutputTokens: 220,
+        providerOptions: { openai: { store: false } },
       });
-      return r.text.trim() || null;
+      return (await r.text).trim() || null;
     }
     const result = streamText({
       model: lovable.responses("openai/gpt-6-astra"),

@@ -194,7 +194,7 @@ function Jarvis() {
         if (e.results[i].isFinal) appendFinal(tx); else interim = tx;
       }
       setInput((finalTxt + " " + interim).trim());
-      clearTimeout(timer); timer = setTimeout(fire, 700);
+      clearTimeout(timer); timer = setTimeout(fire, endpointDelay(finalTxt + " " + interim, !!interim));
     };
     r.onerror = (e: any) => {
       // Pausas/ruído ("no-speech", "aborted", "audio-capture") não são erro: deixa o onend continuar.
@@ -233,7 +233,7 @@ function Jarvis() {
       const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
       const s = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
       autoListen.current = true;
-      speak(`${s}${nome ? `, ${nome}` : ""}! Para começar a nossa conversa e eu poder te compreender e te ajudar, apenas fale o que você precisa, que eu te ajudarei. Lembrando: quando você parar de falar, para mim é como se tivesse acabado, então não dê pausas no seu pedido.`);
+      speak(`${s}${nome ? `, ${nome}` : ""}! Pode falar.`);
     })();
   }, [hydrated, mems.isLoading, greetTick]);
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);

@@ -218,6 +218,32 @@ function Jarvis() {
   const testVoice = () => { setSt("speaking"); speakCloud("Olá, eu sou o Nexora Talk. Estou pronta para conversar com você."); };
   const active = st === "listening" || st === "speaking" || st === "processing" || st === "executing";
 
+  // Interrupção por voz: enquanto ela fala, mic com cancelamento de eco; voz forte ~250ms → cala e escuta.
+  useEffect(() => {
+    if (st !== "speaking") return;
+    let off = false, raf = 0, ctx: AudioContext | null = null, ms: MediaStream | null = null;
+    (async () => {
+      try {
+        ms = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+        if (off) return ms.getTracks().forEach((t) => t.stop());
+        ctx = new AudioContext(); const an = ctx.createAnalyser(); an.fftSize = 512;
+        ctx.createMediaStreamSource(ms).connect(an);
+        const buf = new Float32Array(an.fftSize); const t0 = performance.now(); let loud = 0, last = t0;
+        const tick = () => {
+          if (off) return;
+          an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v;
+          const rms = Math.sqrt(s / buf.length), now = performance.now();
+          loud = rms > 0.06 && now - t0 > 500 ? loud + (now - last) : Math.max(0, loud - (now - last));
+          last = now;
+          if (loud > 250) { autoListen.current = true; stop(); void listen(); return; }
+          raf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch {}
+    })();
+    return () => { off = true; cancelAnimationFrame(raf); ms?.getTracks().forEach((t) => t.stop()); void ctx?.close().catch(() => {}); };
+  }, [st]);
+
   // Saudação ao entrar e escuta contínua após cada fala da Sora.
   const greeted = useRef(false);
   const [greetTick, setGreetTick] = useState(0);

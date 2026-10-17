@@ -139,24 +139,38 @@ function Jarvis() {
       const reply = String(r.message?.content ?? r.message?.text ?? "Pronto.");
       setMsgs((m) => [...m, { role: "jarvis", text: reply }]);
       speak(reply);
-    } catch { setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Tente novamente." }]); }
+    } catch {
+      // Não trava a tela: avisa e volta a ouvir para o usuário tentar de novo.
+      setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Pode falar de novo." }]);
+      setSt("done");
+    }
     finally { clearTimeout(t); }
   };
-  // Escuta contínua nativa: transcreve enquanto fala e envia após 500ms de silêncio.
+  // Escuta contínua nativa: transcreve enquanto fala e envia após 900ms de silêncio.
   const listenNative = (SR: any) => {
     const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true;
     let finalTxt = "", interim = "", timer: any = null, sent = false;
+    // Anti-duplicação (Chrome Android repete trechos): só acrescenta o que for realmente novo.
+    const appendFinal = (tx: string) => {
+      const t = tx.trim(); if (!t) return;
+      const cur = finalTxt.trim();
+      if (cur && (cur === t || cur.endsWith(t) || t.startsWith(cur))) { if (t.length > cur.length) finalTxt = t; return; }
+      finalTxt = (cur ? cur + " " : "") + t;
+    };
     const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (finalTxt + " " + interim).trim(); setInput(""); q ? ask(q) : setSt("idle"); };
     r.onresult = (e: any) => {
       interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const tx = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalTxt += " " + tx; else interim += tx;
+        if (e.results[i].isFinal) appendFinal(tx); else interim = tx;
       }
       setInput((finalTxt + " " + interim).trim());
       clearTimeout(timer); timer = setTimeout(fire, 900);
     };
-    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o Nexora Talk." }]); } };
+    r.onerror = (e: any) => {
+      // Pausas/ruído ("no-speech", "aborted", "audio-capture") não são erro: deixa o onend continuar.
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { sent = true; setSt("error"); setMsgs((m) => [...m, { role: "jarvis", text: "Permita o uso do microfone para falar com o Nexora Talk." }]); }
+    };
     r.onend = () => { if (!sent) fire(); };
     recRef.current = { stop: fire, state: "recording", native: r };
     setSt("listening"); r.start();

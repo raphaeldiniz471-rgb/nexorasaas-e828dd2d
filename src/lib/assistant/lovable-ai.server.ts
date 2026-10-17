@@ -34,7 +34,7 @@ export async function lovableGenerate(
         },
       },
     });
-    const text = (await r.text.catch(() => "")).trim();
+    const text = (await Promise.resolve(r.text).catch(() => "")).trim();
     if (streamError) throw streamError;
     health.recordAiResult("ok");
     return text || null;

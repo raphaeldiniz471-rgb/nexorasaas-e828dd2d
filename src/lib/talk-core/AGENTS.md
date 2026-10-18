@@ -1,1 +1,2 @@
 - Nexora Talk Core: módulos puros finalizam todo turno de voz (fala sem markdown, status real das ações, motivo honesto quando a IA está sem créditos); `gateway-health.ts` pausa chamadas por 5 min após 402/403 — evita espera inútil e resposta genérica.
+- `orchestrator.ts` é o orquestrador único de guardiões: unidades criadas sob demanda, concorrência/orçamento/profundidade limitados, anti-ciclo, cache só de resultado verificado — evita sistemas de agentes paralelos por módulo e tempestade de subtarefas.

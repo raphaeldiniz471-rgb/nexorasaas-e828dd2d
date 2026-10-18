@@ -904,3 +904,16 @@ button:not(:disabled):active,
 }
 .pd .pd-rise { animation: pd-rise .45s cubic-bezier(0.16,1,0.3,1) both; }
 @keyframes pd-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Escritório do proprietário: posturas dos agentes (derivadas do estado real) */
+@keyframes ow-work { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-2px) rotate(-1deg) } }
+@keyframes ow-test { 0% { transform: translateX(-10px) translateY(-6px) } 50% { transform: translateX(10px) translateY(-10px) } 100% { transform: translateX(-10px) translateY(-6px) } }
+@keyframes ow-rest { 0%,100% { transform: translateY(6px) rotate(-4deg) scale(.94) } 50% { transform: translateY(7px) rotate(-3deg) scale(.95) } }
+@keyframes ow-alert { 0%,100% { transform: translateX(0) translateY(-6px) } 25% { transform: translateX(-3px) translateY(-6px) } 75% { transform: translateX(3px) translateY(-6px) } }
+@keyframes ow-ring { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
+@utility ow-pose-trabalhando { animation: ow-work 1.6s ease-in-out infinite; }
+@utility ow-pose-testando { animation: ow-test 1.4s ease-in-out infinite; }
+@utility ow-pose-descansando { animation: ow-rest 4s ease-in-out infinite; }
+@utility ow-pose-alerta { animation: ow-alert .5s linear infinite; }
+@utility ow-ring { animation: ow-ring .8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ow-pose-trabalhando, .ow-pose-testando, .ow-pose-descansando, .ow-pose-alerta, .ow-ring { animation: none; } }

@@ -71,7 +71,7 @@ export async function orchestrate(
   const rejected: RunReport["rejected"] = [];
   const queue: WorkUnit[] = [];
   const seen = new Map<string, string>(); // dedupe por chave → id
-  let created = 0, running = 0, peak = 0, seq = 0;
+  let created = 0, running = 0, peak = 0, seq = 0, dirty = false;
   const deadline = setTimeout(() => ctrl.abort(), L.deadlineMs);
 
   const add = (u: Omit<WorkUnit, "id" | "rootId" | "depth">, depth: number, lineage: string[]): string | null => {
@@ -86,7 +86,7 @@ export async function orchestrate(
     seen.set(k, id); created++;
     const unit: WorkUnit = { ...u, id, rootId, depth };
     (unit as WorkUnit & { lineage: string[] }).lineage = [...lineage, k];
-    queue.push(unit);
+    queue.push(unit); dirty = true;
     return id;
   };
 
@@ -131,13 +131,13 @@ export async function orchestrate(
     results.set(u.id, { id: u.id, ok: false, verified: false, error: ctrl.signal.aborted ? "cancelada" : err, ms: now() - t0, attempts });
   };
 
-  const ready = (u: WorkUnit) => (u.dependsOn ?? []).every((d) => results.has(d));
+  const ready = (u: WorkUnit) => !u.dependsOn?.length || u.dependsOn.every((d) => results.has(d));
   await new Promise<void>((resolve) => {
     const pump = () => {
       if (ctrl.signal.aborted) {
         for (const u of queue.splice(0)) results.set(u.id, { id: u.id, ok: false, verified: false, error: "cancelada", ms: 0, attempts: 0 });
       }
-      queue.sort((a, b) => b.priority - a.priority);
+      if (dirty) { queue.sort((a, b) => b.priority - a.priority); dirty = false; }
       while (running < L.maxConcurrency) {
         const i = queue.findIndex(ready);
         if (i < 0) break;

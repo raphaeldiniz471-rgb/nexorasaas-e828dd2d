@@ -51,7 +51,7 @@ function Agent({ a, testing, onClick }: { a: Avatar; testing: boolean; onClick: 
   return <button onClick={onClick} style={{ left: `${seat.x}%`, top: `${seat.y}%` }} aria-label={`${a.area}: ${POSE_LABEL[pose]}`}
     className="group absolute flex -translate-x-1/2 -translate-y-full flex-col items-center focus:outline-none">
     <span className={`mb-1 whitespace-nowrap rounded-md border bg-background/80 px-2 py-0.5 text-[10px] font-semibold backdrop-blur sm:text-xs ${pose === "alerta" ? "border-destructive text-destructive" : "border-primary/50 text-foreground"}`}>{a.area}</span>
-    <img src={avatarAsset.url} alt="" draggable={false} style={{ filter: `hue-rotate(${seat.hue}deg) drop-shadow(0 0 8px var(--primary))` }}
+    <img src={avatarAsset.url} alt="" draggable={false} style={{ filter: `hue-rotate(${seat.hue}deg) drop-shadow(0 0 8px var(--primary))`, mixBlendMode: "screen" }}
       className={`h-14 w-auto sm:h-24 ow-pose-${pose} ${pose === "ausente" ? "opacity-30 grayscale" : ""}`} />
     <span className="mt-0.5 rounded bg-background/70 px-1.5 text-[9px] text-muted-foreground sm:text-[10px]">{POSE_LABEL[pose]}</span>
   </button>;
@@ -186,7 +186,7 @@ export function TalkOffice({ onExit }: { onExit?: () => void }) {
         <div className="relative overflow-hidden rounded-2xl border border-primary/30" style={{ aspectRatio: "16/9" }}>
           <img src={officeBg} alt="Escritório digital da Nexora" width={1920} height={1088} className="absolute inset-0 h-full w-full object-cover" />
           <div className="absolute left-1/2 top-[18%] flex -translate-x-1/2 flex-col items-center">
-            <img src={avatarAsset.url} alt="Avatar da Nexora" className="h-24 w-auto opacity-90 sm:h-48 ow-pose-trabalhando" style={{ filter: "drop-shadow(0 0 18px var(--primary))" }} />
+            <img src={avatarAsset.url} alt="Avatar da Nexora" className="h-24 w-auto opacity-90 sm:h-48 ow-pose-trabalhando" style={{ filter: "drop-shadow(0 0 18px var(--primary))", mixBlendMode: "screen" }} />
             <span className="rounded-md border border-primary/50 bg-background/80 px-2 text-[10px] font-semibold sm:text-xs">Nexora Talk · {execs.length} execuções (24h)</span>
           </div>
           {avatars.map((a) => <Agent key={a.id} a={a} testing={testingIds.includes(a.id)} onClick={() => setSel(a.id)} />)}
@@ -314,7 +314,7 @@ function TestsPanel({ card, testing, onRun, custom, setCustom }: { card: string;
   ];
   return <div className={card}>
     <h3 className="font-semibold">Testes disponíveis</h3><p className="mb-2 text-xs text-muted-foreground">Os agentes envolvidos levantam e se movem durante o teste.</p>
-    <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">{items.map((t) => <div key={t.k} className={`rounded-xl border bg-background/50 p-3 ${t.tone}`}>
+    <div className="grid gap-2">{items.map((t) => <div key={t.k} className={`rounded-xl border bg-background/50 p-3 ${t.tone}`}>
       <FlaskConical className="mb-1 size-5" /><p className="font-semibold">{t.title}</p><p className="text-xs text-muted-foreground">{t.desc}</p>
       <Button size="sm" variant="outline" className="mt-2 w-full" disabled={!!testing} onClick={() => t.k === "personalizado" && !open ? setOpen(true) : onRun(t.k)}>{testing === t.k ? "Executando…" : t.k === "personalizado" && !open ? "Configurar" : "Iniciar teste"}</Button>
     </div>)}</div>

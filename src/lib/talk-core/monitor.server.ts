@@ -32,7 +32,8 @@ export async function readMonitor(db: Db) {
   const { data, error } = await db.from("assistant_messages").select("id,created_at,metadata")
     .eq("role", "assistant").gte("created_at", since).not("metadata->orchestration", "is", null)
     .order("created_at", { ascending: false }).limit(30);
-  const executions = error ? [] : (data ?? []).flatMap((row: { id: string; created_at: string; metadata: unknown }) => {
+  const records = (data ?? []) as { id: string; created_at: string; metadata: unknown }[];
+  const executions = error ? [] : records.flatMap((row) => {
     const metadata = row.metadata && typeof row.metadata === "object" ? row.metadata as Record<string, unknown> : {};
     const parsed = telemetrySchema.safeParse(metadata.orchestration);
     return parsed.success ? [{ id: row.id, at: row.created_at, ...parsed.data }] : [];

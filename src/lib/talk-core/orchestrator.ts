@@ -93,13 +93,14 @@ export async function orchestrate(
   add({ ...root, parentId: null }, 0, []);
 
   const runOne = async (u: WorkUnit) => {
-    const g = guardians[u.guardian]!;
+    const g = guardians[u.guardian];
+    if (!g) return;
     const k = keyOf(u.guardian, u.kind, u.input);
     const t0 = now();
-    if (cache.has(k)) { results.set(u.id, { id: u.id, ok: true, verified: true, output: cache.get(k), ms: 0, attempts: 0, cached: true }); return; }
     if (g.needsApproval?.(u) && !(L.approvedKinds ?? []).includes(u.kind)) {
       results.set(u.id, { id: u.id, ok: false, verified: false, error: "requer aprovação humana", ms: 0, attempts: 0 }); return;
     }
+    if (cache.has(k)) { results.set(u.id, { id: u.id, ok: true, verified: true, output: cache.get(k), ms: 0, attempts: 0, cached: true }); return; }
     let subs: ReturnType<NonNullable<Guardian["plan"]>> | undefined;
     try { subs = g.plan?.(u); } catch (e) {
       results.set(u.id, { id: u.id, ok: false, verified: false, error: `planejamento falhou: ${e instanceof Error ? e.message : String(e)}`, ms: now() - t0, attempts: 1 }); return;

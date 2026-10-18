@@ -48,4 +48,9 @@ describe("saúde do gateway", () => {
     recordAiResult("ok", 10);
     expect(aiPaused(20)).toBe(false);
   });
+  it("403 é erro de acesso, não falta de créditos", () => {
+    recordAiResult(403, 0);
+    expect(aiHealth(10)).toBe("error");
+    expect(aiPaused(10)).toBe(false);
+  });
 });

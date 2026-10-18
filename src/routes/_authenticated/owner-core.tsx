@@ -126,6 +126,8 @@ function OwnerCorePage() {
 
 function OwnerCoreShell({ projectId }: { projectId?: string }) {
   const [view, setView] = useState<ViewKey>("brain");
+  // App instalado do escritório abre direto em ?view=talk.office.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("view") === "talk.office") setView("talk.office"); }, []);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({ brain: true });
   const [navOpen, setNavOpen] = useState(false);
   const navigate = useNavigate();

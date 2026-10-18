@@ -309,7 +309,7 @@ function TestsPanel({ card, testing, onRun, custom, setCustom }: { card: string;
   const [open, setOpen] = useState(false);
   const items: { k: TestKind; title: string; desc: string; tone: string }[] = [
     { k: "estresse", title: "Teste de Estresse", desc: "2.000 tarefas simultâneas no coordenador real para medir velocidade e limite.", tone: "border-destructive/60 text-destructive" },
-    { k: "anti-ataque", title: "Teste Anti-Ataque", desc: "Tenta ciclo infinito, tempestade de tarefas e ação perigosa sem aprovação.", tone: "border-chart-4/60 text-primary" },
+    { k: "anti-ataque", title: "Teste Anti-Ataque", desc: "Tenta ciclo infinito, tempestade de tarefas e ação perigosa sem aprovação.", tone: "border-primary/60 text-primary" },
     { k: "personalizado", title: "Teste Personalizado", desc: "Você escolhe tarefas, taxa de falha e simultaneidade.", tone: "border-accent text-accent-foreground" },
   ];
   return <div className={card}>

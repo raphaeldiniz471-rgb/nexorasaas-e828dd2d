@@ -1,10 +1,11 @@
-# Cursos e Aulas
-
 # Talk Core — integração global
-- [ ] Integrar supervisão ao Assistente sem duplicar execução ou cobrança
-- [ ] Exibir supervisão real dos módulos no painel exclusivo do proprietário
-- [ ] Corrigir classificação de 403 e proteger conversas e aprovações
-- [ ] Validar integração autenticada e registrar limites no relatório
+- [x] Integrar supervisão ao Assistente sem duplicar execução ou cobrança
+- [x] Exibir supervisão real dos módulos no painel exclusivo do proprietário
+- [x] Corrigir classificação de 403 e proteger conversas e aprovações
+- [x] Validar integração autenticada e registrar limites no relatório
+- [ ] Medir respostas abertas e voz no aparelho — depende de IA disponível e teste físico
+
+# Cursos e Aulas
 
 - [x] Aplicar capas específicas e reutilizáveis nos cards, detalhes e retomada, com fallback seguro
 - [x] Evoluir dados com capas, feedback, vídeos e progresso em tempo real

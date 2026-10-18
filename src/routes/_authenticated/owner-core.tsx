@@ -34,6 +34,7 @@ import { BuilderPage } from "@/routes/_authenticated/ai-builder";
 import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 import { ChatbotConfigPage } from "@/components/owner/chatbot-config";
 import { TalkMonitor } from "@/components/owner/talk-monitor";
+import { TalkOffice } from "@/components/owner/talk-office";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -54,7 +55,7 @@ type ViewKey =
   | "app.download"
   | "rules.global" | "rules.area"
   | "analytics"
-  | "logs.performance" | "talk.monitor"
+  | "logs.performance" | "talk.monitor" | "talk.office"
   | "security.backups" | "security.global";
 
 
@@ -88,6 +89,7 @@ const NAV: NavNode[] = [
   { key: "logs.performance", label: "Logs", icon: ScrollText, children: [
     { key: "logs.performance", label: "Performance", icon: TrendingUp },
   ]},
+  { key: "talk.office", label: "Nexora Talk · Proprietário", icon: Bot },
   { key: "talk.monitor", label: "Supervisão Talk Core", icon: Activity },
   { key: "security.global", label: "Segurança", icon: Lock, children: [
     { key: "security.backups", label: "Backups", icon: HardDriveDownload },
@@ -262,6 +264,7 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
           {view === "analytics" && <EvolutionTab />}
           {view === "logs.performance" && <LogsTab />}
           {view === "talk.monitor" && <TalkMonitor />}
+          {view === "talk.office" && <TalkOffice onExit={() => setView("brain")} />}
           {view === "security.backups" && <BackupsTab />}
           {view === "security.global" && <MasterTab />}
         </main>

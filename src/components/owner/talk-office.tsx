@@ -20,8 +20,8 @@ const STATE_LABEL: Record<Avatar["state"], string> = { trabalhando: "Trabalhando
 const POSE_LABEL = { testando: "Em pé, testando", trabalhando: "Sentado, trabalhando", alerta: "Em pé, em alerta", descansando: "Descansando", ausente: "Fora do posto" } as const;
 /** Posição de cada posto no cenário (% da largura/altura) e tom do avatar. */
 const SEATS: Record<string, { x: number; y: number; hue: number }> = {
-  nexus: { x: 50, y: 66, hue: 0 }, forge: { x: 19, y: 56, hue: 120 }, atlas: { x: 10, y: 72, hue: 270 }, canvas: { x: 30, y: 74, hue: 300 },
-  sentinel: { x: 77, y: 56, hue: 330 }, beacon: { x: 70, y: 74, hue: 40 }, flux: { x: 88, y: 72, hue: 150 }, aegis: { x: 64, y: 60, hue: 200 },
+  nexus: { x: 50, y: 82, hue: 0 }, forge: { x: 19, y: 56, hue: 120 }, atlas: { x: 10, y: 72, hue: 270 }, canvas: { x: 30, y: 86, hue: 300 },
+  sentinel: { x: 77, y: 56, hue: 330 }, beacon: { x: 72, y: 86, hue: 40 }, flux: { x: 88, y: 72, hue: 150 }, aegis: { x: 64, y: 60, hue: 200 },
 };
 type Settings = { notify: boolean; calls: boolean; voice: boolean; refresh: number };
 const DEFAULTS: Settings = { notify: true, calls: true, voice: true, refresh: 15 };

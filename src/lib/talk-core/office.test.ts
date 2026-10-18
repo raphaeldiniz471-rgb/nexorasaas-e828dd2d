@@ -23,3 +23,27 @@ describe("escritório do proprietário", () => {
     expect(answerOwner("o que o Aegis está fazendo?", o)).toContain("2 registros");
   });
 });
+import { newAlerts, poseOf } from "./office";
+import { runOfficeTest, clampParams } from "./office-tests";
+describe("escritório: posturas, alertas e testes", () => {
+  it("teste em execução põe o agente em pé testando", () => { expect(poseOf({ state: "vigilante" }, true)).toBe("testando"); });
+  it("sem atividade o agente descansa; planejado fica ausente", () => {
+    expect(poseOf({ state: "vigilante" })).toBe("descansando");
+    expect(poseOf({ state: "planejado" })).toBe("ausente");
+  });
+  it("falha nova em Segurança é urgente (chamada)", () => {
+    const a = buildOffice([{ name: "Incidentes", available: true, rows: [] }], []);
+    const b = buildOffice([{ name: "Incidentes", available: true, rows: [row("falha")] }], []);
+    expect(newAlerts(a, b)).toMatchObject({ urgent: true, list: [{ id: "sentinel", added: 1 }] });
+    expect(newAlerts(b, b).list).toEqual([]);
+  });
+  it("teste de estresse respeita concorrência 32", async () => {
+    const r = await runOfficeTest("estresse");
+    expect(r.units).toBe(2001); expect(r.peak).toBeLessThanOrEqual(32); expect(r.passed).toBe(true);
+  });
+  it("anti-ataque bloqueia ciclo, tempestade e ação sem aprovação", async () => {
+    const r = await runOfficeTest("anti-ataque");
+    expect(r.blocked.ciclo).toBeGreaterThan(0); expect(r.blocked.orçamento).toBeGreaterThan(0); expect(r.passed).toBe(true);
+  });
+  it("personalizado limita a 5000 unidades", () => { expect(clampParams({ units: 99999 }).units).toBe(5000); });
+});

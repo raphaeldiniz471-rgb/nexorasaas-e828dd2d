@@ -20,8 +20,8 @@ const STATE_LABEL: Record<Avatar["state"], string> = { trabalhando: "Trabalhando
 const POSE_LABEL = { testando: "Em pé, testando", trabalhando: "Sentado, trabalhando", alerta: "Em pé, em alerta", descansando: "Descansando", ausente: "Fora do posto" } as const;
 /** Posição de cada posto no cenário (% da largura/altura) e tom do avatar. */
 const SEATS: Record<string, { x: number; y: number; hue: number }> = {
-  nexus: { x: 50, y: 82, hue: 0 }, forge: { x: 19, y: 56, hue: 120 }, atlas: { x: 10, y: 72, hue: 270 }, canvas: { x: 30, y: 86, hue: 300 },
-  sentinel: { x: 77, y: 56, hue: 330 }, beacon: { x: 72, y: 86, hue: 40 }, flux: { x: 88, y: 72, hue: 150 }, aegis: { x: 64, y: 60, hue: 200 },
+  nexus: { x: 50, y: 30, hue: 0 }, forge: { x: 17, y: 30, hue: 120 }, atlas: { x: 34, y: 41, hue: 270 }, canvas: { x: 30, y: 55, hue: 300 },
+  sentinel: { x: 84, y: 30, hue: 330 }, beacon: { x: 66, y: 41, hue: 40 }, flux: { x: 18, y: 72, hue: 150 }, aegis: { x: 82, y: 72, hue: 200 },
 };
 type Settings = { notify: boolean; calls: boolean; voice: boolean; refresh: number };
 const DEFAULTS: Settings = { notify: true, calls: true, voice: true, refresh: 15 };
@@ -45,15 +45,16 @@ function ring(on: boolean, ctxRef: React.MutableRefObject<{ ctx: AudioContext; t
   } catch { /* sem áudio */ }
 }
 
+/** Posto no cenário: os agentes já estão desenhados na sala; aqui só a luz do chão e a placa do posto mudam com o estado real. */
 function Agent({ a, testing, onClick }: { a: Avatar; testing: boolean; onClick: () => void }) {
   const seat = SEATS[a.id] ?? { x: 50, y: 70, hue: 0 };
   const pose = poseOf(a, testing);
+  const alert = pose === "alerta";
   return <button onClick={onClick} style={{ left: `${seat.x}%`, top: `${seat.y}%` }} aria-label={`${a.area}: ${POSE_LABEL[pose]}`}
-    className="group absolute flex -translate-x-1/2 -translate-y-full flex-col items-center focus:outline-none">
-    <span className={`mb-1 whitespace-nowrap rounded-md border bg-background/80 px-2 py-0.5 text-[10px] font-semibold backdrop-blur sm:text-xs ${pose === "alerta" ? "border-destructive text-destructive" : "border-primary/50 text-foreground"}`}>{a.area}</span>
-    <img src={avatarAsset.url} alt="" draggable={false} style={{ filter: `hue-rotate(${seat.hue}deg) drop-shadow(0 0 8px var(--primary))`, mixBlendMode: "screen" }}
-      className={`h-14 w-auto sm:h-24 ow-pose-${pose} ${pose === "ausente" ? "opacity-30 grayscale" : ""}`} />
-    <span className="mt-0.5 rounded bg-background/70 px-1.5 text-[9px] text-muted-foreground sm:text-[10px]">{POSE_LABEL[pose]}</span>
+    className="group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center focus:outline-none">
+    <span aria-hidden className={`pointer-events-none absolute left-1/2 top-[110%] h-6 w-40 -translate-x-1/2 rounded-[50%] blur-md ${alert ? "bg-destructive/60 ow-ring" : pose === "testando" ? "bg-primary/70 ow-ring" : pose === "ausente" ? "bg-muted/20" : "bg-primary/30"}`} />
+    <span className={`whitespace-nowrap rounded-md border bg-background/40 px-2 py-0.5 text-[11px] font-semibold tracking-wide backdrop-blur-sm transition group-hover:bg-background/70 ${alert ? "border-destructive text-destructive" : "border-primary/40 text-foreground"}`}>{a.area}</span>
+    <span className="mt-0.5 text-[10px] text-muted-foreground">{POSE_LABEL[pose]}</span>
   </button>;
 }
 

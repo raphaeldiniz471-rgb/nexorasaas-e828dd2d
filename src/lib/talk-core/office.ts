@@ -9,15 +9,28 @@ export type Avatar = {
   recent: ModuleRow[]; collaborators: string[];
 };
 export const SPECIALISTS = [
-  { id: "nexus", name: "Nexus", role: "Orquestração central do Assistente e da Talk", area: "Cérebro", source: "Assistente e Talk", hue: "var(--primary)" },
-  { id: "forge", name: "Forge", role: "Pipeline de projetos e sites", area: "Engenharia", source: "Projetos e sites", hue: "var(--chart-1)" },
+  { id: "nexus", name: "Nexus", role: "Orquestração central do Assistente e da Talk", area: "Cérebro Principal", source: "Assistente e Talk", hue: "var(--primary)" },
+  { id: "forge", name: "Forge", role: "Pipeline de projetos e sites", area: "Criador de Projetos", source: "Projetos e sites", hue: "var(--chart-1)" },
   { id: "atlas", name: "Atlas", role: "Compilação de código e aplicações", area: "Desenvolvimento", source: "Código e aplicações", hue: "var(--chart-2)" },
-  { id: "beacon", name: "Beacon", role: "Publicações e automações sociais", area: "Conteúdo", source: "Automações sociais", hue: "var(--chart-3)" },
-  { id: "aegis", name: "Aegis", role: "Saúde e disponibilidade dos módulos", area: "Infraestrutura", source: "Saúde dos módulos", hue: "var(--chart-4)" },
-  { id: "sentinel", name: "Sentinel", role: "Registro e resposta a incidentes", area: "Incidentes", source: "Incidentes", hue: "var(--destructive)" },
-  { id: "flux", name: "Flux", role: "Chamadas de APIs e IA", area: "Dados", source: "APIs e IA", hue: "var(--chart-5)" },
-  { id: "canvas", name: "Canvas", role: "Design e experiência — sem telemetria própria ainda", area: "Design", source: null, hue: "var(--accent)" },
+  { id: "beacon", name: "Beacon", role: "Publicações e automações sociais", area: "Marketing & Automações", source: "Automações sociais", hue: "var(--chart-3)" },
+  { id: "aegis", name: "Aegis", role: "Saúde e disponibilidade dos módulos", area: "Infraestrutura & Saúde", source: "Saúde dos módulos", hue: "var(--chart-4)" },
+  { id: "sentinel", name: "Sentinel", role: "Registro e resposta a incidentes", area: "Segurança & Monitoramento", source: "Incidentes", hue: "var(--destructive)" },
+  { id: "flux", name: "Flux", role: "Chamadas de APIs e IA", area: "Pesquisa & Inteligência", source: "APIs e IA", hue: "var(--chart-5)" },
+  { id: "canvas", name: "Canvas", role: "Design e experiência — sem telemetria própria ainda", area: "Design & UX", source: null, hue: "var(--accent)" },
 ] as const;
+export type Pose = "testando" | "trabalhando" | "alerta" | "descansando" | "ausente";
+/** Postura animada derivada só do estado real (ou de um teste em execução). */
+export function poseOf(a: Pick<Avatar, "state">, testing = false): Pose {
+  if (testing) return "testando";
+  return a.state === "trabalhando" ? "trabalhando" : a.state === "investigando" ? "alerta"
+    : a.state === "vigilante" ? "descansando" : "ausente";
+}
+/** Novas falhas desde a leitura anterior (base de notificações e chamadas). Urgente = segurança/saúde ou ≥3 falhas novas. */
+export function newAlerts(prev: Avatar[], next: Avatar[]) {
+  const before = new Map(prev.map((a) => [a.id, a.failures]));
+  const list = next.filter((a) => before.has(a.id) && a.failures > (before.get(a.id) ?? 0)).map((a) => ({ id: a.id, name: a.name, area: a.area, added: a.failures - (before.get(a.id) ?? 0) }));
+  return { list, urgent: list.some((x) => x.id === "sentinel" || x.id === "aegis" || x.added >= 3) };
+}
 export function buildOffice(modules: MonitorModule[], executions: Execution[]): Avatar[] {
   const byName = new Map(modules.map((m) => [m.name, m]));
   const failing = new Set<string>();

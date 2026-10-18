@@ -1,4 +1,4 @@
-import { orchestrate, summarize, type GuardianId } from "./orchestrator";
+import { orchestrate, summarize, type GuardianId, type WorkUnit } from "./orchestrator";
 
 /** Adapta uma leitura/plano existente; nunca repete mutações nem registra conteúdo. */
 export async function superviseRead<T>(guardian: GuardianId, kind: string, run: () => Promise<T>, verify: (output: T) => boolean) {
@@ -11,7 +11,7 @@ export async function superviseRead<T>(guardian: GuardianId, kind: string, run: 
         try { output = await run(); return output; }
         catch (error) { originalError = error; throw error; }
       },
-      verify: (_unit, value) => verify(value as T),
+      verify: (_unit: WorkUnit, value: unknown) => verify(value as T),
     },
   }, { maxUnits: 1, maxDepth: 0, maxConcurrency: 1, maxRetries: 0, unitTimeoutMs: 120_000, deadlineMs: 120_000 });
   const result = [...report.results.values()][0];

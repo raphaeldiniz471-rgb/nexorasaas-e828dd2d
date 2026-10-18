@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getTalkMonitor } from "@/lib/talk-core/monitor.functions";
 import { answerOwner, buildOffice, newAlerts, platformStatus, poseOf, type Avatar } from "@/lib/talk-core/office";
 import { runOfficeTest, TEST_AGENTS, type TestKind, type TestResult } from "@/lib/talk-core/office-tests";
-import officeBg from "@/assets/owner-office-bg.jpg";
+import officeBg from "@/assets/owner-office-scene.jpg";
 import avatarAsset from "@/assets/nexora-avatar-reference.png.asset.json";
 
 type Tab = "escritorio" | "agentes" | "tarefas" | "testes" | "relatorios" | "config";
@@ -164,7 +164,7 @@ export function TalkOffice({ onExit }: { onExit?: () => void }) {
   const card = "rounded-2xl border border-primary/30 bg-background/75 p-4 backdrop-blur-md";
 
   return <section className="dark relative -m-4 min-h-screen bg-background text-foreground sm:-m-6" aria-label="Escritório IA do Proprietário">
-    <img src={officeBg} alt="" width={1920} height={1088} className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-40" />
+    <img src={officeBg} alt="" width={1920} height={1088} className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-20 blur-sm" />
     <div className="relative space-y-4 p-3 sm:p-5">
       <header className={`${card} flex flex-wrap items-center gap-3 py-2`}>
         <div className="flex items-center gap-2">
@@ -184,12 +184,9 @@ export function TalkOffice({ onExit }: { onExit?: () => void }) {
       {query.isError && <p role="alert" className={`${card} text-destructive`}>Não foi possível ler os registros. Nada é mostrado como sucesso.</p>}
 
       {tab === "escritorio" && <>
-        <div className="relative overflow-hidden rounded-2xl border border-primary/30" style={{ aspectRatio: "16/9" }}>
+        <div className="overflow-x-auto rounded-2xl border border-primary/30"><div className="relative min-w-[1100px] overflow-hidden" style={{ aspectRatio: "16/9" }}>
           <img src={officeBg} alt="Escritório digital da Nexora" width={1920} height={1088} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute left-1/2 top-[18%] flex -translate-x-1/2 flex-col items-center">
-            <img src={avatarAsset.url} alt="Avatar da Nexora" className="h-24 w-auto opacity-90 sm:h-48 ow-pose-trabalhando" style={{ filter: "drop-shadow(0 0 18px var(--primary))", mixBlendMode: "screen" }} />
-            <span className="rounded-md border border-primary/50 bg-background/80 px-2 text-[10px] font-semibold sm:text-xs">Nexora Talk · {execs.length} execuções (24h)</span>
-          </div>
+          <span className="absolute left-1/2 top-[3%] -translate-x-1/2 rounded-md border border-primary/40 bg-background/40 px-2 text-xs font-semibold backdrop-blur-sm">Nexora Talk · {execs.length} execuções (24h)</span>
           {avatars.map((a) => <Agent key={a.id} a={a} testing={testingIds.includes(a.id)} onClick={() => setSel(a.id)} />)}
           <div className="absolute right-2 top-2 hidden w-48 space-y-1 rounded-xl border border-primary/30 bg-background/80 p-3 text-xs backdrop-blur sm:block">
             <p>Agentes ativos <b className="float-right text-primary">{active}/{avatars.length}</b></p>
@@ -197,7 +194,7 @@ export function TalkOffice({ onExit }: { onExit?: () => void }) {
             <p>Falhas 24h <b className={`float-right ${failures ? "text-destructive" : ""}`}>{failures}</b></p>
             <p>Tempo médio <b className="float-right">{avgMs !== null ? `${avgMs} ms` : "—"}</b></p>
           </div>
-        </div>
+        </div></div>
         <div className="grid gap-4 lg:grid-cols-3">
           <div className={`${card} lg:col-span-1`}>
             <div className="mb-2 flex items-center gap-3">

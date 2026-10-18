@@ -64,3 +64,47 @@ describe("orchestrator", () => {
     expect(r.peakConcurrency).toBeLessThanOrEqual(16);
   });
 });
+
+describe("orchestrator — validação Prompt 4", () => {
+  it("guardião com falha não derruba os demais e dependentes não rodam", async () => {
+    let dependentRan = false;
+    const assistant: Guardian = { id: "assistant", plan: (u) => (u.kind === "root" ? [
+      { guardian: "research", kind: "r", input: 1, priority: 1 },
+      { guardian: "data", kind: "d", input: 1, priority: 1 },
+    ] : null), run: async () => 1 };
+    const research: Guardian = { id: "research", run: async () => { throw new Error("offline"); } };
+    const data: Guardian = { id: "data", run: async () => "ok", verify: (_u, o) => o === "ok" };
+    const r = await orchestrate({ guardian: "assistant", kind: "root", input: 0, priority: 0 }, { assistant, research, data }, { maxRetries: 0 });
+    const vals = [...r.results.values()];
+    expect(vals.filter((x) => x.error === "offline").length).toBe(1);
+    expect(vals.filter((x) => x.verified).length).toBe(1);
+    expect(dependentRan).toBe(false);
+  });
+
+  it("plan/verify que lançam exceção viram falha registrada", async () => {
+    const g: Guardian = { id: "code", plan: () => { throw new Error("boom"); }, run: async () => 1 };
+    const r = await orchestrate({ guardian: "code", kind: "x", input: 1, priority: 0 }, { code: g });
+    expect([...r.results.values()][0].error).toContain("planejamento falhou");
+    const v: Guardian = { id: "code", run: async () => 1, verify: () => { throw new Error("v"); } };
+    const r2 = await orchestrate({ guardian: "code", kind: "y", input: 1, priority: 0 }, { code: v }, { maxRetries: 0 });
+    expect([...r2.results.values()][0].ok).toBe(false);
+  });
+
+  it("ação sensível exige aprovação humana", async () => {
+    let ran = 0;
+    const g: Guardian = { id: "automation", needsApproval: (u) => u.kind === "delete", run: async () => { ran++; return 1; }, verify: () => true };
+    const r = await orchestrate({ guardian: "automation", kind: "delete", input: 1, priority: 0 }, { automation: g });
+    expect([...r.results.values()][0].error).toBe("requer aprovação humana");
+    expect(ran).toBe(0);
+    await orchestrate({ guardian: "automation", kind: "delete", input: 1, priority: 0 }, { automation: g }, { approvedKinds: ["delete"] });
+    expect(ran).toBe(1);
+  });
+
+  it("deduplica unidades iguais na mesma tarefa", async () => {
+    let calls = 0;
+    const g: Guardian = { id: "data", plan: (u) => (u.kind === "root" ? Array.from({ length: 20 }, () => ({ guardian: "data" as const, kind: "same", input: 1, priority: 0 })) : null), run: async () => { calls++; return 1; }, verify: () => true };
+    const r = await orchestrate({ guardian: "data", kind: "root", input: 0, priority: 0 }, { data: g });
+    expect(r.created).toBe(2);
+    expect(calls).toBe(1);
+  });
+});

@@ -27,6 +27,8 @@ export interface Guardian {
   run: (u: WorkUnit, signal: AbortSignal) => Promise<unknown>;
   /** Verificação obrigatória antes de declarar sucesso. */
   verify?: (u: WorkUnit, output: unknown) => boolean;
+  /** Ações sensíveis/destrutivas: só rodam com aprovação humana explícita. */
+  needsApproval?: (u: WorkUnit) => boolean;
 }
 
 export interface Limits {
@@ -36,6 +38,8 @@ export interface Limits {
   unitTimeoutMs: number;
   maxRetries: number;
   deadlineMs: number;
+  /** IDs de tipos aprovados por humano nesta execução. Nunca concedido pelo próprio core. */
+  approvedKinds?: string[];
 }
 
 export const DEFAULT_LIMITS: Limits = { maxConcurrency: 4, maxDepth: 4, maxUnits: 200, unitTimeoutMs: 8000, maxRetries: 1, deadlineMs: 20000 };
@@ -67,7 +71,7 @@ export async function orchestrate(
   const rejected: RunReport["rejected"] = [];
   const queue: WorkUnit[] = [];
   const seen = new Map<string, string>(); // dedupe por chave → id
-  let created = 0, running = 0, peak = 0, seq = 0;
+  let created = 0, running = 0, peak = 0, seq = 0, dirty = false;
   const deadline = setTimeout(() => ctrl.abort(), L.deadlineMs);
 
   const add = (u: Omit<WorkUnit, "id" | "rootId" | "depth">, depth: number, lineage: string[]): string | null => {
@@ -82,7 +86,7 @@ export async function orchestrate(
     seen.set(k, id); created++;
     const unit: WorkUnit = { ...u, id, rootId, depth };
     (unit as WorkUnit & { lineage: string[] }).lineage = [...lineage, k];
-    queue.push(unit);
+    queue.push(unit); dirty = true;
     return id;
   };
 
@@ -93,7 +97,13 @@ export async function orchestrate(
     const k = keyOf(u.guardian, u.kind, u.input);
     const t0 = now();
     if (cache.has(k)) { results.set(u.id, { id: u.id, ok: true, verified: true, output: cache.get(k), ms: 0, attempts: 0, cached: true }); return; }
-    const subs = g.plan?.(u);
+    if (g.needsApproval?.(u) && !(L.approvedKinds ?? []).includes(u.kind)) {
+      results.set(u.id, { id: u.id, ok: false, verified: false, error: "requer aprovação humana", ms: 0, attempts: 0 }); return;
+    }
+    let subs: ReturnType<NonNullable<Guardian["plan"]>> | undefined;
+    try { subs = g.plan?.(u); } catch (e) {
+      results.set(u.id, { id: u.id, ok: false, verified: false, error: `planejamento falhou: ${e instanceof Error ? e.message : String(e)}`, ms: now() - t0, attempts: 1 }); return;
+    }
     if (subs?.length) {
       const lineage = (u as WorkUnit & { lineage: string[] }).lineage;
       const ids = subs.map((s) => add({ ...s, parentId: u.id }, u.depth + 1, lineage)).filter(Boolean) as string[];
@@ -105,11 +115,13 @@ export async function orchestrate(
     while (attempts <= L.maxRetries && !ctrl.signal.aborted) {
       attempts++;
       try {
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const out = await Promise.race([
           g.run(u, ctrl.signal),
-          new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), L.unitTimeoutMs)),
-        ]);
-        const verified = g.verify ? g.verify(u, out) : false;
+          new Promise((_, rej) => { timer = setTimeout(() => rej(new Error("timeout")), L.unitTimeoutMs); }),
+        ]).finally(() => clearTimeout(timer));
+        let verified = false;
+        try { verified = g.verify ? g.verify(u, out) : false; } catch { verified = false; }
         if (g.verify && !verified) { err = "falhou na verificação"; continue; }
         if (verified) cache.set(k, out);
         results.set(u.id, { id: u.id, ok: true, verified, output: out, ms: now() - t0, attempts });
@@ -119,19 +131,21 @@ export async function orchestrate(
     results.set(u.id, { id: u.id, ok: false, verified: false, error: ctrl.signal.aborted ? "cancelada" : err, ms: now() - t0, attempts });
   };
 
-  const ready = (u: WorkUnit) => (u.dependsOn ?? []).every((d) => results.has(d));
+  const ready = (u: WorkUnit) => !u.dependsOn?.length || u.dependsOn.every((d) => results.has(d));
   await new Promise<void>((resolve) => {
     const pump = () => {
       if (ctrl.signal.aborted) {
         for (const u of queue.splice(0)) results.set(u.id, { id: u.id, ok: false, verified: false, error: "cancelada", ms: 0, attempts: 0 });
       }
-      queue.sort((a, b) => b.priority - a.priority);
+      if (dirty) { queue.sort((a, b) => b.priority - a.priority); dirty = false; }
       while (running < L.maxConcurrency) {
         const i = queue.findIndex(ready);
         if (i < 0) break;
         const [u] = queue.splice(i, 1);
+        const failedDep = (u.dependsOn ?? []).find((d) => results.get(d)?.ok === false);
+        if (failedDep) { results.set(u.id, { id: u.id, ok: false, verified: false, error: "dependência falhou", ms: 0, attempts: 0 }); continue; }
         running++; peak = Math.max(peak, running);
-        void runOne(u).finally(() => { running--; pump(); });
+        void runOne(u).catch((e) => { results.set(u.id, { id: u.id, ok: false, verified: false, error: String(e), ms: 0, attempts: 0 }); }).finally(() => { running--; pump(); });
       }
       if (running === 0) {
         if (queue.length) for (const u of queue.splice(0)) results.set(u.id, { id: u.id, ok: false, verified: false, error: "dependência inexistente", ms: 0, attempts: 0 });

@@ -33,6 +33,7 @@ import { CriativosPage } from "@/components/creative-studio-page";
 import { BuilderPage } from "@/routes/_authenticated/ai-builder";
 import { OwnerDatabaseBrowser } from "@/components/owner/database-browser";
 import { ChatbotConfigPage } from "@/components/owner/chatbot-config";
+import { TalkMonitor } from "@/components/owner/talk-monitor";
 
 export const Route = createFileRoute("/_authenticated/owner-core")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/owner-core")({
     };
   },
   component: OwnerCorePage,
-  head: () => ({ meta: [{ title: "Nexora Owner Core" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Nexora Owner Core — Supervisão" }, { name: "description", content: "Centro exclusivo do proprietário para supervisão e registros reais da Nexora." }, { property: "og:title", content: "Nexora Owner Core — Supervisão" }, { property: "og:description", content: "Supervisão dos módulos e execuções Nexora." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
 });
 
 type ViewKey =
@@ -53,7 +54,7 @@ type ViewKey =
   | "app.download"
   | "rules.global" | "rules.area"
   | "analytics"
-  | "logs.performance"
+  | "logs.performance" | "talk.monitor"
   | "security.backups" | "security.global";
 
 
@@ -87,6 +88,7 @@ const NAV: NavNode[] = [
   { key: "logs.performance", label: "Logs", icon: ScrollText, children: [
     { key: "logs.performance", label: "Performance", icon: TrendingUp },
   ]},
+  { key: "talk.monitor", label: "Supervisão Talk Core", icon: Activity },
   { key: "security.global", label: "Segurança", icon: Lock, children: [
     { key: "security.backups", label: "Backups", icon: HardDriveDownload },
     { key: "security.global", label: "Configurações Globais", icon: Settings2 },
@@ -259,6 +261,7 @@ function OwnerCoreShell({ projectId }: { projectId?: string }) {
           {view === "rules.area" && <KnowledgeTab scope="area" />}
           {view === "analytics" && <EvolutionTab />}
           {view === "logs.performance" && <LogsTab />}
+          {view === "talk.monitor" && <TalkMonitor />}
           {view === "security.backups" && <BackupsTab />}
           {view === "security.global" && <MasterTab />}
         </main>

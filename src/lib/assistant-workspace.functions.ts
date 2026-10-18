@@ -94,6 +94,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const agent = await import("@/lib/assistant/agent.server");
+    const { superviseRead, assertConversationOwner } = await import("@/lib/talk-core/integration");
 
     const attachments = data.attachments ?? [];
     const images = attachments.filter((a) => a.dataUrl);
@@ -107,6 +108,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     // 1. conversa (cria quando necessário)
     let conversationId = data.conversationId ?? null;
+    if (conversationId) await assertConversationOwner(supabase, conversationId, userId);
     if (!conversationId) {
       const { data: conv, error } = await supabase
         .from("assistant_conversations")
@@ -128,7 +130,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const [ctx, history] = await Promise.all([
       agent.loadContext(supabase, userId),
       supabase.from("assistant_messages").select("role,content")
-        .eq("conversation_id", conversationId).order("created_at", { ascending: false }).limit(15),
+        .eq("conversation_id", conversationId).eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
     ]);
     const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
 
@@ -190,7 +192,9 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       const { handleSocialCommand } = await import("@/lib/social/commands.server");
       plan = (await handleSocialCommand(supabase, userId, data.message.trim()).catch(() => null)) as typeof plan;
     }
-    plan ??= await agent.planTurn({
+    let orchestration: unknown = null;
+    if (!plan) {
+    const supervised = await superviseRead("assistant", "plan_turn", () => agent.planTurn({
       userId,
       message: brainMessage,
       history: historyList,
@@ -199,7 +203,10 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
       mode: route.mode,
       level: levelState.effective,
       voiceMode: data.voiceMode,
-    });
+    }), (result) => typeof result.reply === "string" && result.reply.trim().length > 0 && Array.isArray(result.actions));
+    plan = supervised.output;
+    orchestration = supervised.telemetry;
+    }
 
 
     // 5. execução real + verificação
@@ -227,7 +234,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
       actions: { executed, suggestions: plan.suggestions } as never,
-      metadata: { intent: plan.intent, mode: route.mode, sources: researchSources } as never,
+      metadata: { intent: plan.intent, mode: route.mode, sources: researchSources, orchestration } as never,
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;
 

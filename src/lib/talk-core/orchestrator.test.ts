@@ -107,4 +107,12 @@ describe("orchestrator — validação Prompt 4", () => {
     expect(r.created).toBe(2);
     expect(calls).toBe(1);
   });
+  it("cache não contorna aprovação humana", async () => {
+    let calls = 0;
+    const g: Guardian = { id: "automation", needsApproval: () => true, run: async () => { calls++; return 1; }, verify: () => true };
+    const cache = new Map<string, unknown>([['automation:delete:1', 1]]);
+    const report = await orchestrate({ guardian: "automation", kind: "delete", input: 1, priority: 0 }, { automation: g }, {}, cache);
+    expect([...report.results.values()][0].ok).toBe(false);
+    expect(calls).toBe(0);
+  });
 });

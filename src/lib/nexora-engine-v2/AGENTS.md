@@ -3,3 +3,4 @@
 - `structure.ts` é a fonte única da estrutura SaaS; entidades declaradas no prompt como "X (campo, campo)" têm prioridade sobre o léxico (requisitos→entidades, SQL+RLS por dono `sx_<projeto>_<entidade>`, rotas `?p=`, CRUD validado/paginado) — evita telas genéricas por SaaS.
 - Motor V1 (`src/lib/nexora-engine/`) foi removido; utilitários de briefing/fatos/sanitização vivem em `src/lib/nexora-engine-v2/core/` — a V2 é autossuficiente e o único motor do Criador.
 - Toda loja/e-commerce do Motor V2 (`detectAppKind` → "store") renderiza a vitrine de varejo completa de `apps.ts` (topo, banner, selos, categorias, ficha com tamanhos, carrinho com quantidade) com cor do prompt — impede loja sair como painel administrativo.
+- Lojas V2: cupom (`nx_app_coupons`, criado pelo dono no painel), frete por UF e CPF/endereço são recalculados pelo gatilho `nx_app_orders_guard`; `commerce.ts` é o espelho exibido no navegador — o total cobrado nunca vem do cliente.

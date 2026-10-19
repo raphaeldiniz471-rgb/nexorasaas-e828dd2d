@@ -131,7 +131,7 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   }
 
   // 2) Nome da loja.
-  const nm = prompt.match(/(?:muda\w*|troca\w*|altera\w*|renomei\w*|coloca\w*|quero)\s+(?:o\s+)?nome\s+(?:da\s+loja|do\s+site|do\s+app|do\s+projeto|da\s+marca)?\s*(?:para|pra|por|como|:)\s*(.{2,60})/i)
+  const nm = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero)\s+(?:o\s+)?nome\s+(?:da\s+loja|do\s+site|do\s+app|do\s+projeto|da\s+marca)?\s*(?:para|pra|por|como|:)\s*(.{2,60})/i)
     ?? prompt.match(/\bnome\s+(?:da\s+loja|do\s+site|da\s+marca)\s*(?:é|:)\s*(.{2,60})/i);
   if (nm) {
     const name = unq(nm[1].split(/\s+e\s+(?:a|o|mud|troc)|[\n;]/i)[0]);

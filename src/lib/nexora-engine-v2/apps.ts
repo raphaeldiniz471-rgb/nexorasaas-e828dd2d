@@ -7,7 +7,7 @@ import { COMMERCE_JS } from "./commerce";
  */
 export type AppKind = "store" | "saas" | "marketplace" | "media";
 export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null };
-export type AppCloud = { url: string; key: string; app: string; pay?: string | null };
+export type AppCloud = { url: string; key: string; app: string; pay?: string | null; guest?: boolean };
 export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null; visuals?: AppVisuals | null; prompt?: string };
 /** Identidade visual por IA (opcional): logo, capa e ícones 3D. Ausente → visual CSS padrão. */
 export type AppVisuals = { logo?: string | null; hero?: string | null; icons?: string[] };

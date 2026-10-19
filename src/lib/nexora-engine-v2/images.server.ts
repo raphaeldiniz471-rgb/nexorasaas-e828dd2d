@@ -73,7 +73,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
 }
 
 /** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
-export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[] }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
+export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
@@ -83,7 +83,9 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const style = `ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background, ${glow}, no text, no letters, no watermark`;
   const jobs: Array<[string, string]> = [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
-    ["hero", `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
+    ["hero", opts.kind === "store" || opts.kind === "marketplace"
+      ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. Editorial commercial photography of the actual products styled on a premium set, dramatic studio lighting, rich depth, empty negative space on the left for headline, ${colors ? `brand colors ${colors}` : "dark luxury tones"}, photorealistic, no text, no letters, no watermark`
+      : `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ];
   // Em paralelo: ~10s no total em vez de 1 min em série.

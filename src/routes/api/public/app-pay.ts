@@ -16,6 +16,34 @@ export const Route = createFileRoute("/api/public/app-pay")({
           if (!app) return json({ ok: false }, 400);
           return json({ ok: true, result: await pay.confirmFromWebhookV2(app, body) });
         }
+        // Loja sem login: preço vem só do catálogo publicado; totais recalculados pelo gatilho.
+        if (body.guest) {
+          const appId = String(body.app ?? "");
+          const email = String(body.email ?? "").trim().slice(0, 160);
+          const items = Array.isArray(body.items) ? body.items.slice(0, 60) : [];
+          if (!appId || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !items.length) return json({ ok: false, error: "dados ausentes" }, 400);
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data: v } = await supabaseAdmin.from("ai_builder_versions").select("html").eq("project_id", appId).order("version_number", { ascending: false }).limit(1).maybeSingle();
+          const m = String((v as { html?: string } | null)?.html ?? "").match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
+          let D: { kind?: string; items?: Array<{ name: string; price: string | null }>; cloud?: { guest?: boolean } } = {};
+          try { D = m ? JSON.parse(m[1]) : {}; } catch { /* catálogo ilegível */ }
+          if (D.kind !== "store" || !D.cloud?.guest) return json({ ok: false, error: "loja não aceita compra sem login" }, 403);
+          const price = new Map((D.items ?? []).map((i) => [i.name, Number(String(i.price ?? "").replace(/[^0-9,]/g, "").replace(",", ".")) || 0]));
+          const clean = [];
+          for (const it of items) { const n = String(it?.name ?? ""); if (!price.has(n)) return json({ ok: false, error: "produto indisponível" }, 400); clean.push({ name: n, price: price.get(n), size: String(it?.size ?? "").slice(0, 8) }); }
+          const { data: ins, error } = await supabaseAdmin.from("nx_app_orders" as never).insert({ app_id: appId, buyer_email: email, items: clean, coupon_code: body.coupon ?? null, shipping: body.shipping ?? {} } as never).select("id,total").single();
+          if (error || !ins) return json({ ok: false, error: error?.message?.replace(/^.*?:\s*/, "") || "pedido não registrado" }, 400);
+          const order = ins as { id: string; total: number };
+          const ret = String(body.returnUrl ?? "").startsWith("https://") ? String(body.returnUrl) : url.origin;
+          try {
+            const r = await pay.createCheckoutV2({ appId, orderId: order.id, title: clean.map((i) => i.name).join(", ").slice(0, 120), total: Number(order.total), email, origin: url.origin, returnUrl: ret });
+            await supabaseAdmin.from("nx_app_orders" as never).update({ pay_ref: r.ref } as never).eq("id", order.id);
+            return json({ ok: true, url: r.url, order: order.id, total: Number(order.total) });
+          } catch (e) {
+            console.warn("[app-pay][guest]", (e as Error).message);
+            return json({ ok: false, error: "não foi possível gerar o pagamento" }, 502);
+          }
+        }
         // Comprador logado pede o link de pagamento do próprio pedido.
         const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
         const appId = String(body.app ?? ""), orderId = String(body.order ?? "");

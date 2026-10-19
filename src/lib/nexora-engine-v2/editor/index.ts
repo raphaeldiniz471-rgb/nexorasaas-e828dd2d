@@ -68,7 +68,7 @@ const ink = (hex: string) => {
 const TARGETS: Array<[RegExp, string, string, "bg" | "text"]> = [
   [/botao (de )?compra|botao comprar|botoes? de comprar/, "comprar", ".nx-acts button[data-buy],.nx-cko button:not(.ghost)", "bg"],
   [/botao (de )?(sacola|carrinho)|\+ ?sacola/, "sacola", ".nx-acts button[data-add]", "bg"],
-  [/botoes|botao/, "botoes", "button:not(.ghost):not(.nx-fav):not(.nx-ib)", "bg"],
+  [/botoes|botao/, "botoes", ".nx-acts button,.nx-cko button:not(.ghost)", "bg"],
   [/aviso|tarja|faixa|barra de anuncio|anuncio/, "aviso", ".nx-ann", "bg"],
   [/rodape/, "rodape", ".nx-foot", "bg"],
   [/barra inferior|menu inferior|barra de baixo/, "barra", ".nx-bnav", "bg"],
@@ -91,7 +91,7 @@ function upsertRule(html: string, key: string, css: string): string {
 function globalAccent(html: string, c: string): string {
   const k = ink(c);
   const I = "!important";
-  return upsertRule(html, "accent", `:root{--nx-accent:${c}}button:not(.ghost):not(.nx-fav):not(.nx-ib){background:${c}${I};color:${k}${I};border-color:${c}${I}}.nx-ann{background:${c}${I};color:${k}${I}}a{color:${c}}`);
+  return upsertRule(html, "accent", `:root{--nx-accent:${c}}.nx-acts button,.nx-cko button:not(.ghost){background:${c}${I};color:${k}${I};border-color:${c}${I}}.nx-ann{background:${c}${I};color:${k}${I}}`);
 }
 
 /* ---------------- produtos ---------------- */

@@ -1047,7 +1047,7 @@ export function BuilderPage() {
       return;
     }
 
-    if (activeId && isApplicationProject && versionsCount > 0) {
+    if (activeId && isApplicationProject && versionsCount > 0 && !/id="nx-data"/.test(html ?? "")) {
       setSending(true);
       setInput("");
       startLiveTurn(t);

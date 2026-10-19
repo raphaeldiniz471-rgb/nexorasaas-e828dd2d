@@ -100,6 +100,7 @@ import { saveWizardMasterDocument } from "@/lib/master-document.functions";
 import { proposeEdit, confirmEdit, discardEdit } from "@/lib/editor.functions";
 import { orchestrateEdit } from "@/lib/edit-orchestrator-brain.functions";
 import { editSiteByChat } from "@/lib/site-chat-edit.functions";
+import { editAppV2ByChat, submitIntegrationCardV2 } from "@/lib/nexora-engine-v2/editor/editor-v2.functions";
 import { editProjectCodeByChat } from "@/lib/code-chat-edit.functions";
 import { inferPipelineCategory, isSystemCategory, pipelineRouter } from "@/lib/pipeline-router";
 import { requiresDiscoveryInterview, classifyProjectIntent, detectExplicitApplicationIntent } from "@/lib/project-intent-classifier";
@@ -240,6 +241,11 @@ export function BuilderPage() {
   const discardEditFn = useServerFn(discardEdit);
   const orchestrateEditFn = useServerFn(orchestrateEdit);
   const editSiteChatFn = useServerFn(editSiteByChat);
+  const editAppV2Fn = useServerFn(editAppV2ByChat);
+  const submitCardFn = useServerFn(submitIntegrationCardV2);
+  const [payCard, setPayCard] = useState<import("@/lib/nexora-engine-v2/editor").IntegrationCard | null>(null);
+  const [payCardSecret, setPayCardSecret] = useState("");
+  const [payCardBusy, setPayCardBusy] = useState(false);
   const editCodeChatFn = useServerFn(editProjectCodeByChat);
   // Contexto vivo da sessão de edição: permite "essa seção", "esse botão".
   const editSessionRef = useRef<{ lastSectionId?: string | null; lastElementId?: string | null }>({});
@@ -1071,6 +1077,50 @@ export function BuilderPage() {
     // SITE CHAT EDIT ENGINE — sites em HTML são editados CIRURGICAMENTE pelo
     // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
     // grava nova versão e pede republicação para o link público atualizar.
+    // MOTOR DE EDIÇÃO V2 — apps/lojas do Motor V2 (#nx-data) editados pelo estado.
+    if (activeId && versionsCount > 0 && /data-app="/.test(html ?? "") && /id="nx-data"/.test(html ?? "")) {
+      setSending(true);
+      setInput("");
+      startLiveTurn(t);
+      try {
+        const uploadedAssets: string[] = [];
+        for (const att of attachments) {
+          if (!att.file || !att.type.startsWith("image/")) continue;
+          const file = att.file;
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve((reader.result as string).split(",")[1] ?? "");
+            reader.onerror = () => reject(new Error("Falha ao ler a imagem anexada"));
+            reader.readAsDataURL(file);
+          });
+          const uploaded = await uploadFn({ data: { name: file.name, folder: `prompt/${activeId}`, contentType: att.type, base64 } });
+          if (uploaded?.url) uploadedAssets.push(uploaded.url);
+        }
+        const res = await editAppV2Fn({ data: { projectId: activeId, prompt: t, ...(uploadedAssets.length ? { assetUrls: uploadedAssets } : {}) } });
+        if (res.card) { setPayCard(res.card); setPayCardSecret(""); }
+        if (res.status === "applied") {
+          applyLiveHtml(res);
+          bumpPreview();
+          if (uploadedAssets.length) setAttachments([]);
+          toast.success(res.summary || "Alteração aplicada.");
+          if (res.publishRequired && res.publishedSlug) setPendingPublish({ summary: res.summary, slug: res.publishedSlug });
+        } else if (res.status === "card") toast.message(res.summary);
+        else { setInput(t); toast.error(res.summary); }
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
+        ]);
+      } catch (e) {
+        setInput(t);
+        toast.error((e as Error).message);
+      } finally {
+        endLiveTurn();
+        setSending(false);
+      }
+      return;
+    }
+
     if (activeId && !projectAlreadyHasSystem && versionsCount > 0 && !/data-app="/.test(html ?? "")) {
       setSending(true);
       setInput("");
@@ -1864,6 +1914,52 @@ export function BuilderPage() {
               }}
               className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border bg-muted/40 p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
             >
+              {payCard ? (
+                <div className="mb-3 space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
+                  <div className="text-sm font-semibold text-foreground">{payCard.title}</div>
+                  <p className="text-xs text-muted-foreground">{payCard.help.replace(/\*\*/g, "")}</p>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={payCardSecret}
+                    onChange={(e) => setPayCardSecret(e.target.value)}
+                    placeholder={payCard.fields[0]?.placeholder}
+                    aria-label={payCard.fields[0]?.label}
+                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={payCardBusy || payCardSecret.trim().length < 10}
+                      onClick={async () => {
+                        if (!activeId) return;
+                        setPayCardBusy(true);
+                        try {
+                          const r = await submitCardFn({ data: { projectId: activeId, secret: payCardSecret.trim() } });
+                          if (r.ok) {
+                            toast.success(r.message);
+                            setPayCard(null);
+                            setPayCardSecret("");
+                            bumpPreview();
+                            await qc.invalidateQueries({ queryKey: ["aib-project", activeId] });
+                            if (r.publishedSlug) setPendingPublish({ summary: r.message, slug: r.publishedSlug });
+                          } else toast.error(r.error);
+                        } catch (e) {
+                          toast.error((e as Error).message);
+                        } finally {
+                          setPayCardBusy(false);
+                        }
+                      }}
+                      className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+                    >
+                      {payCardBusy ? "Validando…" : "Salvar e ativar"}
+                    </button>
+                    <button type="button" onClick={() => { setPayCard(null); setPayCardSecret(""); }} className="rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground">
+                      Agora não
+                    </button>
+                  </div>
+                </div>
+              ) : null}
               {editAsk ? (
                 <div className="mb-3 space-y-3 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
                   <div className="text-xs font-semibold text-amber-200">{editAsk.question.question}</div>

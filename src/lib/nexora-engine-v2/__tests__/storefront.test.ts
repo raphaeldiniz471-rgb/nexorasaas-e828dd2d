@@ -18,7 +18,10 @@ describe("E-commerce sempre com vitrine completa", () => {
     expect(d.querySelector('[data-section="selos"]')!.textContent).toContain("Compra segura");
     expect(d.querySelectorAll(".nx-chips button").length).toBe(4);
     c('[data-open="0"]'); expect(d.querySelectorAll("[data-size]").length).toBe(4);
-    c('.nx-modal [data-buy="0"]'); c('[data-inc="0"]');
+    c('.nx-sheet [data-addn="0"]'); expect(d.querySelector(".nx-cart, .nx-drawer")).toBeNull();
+    expect(d.body.textContent).toContain("Escolha um tamanho");
+    c('[data-size="M"]'); c('.nx-sheet [data-addn="0"]');
+    expect(d.querySelector(".nx-drawer")).not.toBeNull(); c('[data-inc="0"]');
     expect(d.body.textContent).toMatch(/79,80/);
     c('[data-dec="0"]'); expect(d.body.textContent).toMatch(/39,90/);
   });

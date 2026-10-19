@@ -34,7 +34,7 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     if (r.paymentKey) {
       const ps = await import("../payments.server");
       const v = await ps.verifyPaymentKeyV2(r.paymentKey.provider, r.paymentKey.secret);
-      changes.pop();
+      const ix = changes.findIndex((c) => c.startsWith("Chave do ")); if (ix >= 0) changes.splice(ix, 1);
       if (!v.ok) missing.push(`não ativei o ${PAY_LABEL[r.paymentKey.provider]}: ${v.error}`);
       else {
         await ps.savePaymentConfigV2(String(project.id), context.userId, r.paymentKey.provider, r.paymentKey.secret, v.label);

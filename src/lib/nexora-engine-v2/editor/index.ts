@@ -1,0 +1,208 @@
+/**
+ * MOTOR DE EDIÇÃO V2 (puro) — edita apps/lojas do Motor de Criação V2 pelo
+ * estado serializado em `#nx-data`, sem tocar no gerador (`apps.ts`).
+ * Cada pedido vira operações explícitas; nada aplicado = mensagem clara do
+ * que faltou (nunca "sem alterações aplicáveis" mudo).
+ */
+import { extractPaymentKeyV2, pickProviderV2, PAY_LABEL, keyHelpV2, type PayProvider } from "../payments";
+
+export type V2Item = { name: string; price: string | null; description: string | null; image?: string | null; [k: string]: unknown };
+export type V2Data = { kind: string; brand: string; lead?: string; items: V2Item[]; cloud?: { app: string; pay?: string | null; guest?: boolean } | null; visuals?: { logo?: string | null; hero?: string | null } | null; [k: string]: unknown };
+
+export type IntegrationCard = {
+  service: PayProvider;
+  title: string;
+  help: string;
+  fields: Array<{ name: "secret"; label: string; placeholder: string; secret: true }>;
+};
+
+export type EditV2Result = {
+  html: string;
+  changes: string[];
+  missing: string[];
+  card: IntegrationCard | null;
+  renamedTo: string | null;
+  paymentKey: { provider: PayProvider; secret: string } | null;
+};
+
+const DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
+const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const unq = (s: string) => s.trim().replace(/^["“'«]+|["”'».!]+$/g, "").trim();
+
+export function isV2App(html: string): boolean {
+  return DATA_RE.test(html) && /data-app="/.test(html);
+}
+
+export function readData(html: string): V2Data | null {
+  const m = html.match(DATA_RE);
+  if (!m) return null;
+  try { return JSON.parse(m[2]) as V2Data; } catch { return null; }
+}
+
+export function writeData(html: string, d: V2Data): string {
+  const json = JSON.stringify(d).replace(/</g, "\\u003c");
+  return html.replace(DATA_RE, (_a, o: string, _b: string, c: string) => o + json + c);
+}
+
+/* ---------------- cores ---------------- */
+const COLORS: Array<[RegExp, string]> = [
+  [/azul marinho|marinho/, "#1e3a8a"], [/azul claro|celeste/, "#38bdf8"], [/azul/, "#3b82f6"], [/verde limao/, "#84cc16"], [/verde/, "#22c55e"],
+  [/vermelh/, "#ef4444"], [/vinho|bordo/, "#7f1d1d"], [/laranja/, "#f97316"], [/amarel/, "#eab308"], [/dourad|ouro/, "#d4af37"],
+  [/rosa|pink/, "#ec4899"], [/roxo|violeta|lilas/, "#8b5cf6"], [/ciano|turquesa/, "#06b6d4"], [/marrom|bronze/, "#b07d4f"],
+  [/preto|preta/, "#0b0b0d"], [/branc/, "#ffffff"], [/cinza/, "#6b7280"],
+];
+export function pickColor(text: string): string | null {
+  const hex = text.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i);
+  if (hex) return hex[0].toLowerCase();
+  const t = flat(text);
+  return COLORS.find(([re]) => re.test(t))?.[1] ?? null;
+}
+const ink = (hex: string) => {
+  const h = hex.length === 4 ? "#" + [...hex.slice(1)].map((c) => c + c).join("") : hex;
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#0b0b0d" : "#ffffff";
+};
+
+/** Alvos pontuais: palavra do usuário → seletor(es) reais do runtime V2. */
+const TARGETS: Array<[RegExp, string, string, "bg" | "text"]> = [
+  [/botao (de )?compra|botao comprar|botoes? de comprar/, "comprar", ".nx-acts button[data-buy],.nx-cko button:not(.ghost)", "bg"],
+  [/botao (de )?(sacola|carrinho)|\+ ?sacola/, "sacola", ".nx-acts button[data-add]", "bg"],
+  [/botoes|botao/, "botoes", "button:not(.ghost):not(.nx-fav):not(.nx-ib)", "bg"],
+  [/aviso|tarja|faixa|barra de anuncio|anuncio/, "aviso", ".nx-ann", "bg"],
+  [/rodape/, "rodape", ".nx-foot", "bg"],
+  [/barra inferior|menu inferior|barra de baixo/, "barra", ".nx-bnav", "bg"],
+  [/selos?|etiquetas?/, "selos", ".nx-badge", "bg"],
+  [/precos?/, "precos", ".nx-pr,.nx-prw b", "text"],
+  [/titulos?|nomes? dos produtos/, "titulos", ".nx-cb h3,.nx-head", "text"],
+  [/fundo|background/, "fundo", "body", "bg"],
+  [/cabecalho|topo|header/, "topo", ".nx-sbar,#nx-side", "bg"],
+  [/cards?|cartoes/, "cards", ".nx-pc", "bg"],
+];
+const STYLE_RE = /<style id="nx-edit-v2">([\s\S]*?)<\/style>/;
+function upsertRule(html: string, key: string, css: string): string {
+  const cur = html.match(STYLE_RE)?.[1] ?? "";
+  const rules = cur.split("\n").filter((l) => l && !l.startsWith(`/*${key}*/`));
+  rules.push(`/*${key}*/${css}`);
+  const tag = `<style id="nx-edit-v2">${rules.join("\n")}</style>`;
+  return STYLE_RE.test(html) ? html.replace(STYLE_RE, tag) : html.replace("</head>", `${tag}</head>`);
+}
+/** Cor global: troca a cor de destaque em todo o app (vence o tema gerado por cascata). */
+function globalAccent(html: string, c: string): string {
+  const k = ink(c);
+  const I = "!important";
+  return upsertRule(html, "accent", `:root{--nx-accent:${c}}button:not(.ghost):not(.nx-fav):not(.nx-ib){background:${c}${I};color:${k}${I};border-color:${c}${I}}.nx-ann{background:${c}${I};color:${k}${I}}a{color:${c}}`);
+}
+
+/* ---------------- produtos ---------------- */
+const PRICE = /R\$\s*\d{1,3}(?:\.\d{3})*(?:,\d{2})?|\d+(?:,\d{2})/i;
+const fmtPrice = (raw: string) => {
+  const n = Number(raw.replace(/R\$\s*/i, "").replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? "R$ " + n.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".") : null;
+};
+function findItem(items: V2Item[], text: string): number {
+  const t = flat(text);
+  let best = -1, score = 0;
+  items.forEach((it, i) => {
+    const n = flat(it.name);
+    if (t.includes(n)) { if (n.length + 100 > score) { best = i; score = n.length + 100; } return; }
+    const words = n.split(/\s+/).filter((w) => w.length > 3);
+    const hit = words.filter((w) => t.includes(w)).length;
+    if (hit >= Math.max(1, Math.ceil(words.length / 2)) && hit > score) { best = i; score = hit; }
+  });
+  return best;
+}
+
+/* ---------------- motor ---------------- */
+export function editV2(html: string, prompt: string, assetUrls: string[] = []): EditV2Result {
+  const out: EditV2Result = { html, changes: [], missing: [], card: null, renamedTo: null, paymentKey: null };
+  const d = readData(html);
+  if (!d) { out.missing.push("não encontrei os dados do aplicativo nesta versão"); return out; }
+  const t = flat(prompt);
+  let dirty = false;
+
+  // 1) Integração de pagamento (chave colada OU pedido sem chave → card).
+  const key = extractPaymentKeyV2(prompt);
+  if (key) { out.paymentKey = key; out.changes.push(`Chave do ${PAY_LABEL[key.provider]} recebida para validação.`); }
+  else if (/\b(integr\w*|ativ\w*|conect\w*|configur\w*|adicion\w*|colocar|quero)\b[^.]*\b(pagamento|pagamentos|checkout|mercado ?pago|stripe|asaas|pix|cartao)\b/.test(t) || /\b(pagamento|checkout) online\b/.test(t)) {
+    const p = pickProviderV2(prompt) ?? "mercadopago";
+    out.card = { service: p, title: `Conectar ${PAY_LABEL[p]}`, help: keyHelpV2(p), fields: [{ name: "secret", label: p === "stripe" ? "Chave secreta" : p === "asaas" ? "Chave de API" : "Access Token", placeholder: p === "stripe" ? "sk_live_..." : p === "asaas" ? "$aact_..." : "APP_USR-...", secret: true }] };
+    out.changes.push(`Abri o formulário para conectar o ${PAY_LABEL[p]}.`);
+  }
+
+  // 2) Nome da loja.
+  const nm = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero)\s+(?:o\s+)?nome\s+(?:da\s+loja|do\s+site|do\s+app|do\s+projeto|da\s+marca)?\s*(?:para|pra|por|como|:)\s*(.{2,60})/i)
+    ?? prompt.match(/\bnome\s+(?:da\s+loja|do\s+site|da\s+marca)\s*(?:é|:)\s*(.{2,60})/i);
+  if (nm) {
+    const name = unq(nm[1].split(/\s+e\s+(?:a|o|mud|troc)|[\n;]/i)[0]);
+    if (name && name !== d.brand) {
+      const old = d.brand;
+      d.brand = name; dirty = true; out.renamedTo = name;
+      out.html = out.html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(name)}</title>`).replace(/(<meta property="og:title" content=")[^"]*/, `$1${escHtml(name)}`);
+      out.changes.push(`Nome mudou de "${old}" para "${name}".`);
+    }
+  }
+
+  // 3) Slogan / frase.
+  const sl = prompt.match(/\b(?:slogan|frase(?: principal)?|subtitulo|subtítulo|descri[cç][aã]o da loja)\s*(?:para|pra|por|:|é)\s*(.{3,160})/i);
+  if (sl) { d.lead = unq(sl[1]); dirty = true; out.html = out.html.replace(/(<meta name="description" content=")[^"]*/, `$1${escHtml(d.lead)}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${escHtml(d.lead)}`); out.changes.push(`Slogan atualizado para "${d.lead}".`); }
+
+  // 4) Produtos: remover, preço, adicionar.
+  if (/\b(remov\w*|exclu\w*|apag\w*|tir\w*)\b/.test(t) && !/\bfoto|imagem\b/.test(t)) {
+    const i = findItem(d.items, prompt);
+    if (i >= 0) { out.changes.push(`Produto "${d.items[i].name}" removido.`); d.items.splice(i, 1); dirty = true; }
+    else if (/\bproduto\b/.test(t)) out.missing.push("não identifiquei qual produto remover — escreva o nome como aparece na loja");
+  }
+  const priceChange = /\b(preco|valor)\b/.test(t) && /\b(muda|troca|altera|coloca|deixa|para|pra)\w*\b/.test(t);
+  if (priceChange && !/\badicion|novo produto|inclu/.test(t)) {
+    const i = findItem(d.items, prompt);
+    const pm = prompt.match(new RegExp(`(?:para|pra|por)\\s*(${PRICE.source})`, "i"));
+    const p = pm ? fmtPrice(pm[1]) : null;
+    if (i >= 0 && p) { out.changes.push(`Preço de "${d.items[i].name}" mudou de ${d.items[i].price ?? "—"} para ${p}.`); d.items[i].price = p; dirty = true; }
+    else out.missing.push(i < 0 ? "não identifiquei de qual produto mudar o preço" : "não encontrei o novo preço (ex.: para R$ 199,90)");
+  }
+  const add = prompt.match(/\b(?:adicion\w*|inclu\w*|cri\w*|coloca\w*)\s+(?:um|uma|o|a)?\s*(?:novo\s+)?(?:produto\s*:?\s*)?(.{2,80}?)\s+(?:por|a|de|custando|valor)\s+(R\$\s*[\d.,]+|\d+,\d{2})/i);
+  if (add && !/\bpreco\b/.test(t)) {
+    const name = unq(add[1]); const p = fmtPrice(add[2]);
+    if (name && p && findItem(d.items, name) < 0) { d.items.push({ name, price: p, description: null, image: assetUrls[0] ?? null }); dirty = true; out.changes.push(`Produto "${name}" adicionado por ${p}.`); }
+  }
+
+  // 5) Foto anexada → produto, banner ou logo (URL exata, sem filtros).
+  if (assetUrls.length && /\b(foto|imagem|banner|capa|logo|fundo|anex\w*|essa|esta)\b/.test(t) && !out.changes.some((c) => c.startsWith("Produto \""))) {
+    const url = assetUrls[0];
+    d.visuals = d.visuals ?? {};
+    if (/\blogo\b/.test(t)) { d.visuals.logo = url; dirty = true; out.changes.push("Logo trocada pela imagem anexada."); }
+    else if (/\b(banner|capa|fundo|principal|destaque)\b/.test(t)) { d.visuals.hero = url; dirty = true; out.changes.push("Banner trocado pela imagem anexada."); }
+    else {
+      const i = findItem(d.items, prompt);
+      if (i >= 0) { d.items[i].image = url; dirty = true; out.changes.push(`Foto de "${d.items[i].name}" trocada pela imagem anexada.`); }
+      else out.missing.push("diga onde vai a imagem: no banner, na logo ou em qual produto");
+    }
+  } else if (!assetUrls.length && /\b(troc|mud)\w*\b[^.]*\b(foto|imagem)\b[^.]*\b(essa|esta|anexad\w*)\b/.test(t)) {
+    out.missing.push("não chegou nenhuma imagem anexada — anexe a foto e envie de novo");
+  }
+
+  // 6) Cores — pontual (alvo citado) ou global.
+  const color = pickColor(prompt);
+  if (color && /\b(cor|cores|colori\w*|pint\w*|deix\w*|mud\w*|troc\w*|tema|azul|verde|vermelh\w*|preto|branc\w*|amarel\w*|rosa|roxo|laranja|dourad\w*)\b/.test(t)) {
+    const tg = TARGETS.find(([re]) => re.test(t));
+    if (tg && !/\b(site|loja|app) (todo|inteir\w*)\b|\bcor principal\b|\btema\b/.test(t)) {
+      const [, key2, sel, mode] = tg;
+      const css = mode === "text" ? `${sel}{color:${color}!important}` : `${sel}{background:${color}!important;color:${ink(color)}!important;border-color:${color}!important}`;
+      out.html = upsertRule(out.html, key2, css);
+      out.changes.push(`Cor de "${key2}" alterada para ${color}.`);
+    } else { out.html = globalAccent(out.html, color); out.changes.push(`Cor principal do site alterada para ${color}.`); }
+  }
+
+  if (dirty) out.html = writeData(out.html, d);
+  if (!out.changes.length && !out.missing.length) out.missing.push("não entendi o que mudar. Exemplos: \"mude o nome para X\", \"deixe o botão comprar verde\", \"troque a foto do produto Y por essa\", \"mude o preço do Y para R$ 99,90\", \"quero integrar o pagamento\"");
+  return out;
+}
+
+/** Ativa o pagamento online numa loja já criada (só depois da chave verificada). */
+export function enablePaymentInHtml(html: string): string | null {
+  const d = readData(html);
+  if (!d?.cloud) return null;
+  d.cloud.pay = "/api/public/app-pay";
+  return writeData(html, d);
+}

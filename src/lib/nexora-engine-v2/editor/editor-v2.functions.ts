@@ -1,0 +1,78 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
+
+/** Carrega projeto+versão atual do dono (lança se não for dele). */
+async function load(projectId: string, userId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: project } = await supabaseAdmin.from("ai_builder_projects").select("id,name,current_version_id").eq("id", projectId).eq("user_id", userId).maybeSingle();
+  if (!project?.current_version_id) throw new Error("Projeto não encontrado ou ainda sem versão.");
+  const { data: version } = await supabaseAdmin.from("ai_builder_versions").select("html").eq("id", project.current_version_id).eq("project_id", project.id).maybeSingle();
+  return { sb: supabaseAdmin, project, html: String(version?.html ?? "") };
+}
+
+async function saveVersion(sb: Awaited<ReturnType<typeof load>>["sb"], userId: string, projectId: string, html: string, prompt: string) {
+  const { data: id, error } = await sb.rpc("ai_builder_create_version" as never, { _user_id: userId, _project_id: projectId, _html: html, _prompt: prompt.slice(0, 500) } as never);
+  if (error) throw new Error(error.message);
+  const { data: pub } = await sb.from("published_sites").select("slug").eq("project_id", projectId).eq("user_id", userId).maybeSingle();
+  return { versionId: id as string | null, publishedSlug: pub?.slug ?? null };
+}
+
+/** Edição pelo chat de apps/lojas criados pelo Motor V2. */
+export const editAppV2ByChat = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), prompt: z.string().trim().min(2).max(2000), assetUrls: z.array(z.string().url().max(2000)).max(12).optional() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { editV2, isV2App, enablePaymentInHtml } = await import("./index");
+    const { stripPaymentKeysV2, PAY_LABEL } = await import("../payments");
+    const { sb, project, html } = await load(data.projectId, context.userId);
+    if (!isV2App(html)) throw new Error("Este projeto não é um aplicativo do novo motor.");
+    const r = editV2(html, data.prompt, data.assetUrls ?? []);
+    let out = r.html;
+    const changes = [...r.changes];
+    const missing = [...r.missing];
+    if (r.paymentKey) {
+      const ps = await import("../payments.server");
+      const v = await ps.verifyPaymentKeyV2(r.paymentKey.provider, r.paymentKey.secret);
+      const ix = changes.findIndex((c) => c.startsWith("Chave do ")); if (ix >= 0) changes.splice(ix, 1);
+      if (!v.ok) missing.push(`não ativei o ${PAY_LABEL[r.paymentKey.provider]}: ${v.error}`);
+      else {
+        await ps.savePaymentConfigV2(String(project.id), context.userId, r.paymentKey.provider, r.paymentKey.secret, v.label);
+        const en = enablePaymentInHtml(out);
+        if (en) { out = en; changes.push(`Pagamento online pelo ${PAY_LABEL[r.paymentKey.provider]} ativado${v.label ? ` (conta ${v.label})` : ""}.`); }
+        else missing.push("a chave foi salva, mas esta loja foi criada sem banco de pedidos; gere a loja de novo para ativar o pagamento");
+      }
+    }
+    const safePrompt = stripPaymentKeysV2(data.prompt);
+    const changed = out !== html;
+    const saved = changed ? await saveVersion(sb, context.userId, project.id, out, safePrompt) : { versionId: null, publishedSlug: null };
+    if (r.renamedTo) await sb.from("ai_builder_projects").update({ name: r.renamedTo } as never).eq("id", project.id).eq("user_id", context.userId);
+    const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ");
+    await sb.from("ai_builder_messages").insert([
+      { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },
+      { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },
+    ] as never);
+    return { status: changed ? "applied" : r.card ? "card" : "not_applied", summary, changes, missing, card: r.card, renamedTo: r.renamedTo, html: changed ? out : null, ...saved, publishRequired: changed && !!saved.publishedSlug };
+  });
+
+/** Envio do card de integração: valida a chave no provedor, cifra e ativa. */
+export const submitIntegrationCardV2 = createServerFn({ method: "POST" })
+  .middleware([requireVerifiedAuth])
+  .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), secret: z.string().trim().min(10).max(500) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { extractPaymentKeyV2, PAY_LABEL } = await import("../payments");
+    const { enablePaymentInHtml } = await import("./index");
+    const key = extractPaymentKeyV2(data.secret);
+    if (!key) return { ok: false as const, error: "Formato de chave não reconhecido. Confira se copiou a chave completa." };
+    const ps = await import("../payments.server");
+    const v = await ps.verifyPaymentKeyV2(key.provider, key.secret);
+    if (!v.ok) return { ok: false as const, error: `O ${PAY_LABEL[key.provider]} recusou: ${v.error}.` };
+    const { sb, project, html } = await load(data.projectId, context.userId);
+    await ps.savePaymentConfigV2(String(project.id), context.userId, key.provider, key.secret, v.label);
+    const en = enablePaymentInHtml(html);
+    if (!en) return { ok: false as const, error: "Chave salva, mas esta loja foi criada sem banco de pedidos; gere a loja de novo para ativar o pagamento." };
+    const saved = await saveVersion(sb, context.userId, project.id, en, `Integração ${PAY_LABEL[key.provider]}`);
+    const msg = `Pagamento online pelo ${PAY_LABEL[key.provider]} ativado${v.label ? ` (conta ${v.label})` : ""}.`;
+    await sb.from("ai_builder_messages").insert({ project_id: project.id, user_id: context.userId, role: "assistant", content: msg } as never);
+    return { ok: true as const, message: msg, ...saved };
+  });

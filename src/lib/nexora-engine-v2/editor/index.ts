@@ -90,7 +90,8 @@ function upsertRule(html: string, key: string, css: string): string {
 /** Cor global: troca a cor de destaque em todo o app (vence o tema gerado por cascata). */
 function globalAccent(html: string, c: string): string {
   const k = ink(c);
-  return upsertRule(html, "accent", `:root{--nx-accent:${c}}button:not(.ghost):not(.nx-fav):not(.nx-ib){background:${c};color:${k};border-color:${c}}.nx-chips button:not(.ghost){background:${c};color:${k}}.nx-ann{background:${c};color:${k}}a{color:${c}}`.replace(/;/g, "!important;").replace(/!important;!important;/g, "!important;").replace(/\}/g, "!important}").replace(/!important!important/g, "!important").replace(/\{([^}]*)!important\}/g, (_m, b) => `{${b}}`));
+  const I = "!important";
+  return upsertRule(html, "accent", `:root{--nx-accent:${c}}button:not(.ghost):not(.nx-fav):not(.nx-ib){background:${c}${I};color:${k}${I};border-color:${c}${I}}.nx-ann{background:${c}${I};color:${k}${I}}a{color:${c}}`);
 }
 
 /* ---------------- produtos ---------------- */

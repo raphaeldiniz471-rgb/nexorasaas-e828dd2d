@@ -6,7 +6,7 @@ import { COMMERCE_JS } from "./commerce";
  * vindos SÓ do prompt. Sem itens reais → pergunta ao cliente. Nunca inventa dados.
  */
 export type AppKind = "store" | "saas" | "marketplace" | "media";
-export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null };
+export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null; old?: string | null; rating?: { score: string; count: number | null } | null; sold?: number | null; tag?: string | null };
 export type AppCloud = { url: string; key: string; app: string; pay?: string | null; guest?: boolean };
 export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null; visuals?: AppVisuals | null; prompt?: string };
 /** Identidade visual por IA (opcional): logo, capa e ícones 3D. Ausente → visual CSS padrão. */
@@ -28,9 +28,22 @@ export function pickListItems(prompt: string): AppItem[] {
   if (!m) return [];
   const raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   return raw.split(/;|\n/).map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {
+    // Dados comerciais SÓ quando o dono escreve: "de R$ 349 por R$ 289", "nota 4.8 (124)", "520 vendidos", "[Mais vendido]".
+    const om = x.match(/\bde\s+(R\$\s*\d[\d.,]*)\s+por\s+/i);
+    const old = om ? om[1].replace(/[.,]+$/, "") : null;
+    if (om) x = x.replace(om[0], "");
+    const rm = x.match(/(?:nota|★)\s*([1-5](?:[.,]\d)?)\s*(?:\((\d{1,6})\s*(?:avalia[cç][oõ]es)?\))?/i);
+    const sm = x.match(/(\d{1,7})\s+vendidos/i);
+    const tm = x.match(/\[([^\]]{2,24})\]/);
+    x = x.replace(rm?.[0] ?? "\u0000", "").replace(sm?.[0] ?? "\u0000", "").replace(tm?.[0] ?? "\u0000", "").replace(/[·|]\s*$/, "");
     const pm = x.match(/R\$\s*\d[\d.,]*/);
     const price = pm ? pm[0].replace(/[.,]+$/, "") : null;
-    return { name: x.replace(/R\$\s*\d[\d.,]*/, "").replace(/[\s\-–:,.]+$/, "").trim(), price, description: null };
+    const item: AppItem = { name: x.replace(/R\$\s*\d[\d.,]*/, "").replace(/[\s\-–:,.·|]+$/, "").trim(), price, description: null };
+    if (old) item.old = old;
+    if (rm) item.rating = { score: rm[1].replace(",", "."), count: rm[2] ? +rm[2] : null };
+    if (sm) item.sold = +sm[1];
+    if (tm) item.tag = tm[1].trim();
+    return item;
   }).filter((x) => x.name);
 }
 

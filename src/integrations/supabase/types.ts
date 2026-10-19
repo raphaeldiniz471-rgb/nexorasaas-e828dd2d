@@ -14276,6 +14276,39 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_coupons: {
+        Row: {
+          active: boolean
+          app_id: string
+          code: string
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          value: number
+        }
+        Insert: {
+          active?: boolean
+          app_id: string
+          code: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          value: number
+        }
+        Update: {
+          active?: boolean
+          app_id?: string
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          value?: number
+        }
+        Relationships: []
+      }
       nx_app_listings: {
         Row: {
           app_id: string
@@ -14310,12 +14343,17 @@ export type Database = {
         Row: {
           app_id: string
           buyer_email: string | null
+          coupon_code: string | null
           created_at: string
+          discount: number
           id: string
           items: Json
           pay_ref: string | null
           seller_ids: string[]
+          shipping: Json
+          shipping_cost: number
           status: string
+          subtotal: number
           total: number
           updated_at: string
           user_id: string
@@ -14323,12 +14361,17 @@ export type Database = {
         Insert: {
           app_id: string
           buyer_email?: string | null
+          coupon_code?: string | null
           created_at?: string
+          discount?: number
           id?: string
           items?: Json
           pay_ref?: string | null
           seller_ids?: string[]
+          shipping?: Json
+          shipping_cost?: number
           status?: string
+          subtotal?: number
           total?: number
           updated_at?: string
           user_id?: string
@@ -14336,12 +14379,17 @@ export type Database = {
         Update: {
           app_id?: string
           buyer_email?: string | null
+          coupon_code?: string | null
           created_at?: string
+          discount?: number
           id?: string
           items?: Json
           pay_ref?: string | null
           seller_ids?: string[]
+          shipping?: Json
+          shipping_cost?: number
           status?: string
+          subtotal?: number
           total?: number
           updated_at?: string
           user_id?: string
@@ -22113,8 +22161,21 @@ export type Database = {
         Args: { _project_id: string; _to_email: string }
         Returns: Json
       }
+      nx_app_coupon_check: {
+        Args: { _app: string; _code: string }
+        Returns: {
+          code: string
+          kind: string
+          value: number
+        }[]
+      }
       nx_app_is_staff: { Args: { _app: string }; Returns: boolean }
+      nx_app_shipping_quote: {
+        Args: { _method: string; _subtotal: number; _uf: string }
+        Returns: number
+      }
       nx_app_user_id_by_email: { Args: { _email: string }; Returns: string }
+      nx_cpf_valid: { Args: { _cpf: string }; Returns: boolean }
       nx_exec_saas_migration: {
         Args: {
           _migration_hash: string

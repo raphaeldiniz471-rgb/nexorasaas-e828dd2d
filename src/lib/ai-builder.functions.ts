@@ -1265,13 +1265,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           (async () => {
             if (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace") return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
-            if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, 4) });
+            if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 12 : 4) });
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
-            visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", modules: (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
+            visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: kindV2, modules: kindV2 === "store" ? [] : (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
           })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
         ]);
         // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.

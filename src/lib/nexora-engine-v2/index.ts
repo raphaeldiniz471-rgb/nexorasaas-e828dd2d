@@ -223,8 +223,10 @@ export function runEngineV2(input: V2Input): V2Result {
       stages.push(`app:${kind}`);
       // Subtítulo de SaaS: a proposta escrita no prompt ("SaaS X para gestão hospitalar"), nunca nome de plano.
       const sub = input.prompt.match(/chamad[oa]\s+["“]?[^\s,."”]+["”]?\s*,?\s*((?:para|de|um|uma)?\s*[^.\n]{8,140})/i);
-      const lead2 = sub ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
-      const items = b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
+      const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i);
+      const lead2 = slogan ? cleanLabel(slogan[1]) : sub ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
+      const listed = kind === "store" ? pickListItems(input.prompt) : [];
+      const items = listed.length ? listed : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
       if (!items.length) items.push(...pickListItems(input.prompt));
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);

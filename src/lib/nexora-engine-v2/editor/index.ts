@@ -31,7 +31,7 @@ const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const unq = (s: string) => s.trim().replace(/^["“'«]+|["”'».!]+$/g, "").trim();
 
 export function isV2App(html: string): boolean {
-  return DATA_RE.test(html) && /data-app="/.test(html);
+  return DATA_RE.test(html);
 }
 
 export function readData(html: string): V2Data | null {
@@ -70,6 +70,8 @@ const TARGETS: Array<[RegExp, string, string, "bg" | "text"]> = [
   [/botao (de )?(sacola|carrinho)|\+ ?sacola/, "sacola", ".nx-acts button[data-add]", "bg"],
   [/botoes|botao/, "botoes", ".nx-acts button,.nx-cko button:not(.ghost)", "bg"],
   [/aviso|tarja|faixa|barra de anuncio|anuncio/, "aviso", ".nx-ann", "bg"],
+  [/banner|capa|destaque principal/, "banner", ".nx-shero", "bg"],
+  [/categorias|pilulas|filtros/, "categorias", ".nx-chips button", "bg"],
   [/rodape/, "rodape", ".nx-foot", "bg"],
   [/barra inferior|menu inferior|barra de baixo/, "barra", ".nx-bnav", "bg"],
   [/selos?|etiquetas?/, "selos", ".nx-badge", "bg"],
@@ -131,8 +133,10 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   }
 
   // 2) Nome da loja.
-  const nm = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero)\s+(?:o\s+)?nome\s+(?:da\s+loja|do\s+site|do\s+app|do\s+projeto|da\s+marca)?\s*(?:para|pra|por|como|:)\s*(.{2,60})/i)
-    ?? prompt.match(/\bnome\s+(?:da\s+loja|do\s+site|da\s+marca)\s*(?:é|:)\s*(.{2,60})/i);
+  const nm = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero|bot\w*|deix\w*)\s+(?:o\s+)?(?:nome|t[íi]tulo)\s+(?:d[aoe]\s+(?:loja|site|app|aplicativo|projeto|marca|empresa)\s*)?(?:para|pra|por|como|de|:)\s*(.{2,60})/i)
+    ?? prompt.match(/\b(?:nome|t[íi]tulo)\s+(?:d[aoe]\s+(?:loja|site|marca|app|empresa)\s*)?(?:é|:|agora\s+é)\s*(.{2,60})/i)
+    ?? prompt.match(/\b(?:renomei\w*)\s+(?:a\s+loja|o\s+site|o\s+app|o\s+projeto)?\s*(?:para|pra|como)\s+(.{2,60})/i)
+    ?? prompt.match(/\b(?:a\s+loja|o\s+site|o\s+app|a\s+marca)\s+(?:agora\s+)?(?:vai\s+se\s+chamar|se\s+chama|passa\s+a\s+se\s+chamar)\s+(.{2,60})/i);
   if (nm) {
     const name = unq(nm[1].split(/\s+e\s+(?:a|o|mud|troc)|[\n;]/i)[0]);
     if (name && name !== d.brand) {

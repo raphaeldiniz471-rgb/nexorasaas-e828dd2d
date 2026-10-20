@@ -123,7 +123,7 @@ function detectBusinessNoun(prompt: string, brand: string | null): { noun: strin
 function extractBusinessName(prompt: string): { name: string | null; ev?: string } {
   const explicit =
     prompt.match(
-      /\b(?:se chama|chamad[oa]|nome(?: do (?:site|neg[óo]cio|projeto))?(?: é|:)?)\s+["“']?([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']?/i,
+      /\b(?:se chama|chamad[oa]|nome(?:\s+d[aoe]\s+(?:site|neg[óo]cio|projeto|loja|marca|empresa|app|aplicativo|sistema|plataforma))?\s*(?:é|:)?)\s*["“']?([A-Za-zÀ-ÿ0-9&.\-' ]{2,42})["”']?/i,
     ) ||
     // "para a padaria Casa do Sabor", "do salão Bela Arte" — qualquer tipo de
     // negócio em minúsculas seguido do nome próprio do usuário.

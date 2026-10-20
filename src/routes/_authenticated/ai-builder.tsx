@@ -1078,7 +1078,7 @@ export function BuilderPage() {
     // chat (substitui o antigo "Editor do Site"): muda só o que foi pedido,
     // grava nova versão e pede republicação para o link público atualizar.
     // MOTOR DE EDIÇÃO V2 — apps/lojas do Motor V2 (#nx-data) editados pelo estado.
-    if (activeId && versionsCount > 0 && /data-app="/.test(html ?? "") && /id="nx-data"/.test(html ?? "")) {
+    if (activeId && versionsCount > 0 && /id="nx-data"/.test(html ?? "")) {
       setSending(true);
       setInput("");
       startLiveTurn(t);
@@ -1121,7 +1121,10 @@ export function BuilderPage() {
       return;
     }
 
-    if (activeId && !projectAlreadyHasSystem && versionsCount > 0 && !/data-app="/.test(html ?? "")) {
+    // Roteador único: qualquer projeto com HTML já gerado (com ou sem spec)
+    // é editado cirurgicamente pelo HTML; o orquestrador de componentes fica
+    // só para projetos sem HTML — evita "sem alterações executáveis".
+    if (activeId && versionsCount > 0 && (html ?? "").trim().length > 0 && !/id="nx-data"/.test(html ?? "")) {
       setSending(true);
       setInput("");
       startLiveTurn(t);

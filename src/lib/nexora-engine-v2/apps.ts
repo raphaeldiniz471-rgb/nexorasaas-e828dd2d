@@ -194,12 +194,22 @@ document.addEventListener("input",function(ev){var nm=ev.target.name;if(ev.targe
 const PALETTE: Array<[RegExp, string, string]> = [
   [/dourad|ouro|gold/, "#d4af37", "#b8962e"], [/azul|blue/, "#60a5fa", "#3b82f6"], [/roxo|violeta|lil[aá]s/, "#a78bfa", "#8b5cf6"],
   [/vermelh|red/, "#f87171", "#ef4444"], [/laranja/, "#fb923c", "#f97316"], [/rosa|pink/, "#f472b6", "#ec4899"],
-  [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
+  [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom|bege/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
 ];
-/** Cor de destaque vinda do prompt + texto do botão com contraste garantido (WCAG). */
+// Neutras: valem quando citadas junto de "botão" (ex.: "botão preto"), ou se nenhuma cor viva for citada.
+const NEUTRAL: Array<[RegExp, string, string]> = [
+  [/\b(pret[oa]s?|black)\b/, "#3a3d45", "#0a0b0e"], [/\b(branc[oa]s?|white)\b/, "#ffffff", "#f4f4f5"], [/\b(cinza|grafite|prata|chumbo)\b/, "#9ca3af", "#4b5563"],
+];
+const hexAccent = (h: string): [RegExp, string, string] => [/x/, h, h];
+/** Cor de destaque vinda do prompt + texto do botão com contraste garantido (WCAG).
+ *  Prioridade: cor (ou #hex) escrita junto de "botão" → #hex → cor viva → neutra → verde. */
 export function appAccent(prompt = ""): { light: string; base: string; ink: string } {
   const p = prompt.toLowerCase();
-  const hit = PALETTE.find(([re]) => re.test(p)) ?? PALETTE[PALETTE.length - 1];
+  const near = p.match(/bot(?:[aã]o|[oõ]es)[^.\n]{0,60}/)?.[0] ?? "";
+  const nearHex = near.match(/#[0-9a-f]{6}\b/)?.[0];
+  const anyHex = p.match(/#[0-9a-f]{6}\b/)?.[0];
+  const hit = (near && (nearHex ? hexAccent(nearHex) : [...PALETTE, ...NEUTRAL].find(([re]) => re.test(near))))
+    || (anyHex ? hexAccent(anyHex) : null) || PALETTE.find(([re]) => re.test(p)) || NEUTRAL.find(([re]) => re.test(p)) || PALETTE[PALETTE.length - 1];
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hit[2].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return { light: hit[1], base: hit[2], ink: (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#0b0b0d" : "#ffffff" };

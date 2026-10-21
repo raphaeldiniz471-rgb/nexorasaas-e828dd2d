@@ -201,7 +201,7 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   if (sl) { d.lead = unq(sl[1]); dirty = true; out.html = out.html.replace(/(<meta name="description" content=")[^"]*/, `$1${escHtml(d.lead)}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${escHtml(d.lead)}`); out.changes.push(`Slogan atualizado para "${d.lead}".`); }
 
   // 4) Produtos: remover, preço, adicionar.
-  if (/\b(remov\w*|exclu\w*|apag\w*|tir\w*)\b/.test(t) && !/\bfoto|imagem\b/.test(t)) {
+  if (/\b(remov\w*|exclu\w*|apag\w*|tir\w*|delet\w*)\b/.test(t) && !/\bfoto|imagem\b/.test(t)) {
     const i = resolveItem(d.items, prompt);
     if (i >= 0) { out.changes.push(`Produto "${d.items[i].name}" removido.`); d.items.splice(i, 1); dirty = true; }
     else if (/\bproduto\b/.test(t)) out.missing.push("não identifiquei qual produto remover — escreva o nome como aparece na loja");

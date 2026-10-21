@@ -1,6 +1,6 @@
 /** Resultado final do Node Execution Worker (idempotente). */
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeExecutionWorker, jsonResponse } from "./_auth";
+import { authorizeExecutionWorker, jsonResponse } from "./-_auth";
 
 export const Route = createFileRoute("/api/public/execution/result")({
   server: {

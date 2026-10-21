@@ -1,6 +1,6 @@
 /** Log stream do Node Execution Worker para a Nexora. */
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeExecutionWorker, jsonResponse } from "./_auth";
+import { authorizeExecutionWorker, jsonResponse } from "./-_auth";
 
 type Incoming = {
   executionId: string;

@@ -3,7 +3,7 @@
  * Chamado exclusivamente pelo Node Execution Worker (token dedicado).
  */
 import { createFileRoute } from "@tanstack/react-router";
-import { authorizeExecutionWorker, jsonResponse } from "./_auth";
+import { authorizeExecutionWorker, jsonResponse } from "./-_auth";
 
 export const Route = createFileRoute("/api/public/execution/claim")({
   server: {

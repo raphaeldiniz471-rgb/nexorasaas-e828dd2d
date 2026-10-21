@@ -1,195 +1,92 @@
 import { useEffect, useRef, type ReactNode } from "react";
-
-type Pane = 1 | 2;
+import { SWIPE_CONFIG as C, decideAxis, resolveSwipe, type Pane } from "./swipe-gesture";
 
 interface Props {
   pane: Pane;
   onChange: (p: Pane) => void;
   chat: ReactNode;
   preview: ReactNode;
+  canOpenPreview?: boolean;
 }
 
-// Curva premium (ease-out expo-like) para o snap final.
-const SNAP_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const SNAP_MS = 320;
-// Ativa o gesto só depois de um arrasto claro, evitando trocas acidentais.
-const START_THRESHOLD = 16;
-// Exige > ~1/3 da largura para trocar de painel.
-const COMMIT_RATIO = 0.34;
-// Velocidade mínima (px/ms) para trocar com flick rápido.
-const COMMIT_VELOCITY = 0.65;
-// Resistência nas bordas (quando arrasta além do primeiro/último).
-const OVERSCROLL_RESIST = 0.28;
-// Só assume horizontal quando dx supera dy por essa razão (reduz falso-positivo).
-const HORIZONTAL_BIAS = 1.4;
-const EDGE_SWIPE_WIDTH = 28;
+const EDGE = 28;
+const INTERACTIVE = "input,textarea,select,button,a,[contenteditable='true'],[role='slider'],[data-no-swipe]";
 
-export function MobileSwipePanes({ pane, onChange, chat, preview }: Props) {
+// Preview fica à esquerda do Chat: arrastar o dedo para a direita revela o Preview.
+export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview = true }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const paneRef = useRef<Pane>(pane);
+  const s = useRef({ x: 0, y: 0, lx: 0, lt: 0, v: 0, on: false, axis: null as "h" | "v" | null, id: -1 as number, w: 0 });
 
-  const startX = useRef(0);
-  const startY = useRef(0);
-  const lastX = useRef(0);
-  const lastT = useRef(0);
-  const velocity = useRef(0);
-  const dragging = useRef(false);
-  const decided = useRef<"h" | "v" | null>(null);
-  const widthRef = useRef(0);
-  const pointerId = useRef<number | null>(null);
-
-  useEffect(() => {
-    paneRef.current = pane;
-    applyTransform(offsetFor(pane), true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pane]);
-
-  function offsetFor(p: Pane) {
-    return p === 1 ? 0 : -widthRef.current;
-  }
-
-  function applyTransform(x: number, animate: boolean) {
+  const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const offsetFor = (p: Pane) => (p === 2 ? 0 : -(s.current.w || wrapRef.current?.clientWidth || 0));
+  function apply(x: number, animate: boolean) {
     const el = trackRef.current;
     if (!el) return;
-    el.style.transition = animate ? `transform ${SNAP_MS}ms ${SNAP_EASING}` : "none";
+    el.style.transition = animate && !reduced() ? `transform ${C.durationMs}ms ${C.easing}` : "none";
     el.style.transform = `translate3d(${x}px,0,0)`;
   }
 
-  function currentBase() {
-    return offsetFor(paneRef.current);
-  }
-
-  function onPointerDown(e: React.PointerEvent) {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const width = wrapRef.current?.clientWidth ?? window.innerWidth;
-    // Gesto habilitado APENAS para retornar do Preview (pane 2) ao Chat (pane 1),
-    // a partir da borda esquerda. Chat → Preview nunca é ativado por swipe —
-    // a aba Preview só abre via botão "Visualizar".
-    if (paneRef.current !== 2) return;
-    if (e.clientX > EDGE_SWIPE_WIDTH) return;
-    widthRef.current = width;
-    pointerId.current = e.pointerId;
-    startX.current = e.clientX;
-    startY.current = e.clientY;
-    lastX.current = e.clientX;
-    lastT.current = performance.now();
-    velocity.current = 0;
-    dragging.current = true;
-    decided.current = null;
-  }
-
-  function onPointerMove(e: React.PointerEvent) {
-    if (!dragging.current || pointerId.current !== e.pointerId) return;
-    const dx = e.clientX - startX.current;
-    const dy = e.clientY - startY.current;
-
-    if (decided.current == null) {
-      if (Math.abs(dx) < START_THRESHOLD && Math.abs(dy) < START_THRESHOLD) return;
-      decided.current = Math.abs(dx) > Math.abs(dy) * HORIZONTAL_BIAS ? "h" : "v";
-      if (decided.current === "h") {
-        try {
-          (e.target as Element).setPointerCapture?.(e.pointerId);
-        } catch {}
-      }
-    }
-    if (decided.current !== "h") return;
-
-    e.preventDefault();
-
-    const now = performance.now();
-    const dt = Math.max(1, now - lastT.current);
-    velocity.current = (e.clientX - lastX.current) / dt;
-    lastX.current = e.clientX;
-    lastT.current = now;
-
-    const base = currentBase();
-    let next = base + dx;
-    const min = -widthRef.current;
-    const max = 0;
-    // Resistência elástica nas bordas.
-    if (next > max) next = max + (next - max) * OVERSCROLL_RESIST;
-    if (next < min) next = min + (next - min) * OVERSCROLL_RESIST;
-    applyTransform(next, false);
-  }
-
-  function finish(e: React.PointerEvent) {
-    if (!dragging.current || pointerId.current !== e.pointerId) return;
-    dragging.current = false;
-    pointerId.current = null;
-
-    if (decided.current !== "h") {
-      applyTransform(currentBase(), true);
-      decided.current = null;
-      return;
-    }
-    decided.current = null;
-
-    const dx = e.clientX - startX.current;
-    const w = widthRef.current || 1;
-    const v = velocity.current; // px/ms — positivo → direita
-    const cur = paneRef.current;
-
-    let target: Pane = cur;
-    const fastLeft = v < -COMMIT_VELOCITY;
-    const fastRight = v > COMMIT_VELOCITY;
-    const farLeft = dx < -w * COMMIT_RATIO;
-    const farRight = dx > w * COMMIT_RATIO;
-
-    if (cur === 1 && (fastLeft || farLeft)) target = 2;
-    else if (cur === 2 && (fastRight || farRight)) target = 1;
-
-    if (target !== cur) {
-      paneRef.current = target;
-      applyTransform(offsetFor(target), true);
-      onChange(target);
-    } else {
-      applyTransform(offsetFor(cur), true);
-    }
-  }
-
-  // Recalcula largura em resize/rotation.
+  useEffect(() => { paneRef.current = pane; apply(offsetFor(pane), true); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [pane]);
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => {
-      widthRef.current = el.clientWidth;
-      applyTransform(offsetFor(paneRef.current), false);
-    });
+    const ro = new ResizeObserver(() => { s.current.w = el.clientWidth; apply(offsetFor(paneRef.current), false); });
     ro.observe(el);
     return () => ro.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function down(e: React.PointerEvent) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as Element).closest?.(INTERACTIVE)) return;
+    if (paneRef.current === 1 && !canOpenPreview) return;
+    const st = s.current;
+    st.w = wrapRef.current?.clientWidth ?? window.innerWidth;
+    Object.assign(st, { x: e.clientX, y: e.clientY, lx: e.clientX, lt: performance.now(), v: 0, on: true, axis: null, id: e.pointerId });
+  }
+  function move(e: React.PointerEvent) {
+    const st = s.current;
+    if (!st.on || st.id !== e.pointerId) return;
+    const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if (st.axis == null) {
+      st.axis = decideAxis(dx, dy);
+      if (st.axis == null) return;
+      if (st.axis === "v") { st.on = false; return; }
+      try { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+    }
+    const now = performance.now();
+    st.v = (e.clientX - st.lx) / Math.max(1, now - st.lt);
+    st.lx = e.clientX; st.lt = now;
+    let next = offsetFor(paneRef.current) + dx;
+    const min = -st.w, max = 0;
+    if (next > max) next = max + (next - max) * C.resistance;
+    if (next < min) next = min + (next - min) * C.resistance;
+    apply(next, false);
+  }
+  function up(e: React.PointerEvent) {
+    const st = s.current;
+    if (st.id !== e.pointerId) return;
+    const wasH = st.on && st.axis === "h";
+    st.on = false; st.axis = null; st.id = -1;
+    if (!wasH) return;
+    const cur = paneRef.current;
+    let target = resolveSwipe(cur, e.clientX - st.x, st.v);
+    if (target === 2 && !canOpenPreview) target = cur;
+    apply(offsetFor(target), true);
+    if (target !== cur) { paneRef.current = target; onChange(target); }
+  }
+
+  const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up };
   return (
-    <div
-      ref={wrapRef}
-      className="relative lg:hidden h-full min-h-0 overflow-hidden touch-pan-y select-none"
-      style={{ touchAction: "pan-y" }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={finish}
-      onPointerCancel={finish}
-    >
-      <div
-        ref={trackRef}
-        className="flex h-full w-[200%] will-change-transform"
-        style={{ transform: "translate3d(0,0,0)" }}
-      >
-        <div className="h-full w-1/2 shrink-0 overflow-hidden">{chat}</div>
-        <div className="h-full w-1/2 shrink-0 overflow-hidden">{preview}</div>
+    <div ref={wrapRef} className="relative h-full min-h-0 overflow-hidden" style={{ touchAction: "pan-y" }} {...handlers}>
+      <div ref={trackRef} className="flex h-full w-[200%] will-change-transform" style={{ transform: "translate3d(-50%,0,0)" }}>
+        <div className="h-full w-1/2 shrink-0 min-h-0 overflow-y-auto" aria-hidden={pane !== 2}>{preview}</div>
+        <div className="h-full w-1/2 shrink-0 min-h-0" aria-hidden={pane !== 1}>{chat}</div>
       </div>
-      {/* Edge-swipe zone: garante gesto de voltar quando o preview (iframe) intercepta toques */}
-      {pane === 2 && (
-        <div
-          aria-hidden
-          className="absolute inset-y-0 left-0 z-20"
-          style={{ width: EDGE_SWIPE_WIDTH, touchAction: "pan-y" }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-        />
-      )}
+      {/* No Preview o iframe captura toques: faixa na borda direita garante o retorno ao Chat. */}
+      {pane === 2 && <div aria-hidden className="absolute inset-y-0 right-0 z-20" style={{ width: EDGE, touchAction: "pan-y" }} {...handlers} />}
     </div>
   );
 }

@@ -68,7 +68,10 @@ import {
   BarChart3,
   FileText,
   Upload,
+  ChevronRight as SwipeChevron,
 } from "lucide-react";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
+import { hintSeen, markHintSeen } from "@/components/ai-builder/swipe-gesture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1284,6 +1287,15 @@ export function BuilderPage() {
   const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
   hasContentRef.current = hasContent;
+  const [swipeHint, setSwipeHint] = useState(false);
+  useEffect(() => {
+    if (!activeId || !hasContent) { setSwipeHint(false); return; }
+    if (hintSeen(window.localStorage, activeId)) return;
+    markHintSeen(window.localStorage, activeId);
+    setSwipeHint(true);
+    const t = window.setTimeout(() => setSwipeHint(false), 7000);
+    return () => window.clearTimeout(t);
+  }, [activeId, hasContent]);
   const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
   useEffect(() => {
     if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;
@@ -2361,7 +2373,10 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-background">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                <div className="relative grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                  <div className="pointer-events-none absolute inset-y-0 left-14 right-14 flex items-center justify-center sm:hidden">
+                    <span className="truncate text-sm font-semibold text-foreground">{projectLabel}</span>
+                  </div>
                   <div className="flex min-w-0 items-center gap-2 sm:gap-4">
 
                     <Button
@@ -2473,39 +2488,15 @@ export function BuilderPage() {
                 </div>
               </div>
 
-              {/* Mobile: alternador suave Chat / Preview (estilo Lovable) */}
-              <div className="lg:hidden flex h-full min-h-0 flex-col">
-                <div className="shrink-0 px-3 pt-2">
-                  <div className="relative grid grid-cols-2 rounded-full border border-border bg-muted/40 p-1">
-                    <span
-                      aria-hidden
-                      className="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary/20 ring-1 ring-primary/30 transition-transform duration-300 ease-out"
-                      style={{ transform: mobilePane === 2 ? "translateX(100%)" : "translateX(0)" }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setMobilePane(1)}
-                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors ${mobilePane === 1 ? "text-foreground" : "text-muted-foreground"}`}
-                    >
-                      <Send className="h-3.5 w-3.5" /> Chat
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!hasContent}
-                      onClick={() => { if (hasContent) openPreview("user_click_visualize"); }}
-                      className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-semibold transition-colors disabled:opacity-40 ${mobilePane === 2 ? "text-foreground" : "text-muted-foreground"}`}
-                    >
-                      <Eye className="h-3.5 w-3.5" /> Preview
-                    </button>
-                  </div>
-                </div>
-                <div className="relative min-h-0 flex-1 overflow-hidden">
-                  <div
-                    className="flex h-full w-[200%] transition-transform duration-300 ease-out"
-                    style={{ transform: mobilePane === 2 ? "translateX(-50%)" : "translateX(0)" }}
-                  >
-                    <div className="h-full w-1/2 min-h-0">{ChatPanel}</div>
-                    <div className="h-full w-1/2 min-h-0 overflow-y-auto">
+              {/* Mobile: navegação por gesto Chat ⇄ Preview */}
+              <div className="lg:hidden relative h-full min-h-0">
+                <MobileSwipePanes
+                  pane={mobilePane}
+                  canOpenPreview={hasContent}
+                  onChange={(p) => { if (p === 2) { markHintSeen(window.localStorage, activeId); setSwipeHint(false); openPreview("user_click_visualize"); } else setMobilePane(1); }}
+                  chat={ChatPanel}
+                  preview={
+                    <>
                       {PreviewPanel}
                       {hasContent && (
                         <div className="flex justify-center p-3">
@@ -2514,9 +2505,19 @@ export function BuilderPage() {
                           </Button>
                         </div>
                       )}
+                    </>
+                  }
+                />
+                {swipeHint && mobilePane === 1 && (
+                  <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-4 motion-safe:animate-in motion-safe:fade-in">
+                    <div className="flex items-center gap-2 rounded-full border border-border bg-card/90 px-3 py-1.5 text-[11px] font-medium text-foreground shadow-lg backdrop-blur">
+                      <span>Arraste para a direita para ver como seu projeto ficou.</span>
+                      <span className="flex text-primary motion-safe:animate-pulse" aria-hidden>
+                        <SwipeChevron className="h-3.5 w-3.5" /><SwipeChevron className="-ml-2 h-3.5 w-3.5" />
+                      </span>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
               </>
               )}

@@ -1727,7 +1727,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       const friendly = /^[A-ZÀ-Ú]/.test(raw) && raw.length < 220 && !/fetch|network|timeout|ECONN|undefined|null|JSON/i.test(raw)
         ? raw
         : "Tivemos uma instabilidade momentânea ao criar seu projeto. Nenhum crédito foi perdido — tente novamente.";
-      return { ok: false as const, code: "SERVER_ERROR" as const, message: `${friendly}${releaseOnFailure ? " Seus créditos foram estornados." : ""}`, cost: 0, intent: "micro" as Intent, versionId: null };
+      return { ok: false as const, code: "SERVER_ERROR" as const, message: `${friendly}${releaseOnFailure && !/estorn/i.test(friendly) ? " Seus créditos foram estornados." : ""}`, cost: 0, intent: "micro" as Intent, versionId: null };
     }
   });
 

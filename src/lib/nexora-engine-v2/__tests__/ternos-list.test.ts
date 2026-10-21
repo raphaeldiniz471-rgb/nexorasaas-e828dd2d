@@ -29,7 +29,7 @@ describe("lista sem numeração e 'uma loja'", () => {
     const r = runEngineV2({ prompt: P });
     expect(r.ok).toBe(true);
     if (!r.ok) throw new Error(r.reason);
-    const d = JSON.parse(r.html!.match(/id="nx-data">([^<]+)</)![1]);
+    const d = JSON.parse((r as { html?: string }).html!.match(/id="nx-data">([^<]+)</)![1]);
     expect(d.items).toHaveLength(5);
     expect(d.brand).toBe("Ternos Moda");
   });

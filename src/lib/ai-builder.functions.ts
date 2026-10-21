@@ -1262,7 +1262,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const kindV2 = detectAppKind(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
-        const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? (availableImages ?? []).find(Boolean) ?? null : null;
+        const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         await Promise.all([
           (async () => {
             if (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace") return;

@@ -2372,7 +2372,10 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-background">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                <div className="relative grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                  <div className="pointer-events-none absolute inset-y-0 left-14 right-14 flex items-center justify-center sm:hidden">
+                    <span className="truncate text-sm font-semibold text-foreground">{projectLabel}</span>
+                  </div>
                   <div className="flex min-w-0 items-center gap-2 sm:gap-4">
 
                     <Button

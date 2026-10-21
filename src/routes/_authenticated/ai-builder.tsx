@@ -2223,8 +2223,8 @@ export function BuilderPage() {
                     }
                   }}
                   placeholder="Descreva seu projeto, negócio ou ideia..."
-                  rows={4}
-                  className="min-h-28 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  rows={2}
+                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               )}
 

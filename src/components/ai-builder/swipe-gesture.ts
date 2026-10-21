@@ -1,13 +1,13 @@
 // Regras puras da navegação por gesto Chat ⇄ Preview (mobile).
 export const SWIPE_CONFIG = {
-  minDistance: 44, // px
-  minVelocity: 0.25, // px/ms (critério adicional, nunca obrigatório)
-  fastMinDistance: 18, // flick rápido ainda exige gesto mínimo
+  minDistance: 32, // px
+  minVelocity: 0.18, // px/ms (critério adicional, nunca obrigatório)
+  fastMinDistance: 12, // flick rápido ainda exige gesto mínimo
   resistance: 0.18, // resistência visual além das bordas
-  durationMs: 220,
+  durationMs: 180,
   easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-  decideThreshold: 7, // px antes de decidir o eixo
-  horizontalBias: 1.05, // dx precisa superar dy * bias
+  decideThreshold: 12, // px antes de decidir o eixo (tolera o arco do polegar)
+  horizontalBias: 0.85, // dx precisa superar dy * bias (~50° de tolerância)
 } as const;
 
 export type Pane = 1 | 2; // 1 chat · 2 preview

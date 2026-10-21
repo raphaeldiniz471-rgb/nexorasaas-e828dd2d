@@ -1261,6 +1261,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
+        // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
+        const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? (availableImages ?? []).find(Boolean) ?? null : null;
         await Promise.all([
           (async () => {
             if (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace") return;
@@ -1271,9 +1273,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
-            visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: kindV2, modules: kindV2 === "store" ? [] : (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
+            visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: kindV2, skipHero: !!attachedHero, modules: kindV2 === "store" ? [] : (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
           })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
         ]);
+        if (attachedHero) visuals = { logo: null, icons: [], ...((visuals as { logo: string | null; hero: string | null; icons: string[] } | null) ?? {}), hero: attachedHero };
         // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.
         let v2Prompt = data.message;
         try {

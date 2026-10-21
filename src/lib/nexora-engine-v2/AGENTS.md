@@ -6,3 +6,4 @@
 - Lojas V2: cupom (`nx_app_coupons`, criado pelo dono no painel), frete por UF e CPF/endereço são recalculados pelo gatilho `nx_app_orders_guard`; `commerce.ts` é o espelho exibido no navegador — o total cobrado nunca vem do cliente.
 - Edição V2: `editor/index.ts` (puro) muta `#nx-data`, `<title>`/og e regras em `<style id="nx-edit-v2">` por alvo; pagamento tardio abre card e só liga `cloud.pay` após chave verificada — o gerador `apps.ts` nunca é tocado na edição.
 - Evolução V2: `modules.ts` (manifesto multimódulo, edição por módulo), `event-bus.ts` (eventos entre módulos, falha isolada) e `ai-gateway.ts` (saldo antes da chamada, débito só no sucesso, 402/429 viram aviso) são puros e aditivos — não alteram o gerador existente.
+- `intent.ts` (puro) interpreta catálogo por quantidade/faixa/teto ("5 ternos até 200") e tema claro; só age quando não há lista escrita pelo dono — o parser de listas continua prioritário e itens com texto de pergunta são descartados.

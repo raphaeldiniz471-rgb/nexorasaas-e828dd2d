@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/public/hooks/domain-auto-configure")(
         }
 
         const { reconcilePendingDomains } = await import("@/lib/domains/auto-provision.server");
-        const results = await reconcilePendingDomains(25);
+        const results = await reconcilePendingDomains(5);
         return new Response(
           JSON.stringify(
             {

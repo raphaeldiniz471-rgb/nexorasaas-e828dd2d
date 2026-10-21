@@ -68,7 +68,10 @@ import {
   BarChart3,
   FileText,
   Upload,
+  ChevronRight as SwipeChevron,
 } from "lucide-react";
+import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
+import { hintSeen, markHintSeen } from "@/components/ai-builder/swipe-gesture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -1284,6 +1287,14 @@ export function BuilderPage() {
   const hasSystemSpec = !!(detail.data as { systemSpec?: unknown } | undefined)?.systemSpec;
   const hasContent = !!html || hasSystemSpec;
   hasContentRef.current = hasContent;
+  const [swipeHint, setSwipeHint] = useState(false);
+  useEffect(() => {
+    if (!activeId || !hasContent) { setSwipeHint(false); return; }
+    if (hintSeen(window.localStorage, activeId)) return;
+    setSwipeHint(true);
+    const t = window.setTimeout(() => { markHintSeen(window.localStorage, activeId); setSwipeHint(false); }, 7000);
+    return () => window.clearTimeout(t);
+  }, [activeId, hasContent]);
   const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;
   useEffect(() => {
     if (typeof window !== "undefined") (window as unknown as { __nx_activeId?: string | null }).__nx_activeId = activeId;

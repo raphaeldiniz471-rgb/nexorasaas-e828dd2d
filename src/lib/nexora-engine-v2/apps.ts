@@ -40,7 +40,7 @@ export function pickNumberedItems(prompt: string): AppItem[] {
 
 /** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
 export function pickListItems(prompt: string): AppItem[] {
-  const m = prompt.match(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:[ \t]*([^\n]*)((?:\n[ \t]*(?:[-•·*]|\d{1,2}[.)])[^\n]*)*)/i);
+  const m = prompt.match(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n:]{2,80}[:\-–][ \t]*R\$[^\n]*))*)/i);
   if (!m) return pickNumberedItems(prompt);
   const raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   return raw.split(/;|\n/).map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {

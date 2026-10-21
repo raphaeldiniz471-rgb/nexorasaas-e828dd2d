@@ -35,7 +35,7 @@ export function parseCatalogIntent(prompt: string): CatalogIntent | null {
   for (const m of cnt ?? []) {
     const [, n, w] = m.match(/^(\S+)\s+(?:(?:modelos?|tipos?|pecas?|opcoes|unidades|produtos?|itens?)\s+(?:de\s+)?)?(\S+)$/) ?? [];
     const k = parseAmount(n ?? ""); if (!k || k > 30 || !w) continue;
-    if (/^(reais|real|x|vezes|anos?|dias?|meses|horas?|cores?)$/.test(w)) continue;
+    if (/^(reais|real|x|vezes|anos?|dias?|meses|horas?|cores?|lojas?|sites?|e-?commerces?|ecommerces?|sistemas?|marcas?|vitrines?|apps?|aplicativos?|plataformas?|empresas?|identidades?|catalogos?|pagina|paginas|landing|saas)$/.test(w)) continue;
     count = k; noun = STOP.test(w) ? null : w; break;
   }
   if (!count) { const g = p.match(/\b(\d{1,2})\s+(?:produtos?|itens?|modelos?|pecas?)\b/); if (g) count = +g[1]; }

@@ -41,6 +41,7 @@ async function resolveDns(name: string, type: "A" | "TXT" | "CNAME"): Promise<st
   try {
     const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, {
       headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return [];
     const json = (await res.json()) as { Answer?: Array<{ data: string }> };
@@ -146,7 +147,7 @@ export async function autoConfigureDomain(args: {
       }
     } else if (pointed) {
       try {
-        const res = await fetch(`https://${domain}/`, { method: "HEAD" });
+        const res = await fetch(`https://${domain}/`, { method: "HEAD", signal: AbortSignal.timeout(5000) });
         sslOk = res.status < 500;
       } catch {
         sslOk = false;

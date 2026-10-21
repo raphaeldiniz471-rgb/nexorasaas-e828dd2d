@@ -1291,8 +1291,9 @@ export function BuilderPage() {
   useEffect(() => {
     if (!activeId || !hasContent) { setSwipeHint(false); return; }
     if (hintSeen(window.localStorage, activeId)) return;
+    markHintSeen(window.localStorage, activeId);
     setSwipeHint(true);
-    const t = window.setTimeout(() => { markHintSeen(window.localStorage, activeId); setSwipeHint(false); }, 7000);
+    const t = window.setTimeout(() => setSwipeHint(false), 7000);
     return () => window.clearTimeout(t);
   }, [activeId, hasContent]);
   const _sreCategory = (detail.data?.project as { category?: string | null } | undefined)?.category ?? null;

@@ -114,6 +114,39 @@ function findItem(items: V2Item[], text: string): number {
   });
   return best;
 }
+const ORD: Record<string, number> = { primeir: 1, segund: 2, terceir: 3, quart: 4, quint: 5, sext: 6, setim: 7, oitav: 8, non: 9, decim: 10 };
+const NOUN = "(?:roupa|produto|item|pe[cç]a|modelo|op[cç][aã]o|card)";
+/** Índice por posição ("roupa 1", "produto 2", "o segundo produto"); -1 se não houver. */
+export function positionalIndex(text: string, count: number): number {
+  const t = flat(text);
+  const m = t.match(new RegExp(`\\b${flat(NOUN)}s?\\s*(?:n[ºo°]?\\s*|numero\\s*)?(\\d{1,2})\\b`)) ?? t.match(/\b(?:n[ºo°]|numero|#)\s*(\d{1,2})\b/);
+  let n = m ? Number(m[1]) : 0;
+  if (!n) { const o = t.match(/\b(primeir|segund|terceir|quart|quint|sext|setim|oitav|non|decim)[oa]s?\b/); if (o) n = ORD[o[1]]; }
+  if (!n && /\b(ultim[oa])\b/.test(t)) n = count;
+  return n >= 1 && n <= count ? n - 1 : -1;
+}
+function resolveItem(items: V2Item[], text: string): number {
+  const p = positionalIndex(text, items.length);
+  return p >= 0 ? p : findItem(items, text);
+}
+const cap1 = (s: string) => s.replace(/\s+/g, " ").trim().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+/** Renomeia produtos em lote: "nome da roupa 1 para X, o da roupa 2 para Y e da 3 para Z". */
+export function batchRenames(prompt: string, count: number): Array<[number, string]> {
+  const res: Array<[number, string]> = [];
+  const re = new RegExp(`(?:${NOUN}s?\\s*|\\b)(?:n[ºo°]?\\s*)?(\\d{1,2})\\s+(?:para|pra|por|como|vira|=)\\s+(.+?)(?=\\s*(?:,|;|\\.|\\s+e\\s+)?\\s*(?:(?:e\\s+)?(?:o|a)?\\s*(?:nome\\s+)?(?:d[aoe]s?\\s+)?(?:${NOUN}s?\\s*)?(?:n[ºo°]?\\s*)?\\d{1,2}\\s+(?:para|pra|por|como|vira|=))|\\s+e\\s+para\\s+|[\\n;]|$)`, "giu");
+  for (const m of prompt.matchAll(re)) {
+    const i = Number(m[1]) - 1;
+    const name = cap1(unq(m[2]).replace(/[,.]+$/, "").replace(/\s+e\s+(?:o|a|os|as)$/i, ""));
+    if (i >= 0 && i < count && name.length >= 2 && name.length <= 60 && !res.some(([j]) => j === i)) res.push([i, name]);
+  }
+  return res;
+}
+const NUM_WORDS: Record<string, number> = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10 };
+function avgPrice(items: V2Item[]): string | null {
+  const v = items.map((x) => Number((x.price ?? "").replace(/[^\d,]/g, "").replace(",", "."))).filter((n) => n > 0);
+  if (!v.length) return null;
+  return fmtPrice((Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100).toFixed(2).replace(".", ","));
+}
 
 /* ---------------- motor ---------------- */
 export function editV2(html: string, prompt: string, assetUrls: string[] = []): EditV2Result {
@@ -132,8 +165,24 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
     out.changes.push(`Abri o formulário para conectar o ${PAY_LABEL[p]}.`);
   }
 
+  // 1b) Renomear produtos (posição ou nome atual, vários por frase).
+  let itemRenamed = false;
+  if (/\b(nome|renomei\w*|chamar|chama)\b/.test(t) && new RegExp(`\\b${flat(NOUN)}s?\\b|\\b(?:d[aoe]s?)\\s+\\d{1,2}\\b`).test(t)) {
+    for (const [i, name] of batchRenames(prompt, d.items.length)) {
+      if (d.items[i].name === name) continue;
+      out.changes.push(`Produto ${i + 1} renomeado de "${d.items[i].name}" para "${name}".`);
+      d.items[i].name = name; dirty = true; itemRenamed = true;
+    }
+  }
+  if (!itemRenamed) { const rn = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*)\s+(?:o\s+)?(?:nome\s+)?(?:d[aoe]\s+)?(.{2,60}?)\s+(?:para|pra|por)\s+(.{2,60})/i);
+    if (rn && !/\b(loja|site|app|aplicativo|projeto|marca|empresa)\b/i.test(rn[1]) && !/\b(pre[cç]o|valor|cor|foto|imagem|slogan|frase)\b/i.test(rn[1])) {
+      const i = findItem(d.items, rn[1]);
+      const name = cap1(unq(rn[2].split(/[\n;]/)[0]));
+      if (i >= 0 && name && !PRICE.test(name)) { out.changes.push(`Produto "${d.items[i].name}" renomeado para "${name}".`); d.items[i].name = name; dirty = true; itemRenamed = true; }
+    } }
+
   // 2) Nome da loja.
-  const nm = prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero|bot\w*|deix\w*)\s+(?:o\s+)?(?:nome|t[íi]tulo)\s+(?:d[aoe]\s+(?:loja|site|app|aplicativo|projeto|marca|empresa)\s*)?(?:para|pra|por|como|de|:)\s*(.{2,60})/i)
+  const nm = itemRenamed ? null : prompt.match(/(?:mud\w*|troc\w*|alter\w*|renomei\w*|coloc\w*|quero|bot\w*|deix\w*)\s+(?:o\s+)?(?:nome|t[íi]tulo)\s+(?:d[aoe]\s+(?:loja|site|app|aplicativo|projeto|marca|empresa)\s*)?(?:para|pra|por|como|de|:)\s*(.{2,60})/i)
     ?? prompt.match(/\b(?:nome|t[íi]tulo)\s+(?:d[aoe]\s+(?:loja|site|marca|app|empresa)\s*)?(?:é|:|agora\s+é)\s*(.{2,60})/i)
     ?? prompt.match(/\b(?:renomei\w*)\s+(?:a\s+loja|o\s+site|o\s+app|o\s+projeto)?\s*(?:para|pra|como)\s+(.{2,60})/i)
     ?? prompt.match(/\b(?:a\s+loja|o\s+site|o\s+app|a\s+marca)\s+(?:agora\s+)?(?:vai\s+se\s+chamar|se\s+chama|passa\s+a\s+se\s+chamar)\s+(.{2,60})/i);
@@ -152,15 +201,15 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   if (sl) { d.lead = unq(sl[1]); dirty = true; out.html = out.html.replace(/(<meta name="description" content=")[^"]*/, `$1${escHtml(d.lead)}`).replace(/(<meta property="og:description" content=")[^"]*/, `$1${escHtml(d.lead)}`); out.changes.push(`Slogan atualizado para "${d.lead}".`); }
 
   // 4) Produtos: remover, preço, adicionar.
-  if (/\b(remov\w*|exclu\w*|apag\w*|tir\w*)\b/.test(t) && !/\bfoto|imagem\b/.test(t)) {
-    const i = findItem(d.items, prompt);
+  if (/\b(remov\w*|exclu\w*|apag\w*|tir\w*|delet\w*)\b/.test(t) && !/\bfoto|imagem\b/.test(t)) {
+    const i = resolveItem(d.items, prompt);
     if (i >= 0) { out.changes.push(`Produto "${d.items[i].name}" removido.`); d.items.splice(i, 1); dirty = true; }
     else if (/\bproduto\b/.test(t)) out.missing.push("não identifiquei qual produto remover — escreva o nome como aparece na loja");
   }
-  const priceChange = /\b(preco|valor)\b/.test(t) && /\b(muda|troca|altera|coloca|deixa|para|pra)\w*\b/.test(t);
+  const priceChange = /\b(preco|valor|custa\w*)\b/.test(t) && /\b(muda|troca|altera|coloca|deixa|para|pra|por)\w*\b/.test(t);
   if (priceChange && !/\badicion|novo produto|inclu/.test(t)) {
-    const i = findItem(d.items, prompt);
-    const pm = prompt.match(new RegExp(`(?:para|pra|por)\\s*(${PRICE.source})`, "i"));
+    const i = resolveItem(d.items, prompt);
+    const pm = prompt.match(new RegExp(`(?:para|pra|por|a|em)\\s*(${PRICE.source}|\\d{1,5}(?:[.,]\\d{1,2})?)\\s*(?:reais)?\\s*$`, "i")) ?? prompt.match(new RegExp(`(?:para|pra|por)\\s*(${PRICE.source}|\\d{1,5}(?:[.,]\\d{1,2})?)`, "i"));
     const p = pm ? fmtPrice(pm[1]) : null;
     if (i >= 0 && p) { out.changes.push(`Preço de "${d.items[i].name}" mudou de ${d.items[i].price ?? "—"} para ${p}.`); d.items[i].price = p; dirty = true; }
     else out.missing.push(i < 0 ? "não identifiquei de qual produto mudar o preço" : "não encontrei o novo preço (ex.: para R$ 199,90)");
@@ -169,6 +218,19 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   if (add && !/\bpreco\b/.test(t)) {
     const name = unq(add[1]); const p = fmtPrice(add[2]);
     if (name && p && findItem(d.items, name) < 0) { d.items.push({ name, price: p, description: null, image: assetUrls[0] ?? null }); dirty = true; out.changes.push(`Produto "${name}" adicionado por ${p}.`); }
+  }
+  // 4b) "adiciona mais 2 produtos" — cria vagas com o preço médio da loja (sem inventar nomes).
+  const addN = !add ? t.match(/\b(?:adicion\w*|inclu\w*|cri\w*|coloc\w*|bot\w*|poe|ponha)\s+(?:mais\s+)?(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove|dez)\s+(?:nov[oa]s?\s+)?(produtos?|itens?|item|roupas?|pecas?|modelos?)\b/) : null;
+  if (addN) {
+    const n = Math.min(10, Number(addN[1]) || NUM_WORDS[addN[1]] || 0);
+    const base = d.items.at(-1);
+    const word = cap1(addN[2].replace(/s$/, "").replace(/^ite$/, "item").replace(/^itens?$/, "item").replace(/^peca$/, "peça"));
+    const price = avgPrice(d.items);
+    for (let k = 0; k < n; k++) {
+      const name = `${word} ${d.items.length + 1}`;
+      d.items.push({ ...(base ?? {}), name, price, description: null, image: assetUrls[k] ?? base?.image ?? null } as V2Item);
+    }
+    if (n) { dirty = true; out.changes.push(`${n} produto(s) adicionado(s)${price ? ` com preço ${price}` : ""} — mude nome, preço e foto pelo chat quando quiser.`); }
   }
 
   // 5) Foto anexada → produto, banner ou logo (URL exata, sem filtros).

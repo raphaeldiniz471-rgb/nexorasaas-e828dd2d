@@ -2222,9 +2222,8 @@ export function BuilderPage() {
                       }
                     }
                   }}
-                  placeholder="Descreva seu projeto, negócio ou ideia..."
-                  rows={2}
-                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  rows={1}
+                  className="min-h-9 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               )}
 
@@ -2256,6 +2255,9 @@ export function BuilderPage() {
                       }}
                     />
                   </label>
+                </div>
+
+                <div className="relative flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setMoreOpen((v) => !v)}
@@ -2270,7 +2272,7 @@ export function BuilderPage() {
                   {moreOpen && (
                     <>
                       <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
-                      <div className="absolute bottom-9 left-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
+                      <div className="absolute bottom-9 right-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
                         {BUILDER_MENU.map((entry) =>
                           entry.kind === "group" ? (
                             <div
@@ -2294,8 +2296,6 @@ export function BuilderPage() {
                       </div>
                     </>
                   )}
-                </div>
-
                 <Button 
                   type="submit" 
                   size="icon" 
@@ -2304,6 +2304,7 @@ export function BuilderPage() {
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
                 </Button>
+                </div>
               </div>
             </form>
           </div>
@@ -2360,7 +2361,7 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-background">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border bg-background/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                <div className="grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
                   <div className="flex min-w-0 items-center gap-2 sm:gap-4">
 
                     <Button
@@ -2379,7 +2380,7 @@ export function BuilderPage() {
                     >
                       <span className="text-lg leading-none">‹</span> Voltar ao painel
                     </button>
-                    <div className="min-w-0 sm:border-l sm:border-border sm:pl-4">
+                    <div className="hidden min-w-0 sm:block sm:border-l sm:border-border sm:pl-4">
                       <div className="text-[10px] font-medium text-muted-foreground">Projeto atual</div>
                       <div className="truncate text-sm font-semibold text-foreground">{projectLabel}</div>
                     </div>
@@ -2412,9 +2413,6 @@ export function BuilderPage() {
                     <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted/40 hover:bg-accent sm:grid" aria-label="Extensões do projeto">
                       <Blocks className="h-4 w-4" />
                     </button>
-                    <Link to="/perfil" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white shadow-[0_0_24px_rgba(124,58,237,0.4)] sm:h-10 sm:w-10">
-                      {(greeting.data?.name || "?").slice(0, 1).toUpperCase()}
-                    </Link>
                   </div>
 
                 </div>

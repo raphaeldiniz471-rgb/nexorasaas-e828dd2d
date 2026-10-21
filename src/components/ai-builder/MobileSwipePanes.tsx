@@ -34,6 +34,8 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
     el.style.transition = animate && !reduced() ? `transform ${C.durationMs}ms ${C.easing}` : "none";
     el.style.transform = `translate3d(${x}px,0,0)`;
   }
+  // Película: durante o arrasto o iframe do site não rouba o toque.
+  function shield(on: boolean) { const el = trackRef.current; if (el) el.style.pointerEvents = on ? "none" : ""; }
 
   function down(p: Pt) {
     if ((p.target as Element | null)?.closest?.(INTERACTIVE)) return false;
@@ -52,6 +54,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
       st.axis = decideAxis(dx, dy);
       if (st.axis == null) return false;
       if (st.axis === "v") { st.on = false; return false; }
+      shield(true);
     }
     const now = performance.now();
     st.v = (p.x - st.lx) / Math.max(1, now - st.lt);
@@ -68,6 +71,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
     if (st.id !== p.id) return;
     const wasH = st.on && st.axis === "h";
     st.on = false; st.axis = null; st.id = -1;
+    shield(false);
     if (!wasH) return;
     const cur = paneRef.current;
     let target = resolveSwipe(cur, p.x - st.x, st.v);

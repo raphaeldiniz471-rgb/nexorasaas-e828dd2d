@@ -13,6 +13,7 @@ import { prettyPhone } from "./core/facts";
 import type { Briefing } from "./core/types";
 import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { parseRequirements } from "./structure";
+import { parseCatalogIntent, synthesizeCatalog, isPlausibleItem } from "./intent";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } from "./apps";
 export type { Blueprint } from "./vision";
 
@@ -220,8 +221,12 @@ export function pickAppBrandV2(prompt: string): [string, string] | null {
 export function appItemNamesV2(input: Pick<V2Input, "prompt" | "projectName" | "sessionContext">): string[] {
   if (!detectAppKind(input.prompt)) return [];
   const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
-  const names = b.serviceFacts.map((s) => cleanLabel(s.name)).filter(Boolean);
-  return names.length ? names : pickListItems(input.prompt).map((x) => x.name);
+  const listed = pickListItems(input.prompt).map((x) => x.name);
+  if (detectAppKind(input.prompt) === "store" && listed.length) return listed;
+  const ci = detectAppKind(input.prompt) === "store" ? parseCatalogIntent(input.prompt) : null;
+  if (ci) return synthesizeCatalog(ci).map((x) => x.name);
+  const names = b.serviceFacts.map((s) => cleanLabel(s.name)).filter(isPlausibleItem);
+  return names.length ? names : listed;
 }
 
 /** Pipeline: briefing → sanitização → montagem → portão. Nunca lança. */
@@ -243,7 +248,8 @@ export function runEngineV2(input: V2Input): V2Result {
       const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i) ?? pickSloganV2(input.prompt);
       const lead2 = slogan ? cleanLabel(slogan[1]) : sub ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
       const listed = kind === "store" ? pickListItems(input.prompt) : [];
-      const items = listed.length ? listed : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
+      const ci = kind === "store" && !listed.length ? parseCatalogIntent(input.prompt) : null;
+      const items = listed.length ? listed : ci ? synthesizeCatalog(ci) : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null })).filter((x) => isPlausibleItem(x.name));
       if (!items.length) items.push(...pickListItems(input.prompt));
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);

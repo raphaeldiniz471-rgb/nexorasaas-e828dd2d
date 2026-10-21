@@ -2223,8 +2223,8 @@ export function BuilderPage() {
                     }
                   }}
                   placeholder="Descreva seu projeto, negócio ou ideia..."
-                  rows={2}
-                  className="min-h-16 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  rows={4}
+                  className="min-h-28 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
               )}
 
@@ -2256,15 +2256,6 @@ export function BuilderPage() {
                       }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => { if (hasContent) { openPreview("user_click_visualize"); openExternalPreview(); } }}
-                    disabled={!hasContent}
-                    title="Visualizar site"
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-sky-400/40 bg-sky-500/10 px-2 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/20 disabled:opacity-40"
-                  >
-                    <Eye className="h-3.5 w-3.5" /> Visualizar
-                  </button>
                   <button
                     type="button"
                     onClick={() => setMoreOpen((v) => !v)}
@@ -2315,9 +2306,6 @@ export function BuilderPage() {
                 </Button>
               </div>
             </form>
-            <div className="relative px-4 pb-3 text-center text-[10px] text-muted-foreground">
-              O arquiteto Nexora mantém o contexto e evolui o projeto sem apagar o que já funciona.
-            </div>
           </div>
         );
 

@@ -214,6 +214,16 @@ export function appAccent(prompt = ""): { light: string; base: string; ink: stri
   const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
   return { light: hit[1], base: hit[2], ink: (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#0b0b0d" : "#ffffff" };
 }
+const lumOf = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+/** Textos dos botões escritos pelo dono: 'botão de compra com o nome "Eu quero"', 'botão do banner "Ver coleção"'. */
+export function appButtonLabels(prompt = ""): { buy: string | null; hero: string | null } {
+  const lab = (re: RegExp) => { const m = prompt.match(re); const v = m?.[1]?.trim().replace(/[.,;:!]+$/, ""); return v && v.length >= 2 ? v.slice(0, 28) : null; };
+  const named = String.raw`(?:com\s+(?:o\s+)?(?:nome|texto|escrito)|chamado|escrito|dizendo|nomeado)\s*:?\s*["“']?([^"”'.,;\n]{2,28}?)["”']?(?=\s*(?:[.,;\n]|\s+e\s|\s+na\s|\s+em\s|\s+de\s+cor|\s+cor\b|$))`;
+  return {
+    buy: lab(new RegExp(String.raw`bot[aã]o\s+(?:de\s+)?(?:compra|comprar)[^.\n]{0,30}?` + named, "i")) ?? lab(/bot[aã]o\s+(?:de\s+)?(?:compra|comprar)\s+["“]([^"”]{2,28})["”]/i),
+    hero: lab(new RegExp(String.raw`bot[aã]o\s+do\s+banner[^.\n]{0,30}?` + named, "i")) ?? lab(/bot[aã]o\s+do\s+banner\s+["“]([^"”]{2,28})["”]/i),
+  };
+}
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",");
 
 export function renderAppV2(a: AppInput): string {

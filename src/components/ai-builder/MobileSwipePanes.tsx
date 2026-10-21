@@ -118,15 +118,10 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
         <div className="h-full w-1/2 shrink-0 min-h-0 overflow-y-auto" aria-hidden={pane !== 2}>{preview}</div>
         <div className="h-full w-1/2 shrink-0 min-h-0" aria-hidden={pane !== 1}>{chat}</div>
       </div>
-      {/* No Preview o iframe captura toques: faixa na borda direita garante o retorno ao Chat. */}
+      {/* No Preview o iframe captura toques: bordas laterais (fora do site) garantem o retorno ao Chat;
+          o cabeçalho "Visão do Projeto" já fica fora do iframe e também aceita o arrasto. */}
       {pane === 2 && <div aria-hidden className="absolute inset-y-0 right-0 z-20" style={{ width: EDGE, touchAction: "pan-y" }} />}
-      {/* Abas diretas Chat ⇄ Projeto: alternância por toque, sem depender do gesto. */}
-      <div data-no-swipe className="absolute left-1/2 top-2 z-30 flex -translate-x-1/2 rounded-full border border-border bg-background/90 p-0.5 text-xs shadow-sm backdrop-blur">
-        <button type="button" onClick={() => onChange(1)} aria-pressed={pane === 1}
-          className={`rounded-full px-3 py-1 ${pane === 1 ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Chat</button>
-        <button type="button" onClick={() => canOpenPreview && onChange(2)} disabled={!canOpenPreview} aria-pressed={pane === 2}
-          className={`rounded-full px-3 py-1 disabled:opacity-40 ${pane === 2 ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Ver projeto</button>
-      </div>
+      {pane === 2 && <div aria-hidden className="absolute inset-y-0 left-0 z-20" style={{ width: 16, touchAction: "pan-y" }} />}
     </div>
   );
 }

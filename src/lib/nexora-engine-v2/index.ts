@@ -199,6 +199,23 @@ function themeVars(bp: Blueprint | null): string {
   return `:root{--bg:${p.bg};--fg:${p.fg};--primary:${p.primary};--accent:${p.accent};--muted:color-mix(in srgb,${p.bg} 92%,${p.fg})}`;
 }
 
+/** Slogan sem aspas: "use o slogan X e tbm cria..." — corta antes da próxima instrução. */
+export function pickSloganV2(prompt: string): [string, string] | null {
+  const m = prompt.match(/\bslogan\s*(?:de|como|:|é|=)?\s*([^"“\n]{6,200})/i);
+  if (!m) return null;
+  const cut = m[1].split(/[.;\n]|\s+e\s+(?:tamb[eé]m|tbm|tb)\b|\s+(?:tamb[eé]m|tbm)\s|,\s*(?:e\s+)?(?:cri[ae]|use|coloque|gere|fa[cç]a|com|as|os)\b|\s+(?:cri[ae]|gere|coloque|adicione)\s|\s+(?:roupa|pe[cç]a|item|produto|modelo)\s*\d/i)[0]!.trim().replace(/[,:\-–]+$/, "");
+  return cut.length >= 6 ? [m[0], cut] : null;
+}
+
+/** Marca de app: "chamada Jl moda, ..." aceita palavras minúsculas até a vírgula/ponto. */
+export function pickAppBrandV2(prompt: string): [string, string] | null {
+  const m = prompt.match(/chamad[oa]\s+["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[\wÀ-ú&-]+){0,2})["”]?\s*(?:[,.;\n]|$)/);
+  if (!m) return null;
+  if (m[1].split(/\s+/).slice(1).some((w) => /^(ela|ele|que|com|de|da|do|e|para|onde|deve|no|na|em|um|uma|vende|venda)$/i.test(w))) return null;
+  const name = m[1].split(/\s+/).map((w) => (w.length <= 2 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
+  return [m[0], name];
+}
+
 /** Nomes dos itens de um app (para gerar fotos antes do render). Vazio se não for app. */
 export function appItemNamesV2(input: Pick<V2Input, "prompt" | "projectName" | "sessionContext">): string[] {
   if (!detectAppKind(input.prompt)) return [];
@@ -223,7 +240,7 @@ export function runEngineV2(input: V2Input): V2Result {
       stages.push(`app:${kind}`);
       // Subtítulo de SaaS: a proposta escrita no prompt ("SaaS X para gestão hospitalar"), nunca nome de plano.
       const sub = input.prompt.match(/chamad[oa]\s+["“]?[^\s,."”]+["”]?\s*,?\s*((?:para|de|um|uma)?\s*[^.\n]{8,140})/i);
-      const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i);
+      const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i) ?? pickSloganV2(input.prompt);
       const lead2 = slogan ? cleanLabel(slogan[1]) : sub ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
       const listed = kind === "store" ? pickListItems(input.prompt) : [];
       const items = listed.length ? listed : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null }));
@@ -231,7 +248,7 @@ export function runEngineV2(input: V2Input): V2Result {
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       void questions; // perguntas não bloqueiam: seguem no chat
-      const named = input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
+      const named = pickAppBrandV2(input.prompt) ?? input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
       const appBrand = named ? named[1].trim() : brand;
       const html = renderAppV2({ kind, brand: appBrand, lead: lead2 ? lead2.charAt(0).toUpperCase() + lead2.slice(1) : (items.some((x) => x.name === lead) ? "" : lead), items, wa, cloud: input.cloud, copy: kind === "saas" ? saasCopy(input.prompt, items) : null, structure: kind === "saas" ? { ...parseRequirements(input.prompt), tables: input.entityTables ?? undefined } : null, visuals: input.visuals ?? null, prompt: input.prompt });
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };

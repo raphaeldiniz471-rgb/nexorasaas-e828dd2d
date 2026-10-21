@@ -24,14 +24,14 @@ export function detectAppKind(prompt: string): AppKind | null {
 
 /** Itens numerados em linha corrida: "roupa 1: 200 roupa 2: 190", "peça 1 - R$ 150", "Item 3: Jaqueta R$ 180". */
 export function pickNumberedItems(prompt: string): AppItem[] {
-  const re = /\b(roupas?|pe[cç]as?|itens?|produtos?|modelos?|cal[cç]ados?|t[eê]nis|tapetes?|camisas?|camisetas?|casacos?|vestidos?|bolsas?|perfumes?|kits?)\s*(\d{1,2})\s*[:\-–=]\s*([^\d\n:]{0,40}?)\s*(?:R\$\s*)?(\d{1,5}(?:[.,]\d{2})?)(?!\s*\d)/gi;
+  const re = /\b(roupas?|pe[cç]as?|itens?|produtos?|modelos?|cal[cç]ados?|t[eê]nis|tapetes?|camisas?|camisetas?|casacos?|vestidos?|bolsas?|perfumes?|kits?)\s*(\d{1,2})\s*[:\-–=]\s*([^\d\n:]{0,40}?)\s*(?:R\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d{1,5}(?:[.,]\d{2})?)(?![\d.,]*\d)/gi;
   const out: AppItem[] = []; const seen = new Set<string>();
   for (const m of prompt.matchAll(re)) {
     const label = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase().replace(/s$/, "");
     const desc = m[3].replace(/^[\s,–-]+|[\s,–-]+$/g, "").replace(/\b(por|a|de)\s*$/i, "").trim();
     const name = desc.length >= 3 ? desc.charAt(0).toUpperCase() + desc.slice(1) : `${label} ${m[2]}`;
     if (seen.has(name.toLowerCase())) continue; seen.add(name.toLowerCase());
-    const v = Number(m[4].replace(/\./g, "").replace(",", "."));
+    const raw = m[4]; const v = Number(/\.\d{3}/.test(raw) || raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw);
     out.push({ name, price: v > 0 ? `R$ ${v.toFixed(2).replace(".", ",")}` : null, description: null });
   }
   return out.slice(0, 60);

@@ -6,6 +6,14 @@ const GATEWAY = "https://ai.gateway.lovable.dev";
 // Nível "fast": modelo econômico e rápido (o antigo lovable/image-fast saiu do catálogo).
 const MODEL = "openai/gpt-image-1-mini";
 const MAX_IMAGES = 12;
+// Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;
+// o que atrasar mantém o visual padrão — o projeto é sempre entregue.
+export const IMAGE_BATCH_DEADLINE_MS = 20_000;
+export function withDeadline<T>(work: Promise<T>, ms: number, fallback: () => T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback()), ms); });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
 
@@ -61,7 +69,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
-  await Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name) => {
+  await withDeadline(Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name) => {
     try {
       const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, "item", name).catch(() => null);
       if (reused) { out[name] = reused; return; }
@@ -72,8 +80,8 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, "item", name, path, prompt).catch(() => {}); }
     } catch { /* falha individual mantém visual padrão */ }
-  }));
-  return out;
+  })).then(() => undefined), IMAGE_BATCH_DEADLINE_MS, () => undefined);
+  return { ...out };
 }
 
 /** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
@@ -93,7 +101,8 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ].filter(([k]) => !(opts.skipHero && k === "hero")) as Array<[string, string]>;
   // Em paralelo: ~10s no total em vez de 1 min em série.
-  const urls = await Promise.all(jobs.map(async ([key, prompt], i) => {
+  const partial: Array<string | null> = jobs.map(() => null);
+  const urls = await withDeadline(Promise.all(jobs.map(async ([key, prompt], i) => {
     try {
       // Ícones de módulo são genéricos: reaproveita do acervo. Logo e capa são da marca.
       const mod = key.startsWith("icon") ? opts.modules[i - 2] : null;
@@ -104,9 +113,10 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (up.error) return null;
       await saveToCatalog(supabaseAdmin, mod ? "icon" : "brand", mod ?? `${opts.brand} ${key}`, path, prompt).catch(() => {});
-      return urlFor(path);
+      partial[i] = urlFor(path);
+      return partial[i];
     } catch { return null; }
-  }));
+  })), IMAGE_BATCH_DEADLINE_MS, () => [...partial]);
   jobs.forEach(([key], i) => { const url = urls[i]; if (!url) return; if (key === "logo") out.logo = url; else if (key === "hero") out.hero = url; else out.icons.push(url); });
   return out;
 }

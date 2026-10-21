@@ -22,10 +22,25 @@ export function detectAppKind(prompt: string): AppKind | null {
   return null;
 }
 
+/** Itens numerados em linha corrida: "roupa 1: 200 roupa 2: 190", "peça 1 - R$ 150", "Item 3: Jaqueta R$ 180". */
+export function pickNumberedItems(prompt: string): AppItem[] {
+  const re = /\b(roupas?|pe[cç]as?|itens?|produtos?|modelos?|cal[cç]ados?|t[eê]nis|tapetes?|camisas?|camisetas?|casacos?|vestidos?|bolsas?|perfumes?|kits?)\s*(\d{1,2})\s*[:\-–=]\s*([^\d\n:]{0,40}?)\s*(?:R\$\s*)?(\d{1,5}(?:[.,]\d{2})?)(?!\s*\d)/gi;
+  const out: AppItem[] = []; const seen = new Set<string>();
+  for (const m of prompt.matchAll(re)) {
+    const label = m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase().replace(/s$/, "");
+    const desc = m[3].replace(/^[\s,–-]+|[\s,–-]+$/g, "").replace(/\b(por|a|de)\s*$/i, "").trim();
+    const name = desc.length >= 3 ? desc.charAt(0).toUpperCase() + desc.slice(1) : `${label} ${m[2]}`;
+    if (seen.has(name.toLowerCase())) continue; seen.add(name.toLowerCase());
+    const v = Number(m[4].replace(/\./g, "").replace(",", "."));
+    out.push({ name, price: v > 0 ? `R$ ${v.toFixed(2).replace(".", ",")}` : null, description: null });
+  }
+  return out.slice(0, 60);
+}
+
 /** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
 export function pickListItems(prompt: string): AppItem[] {
   const m = prompt.match(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:[ \t]*([^\n]*)((?:\n[ \t]*(?:[-•·*]|\d{1,2}[.)])[^\n]*)*)/i);
-  if (!m) return [];
+  if (!m) return pickNumberedItems(prompt);
   const raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   return raw.split(/;|\n/).map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {
     // Dados comerciais SÓ quando o dono escreve: "de R$ 349 por R$ 289", "nota 4.8 (124)", "520 vendidos", "[Mais vendido]".

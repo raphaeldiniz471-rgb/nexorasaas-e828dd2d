@@ -683,6 +683,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
+    // Envelope defensivo: nenhuma falha vira "Internal Server Error"; créditos reservados são estornados.
+    let releaseOnFailure: ((reason: string) => Promise<void>) | null = null;
+    try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const userId = context.userId;
 
@@ -692,10 +695,18 @@ export const chatBuilder = createServerFn({ method: "POST" })
       .eq("id", data.projectId)
       .eq("user_id", userId)
       .maybeSingle();
-    if (!project) throw new Error("Projeto não encontrado");
+    if (!project) {
+      return { ok: false as const, code: "NOT_FOUND" as const, message: "Projeto não encontrado. Atualize a página e tente de novo.", cost: 0, intent: "micro" as Intent, versionId: null };
+    }
     // Motor V2 é o único motor do criador: todas as categorias passam por aqui.
     if (!project.category) {
-      throw new Error("CATEGORY_REQUIRED: selecione uma categoria antes de gerar.");
+      // Categoria ainda não salva (clique rápido): deduz pelo pedido e grava, em vez de falhar.
+      const { inferPipelineCategory } = await import("./pipeline-router");
+      const allowedCats = ["web", "landing", "ecommerce", "saas", "dashboard", "marketplace", "internal"];
+      const guess = String(inferPipelineCategory(data.message) ?? "web");
+      const cat = allowedCats.includes(guess) ? guess : "web";
+      await supabaseAdmin.from("ai_builder_projects").update({ category: cat } as never).eq("id", project.id).eq("user_id", userId);
+      (project as { category: string | null }).category = cat;
     }
 
 
@@ -876,7 +887,9 @@ export const chatBuilder = createServerFn({ method: "POST" })
       "ai_builder_check_rate_limit" as never,
       { _user_id: userId, _max_requests: 5, _window_seconds: 60 } as never,
     );
-    if (rateError) throw new Error("Muitas solicitações. Aguarde um minuto e tente novamente.");
+    if (rateError) {
+      return { ok: false as const, code: "RATE_LIMIT" as const, message: "Você enviou várias mensagens seguidas. Aguarde um minuto e tente novamente — nenhum crédito foi cobrado.", cost: 0, intent, versionId: null };
+    }
 
     const correlationId = `builder:${data.projectId}:${Date.now()}`;
     const reservation = await reserveCredits({
@@ -906,6 +919,11 @@ export const chatBuilder = createServerFn({ method: "POST" })
     }
     const cost = reservation.cost;
     const creditOperationId = reservation.operationId;
+    // Estorno de segurança: se algo falhar daqui em diante, o envelope devolve os créditos (operação idempotente).
+    releaseOnFailure = async (reason: string) => {
+      const { releaseCredits } = await import("@/lib/credit-engine/engine.server");
+      await releaseCredits(creditOperationId, reason);
+    };
 
     // Save user msg
     await supabaseAdmin.from("ai_builder_messages").insert({
@@ -1702,6 +1720,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       structural: structuralReport,
       publishBlocked,
     };
+    } catch (error) {
+      console.error("[chatBuilder] falha capturada", error);
+      if (releaseOnFailure) await releaseOnFailure("Estorno · falha temporária no servidor").catch(() => {});
+      const raw = error instanceof Error ? error.message : String(error);
+      const friendly = /^[A-ZÀ-Ú]/.test(raw) && raw.length < 220 && !/fetch|network|timeout|ECONN|undefined|null|JSON/i.test(raw)
+        ? raw
+        : "Tivemos uma instabilidade momentânea ao criar seu projeto. Nenhum crédito foi perdido — tente novamente.";
+      return { ok: false as const, code: "SERVER_ERROR" as const, message: `${friendly}${releaseOnFailure && !/estorn/i.test(friendly) ? " Seus créditos foram estornados." : ""}`, cost: 0, intent: "micro" as Intent, versionId: null };
+    }
   });
 
 export const runP6EvolutionBenchmark = createServerFn({ method: "POST" })

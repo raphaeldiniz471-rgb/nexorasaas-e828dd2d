@@ -909,6 +909,9 @@ export function BuilderPage() {
           }
           if ((res as { code?: string }).code === "ROUTED") {
             routedReply = res as unknown as { message: string; actions?: { label: string; to: string }[] };
+          } else if ((res as { ok?: boolean }).ok === false) {
+            // Falhas controladas do servidor viram aviso amigável (nunca "Internal Server Error").
+            throw new Error((res as { message?: string }).message || "Não foi possível concluir agora. Tente novamente.");
           }
           return res;
         },

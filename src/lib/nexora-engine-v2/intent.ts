@@ -68,8 +68,11 @@ export function synthesizeCatalog(it: CatalogIntent): AppItem[] {
   const list = it.noun ? MODELS.find(([re]) => re.test(it.noun!))?.[1] : undefined;
   const base = it.noun ? title(sing(it.noun)) : "Produto";
   const max = it.max ?? null; const min = it.min ?? (max ? Math.max(1, Math.round(max * 0.7)) : null);
+  // Sem lista real do nicho: nenhum nome genérico ("X Modelo 1") é inventado — o chat pede os produtos.
+  if (!list) return [];
+  void base;
   return Array.from({ length: it.count }, (_, i) => {
-    const name = list?.[i] ?? (list ? `${list[i % list.length]} ${Math.floor(i / list.length) + 1}` : `${base} Modelo ${i + 1}`);
+    const name = list[i] ?? `${list[i % list.length]} ${Math.floor(i / list.length) + 1}`;
     let price: string | null = null;
     if (max) {
       const step = it.count > 1 ? (max - (min ?? max)) / (it.count - 1) : 0;

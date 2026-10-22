@@ -40,6 +40,9 @@ export function pickNumberedItems(prompt: string): AppItem[] {
 
 /** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
 export function pickListItems(prompt: string): AppItem[] {
+  // Normaliza quebras (CRLF/Unicode/nbsp) e listas escritas numa linha só ("A: R$ 1 B: R$ 2").
+  prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
+  prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");
   const m = prompt.match(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n:]{2,80}[:\-–][ \t]*R\$[^\n]*))*)/i);
   if (!m) return pickNumberedItems(prompt);
   const raw = (m[1] + m[2]).replace(/\.\s*$/, "");

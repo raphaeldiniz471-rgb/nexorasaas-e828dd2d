@@ -14,7 +14,7 @@ const INTERACTIVE = "input,textarea,select,button,a,[contenteditable='true'],[ro
 
 type Pt = { x: number; y: number; id: number; target: EventTarget | null };
 
-// Preview fica à esquerda do Chat: arrastar o dedo para a direita revela o Preview.
+// Chat à esquerda, Preview à direita: puxar a tela para a esquerda revela o Preview.
 // Toque usa eventos nativos (passive:false) para que o navegador não cancele o gesto ao rolar.
 export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview = true }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -27,7 +27,7 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
   const s = useRef({ x: 0, y: 0, lx: 0, lt: 0, v: 0, on: false, axis: null as "h" | "v" | null, id: -1 as number, w: 0 });
 
   const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const offsetFor = (p: Pane) => (p === 2 ? 0 : -(s.current.w || wrapRef.current?.clientWidth || 0));
+  const offsetFor = (p: Pane) => (p === 1 ? 0 : -(s.current.w || wrapRef.current?.clientWidth || 0));
   function apply(x: number, animate: boolean) {
     const el = trackRef.current;
     if (!el) return;
@@ -118,9 +118,9 @@ export function MobileSwipePanes({ pane, onChange, chat, preview, canOpenPreview
 
   return (
     <div ref={wrapRef} className="relative h-full min-h-0 overflow-hidden" style={{ touchAction: "pan-y" }} {...handlers}>
-      <div ref={trackRef} className="flex h-full w-[200%] will-change-transform" style={{ transform: "translate3d(-50%,0,0)" }}>
-        <div className="h-full w-1/2 shrink-0 min-h-0 overflow-y-auto" aria-hidden={pane !== 2}>{preview}</div>
+      <div ref={trackRef} className="flex h-full w-[200%] will-change-transform" style={{ transform: "translate3d(0,0,0)" }}>
         <div className="h-full w-1/2 shrink-0 min-h-0" aria-hidden={pane !== 1}>{chat}</div>
+        <div className="h-full w-1/2 shrink-0 min-h-0 overflow-y-auto" aria-hidden={pane !== 2}>{preview}</div>
       </div>
       {/* No Preview o iframe captura toques: bordas laterais (fora do site) garantem o retorno ao Chat;
           o cabeçalho "Visão do Projeto" já fica fora do iframe e também aceita o arrasto. */}

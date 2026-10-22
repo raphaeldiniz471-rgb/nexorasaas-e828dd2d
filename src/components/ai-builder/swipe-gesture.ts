@@ -18,14 +18,14 @@ export function decideAxis(dx: number, dy: number): "h" | "v" | null {
   return Math.abs(dx) > Math.abs(dy) * SWIPE_CONFIG.horizontalBias ? "h" : "v";
 }
 
-/** Direita (dx>0) abre Preview; esquerda (dx<0) volta ao Chat. */
+/** Preview fica à direita: dedo para a esquerda (dx<0) abre Preview; para a direita volta ao Chat. */
 export function resolveSwipe(cur: Pane, dx: number, velocity: number): Pane {
   const c = SWIPE_CONFIG;
   const far = Math.abs(dx) >= c.minDistance;
   const fast = Math.abs(velocity) >= c.minVelocity && Math.abs(dx) >= c.fastMinDistance && Math.sign(velocity) === Math.sign(dx);
   if (!far && !fast) return cur;
-  if (cur === 1 && dx > 0) return 2;
-  if (cur === 2 && dx < 0) return 1;
+  if (cur === 1 && dx < 0) return 2;
+  if (cur === 2 && dx > 0) return 1;
   return cur;
 }
 

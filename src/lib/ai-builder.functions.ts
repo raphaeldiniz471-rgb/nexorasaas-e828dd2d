@@ -841,6 +841,16 @@ export const chatBuilder = createServerFn({ method: "POST" })
       if (v2m.isEngineV2Active()) {
         const ctx = (previousMessages ?? []).map((m) => `${m.role === "user" ? "Usuário" : "Nexora"}: ${m.content}`).join("\n\n");
         const questions = v2m.missingInfoV2({ prompt: data.message, projectName: project.name, sessionContext: ctx });
+        // Loja sem produtos: pergunta no chat antes de criar (sem cobrança, sem produto-reserva).
+        const { detectAppKind: dk0, pickListItems: pl0 } = await import("./nexora-engine-v2/apps");
+        const { parseCatalogIntent: pc0, synthesizeCatalog: sc0 } = await import("./nexora-engine-v2/intent");
+        if (dk0(data.message) === "store" && !pl0(`${ctx}\n\n${data.message}`).length) {
+          const ci0 = pc0(data.message);
+          if (!(ci0 && sc0(ci0).length)) {
+            await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: v2m.STORE_NEEDS_PRODUCTS } as never);
+            return { ok: false as const, code: "ROUTED" as const, message: v2m.STORE_NEEDS_PRODUCTS, actions: [], decision: "perguntar", cost: 0, intent, versionId: null };
+          }
+        }
         if (questions.length) {
           // Opcional: não bloqueia a criação; o usuário completa depois, se quiser.
           const tip = `Já estou criando seu projeto. Se quiser deixar ainda mais completo depois, você pode me enviar (opcional):\n\n${questions.map((q) => `- ${q}`).join("\n")}`;
@@ -1309,7 +1319,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let payUrl: string | null = null;
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
-        const v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        let v2 = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
+        // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
+        if (kindV2 === "store") {
+          const { pickListItems } = await import("./nexora-engine-v2/apps");
+          const want = pickListItems(v2Prompt);
+          const okCat = (h: string) => want.every((it) => h.includes(JSON.stringify(it.name).slice(1, -1)) && (!it.price || h.includes(it.price)));
+          if (want.length && (!v2.ok || !okCat(v2.html))) {
+            console.warn("[ai-builder][v2] catálogo divergente — recompondo", v2.ok ? "itens" : v2.reason);
+            const retry = runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, itemImages: v2.ok ? itemImages : {}, visuals: v2.ok ? visuals : null, cloud: null });
+            if (retry.ok && okCat(retry.html)) v2 = retry;
+          }
+        }
         if (v2.ok) { raw = v2.html; v2Html = v2.html; console.log("[ai-builder][v2] entregue", data.projectId); }
         else console.warn("[ai-builder][v2] reprovado, motor atual mantido", v2.reason);
       }

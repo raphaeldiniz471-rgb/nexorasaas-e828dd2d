@@ -89,6 +89,14 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
 }
 
 /** Identidade visual 3D por IA para apps/SaaS: logo, capa e até 4 ícones. Falha → visual CSS padrão. */
+/** Cena do banner por nicho: ternos → homens de terno; roupas → lifestyle; demais → produto em uso. */
+export function heroScene(prompt: string): string {
+  const t = prompt.toLowerCase();
+  if (/\btern|blazer|alfaiat|costume|palet[oó]/.test(t)) return "Lifestyle campaign photography: elegant real men wearing well-tailored suits in an authentic modern urban or upscale setting, confident natural poses, natural cinematic light, shallow depth of field, people on the right side";
+  if (/roupa|moda|vestu|camis|cal[cç]a|vestid|jaquet|moletom|streetwear|t[eê]nis|cal[cç]ado|bermuda|lingerie|fitness|biqu/.test(t)) return "Lifestyle fashion campaign photography: real human models with natural poses and authentic expressions wearing the actual clothes in a real everyday setting, natural cinematic light, shallow depth of field, people on the right side";
+  return "Editorial commercial photography of the actual products shown in their real context of use, in an authentic setting that fits the theme, soft natural light, shallow depth of field, products on the right side";
+}
+
 export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
   const apiKey = process.env["LOVABLE_API_KEY"];
@@ -100,7 +108,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const jobs: Array<[string, string]> = [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
     ["hero", opts.kind === "store" || opts.kind === "marketplace"
-      ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. Lifestyle fashion campaign photography: real human models (natural poses, authentic expressions) wearing or using the actual products in a real urban or brand-fitting setting, natural cinematic light, shallow depth of field, models placed on the right side, empty negative space on the left for headline, ${colors ? `brand colors ${colors}` : "dark luxury tones"}, photorealistic, strictly no mannequins, no 3D renders, no plastic figures, no headless busts, no text, no letters, no watermark`
+      ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. ${heroScene(opts.prompt)}, natural true-to-life colors, no color tint, no color grading toward any brand color, empty negative space on the left for headline, photorealistic, strictly no mannequins, no 3D renders, no plastic figures, no headless busts, no text, no letters, no watermark`
       : `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ].filter(([k]) => !(opts.skipHero && k === "hero")) as Array<[string, string]>;

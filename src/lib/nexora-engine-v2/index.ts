@@ -246,7 +246,7 @@ export function runEngineV2(input: V2Input): V2Result {
       // Subtítulo de SaaS: a proposta escrita no prompt ("SaaS X para gestão hospitalar"), nunca nome de plano.
       const sub = input.prompt.match(/chamad[oa]\s+["“]?[^\s,."”]+["”]?\s*,?\s*((?:para|de|um|uma)?\s*[^.\n]{8,140})/i);
       const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i) ?? pickSloganV2(input.prompt);
-      const lead2 = slogan ? cleanLabel(slogan[1]) : sub ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
+      const lead2 = slogan ? cleanLabel(slogan[1]) : sub && kind !== "store" ? cleanLabel(sub[1].replace(/^(de|um|uma)\s+/i, "")) : "";
       const listed = kind === "store" ? pickListItems(input.prompt) : [];
       const ci = kind === "store" && !listed.length ? parseCatalogIntent(input.prompt) : null;
       const items = listed.length ? listed : ci ? synthesizeCatalog(ci) : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null })).filter((x) => isPlausibleItem(x.name));

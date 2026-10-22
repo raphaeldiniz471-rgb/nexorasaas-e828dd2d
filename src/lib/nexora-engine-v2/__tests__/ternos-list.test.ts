@@ -32,5 +32,12 @@ describe("lista sem numeração e 'uma loja'", () => {
     const d = JSON.parse((r as { html?: string }).html!.match(/id="nx-data">([^<]+)</)![1]);
     expect(d.items).toHaveLength(5);
     expect(d.brand).toBe("Ternos Moda");
+    expect(d.lead).not.toMatch(/^Moda com/);
+  });
+  it("loja só de ternos ganha categorias por estilo (não 'Outros')", () => {
+    const r = runEngineV2({ prompt: P });
+    const html = (r as { html: string }).html;
+    expect(html).toContain('"Ternos"]');
+    expect(html).toContain('"Slim Fit"');
   });
 });

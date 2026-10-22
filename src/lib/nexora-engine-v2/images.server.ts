@@ -58,6 +58,9 @@ async function saveToCatalog(db: Admin, kind: string, subject: string, path: str
   await db.from("ai_image_catalog").upsert({ path, kind, subject: slug(subject), tags: tokens(subject), prompt }, { onConflict: "path" });
 }
 
+// Enquadramentos alternados: evita o mesmo manequim/pose repetido em todo o catálogo.
+const ANGLES = ["three-quarter perspective view", "neatly folded flat lay from above showing fabric texture", "hung on a wooden hanger, front view", "close-up detail of cut, stitching and material", "side profile view", "styled flat lay with matching accessories"];
+
 /** Retorna { nomeDoItem: url } para os itens que receberam foto. */
 export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[] }): Promise<Record<string, string>> {
   // Estilo pedido pelo dono ("cinematográficas", "inspiradas no casaco do banner") entra em toda foto.
@@ -69,11 +72,12 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
-  await withDeadline(Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name) => {
+  await withDeadline(Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name, idx) => {
     try {
       const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, "item", name).catch(() => null);
       if (reused) { out[name] = reused; return; }
-      const prompt = `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". ${look}, centered, photorealistic, no text, no watermark.`;
+      const angle = ANGLES[idx % ANGLES.length];
+      const prompt = `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
       const bytes = await generateOne(apiKey, prompt);
       if (!bytes) return;
       const path = `${opts.projectId}/v2-${slug(name)}.png`;
@@ -96,7 +100,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const jobs: Array<[string, string]> = [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
     ["hero", opts.kind === "store" || opts.kind === "marketplace"
-      ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. Editorial commercial photography of the actual products styled on a premium set, dramatic studio lighting, rich depth, empty negative space on the left for headline, ${colors ? `brand colors ${colors}` : "dark luxury tones"}, photorealistic, no text, no letters, no watermark`
+      ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. Lifestyle fashion campaign photography: real human models (natural poses, authentic expressions) wearing or using the actual products in a real urban or brand-fitting setting, natural cinematic light, shallow depth of field, models placed on the right side, empty negative space on the left for headline, ${colors ? `brand colors ${colors}` : "dark luxury tones"}, photorealistic, strictly no mannequins, no 3D renders, no plastic figures, no headless busts, no text, no letters, no watermark`
       : `Wide atmospheric abstract mesh-lighting background for the "${opts.brand}" SaaS dashboard, volumetric light, ${style}`],
     ...opts.modules.slice(0, 4).map((m, i): [string, string] => [`icon${i}`, `Single 3D icon representing "${m}" for a business dashboard, ${style}, centered, isolated`]),
   ].filter(([k]) => !(opts.skipHero && k === "hero")) as Array<[string, string]>;

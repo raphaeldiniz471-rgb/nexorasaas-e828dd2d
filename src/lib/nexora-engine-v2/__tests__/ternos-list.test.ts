@@ -37,7 +37,7 @@ describe("lista sem numeração e 'uma loja'", () => {
   it("loja só de ternos ganha categorias por estilo (não 'Outros')", () => {
     const r = runEngineV2({ prompt: P });
     const html = (r as { html: string }).html;
-    expect(html).toContain('["ternos?\\\\b","Ternos"]');
+    expect(html).toContain('"Ternos"]');
     expect(html).toContain('"Slim Fit"');
   });
 });

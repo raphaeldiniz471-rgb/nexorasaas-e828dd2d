@@ -22,6 +22,8 @@ export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };
 
+export const STORE_NEEDS_PRODUCTS = "Para criar a loja, me informe os produtos que vão ser adicionados nela (nome e preço de cada um). Exemplo:\n\nTerno Slim Fit: R$ 200,00\nTerno Clássico: R$ 190,00";
+
 /** Dados indispensáveis ausentes → perguntas objetivas para o cliente (nunca inventa). */
 export function missingInfoV2(input: Pick<V2Input, "prompt" | "projectName" | "sessionContext">): string[] {
   const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
@@ -251,6 +253,8 @@ export function runEngineV2(input: V2Input): V2Result {
       const ci = kind === "store" && !listed.length ? parseCatalogIntent(input.prompt) : null;
       const items = listed.length ? listed : ci ? synthesizeCatalog(ci) : b.serviceFacts.filter((s) => cleanLabel(s.name)).map((s) => ({ name: cleanLabel(s.name), price: s.price ? String(s.price) : null, description: s.description ?? null })).filter((x) => isPlausibleItem(x.name));
       if (!items.length) items.push(...pickListItems(input.prompt));
+      // Loja sem nenhum produto identificável: nunca cria produto-reserva; o chat pede a lista.
+      if (kind === "store" && !items.length) return { ok: false, reason: "NEEDS_PRODUCTS", stages, questions: [STORE_NEEDS_PRODUCTS] };
       for (const it of items as Array<{ name: string; image?: string | null }>) it.image = input.itemImages?.[it.name] ?? null;
       const questions = appQuestions(kind, items);
       void questions; // perguntas não bloqueiam: seguem no chat

@@ -24,9 +24,9 @@ describe("V2 arquétipos de aplicação", () => {
     expect(detectAppKind("Loja virtual de roupas")).toBe("store");
     expect(detectAppKind("Site institucional da clínica")).toBe(null);
   });
-  it("não trava quando faltam itens (pergunta segue no chat)", () => {
+  it("loja sem itens pede os produtos no chat (sem reserva)", () => {
     const r = runEngineV2({ prompt: "Crie uma loja virtual", projectName: "Moda X" });
-    expect(r.ok).toBe(true);
+    expect(r.ok).toBe(false);
     
   });
   it("loja: busca, carrinho, total e pedido", () => {

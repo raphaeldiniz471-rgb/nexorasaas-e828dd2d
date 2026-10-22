@@ -116,6 +116,8 @@ import {
 } from "@/lib/site-publish.functions";
 import { uploadSiteMedia } from "@/lib/site-media.functions";
 import { BriefingWizard } from "@/components/ai-builder/briefing-wizard";
+import { ColorPalettePanel } from "@/components/ai-builder/color-palette-panel";
+import { appendPaletteCombo, appendCustomColors } from "@/lib/color-palettes";
 import {
   COLOR_CHOICES,
   appendColorChoice,
@@ -2095,74 +2097,12 @@ export function BuilderPage() {
                 </div>
               ) : null}
               {colorAsk ? (
-                <div className="mb-3 space-y-3 rounded-lg border border-border bg-muted/20 p-3">
-                  <div className="text-xs font-semibold text-foreground">
-                    Quais cores você quer no seu site?
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {COLOR_CHOICES.map((choice) => (
-                      <button
-                        key={choice.id}
-                        type="button"
-                        disabled={sending}
-                        onClick={async () => {
-                          const next = appendColorChoice(colorAsk.prompt, choice);
-                          const category = colorAsk.category;
-                          setColorAsk(null);
-                          await runSend(next, category, true);
-                        }}
-                        className="flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-[11px] text-foreground transition hover:bg-accent disabled:opacity-40"
-                      >
-                        <span className="flex">
-                          <span
-                            className="h-3 w-3 rounded-full border border-black/20"
-                            style={{ background: choice.primary }}
-                          />
-                          <span
-                            className="-ml-1 h-3 w-3 rounded-full border border-black/20"
-                            style={{ background: choice.support }}
-                          />
-                        </span>
-                        {choice.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      value={colorFree}
-                      onChange={(e) => setColorFree(e.target.value)}
-                      placeholder="Outra cor (ex.: azul escuro com laranja)"
-                      className="min-w-48 flex-1 rounded-md border border-border bg-background/60 px-2 py-1 text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
-                    />
-                    <button
-                      type="button"
-                      disabled={sending || !colorFree.trim()}
-                      onClick={async () => {
-                        const next = appendColorText(colorAsk.prompt, colorFree);
-                        const category = colorAsk.category;
-                        setColorAsk(null);
-                        setColorFree("");
-                        await runSend(next, category, true);
-                      }}
-                      className="rounded-full border border-border bg-background/60 px-3 py-1 text-[11px] text-foreground transition hover:bg-accent disabled:opacity-40"
-                    >
-                      Usar esta cor
-                    </button>
-                    <button
-                      type="button"
-                      disabled={sending}
-                      onClick={async () => {
-                        const original = colorAsk.prompt;
-                        const category = colorAsk.category;
-                        setColorAsk(null);
-                        await runSend(original, category, true);
-                      }}
-                      className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[11px] text-muted-foreground hover:bg-accent disabled:opacity-40"
-                    >
-                      Você escolhe
-                    </button>
-                  </div>
-                </div>
+                <ColorPalettePanel
+                  disabled={sending}
+                  onCombo={async (c) => { const ask = colorAsk; setColorAsk(null); await runSend(appendPaletteCombo(ask.prompt, c), ask.category, true); }}
+                  onCustom={async (c, on) => { const ask = colorAsk; setColorAsk(null); await runSend(appendCustomColors(ask.prompt, c, on), ask.category, true); }}
+                  onSkip={async () => { const ask = colorAsk; setColorAsk(null); await runSend(ask.prompt, ask.category, true); }}
+                />
               ) : null}
               {clarification ? (
 

@@ -15,3 +15,11 @@ describe("trava anti-concatenação de produtos", () => {
     for (const i of pickListItems("Produtos: " + L)) expect(i.name).not.toContain("R$");
   });
 });
+
+const pli = pickListItems;
+it("texto de cores após o último preço não entra no último produto", () => {
+  const r = pli('Crie uma loja de ternos. Produtos: Terno Slim Fit Italiano: R$ 200,00 / Terno Clássico Oxford: R$ 190,00 / Terno Prime Cerimonial: R$ 195,00 / Terno Tradicional Smoking: R$ 185,00 / Terno Microfibra Premium: R$ 200,00    Cores escolhidas para o projeto: combinação "Escuro e Misterioso" — cor principal #5B21B6, tema escuro.');
+  expect(r.length).toBe(5);
+  expect(r[4].name).toBe("Terno Microfibra Premium");
+  expect(r[4].price).toBe("R$ 200,00");
+});

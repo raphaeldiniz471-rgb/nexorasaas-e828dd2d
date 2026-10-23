@@ -14312,8 +14312,13 @@ export type Database = {
       nx_app_listings: {
         Row: {
           app_id: string
+          base_key: string | null
+          by_staff: boolean
           created_at: string
+          description: string | null
+          hidden: boolean
           id: string
+          image: string | null
           name: string
           price: string | null
           seller: string | null
@@ -14321,8 +14326,13 @@ export type Database = {
         }
         Insert: {
           app_id: string
+          base_key?: string | null
+          by_staff?: boolean
           created_at?: string
+          description?: string | null
+          hidden?: boolean
           id?: string
+          image?: string | null
           name: string
           price?: string | null
           seller?: string | null
@@ -14330,8 +14340,13 @@ export type Database = {
         }
         Update: {
           app_id?: string
+          base_key?: string | null
+          by_staff?: boolean
           created_at?: string
+          description?: string | null
+          hidden?: boolean
           id?: string
+          image?: string | null
           name?: string
           price?: string | null
           seller?: string | null
@@ -14528,6 +14543,27 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      nx_app_views: {
+        Row: {
+          app_id: string
+          created_at: string
+          id: number
+          item_key: string | null
+        }
+        Insert: {
+          app_id: string
+          created_at?: string
+          id?: number
+          item_key?: string | null
+        }
+        Update: {
+          app_id?: string
+          created_at?: string
+          id?: number
+          item_key?: string | null
         }
         Relationships: []
       }

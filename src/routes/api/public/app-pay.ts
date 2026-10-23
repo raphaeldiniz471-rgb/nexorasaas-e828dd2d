@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { effectivePrices, type OwnerListing } from "@/lib/nexora-engine-v2/catalog-overrides";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" } });
 
@@ -28,7 +29,8 @@ export const Route = createFileRoute("/api/public/app-pay")({
           let D: { kind?: string; items?: Array<{ name: string; price: string | null }>; cloud?: { guest?: boolean } } = {};
           try { D = m ? JSON.parse(m[1]) : {}; } catch { /* catálogo ilegível */ }
           if (D.kind !== "store" || !D.cloud?.guest) return json({ ok: false, error: "loja não aceita compra sem login" }, 403);
-          const price = new Map((D.items ?? []).map((i) => [i.name, Number(String(i.price ?? "").replace(/[^0-9,]/g, "").replace(",", ".")) || 0]));
+          const { data: ol } = await supabaseAdmin.from("nx_app_listings").select("name,price,base_key,hidden,by_staff,created_at").eq("app_id", appId).eq("by_staff", true).order("created_at", { ascending: true }).limit(300);
+          const price = effectivePrices(D.items ?? [], (ol ?? []) as OwnerListing[]);
           const clean = [];
           for (const it of items) { const n = String(it?.name ?? ""); if (!price.has(n)) return json({ ok: false, error: "produto indisponível" }, 400); clean.push({ name: n, price: price.get(n), size: String(it?.size ?? "").slice(0, 8) }); }
           const { data: ins, error } = await supabaseAdmin.from("nx_app_orders" as never).insert({ app_id: appId, buyer_email: email, items: clean, coupon_code: body.coupon ?? null, shipping: body.shipping ?? {} } as never).select("id,total").single();

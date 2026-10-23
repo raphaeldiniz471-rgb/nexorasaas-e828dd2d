@@ -20,7 +20,10 @@ export type CustomColors = { principal: string; secundaria: string; fundo: strin
 
 /** Escolha pronta → texto determinístico (o briefing/paleta lê hex e "tema"). */
 export function appendPaletteCombo(prompt: string, c: PaletteCombo): string {
-  const [a, b, d] = c.colors;
+  // Principal (botões) = cor mais viva da combinação; nunca um cinza/neutro.
+  const ch = (h: string) => { const n = parseInt(h.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, bl = n & 255; return Math.max(r, g, bl) - Math.min(r, g, bl); };
+  const b = [...c.colors].sort((x, y) => ch(y) - ch(x))[0];
+  const [a, d] = c.colors.filter((x) => x !== b);
   return `${prompt}\n\nCores escolhidas para o projeto: combinação "${c.label}" — cor principal ${b}, cor secundária ${a}, cor de destaque ${d}, tema ${c.mode === "dark" ? "escuro" : "claro"}. Use exatamente estas cores.`;
 }
 

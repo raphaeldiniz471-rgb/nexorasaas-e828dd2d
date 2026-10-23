@@ -51,7 +51,7 @@ export function pickListItems(prompt: string): AppItem[] {
   if (!m) return pickNumberedItems(prompt);
   let raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   // Trava de fim de catálogo: texto após o último preço (ex.: "Cores escolhidas...") não pertence ao último item.
-  if (cnt(raw) > 1) { const lp = [...raw.matchAll(/R\$\s*\d[\d.]*(?:,\d{1,2})?/g)].pop()!; raw = raw.slice(0, lp.index! + lp[0].length); }
+  if (cnt(raw) > 1) { const lp = [...raw.matchAll(/R\$\s*\d[\d.]*(?:,\d{1,2})?/g)].pop()!; const end = lp.index! + lp[0].length; if (/\b(?:cores?|paleta|tema|combina[cç][aã]o|use exatamente)\b/i.test(raw.slice(end))) raw = raw.slice(0, end); }
   return raw.split(/;|\n|\s+[/|]\s+(?=[^\n/|]{2,80}R\$)/)
     // Trava anti-concatenação: segmento com 2+ preços é cortado logo após cada preço.
     .flatMap((x) => (cnt(x) > 1 && !/\bde\s+R\$[^/]*\bpor\s+R\$/i.test(x) ? x.split(/(?<=R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*[/|,;–-]?\s+/) : [x]))

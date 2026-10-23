@@ -396,6 +396,7 @@ export function BuilderPage() {
   const [clarification, setClarification] = useState<any>(null);
   // CORES ESCOLHIDAS PELA PESSOA: quando o pedido não diz a cor, o chat pergunta
   // antes de gerar e a resposta entra no prompt (o motor usa exatamente ela).
+  const colorLock = useRef(false);
   const [colorAsk, setColorAsk] = useState<{ prompt: string; category: string } | null>(null);
   const [colorFree, setColorFree] = useState("");
   /** DESAMBIGUAÇÃO DO EDITOR: perguntas com opções reais do projeto. */
@@ -2099,9 +2100,9 @@ export function BuilderPage() {
               {colorAsk ? (
                 <ColorPalettePanel
                   disabled={sending}
-                  onCombo={async (c) => { const ask = colorAsk; setColorAsk(null); await runSend(appendPaletteCombo(ask.prompt, c), ask.category, true); }}
-                  onCustom={async (c, on) => { const ask = colorAsk; setColorAsk(null); await runSend(appendCustomColors(ask.prompt, c, on), ask.category, true); }}
-                  onSkip={async () => { const ask = colorAsk; setColorAsk(null); await runSend(ask.prompt, ask.category, true); }}
+                  onCombo={async (c) => { if (colorLock.current) return; colorLock.current = true; const ask = colorAsk; setColorAsk(null); try { await runSend(appendPaletteCombo(ask.prompt, c), ask.category, true); } finally { colorLock.current = false; } }}
+                  onCustom={async (c, on) => { if (colorLock.current) return; colorLock.current = true; const ask = colorAsk; setColorAsk(null); try { await runSend(appendCustomColors(ask.prompt, c, on), ask.category, true); } finally { colorLock.current = false; } }}
+                  onSkip={async () => { if (colorLock.current) return; colorLock.current = true; const ask = colorAsk; setColorAsk(null); try { await runSend(ask.prompt, ask.category, true); } finally { colorLock.current = false; } }}
                 />
               ) : null}
               {clarification ? (

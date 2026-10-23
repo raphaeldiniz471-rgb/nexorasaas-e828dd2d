@@ -52,7 +52,7 @@ export function pickListItems(prompt: string): AppItem[] {
   const raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   return raw.split(/;|\n|\s+[/|]\s+(?=[^\n/|]{2,80}R\$)/)
     // Trava anti-concatenação: segmento com 2+ preços é cortado logo após cada preço.
-    .flatMap((x) => (cnt(x) > 1 ? x.split(/(?<=R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*[/|,;–-]?\s+/) : [x]))
+    .flatMap((x) => (cnt(x) > 1 && !/\bde\s+R\$[^/]*\bpor\s+R\$/i.test(x) ? x.split(/(?<=R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*[/|,;–-]?\s+/) : [x]))
     .map((x) => x.replace(/^\s*(?:[-•·*]|\d{1,2}[.)])\s*/, "").trim()).filter((x) => x.length > 1).slice(0, 60).map((x) => {
     // Dados comerciais SÓ quando o dono escreve: "de R$ 349 por R$ 289", "nota 4.8 (124)", "520 vendidos", "[Mais vendido]".
     const om = x.match(/\bde\s+(R\$\s*\d[\d.,]*)\s+por\s+/i);

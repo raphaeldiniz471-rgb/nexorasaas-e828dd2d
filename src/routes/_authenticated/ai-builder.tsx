@@ -2264,13 +2264,13 @@ export function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col gap-3 overflow-hidden px-3 pt-3 text-foreground lg:border-l lg:border-border lg:bg-card lg:p-3">
-            <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-muted/40 p-3 lg:p-4">
+          <aside className="flex h-full min-h-0 flex-col overflow-hidden text-foreground lg:gap-3 lg:border-l lg:border-border lg:bg-card lg:p-3">
+            <section className="flex min-h-0 flex-1 flex-col lg:rounded-xl lg:border lg:border-border lg:bg-muted/40 lg:p-4">
 
-              <div className="mb-4 flex items-center gap-2 text-sm font-bold text-foreground">
+              <div className="mb-4 hidden items-center gap-2 text-sm font-bold text-foreground lg:flex">
                 <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
               </div>
-              <div className={`min-h-[70vh] flex-1 overflow-auto bg-background text-center lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`min-h-0 flex-1 overflow-auto bg-background text-center lg:min-h-[70vh] lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId && !isV2Html ? (
                   <div className="h-full w-full text-left">
                     <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} refreshKey={previewKey} /></PreviewErrorBoundary>
@@ -2281,7 +2281,7 @@ export function BuilderPage() {
                     ref={iframeRef}
                     title="site"
                     {...(v2FrameSrc && !editMode ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
-                    style={{ width: vps.w, maxWidth: "100%", minHeight: "70vh", height: "100%" }}
+                    style={{ width: vps.w, maxWidth: "100%", height: "100%" }}
                     className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   />
@@ -2314,7 +2314,7 @@ export function BuilderPage() {
             <div className="flex h-full min-h-0 bg-background">
               <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="relative grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5">
+                <div className={`relative h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:grid lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5 ${mobilePane === 2 && !internalView ? "hidden" : "grid"}`}>
                   <div className="pointer-events-none absolute inset-y-0 left-14 right-14 flex items-center justify-center sm:hidden">
                     <span className="truncate text-sm font-semibold text-foreground">{projectLabel}</span>
                   </div>
@@ -2436,18 +2436,7 @@ export function BuilderPage() {
                   canOpenPreview={hasContent}
                   onChange={(p) => { if (p === 2) { markHintSeen(window.localStorage, activeId); setSwipeHint(false); openPreview("user_click_visualize"); } else setMobilePane(1); }}
                   chat={ChatPanel}
-                  preview={
-                    <>
-                      {PreviewPanel}
-                      {hasContent && (
-                        <div className="flex justify-center p-3">
-                          <Button size="sm" variant="outline" className="gap-1.5 rounded-full" onClick={() => { setPreviewDevice("mobile"); setPreviewOpen(true); }}>
-                            <ExternalLink className="h-3.5 w-3.5" /> Tela cheia
-                          </Button>
-                        </div>
-                      )}
-                    </>
-                  }
+                  preview={PreviewPanel}
                 />
                 {swipeHint && mobilePane === 1 && (
                   <div className="pointer-events-none absolute inset-x-0 top-2 z-30 flex justify-center px-4 motion-safe:animate-in motion-safe:fade-in">

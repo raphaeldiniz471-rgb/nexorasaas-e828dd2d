@@ -3,9 +3,9 @@
 import { canGenerateAiImages } from "./image-policy";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
-// Alta fidelidade híbrida: banner em "high", fotos de produto em "medium".
+// Alta fidelidade: "medium" (~16s). "high" levou ~31s e estoura o teto de 30s da borda.
 const MODEL = "openai/gpt-image-2.5-sunburst";
-export const HERO_QUALITY = "high";
+export const HERO_QUALITY = "medium";
 export const ITEM_QUALITY = "medium";
 const MAX_IMAGES = 12;
 // Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;

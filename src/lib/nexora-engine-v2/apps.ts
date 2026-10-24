@@ -45,7 +45,7 @@ export function pickListItems(prompt: string): AppItem[] {
   prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
   prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");
   // Histórico do chat pode trazer várias seções "Produtos:" — usa a que tem mais preços (empate: a mais recente).
-  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n:]{2,80}[:\-–][ \t]*R\$[^\n]*))*)/gi)];
+  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n:]{2,80}(?:[:\-–][ \t]*|[ \t]+)R\$[^\n]*))*)/gi)];
   const cnt = (s: string) => (s.match(/R\$/g) || []).length;
   const m = all.reduce<RegExpMatchArray | null>((b, x) => (!b || cnt(x[1] + x[2]) >= cnt(b[1] + b[2]) ? x : b), null);
   if (!m) return pickNumberedItems(prompt);

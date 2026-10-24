@@ -42,7 +42,7 @@ describe("opções por tipo de produto", () => {
 });
 
 describe("catálogo com promoção 'de R$ por R$' e avaliação 'com N avaliações'", () => {
-  it("lê os 6 produtos da Origem & Grão", () => {
+  test("lê os 6 produtos da Origem & Grão", () => {
     const p = `Crie uma loja de cafés chamada Origem & Grão nas cores (#1F1612) e (#E5A93C).
 
 Banner estilo campanha lifestyle: barista preparando café.

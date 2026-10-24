@@ -1113,7 +1113,7 @@ export function BuilderPage() {
           if (uploadedAssets.length) setAttachments([]);
           toast.success(res.summary || "Alteração aplicada.");
           if (res.publishRequired && res.publishedSlug) setPendingPublish({ summary: res.summary, slug: res.publishedSlug });
-        } else if (res.status === "card") toast.message(res.summary);
+        } else if (res.status === "card" || res.status === "answered") toast.message(res.summary);
         else { setInput(t); toast.error(res.summary); }
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),

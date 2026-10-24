@@ -40,3 +40,25 @@ describe("opções por tipo de produto", () => {
     expect(popt("Cafeteira Elétrica")[0]).toBe("Voltagem");
   });
 });
+
+describe("catálogo com promoção 'de R$ por R$' e avaliação 'com N avaliações'", () => {
+  it("lê os 6 produtos da Origem & Grão", () => {
+    const p = `Crie uma loja de cafés chamada Origem & Grão nas cores (#1F1612) e (#E5A93C).
+
+Banner estilo campanha lifestyle: barista preparando café.
+
+Produtos:
+[Mais vendido] Café Bourbon Amarelo Microlote 250g: de R$ 78,00 por R$ 62,00 (nota 4.9 com 340 avaliações) 1280 vendidos /
+Café Geisha Especial Premiado 250g: de R$ 145,00 por R$ 125,00 (nota 5.0 com 95 avaliações) 410 vendidos /
+[Edição Limitada] Cafeteira Prensa Francesa Vidro Borossilicato: de R$ 240,00 por R$ 199,00 (nota 4.8 com 160 avaliações) 530 vendidos /
+Moedor Manual de Precisão Inox com Lâmina Cônica: de R$ 380,00 por R$ 310,00 (nota 4.9 com 210 avaliações) 720 vendidos /
+[Lançamento] Chaleira Bico de Ganso Controle de Fluxo 1L: R$ 229,00 (nota 4.7 com 48 avaliações) 180 vendidos /
+Xícara Cerâmica Artesanal Esmaltada Fosca 180ml: de R$ 65,00 por R$ 49,90 (nota 4.9 com 88 avaliações) 310 vendidos`;
+    const it = pickListItems(p);
+    expect(it.length).toBe(6);
+    expect(it[0]).toMatchObject({ name: "Café Bourbon Amarelo Microlote 250g", price: "R$ 62,00", old: "R$ 78,00", sold: 1280, tag: "Mais vendido" });
+    expect(it[0].rating).toEqual({ score: "4.9", count: 340 });
+    expect(it[4]).toMatchObject({ name: "Chaleira Bico de Ganso Controle de Fluxo 1L", price: "R$ 229,00", tag: "Lançamento" });
+    expect(it[5]).toMatchObject({ name: "Xícara Cerâmica Artesanal Esmaltada Fosca 180ml", price: "R$ 49,90", old: "R$ 65,00" });
+  });
+});

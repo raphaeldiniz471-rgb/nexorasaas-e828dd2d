@@ -45,7 +45,7 @@ export function pickListItems(prompt: string): AppItem[] {
   prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
   prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");
   // Histórico do chat pode trazer várias seções "Produtos:" — usa a que tem mais preços (empate: a mais recente).
-  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n:]{2,80}(?:[:\-–][ \t]*|[ \t]+)R\$[^\n]*))*)/gi)];
+  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|[^\n]{2,160}R\$[^\n]*))*)/gi)];
   const cnt = (s: string) => (s.match(/R\$/g) || []).length;
   const m = all.reduce<RegExpMatchArray | null>((b, x) => (!b || cnt(x[1] + x[2]) >= cnt(b[1] + b[2]) ? x : b), null);
   if (!m) return pickNumberedItems(prompt);
@@ -60,13 +60,13 @@ export function pickListItems(prompt: string): AppItem[] {
     const om = x.match(/\bde\s+(R\$\s*\d[\d.,]*)\s+por\s+/i);
     const old = om ? om[1].replace(/[.,]+$/, "") : null;
     if (om) x = x.replace(om[0], "");
-    const rm = x.match(/(?:nota|★)\s*([1-5](?:[.,]\d)?)\s*(?:\((\d{1,6})\s*(?:avalia[cç][oõ]es)?\))?/i);
+    const rm = x.match(/\(?\s*(?:nota|★)\s*([1-5](?:[.,]\d)?)\s*(?:(?:com|\()\s*(\d{1,6})\s*(?:avalia[cç][oõ]es)?\)?|\))?/i);
     const sm = x.match(/(\d{1,7})\s+vendidos/i);
     const tm = x.match(/\[([^\]]{2,24})\]/);
-    x = x.replace(rm?.[0] ?? "\u0000", "").replace(sm?.[0] ?? "\u0000", "").replace(tm?.[0] ?? "\u0000", "").replace(/[·|]\s*$/, "");
+    x = x.replace(rm?.[0] ?? "\u0000", "").replace(sm?.[0] ?? "\u0000", "").replace(tm?.[0] ?? "\u0000", "").replace(/[·|/]\s*$/, "");
     const pm = x.match(/R\$\s*\d[\d.,]*/);
     const price = pm ? pm[0].replace(/[.,]+$/, "") : null;
-    const item: AppItem = { name: x.replace(/R\$\s*\d[\d.,]*/, "").replace(/[\s\-–:,.·|]+$/, "").trim(), price, description: null };
+    const item: AppItem = { name: x.replace(/R\$\s*\d[\d.,]*/, "").replace(/[\s\-–:,.·|/]+$/, "").replace(/^[\s\-–:,.·|/]+/, "").trim(), price, description: null };
     if (old) item.old = old;
     if (rm) item.rating = { score: rm[1].replace(",", "."), count: rm[2] ? +rm[2] : null };
     if (sm) item.sold = +sm[1];

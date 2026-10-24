@@ -23,10 +23,23 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: unknown) => z.object({ projectId: z.string().uuid(), prompt: z.string().trim().min(2).max(2000), assetUrls: z.array(z.string().url().max(2000)).max(12).optional() }).parse(d))
   .handler(async ({ data, context }) => {
-    const { editV2, isV2App, enablePaymentInHtml } = await import("./index");
+    const { editV2, isV2App, enablePaymentInHtml, readData } = await import("./index");
     const { stripPaymentKeysV2, PAY_LABEL } = await import("../payments");
+    const adv = await import("./advisor");
     const { sb, project, html } = await load(data.projectId, context.userId);
     if (!isV2App(html)) throw new Error("Este projeto não é um aplicativo do novo motor.");
+    const cur = readData(html);
+    // Pergunta sobre o projeto → resposta pelos dados reais, sem mudar nada.
+    if (cur && !(data.assetUrls?.length) && adv.isQuestion(data.prompt)) {
+      const tips = adv.suggest(cur);
+      const summary = adv.answer(cur, data.prompt) + (tips.length ? `\n\nSugestão: ${tips.join("; ")}.` : "");
+      const safeQ = stripPaymentKeysV2(data.prompt);
+      await sb.from("ai_builder_messages").insert([
+        { project_id: project.id, user_id: context.userId, role: "user", content: safeQ },
+        { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },
+      ] as never);
+      return { status: "answered" as const, summary, changes: [] as string[], missing: [] as string[], card: null, renamedTo: null, html: null, versionId: null, publishedSlug: null, publishRequired: false };
+    }
     const r = editV2(html, data.prompt, data.assetUrls ?? []);
     let out = r.html;
     const changes = [...r.changes];
@@ -47,7 +60,9 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
     const changed = out !== html;
     const saved = changed ? await saveVersion(sb, context.userId, project.id, out, safePrompt) : { versionId: null, publishedSlug: null };
     if (r.renamedTo) await sb.from("ai_builder_projects").update({ name: r.renamedTo } as never).eq("id", project.id).eq("user_id", context.userId);
-    const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ");
+    const nextD = readData(out);
+    const tips = out !== html && nextD ? adv.suggest(nextD) : [];
+    const summary = [...changes, ...missing.map((m) => `Atenção: ${m}.`)].join(" ") + (tips.length ? ` Próximo passo sugerido: ${tips.join("; ")}.` : "");
     await sb.from("ai_builder_messages").insert([
       { project_id: project.id, user_id: context.userId, role: "user", content: safePrompt },
       { project_id: project.id, user_id: context.userId, role: "assistant", content: summary },

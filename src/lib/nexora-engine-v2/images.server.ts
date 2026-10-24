@@ -3,8 +3,10 @@
 import { canGenerateAiImages } from "./image-policy";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
-// Nível "fast": modelo econômico e rápido (o antigo lovable/image-fast saiu do catálogo).
-const MODEL = "openai/gpt-image-1-mini";
+// Alta fidelidade: "medium" (~16s). "high" levou ~31s e estoura o teto de 30s da borda.
+const MODEL = "openai/gpt-image-2.5-sunburst";
+export const HERO_QUALITY = "medium";
+export const ITEM_QUALITY = "medium";
 const MAX_IMAGES = 12;
 // Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;
 // o que atrasar mantém o visual padrão — o projeto é sempre entregue.
@@ -17,11 +19,11 @@ export function withDeadline<T>(work: Promise<T>, ms: number, fallback: () => T)
 
 const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
 
-async function generateOne(apiKey: string, prompt: string, size = "1024x1024"): Promise<Uint8Array | null> {
+async function generateOne(apiKey: string, prompt: string, size = "1024x1024", quality: string = ITEM_QUALITY): Promise<Uint8Array | null> {
   const res = await fetch(`${GATEWAY}/v1/images/generations`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, prompt, quality: "low", size }),
+    body: JSON.stringify({ model: MODEL, prompt, quality, size }),
   });
   if (!res.ok) {
     console.warn("[v2][images] gateway", res.status, (await res.text()).slice(0, 200));
@@ -119,7 +121,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
       // Ícones de módulo são genéricos: reaproveita do acervo. Logo e capa são da marca.
       const mod = key.startsWith("icon") ? opts.modules[i - 2] : null;
       if (mod) { const reused = await findInCatalog(supabaseAdmin, "icon", mod).catch(() => null); if (reused) return reused; }
-      const bytes = await generateOne(apiKey, prompt, key === "hero" ? "1536x1024" : "1024x1024");
+      const bytes = await generateOne(apiKey, prompt, key === "hero" ? "1536x1024" : "1024x1024", key === "hero" ? HERO_QUALITY : ITEM_QUALITY);
       if (!bytes) return null;
       const path = `${opts.projectId}/v2-visual-${key}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });

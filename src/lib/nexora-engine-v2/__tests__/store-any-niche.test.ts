@@ -16,3 +16,27 @@ describe("catálogo de qualquer nicho", () => {
     expect(pickListItems("Produtos: Whey Protein: R$ 199,00").length).toBe(1);
   });
 });
+
+import { renderAppV2 } from "../apps";
+describe("opções por tipo de produto", () => {
+  const html = renderAppV2({ kind: "store", brand: "Loja", items: [{ name: "X", price: "R$ 10,00", description: null }], wa: "" });
+  const src = ["shoe", "popt", "szs", "szl", "wear"].map((f) => html.match(new RegExp("function " + f + "\\(n\\)\\{.*?\\}(?=function |\\nvar |var IC)", "s"))?.[0] ?? "").join("\n");
+  const popt = new Function(src + "\nreturn popt;")() as (n: string) => [string, string[]];
+  test.each([
+    ["Camiseta Oversized", "Tamanho", "P"],
+    ["Tênis Runner", "Tamanho", "37"],
+    ["Whey Protein 900g", "Sabor", "Chocolate"],
+    ["Café Especial 250g", "Moagem", "Em grãos"],
+    ["Air Fryer 4L", "Voltagem", "110V"],
+    ["Perfume Noir", "Volume", "30ml"],
+    ["Anel Prata", "Aro", "14"],
+  ])("%s → %s", (n, l, first) => {
+    expect(popt(n)[0]).toBe(l);
+    expect(popt(n)[1][0]).toBe(first);
+  });
+  test("ternos, mouse e cafeteira sem opção indevida", () => {
+    expect(popt("Terno Slim Fit")[1]).toEqual([]);
+    expect(popt("Mouse RGB")[1]).toEqual([]);
+    expect(popt("Cafeteira Elétrica")[0]).toBe("Voltagem");
+  });
+});

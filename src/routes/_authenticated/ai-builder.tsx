@@ -1,3 +1,4 @@
+import { creationManifest, isCreationPrompt } from "@/lib/ai-builder/creation-manifest";
 import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
 import { ProjectCodeView } from "@/components/ai-builder/project-code-view";

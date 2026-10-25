@@ -444,7 +444,8 @@ function ExamSheet({ title, total, startedAt, done, subjects, answered, flagged 
       <div className="sticky top-2 z-10 rounded-xl border bg-card/95 p-3 backdrop-blur">
         <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-1 font-medium"><Clock className="h-4 w-4" />{done ? "Prova entregue" : <span className={low ? "text-destructive" : ""}>{fmt}</span>}</span><span className="text-xs text-muted-foreground">{answered.filter(Boolean).length}/{total} respondidas</span></div>
         {!done && low && <p className="mt-1 text-xs text-destructive">{left ? "Menos de 10 minutos restantes." : "Tempo esgotado. Entregue a prova."}</p>}
-        <div className="mt-2 grid grid-cols-10 gap-1">{answered.map((ok, i) => <a key={i} href={`#q-${i + 1}`} className={`grid h-7 place-items-center rounded text-xs font-medium ${ok ? "bg-primary text-primary-foreground" : "border text-muted-foreground"}`}>{i + 1}</a>)}</div>
+        <div className="mt-2 grid max-h-40 grid-cols-10 gap-1 overflow-y-auto">{answered.map((ok, i) => <a key={i} href={`#q-${i + 1}`} onClick={onPick ? (e) => { e.preventDefault(); onPick(i); } : undefined} aria-label={`Ir para questão ${i + 1}`} className={`grid h-7 place-items-center rounded text-xs font-medium ${flagged[i] ? "bg-accent text-accent-foreground" : ok ? "bg-primary text-primary-foreground" : "border text-muted-foreground"} ${current === i ? "ring-2 ring-ring ring-offset-1" : ""}`}>{i + 1}</a>)}</div>
+        {!done && <div className="mt-2 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-primary" />Respondida</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm bg-accent" />Revisar</span><span className="flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-sm border" />Em branco</span></div>}
       </div>
     </div>
   );

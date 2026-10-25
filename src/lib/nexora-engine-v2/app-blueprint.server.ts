@@ -26,10 +26,10 @@ export async function requestAppBlueprint(prompt: string): Promise<unknown | nul
       maxRetries: 0,
       system: "Você é arquiteto de aplicativos de delivery. Leia o pedido e extraia SOMENTE o que está escrito: nome do app, slogan, adicionais pagos (nome e preço), taxa de entrega, valor para frete grátis, etapas de rastreio e se há painel de cozinha/admin. Use null quando não houver. Nunca invente valores.",
       prompt: prompt.slice(0, 8000),
-      experimental_output: Output.object({ schema }),
+      output: Output.object({ schema }),
       providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
     });
-    return await result.experimental_output;
+    return await result.output;
   } catch (e) {
     console.warn("[app-blueprint] IA indisponível, usando leitor nativo", (e as Error).message);
     return null;

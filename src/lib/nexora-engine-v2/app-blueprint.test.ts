@@ -1,0 +1,56 @@
+import { test, expect } from "vitest";
+import { isApplicationPrompt, fallbackBlueprint, normalizeBlueprint, computeBag, renderBlueprintApp } from "./app-blueprint";
+
+const P = `Crie um aplicativo mobile-first completo de Delivery de Hamburgueria Artesanal chamado "Burger Vault". Cores preto e laranja.
+
+Cardápio inicial com produtos e valores:
+1. Smash Burger Clássico - R$ 28,90 (Pão brioche, queijo)
+2. Bacon Trufado Supreme - R$ 36,90 (Pão australiano)
+3. Barbecue Crispy - R$ 34,90 (Onion crispy)
+4. Batata Rústica com Alecrim - R$ 18,90 (Porção)
+5. Onion Rings Crocantes - R$ 21,90 (Porção)
+6. Refrigerante Lata 350ml - R$ 7,50 (Coca)
+
+Funcionalidades:
+- Modal de adicionais (Bacon extra +R$ 5,00, Queijo extra +R$ 4,00) e observação
+- Taxa de entrega fixa de R$ 6,00, grátis acima de R$ 70,00
+- Pagamento: Pix, Cartão na entrega ou Dinheiro com troco
+- Rastreio: Confirmado → Na Cozinha → Saiu para Entrega → Entregue
+- Painel da cozinha para o restaurante`;
+
+test("reconhece aplicativo de delivery e não loja comum", () => {
+  expect(isApplicationPrompt(P)).toBe(true);
+  expect(isApplicationPrompt("Crie uma loja de ternos: Terno Slim R$ 200")).toBe(false);
+});
+
+test("planta nativa lê tudo do prompt", () => {
+  const bp = fallbackBlueprint(P);
+  expect(bp.appName).toBe("Burger Vault");
+  expect(bp.items.length).toBe(6);
+  expect(bp.addons).toEqual([{ name: "Bacon extra", price: 5 }, { name: "Queijo extra", price: 4 }]);
+  expect(bp.deliveryFee).toBe(6);
+  expect(bp.freeDeliveryOver).toBe(70);
+  expect(bp.trackingSteps).toEqual(["Confirmado", "Na Cozinha", "Saiu para Entrega", "Entregue"]);
+  expect(bp.payments).toEqual(["Pix", "Cartão na entrega", "Dinheiro"]);
+  expect(bp.hasAdmin).toBe(true);
+});
+
+test("IA não consegue inventar preço ou taxa", () => {
+  const bp = normalizeBlueprint({ appName: "Outro", addons: [{ name: "Ovo", price: 9.99 }], deliveryFee: 12.34, freeDeliveryOver: null, trackingSteps: [], hasAdmin: false, tagline: null }, P);
+  expect(bp.appName).toBe("Burger Vault");
+  expect(bp.addons.some((a) => a.name === "Ovo")).toBe(false);
+  expect(bp.deliveryFee).toBe(6);
+});
+
+test("taxa R$ 6 abaixo de R$ 70 e grátis a partir de R$ 70", () => {
+  expect(computeBag([{ price: 28.9, qty: 1, extras: 5 }], 6, 70)).toEqual({ subtotal: 33.9, delivery: 6, total: 39.9 });
+  expect(computeBag([{ price: 36.9, qty: 2, extras: 0 }], 6, 70)).toEqual({ subtotal: 73.8, delivery: 0, total: 73.8 });
+  expect(computeBag([], 6, 70).total).toBe(0);
+});
+
+test("app gerado tem telas de aplicativo e roda o cálculo embutido", () => {
+  const html = renderBlueprintApp(fallbackBlueprint(P), { prompt: P });
+  for (const s of ['id="menu"', 'id="bag"', 'id="orders"', 'id="admin"', "Painel da cozinha", "sem cebola", "Troco"]) expect(html).toContain(s);
+  const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
+  expect(() => new Function(js)).not.toThrow();
+});

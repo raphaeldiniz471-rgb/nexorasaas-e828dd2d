@@ -118,7 +118,8 @@ export function computeTotals(lines: Array<{ price: number; qty: number; extras:
 
 /** Leitor nativo: sempre devolve uma planta utilizável. */
 export function fallbackBlueprint(prompt: string): AppBlueprint {
-  const items = pickListItems(prompt);
+  // Linhas de regra (cupom, taxa, pagamento…) que têm preço não são itens do cardápio.
+  const items = pickListItems(prompt).filter((i) => i.name.length <= 80 && !/\b(cupom|taxa|frete|gr[aá]tis|acima de|pagamento|chave pix|desconto|aberto|hor[aá]rio)\b/i.test(i.name));
   const tag = prompt.match(/(?:slogan|frase)\s*:?\s*["“]([^"”]{6,120})["”]/i);
   return { appName: appName(prompt), appType: "delivery", tagline: tag ? tag[1] : null, items, addons: extractAddons(prompt, items), ...extractRules(prompt), ops: extractOps(prompt), source: "native" };
 }

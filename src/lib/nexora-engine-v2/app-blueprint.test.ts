@@ -104,3 +104,7 @@ test("app traz busca, categorias, cupom, WhatsApp, endereço e Pix copia e cola"
   const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
   expect(() => new Function(js)).not.toThrow();
 });
+test("linha de cupom com preço não vira item do cardápio", () => {
+  const p = `Crie um aplicativo de delivery chamado "X". Cardápio:\n1. Smash Burger - R$ 30,00\n2. Batata - R$ 18,90\nCupom VAULT10 com 10% acima de R$ 50,00. Taxa de entrega R$ 6,00.`;
+  expect(fallbackBlueprint(p).items.map((i) => i.name)).toEqual(["Smash Burger", "Batata"]);
+});

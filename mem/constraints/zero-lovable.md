@@ -15,3 +15,5 @@ OBRIGATÓRIO:
 - Banco/auth/hosting podem permanecer enquanto desacoplados; substituíveis
 
 **Why:** usuário exige independência total — se Lovable sumir, Nexora continua.
+
+EXCEÇÃO autorizada pelo usuário (out/2026): a Planta Baixa de aplicativos usa o Lovable AI Gateway (LOVABLE_API_KEY), cobrando créditos do workspace.

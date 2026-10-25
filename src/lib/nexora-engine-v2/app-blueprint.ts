@@ -108,9 +108,19 @@ export function computeBag(lines: Array<{ price: number; qty: number; extras: nu
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 const COLORS: Record<string, string> = { laranja: "#f97316", vermelho: "#dc2626", verde: "#16a34a", azul: "#2563eb", amarelo: "#eab308", roxo: "#7c3aed", rosa: "#db2777", vinho: "#7f1d1d", dourado: "#c8a24a" };
 
+/** Primeira cor viva do prompt (descarta preto/branco/cinza, que viram fundo, não destaque). */
+export function pickAccentHex(prompt: string): string | null {
+  for (const m of String(prompt ?? "").matchAll(/#[0-9a-f]{6}\b/gi)) {
+    const h = m[0];
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    if (Math.max(r, g, b) - Math.min(r, g, b) >= 60) return h;
+  }
+  return null;
+}
+
 /** Compila a planta em app mobile autocontido (cardápio, adicionais, sacola, checkout, rastreio, painel). */
 export function renderBlueprintApp(bp: AppBlueprint, opts: { prompt: string; itemImages?: Record<string, string>; appId?: string }): string {
-  const hex = opts.prompt.match(/#[0-9a-f]{6}\b/i)?.[0];
+  const hex = pickAccentHex(opts.prompt);
   const word = Object.keys(COLORS).find((k) => new RegExp(`\\b${k}\\b`, "i").test(opts.prompt));
   const accent = hex ?? (word ? COLORS[word] : "#f97316");
   const dark = /\b(preto|escuro|dark)\b/i.test(opts.prompt);

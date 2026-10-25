@@ -686,10 +686,25 @@ export function BuilderPage() {
     inputRef.current?.focus();
   }, [activeId, sending]);
 
+  // Trava anti-duplo clique: cliques simultâneos reaproveitam a MESMA criação.
+  const createInFlight = useRef<Promise<{ id: string; category?: string | null }> | null>(null);
+  const sendLock = useRef(false);
+  const createOnce = (name: string, category?: string) => {
+    if (!createInFlight.current) {
+      createInFlight.current = (createFn({ data: { name, category } }) as Promise<{ id: string; category?: string | null }>)
+        .finally(() => { createInFlight.current = null; });
+    }
+    return createInFlight.current;
+  };
+
   const handleCreate = async () => {
-    const row = await createFn({ data: { name: "Novo site" } });
-    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
-    setActiveId(row.id);
+    try {
+      const row = await createOnce("Novo site");
+      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      setActiveId(row.id);
+    } catch (e) {
+      toast.error((e as Error).message || "Não foi possível criar o projeto. Tente novamente.");
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -750,7 +765,7 @@ export function BuilderPage() {
   const startNewProject = async (focusInput = true) => {
     if (!activeId) {
       try {
-        const row = await createFn({ data: { name: "Novo site" } });
+        const row = await createOnce("Novo site");
         setActiveId(row.id);
         await qc.invalidateQueries({ queryKey: ["aib-projects"] });
       } catch (e) {
@@ -768,8 +783,21 @@ export function BuilderPage() {
     forceNewProject = false,
   ) => {
     const t = text.trim();
-    if (!t || sending) return;
+    if (!t || sending || sendLock.current) return;
+    sendLock.current = true;
+    try {
+      return await runSendInner(t, overrideCategory, autoMaster, forceNewProject);
+    } finally {
+      sendLock.current = false;
+    }
+  };
 
+  const runSendInner = async (
+    t: string,
+    overrideCategory?: string | null,
+    autoMaster = false,
+    forceNewProject = false,
+  ) => {
     if (t.includes("NEXORA P5 UNIVERSAL BENCHMARK") || t.includes("NEXORA P5 — BENCHMARK UNIVERSAL")) {
       setSending(true);
       toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
@@ -839,14 +867,15 @@ export function BuilderPage() {
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
     try {
       if (!projectId) {
-        const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
+        const row = await createOnce("Novo projeto", projectCategory ?? undefined);
         projectId = row.id;
         // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
         projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
         setActiveId(projectId);
         void qc.invalidateQueries({ queryKey: ["aib-projects"] });
       } else if (projectCategory && projectCategory !== savedProjectCategory) {
-        await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+        // Nunca derruba o envio: categoria é regravada pelo servidor se falhar.
+        try { await setCategoryFn({ data: { id: projectId, category: projectCategory } }); } catch (err) { console.warn("[ai-builder] setCategory", err); }
       }
     } catch (e) {
       setSending(false);

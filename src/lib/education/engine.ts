@@ -230,7 +230,10 @@ export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: s
     out.push({ ...item, day: dayStr(day) });
     used += item.minutes;
   }
-  for (let slot = 1; slot <= simulationSlotsForDuration(Math.max(totalDays, day + 1)); slot++) {
+  if (exam) {
+    const unlock = simulationUnlockDays(totalDays);
+    unlock.forEach((d, i) => out.push({ day: dayStr(d - 1), kind: "simulation", node_id: null, title: `Simulado ${i + 1} de ${unlock.length}`, minutes: mpd }));
+  } else for (let slot = 1; slot <= simulationSlotsForDuration(Math.max(totalDays, day + 1)); slot++) {
     out.push({ day: dayStr(slot * 10 - 1), kind: "simulation", node_id: null, title: `Simulado ${slot} de 3`, minutes: mpd });
   }
   out.sort((a, b) => a.day.localeCompare(b.day) || (a.kind === "simulation" ? 1 : -1));

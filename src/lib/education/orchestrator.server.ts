@@ -141,7 +141,7 @@ async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topi
     const key = Array.isArray(r.edu_bank_keys) ? r.edu_bank_keys[0] : r.edu_bank_keys;
     const opts = (r.options as { key: string; text: string }[]).map((o) => (o.text.length <= 12 ? o.text : `${o.key}) ${o.text}`));
     const idx = (r.options as { key: string }[]).findIndex((o) => o.key === key.correct);
-    const origin = r.origin === "real" ? `${r.banca} – ${String(r.concurso).includes(String(r.ano)) ? r.concurso : `${r.concurso} ${r.ano}`}${r.cargo ? ` (${r.cargo})` : ""}` : "Adaptada de questões oficiais";
+    const origin = r.origin === "real" ? `${r.banca} – ${String(r.concurso).includes(String(r.ano)) ? r.concurso : `${r.concurso} ${r.ano}`}${r.cargo ? ` (${r.cargo})` : ""}` : /^Questão autoral Nexora/.test(r.source_note ?? "") ? "Questão Nexora no padrão da banca" : "Adaptada de questões oficiais";
     const isCE = opts.length === 2 && /certo/i.test(opts[0]);
     return { id: r.id as string, topic: r.topic as string, difficulty: r.difficulty as number, origin: r.origin as string, stem: `[${origin}]${isCE ? " Julgue o item a seguir." : ""}\n\n${r.stem}`, options: opts, correct: opts[Math.max(0, idx)], explanation: key.explanation as string, source: r.origin === "real" ? (r.source_url ?? origin) : (r.source_note ?? origin) };
   });

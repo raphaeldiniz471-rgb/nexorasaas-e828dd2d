@@ -59,7 +59,8 @@ function CoursePage() {
       <div className="space-y-2"><Badge variant="secondary">{d.course.cargo}</Badge><h1 className="text-3xl font-semibold tracking-tight">{d.course.title}</h1><p className="text-sm text-muted-foreground">{d.course.description}</p></div>
       <div className="space-y-3"><div className="flex justify-between text-sm"><span>Progresso geral</span><strong>{d.progress}%</strong></div><Progress value={d.progress} />
         <p className="text-xs text-muted-foreground">{d.stats.total} questões · acerto {d.stats.accuracy ?? "—"}{d.stats.accuracy != null && "%"}</p>
-        <Button className="w-full" disabled={busy === "trail"} onClick={async () => { setBusy("trail"); try { const r = await trailFn({ data: { slug } }); navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); } }}>{busy === "trail" ? <Loader2 className="h-4 w-4 animate-spin" /> : d.journeyId ? "Continuar aulas" : "Iniciar trilha de aulas"}</Button></div></div>
+        {!d.journeyId && <div className="mb-2 grid grid-cols-4 gap-1" role="group" aria-label="Duração do curso">{[30, 60, 120, 180].map((n) => <Button key={n} type="button" size="sm" variant={dur === n ? "default" : "outline"} onClick={() => setDur(n as 30)}>{n} dias</Button>)}</div>}
+        <Button className="w-full" disabled={busy === "trail"} onClick={async () => { setBusy("trail"); try { const r = await trailFn({ data: { slug, days: dur } }); navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); } catch (e) { toast.error((e as Error).message); } finally { setBusy(null); } }}>{busy === "trail" ? <Loader2 className="h-4 w-4 animate-spin" /> : d.journeyId ? "Continuar aulas" : "Iniciar trilha de aulas"}</Button></div></div>
     </header>
 
     <Tabs defaultValue="disciplinas">

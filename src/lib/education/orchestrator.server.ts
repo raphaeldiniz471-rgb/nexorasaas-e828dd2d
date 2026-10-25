@@ -477,7 +477,7 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
     const subs = (nodes ?? []).filter((n: any) => n.kind === "subject").map((s: any) => ({ id: s.id, title: s.title, weight: Number(s.weight), topics: (nodes ?? []).filter((t: any) => t.parent_id === s.id) }));
     const bp = simulationBlueprint(subs, 20);
     const picks = bp.flatMap((b) => b.topics.slice(0, b.questions));
-    aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de 3`, picks, 2, ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
+    aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de ${access.total}`, picks, 2, ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
   } else {
     const target = nodeId ?? j.next_action?.node_id;
     if (!target) throw new Error("Escolha um assunto.");

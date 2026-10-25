@@ -192,47 +192,69 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
   const q = useQuery({ queryKey: ["edu-attempt", attemptId], queryFn: () => get({ data: { attemptId } }) });
   const [local, setLocal] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [cur, setCur] = useState(0);
+  const [flags, setFlags] = useState<Record<string, boolean>>({});
+  const [fb, setFb] = useState<Record<string, { correct: boolean; feedback: string; hint?: string; canRetry?: boolean }>>({});
   if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
   const { attempt, assessment, questions, answers, keys } = q.data;
   const done = attempt.status === "EVALUATED";
   const isSim = assessment.kind === "simulation";
+  const isDever = !isSim && ["exercise", "review"].includes(assessment.kind);
+  const focus = isSim && !done && questions.length > 1;
   const ans = (id: string) => local[id] ?? answers.find((a: any) => a.question_id === id)?.answer ?? "";
-  const save = async (qid: string, v: string) => {
+  const save = async (qid: string, v: string, check = false) => {
     setLocal((s) => ({ ...s, [qid]: v }));
-    try { await answer({ data: { attemptId, questionId: qid, answer: v, practice: false } }); } catch (e) { toast.error((e as Error).message); }
+    try {
+      const r: any = await answer({ data: { attemptId, questionId: qid, answer: v, practice: check } });
+      if (check && r && "correct" in r) setFb((s) => ({ ...s, [qid]: r }));
+    } catch (e) { toast.error((e as Error).message); }
   };
+  const bySubject = done && isSim ? Object.entries(questions.reduce((m: Record<string, { ok: number; n: number }>, x: any) => {
+    const t = x.topic || "Geral"; const a = answers.find((y: any) => y.question_id === x.id);
+    m[t] = m[t] ?? { ok: 0, n: 0 }; m[t].n++; if (a?.is_correct) m[t].ok++; return m;
+  }, {})) as [string, { ok: number; n: number }][] : [];
+  const shown = focus ? [questions[cur]].filter(Boolean) : questions;
   return (
     <div className="space-y-4">
       <div className="rounded-xl border bg-card p-4">
         <div className="font-medium">{KIND[assessment.kind] ?? ""} · {assessment.title} — Tentativa {attempt.number}</div>
+        {isDever && !done && <p className="mt-1 text-xs text-muted-foreground">Dever sem cronômetro: marque a alternativa e veja na hora se acertou, com a explicação.</p>}
         {done && <div className="mt-2 flex items-center gap-2 text-sm"><Lock className="h-4 w-4" />Nota {Number(attempt.score).toFixed(1)}/{attempt.max_score} ({Number(attempt.percent).toFixed(1)}%) · {attempt.result?.correct} acertos, {attempt.result?.wrong} erros, {attempt.result?.blank} em branco</div>}
         {done && attempt.result?.weaknesses?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fracos: {attempt.result.weaknesses.join(", ")}</p>}
         {done && attempt.result?.strengths?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fortes: {attempt.result.strengths.join(", ")}</p>}
+        {bySubject.length > 0 && <div className="mt-3 space-y-1.5">{bySubject.map(([t, s]) => <div key={t} className="text-xs"><div className="flex justify-between"><span>{t}</span><span className="text-muted-foreground">{s.ok}/{s.n} · {Math.round((s.ok / s.n) * 100)}%</span></div><Progress value={(s.ok / s.n) * 100} className="h-1.5" /></div>)}</div>}
       </div>
-      {isSim && <ExamSheet title={assessment.title} total={questions.length} startedAt={attempt.started_at} done={done} subjects={[...new Set(questions.map((x: any) => x.topic).filter(Boolean))] as string[]} answered={questions.map((x: any) => !!ans(x.id))} />}
-      {questions.map((qq: any, i: number) => {
+      {isSim && <ExamSheet title={assessment.title} total={questions.length} startedAt={attempt.started_at} done={done} subjects={[...new Set(questions.map((x: any) => x.topic).filter(Boolean))] as string[]} answered={questions.map((x: any) => !!ans(x.id))} flagged={questions.map((x: any) => !!flags[x.id])} current={focus ? cur : -1} onPick={focus ? setCur : undefined} />}
+      {shown.map((qq: any) => {
+        const i = questions.indexOf(qq);
         const a = answers.find((x: any) => x.question_id === qq.id);
-        const newBlock = isSim && qq.topic && qq.topic !== questions[i - 1]?.topic;
+        const newBlock = isSim && !focus && qq.topic && qq.topic !== questions[i - 1]?.topic;
         const k = keys.find((x: any) => x.question_id === qq.id);
+        const f = fb[qq.id];
+        const locked = done || (isDever && !!f && !f.canRetry);
         return (
-          <div key={qq.id} id={`q-${i + 1}`} className="scroll-mt-24 space-y-2">{newBlock && <h3 className="border-b pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{qq.topic}</h3>}<div className="rounded-xl border bg-card p-4 space-y-2">
-            <div className="text-xs text-muted-foreground">Questão {i + 1} · {qq.topic}</div>
+          <div key={qq.id} id={`q-${i + 1}`} className="scroll-mt-40 space-y-2">{newBlock && <h3 className="border-b pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{qq.topic}</h3>}<div className="rounded-xl border bg-card p-4 space-y-2">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>Questão {i + 1}{focus ? ` de ${questions.length}` : ""} · {qq.topic}</span>
+              {isSim && !done && <button type="button" onClick={() => setFlags((s) => ({ ...s, [qq.id]: !s[qq.id] }))} className={`flex items-center gap-1 rounded-full border px-2 py-0.5 ${flags[qq.id] ? "border-accent bg-accent text-accent-foreground" : ""}`}><Star className="h-3 w-3" />{flags[qq.id] ? "Marcada" : "Revisar depois"}</button>}
+            </div>
             <p className="text-sm">{qq.stem}</p>
             {qq.options?.length ? (
               <div className="grid gap-1">
                 {qq.options.map((o: string) => (
-                  <Button key={o} variant={ans(qq.id) === o ? "default" : "outline"} className="h-auto justify-start whitespace-normal text-left" disabled={done} onClick={() => save(qq.id, o)}>{o}</Button>
+                  <Button key={o} variant={ans(qq.id) === o ? "default" : "outline"} className="h-auto justify-start whitespace-normal text-left" disabled={locked} onClick={() => save(qq.id, o, isDever)}>{o}</Button>
                 ))}
               </div>
             ) : qq.question_type === "essay" ? (
               <Textarea rows={6} disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
             ) : (
-              <Input disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
+              <Input disabled={locked} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value, isDever && !!e.target.value.trim())} />
             )}
+            {!done && f && <div className={`rounded-lg border p-2 text-xs ${f.correct ? "border-primary text-primary" : "border-destructive text-destructive"}`}><strong>{f.correct ? "✓ Certo. " : "✗ Errado. "}</strong>{f.feedback}{f.hint ? <span className="block text-muted-foreground">Dica: {f.hint}</span> : null}</div>}
             {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : a?.verdict === "parcial" ? "text-foreground" : "text-destructive"}`}>{a?.score4 != null && <strong>Nota {Number(a.score4)}/4 · </strong>}{a?.feedback ?? "Não respondida."}{k && !a?.is_correct && !String(a?.feedback ?? "").includes("resposta esperada") ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
           </div></div>
         );
       })}
+      {focus && <div className="flex gap-2"><Button variant="outline" className="flex-1" disabled={cur === 0} onClick={() => setCur(cur - 1)}><ArrowLeft className="mr-1 h-4 w-4" />Anterior</Button><Button variant="outline" className="flex-1" disabled={cur >= questions.length - 1} onClick={() => setCur(cur + 1)}>Próxima<ArrowRight className="ml-1 h-4 w-4" /></Button></div>}
       {done ? <Button className="w-full" onClick={onDone}>Ver plano atualizado</Button> : (
         <Button className="w-full" disabled={busy} onClick={async () => {
           const pending = questions.filter((x: any) => !ans(x.id)).length;
@@ -403,7 +425,7 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
 }
 
 /** Caderno de prova: cabeçalho oficial, cronômetro regressivo (3 min/questão) e cartão-resposta navegável. */
-function ExamSheet({ title, total, startedAt, done, subjects, answered }: { title: string; total: number; startedAt?: string; done: boolean; subjects: string[]; answered: boolean[] }) {
+function ExamSheet({ title, total, startedAt, done, subjects, answered, flagged = [], current = -1, onPick }: { title: string; total: number; startedAt?: string; done: boolean; subjects: string[]; answered: boolean[]; flagged?: boolean[]; current?: number; onPick?: (i: number) => void }) {
   const limit = total * 180;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { if (done) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [done]);

@@ -54,3 +54,16 @@ test("app gerado tem telas de aplicativo e roda o cálculo embutido", () => {
   const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
   expect(() => new Function(js)).not.toThrow();
 });
+
+import { pickAccentHex } from "./app-blueprint";
+import { renderCanonicalSiteHtml } from "../site-canonical-render";
+test("cor de destaque ignora preto/branco e usa a cor viva", () => {
+  expect(pickAccentHex("preto (#18181b), laranja (#f97316) e branco (#ffffff)")).toBe("#f97316");
+  expect(pickAccentHex("só #000000 e #ffffff")).toBeNull();
+});
+test("app de delivery é blindado contra fotos e estilos de site", () => {
+  const P = "Crie um aplicativo de delivery chamado Burger Vault. Cardápio:\n1. Smash - R$ 28,90\n2. Batata - R$ 18,90";
+  const html = renderBlueprintApp(fallbackBlueprint(P), { prompt: P });
+  expect(html).toContain('data-app="delivery"');
+  expect(renderCanonicalSiteHtml(html, "hamburgueria")).toBe(html);
+});

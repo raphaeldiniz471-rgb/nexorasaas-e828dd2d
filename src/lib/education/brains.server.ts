@@ -283,6 +283,14 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
   return out;
 }
 
+/** Enunciado em estilo de prova: situação de aplicação, não pergunta de memorização solta. */
+const CASE_STEMS = [
+  (t: string) => `Em uma situação prática envolvendo ${t}, um servidor precisa fundamentar sua decisão. Considerando o conteúdo estudado, assinale a alternativa correta.`,
+  (t: string) => `Ao analisar um caso concreto relacionado a ${t}, a equipe técnica levantou as afirmações abaixo. Assinale a única correta.`,
+  (t: string) => `Acerca de ${t}, considere a situação hipotética de um candidato revisando o tema para a prova. Assinale a opção correta.`,
+];
+const caseStem = (topic: string, i: number) => CASE_STEMS[Math.abs(i) % CASE_STEMS.length](topic);
+
 export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string; subject?: string; difficulty?: number } = {}): DraftQuestion[] {
   const seed = opts.seed ?? Date.now() % 997;
   const pedagogy = strategyFor(opts.subject, topic);

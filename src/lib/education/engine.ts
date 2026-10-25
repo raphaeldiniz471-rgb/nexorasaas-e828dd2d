@@ -243,3 +243,30 @@ export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: s
 export function pct(score: number, max: number) {
   return max ? Math.round((score / max) * 1000) / 10 : 0;
 }
+
+/** Simulado oficial: 60 questões, 3h30 (210 s por questão). */
+export const SIMULATION_QUESTIONS = 60;
+export const SIMULATION_SECONDS_PER_QUESTION = 210;
+/** Divide `total` proporcionalmente aos pesos (maiores restos); soma exata, cada peso positivo recebe ≥1 quando possível. */
+export function splitProportional(weights: number[], total: number): number[] {
+  const w = weights.map((x) => (Number.isFinite(x) && x > 0 ? x : 1));
+  const sum = w.reduce((a, b) => a + b, 0) || 1;
+  const raw = w.map((x) => (x / sum) * total);
+  const out = raw.map(Math.floor);
+  if (total >= w.length) out.forEach((v, i) => { if (v === 0) out[i] = 1; });
+  let diff = total - out.reduce((a, b) => a + b, 0);
+  const order = raw.map((r, i) => ({ i, rem: r - Math.floor(r) })).sort((a, b) => b.rem - a.rem);
+  for (let k = 0; diff > 0; k++, diff--) out[order[k % order.length].i]++;
+  for (let k = order.length - 1; diff < 0; k = (k - 1 + order.length) % order.length) if (out[order[k].i] > 1) { out[order[k].i]--; diff++; }
+  return out;
+}
+/** Distribui as questões de cada matéria entre seus tópicos (rodízio), sem exceder o total. */
+export function simulationSlots<T>(bp: { questions: number; topics: T[] }[]): { node: T; count: number }[] {
+  const slots: { node: T; count: number }[] = [];
+  for (const b of bp) {
+    if (!b.topics.length) continue;
+    const per = splitProportional(b.topics.map(() => 1), b.questions);
+    b.topics.forEach((t, i) => { if (per[i] > 0) slots.push({ node: t, count: per[i] }); });
+  }
+  return slots;
+}

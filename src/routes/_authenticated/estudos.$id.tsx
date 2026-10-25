@@ -424,9 +424,9 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
   );
 }
 
-/** Caderno de prova: cabeçalho oficial, cronômetro regressivo (3 min/questão) e cartão-resposta navegável. */
+/** Caderno de prova: cabeçalho oficial, cronômetro regressivo (3,5 min/questão) e cartão-resposta navegável. */
 function ExamSheet({ title, total, startedAt, done, subjects, answered, flagged = [], current = -1, onPick }: { title: string; total: number; startedAt?: string; done: boolean; subjects: string[]; answered: boolean[]; flagged?: boolean[]; current?: number; onPick?: (i: number) => void }) {
-  const limit = total * 180;
+  const limit = total * 210;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { if (done) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [done]);
   const start = startedAt ? new Date(startedAt).getTime() : now;

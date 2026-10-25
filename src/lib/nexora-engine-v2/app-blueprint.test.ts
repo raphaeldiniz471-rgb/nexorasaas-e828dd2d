@@ -72,3 +72,39 @@ test("nome com descrição entre parênteses é separado", () => {
   expect(splitDesc("Smash Burger Clássico -  (Pão brioche, cheddar)")).toEqual({ name: "Smash Burger Clássico", desc: "Pão brioche, cheddar" });
   expect(splitDesc("Batata")).toEqual({ name: "Batata", desc: "" });
 });
+
+import { extractOps, itemCategory, computeTotals } from "./app-blueprint";
+const P2 = P + `\n- Aberto das 18h às 23h, entrega em 30-45 min, retirada no balcão\n- Cupom VAULT10 com 10% de desconto acima de R$ 50,00\n- Contato por WhatsApp. Chave Pix: burger@vault.com.br`;
+test("blocos universais só leem o que está no prompt", () => {
+  const o = extractOps(P2);
+  expect(o.hours).toBe("18h às 23h");
+  expect(o.eta).toBe("30-45 min");
+  expect(o.pickup).toBe(true);
+  expect(o.coupons).toEqual([{ code: "VAULT10", kind: "pct", value: 10, min: 50 }]);
+  expect(o.pixKey).toBe("burger@vault.com.br");
+  const none = extractOps(P);
+  expect(none.coupons).toEqual([]);
+  expect(none.hours).toBeNull();
+  expect(none.pickup).toBe(false);
+});
+test("categorias universais por nome", () => {
+  expect(itemCategory("Smash Burger Clássico")).toBe("Lanches");
+  expect(itemCategory("Batata Rústica")).toBe("Porções");
+  expect(itemCategory("Refrigerante Lata")).toBe("Bebidas");
+});
+test("cupom respeita mínimo e retirada zera entrega", () => {
+  const c = { code: "VAULT10", kind: "pct" as const, value: 10, min: 50 };
+  expect(computeTotals([{ price: 28.9, qty: 1, extras: 0 }], 6, 70, c, false)).toMatchObject({ discount: 0, delivery: 6, total: 34.9 });
+  expect(computeTotals([{ price: 30, qty: 2, extras: 0 }], 6, 70, c, false)).toMatchObject({ discount: 6, delivery: 6, total: 60 });
+  expect(computeTotals([{ price: 30, qty: 1, extras: 0 }], 6, 70, null, true)).toMatchObject({ delivery: 0, total: 30 });
+});
+test("app traz busca, categorias, cupom, WhatsApp, endereço e Pix copia e cola", () => {
+  const html = renderBlueprintApp(fallbackBlueprint(P2), { prompt: P2 });
+  for (const s of ['id="sQ"', 'id="chips"', 'id="cpI"', 'id="cW"', 'id="cNu"', 'id="cB"', "18h às 23h", "NXPIX", "Retirada"]) expect(html).toContain(s);
+  const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
+  expect(() => new Function(js)).not.toThrow();
+});
+test("linha de cupom com preço não vira item do cardápio", () => {
+  const p = `Crie um aplicativo de delivery chamado "X". Cardápio:\n1. Smash Burger - R$ 30,00\n2. Batata - R$ 18,90\nCupom VAULT10 com 10% acima de R$ 50,00. Taxa de entrega R$ 6,00.`;
+  expect(fallbackBlueprint(p).items.map((i) => i.name)).toEqual(["Smash Burger", "Batata"]);
+});

@@ -195,6 +195,7 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
   if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
   const { attempt, assessment, questions, answers, keys } = q.data;
   const done = attempt.status === "EVALUATED";
+  const isSim = assessment.kind === "simulation";
   const ans = (id: string) => local[id] ?? answers.find((a: any) => a.question_id === id)?.answer ?? "";
   const save = async (qid: string, v: string) => {
     setLocal((s) => ({ ...s, [qid]: v }));
@@ -208,11 +209,13 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
         {done && attempt.result?.weaknesses?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fracos: {attempt.result.weaknesses.join(", ")}</p>}
         {done && attempt.result?.strengths?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fortes: {attempt.result.strengths.join(", ")}</p>}
       </div>
+      {isSim && <ExamSheet title={assessment.title} total={questions.length} startedAt={attempt.started_at} done={done} subjects={[...new Set(questions.map((x: any) => x.topic).filter(Boolean))] as string[]} answered={questions.map((x: any) => !!ans(x.id))} />}
       {questions.map((qq: any, i: number) => {
         const a = answers.find((x: any) => x.question_id === qq.id);
+        const newBlock = isSim && qq.topic && qq.topic !== questions[i - 1]?.topic;
         const k = keys.find((x: any) => x.question_id === qq.id);
         return (
-          <div key={qq.id} className="rounded-xl border bg-card p-4 space-y-2">
+          <div key={qq.id} id={`q-${i + 1}`} className="scroll-mt-24 space-y-2">{newBlock && <h3 className="border-b pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{qq.topic}</h3>}<div className="rounded-xl border bg-card p-4 space-y-2">
             <div className="text-xs text-muted-foreground">Questão {i + 1} · {qq.topic}</div>
             <p className="text-sm">{qq.stem}</p>
             {qq.options?.length ? (
@@ -227,7 +230,7 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
               <Input disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
             )}
             {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : a?.verdict === "parcial" ? "text-foreground" : "text-destructive"}`}>{a?.score4 != null && <strong>Nota {Number(a.score4)}/4 · </strong>}{a?.feedback ?? "Não respondida."}{k && !a?.is_correct && !String(a?.feedback ?? "").includes("resposta esperada") ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
-          </div>
+          </div></div>
         );
       })}
       {done ? <Button className="w-full" onClick={onDone}>Ver plano atualizado</Button> : (
@@ -394,6 +397,32 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
       {!!sources.length && <div className="text-xs text-muted-foreground">Fontes: {sources.map((s: any) => s.title).join(" · ")}</div>}
         </main>
         <aside className="space-y-4 lg:sticky lg:top-4"><section className="rounded-lg border bg-card p-4"><div className="flex justify-between text-xs text-muted-foreground"><span>Progresso da aula</span><strong className="text-foreground">{lessonProgress}%</strong></div><Progress value={lessonProgress} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">Etapa {currentStage + 1} de {stages.length}</p>{!done && <div className="mt-4 grid grid-cols-2 gap-2"><Button size="sm" variant="outline" onClick={async () => { const np = !paused; setPaused(np); if (np) await beat(step, val); lastBeat.current = Date.now(); await session({ data: { lessonId, action: np ? "pause" : "resume" } }).catch(() => null); }}>{paused ? <PlayCircle className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{paused ? "Retomar" : "Pausar"}</Button><Button size="sm" variant="outline" onClick={async () => { await session({ data: { lessonId, action: "restart" } }); setVal({}); setFb({}); setStepRaw(0); }}><RotateCcw className="h-3 w-3" />Recomeçar</Button></div>}</section><CourseMaterials journeyId={lesson.journey_id} compact /></aside>
+      </div>
+    </div>
+  );
+}
+
+/** Caderno de prova: cabeçalho oficial, cronômetro regressivo (3 min/questão) e cartão-resposta navegável. */
+function ExamSheet({ title, total, startedAt, done, subjects, answered }: { title: string; total: number; startedAt?: string; done: boolean; subjects: string[]; answered: boolean[] }) {
+  const limit = total * 180;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (done) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [done]);
+  const start = startedAt ? new Date(startedAt).getTime() : now;
+  const left = Math.max(0, limit - Math.floor((now - start) / 1000));
+  const low = left <= 600;
+  const fmt = `${String(Math.floor(left / 3600)).padStart(2, "0")}:${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+  return (
+    <div className="space-y-3">
+      <section className="rounded-xl border-2 bg-card p-4 text-center">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Caderno de questões</p>
+        <h2 className="mt-1 text-lg font-bold">{title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{total} questões · {subjects.length} disciplina(s) · Duração {Math.round(limit / 60)} min</p>
+        <ul className="mx-auto mt-3 max-w-md list-disc space-y-0.5 pl-5 text-left text-xs text-muted-foreground"><li>Leia cada enunciado com atenção antes de marcar.</li><li>Há apenas uma resposta correta por questão objetiva.</li><li>O gabarito só é exibido após a entrega.</li></ul>
+      </section>
+      <div className="sticky top-2 z-10 rounded-xl border bg-card/95 p-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-1 font-medium"><Clock className="h-4 w-4" />{done ? "Prova entregue" : <span className={low ? "text-destructive" : ""}>{fmt}</span>}</span><span className="text-xs text-muted-foreground">{answered.filter(Boolean).length}/{total} respondidas</span></div>
+        {!done && low && <p className="mt-1 text-xs text-destructive">{left ? "Menos de 10 minutos restantes." : "Tempo esgotado. Entregue a prova."}</p>}
+        <div className="mt-2 grid grid-cols-10 gap-1">{answered.map((ok, i) => <a key={i} href={`#q-${i + 1}`} className={`grid h-7 place-items-center rounded text-xs font-medium ${ok ? "bg-primary text-primary-foreground" : "border text-muted-foreground"}`}>{i + 1}</a>)}</div>
       </div>
     </div>
   );

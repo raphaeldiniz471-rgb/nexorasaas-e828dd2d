@@ -108,6 +108,12 @@ export function computeBag(lines: Array<{ price: number; qty: number; extras: nu
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 const COLORS: Record<string, string> = { laranja: "#f97316", vermelho: "#dc2626", verde: "#16a34a", azul: "#2563eb", amarelo: "#eab308", roxo: "#7c3aed", rosa: "#db2777", vinho: "#7f1d1d", dourado: "#c8a24a" };
 
+/** "Nome - (descrição)" vira nome limpo + descrição. */
+export function splitDesc(name: string, desc?: string | null) {
+  const m = name.match(/^(.+?)\s*[-–—]?\s*\(([^)]{3,})\)\s*$/);
+  return m ? { name: m[1].replace(/\s*[-–—:]\s*$/, "").trim(), desc: desc || m[2].trim() } : { name, desc: desc ?? "" };
+}
+
 /** Primeira cor viva do prompt (descarta preto/branco/cinza, que viram fundo, não destaque). */
 export function pickAccentHex(prompt: string): string | null {
   for (const m of String(prompt ?? "").matchAll(/#[0-9a-f]{6}\b/gi)) {
@@ -126,7 +132,7 @@ export function renderBlueprintApp(bp: AppBlueprint, opts: { prompt: string; ite
   const dark = /\b(preto|escuro|dark)\b/i.test(opts.prompt);
   const data = {
     id: opts.appId ?? bp.appName,
-    items: bp.items.map((i) => ({ name: i.name, price: i.price ? num(String(i.price).replace(/[^\d,.]/g, "")) : 0, desc: i.description ?? "", img: opts.itemImages?.[i.name] ?? i.image ?? "" })),
+    items: bp.items.map((i) => ({ ...splitDesc(i.name, i.description), price: i.price ? num(String(i.price).replace(/[^\d,.]/g, "")) : 0, img: opts.itemImages?.[i.name] ?? i.image ?? "" })),
     addons: bp.addons, fee: bp.deliveryFee, free: bp.freeDeliveryOver, pays: bp.payments, steps: bp.trackingSteps, admin: bp.hasAdmin,
   };
   const rules = [bp.deliveryFee != null ? `Entrega ${money(bp.deliveryFee)}` : "", bp.freeDeliveryOver != null ? `grátis acima de ${money(bp.freeDeliveryOver)}` : ""].filter(Boolean).join(" · ");

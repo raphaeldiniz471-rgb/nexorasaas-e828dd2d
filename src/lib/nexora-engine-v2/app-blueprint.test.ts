@@ -67,3 +67,8 @@ test("app de delivery é blindado contra fotos e estilos de site", () => {
   expect(html).toContain('data-app="delivery"');
   expect(renderCanonicalSiteHtml(html, "hamburgueria")).toBe(html);
 });
+import { splitDesc } from "./app-blueprint";
+test("nome com descrição entre parênteses é separado", () => {
+  expect(splitDesc("Smash Burger Clássico -  (Pão brioche, cheddar)")).toEqual({ name: "Smash Burger Clássico", desc: "Pão brioche, cheddar" });
+  expect(splitDesc("Batata")).toEqual({ name: "Batata", desc: "" });
+});

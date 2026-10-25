@@ -39,16 +39,30 @@ export function pickNumberedItems(prompt: string): AppItem[] {
   return out.slice(0, 60);
 }
 
+/** Universal: qualquer linha "1. Nome - R$ 28,90 (descrição)" ou "- Nome: R$ 10" em qualquer parte do texto. */
+export function pickPricedLines(prompt: string): AppItem[] {
+  const out: AppItem[] = []; const seen = new Set<string>();
+  for (const line of String(prompt ?? "").split(/\r?\n/)) {
+    const m = line.match(/^\s*(?:[-•·*]|\d{1,2}[.)])?\s*([^\n:(]{2,80}?)\s*[:\-–—]\s*(R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*(?:\(([^)]{2,240})\))?/);
+    if (!m || /[+]\s*$/.test(m[1]) || /^\s*[+]/.test(line.slice(line.indexOf(m[2]) - 2))) continue;
+    const name = m[1].replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, "").trim();
+    if (name.length < 2 || /\?|\b(taxa|frete|gr[aá]tis|acima de|extra)\b/i.test(name) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push({ name, price: m[2].trim(), description: m[3]?.trim() || null });
+  }
+  return out.slice(0, 60);
+}
+
 /** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
 export function pickListItems(prompt: string): AppItem[] {
   // Normaliza quebras (CRLF/Unicode/nbsp) e listas escritas numa linha só ("A: R$ 1 B: R$ 2").
   prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
   prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");
   // Histórico do chat pode trazer várias seções "Produtos:" — usa a que tem mais preços (empate: a mais recente).
-  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|(?![^\n]*(?:produtos|planos|itens|card[aá]pio|cat[aá]logo|menu)\s*:)[^\n]{2,160}R\$[^\n]*))*)/gi)];
+  const all = [...prompt.matchAll(/(?:produtos|planos|faixas|m[uú]sicas|epis[oó]dios|v[ií]deos|itens|card[aá]pio|cat[aá]logo|pe[cç]as|sabores|menu)(?:[ \t]+[a-zà-ú]+){0,5}\s*:[ \t]*([^\n]*)((?:(?:\n[ \t]*)+(?:(?:[-•·*]|\d{1,2}[.)])[^\n]*|(?![^\n]*(?:produtos|planos|itens|card[aá]pio|cat[aá]logo|menu)\s*:)[^\n]{2,160}R\$[^\n]*))*)/gi)];
   const cnt = (s: string) => (s.match(/R\$/g) || []).length;
   const m = all.reduce<RegExpMatchArray | null>((b, x) => (!b || cnt(x[1] + x[2]) >= cnt(b[1] + b[2]) ? x : b), null);
-  if (!m) return pickNumberedItems(prompt);
+  if (!m) { const u = pickPricedLines(prompt); return u.length ? u : pickNumberedItems(prompt); }
   let raw = (m[1] + m[2]).replace(/\.\s*$/, "");
   // Trava de fim de catálogo: texto após o último preço (ex.: "Cores escolhidas...") não pertence ao último item.
   if (cnt(raw) >= 1) { const lp = [...raw.matchAll(/R\$\s*\d[\d.]*(?:,\d{1,2})?/g)].pop()!; const end = lp.index! + lp[0].length; if (/\b(?:cores?|paleta|tema|combina[cç][aã]o|use exatamente)\b/i.test(raw.slice(end))) raw = raw.slice(0, end); }

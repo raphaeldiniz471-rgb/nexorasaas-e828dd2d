@@ -858,7 +858,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         // Loja sem produtos: pergunta no chat antes de criar (sem cobrança, sem produto-reserva).
         const { detectAppKind: dk0, pickListItems: pl0 } = await import("./nexora-engine-v2/apps");
         const { parseCatalogIntent: pc0, synthesizeCatalog: sc0 } = await import("./nexora-engine-v2/intent");
-        if (dk0(data.message) === "store" && !pl0(`${ctx}\n\n${data.message}`).length) {
+        if (dk0(data.message) === "store" && !/\b(aplicativo|app)\b/i.test(data.message) && !pl0(`${ctx}\n\n${data.message}`).length) {
           const ci0 = pc0(data.message);
           if (!(ci0 && sc0(ci0).length)) {
             await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: v2m.STORE_NEEDS_PRODUCTS } as never);

@@ -4,6 +4,7 @@
  * só é aceito se estiver escrito no prompt. Sem IA → leitor determinístico. Nunca lança.
  */
 import { pickListItems, type AppItem } from "./apps";
+import { PIX_JS, pixKeyFromPrompt } from "./pix";
 
 export type BlueprintAddon = { name: string; price: number };
 export type AppBlueprint = {
@@ -17,6 +18,7 @@ export type AppBlueprint = {
   payments: string[];
   trackingSteps: string[];
   hasAdmin: boolean;
+  ops?: AppOps;
   source: "ai" | "native";
 };
 
@@ -65,11 +67,60 @@ export function extractRules(p: string) {
   };
 }
 
+export type AppCoupon = { code: string; kind: "pct" | "off"; value: number; min: number | null };
+export type AppOps = { hours: string | null; eta: string | null; coupons: AppCoupon[]; pickup: boolean; whatsapp: boolean; pixKey: string; city: string };
+
+/** Blocos universais de operação — tudo só se estiver escrito no prompt. */
+export function extractOps(p: string): AppOps {
+  const s = String(p ?? "");
+  const h = s.match(/(?:das|de)\s+(\d{1,2})\s*h(?:\d{2})?\s*(?:às|as|a|até|-)\s*(\d{1,2})\s*h(?:\d{2})?/i);
+  const eta = s.match(/(\d{1,3})\s*(?:-|a|–)\s*(\d{1,3})\s*min/i);
+  const coupons: AppCoupon[] = [];
+  for (const m of s.matchAll(/cupom\s*["“]?([A-Z0-9]{3,20})["”]?[^.\n]{0,40}?(?:(\d{1,2})\s*%|R\$\s*(\d{1,4}(?:,\d{2})?))(?:[^.\n]{0,40}?acima\s+de\s+R\$\s*(\d{1,5}(?:,\d{2})?))?/gi)) {
+    if (coupons.some((c) => c.code === m[1].toUpperCase())) continue;
+    coupons.push({ code: m[1].toUpperCase(), kind: m[2] ? "pct" : "off", value: m[2] ? Number(m[2]) : num(m[3]), min: m[4] ? num(m[4]) : null });
+  }
+  const city = s.match(/(?:cidade|em)\s+([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+)?)\s*(?:[-\/]\s*[A-Z]{2})?/);
+  return {
+    hours: h ? `${h[1]}h às ${h[2]}h` : null,
+    eta: eta ? `${eta[1]}-${eta[2]} min` : null,
+    coupons: coupons.slice(0, 5),
+    pickup: /\b(retirada|retirar|retire|balc[aã]o|take ?away)\b/i.test(s),
+    whatsapp: /\bwhats\s?app\b/i.test(s),
+    pixKey: pixKeyFromPrompt(s),
+    city: city ? city[1] : "",
+  };
+}
+
+/** Categoria universal pelo nome do item (sem IA). */
+export function itemCategory(name: string): string {
+  const n = name.toLowerCase();
+  const R: Array<[RegExp, string]> = [
+    [/refri|suco|[aá]gua|cerveja|drink|bebida|lata|ch[aá]\b|caf[eé]|milk ?shake|soda/, "Bebidas"],
+    [/sobremesa|brownie|pudim|sorvete|doce|bolo|torta|petit|a[cç]a[ií]/, "Sobremesas"],
+    [/batata|fritas|onion|rings|por[cç][aã]o|nuggets|petisco|isca|mandioca|polenta/, "Porções"],
+    [/pizza/, "Pizzas"],
+    [/burger|hamb[uú]rguer|lanche|x-|sandu[ií]che|hot ?dog|wrap/, "Lanches"],
+    [/salada|bowl|poke/, "Saladas"],
+    [/marmita|prato|executivo|fil[eé]|frango|carne|peixe|massa|lasanha|risoto/, "Pratos"],
+  ];
+  return R.find(([r]) => r.test(n))?.[1] ?? "Outros";
+}
+
+/** Totais com cupom e retirada (mesma função roda no app gerado). */
+export function computeTotals(lines: Array<{ price: number; qty: number; extras: number }>, fee: number | null, freeOver: number | null, coupon: AppCoupon | null, pickup: boolean) {
+  const subtotal = Math.round(lines.reduce((s, l) => s + (l.price + l.extras) * l.qty, 0) * 100) / 100;
+  const ok = !!coupon && subtotal > 0 && (coupon.min == null || subtotal >= coupon.min);
+  const discount = ok ? Math.min(subtotal, Math.round((coupon!.kind === "pct" ? subtotal * coupon!.value / 100 : coupon!.value) * 100) / 100) : 0;
+  const delivery = !subtotal || pickup ? 0 : freeOver != null && subtotal >= freeOver ? 0 : fee ?? 0;
+  return { subtotal, discount, delivery, total: Math.round((subtotal - discount + delivery) * 100) / 100, couponOk: ok };
+}
+
 /** Leitor nativo: sempre devolve uma planta utilizável. */
 export function fallbackBlueprint(prompt: string): AppBlueprint {
   const items = pickListItems(prompt);
   const tag = prompt.match(/(?:slogan|frase)\s*:?\s*["“]([^"”]{6,120})["”]/i);
-  return { appName: appName(prompt), appType: "delivery", tagline: tag ? tag[1] : null, items, addons: extractAddons(prompt, items), ...extractRules(prompt), source: "native" };
+  return { appName: appName(prompt), appType: "delivery", tagline: tag ? tag[1] : null, items, addons: extractAddons(prompt, items), ...extractRules(prompt), ops: extractOps(prompt), source: "native" };
 }
 
 /** Funde sugestão da IA com a planta nativa; descarta qualquer valor que não esteja no prompt. */

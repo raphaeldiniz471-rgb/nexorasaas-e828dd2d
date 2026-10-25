@@ -205,7 +205,7 @@ export function simulationAccess(startDate: string, now = new Date(), existingSl
   const used = new Set(existingSlots.filter((slot) => slot >= 1 && slot <= total));
   const nextSlot = days.map((_, i) => i + 1).find((slot) => slot <= unlocked && !used.has(slot)) ?? null;
   const nextUnlockDay = days.find((day) => day > courseDay) ?? null;
-  return { courseDay, unlocked, used: used.size, total, nextSlot, nextUnlockDay };
+  return { courseDay, unlocked, used: used.size, total, nextSlot, nextUnlockDay, days };
 }
 
 export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: string | null; minutesPerDay?: number; lessonsDone?: Set<string> }): PlanItem[] {

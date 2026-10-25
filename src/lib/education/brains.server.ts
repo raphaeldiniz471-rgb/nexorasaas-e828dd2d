@@ -283,6 +283,14 @@ function mathQuestions(topic: string, count: number, seed: number): DraftQuestio
   return out;
 }
 
+/** Enunciado em estilo de prova: situação de aplicação, não pergunta de memorização solta. */
+const CASE_STEMS = [
+  (t: string) => `Em uma situação prática envolvendo ${t}, um servidor precisa fundamentar sua decisão. Considerando o conteúdo estudado, assinale a alternativa correta.`,
+  (t: string) => `Ao analisar um caso concreto relacionado a ${t}, a equipe técnica levantou as afirmações abaixo. Assinale a única correta.`,
+  (t: string) => `Acerca de ${t}, considere a situação hipotética de um candidato revisando o tema para a prova. Assinale a opção correta.`,
+];
+const caseStem = (topic: string, i: number) => CASE_STEMS[Math.abs(i) % CASE_STEMS.length](topic);
+
 export function generateQuestions(topic: string, material: string, count: number, opts: { seed?: number; types?: ("multiple_choice" | "true_false" | "short_answer" | "essay")[]; source?: string; subject?: string; difficulty?: number } = {}): DraftQuestion[] {
   const seed = opts.seed ?? Date.now() % 997;
   const pedagogy = strategyFor(opts.subject, topic);
@@ -317,11 +325,11 @@ export function generateQuestions(topic: string, material: string, count: number
       if (d.length < 4) continue;
       const wrong = d.map((x) => s.replace(term, x)).filter((x) => x !== s);
       if (new Set(wrong).size < 4) continue;
-      q = { type, stem: `Sobre ${topic}, assinale a afirmação correta.`, options: shuffle([s, ...wrong], seed + out.length), correct: s, explanation: `Correto: ${s} Nas demais alternativas, "${term}" foi trocado por outro conceito, o que torna a afirmação falsa.`, hint: `Releia a parte da aula sobre "${term}".`, criteria: [], topic, difficulty: opts.difficulty ?? 2, source: opts.source };
+      q = { type, stem: caseStem(topic, out.length + seed), options: shuffle([s, ...wrong], seed + out.length), correct: s, explanation: `Correto: ${s} Nas demais alternativas, "${term}" foi trocado por outro conceito, o que torna a afirmação falsa.`, hint: `Releia a parte da aula sobre "${term}".`, criteria: [], topic, difficulty: opts.difficulty ?? 3, source: opts.source };
     } else if (type === "true_false") {
       const d = distractors(term, pool, seed + out.length)[0];
       const falseV = d && out.length % 2 === 1;
-       q = { type, stem: `Verdadeiro ou falso: "${falseV ? s.replace(term, d) : s}"`, options: ["Verdadeiro", "Falso"], correct: falseV ? "Falso" : "Verdadeiro", explanation: falseV ? `O correto é: ${s}` : "A afirmação está correta.", hint: pedagogy.checkPrompt, criteria: [], topic, difficulty: opts.difficulty ?? 1, source: opts.source };
+       q = { type, stem: `Julgue o item a seguir, relativo a ${topic}. "${falseV ? s.replace(term, d) : s}"`, options: ["Certo", "Errado"], correct: falseV ? "Errado" : "Certo", explanation: falseV ? `Item errado. O correto é: ${s}` : "Item certo.", hint: pedagogy.checkPrompt, criteria: [], topic, difficulty: opts.difficulty ?? 2, source: opts.source };
     } else {
       if (term.split(" ").length > 3) continue;
        q = { type: "short_answer", stem: `${pedagogy.checkPrompt} Complete a ideia: "${blank}"`, options: [], correct: term, explanation: s, hint: `Retome ${pedagogy.lessonOrder[0]} e ${pedagogy.lessonOrder[1]}.`, criteria: [], topic, difficulty: opts.difficulty ?? 3, source: opts.source };

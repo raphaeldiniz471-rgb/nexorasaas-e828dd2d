@@ -141,6 +141,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   ] as const;
   const activeAreaLabel = navigation.find(([value]) => value === activeArea)?.[1] ?? "Curso";
   const simulations = d.assessments.filter((assessment: any) => assessment.kind === "simulation");
+  const simDays: number[] = d.simulation?.days?.length ? d.simulation.days : [10, 20, 30];
   const simulationAttempt = (assessmentId: string) => d.attempts.find((attempt: any) => attempt.assessment_id === assessmentId);
 
   return (
@@ -164,7 +165,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
         <Button type="button" size="icon" variant="outline" onClick={() => setCourseMenuOpen(true)} aria-label="Abrir menu do curso" aria-expanded={courseMenuOpen}><Menu className="h-5 w-5" /></Button>
         <div className="min-w-0"><nav className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"><Link to="/aulas" className="shrink-0">Meus Cursos</Link><span>›</span><span className="truncate text-foreground">{d.journey.goal}</span></nav><p className="mt-1 text-xs font-medium text-muted-foreground">{activeAreaLabel}</p></div>
       </div>
-      <section className="relative overflow-hidden rounded-lg border bg-card"><CourseCover name={d.journey.goal} coverUrl={d.journey.cover_url ?? d.journey.coverUrl} eager /><div className="relative grid gap-5 p-5 sm:p-7 lg:grid-cols-[1fr_260px] lg:items-end"><div className="absolute inset-y-0 left-0 w-1 bg-primary" /><div className="min-w-0"><Badge variant="outline">Curso em andamento</Badge><h2 className="mt-3 text-2xl font-semibold sm:text-3xl">{d.journey.goal}</h2><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Plano adaptativo com aulas, prática, revisões e três marcos de avaliação.</p></div><div><div className="flex justify-between text-sm"><span>Domínio do curso</span><strong>{Math.round(overall)}%</strong></div><Progress value={overall} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">{d.journey.study_minutes ?? 0} minutos estudados</p></div></div></section>
+      <section className="relative overflow-hidden rounded-lg border bg-card"><CourseCover name={d.journey.goal} coverUrl={d.journey.cover_url ?? d.journey.coverUrl} eager /><div className="relative grid gap-5 p-5 sm:p-7 lg:grid-cols-[1fr_260px] lg:items-end"><div className="absolute inset-y-0 left-0 w-1 bg-primary" /><div className="min-w-0"><Badge variant="outline">Curso em andamento</Badge><h2 className="mt-3 text-2xl font-semibold sm:text-3xl">{d.journey.goal}</h2><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Plano adaptativo com aulas, prática, revisões e {simDays.length} marcos de avaliação.</p></div><div><div className="flex justify-between text-sm"><span>Domínio do curso</span><strong>{Math.round(overall)}%</strong></div><Progress value={overall} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">{d.journey.study_minutes ?? 0} minutos estudados</p></div></div></section>
 
       <TabsContent value="curso" className="mt-0 space-y-4"><section className="rounded-lg border border-primary/40 bg-primary/5 p-4"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Target className="h-4 w-4" />Próxima atividade</div><p className="mt-2 font-medium">{openAttempt ? "Continuar exercício em andamento" : openL ? "Continuar aula em andamento" : na.title ? `${nextLabel[na.action]}: ${na.title}` : nextLabel[na.action] ?? "Curso concluído"}</p>{na.reason && <p className="text-xs text-muted-foreground">{na.reason}</p>}{na.action !== "completed" && <Button className="mt-3" disabled={!!busy} onClick={doNext}>{busy === "next" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continuar"}</Button>}</section><section className="rounded-lg border bg-card p-4"><h2 className="font-medium">Sequência recomendada</h2><div className="mt-3 divide-y">{d.plan.filter((item: any) => item.status !== "done").slice(0, 8).map((item: any) => <div key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span>{item.title}</span><span className="shrink-0 text-xs text-muted-foreground">{new Date(item.day + "T12:00").toLocaleDateString("pt-BR")}</span></div>)}{!d.plan.length && <p className="py-4 text-sm text-muted-foreground">O cronograma aparece após o diagnóstico.</p>}</div></section><CourseVideos journeyId={d.journey.id} /><CourseMaterials journeyId={d.journey.id} /></TabsContent>
 
@@ -172,7 +173,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
 
       <TabsContent value="exercicios" className="mt-0 space-y-4"><div className="flex flex-wrap gap-2"><Button disabled={!!busy} onClick={() => run("exercise", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "exercise", nodeId: na.node_id } })).attemptId }))}>Novos exercícios</Button><Button variant="outline" disabled={!!busy || !due.length} onClick={() => run("rev", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "review", nodeId: due[0].node_id } })).attemptId }))}>Revisões ({due.length})</Button></div>{courseAttempts.filter((attempt: any) => attempt.assessment.kind !== "simulation").length ? <ul className="divide-y rounded-lg border bg-card">{courseAttempts.filter((attempt: any) => attempt.assessment.kind !== "simulation").map((attempt: any) => <li key={attempt.id} className="flex items-center justify-between gap-3 p-4"><div><p className="font-medium">{attempt.assessment.title}</p><p className="text-xs text-muted-foreground">{KIND[attempt.assessment.kind] ?? "Exercício"} · {subjectOf(attempt.assessment.node_id)} · {attempt.status === "EVALUATED" ? `${Math.round(Number(attempt.percent))}%` : humanizeState(attempt.status)}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={() => go({ kind: "attempt", id: attempt.id })}>{attempt.status === "EVALUATED" ? "Ver resultado" : "Continuar"}</Button>{attempt.status === "EVALUATED" && attempt.assessment.kind !== "diagnostic" && <Button size="sm" variant="ghost" onClick={() => run(attempt.assessment.id, async () => ({ kind: "attempt", id: (await retake({ data: { assessmentId: attempt.assessment.id } })).attemptId }))}><RotateCcw className="h-4 w-4" />Refazer</Button>}</div></li>)}</ul> : <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum exercício realizado neste curso ainda.</p>}</TabsContent>
 
-      <TabsContent value="simulados" className="mt-0 space-y-4"><div className="rounded-lg border bg-card p-4"><h2 className="font-semibold">Três marcos de avaliação</h2><p className="mt-1 text-sm text-muted-foreground">Os simulados são liberados nos dias 10, 20 e 30. Cada resultado recalibra dificuldade, reforços e revisões.</p><div className="mt-4 grid gap-3 sm:grid-cols-3">{[10,20,30].map((day, index) => { const assessment = simulations.find((item: any) => item.simulation_slot === index + 1); const attempt = assessment ? simulationAttempt(assessment.id) : null; const unlocked = d.simulation.unlocked >= index + 1; return <div key={day} className="rounded-md border p-3"><div className="flex items-center justify-between"><Badge variant={assessment ? "default" : "outline"}>Dia {day}</Badge>{!unlocked && <Lock className="h-4 w-4 text-muted-foreground" />}</div><p className="mt-3 text-sm font-medium">Simulado {index + 1}</p><p className="text-xs text-muted-foreground">{attempt?.status === "EVALUATED" ? `${Math.round(Number(attempt.percent))}% de aproveitamento` : assessment ? "Em andamento" : unlocked ? "Disponível" : "Bloqueado até o marco"}</p>{attempt && <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => go({ kind: "attempt", id: attempt.id })}>{attempt.status === "EVALUATED" ? "Ver resultado" : "Continuar"}</Button>}</div>; })}</div>{d.simulation.nextSlot && <Button className="mt-4" disabled={!!busy} onClick={() => run("sim", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "simulation" } })).attemptId }))}>Iniciar simulado disponível</Button>}{!d.simulation.nextSlot && d.simulation.nextUnlockDay && <p className="mt-4 text-sm text-muted-foreground">Próxima liberação: dia {d.simulation.nextUnlockDay} do curso.</p>}</div></TabsContent>
+      <TabsContent value="simulados" className="mt-0 space-y-4"><div className="rounded-lg border bg-card p-4"><h2 className="font-semibold">{simDays.length} marcos de avaliação</h2><p className="mt-1 text-sm text-muted-foreground">Os simulados são liberados nos dias {simDays.join(", ")}. Cada resultado recalibra dificuldade, reforços e revisões.</p><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{simDays.map((day, index) => { const assessment = simulations.find((item: any) => item.simulation_slot === index + 1); const attempt = assessment ? simulationAttempt(assessment.id) : null; const unlocked = d.simulation.unlocked >= index + 1; return <div key={day} className="rounded-md border p-3"><div className="flex items-center justify-between"><Badge variant={assessment ? "default" : "outline"}>Dia {day}</Badge>{!unlocked && <Lock className="h-4 w-4 text-muted-foreground" />}</div><p className="mt-3 text-sm font-medium">Simulado {index + 1}</p><p className="text-xs text-muted-foreground">{attempt?.status === "EVALUATED" ? `${Math.round(Number(attempt.percent))}% de aproveitamento` : assessment ? "Em andamento" : unlocked ? "Disponível" : "Bloqueado até o marco"}</p>{attempt && <Button size="sm" variant="outline" className="mt-3 w-full" onClick={() => go({ kind: "attempt", id: attempt.id })}>{attempt.status === "EVALUATED" ? "Ver resultado" : "Continuar"}</Button>}</div>; })}</div>{d.simulation.nextSlot && <Button className="mt-4" disabled={!!busy} onClick={() => run("sim", async () => ({ kind: "attempt", id: (await activity({ data: { journeyId: d.journey.id, kind: "simulation" } })).attemptId }))}>Iniciar simulado disponível</Button>}{!d.simulation.nextSlot && d.simulation.nextUnlockDay && <p className="mt-4 text-sm text-muted-foreground">Próxima liberação: dia {d.simulation.nextUnlockDay} do curso.</p>}</div></TabsContent>
 
       <TabsContent value="progresso" className="mt-0 space-y-4"><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{[["Domínio geral", `${Math.round(overall)}%`], ["Média", `${Math.round(avg)}%`], ["Questões", answered], ["Minutos", d.journey.study_minutes ?? 0]].map(([label, value]) => <div key={String(label)} className="rounded-lg border bg-card p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-xl font-semibold">{value}</p></div>)}</div><section className="rounded-lg border bg-card p-4"><h2 className="font-medium">Evolução por matéria</h2><div className="mt-4 space-y-4">{d.nodes.filter((n: any) => n.kind === "subject").map((subject: any) => { const children = topics.filter((topic: any) => subjectOf(topic.id) === subject.title); const mastery = children.length ? children.reduce((sum: number, topic: any) => sum + Number(m(topic.id)?.mastery ?? 0), 0) / children.length : 0; return <div key={subject.id}><div className="flex justify-between text-sm"><span>{subject.title}</span><span>{Math.round(mastery)}%</span></div><Progress value={mastery} className="mt-1" /></div>; })}</div></section></TabsContent>
 
@@ -194,6 +195,7 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
   if (q.isLoading || !q.data) return <Loader2 className="h-5 w-5 animate-spin" />;
   const { attempt, assessment, questions, answers, keys } = q.data;
   const done = attempt.status === "EVALUATED";
+  const isSim = assessment.kind === "simulation";
   const ans = (id: string) => local[id] ?? answers.find((a: any) => a.question_id === id)?.answer ?? "";
   const save = async (qid: string, v: string) => {
     setLocal((s) => ({ ...s, [qid]: v }));
@@ -207,11 +209,13 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
         {done && attempt.result?.weaknesses?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fracos: {attempt.result.weaknesses.join(", ")}</p>}
         {done && attempt.result?.strengths?.length > 0 && <p className="text-xs text-muted-foreground">Pontos fortes: {attempt.result.strengths.join(", ")}</p>}
       </div>
+      {isSim && <ExamSheet title={assessment.title} total={questions.length} startedAt={attempt.started_at} done={done} subjects={[...new Set(questions.map((x: any) => x.topic).filter(Boolean))] as string[]} answered={questions.map((x: any) => !!ans(x.id))} />}
       {questions.map((qq: any, i: number) => {
         const a = answers.find((x: any) => x.question_id === qq.id);
+        const newBlock = isSim && qq.topic && qq.topic !== questions[i - 1]?.topic;
         const k = keys.find((x: any) => x.question_id === qq.id);
         return (
-          <div key={qq.id} className="rounded-xl border bg-card p-4 space-y-2">
+          <div key={qq.id} id={`q-${i + 1}`} className="scroll-mt-24 space-y-2">{newBlock && <h3 className="border-b pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{qq.topic}</h3>}<div className="rounded-xl border bg-card p-4 space-y-2">
             <div className="text-xs text-muted-foreground">Questão {i + 1} · {qq.topic}</div>
             <p className="text-sm">{qq.stem}</p>
             {qq.options?.length ? (
@@ -226,7 +230,7 @@ function AttemptView({ attemptId, onDone }: { attemptId: string; onDone: () => v
               <Input disabled={done} defaultValue={ans(qq.id)} onBlur={(e) => save(qq.id, e.target.value)} />
             )}
             {done && <p className={`text-xs ${a?.is_correct ? "text-primary" : a?.verdict === "parcial" ? "text-foreground" : "text-destructive"}`}>{a?.score4 != null && <strong>Nota {Number(a.score4)}/4 · </strong>}{a?.feedback ?? "Não respondida."}{k && !a?.is_correct && !String(a?.feedback ?? "").includes("resposta esperada") ? ` Gabarito: ${k.correct_answer}.` : ""}</p>}
-          </div>
+          </div></div>
         );
       })}
       {done ? <Button className="w-full" onClick={onDone}>Ver plano atualizado</Button> : (
@@ -393,6 +397,32 @@ function LessonView({ lessonId, onDone, onExercise, journeyId }: { lessonId: str
       {!!sources.length && <div className="text-xs text-muted-foreground">Fontes: {sources.map((s: any) => s.title).join(" · ")}</div>}
         </main>
         <aside className="space-y-4 lg:sticky lg:top-4"><section className="rounded-lg border bg-card p-4"><div className="flex justify-between text-xs text-muted-foreground"><span>Progresso da aula</span><strong className="text-foreground">{lessonProgress}%</strong></div><Progress value={lessonProgress} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">Etapa {currentStage + 1} de {stages.length}</p>{!done && <div className="mt-4 grid grid-cols-2 gap-2"><Button size="sm" variant="outline" onClick={async () => { const np = !paused; setPaused(np); if (np) await beat(step, val); lastBeat.current = Date.now(); await session({ data: { lessonId, action: np ? "pause" : "resume" } }).catch(() => null); }}>{paused ? <PlayCircle className="h-4 w-4" /> : <Pause className="h-4 w-4" />}{paused ? "Retomar" : "Pausar"}</Button><Button size="sm" variant="outline" onClick={async () => { await session({ data: { lessonId, action: "restart" } }); setVal({}); setFb({}); setStepRaw(0); }}><RotateCcw className="h-3 w-3" />Recomeçar</Button></div>}</section><CourseMaterials journeyId={lesson.journey_id} compact /></aside>
+      </div>
+    </div>
+  );
+}
+
+/** Caderno de prova: cabeçalho oficial, cronômetro regressivo (3 min/questão) e cartão-resposta navegável. */
+function ExamSheet({ title, total, startedAt, done, subjects, answered }: { title: string; total: number; startedAt?: string; done: boolean; subjects: string[]; answered: boolean[] }) {
+  const limit = total * 180;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (done) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [done]);
+  const start = startedAt ? new Date(startedAt).getTime() : now;
+  const left = Math.max(0, limit - Math.floor((now - start) / 1000));
+  const low = left <= 600;
+  const fmt = `${String(Math.floor(left / 3600)).padStart(2, "0")}:${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
+  return (
+    <div className="space-y-3">
+      <section className="rounded-xl border-2 bg-card p-4 text-center">
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Caderno de questões</p>
+        <h2 className="mt-1 text-lg font-bold">{title}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">{total} questões · {subjects.length} disciplina(s) · Duração {Math.round(limit / 60)} min</p>
+        <ul className="mx-auto mt-3 max-w-md list-disc space-y-0.5 pl-5 text-left text-xs text-muted-foreground"><li>Leia cada enunciado com atenção antes de marcar.</li><li>Há apenas uma resposta correta por questão objetiva.</li><li>O gabarito só é exibido após a entrega.</li></ul>
+      </section>
+      <div className="sticky top-2 z-10 rounded-xl border bg-card/95 p-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-2 text-sm"><span className="flex items-center gap-1 font-medium"><Clock className="h-4 w-4" />{done ? "Prova entregue" : <span className={low ? "text-destructive" : ""}>{fmt}</span>}</span><span className="text-xs text-muted-foreground">{answered.filter(Boolean).length}/{total} respondidas</span></div>
+        {!done && low && <p className="mt-1 text-xs text-destructive">{left ? "Menos de 10 minutos restantes." : "Tempo esgotado. Entregue a prova."}</p>}
+        <div className="mt-2 grid grid-cols-10 gap-1">{answered.map((ok, i) => <a key={i} href={`#q-${i + 1}`} className={`grid h-7 place-items-center rounded text-xs font-medium ${ok ? "bg-primary text-primary-foreground" : "border text-muted-foreground"}`}>{i + 1}</a>)}</div>
       </div>
     </div>
   );

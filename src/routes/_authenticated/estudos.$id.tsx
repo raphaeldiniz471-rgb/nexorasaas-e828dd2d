@@ -141,6 +141,7 @@ function Dashboard({ d, go }: { d: any; go: (v: View) => void }) {
   ] as const;
   const activeAreaLabel = navigation.find(([value]) => value === activeArea)?.[1] ?? "Curso";
   const simulations = d.assessments.filter((assessment: any) => assessment.kind === "simulation");
+  const simDays: number[] = d.simulation?.days?.length ? d.simulation.days : [10, 20, 30];
   const simulationAttempt = (assessmentId: string) => d.attempts.find((attempt: any) => attempt.assessment_id === assessmentId);
 
   return (

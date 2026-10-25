@@ -477,7 +477,7 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
     }
     const { data: nodes } = await db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,weight").eq("journey_id", journeyId).order("position");
     const subs = (nodes ?? []).filter((n: any) => n.kind === "subject").map((s: any) => ({ id: s.id, title: s.title, weight: Number(s.weight), topics: (nodes ?? []).filter((t: any) => t.parent_id === s.id) }));
-    const bp = simulationBlueprint(subs.filter((s) => s.topics.length), SIMULATION_QUESTIONS);
+    const bp = simulationBlueprint(subs.filter((s: any) => s.topics.length), SIMULATION_QUESTIONS);
     const slots = simulationSlots(bp);
     aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de ${access.total}`, slots.map((x) => x.node), slots.map((x) => x.count), ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
   } else {

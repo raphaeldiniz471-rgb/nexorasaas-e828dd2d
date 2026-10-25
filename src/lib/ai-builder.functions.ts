@@ -419,22 +419,28 @@ export const listProjects = createServerFn({ method: "GET" })
 export const createProject = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: { name?: string; category?: string }) => ({
-    name: d.name?.trim() || "Novo site",
-    category: d.category?.trim() || null,
+    name: (typeof d?.name === "string" ? d.name.trim() : "").slice(0, 120) || "Novo site",
+    category: typeof d?.category === "string" ? d.category : null,
   }))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await (supabaseAdmin as any)
-      .from("ai_builder_projects")
-      .insert({ 
-        user_id: context.userId, 
-        name: data.name, 
-        category: data.category,
-        source_prompt: data.name 
-      })
-      .select("id,name,category")
-      .single();
-    if (error) throw new Error(error.message);
+    const { normalizeProjectCategory } = await import("./ai-builder/project-category");
+    const insertRow = (category: string | null) =>
+      (supabaseAdmin as any)
+        .from("ai_builder_projects")
+        .insert({ user_id: context.userId, name: data.name, category, source_prompt: data.name })
+        .select("id,name,category")
+        .single();
+    let { data: row, error } = await insertRow(normalizeProjectCategory(data.category));
+    // Falha transitória ou restrição: uma nova tentativa sem categoria (definida depois pelo chat).
+    if (error) {
+      console.error("[createProject] 1ª tentativa falhou:", error);
+      ({ data: row, error } = await insertRow(null));
+    }
+    if (error || !row) {
+      console.error("[createProject] falhou:", error);
+      throw new Error("Não foi possível criar o projeto agora. Tente novamente em alguns segundos.");
+    }
 
     const projectId = (row as { id: string }).id;
 
@@ -467,20 +473,29 @@ export const createProject = createServerFn({ method: "POST" })
 export const setProjectCategory = createServerFn({ method: "POST" })
   .middleware([requireVerifiedAuth])
   .inputValidator((d: { id: string; category: string }) => ({
-    id: d.id,
-    category: d.category,
+    id: String(d?.id ?? ""),
+    category: String(d?.category ?? ""),
   }))
   .handler(async ({ data, context }) => {
-    const allowed = ["web", "landing", "ecommerce", "saas", "dashboard", "marketplace", "internal"];
-    if (!allowed.includes(data.category)) throw new Error("INVALID_CATEGORY");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("ai_builder_projects")
-      .update({ category: data.category, updated_at: new Date().toISOString() })
-      .eq("id", data.id)
-      .eq("user_id", context.userId);
-    if (error) throw new Error(error.message);
-    return { ok: true };
+    const { normalizeProjectCategory } = await import("./ai-builder/project-category");
+    const category = normalizeProjectCategory(data.category);
+    if (!category || !data.id) return { ok: false as const, code: "INVALID_CATEGORY" };
+    try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { error } = await supabaseAdmin
+        .from("ai_builder_projects")
+        .update({ category, updated_at: new Date().toISOString() })
+        .eq("id", data.id)
+        .eq("user_id", context.userId);
+      if (error) {
+        console.error("[setProjectCategory]", error);
+        return { ok: false as const, code: "DB_ERROR" };
+      }
+      return { ok: true as const, category };
+    } catch (e) {
+      console.error("[setProjectCategory]", e);
+      return { ok: false as const, code: "SERVER_ERROR" };
+    }
   });
 
 
@@ -702,9 +717,8 @@ export const chatBuilder = createServerFn({ method: "POST" })
     if (!project.category) {
       // Categoria ainda não salva (clique rápido): deduz pelo pedido e grava, em vez de falhar.
       const { inferPipelineCategory } = await import("./pipeline-router");
-      const allowedCats = ["web", "landing", "ecommerce", "saas", "dashboard", "marketplace", "internal"];
-      const guess = String(inferPipelineCategory(data.message) ?? "web");
-      const cat = allowedCats.includes(guess) ? guess : "web";
+      const { normalizeProjectCategory } = await import("./ai-builder/project-category");
+      const cat = normalizeProjectCategory(String(inferPipelineCategory(data.message) ?? ""), "web") ?? "web";
       await supabaseAdmin.from("ai_builder_projects").update({ category: cat } as never).eq("id", project.id).eq("user_id", userId);
       (project as { category: string | null }).category = cat;
     }

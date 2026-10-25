@@ -4,6 +4,7 @@
  */
 import { assertTransition, buildPlan, decideNext, gradeAnswer, pct, simulationAccess, updateMastery, type JourneyState, type NodeState, type QuestionType } from "./engine";
 import { gradeSmart } from "./grading";
+import { SIMULATION_QUESTIONS, simulationSlots } from "./engine";
 import { composeLesson, LESSON_VERSION, validateLesson, curriculumFor, curriculumFromResearch, generateQuestions, researchOfficial, researchTopic, simulationBlueprint, understandGoal } from "./brains.server";
 import { buildPedagogicalContract, detectSubject, difficultyFromMastery, interventionFor, type ErrorType } from "./pedagogy";
 
@@ -147,7 +148,7 @@ async function bankQuestionsFor(db: DB, journeyId: string, subject: string, topi
 }
 
 /* ───────── Assessment Brain: gerar + validar + persistir ───────── */
-async function createAssessment(db: DB, userId: string, j: { id: string; goal: string }, kind: string, title: string, nodes: { id: string; title: string }[], perNode: number, types?: QuestionType[], blueprint: Record<string, unknown> = {}) {
+async function createAssessment(db: DB, userId: string, j: { id: string; goal: string }, kind: string, title: string, nodes: { id: string; title: string }[], perNodeArg: number | number[], types?: QuestionType[], blueprint: Record<string, unknown> = {}) {
   const t0 = Date.now();
   const qids: string[] = [];
   const mats = await Promise.all(nodes.map((n) => materialFor(db, userId, j.id, n, "").catch(() => "")));
@@ -158,6 +159,7 @@ async function createAssessment(db: DB, userId: string, j: { id: string; goal: s
   const seenStem = new Set<string>((prevQs ?? []).map((q: any) => bnrm(q.stem ?? "")));
   for (let i = 0; i < nodes.length; i++) {
     const n = nodes[i];
+    const perNode = Array.isArray(perNodeArg) ? perNodeArg[i] ?? 1 : perNodeArg;
     const [{ data: node }, { data: mastery }] = await Promise.all([
       db.from("edu_curriculum_nodes").select("id,title,objective,parent_id").eq("id", n.id).single(),
       db.from("edu_mastery").select("mastery,estimated_level").eq("journey_id", j.id).eq("node_id", n.id).maybeSingle(),
@@ -475,9 +477,9 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
     }
     const { data: nodes } = await db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,weight").eq("journey_id", journeyId).order("position");
     const subs = (nodes ?? []).filter((n: any) => n.kind === "subject").map((s: any) => ({ id: s.id, title: s.title, weight: Number(s.weight), topics: (nodes ?? []).filter((t: any) => t.parent_id === s.id) }));
-    const bp = simulationBlueprint(subs, 20);
-    const picks = bp.flatMap((b) => b.topics.slice(0, b.questions));
-    aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de ${access.total}`, picks, 2, ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
+    const bp = simulationBlueprint(subs.filter((s) => s.topics.length), SIMULATION_QUESTIONS);
+    const slots = simulationSlots(bp);
+    aId = await createAssessment(db, userId, j, "simulation", `Simulado ${access.nextSlot} de ${access.total}`, slots.map((x) => x.node), slots.map((x) => x.count), ["multiple_choice", "true_false"], { simulationSlot: access.nextSlot, courseDay: access.courseDay, distribution: bp.map((b) => ({ subject: b.subject, questions: b.questions })) });
   } else {
     const target = nodeId ?? j.next_action?.node_id;
     if (!target) throw new Error("Escolha um assunto.");

@@ -344,8 +344,9 @@ export function generateQuestions(topic: string, material: string, count: number
   return out;
 }
 
+import { splitProportional } from "./engine";
 /** Simulation Brain: blueprint proporcional ao peso das matérias. */
 export function simulationBlueprint(subjects: { id: string; title: string; weight: number; topics: { id: string; title: string }[] }[], total: number) {
-  const w = subjects.reduce((s, x) => s + x.weight, 0) || 1;
-  return subjects.map((s) => ({ subject: s.title, subject_id: s.id, questions: Math.max(1, Math.round((s.weight / w) * total)), topics: s.topics }));
+  const counts = splitProportional(subjects.map((s) => s.weight), total);
+  return subjects.map((s, i) => ({ subject: s.title, subject_id: s.id, questions: counts[i], topics: s.topics })).filter((b) => b.questions > 0);
 }

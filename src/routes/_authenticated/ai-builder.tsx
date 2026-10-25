@@ -765,7 +765,7 @@ export function BuilderPage() {
   const startNewProject = async (focusInput = true) => {
     if (!activeId) {
       try {
-        const row = await createFn({ data: { name: "Novo site" } });
+        const row = await createOnce("Novo site");
         setActiveId(row.id);
         await qc.invalidateQueries({ queryKey: ["aib-projects"] });
       } catch (e) {
@@ -783,8 +783,21 @@ export function BuilderPage() {
     forceNewProject = false,
   ) => {
     const t = text.trim();
-    if (!t || sending) return;
+    if (!t || sending || sendLock.current) return;
+    sendLock.current = true;
+    try {
+      return await runSendInner(t, overrideCategory, autoMaster, forceNewProject);
+    } finally {
+      sendLock.current = false;
+    }
+  };
 
+  const runSendInner = async (
+    t: string,
+    overrideCategory?: string | null,
+    autoMaster = false,
+    forceNewProject = false,
+  ) => {
     if (t.includes("NEXORA P5 UNIVERSAL BENCHMARK") || t.includes("NEXORA P5 — BENCHMARK UNIVERSAL")) {
       setSending(true);
       toast.info("Iniciando Benchmark Universal de 20 SaaS nichados...");
@@ -854,14 +867,15 @@ export function BuilderPage() {
       overrideCategory ?? inferredCategory ?? savedProjectCategory;
     try {
       if (!projectId) {
-        const row = await createFn({ data: { name: "Novo projeto", category: projectCategory ?? undefined } });
+        const row = await createOnce("Novo projeto", projectCategory ?? undefined);
         projectId = row.id;
         // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
         projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
         setActiveId(projectId);
         void qc.invalidateQueries({ queryKey: ["aib-projects"] });
       } else if (projectCategory && projectCategory !== savedProjectCategory) {
-        await setCategoryFn({ data: { id: projectId, category: projectCategory } });
+        // Nunca derruba o envio: categoria é regravada pelo servidor se falhar.
+        try { await setCategoryFn({ data: { id: projectId, category: projectCategory } }); } catch (err) { console.warn("[ai-builder] setCategory", err); }
       }
     } catch (e) {
       setSending(false);

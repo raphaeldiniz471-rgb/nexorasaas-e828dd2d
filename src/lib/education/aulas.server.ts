@@ -45,7 +45,11 @@ export function parsePlanRequest(msg: string) {
 }
 
 export async function createLearningPlan(userId: string, message: string) {
-  const { days, minutes } = parsePlanRequest(message);
+  const parsed = parsePlanRequest(message);
+  const { courseIntensity } = await import("./engine");
+  const intensity = courseIntensity(parsed.days);
+  const days = intensity.days;
+  const minutes = parsed.minutes ?? intensity.minutesPerDay;
   return charged(userId, OPERATION.EDU_PLAN, `${message.slice(0, 80)}:${today()}`, async () => {
     const orch = await import("./orchestrator.server");
     const j = await orch.startJourney(userId, message);

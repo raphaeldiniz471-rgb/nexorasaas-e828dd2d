@@ -468,9 +468,9 @@ export async function createActivity(userId: string, journeyId: string, kind: "e
       const { data: openAttempt } = await db.from("edu_attempts").select("id,assessment_id").eq("user_id", userId).in("assessment_id", existingIds).in("status", ["STARTED", "IN_PROGRESS"]).order("started_at", { ascending: false }).limit(1).maybeSingle();
       if (openAttempt) return { assessmentId: openAttempt.assessment_id as string, attemptId: openAttempt.id as string };
     }
-    const access = simulationAccess(startDate, new Date(), (existingSimulations ?? []).map((row: any) => Number(row.simulation_slot)).filter(Boolean));
+    const access = simulationAccess(startDate, new Date(), (existingSimulations ?? []).map((row: any) => Number(row.simulation_slot)).filter(Boolean), j.duration_days);
     if (!access.nextSlot) {
-      if (access.used >= 3) throw new Error("Os 3 simulados deste curso já foram utilizados.");
+      if (access.used >= access.total) throw new Error(`Os ${access.total} simulados deste curso já foram utilizados.`);
       throw new Error(access.nextUnlockDay ? `O próximo simulado será liberado no dia ${access.nextUnlockDay} do curso.` : "Nenhum novo simulado está disponível agora.");
     }
     const { data: nodes } = await db.from("edu_curriculum_nodes").select("id,title,kind,parent_id,weight").eq("journey_id", journeyId).order("position");
@@ -524,7 +524,7 @@ export async function dashboard(userId: string, journeyId: string) {
   const titles = (nodes.data ?? []).map((n: any) => String(n.title ?? "").toLowerCase()).filter((t: string) => t.length > 3);
   const courseDocuments = (documents.data ?? []).filter((d: any) => titles.some((t: string) => `${d.title ?? ""} ${d.request ?? ""}`.toLowerCase().includes(t)));
   const simulations = (assessments.data ?? []).filter((a: any) => a.kind === "simulation");
-  const simulation = simulationAccess(j.start_date ?? String(j.created_at).slice(0, 10), new Date(), simulations.map((a: any) => Number(a.simulation_slot)).filter(Boolean));
+  const simulation = simulationAccess(j.start_date ?? String(j.created_at).slice(0, 10), new Date(), simulations.map((a: any) => Number(a.simulation_slot)).filter(Boolean), j.duration_days);
   return { journey: j, nodes: nodes.data ?? [], mastery: mastery.data ?? [], plan: plan.data ?? [], assessments: assessments.data ?? [], attempts: (attempts.data ?? []).filter((a: { assessment_id: string }) => aIds.has(a.assessment_id)), lessons: lessons.data ?? [], videos: videos.data ?? [], sources: sources.data ?? [], events: events.data ?? [], documents: courseDocuments, simulation };
 }
 

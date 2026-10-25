@@ -186,14 +186,14 @@ export async function savePlan(userId: string, p: { courseSlug: string; hoursPer
   return plan;
 }
 
-export async function startTrail(userId: string, slug: string) {
+export async function startTrail(userId: string, slug: string, days = 30) {
   const db = await admin();
   const { data: c } = await db.from("edu_catalog_courses").select("title,cargo").eq("slug", slug).maybeSingle();
   if (!c) throw new Error("Curso não encontrado");
   const { data: existing } = await db.from("edu_journeys").select("id").eq("user_id", userId).eq("catalog_course_slug", slug).limit(1).maybeSingle();
   if (existing) return { journeyId: existing.id };
   const { createLearningPlan } = await import("./aulas.server");
-  const r: any = await createLearningPlan(userId, `Concurso ${c.title} (${c.cargo}) em 30 dias`);
+  const r: any = await createLearningPlan(userId, `Concurso ${c.title} (${c.cargo}) em ${days} dias`);
   await db.from("edu_journeys").update({ catalog_course_slug: slug, prep_type: "concurso" }).eq("id", r.journeyId).eq("user_id", userId);
   await selectCourse(userId, slug);
   return { journeyId: r.journeyId as string };

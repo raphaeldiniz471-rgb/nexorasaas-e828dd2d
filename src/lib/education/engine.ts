@@ -179,17 +179,33 @@ export function decideNext(nodes: NodeState[], now = new Date(), lessonsDone = n
 /* ───────── Planner ───────── */
 export type PlanItem = { day: string; kind: "lesson" | "exercise" | "review" | "simulation"; node_id: string | null; title: string; minutes: number };
 
+/** Durações oficiais do curso e sua intensidade (minutos/dia e nº de simulados). */
+export const COURSE_DURATIONS = [30, 60, 120, 180] as const;
+const INTENSITY: Record<number, { minutesPerDay: number; simulations: number; label: string }> = {
+  30: { minutesPerDay: 180, simulations: 3, label: "Intensivo" },
+  60: { minutesPerDay: 120, simulations: 4, label: "Intensivo" },
+  120: { minutesPerDay: 75, simulations: 6, label: "Moderado" },
+  180: { minutesPerDay: 50, simulations: 8, label: "Leve" },
+};
+export const normalizeCourseDuration = (days?: number | null) =>
+  COURSE_DURATIONS.reduce((best, d) => (Math.abs(d - (days ?? 30)) < Math.abs(best - (days ?? 30)) ? d : best), 30 as number);
+export const courseIntensity = (days?: number | null) => { const d = normalizeCourseDuration(days); return { days: d, ...INTENSITY[d] }; };
+/** Dias de liberação: distribuídos igualmente; o último cai no último dia do curso. */
+export const simulationUnlockDays = (days?: number | null) => { const c = courseIntensity(days); return Array.from({ length: c.simulations }, (_, i) => Math.round((c.days / c.simulations) * (i + 1))); };
+
 export const simulationSlotsForDuration = (days: number) => Math.min(3, Math.max(0, Math.floor(days / 10)));
 
-export function simulationAccess(startDate: string, now = new Date(), existingSlots: number[] = []) {
+export function simulationAccess(startDate: string, now = new Date(), existingSlots: number[] = [], durationDays: number | null = 30) {
   const start = new Date(`${startDate}T12:00:00Z`);
   const current = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 12));
   const courseDay = Math.max(1, Math.floor((current.getTime() - start.getTime()) / 86400000) + 1);
-  const unlocked = Math.min(3, Math.floor(courseDay / 10));
-  const used = new Set(existingSlots.filter((slot) => slot >= 1 && slot <= 3));
-  const nextSlot = [1, 2, 3].find((slot) => slot <= unlocked && !used.has(slot)) ?? null;
-  const nextUnlockDay = [10, 20, 30].find((day) => day > courseDay) ?? null;
-  return { courseDay, unlocked, used: used.size, nextSlot, nextUnlockDay };
+  const days = simulationUnlockDays(durationDays);
+  const total = days.length;
+  const unlocked = days.filter((d) => d <= courseDay).length;
+  const used = new Set(existingSlots.filter((slot) => slot >= 1 && slot <= total));
+  const nextSlot = days.map((_, i) => i + 1).find((slot) => slot <= unlocked && !used.has(slot)) ?? null;
+  const nextUnlockDay = days.find((day) => day > courseDay) ?? null;
+  return { courseDay, unlocked, used: used.size, total, nextSlot, nextUnlockDay };
 }
 
 export function buildPlan(nodes: NodeState[], opts: { start?: Date; examDate?: string | null; minutesPerDay?: number; lessonsDone?: Set<string> }): PlanItem[] {

@@ -51,7 +51,7 @@ test("taxa R$ 6 abaixo de R$ 70 e grátis a partir de R$ 70", () => {
 test("app gerado tem telas de aplicativo e roda o cálculo embutido", () => {
   const html = renderBlueprintApp(fallbackBlueprint(P), { prompt: P });
   for (const s of ['id="menu"', 'id="bag"', 'id="orders"', 'id="admin"', "Painel da cozinha", "sem cebola", "Troco"]) expect(html).toContain(s);
-  const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
+  const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()![1];
   expect(() => new Function(js)).not.toThrow();
 });
 
@@ -101,7 +101,7 @@ test("cupom respeita mínimo e retirada zera entrega", () => {
 test("app traz busca, categorias, cupom, WhatsApp, endereço e Pix copia e cola", () => {
   const html = renderBlueprintApp(fallbackBlueprint(P2), { prompt: P2 });
   for (const s of ['id="sQ"', 'id="chips"', 'id="cpI"', 'id="cW"', 'id="cNu"', 'id="cB"', "18h às 23h", "NXPIX", "Retirada"]) expect(html).toContain(s);
-  const js = html.match(/<script>([\s\S]*)<\/script>/)![1];
+  const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()![1];
   expect(() => new Function(js)).not.toThrow();
 });
 test("linha de cupom com preço não vira item do cardápio", () => {

@@ -60,11 +60,11 @@ describe("V2 arquétipos de aplicação", () => {
     expect(localStorage.getItem("nx_app_Gestor Fit")).toContain("Aluno João");
   });
   it("mídia: player, próxima faixa e favoritos", () => {
-    const r = runEngineV2({ prompt: "App de streaming de músicas Som Livre. Faixas: Aurora; Maré; Cidade.", projectName: "Som Livre" });
+    const r = runEngineV2({ prompt: "App de streaming de músicas Som Livre.\n- Aurora - https://x.com/a.mp3\n- Maré - https://x.com/m.mp3\n- Cidade - https://x.com/c.mp3", projectName: "Som Livre" });
     expect(r.ok).toBe(true); if (!r.ok) return;
     boot(r.html);
     click('[data-play="0"]'); click("[data-next]");
-    expect(document.querySelector('[data-section="player"]')!.textContent).toContain("Maré");
+    expect(document.querySelector(".bar")!.textContent).toContain("Maré");
     click('[data-fav="2"]'); click('[data-view="biblioteca"]');
     expect(document.body.textContent).toContain("Cidade");
   });

@@ -756,7 +756,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
           { project_id: data.projectId, user_id: userId, role: "user", content: stripCredentialsV2(data.message) },
           { project_id: data.projectId, user_id: userId, role: "assistant", content: reply },
         ] as never);
-        return { ok: true as const, versionId: String(currentVersion.id ?? ""), message: reply, cost: 0, intent: "micro" as Intent, qualityStatus: "passed", quality: null, structural: null, publishBlocked: false };
+        return { ok: true as const, versionId: String((project as { current_version_id?: string }).current_version_id ?? ""), message: reply, cost: 0, intent: "micro" as Intent, qualityStatus: "passed", quality: null, structural: null, publishBlocked: false };
       }
       const want = st.parseOwnerSettings(data.message, String(lastAssistant));
       const nextHtml = want ? st.applyOwnerSettings(String(currentVersion.html), want) : null;

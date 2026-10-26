@@ -743,6 +743,34 @@ export const chatBuilder = createServerFn({ method: "POST" })
     // Também após a criação: se a última fala da Nexora foi uma pergunta, a resposta é integrada ao pedido completo.
     const lastAssistant = [...(previousMessages ?? [])].reverse().find((m) => m.role === "assistant")?.content ?? "";
     const answeringQuestion = /^(Já estou criando seu projeto|Aguardando a sua resposta|Para criar seu site)/.test(String(lastAssistant).trim());
+    // CONFIGURAÇÃO DO DONO (chave Pix / cupons) num app pronto: atualiza o app na hora, sem cobrar créditos.
+    if (currentVersion?.html) {
+      const st = await import("./nexora-engine-v2/app-settings");
+      const want = st.parseOwnerSettings(data.message, String(lastAssistant));
+      const nextHtml = want ? st.applyOwnerSettings(String(currentVersion.html), want) : null;
+      if (want && nextHtml) {
+        const { data: nv } = await supabaseAdmin
+          .from("ai_builder_versions")
+          .insert({ project_id: project.id, user_id: userId, version_number: (currentVersion.version_number ?? 0) + 1, html: nextHtml, prompt: "Configuração do dono (Pix/cupom)" } as never)
+          .select("id")
+          .single();
+        if (nv) {
+          await supabaseAdmin.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", project.id).eq("user_id", userId);
+          // Versão publicada também recebe a configuração em tempo real.
+          const { data: pubs } = await supabaseAdmin.from("published_sites").select("id,spec").eq("project_id", project.id);
+          for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
+            const ph = pub.spec?.html ? st.applyOwnerSettings(pub.spec.html, want) : null;
+            if (ph) await supabaseAdmin.from("published_sites").update({ spec: { ...pub.spec, html: ph } } as never).eq("id", pub.id);
+          }
+          const reply = st.ownerSettingsReply(want);
+          await supabaseAdmin.from("ai_builder_messages").insert([
+            { project_id: data.projectId, user_id: userId, role: "user", content: data.message },
+            { project_id: data.projectId, user_id: userId, role: "assistant", content: reply },
+          ] as never);
+          return { ok: true as const, versionId: (nv as { id: string }).id, message: reply, cost: 0, intent: "micro" as Intent, qualityStatus: "passed", quality: null, structural: null, publishBlocked: false };
+        }
+      }
+    }
     if (!hasVersion || answeringQuestion) {
       const prevUser = (previousMessages ?? []).filter((m) => m.role === "user").map((m) => String(m.content ?? "")).filter(Boolean);
       if (prevUser.length) (data as { message: string }).message = [...prevUser, `Resposta do cliente à pergunta "${String(lastAssistant).slice(0, 200)}": ${data.message}`].join("\n\n");
@@ -1755,6 +1783,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       role: "assistant",
       content: assistantMsg,
     });
+    try {
+      const st = await import("./nexora-engine-v2/app-settings");
+      if (newVersionId && st.needsPixKey(String(html))) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: st.PIX_ASK } as never);
+    } catch { /* aviso opcional */ }
 
     return {
       ok: true as const,

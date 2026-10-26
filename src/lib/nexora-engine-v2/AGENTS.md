@@ -16,3 +16,4 @@
 - Leitor de prompt de ponta a ponta: `pickListItems` compara a leitura por seção com a varredura linha a linha (`pickPricedLines`, subtítulo vira categoria) e usa a que achar mais itens — subtítulos nunca zeram o catálogo.
 - Identidade por nicho: `niche-vocab.ts` (puro) define termos/abas/ícones e enquadramento de foto por nicho; cabide/tecido só em moda — evita cardápio/sacola e roupa em farmácia.
 - Central de Inteligência: `central.ts` (puro) define perguntas de calibração/abas de equipe por nicho; o painel do app guarda respostas, modo pico e itens pausados no navegador do dono — só regras operacionais, nunca layout/cores.
+- Onboarding adaptativo: `onboarding.ts` (puro) só para nichos prescritivos (treino, dieta, estudos, finanças, pele, hábitos, idiomas); nome primeiro, perguntas ramificadas com o nome, plano determinístico salvo no aparelho e injetado por `renderAppV2` — delivery/loja nunca recebem.

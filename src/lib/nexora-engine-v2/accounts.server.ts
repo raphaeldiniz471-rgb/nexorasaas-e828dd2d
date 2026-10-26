@@ -26,3 +26,11 @@ export async function provisionAppAccountsV2(appId: string, accounts: AppAccount
   }
   return res;
 }
+
+/** Quem criou o projeto vira dono do app (idempotente; nunca rebaixa outro papel já dado). */
+export async function grantCreatorOwnerV2(appId: string, userId: string): Promise<void> {
+  if (!appId || !userId) return;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: u } = await supabaseAdmin.auth.admin.getUserById(userId);
+  await supabaseAdmin.from("nx_app_roles" as never).upsert({ app_id: appId, user_id: userId, email: u?.user?.email ?? null, role: "owner" } as never, { onConflict: "app_id,user_id" } as never);
+}

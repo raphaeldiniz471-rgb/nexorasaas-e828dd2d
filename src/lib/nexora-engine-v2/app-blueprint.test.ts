@@ -16,7 +16,7 @@ Funcionalidades:
 - Taxa de entrega fixa de R$ 6,00, grátis acima de R$ 70,00
 - Pagamento: Pix, Cartão na entrega ou Dinheiro com troco
 - Rastreio: Confirmado → Na Cozinha → Saiu para Entrega → Entregue
-- Painel da cozinha para o restaurante`;
+- Painel do dono para o restaurante`;
 
 test("reconhece aplicativo de delivery e não loja comum", () => {
   expect(isApplicationPrompt(P)).toBe(true);
@@ -50,7 +50,7 @@ test("taxa R$ 6 abaixo de R$ 70 e grátis a partir de R$ 70", () => {
 
 test("app gerado tem telas de aplicativo e roda o cálculo embutido", () => {
   const html = renderBlueprintApp(fallbackBlueprint(P), { prompt: P });
-  for (const s of ['id="menu"', 'id="bag"', 'id="orders"', 'id="admin"', "Painel da cozinha", "sem cebola", "Troco"]) expect(html).toContain(s);
+  for (const s of ['id="menu"', 'id="bag"', 'id="orders"', 'id="admin"', "Painel do dono", "sem cebola", "Troco"]) expect(html).toContain(s);
   const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()![1];
   expect(() => new Function(js)).not.toThrow();
 });

@@ -746,6 +746,18 @@ export const chatBuilder = createServerFn({ method: "POST" })
     // CONFIGURAÇÃO DO DONO (chave Pix / cupons) num app pronto: atualiza o app na hora, sem cobrar créditos.
     if (currentVersion?.html) {
       const st = await import("./nexora-engine-v2/app-settings");
+      // ACESSO DE DONO/ADMINISTRADOR enviado no chat: concede o papel no app, sem regerar nem cobrar.
+      const { extractAppAccountsV2, stripCredentialsV2 } = await import("./nexora-engine-v2/accounts");
+      const accs = st.needsOwnerAccess(String(currentVersion.html)) ? extractAppAccountsV2(data.message) : [];
+      if (accs.length) {
+        const res = await (await import("./nexora-engine-v2/accounts.server")).provisionAppAccountsV2(String(project.id), accs);
+        const reply = st.accessReply(res);
+        await supabaseAdmin.from("ai_builder_messages").insert([
+          { project_id: data.projectId, user_id: userId, role: "user", content: stripCredentialsV2(data.message) },
+          { project_id: data.projectId, user_id: userId, role: "assistant", content: reply },
+        ] as never);
+        return { ok: true as const, versionId: String((project as { current_version_id?: string }).current_version_id ?? ""), message: reply, cost: 0, intent: "micro" as Intent, qualityStatus: "passed", quality: null, structural: null, publishBlocked: false };
+      }
       const want = st.parseOwnerSettings(data.message, String(lastAssistant));
       const nextHtml = want ? st.applyOwnerSettings(String(currentVersion.html), want) : null;
       if (want && nextHtml) {
@@ -1353,6 +1365,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           const { extractAppAccountsV2, stripCredentialsV2 } = await import("./nexora-engine-v2/accounts");
           const accs = extractAppAccountsV2(data.message);
           v2Prompt = stripCredentialsV2(data.message);
+          // Quem cria o projeto é sempre o dono do app.
+          await (await import("./nexora-engine-v2/accounts.server")).grantCreatorOwnerV2(String(project.id), userId);
           if (accs.length) {
             const { provisionAppAccountsV2 } = await import("./nexora-engine-v2/accounts.server");
             console.log("[ai-builder][v2] contas", (await provisionAppAccountsV2(String(project.id), accs)).map((x) => `${x.role}:${x.status}`));
@@ -1368,7 +1382,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           if (bpm.isApplicationPrompt(v2Prompt)) {
             const raw = await (await import("./nexora-engine-v2/app-blueprint.server")).requestAppBlueprint(v2Prompt);
             const bp = bpm.normalizeBlueprint(raw, v2Prompt);
-            if (bp.items.length) appHtml = bpm.renderBlueprintApp(bp, { prompt: v2Prompt, itemImages, appId: String(project.id) });
+            if (bp.items.length) appHtml = bpm.renderBlueprintApp(bp, { prompt: v2Prompt, itemImages, appId: String(project.id), cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id) } : null });
             console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
@@ -1786,6 +1800,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     try {
       const st = await import("./nexora-engine-v2/app-settings");
       if (newVersionId && st.needsPixKey(String(html))) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: st.PIX_ASK } as never);
+      if (newVersionId && st.needsOwnerAccess(String(html)) && !previousMessages?.some((m) => String(m.content ?? "").includes(st.ACCESS_ASK))) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: st.ACCESS_ASK } as never);
     } catch { /* aviso opcional */ }
 
     return {

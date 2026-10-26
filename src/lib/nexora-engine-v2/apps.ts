@@ -2,6 +2,7 @@ import { wantsLightTheme } from "./intent";
 import { ENTITY_RUNTIME, type Requirements } from "./structure";
 import { COMMERCE_JS } from "./commerce";
 import { PIX_JS, QR_JS, pixKeyFromPrompt } from "./pix";
+import { renderMediaApp } from "./media-app";
 /**
  * NEXORA ENGINE V2 — arquétipos de aplicação (loja, SaaS, marketplace, app de mídia).
  * Gera SPA autocontida (HTML+JS), estado local persistente (localStorage) e itens
@@ -18,7 +19,7 @@ export function detectAppKind(prompt: string): AppKind | null {
   const p = prompt.toLowerCase();
   const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
-  if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios)\b/.test(p)) return "media";
+  if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   return null;
@@ -272,6 +273,7 @@ const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 
 export function renderAppV2(a: AppInput): string {
   const ac = appAccent(a.prompt);
+  if (a.kind === "media") return renderMediaApp(a, ac);
   const paint = (x: string) => x.replace(/#4ade80/g, ac.light).replace(/#22c55e/g, ac.base).replace(/#06210f/g, ac.ink).replace(/74,222,128/g, rgb(ac.light)).replace(/34,197,94/g, rgb(ac.base));
   const st = a.kind === "saas" && a.structure?.entities.length ? a.structure : null;
   const views = st ? [VIEWS.saas[0], ...st.entities.map((e) => [`ent_${e.slug}`, e.label] as [string, string]), ...VIEWS.saas.slice(2)] : VIEWS[a.kind];

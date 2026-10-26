@@ -14609,6 +14609,63 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_dlv_tracks: {
+        Row: {
+          address: string
+          app_id: string
+          code: string
+          courier_name: string | null
+          courier_token: string
+          created_at: string
+          delivered_at: string | null
+          dest_lat: number | null
+          dest_lng: number | null
+          id: string
+          lat: number | null
+          lng: number | null
+          order_no: number
+          pos_at: string | null
+          speed: number | null
+          status: string
+        }
+        Insert: {
+          address?: string
+          app_id: string
+          code: string
+          courier_name?: string | null
+          courier_token: string
+          created_at?: string
+          delivered_at?: string | null
+          dest_lat?: number | null
+          dest_lng?: number | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          order_no: number
+          pos_at?: string | null
+          speed?: number | null
+          status?: string
+        }
+        Update: {
+          address?: string
+          app_id?: string
+          code?: string
+          courier_name?: string | null
+          courier_token?: string
+          created_at?: string
+          delivered_at?: string | null
+          dest_lat?: number | null
+          dest_lng?: number | null
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          order_no?: number
+          pos_at?: string | null
+          speed?: number | null
+          status?: string
+        }
+        Relationships: []
+      }
       nx_messages: {
         Row: {
           attachment_name: string | null

@@ -74,6 +74,7 @@ import { Route as ApiTalkTtsRouteImport } from './routes/api/talk-tts'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as DemoLojaRouteImport } from './routes/demo.loja'
+import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as NexorafinanceiroIndexRouteImport } from './routes/nexorafinanceiro.index'
 import { Route as NexorafinanceiroConfigRouteImport } from './routes/nexorafinanceiro.config'
 import { Route as NexorafinanceiroHistoricoRouteImport } from './routes/nexorafinanceiro.historico'
@@ -111,6 +112,7 @@ import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_au
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
 import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
+import { Route as ApiPublicDlvTrackRouteImport } from './routes/api/public/dlv-track'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
 import { Route as ApiPublicMediaBankHarvestRouteImport } from './routes/api/public/media-bank-harvest'
 import { Route as ApiPublicSiteImageRouteImport } from './routes/api/public/site-image'
@@ -501,6 +503,11 @@ const DemoLojaRoute = DemoLojaRouteImport.update({
   path: '/demo/loja',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EntregaTokenRoute = EntregaTokenRouteImport.update({
+  id: '/entrega/$token',
+  path: '/entrega/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const NexorafinanceiroIndexRoute = NexorafinanceiroIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -705,6 +712,11 @@ const ApiPublicBarberflowWebhookRoute =
     path: '/api/public/barberflow-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicDlvTrackRoute = ApiPublicDlvTrackRouteImport.update({
+  id: '/api/public/dlv-track',
+  path: '/api/public/dlv-track',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicFitcoreRecoveryRoute =
   ApiPublicFitcoreRecoveryRouteImport.update({
     id: '/api/public/fitcore-recovery',
@@ -1093,6 +1105,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
   '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
@@ -1125,6 +1138,7 @@ export interface FileRoutesByFullPath {
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
+  '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1250,6 +1264,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
   '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
@@ -1282,6 +1297,7 @@ export interface FileRoutesByTo {
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
+  '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1411,6 +1427,7 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
   '/nexorafinanceiro/lancamentos': typeof NexorafinanceiroLancamentosRoute
@@ -1443,6 +1460,7 @@ export interface FileRoutesById {
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
+  '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
   '/api/public/media-bank-harvest': typeof ApiPublicMediaBankHarvestRoute
   '/api/public/site-image': typeof ApiPublicSiteImageRoute
@@ -1572,6 +1590,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
     | '/nexorafinanceiro/lancamentos'
@@ -1604,6 +1623,7 @@ export interface FileRouteTypes {
     | '/workspace/convite'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
+    | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1729,6 +1749,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
     | '/nexorafinanceiro/lancamentos'
@@ -1761,6 +1782,7 @@ export interface FileRouteTypes {
     | '/workspace/convite'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
+    | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -1889,6 +1911,7 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/demo/loja'
+    | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
     | '/nexorafinanceiro/lancamentos'
@@ -1921,6 +1944,7 @@ export interface FileRouteTypes {
     | '/_authenticated/workspace_/convite'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
+    | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
     | '/api/public/media-bank-harvest'
     | '/api/public/site-image'
@@ -2013,6 +2037,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   DemoLojaRoute: typeof DemoLojaRoute
+  EntregaTokenRoute: typeof EntregaTokenRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
   SaasForgotPasswordRoute: typeof SaasForgotPasswordRoute
@@ -2022,6 +2047,7 @@ export interface RootRouteChildren {
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
   ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
+  ApiPublicDlvTrackRoute: typeof ApiPublicDlvTrackRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
   ApiPublicMediaBankHarvestRoute: typeof ApiPublicMediaBankHarvestRoute
   ApiPublicSiteImageRoute: typeof ApiPublicSiteImageRoute
@@ -2534,6 +2560,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DemoLojaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/entrega/$token': {
+      id: '/entrega/$token'
+      path: '/entrega/$token'
+      fullPath: '/entrega/$token'
+      preLoaderRoute: typeof EntregaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/nexorafinanceiro/': {
       id: '/nexorafinanceiro/'
       path: '/'
@@ -2791,6 +2824,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/barberflow-webhook'
       fullPath: '/api/public/barberflow-webhook'
       preLoaderRoute: typeof ApiPublicBarberflowWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/dlv-track': {
+      id: '/api/public/dlv-track'
+      path: '/api/public/dlv-track'
+      fullPath: '/api/public/dlv-track'
+      preLoaderRoute: typeof ApiPublicDlvTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/fitcore-recovery': {
@@ -3427,6 +3467,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   DemoLojaRoute: DemoLojaRoute,
+  EntregaTokenRoute: EntregaTokenRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,
   SaasForgotPasswordRoute: SaasForgotPasswordRoute,
@@ -3436,6 +3477,7 @@ const rootRouteChildren: RootRouteChildren = {
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
   ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,
+  ApiPublicDlvTrackRoute: ApiPublicDlvTrackRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,
   ApiPublicMediaBankHarvestRoute: ApiPublicMediaBankHarvestRoute,
   ApiPublicSiteImageRoute: ApiPublicSiteImageRoute,

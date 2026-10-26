@@ -48,7 +48,7 @@ export function extractMediaItems(prompt: string, base: AppItem[] = []): MediaIt
     let txt = raw.replace(/^(?:[-*•▪]|\d{1,3}[.)])\s+/, "").replace(URL_RE, " ");
     const duration = txt.match(DUR_RE)?.[1] ?? null; txt = txt.replace(DUR_RE, " ").replace(/\s+/g, " ").trim();
     const genre = txt.match(GENRE_RE)?.[1]?.trim() ?? null; txt = txt.replace(GENRE_RE, " ");
-    const parts = txt.split(/\s+[-–—|]\s+|\s*\|\s*/).map((s) => s.replace(/[()[\]]/g, " ").replace(/\s+/g, " ").trim()).filter((s) => s.length > 1);
+    const parts = txt.split(/\s+[-–—|]\s+|\s*\|\s*/).map((s) => s.replace(/[()[\]]/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–—|:]+|[\s\-–—|:]+$/g, "").trim()).filter((s) => s.length > 1);
     const name = parts[0]; if (!name || name.length > 80) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
     const byPart = parts[1] && parts[1].length <= 50 ? parts[1].replace(/^(?:por|de|by|artista\s*:?)\s+/i, "") : null;

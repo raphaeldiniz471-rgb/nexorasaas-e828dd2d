@@ -65,7 +65,7 @@ describe("V2 arquétipos de aplicação", () => {
     boot(r.html);
     click('[data-play="0"]'); click("[data-next]");
     expect(document.querySelector(".bar")!.textContent).toContain("Maré");
-    click('[data-fav="2"]'); click('[data-view="biblioteca"]');
+    click('[data-open="2"]'); click('[data-fav="2"]'); click('[data-close]'); click('[data-view="biblioteca"]');
     expect(document.body.textContent).toContain("Cidade");
   });
 });

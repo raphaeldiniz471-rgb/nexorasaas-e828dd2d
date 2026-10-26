@@ -9,7 +9,7 @@ import { renderMediaApp } from "./media-app";
  * vindos SÓ do prompt. Sem itens reais → pergunta ao cliente. Nunca inventa dados.
  */
 export type AppKind = "store" | "saas" | "marketplace" | "media";
-export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null; old?: string | null; rating?: { score: string; count: number | null } | null; sold?: number | null; tag?: string | null };
+export type AppItem = { name: string; price: string | null; description: string | null; image?: string | null; old?: string | null; rating?: { score: string; count: number | null } | null; sold?: number | null; tag?: string | null; category?: string | null };
 export type AppCloud = { url: string; key: string; app: string; pay?: string | null; guest?: boolean };
 export type AppInput = { kind: AppKind; brand: string; lead?: string; items: AppItem[]; wa: string; cloud?: AppCloud | null; copy?: SaasCopy | null; structure?: Requirements | null; visuals?: AppVisuals | null; prompt?: string };
 /** Identidade visual por IA (opcional): logo, capa e ícones 3D. Ausente → visual CSS padrão. */
@@ -21,6 +21,8 @@ export function detectAppKind(prompt: string): AppKind | null {
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
+  // "Painel do dono" num APLICATIVO com catálogo de preços é a área interna do app — nunca rebaixa para SaaS.
+  if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|entrega|pedidos?|agend\w*|reserv\w*|card[aá]pio|cat[aá]logo|servi[cç]os)\b/.test(p)) return "store";
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   return null;
 }
@@ -40,22 +42,41 @@ export function pickNumberedItems(prompt: string): AppItem[] {
   return out.slice(0, 60);
 }
 
-/** Universal: qualquer linha "1. Nome - R$ 28,90 (descrição)" ou "- Nome: R$ 10" em qualquer parte do texto. */
+/**
+ * Leitor universal de ponta a ponta: percorre TODAS as linhas do prompt, da primeira à última.
+ * Subtítulo sem preço terminado em ":" vira categoria ativa (nunca encerra a leitura);
+ * toda linha "Nome - R$ 28,90 (descrição)" vira item daquela categoria.
+ */
 export function pickPricedLines(prompt: string): AppItem[] {
-  const out: AppItem[] = []; const seen = new Set<string>();
-  for (const line of String(prompt ?? "").split(/\r?\n/)) {
+  const out: AppItem[] = []; const seen = new Set<string>(); let cat: string | null = null;
+  for (const line of String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ").split("\n")) {
+    const h = line.replace(/[*_#`]/g, "").trim();
+    if (!/R\$/.test(h) && /^[^:]{3,60}:\s*$/.test(h)) {
+      const t = h.replace(/:\s*$/, "").replace(/^\s*(?:[-•·]|\d{1,2}[.)])\s*/, "").trim();
+      cat = /\b(cat[aá]logo|card[aá]pio|menu|produtos|servi[cç]os|itens|regras|painel|[aá]rea|pagamento|entrega|funcionalidades|recursos|cores|identidade)\b/i.test(t) ? null : t;
+      continue;
+    }
     const m = line.match(/^\s*(?:[-•·*]|\d{1,2}[.)])?\s*([^\n:(]{2,80}?)\s*[:\-–—]\s*(R\$\s*\d[\d.]*(?:,\d{1,2})?)\s*(?:\(([^)]{2,240})\))?/);
     if (!m || /[+]\s*$/.test(m[1]) || /^\s*[+]/.test(line.slice(line.indexOf(m[2]) - 2))) continue;
-    const name = m[1].replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, "").trim();
-    if (name.length < 2 || /\?|\b(taxa|frete|gr[aá]tis|acima de|extra)\b/i.test(name) || seen.has(name.toLowerCase())) continue;
+    const name = m[1].replace(/[*_`]/g, "").replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, "").trim();
+    if (name.length < 2 || /\?|\b(taxa|frete|gr[aá]tis|acima de|extra|cupom|desconto|pedido m[ií]nimo)\b/i.test(name) || seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    out.push({ name, price: m[2].trim(), description: m[3]?.trim() || null });
+    const it: AppItem = { name, price: m[2].trim(), description: m[3]?.trim() || null };
+    if (cat) it.category = cat;
+    out.push(it);
   }
   return out.slice(0, 60);
 }
 
-/** Fallback literal: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
+/** Lê o prompt inteiro: usa a leitura por seção, mas se a varredura completa achar mais itens, ela vence. */
 export function pickListItems(prompt: string): AppItem[] {
+  const a = pickSectionItems(prompt);
+  const b = pickPricedLines(prompt);
+  return b.length > a.length ? b : a;
+}
+
+/** Leitura por seção: "Produtos|Planos|Faixas|Episódios: A R$ 1; B; C." — só o que o cliente escreveu. */
+function pickSectionItems(prompt: string): AppItem[] {
   // Normaliza quebras (CRLF/Unicode/nbsp) e listas escritas numa linha só ("A: R$ 1 B: R$ 2").
   prompt = String(prompt ?? "").replace(/\r\n?|[\u2028\u2029]/g, "\n").replace(/\u00a0/g, " ");
   prompt = prompt.replace(/(R\$\s*\d[\d.]*(?:,\d{1,2})?)[ \t]*[,;]?[ \t]+(?=[A-ZÀ-Ú][^\n:]{1,80}[:\-–][ \t]*R\$)/g, "$1\n");

@@ -108,9 +108,15 @@ export function extractBrandIdentity(prompt: string): BrandIdentity {
     return { name: explicitName, explicit: true, placeholder: false, businessType };
   }
 
-  // 2) caixa alta (marcas escritas assim são quase sempre o nome)
+  // 1.1) nome entre aspas tem prioridade sobre siglas em caixa alta
+  const quotedName = raw.match(NATURAL_PATTERNS[0])?.[1];
+  if (quotedName && valid(clean(quotedName))) {
+    return { name: clean(quotedName), explicit: true, placeholder: false, businessType };
+  }
+
+  // 2) caixa alta (marcas escritas assim são quase sempre o nome) — nunca sigla/medida de produto (FPS 30, 500MG)
   const caps = raw.match(ALLCAPS_RX)?.[1];
-  if (caps && valid(clean(caps))) {
+  if (caps && valid(clean(caps)) && !/\d/.test(caps)) {
     return { name: clean(caps), explicit: true, placeholder: false, businessType };
   }
 

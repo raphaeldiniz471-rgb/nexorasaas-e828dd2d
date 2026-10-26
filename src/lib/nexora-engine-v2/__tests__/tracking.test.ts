@@ -33,3 +33,20 @@ describe("rastreio ao vivo", () => {
     expect(html).toContain('id="admF"');
   });
 });
+
+import { isApplicationPrompt, courierMarker } from "../app-blueprint";
+describe("nichos de entrega expressa", () => {
+  it("ativa app de entrega nos 7 nichos", () => {
+    for (const p of ["App de farmácia", "App de distribuidora de bebidas", "App de disk gás e água mineral", "App de pet shop", "App de floricultura", "App de hortifrúti", "App de hamburgueria"]) expect(isApplicationPrompt(p)).toBe(true);
+    expect(isApplicationPrompt("Crie uma loja de ternos")).toBe(false);
+  });
+  it("marcador por nicho", () => {
+    expect(courierMarker("app de farmácia")).toBe("💊");
+    expect(courierMarker("app disk gás")).toBe("🛢️");
+    expect(courierMarker("app de pet shop")).toBe("🐾");
+    expect(courierMarker("app de floricultura")).toBe("💐");
+    expect(courierMarker("app de distribuidora de bebidas")).toBe("🍺");
+    expect(courierMarker("app de hortifrúti")).toBe("🛒");
+    expect(courierMarker("app de pizzaria")).toBe("🛵");
+  });
+});

@@ -14609,6 +14609,66 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_dlv_couriers: {
+        Row: {
+          app_id: string
+          courier_token: string
+          created_at: string
+          order_id: string
+        }
+        Insert: {
+          app_id: string
+          courier_token: string
+          created_at?: string
+          order_id: string
+        }
+        Update: {
+          app_id?: string
+          courier_token?: string
+          created_at?: string
+          order_id?: string
+        }
+        Relationships: []
+      }
+      nx_dlv_orders: {
+        Row: {
+          app_id: string
+          buyer_email: string | null
+          created_at: string
+          data: Json
+          id: string
+          step: number
+          total: number
+          track_code: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_id: string
+          buyer_email?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          step?: number
+          total?: number
+          track_code?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          app_id?: string
+          buyer_email?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          step?: number
+          total?: number
+          track_code?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nx_dlv_tracks: {
         Row: {
           address: string

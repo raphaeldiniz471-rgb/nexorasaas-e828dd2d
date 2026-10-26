@@ -108,3 +108,9 @@ test("linha de cupom com preço não vira item do cardápio", () => {
   const p = `Crie um aplicativo de delivery chamado "X". Cardápio:\n1. Smash Burger - R$ 30,00\n2. Batata - R$ 18,90\nCupom VAULT10 com 10% acima de R$ 50,00. Taxa de entrega R$ 6,00.`;
   expect(fallbackBlueprint(p).items.map((i) => i.name)).toEqual(["Smash Burger", "Batata"]);
 });
+test("descrições longas entre parênteses não descartam itens", () => {
+  const p = `Crie um aplicativo de delivery chamado "X". Cardápio:\n1. Smash Burger Clássico - R$ 28,90 (Pão brioche, 2 smash burgers 90g, queijo cheddar derretido e maionese da casa)\n2. Onion Rings Crocantes - R$ 21,90 (Anéis de cebola empanados acompanhados de molho especial da casa)\n3. Refrigerante Lata 350ml - R$ 7,50 (Coca-Cola, Coca Zero)`;
+  const bp = fallbackBlueprint(p);
+  expect(bp.items.map((i) => i.name)).toEqual(["Smash Burger Clássico", "Onion Rings Crocantes", "Refrigerante Lata 350ml"]);
+  expect(bp.items[0].description).toContain("Pão brioche");
+});

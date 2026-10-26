@@ -1,3 +1,4 @@
+import { photoAngle, photoSubject } from "./niche-vocab";
 // Geração de fotos de produto por IA (mesmo gerador "fast" usado na loja demo).
 // Só roda quando a política libera (sistemas complexos). Falha nunca bloqueia o site.
 import { canGenerateAiImages } from "./image-policy";
@@ -60,8 +61,6 @@ async function saveToCatalog(db: Admin, kind: string, subject: string, path: str
   await db.from("ai_image_catalog").upsert({ path, kind, subject: slug(subject), tags: tokens(subject), prompt }, { onConflict: "path" });
 }
 
-// Enquadramentos alternados: evita o mesmo manequim/pose repetido em todo o catálogo.
-const ANGLES = ["three-quarter perspective view", "neatly folded flat lay from above showing fabric texture", "hung on a wooden hanger, front view", "close-up detail of cut, stitching and material", "side profile view", "styled flat lay with matching accessories"];
 
 /** Retorna { nomeDoItem: url } para os itens que receberam foto. */
 export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[] }): Promise<Record<string, string>> {
@@ -78,8 +77,8 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
     try {
       const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, "item", name).catch(() => null);
       if (reused) { out[name] = reused; return; }
-      const angle = ANGLES[idx % ANGLES.length];
-      const prompt = `Professional e-commerce studio product photo of "${name}" for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
+      const angle = photoAngle(opts.prompt, idx);
+      const prompt = `Professional e-commerce studio product photo of "${name}" (${photoSubject(opts.prompt)}) for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
       const bytes = await generateOne(apiKey, prompt);
       if (!bytes) return;
       const path = `${opts.projectId}/v2-${slug(name)}.png`;

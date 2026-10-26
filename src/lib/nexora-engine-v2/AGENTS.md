@@ -15,3 +15,4 @@
 - Apps de mídia (`detectAppKind` → "media") renderizam por `media-app.ts` (puro): faixas/vídeos e links só do prompt, item sem arquivo fica "Em breve", player persistente, HLS via hls.js sob demanda, favoritos/playlists/progresso no navegador — nunca toca mídia falsa.
 - Leitor de prompt de ponta a ponta: `pickListItems` compara a leitura por seção com a varredura linha a linha (`pickPricedLines`, subtítulo vira categoria) e usa a que achar mais itens — subtítulos nunca zeram o catálogo.
 - Identidade por nicho: `niche-vocab.ts` (puro) define termos/abas/ícones e enquadramento de foto por nicho; cabide/tecido só em moda — evita cardápio/sacola e roupa em farmácia.
+- Central de Inteligência: `central.ts` (puro) define perguntas de calibração/abas de equipe por nicho; o painel do app guarda respostas, modo pico e itens pausados no navegador do dono — só regras operacionais, nunca layout/cores.

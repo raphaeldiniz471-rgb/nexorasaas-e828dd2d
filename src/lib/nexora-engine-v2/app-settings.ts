@@ -62,3 +62,22 @@ export function ownerSettingsReply(s: OwnerSettings): string {
 }
 
 export { PIX_ASK };
+
+/** Pergunta de acesso feita pelo editor depois que o app com login fica pronto. */
+export const ACCESS_ASK = "Seu aplicativo já tem **Entrar / Criar conta**. Você (quem criou o projeto) já é o **dono** e vê o painel com métricas, pedidos e entregadores. Quer dar acesso a mais alguém? Me mande assim:\n\n- dono: email@exemplo.com senha 123456\n- administrador: email@exemplo.com senha 123456\n\nQuem não for dono nem administrador vê só o cardápio, favoritos e os próprios pedidos com o mapa da entrega.";
+
+/** App com contas (login no próprio app) → pode receber papéis de dono/admin. */
+export function needsOwnerAccess(html: string): boolean {
+  const h = String(html ?? "");
+  return /data-app="delivery"/.test(h) && /"cloud":\{"url"/.test(h);
+}
+
+export function accessReply(res: Array<{ email: string; role: string; status: string }>): string {
+  const lb = (r: string) => (r === "owner" ? "dono" : "administrador");
+  const ok = res.filter((x) => x.status === "criada" || x.status === "existente");
+  const bad = res.filter((x) => !ok.includes(x));
+  const parts: string[] = [];
+  if (ok.length) parts.push("Acesso liberado: " + ok.map((x) => `**${x.email}** como ${lb(x.role)}`).join(", ") + ". Essa pessoa entra pelo botão **Conta** do aplicativo e já vê o **Painel**.");
+  if (bad.length) parts.push("Não consegui liberar " + bad.map((x) => `**${x.email}**`).join(", ") + (bad.some((x) => x.status === "sem_senha") ? ": essa conta ainda não existe — me mande junto uma senha (mínimo 6 caracteres) ou peça para ela criar a conta no app e me envie o e-mail de novo." : ". Tente novamente em instantes."));
+  return parts.join("\n\n");
+}

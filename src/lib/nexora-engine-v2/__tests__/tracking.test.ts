@@ -27,7 +27,7 @@ describe("rastreio ao vivo", () => {
   });
   it("app de delivery gera script válido com mapa e central", () => {
     const html = renderBlueprintApp({ appName: "Teste", items: [{ name: "X-Burger", price: "20" }], addons: [], deliveryFee: 5, freeDeliveryOver: null, payments: ["Pix"], trackingSteps: ["Confirmado", "Preparando", "Saiu para entrega", "Entregue"], hasAdmin: true } as never, { prompt: "delivery" });
-    const js = html.match(/<script>([^]*?)<\/script><\/body>/)![1];
+    const js = html.split("<script>").pop()!.split("</script>")[0];
     expect(() => new Function(js)).not.toThrow();
     expect(html).toContain("dlv-track");
     expect(html).toContain('id="admF"');

@@ -27,9 +27,25 @@ const money = (n: number) => `R$ ${n.toFixed(2).replace(".", ",")}`;
 const inPrompt = (p: string, n: number) => p.includes(n.toFixed(2).replace(".", ",")) || p.includes(String(n));
 
 /** Pedido de aplicativo de delivery/pedidos (escopo do compilador de app). */
+/** Nichos de entrega local expressa (motoboy) → marcador do entregador no mapa. Ordem = prioridade. */
+const DELIVERY_NICHES: Array<[RegExp, string]> = [
+  [/\b(disk[\s-]?g[aá]s|g[aá]s\s+de\s+cozinha|botij[aã]o|gal[aã]o|[aá]gua\s+mineral)\b/i, "🛢️"],
+  [/\b(farm[aá]cia|drogaria|rem[eé]dios?|medicamentos?)\b/i, "💊"],
+  [/\b(pet\s?shop|ra[cç][aã]o|veterin[aá]ri[ao])\b/i, "🐾"],
+  [/\b(floricultura|flores|buqu[eê]s?|cestas?\s+de\s+(caf[eé]|presente))\b/i, "💐"],
+  [/\b(distribuidora|dep[oó]sito\s+de\s+bebidas|disk[\s-]?(cerveja|bebidas?)|adega|conveni[eê]ncia|gelo)\b/i, "🍺"],
+  [/\b(hortifr[uú]ti|sacol[aã]o|mercadinho|mercearia|supermercado|a[cç]ougue|feira)\b/i, "🛒"],
+];
+
+export function courierMarker(prompt: string): string {
+  const p = String(prompt ?? "");
+  return DELIVERY_NICHES.find(([re]) => re.test(p))?.[1] ?? "🛵";
+}
+
 export function isApplicationPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
-  return /\b(aplicativo|app)\b/i.test(p) && /\b(delivery|card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|pedidos?\s+de\s+comida)\b/i.test(p);
+  if (!/\b(aplicativo|app)\b/i.test(p)) return false;
+  return /\b(delivery|card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|sushi|doceria|pedidos?\s+de\s+comida)\b/i.test(p) || DELIVERY_NICHES.some(([re]) => re.test(p));
 }
 
 function appName(p: string): string {
@@ -201,7 +217,7 @@ export function renderBlueprintApp(bp: AppBlueprint, opts: { prompt: string; ite
   const data = {
     id: opts.appId ?? bp.appName, name: bp.appName,
     items: bp.items.map((i) => ({ ...splitDesc(i.name, i.description), cat: itemCategory(splitDesc(i.name).name), price: i.price ? num(String(i.price).replace(/[^\d,.]/g, "")) : 0, img: opts.itemImages?.[i.name] ?? i.image ?? "" })),
-    addons: bp.addons, eta: etaWindow(ops.eta), fee: bp.deliveryFee, free: bp.freeDeliveryOver, pays: bp.payments, steps: bp.trackingSteps, admin: bp.hasAdmin, ops,
+    addons: bp.addons, eta: etaWindow(ops.eta), fee: bp.deliveryFee, free: bp.freeDeliveryOver, pays: bp.payments, steps: bp.trackingSteps, admin: bp.hasAdmin, ops, mk: courierMarker(opts.prompt),
   };
   const status = [ops.hours ? `🕒 ${ops.hours}` : "", `🛵 Entrega em ${etaWindow(ops.eta).min}-${etaWindow(ops.eta).max} min`, ops.pickup ? "🏪 Retirada no local" : ""].filter(Boolean).join(" · ");
   const rules = [bp.deliveryFee != null ? `Entrega ${money(bp.deliveryFee)}` : "", bp.freeDeliveryOver != null ? `grátis acima de ${money(bp.freeDeliveryOver)}` : ""].filter(Boolean).join(" · ");

@@ -218,7 +218,7 @@ export function renderBlueprintApp(bp: AppBlueprint, opts: { prompt: string; ite
   const dark = /\b(preto|escuro|dark)\b/i.test(opts.prompt);
   const data = {
     id: opts.appId ?? bp.appName, name: bp.appName,
-    items: bp.items.map((i) => ({ ...splitDesc(i.name, i.description), cat: itemCategory(splitDesc(i.name).name), price: i.price ? num(String(i.price).replace(/[^\d,.]/g, "")) : 0, img: opts.itemImages?.[i.name] ?? i.image ?? "" })),
+    items: bp.items.map((i) => ({ ...splitDesc(i.name, i.description), cat: (i as { category?: string | null }).category || itemCategory(splitDesc(i.name).name), price: i.price ? num(String(i.price).replace(/[^\d,.]/g, "")) : 0, img: opts.itemImages?.[i.name] ?? i.image ?? "" })),
     addons: bp.addons, eta: etaWindow(ops.eta), fee: bp.deliveryFee, free: bp.freeDeliveryOver, pays: bp.payments, steps: bp.trackingSteps, admin: bp.hasAdmin, ops, mk: courierMarker(opts.prompt), cloud: opts.cloud ?? null,
   };
   const status = [ops.hours ? `🕒 ${ops.hours}` : "", `🛵 Entrega em ${etaWindow(ops.eta).min}-${etaWindow(ops.eta).max} min`, ops.pickup ? "🏪 Retirada no local" : ""].filter(Boolean).join(" · ");

@@ -33,7 +33,7 @@ export function isVideoApp(prompt: string): boolean {
   return /\b(netflix|youtube|filmes?|s[eé]ries?|epis[oó]dios?|v[ií]deos?|videoaulas?|canal|temporadas?)\b/i.test(prompt);
 }
 
-const GENRE_RE = /\b(?:g[eê]nero|categoria|estilo)\s*[:=]\s*([^\n,;|]+)/i;
+const GENRE_RE = /\b(?:g[eê]nero|categoria|estilo)\s*[:=]\s*([^\n,;|]+?)(?=\s+[-–—]\s|\s*$|[,;|])/i;
 const DUR_RE = /\b(\d{1,2}:\d{2}(?::\d{2})?)\b/;
 
 /** Extrai faixas/episódios: cada linha de lista vira um item; link, gênero, autor e duração saem da mesma linha. */
@@ -46,8 +46,8 @@ export function extractMediaItems(prompt: string, base: AppItem[] = []): MediaIt
     const src = urls.find((u) => mediaType(u)) ?? null;
     const image = urls.find((u) => /\.(jpe?g|png|webp|avif)(\?|$)/i.test(u)) ?? null;
     let txt = raw.replace(/^(?:[-*•▪]|\d{1,3}[.)])\s+/, "").replace(URL_RE, " ");
+    const duration = txt.match(DUR_RE)?.[1] ?? null; txt = txt.replace(DUR_RE, " ").replace(/\s+/g, " ").trim();
     const genre = txt.match(GENRE_RE)?.[1]?.trim() ?? null; txt = txt.replace(GENRE_RE, " ");
-    const duration = txt.match(DUR_RE)?.[1] ?? null; txt = txt.replace(DUR_RE, " ");
     const parts = txt.split(/\s+[-–—|]\s+|\s*\|\s*/).map((s) => s.replace(/[()[\]]/g, " ").replace(/\s+/g, " ").trim()).filter((s) => s.length > 1);
     const name = parts[0]; if (!name || name.length > 80) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);

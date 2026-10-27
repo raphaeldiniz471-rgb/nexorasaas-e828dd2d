@@ -32,6 +32,8 @@ describe("app modular universal", () => {
   it("lê as funções pedidas até o fim do prompt", () => {
     const names = extractFeatures(BEES).map((f) => f.name.toLowerCase());
     expect(names).toEqual(expect.arrayContaining(["checklist diário", "inspeção das colmeias", "registro de umidade"]));
+    const t = extractFeatures("Crie um aplicativo para a academia Titan focado nos treinos e na evolução dos alunos. O app deve ter ficha de musculação, rotina de exercícios e acompanhamento de metas.").map((f) => f.name);
+    expect(t).toEqual(["Ficha de musculação", "Rotina de exercícios", "Acompanhamento de metas"]);
   });
 
   it("libera foto por IA para app modular", () => {

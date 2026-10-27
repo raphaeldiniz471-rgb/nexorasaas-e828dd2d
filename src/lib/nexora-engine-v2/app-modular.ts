@@ -45,8 +45,13 @@ export function extractFeatures(prompt: string): ModularFeature[] {
     out.push({ name: cap(name), detail: rest.join(" — ").trim() });
   };
   for (const line of p.split(/\n/)) if (/^\s*([-–•*]|\d+[.)])\s+\S/.test(line)) push(line);
-  const re = /\b(?:deve\s+ter|tenha|ter[aá]|com|incluindo|inclua|precisa\s+de|focado\s+(?:em|n[ao]s?))\s+([^.\n]{6,260})/gi;
-  for (const m of p.matchAll(re)) m[1].split(/\s*,\s*|\s+e\s+(?=[a-zà-ú])/i).forEach(push);
+  // Funções declaradas ("deve ter X, Y e Z") têm prioridade; "com/focado em" só sem elas.
+  const strong = /\b(?:deve\s+ter|tenha|ter[aá]|incluindo|inclua|precisa\s+de|fun[cç][oõ]es?\s*:)\s+([^.\n]{6,260})/gi;
+  const weak = /\b(?:com|focado\s+(?:em|n[ao]s?))\s+([^.\n]{6,260})/gi;
+  const split = (m: RegExpMatchArray) => m[1].split(/\s*,\s*|\s+e\s+(?=[a-zà-ú])/i).map((x) => x.replace(/^(n[ao]s?|em|d[ao]s?)\s+/i, "")).forEach(push);
+  const n0 = out.length;
+  for (const m of p.matchAll(strong)) split(m);
+  if (out.length === n0) for (const m of p.matchAll(weak)) split(m);
   return out.slice(0, 12);
 }
 

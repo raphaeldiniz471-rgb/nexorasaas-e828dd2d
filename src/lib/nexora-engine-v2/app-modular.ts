@@ -1,0 +1,161 @@
+/**
+ * Compilador modular universal (puro): todo pedido de APLICATIVO que não seja loja, delivery,
+ * mídia ou SaaS explícito vira app mobile interativo — nunca landing page.
+ * Blocos: B1 saudação · B2 banner (foto IA) · B3 dias · B4 progresso · B5 cronograma ·
+ * B6 checklist · B7 timer · B8 navegação inferior + gaveta de detalhes e onboarding.
+ * Local-first (localStorage) + sincronização opcional na nuvem (nx_app_state, RLS por usuário).
+ */
+import { detectAppKind } from "./apps";
+import { isApplicationPrompt } from "./app-blueprint";
+import { onboardingFlow, askText, nextStep, buildPlan, type OnbFlow } from "./onboarding";
+
+/** Intenção explícita de aplicativo, em qualquer nicho. */
+export function isAppIntent(prompt: string): boolean {
+  return /\b(aplicativos?|apps?|mobile|pwa)\b/i.test(String(prompt ?? ""));
+}
+
+const HARD_SAAS = /\b(saas|crm|erp|sistema\s+de\s+gest[aã]o|multi-?empresas?|multi-?tenant)\b/i;
+
+/** App de uso do usuário final que nenhum molde dedicado cobre → compilador modular. */
+export function isModularAppPrompt(prompt: string): boolean {
+  const p = String(prompt ?? "");
+  if (!isAppIntent(p) || isApplicationPrompt(p)) return false;
+  const k = detectAppKind(p);
+  if (k === null) return true;
+  // "painel do admin"/"assinaturas" num app de aluno/cliente não rebaixa para SaaS.
+  return k === "saas" && !HARD_SAAS.test(p);
+}
+
+export type ModularFeature = { name: string; detail: string };
+export type ModularSpec = { brand: string; lead: string; theme: string; color: string; timer: number; features: ModularFeature[]; flow: OnbFlow | null };
+
+const STOP = /^(e|com|para|de|do|da|que|um|uma|o|a|os|as|app|aplicativo)$/i;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Leitura integral: bullets, linhas e listas "deve ter X, Y e Z" até a última palavra. */
+export function extractFeatures(prompt: string): ModularFeature[] {
+  const p = String(prompt ?? "");
+  const out: ModularFeature[] = []; const seen = new Set<string>();
+  const push = (raw: string) => {
+    const t = raw.replace(/^[\s\-–•*\d.)]+/, "").replace(/[.;:!]+$/, "").trim();
+    const [n, ...rest] = t.split(/\s*[:\-–]\s+/);
+    const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").trim();
+    if (name.length < 3 || name.length > 60 || STOP.test(name) || /R\$|\bchamad[oa]\b|https?:/i.test(name)) return;
+    const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
+    out.push({ name: cap(name), detail: rest.join(" — ").trim() });
+  };
+  for (const line of p.split(/\n/)) if (/^\s*([-–•*]|\d+[.)])\s+\S/.test(line)) push(line);
+  const re = /\b(?:deve\s+ter|tenha|ter[aá]|com|incluindo|inclua|precisa\s+de|focado\s+(?:em|n[ao]s?))\s+([^.\n]{6,260})/gi;
+  for (const m of p.matchAll(re)) m[1].split(/\s*,\s*|\s+e\s+(?=[a-zà-ú])/i).forEach(push);
+  return out.slice(0, 12);
+}
+
+const COLORS: Array<[RegExp, string]> = [[/\bvermelh/i, "#e5484d"], [/\blaranja/i, "#f76b15"], [/\bamarel|dourad|ouro/i, "#e2a336"], [/\bverde/i, "#30a46c"], [/\bazul/i, "#3e63dd"], [/\broxo|violeta|lil[aá]s/i, "#8e4ec6"], [/\brosa|ros[eé]/i, "#d6409f"], [/\bturquesa|ciano/i, "#12a594"], [/\bmarrom|caf[eé]/i, "#a07553"]];
+export function accentFor(prompt: string): string {
+  return COLORS.find(([r]) => r.test(prompt))?.[1] ?? "#30a46c";
+}
+
+export function timerFor(prompt: string): number {
+  if (/\b(estud|concurso|enem|vestibular|foco|pomodoro|leitura)/i.test(prompt)) return 1500;
+  if (/\b(m[aá]scara|skincare|pele)/i.test(prompt)) return 600;
+  if (/\b(medita|respira)/i.test(prompt)) return 300;
+  return 60;
+}
+
+export function buildModularSpec(prompt: string, brand: string, lead: string): ModularSpec {
+  const theme = /\b(tema\s+claro|fundo\s+(branco|claro)|clean|minimalista\s+claro)\b/i.test(prompt) ? "light" : "dark";
+  return { brand, lead, theme, color: accentFor(prompt), timer: timerFor(prompt), features: extractFeatures(prompt), flow: onboardingFlow(prompt) };
+}
+
+const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const CSS = `*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--fg);-webkit-tap-highlight-color:transparent}
+.m-app{max-width:480px;margin:0 auto;min-height:100vh;padding:16px 16px 96px}
+.m-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.m-top h1{font-size:20px;margin:0}.m-top p{margin:2px 0 0;color:var(--mu);font-size:13px}
+.m-av{width:42px;height:42px;border-radius:50%;background:var(--ac);color:#fff;display:grid;place-items:center;font-weight:800}
+.m-hero{position:relative;margin:16px 0;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:linear-gradient(135deg,var(--ac),var(--card));box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.m-hero img{width:100%;height:100%;object-fit:cover;display:block}.m-hero div{position:absolute;inset:auto 0 0 0;padding:14px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff}.m-hero strong{font-size:17px;display:block}.m-hero span{font-size:13px;opacity:.9}
+.m-days{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none}.m-days button{flex:0 0 auto;min-width:52px;padding:10px 0;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-weight:700}
+.m-days button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.m-row{display:flex;gap:12px;align-items:center;margin:14px 0}.m-ring{width:86px;height:86px;flex:0 0 auto}.m-ring text{fill:var(--fg);font-weight:800;font-size:20px}
+.m-card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin:10px 0}.m-mu{color:var(--mu);font-size:13px}
+.m-task{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px;margin:8px 0;transition:transform .15s}
+.m-task:active{transform:scale(.97)}.m-ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--ac);display:grid;place-items:center;flex:0 0 auto;color:#fff}.m-task.done .m-ck{background:var(--ac)}.m-task.done .m-tt{text-decoration:line-through;opacity:.6}
+.m-tt{flex:1}.m-info{border:0;background:none;color:var(--mu);font:inherit;font-size:18px;padding:4px 8px}
+.m-timer{display:flex;align-items:center;justify-content:space-between;gap:10px}.m-timer b{font-size:28px;font-variant-numeric:tabular-nums}
+.m-btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:800;background:var(--ac);color:#fff}.m-btn.gh{background:transparent;border:1px solid var(--bd);color:var(--fg)}
+.m-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+.m-nav button{border:0;background:none;color:var(--mu);font:inherit;font-size:11px;font-weight:700;display:grid;justify-items:center;gap:2px;min-width:64px}.m-nav button span{font-size:20px}.m-nav button[aria-current=page]{color:var(--ac)}
+.m-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.m-sheet-bg.on{opacity:1;pointer-events:auto}
+.m-sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px 28px;transform:translateY(100%);transition:transform .25s;z-index:51}.m-sheet.on{transform:translateY(0)}.m-grab{width:44px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
+.m-onb{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:20px;max-width:480px;margin:0 auto}.m-bar{height:5px;border-radius:3px;background:var(--bd);overflow:hidden}.m-bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
+.m-onb h2{font-size:24px;margin:28px 0 18px}.m-opt{display:block;width:100%;text-align:left;font:inherit;font-weight:700;padding:16px;margin:8px 0;border-radius:16px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.m-in{width:100%;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:16px}
+.m-spin{width:48px;height:48px;border-radius:50%;border:4px solid var(--bd);border-top-color:var(--ac);animation:sp 1s linear infinite;margin:40px auto 16px}@keyframes sp{to{transform:rotate(360deg)}}
+.m-chart{display:flex;align-items:flex-end;gap:6px;height:110px}.m-chart i{flex:1;background:var(--ac);border-radius:6px 6px 2px 2px;min-height:4px;opacity:.85}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
+
+/** Runtime do app (ES5 puro, sem crases). */
+const RUNTIME = `(function(){var D=JSON.parse(document.getElementById("m-data").textContent);var F=D.flow;var K="nx-mod-"+(D.cloud?D.cloud.app:location.pathname);
+var e=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})};
+var S={a:{},done:{},hist:{},tab:"home",day:(new Date().getDay()+6)%7};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(_){}
+var C=null,T=0,TM={left:D.timer,run:0,h:0};var DN=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
+function save(){try{localStorage.setItem(K,JSON.stringify({a:S.a,done:S.done,hist:S.hist,day:S.day}))}catch(_){}if(C&&C.u){clearTimeout(T);T=setTimeout(function(){C.sb.from("nx_app_state").upsert({app_id:D.cloud.app,user_id:C.u,state:{mod:{a:S.a,done:S.done,hist:S.hist}},updated_at:new Date().toISOString()}).then(function(x){if(x.error)console.warn(x.error.message)})},500)}}
+function nome(){return String(S.a.name||"").trim().split(/\\s+/)[0]}
+function plan(){if(F&&S.a.__done&&D.niche){try{return buildPlan(D.niche,S.a)}catch(_){}}return null}
+function tasks(d){var p=plan(),L=[];if(p){var dayItems=p.items.filter(function(x){return/^Dia \\d/.test(x)});if(dayItems.length){var it=dayItems[d];L.push(it?{n:it.replace(/^Dia \\d+:\\s*/,""),d:p.note}:{n:"Descanso e recuperação",d:"Dia livre para o corpo se recuperar."})}else p.items.forEach(function(x){L.push({n:x,d:p.note})})}
+D.features.forEach(function(f,i){if(!p||i<4)L.push({n:f.name,d:f.detail||("Parte do seu dia no "+D.brand+".")})});if(!L.length)L.push({n:"Definir a meta de hoje",d:"Toque para marcar quando concluir."},{n:"Registrar o progresso",d:"Anote como foi o dia."});return L}
+function key(d,i){return d+":"+i}
+function pct(d){var L=tasks(d),n=0;L.forEach(function(_,i){if(S.done[key(d,i)])n++});return L.length?Math.round(n/L.length*100):0}
+function ring(v){var r=36,c=2*Math.PI*r;return'<svg class="m-ring" viewBox="0 0 86 86" role="img" aria-label="'+v+'% concluído"><circle cx="43" cy="43" r="'+r+'" fill="none" stroke="var(--bd)" stroke-width="8"/><circle cx="43" cy="43" r="'+r+'" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-v/100))+'" transform="rotate(-90 43 43)"/><text x="43" y="50" text-anchor="middle">'+v+'%</text></svg>'}
+function fmt(s){var m=Math.floor(s/60),x=s%60;return(m<10?"0":"")+m+":"+(x<10?"0":"")+x}
+function hello(){var h=new Date().getHours();return(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome()?", "+nome():"")}
+function home(){var d=S.day,L=tasks(d),v=pct(d);return'<header class="m-top"><div><h1>'+e(hello())+'</h1><p>'+e(D.brand)+'</p></div><div class="m-av" aria-hidden="true">'+e((nome()||D.brand).charAt(0).toUpperCase())+'</div></header>'
++'<section class="m-hero">'+(D.hero?'<img src="'+e(D.hero)+'" alt="'+e(D.brand)+'">':"")+'<div><strong>'+e(plan()?plan().title:D.brand)+'</strong><span>'+e(D.lead||"Sua rotina, um passo por dia.")+'</span></div></section>'
++'<nav class="m-days" aria-label="Dias da semana">'+DN.map(function(n,i){return'<button data-day="'+i+'" aria-pressed="'+(i===d)+'">'+n+'</button>'}).join("")+'</nav>'
++'<div class="m-row">'+ring(v)+'<div><strong>'+(v===100?"Dia concluído! 🎉":"Progresso de "+DN[d])+'</strong><div class="m-mu">'+L.filter(function(_,i){return S.done[key(d,i)]}).length+' de '+L.length+' concluídos</div></div></div>'
++'<h2 style="font-size:16px;margin:16px 0 4px">Cronograma de '+DN[d]+'</h2>'+L.map(function(t,i){var k=key(d,i),ok=!!S.done[k];return'<div class="m-task'+(ok?" done":"")+'"><button class="m-ck" data-ck="'+i+'" aria-label="'+(ok?"Desmarcar":"Concluir")+' '+e(t.n)+'">'+(ok?"✓":"")+'</button><span class="m-tt">'+e(t.n)+'</span><button class="m-info" data-info="'+i+'" aria-label="Detalhes de '+e(t.n)+'">›</button></div>'}).join("")
++timer()}
+function timer(){return'<section class="m-card m-timer" aria-label="Timer"><div><div class="m-mu">'+(D.timer>=600?"Foco":"Descanso")+'</div><b id="m-tm">'+fmt(TM.left)+'</b></div><div><button class="m-btn" data-tm="go">'+(TM.run?"Pausar":"Iniciar")+'</button> <button class="m-btn gh" data-tm="rs" aria-label="Reiniciar timer">↺</button></div></section>'}
+function week(){return'<h1 style="font-size:20px">Semana</h1>'+DN.map(function(n,i){var L=tasks(i);return'<button class="m-task" data-day="'+i+'" data-go="home"><span class="m-ck" style="border-radius:50%">'+pct(i)+'</span><span class="m-tt"><strong>'+n+'</strong><br><span class="m-mu">'+e(L.map(function(t){return t.n}).slice(0,2).join(" · "))+'</span></span></button>'}).join("")}
+function prog(){var days=[];for(var k=6;k>=0;k--){var t=new Date(Date.now()-k*864e5).toISOString().slice(0,10);days.push(S.hist[t]||0)}var mx=Math.max.apply(null,days.concat([1])),streak=0;for(var j=0;;j++){var dt=new Date(Date.now()-j*864e5).toISOString().slice(0,10);if(S.hist[dt])streak++;else break}
+return'<h1 style="font-size:20px">Evolução</h1><div class="m-card"><div class="m-mu">Sequência</div><b style="font-size:28px">'+streak+' dia(s) 🔥</b></div><div class="m-card"><div class="m-mu">Tarefas concluídas — 7 dias</div><div class="m-chart">'+days.map(function(v){return'<i style="height:'+Math.max(4,v/mx*100)+'%"></i>'}).join("")+'</div></div>'+(S.owner!=null?'<div class="m-card"><div class="m-mu">Painel do dono</div><b style="font-size:24px">'+S.owner+'</b> usuário(s) com progresso salvo</div>':"")}
+function prof(){var p=plan();return'<h1 style="font-size:20px">Perfil</h1><div class="m-card"><strong>'+e(nome()||"Visitante")+'</strong>'+(p?'<p class="m-mu">'+e(p.title)+'</p>':"")+'<button class="m-btn gh" data-redo="1">Refazer perguntas</button></div>'
++(D.cloud?(C&&C.u?'<div class="m-card"><strong>Sincronizado na nuvem ☁️</strong><p class="m-mu">'+e(S.email||"")+'</p><button class="m-btn gh" data-out="1">Sair</button></div>':'<form class="m-card" id="m-login"><strong>Salvar na nuvem</strong><p class="m-mu">Entre para guardar seu progresso e usar em outros aparelhos.</p><input class="m-in" name="em" type="email" placeholder="Seu e-mail" required autocomplete="email"><input class="m-in" name="pw" type="password" placeholder="Senha (mín. 6)" minlength="6" required style="margin-top:8px" autocomplete="current-password"><button class="m-btn" style="width:100%;margin-top:10px">Entrar ou criar conta</button><p class="m-mu" id="m-lmsg"></p></form>'):'<p class="m-mu">Seu progresso fica salvo neste aparelho.</p>')}
+var TABS=[["home","🏠","Início"],["week","🗓️","Semana"],["prog","📈","Evolução"],["prof","👤","Perfil"]];
+function r(){var m=document.getElementById("m-main");m.innerHTML=(S.tab==="week"?week():S.tab==="prog"?prog():S.tab==="prof"?prof():home());document.getElementById("m-nav").innerHTML=TABS.map(function(t){return'<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':"")+'><span aria-hidden="true">'+t[1]+'</span>'+t[2]+'</button>'}).join("")}
+function sheet(t){document.getElementById("m-sh-c").innerHTML='<h3 style="margin:0 0 8px">'+e(t.n)+'</h3><p class="m-mu">'+e(t.d||"Sem detalhes adicionais.")+'</p><button class="m-btn" style="width:100%;margin-top:12px" data-shdone="1">Marcar como concluído</button>';document.getElementById("m-sh").classList.add("on");document.getElementById("m-shbg").classList.add("on")}
+function shut(){document.getElementById("m-sh").classList.remove("on");document.getElementById("m-shbg").classList.remove("on")}
+var CUR=null;function toggle(i){var k=key(S.day,i);S.done[k]=!S.done[k];var t=new Date().toISOString().slice(0,10);S.hist[t]=Math.max(0,(S.hist[t]||0)+(S.done[k]?1:-1));if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}save();r()}
+document.addEventListener("click",function(v){var b=v.target.closest&&v.target.closest("button");if(!b)return;var g=b.getAttribute.bind(b);
+if(g("data-tab")){S.tab=g("data-tab");r();scrollTo(0,0)}else if(g("data-day")!=null){S.day=+g("data-day");if(g("data-go"))S.tab="home";save();r()}else if(g("data-ck")!=null)toggle(+g("data-ck"));else if(g("data-info")!=null){CUR=+g("data-info");sheet(tasks(S.day)[CUR])}else if(g("data-shdone")){if(CUR!=null&&!S.done[key(S.day,CUR)])toggle(CUR);shut()}
+else if(g("data-tm")==="go"){if(TM.run){clearInterval(TM.h);TM.run=0}else{TM.run=1;TM.h=setInterval(function(){TM.left--;var el=document.getElementById("m-tm");if(TM.left<=0){clearInterval(TM.h);TM.run=0;TM.left=D.timer;if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(_){}r();return}if(el)el.textContent=fmt(TM.left)},1000)}r()}else if(g("data-tm")==="rs"){clearInterval(TM.h);TM.run=0;TM.left=D.timer;r()}
+else if(g("data-redo")){S.a={};save();onb()}else if(g("data-out")&&C){C.sb.auth.signOut().then(function(){C.u=null;r()})}});
+document.getElementById("m-shbg").onclick=shut;var y0=0;var sh=document.getElementById("m-sh");sh.addEventListener("touchstart",function(v){y0=v.touches[0].clientY},{passive:true});sh.addEventListener("touchend",function(v){if(v.changedTouches[0].clientY-y0>60)shut()});
+document.addEventListener("submit",function(v){if(v.target.id!=="m-login"||!C)return;v.preventDefault();var f=v.target,em=f.em.value.trim(),pw=f.pw.value,msg=document.getElementById("m-lmsg");msg.textContent="Entrando...";C.sb.auth.signInWithPassword({email:em,password:pw}).then(function(x){if(!x.error)return x;return C.sb.auth.signUp({email:em,password:pw})}).then(function(x){if(x.error){msg.textContent=x.error.message;return}var s=x.data.session;if(!s){msg.textContent="Confirme seu e-mail para concluir.";return}C.u=s.user.id;S.email=s.user.email;pull()})});
+function steps(){if(F)return F.steps;var o=D.features.slice(0,3).map(function(f){return{l:f.name,v:f.name}});if(o.length<2)o=[{l:"Começar do zero",v:"zero"},{l:"Evoluir o que já faço",v:"evoluir"},{l:"Manter a constância",v:"manter"}];return[{id:"name",q:"Olá! Qual é o seu nome?",t:"text",next:"goal"},{id:"goal",q:"{nome}, qual é o seu foco principal?",t:"opt",opts:o.map(function(x){x.next="freq";return x})},{id:"freq",q:"Quantos dias por semana você quer usar o "+D.brand+", {nome}?",t:"opt",opts:[{l:"3 dias",v:"3"},{l:"5 dias",v:"5"},{l:"Todos os dias",v:"7"}]}]}
+function onb(){var ST=steps(),FL={steps:ST},o=document.getElementById("m-onb");o.style.display="flex";function show(id){var s=ST.filter(function(x){return x.id===id})[0];if(!s){o.innerHTML='<div class="m-spin" role="status" aria-label="Montando"></div><h2 style="text-align:center;margin:0">Montando seu plano'+(nome()?", "+e(nome()):"")+'...</h2>';setTimeout(function(){S.a.__done=1;save();o.style.display="none";r()},1600);return}var ix=ST.indexOf(s);
+var h='<div class="m-bar" aria-label="Etapa '+(ix+1)+' de '+(ST.length+1)+'"><i style="width:'+Math.round((ix+1)/(ST.length+1)*100)+'%"></i></div><h2>'+e(askText(s,S.a))+'</h2>';if(s.t==="opt")h+=s.opts.map(function(x){return'<button class="m-opt" data-v="'+e(x.v)+'">'+e(x.l)+'</button>'}).join("");else h+='<input class="m-in" id="m-oin" '+(s.t==="num"?'inputmode="decimal"':'autocomplete="given-name"')+'><button class="m-btn" id="m-ook" style="width:100%;margin-top:12px">Continuar</button>';o.innerHTML=h;
+function go(v){S.a[s.id]=v;save();var n=nextStep(FL,s.id,v);show(n||"__end")}o.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-v"))}});var ok=document.getElementById("m-ook"),inp=document.getElementById("m-oin");if(ok){inp.focus();ok.onclick=function(){var v=inp.value.trim();if(v)go(v)};inp.onkeydown=function(k){if(k.key==="Enter")ok.click()}}}show("name")}
+function pull(){if(!C||!C.u)return;C.sb.from("nx_app_state").select("state").eq("app_id",D.cloud.app).eq("user_id",C.u).maybeSingle().then(function(x){var m=x.data&&x.data.state&&x.data.state.mod;if(m){S.a=Object.assign({},m.a||{},S.a.__done?S.a:{});S.done=Object.assign({},m.done||{},S.done);S.hist=Object.assign({},m.hist||{},S.hist)}save();r()});
+C.sb.from("nx_app_roles").select("role").eq("app_id",D.cloud.app).eq("user_id",C.u).maybeSingle().then(function(x){if(!x.data)return;C.sb.from("nx_app_state").select("user_id",{count:"exact",head:true}).eq("app_id",D.cloud.app).then(function(y){S.owner=y.count||0;r()})})}
+if(D.cloud){import("https://esm.sh/@supabase/supabase-js@2").then(function(m){C={sb:m.createClient(D.cloud.url,D.cloud.key,{auth:{storageKey:"nx_auth_"+D.cloud.app}})};C.sb.auth.getSession().then(function(x){var s=x.data.session;if(s){C.u=s.user.id;S.email=s.user.email;pull()}r()})}).catch(function(){})}
+r();if(!S.a.__done)onb()})()`;
+
+/** HTML completo do app modular. Nunca lança; dados do prompt apenas. */
+export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null; cloud?: { url: string; key: string; app: string } | null } = {}): string {
+  const light = spec.theme === "light";
+  const vars = light
+    ? `--bg:#f6f7f9;--fg:#11181c;--card:#fff;--bd:#e2e5ea;--mu:#687076;--ac:${spec.color}`
+    : `--bg:#0e1013;--fg:#eceef0;--card:#181b20;--bd:#2a2f36;--mu:#9ba1a6;--ac:${spec.color}`;
+  const fns = `var askText=${askText.toString()};var nextStep=${nextStep.toString()};var buildPlan=${buildPlan.toString()};`;
+  const data = JSON.stringify({ brand: spec.brand, lead: spec.lead, timer: spec.timer, features: spec.features, flow: spec.flow ? { steps: spec.flow.steps } : null, niche: spec.flow?.niche ?? null, hero: opts.hero ?? null, cloud: opts.cloud ?? null }).replace(/</g, "\\u003c");
+  const og = /^https:\/\//.test(opts.hero ?? "") ? `<meta property="og:image" content="${esc(opts.hero!)}"><meta name="twitter:card" content="summary_large_image">` : `<meta name="twitter:card" content="summary">`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="${spec.color}"><title>${esc(spec.brand)}</title><meta name="description" content="${esc(spec.lead || spec.brand)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(spec.brand)}"><meta property="og:description" content="${esc(spec.lead || spec.brand)}">${og}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap"><style>:root{${vars}}${CSS}</style></head><body><div class="m-app" data-app="modular"><main id="m-main"></main></div><nav class="m-nav" id="m-nav" aria-label="Navegação"></nav><div class="m-sheet-bg" id="m-shbg"></div><section class="m-sheet" id="m-sh" role="dialog" aria-label="Detalhes"><div class="m-grab"></div><div id="m-sh-c"></div></section><div class="m-onb" id="m-onb" style="display:none" role="dialog" aria-label="Boas-vindas"></div><script type="application/json" id="m-data">${data}</script><script>${fns}${RUNTIME}</script></body></html>`;
+}
+
+/** Cena fotográfica lifestyle do banner, extraída do próprio prompt (qualquer nicho). */
+export function modularHeroPrompt(prompt: string, brand: string): string {
+  const ctx = String(prompt ?? "").replace(/\s+/g, " ").slice(0, 260);
+  return `Authentic lifestyle photography for a mobile app called "${brand}". Scene: real people or the real environment described here: ${ctx}. Natural true-to-life colors, natural light, shallow depth of field, candid and premium, wide composition, photorealistic, no 3D render, no illustration, no color tint, no text, no letters, no logos, no watermark`;
+}

@@ -15,6 +15,7 @@ import { analyzeLayoutImage, dataUrlToBytes, type Blueprint } from "./vision";
 import { parseRequirements } from "./structure";
 import { parseCatalogIntent, synthesizeCatalog, isPlausibleItem } from "./intent";
 import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } from "./apps";
+import { isModularAppPrompt, buildModularSpec, renderModularApp } from "./app-modular";
 export type { Blueprint } from "./vision";
 
 export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null };
@@ -242,6 +243,16 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
+    // APLICATIVO de qualquer nicho sem molde dedicado → app modular (nunca landing page).
+    if (isModularAppPrompt(input.prompt)) {
+      stages.push("app:modular");
+      const named = pickAppBrandV2(input.prompt) ?? input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
+      const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i) ?? pickSloganV2(input.prompt);
+      const html = renderModularApp(buildModularSpec(input.prompt, named ? named[1].trim() : brand, slogan ? cleanLabel(slogan[1]) : lead), { hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, cloud: input.cloud ? { url: input.cloud.url, key: input.cloud.key, app: input.cloud.app } : null });
+      if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     const kind = detectAppKind(input.prompt);
     if (kind) {
       stages.push(`app:${kind}`);

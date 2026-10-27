@@ -2,6 +2,7 @@ import { photoAngle, photoSubject } from "./niche-vocab";
 // Geração de fotos de produto por IA (mesmo gerador "fast" usado na loja demo).
 // Só roda quando a política libera (sistemas complexos). Falha nunca bloqueia o site.
 import { canGenerateAiImages } from "./image-policy";
+import { modularHeroPrompt } from "./app-modular";
 
 const GATEWAY = "https://ai.gateway.lovable.dev";
 // Alta fidelidade: "medium" (~16s). "high" levou ~31s e estoura o teto de 30s da borda.
@@ -106,7 +107,8 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   const colors = [...new Set((opts.prompt.toLowerCase().match(/\b(preto|branco|cinza|dourad[oa]s?|ouro|verde|azul|roxo|violeta|vermelho|laranja|rosa|amarelo|bege|marrom|bronze|prata|ciano|turquesa)\b/g) ?? []))].slice(0, 4).join(", ");
   const glow = colors ? `color palette strictly: ${colors}` : "subtle accent glow";
   const style = `ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background, ${glow}, no text, no letters, no watermark`;
-  const jobs: Array<[string, string]> = [
+  // App modular (rotina/serviço de qualquer nicho): só a foto lifestyle do banner, sem 3D.
+  const jobs: Array<[string, string]> = opts.kind === "modular" ? (opts.skipHero ? [] : [["hero", modularHeroPrompt(opts.prompt, opts.brand)]]) : [
     ["logo", `Minimal 3D app icon symbol for a software brand called "${opts.brand}", ${style}, centered`],
     ["hero", opts.kind === "store" || opts.kind === "marketplace"
       ? `Cinematic wide e-commerce campaign banner for the retail brand "${opts.brand}": ${opts.prompt.slice(0, 220)}. ${heroScene(opts.prompt)}, natural true-to-life colors, no color tint, no color grading toward any brand color, empty negative space on the left for headline, photorealistic, strictly no mannequins, no 3D renders, no plastic figures, no headless busts, no text, no letters, no watermark`

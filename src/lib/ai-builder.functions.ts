@@ -1342,16 +1342,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
+        const modularV2 = (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         await Promise.all([
           (async () => {
-            if (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace") return;
+            if (modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
             if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 12 : 4) });
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
+            if (modularV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];

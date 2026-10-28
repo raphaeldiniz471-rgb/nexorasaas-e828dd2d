@@ -51,21 +51,35 @@ export function extractFeatures(prompt: string): ModularFeature[] {
   const p = String(prompt ?? "");
   const out: ModularFeature[] = []; const seen = new Set<string>();
   const push = (raw: string) => {
-    const t = raw.replace(/^[\s\-–•*\d.)]+/, "").replace(/[.;:!]+$/, "").trim();
+    let t = raw.replace(/^[\s\-–•*\d.)]+/, "").replace(/[.;:!]+$/, "").trim();
+    // "Rotina da manhã (limpeza, sérum)" → nome + passos do parêntese.
+    const par = t.match(/^([^()]+?)\s*\(([^()]+)\)\s*$/);
+    if (par) t = `${par[1]}: ${par[2]}`;
     const [n, ...rest] = t.split(/\s*[:\-–]\s+/);
-    const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").trim();
+    const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").replace(/[()]/g, "").trim();
     if (name.length < 3 || name.length > 60 || STOP.test(name) || /R\$|\bchamad[oa]\b|https?:/i.test(name)) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
     out.push({ name: cap(name), detail: rest.join(" — ").trim(), k: widgetKind(name) });
   };
+  // Divide por vírgula/"e" só fora de parênteses.
+  const splitTop = (s: string) => { const r: string[] = []; let d = 0, cur = "";
+    for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === "(") d++; else if (c === ")") d = Math.max(0, d - 1);
+      const rest = s.slice(i); const m = d === 0 && (c === "," ? [","] : /^\s+e\s+(?=[a-zà-ú])/i.exec(rest));
+      if (m) { r.push(cur); cur = ""; i += m[0].length - 1; continue; } cur += c; }
+    r.push(cur); return r; };
   for (const line of p.split(/\n/)) if (/^\s*([-–•*]|\d+[.)])\s+\S/.test(line)) push(line);
   // Funções declaradas ("deve ter X, Y e Z") têm prioridade; "com/focado em" só sem elas.
   const strong = /\b(?:deve\s+ter|tenha|ter[aá]|incluindo|inclua|precisa\s+de|fun[cç][oõ]es?\s*:)\s+([^.\n]{6,260})/gi;
   const weak = /\b(?:com|focado\s+(?:em|n[ao]s?))\s+([^.\n]{6,260})/gi;
-  const split = (m: RegExpMatchArray) => m[1].split(/\s*,\s*|\s+e\s+(?=[a-zà-ú])/i).map((x) => x.replace(/^(n[ao]s?|em|d[ao]s?)\s+/i, "")).forEach(push);
+  const split = (m: RegExpMatchArray) => splitTop(m[1]).map((x) => x.trim().replace(/^(n[ao]s?|em|d[ao]s?)\s+/i, "")).forEach(push);
   const n0 = out.length;
   for (const m of p.matchAll(strong)) split(m);
   if (out.length === n0) for (const m of p.matchAll(weak)) split(m);
+  // Frases soltas: "Treino de peito: supino, crucifixo." vira sessão; "Dor, hidratação e metas." vira itens.
+  if (!out.length) for (const s of p.split(/(?<=[.!?])\s+|\n+/).slice(1)) {
+    const x = s.trim().replace(/[.!?]+$/, ""); if (!x || /^(crie|fa[cç]a|quero|o app|use|cor|paleta)\b/i.test(x)) continue;
+    if (/^[^:,]{3,40}:\s+\S/.test(x)) push(x); else if (/,|\s+e\s+/.test(x)) splitTop(x).map((y) => y.trim()).forEach(push);
+  }
   return out.slice(0, 12);
 }
 

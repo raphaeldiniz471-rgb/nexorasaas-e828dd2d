@@ -133,6 +133,10 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui
 .m-scale{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:10px}.m-sc{border:0;border-radius:8px;padding:9px 0;font:inherit;font-size:12px;font-weight:800;color:#fff;background:hsl(var(--h) 55% 40%);opacity:.55}.m-sc[aria-pressed=true]{opacity:1;outline:2px solid var(--fg)}
 .m-back{border:0;background:none;color:var(--ac);font:inherit;font-weight:800;padding:6px 0}.m-steps{padding-left:20px;line-height:1.9}.m-subv{animation:m-in .22s ease-out}@keyframes m-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}.m-hist{border:0;background:none;color:var(--ac);font:inherit;font-size:13px;font-weight:700;padding:4px 0}
 .m-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--bg));pointer-events:none}.m-hero div{z-index:1}
+.m-h2{font-size:16px;margin:16px 0 4px}
+[data-topology=bento] .m-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}[data-topology=bento] .m-list>*{margin:0;min-width:0}[data-topology=bento] .m-list>:first-child,[data-topology=bento] .m-list>.m-wat,[data-topology=bento] .m-list>*:has(textarea){grid-column:1/-1}[data-topology=bento] .m-hero{aspect-ratio:21/9}
+[data-topology=timeline] .m-list{position:relative;padding-left:18px;border-left:2px solid var(--ac)}[data-topology=timeline] .m-list>*{position:relative}[data-topology=timeline] .m-list>*::before{content:"";position:absolute;left:-25px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--ac)}
+[data-topology=focus-runner] .m-list>:first-child{border:2px solid var(--ac)}[data-topology=focus-runner] .m-hero{aspect-ratio:3/1}
 .m-chart{display:flex;align-items:flex-end;gap:6px;height:110px}.m-chart i{flex:1;background:var(--ac);border-radius:6px 6px 2px 2px;min-height:4px;opacity:.85}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 

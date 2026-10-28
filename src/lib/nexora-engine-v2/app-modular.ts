@@ -36,7 +36,7 @@ export function widgetKind(name: string): WidgetKind {
   const n = String(name ?? "").toLowerCase();
   if (/hidrat|[aá]gua|copos?\b/.test(n)) return "water";
   if (/^di[aá]rio\b/.test(n)) return "journal";
-  if (/\bdor\b|escala|humor|energia|sono|n[ií]vel/.test(n)) return "scale";
+  if (/\bdor\b|escala|humor|energia|sono|n[ií]vel|esfor[cç]o|\b0\s*a\s*10\b|de\s+1\s*a\s*10/.test(n)) return "scale";
   if (/medica|rem[eé]dio|suplement|dose|vitamina/.test(n)) return "dose";
   if (/di[aá]rio|registro|anota|sintoma|journal/.test(n)) return "journal";
   if (/\bmetas?\b|evolu|acompanha|progresso|objetivo/.test(n)) return "goal";
@@ -57,7 +57,7 @@ export function extractFeatures(prompt: string): ModularFeature[] {
     const par = t.match(/^([^()]+?)\s*\(([^()]+)\)\s*$/);
     if (par) t = `${par[1]}: ${par[2]}`;
     const [n, ...rest] = t.split(/\s*[:\-–]\s+/);
-    const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").replace(/[()]/g, "").trim();
+    const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").replace(/\s+com\s+(?:os|as)\s+(?:exerc[ií]cios|passos|etapas)$/i, "").replace(/[()]/g, "").trim();
     if (name.length < 3 || name.length > 60 || STOP.test(name) || /R\$|\bchamad[oa]\b|https?:/i.test(name)) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
     out.push({ name: cap(name), detail: rest.join(" — ").trim(), k: widgetKind(name) });

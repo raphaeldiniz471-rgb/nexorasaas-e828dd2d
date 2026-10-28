@@ -26,8 +26,21 @@ export function isModularAppPrompt(prompt: string): boolean {
   return k === "saas" && !HARD_SAAS.test(p);
 }
 
-export type ModularFeature = { name: string; detail: string };
+/** Tipo visual de cada função: decide o componente (sessão, régua, copos, doses, diário, meta ou tarefa). */
+export type WidgetKind = "session" | "scale" | "water" | "dose" | "journal" | "goal" | "task";
+export type ModularFeature = { name: string; detail: string; k?: WidgetKind };
 export type ModularSpec = { brand: string; lead: string; theme: string; color: string; timer: number; features: ModularFeature[]; flow: OnbFlow | null };
+
+export function widgetKind(name: string): WidgetKind {
+  const n = String(name ?? "").toLowerCase();
+  if (/hidrat|[aá]gua|copos?\b/.test(n)) return "water";
+  if (/\bdor\b|escala|humor|energia|sono|n[ií]vel/.test(n)) return "scale";
+  if (/medica|rem[eé]dio|suplement|dose|vitamina/.test(n)) return "dose";
+  if (/di[aá]rio|registro|anota|sintoma|journal/.test(n)) return "journal";
+  if (/\bmetas?\b|evolu|acompanha|progresso|objetivo/.test(n)) return "goal";
+  if (/treino|exerc|fisio|sess[aã]o|aula|estud|rotina|alongamento|medita|ficha|s[eé]rie|cronograma|plano/.test(n)) return "session";
+  return "task";
+}
 
 const STOP = /^(e|com|para|de|do|da|que|um|uma|o|a|os|as|app|aplicativo)$/i;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -42,7 +55,7 @@ export function extractFeatures(prompt: string): ModularFeature[] {
     const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").trim();
     if (name.length < 3 || name.length > 60 || STOP.test(name) || /R\$|\bchamad[oa]\b|https?:/i.test(name)) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
-    out.push({ name: cap(name), detail: rest.join(" — ").trim() });
+    out.push({ name: cap(name), detail: rest.join(" — ").trim(), k: widgetKind(name) });
   };
   for (const line of p.split(/\n/)) if (/^\s*([-–•*]|\d+[.)])\s+\S/.test(line)) push(line);
   // Funções declaradas ("deve ter X, Y e Z") têm prioridade; "com/focado em" só sem elas.

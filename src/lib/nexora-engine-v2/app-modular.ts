@@ -26,8 +26,21 @@ export function isModularAppPrompt(prompt: string): boolean {
   return k === "saas" && !HARD_SAAS.test(p);
 }
 
-export type ModularFeature = { name: string; detail: string };
+/** Tipo visual de cada função: decide o componente (sessão, régua, copos, doses, diário, meta ou tarefa). */
+export type WidgetKind = "session" | "scale" | "water" | "dose" | "journal" | "goal" | "task";
+export type ModularFeature = { name: string; detail: string; k?: WidgetKind };
 export type ModularSpec = { brand: string; lead: string; theme: string; color: string; timer: number; features: ModularFeature[]; flow: OnbFlow | null };
+
+export function widgetKind(name: string): WidgetKind {
+  const n = String(name ?? "").toLowerCase();
+  if (/hidrat|[aá]gua|copos?\b/.test(n)) return "water";
+  if (/\bdor\b|escala|humor|energia|sono|n[ií]vel/.test(n)) return "scale";
+  if (/medica|rem[eé]dio|suplement|dose|vitamina/.test(n)) return "dose";
+  if (/di[aá]rio|registro|anota|sintoma|journal/.test(n)) return "journal";
+  if (/\bmetas?\b|evolu|acompanha|progresso|objetivo/.test(n)) return "goal";
+  if (/treino|exerc|fisio|sess[aã]o|aula|estud|rotina|alongamento|medita|ficha|s[eé]rie|cronograma|plano/.test(n)) return "session";
+  return "task";
+}
 
 const STOP = /^(e|com|para|de|do|da|que|um|uma|o|a|os|as|app|aplicativo)$/i;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -42,7 +55,7 @@ export function extractFeatures(prompt: string): ModularFeature[] {
     const name = n.replace(/^(um|uma|o|a|os|as)\s+/i, "").trim();
     if (name.length < 3 || name.length > 60 || STOP.test(name) || /R\$|\bchamad[oa]\b|https?:/i.test(name)) return;
     const k = name.toLowerCase(); if (seen.has(k)) return; seen.add(k);
-    out.push({ name: cap(name), detail: rest.join(" — ").trim() });
+    out.push({ name: cap(name), detail: rest.join(" — ").trim(), k: widgetKind(name) });
   };
   for (const line of p.split(/\n/)) if (/^\s*([-–•*]|\d+[.)])\s+\S/.test(line)) push(line);
   // Funções declaradas ("deve ter X, Y e Z") têm prioridade; "com/focado em" só sem elas.
@@ -97,29 +110,48 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui
 .m-onb h2{font-size:24px;margin:28px 0 18px}.m-opt{display:block;width:100%;text-align:left;font:inherit;font-weight:700;padding:16px;margin:8px 0;border-radius:16px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
 .m-in{width:100%;padding:14px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;font-size:16px}
 .m-spin{width:48px;height:48px;border-radius:50%;border:4px solid var(--bd);border-top-color:var(--ac);animation:sp 1s linear infinite;margin:40px auto 16px}@keyframes sp{to{transform:rotate(360deg)}}
+.m-ses{background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 28%,var(--card)),var(--card));padding:18px}.m-ses strong{display:block;font-size:19px;margin:4px 0}.m-ses .m-btn{width:100%;margin-top:6px}
+.m-wat{display:flex;align-items:center;justify-content:space-between;gap:12px}.m-wat>div{flex:1}.m-wat .m-ring{width:64px;height:64px}.m-tap{width:100%;font:inherit;color:inherit}
+.m-scale{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:10px}.m-sc{border:0;border-radius:8px;padding:9px 0;font:inherit;font-size:12px;font-weight:800;color:#fff;background:hsl(var(--h) 55% 40%);opacity:.55}.m-sc[aria-pressed=true]{opacity:1;outline:2px solid var(--fg)}
+.m-back{border:0;background:none;color:var(--ac);font:inherit;font-weight:800;padding:6px 0}.m-steps{padding-left:20px;line-height:1.9}
+.m-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,var(--bg));pointer-events:none}.m-hero div{z-index:1}
 .m-chart{display:flex;align-items:flex-end;gap:6px;height:110px}.m-chart i{flex:1;background:var(--ac);border-radius:6px 6px 2px 2px;min-height:4px;opacity:.85}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}`;
 
 /** Runtime do app (ES5 puro, sem crases). */
 const RUNTIME = `(function(){var D=JSON.parse(document.getElementById("m-data").textContent);var F=D.flow;var K="nx-mod-"+(D.cloud?D.cloud.app:location.pathname);
 var e=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})};
-var S={a:{},done:{},hist:{},tab:"home",day:(new Date().getDay()+6)%7};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(_){}
+var S={a:{},done:{},hist:{},log:{},sub:null,tab:"home",day:(new Date().getDay()+6)%7};try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(_){}
 var C=null,T=0,TM={left:D.timer,run:0,h:0};var DN=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
-function save(){try{localStorage.setItem(K,JSON.stringify({a:S.a,done:S.done,hist:S.hist,day:S.day}))}catch(_){}if(C&&C.u){clearTimeout(T);T=setTimeout(function(){C.sb.from("nx_app_state").upsert({app_id:D.cloud.app,user_id:C.u,state:{mod:{a:S.a,done:S.done,hist:S.hist}},updated_at:new Date().toISOString()}).then(function(x){if(x.error)console.warn(x.error.message)})},500)}}
+function save(){try{localStorage.setItem(K,JSON.stringify({a:S.a,done:S.done,hist:S.hist,log:S.log,day:S.day}))}catch(_){}if(C&&C.u){clearTimeout(T);T=setTimeout(function(){C.sb.from("nx_app_state").upsert({app_id:D.cloud.app,user_id:C.u,state:{mod:{a:S.a,done:S.done,hist:S.hist,log:S.log}},updated_at:new Date().toISOString()}).then(function(x){if(x.error)console.warn(x.error.message)})},500)}}
 function nome(){return String(S.a.name||"").trim().split(/\\s+/)[0]}
 function plan(){if(F&&S.a.__done&&D.niche){try{return buildPlan(D.niche,S.a)}catch(_){}}return null}
 function tasks(d){var p=plan(),L=[];if(p){var dayItems=p.items.filter(function(x){return/^Dia \\d/.test(x)});if(dayItems.length){var it=dayItems[d];L.push(it?{n:it.replace(/^Dia \\d+:\\s*/,""),d:p.note}:{n:"Descanso e recuperação",d:"Dia livre para o corpo se recuperar."})}else p.items.forEach(function(x){L.push({n:x,d:p.note})})}
-D.features.forEach(function(f,i){if(!p||i<4)L.push({n:f.name,d:f.detail||("Parte do seu dia no "+D.brand+".")})});if(!L.length)L.push({n:"Definir a meta de hoje",d:"Toque para marcar quando concluir."},{n:"Registrar o progresso",d:"Anote como foi o dia."});return L}
+D.features.forEach(function(f,i){if(!p||i<4)L.push({n:f.name,d:f.detail||("Parte do seu dia no "+D.brand+"."),k:f.k||"task"})});if(!L.length)L.push({n:"Definir a meta de hoje",d:"Toque para marcar quando concluir."},{n:"Registrar o progresso",d:"Anote como foi o dia."});return L}
 function key(d,i){return d+":"+i}
 function pct(d){var L=tasks(d),n=0;L.forEach(function(_,i){if(S.done[key(d,i)])n++});return L.length?Math.round(n/L.length*100):0}
 function ring(v){var r=36,c=2*Math.PI*r;return'<svg class="m-ring" viewBox="0 0 86 86" role="img" aria-label="'+v+'% concluído"><circle cx="43" cy="43" r="'+r+'" fill="none" stroke="var(--bd)" stroke-width="8"/><circle cx="43" cy="43" r="'+r+'" fill="none" stroke="var(--ac)" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-v/100))+'" transform="rotate(-90 43 43)"/><text x="43" y="50" text-anchor="middle">'+v+'%</text></svg>'}
 function fmt(s){var m=Math.floor(s/60),x=s%60;return(m<10?"0":"")+m+":"+(x<10?"0":"")+x}
 function hello(){var h=new Date().getHours();return(h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+(nome()?", "+nome():"")}
+function lg(d,i){return S.log[key(d,i)]}
+function row(t,i,d){var k=key(d,i),ok=!!S.done[k];return'<div class="m-task'+(ok?" done":"")+'"><button class="m-ck" data-ck="'+i+'" aria-label="'+(ok?"Desmarcar":"Concluir")+' '+e(t.n)+'">'+(ok?"✓":"")+'</button><span class="m-tt">'+e(t.n)+'</span><button class="m-info" data-info="'+i+'" aria-label="Detalhes de '+e(t.n)+'">›</button></div>'}
+function wid(t,i,d){var ok=!!S.done[key(d,i)],v=lg(d,i);
+if(t.k==="session")return'<section class="m-card m-ses"><div class="m-mu">'+(ok?"Sessão concluída ✓":"Sessão do dia")+'</div><strong>'+e(t.n)+'</strong><p class="m-mu">'+e(t.d)+'</p><button class="m-btn" data-sub="'+i+'">'+(ok?"Rever sessão":"Iniciar sessão ▶")+'</button></section>';
+if(t.k==="scale"){var b="";for(var n=0;n<=10;n++)b+='<button class="m-sc" data-sc="'+i+':'+n+'" aria-pressed="'+(v===n)+'" style="--h:'+(120-n*12)+'">'+n+'</button>';return'<section class="m-card"><strong>'+e(t.n)+'</strong><div class="m-mu">'+(v!=null?"Registrado hoje: "+v+"/10":"Toque de 0 a 10")+'</div><div class="m-scale">'+b+'</div></section>'}
+if(t.k==="water"){var ml=v||0;return'<section class="m-card m-wat"><div><strong>'+e(t.n)+'</strong><div class="m-mu">'+ml+' / 2000 ml</div><div class="m-bar" style="margin-top:8px"><i style="width:'+Math.min(100,ml/20)+'%"></i></div></div><button class="m-btn" data-wa="'+i+'" aria-label="Adicionar 250 ml">+250 ml</button></section>'}
+if(t.k==="dose")return'<section class="m-card m-wat"><div><strong>'+e(t.n)+'</strong><div class="m-mu">'+(ok?"Tomado hoje ✓":"Pendente")+'</div></div><button class="m-btn'+(ok?" gh":"")+'" data-ck="'+i+'">'+(ok?"Desfazer":"Confirmar")+'</button></section>';
+if(t.k==="journal")return'<button class="m-card m-wat m-tap" data-sub="'+i+'"><div style="text-align:left"><strong>'+e(t.n)+'</strong><div class="m-mu">'+(v?e(String(v).slice(0,60)):"Toque para escrever")+'</div></div><span aria-hidden="true">›</span></button>';
+if(t.k==="goal"){var s=0;for(var j=0;j<7;j++)s+=pct(j);return'<section class="m-card m-wat"><div><strong>'+e(t.n)+'</strong><div class="m-mu">Média da semana</div></div>'+ring(Math.round(s/7))+'</section>'}
+return row(t,i,d)}
+function sub(){var d=S.day,i=S.sub,t=tasks(d)[i];if(!t){S.sub=null;return home()}var h='<button class="m-back" data-back="1">‹ Voltar</button><h1 style="font-size:22px">'+e(t.n)+'</h1>';
+if(t.k==="journal")return h+'<p class="m-mu">'+DN[d]+'</p><textarea class="m-in" id="m-jn" rows="7" placeholder="Como foi hoje?">'+e(lg(d,i)||"")+'</textarea><button class="m-btn" style="width:100%;margin-top:12px" data-js="'+i+'">Salvar</button>';
+var st=String(t.d||"").split(/\s*[,;—]\s*/).filter(function(x){return x.length>2});
+return h+'<p class="m-mu">'+e(t.d)+'</p>'+(st.length>1?'<ol class="m-steps">'+st.map(function(x){return'<li>'+e(x)+'</li>'}).join("")+'</ol>':"")+timer()+'<button class="m-btn" style="width:100%;margin-top:12px" data-ck="'+i+'" data-back="1">'+(S.done[key(d,i)]?"Marcar como não feita":"Concluir sessão ✓")+'</button>'}
 function home(){var d=S.day,L=tasks(d),v=pct(d);return'<header class="m-top"><div><h1>'+e(hello())+'</h1><p>'+e(D.brand)+'</p></div><div class="m-av" aria-hidden="true">'+e((nome()||D.brand).charAt(0).toUpperCase())+'</div></header>'
 +'<section class="m-hero">'+(D.hero?'<img src="'+e(D.hero)+'" alt="'+e(D.brand)+'">':"")+'<div><strong>'+e(plan()?plan().title:D.brand)+'</strong><span>'+e(D.lead||"Sua rotina, um passo por dia.")+'</span></div></section>'
 +'<nav class="m-days" aria-label="Dias da semana">'+DN.map(function(n,i){return'<button data-day="'+i+'" aria-pressed="'+(i===d)+'">'+n+'</button>'}).join("")+'</nav>'
 +'<div class="m-row">'+ring(v)+'<div><strong>'+(v===100?"Dia concluído! 🎉":"Progresso de "+DN[d])+'</strong><div class="m-mu">'+L.filter(function(_,i){return S.done[key(d,i)]}).length+' de '+L.length+' concluídos</div></div></div>'
-+'<h2 style="font-size:16px;margin:16px 0 4px">Cronograma de '+DN[d]+'</h2>'+L.map(function(t,i){var k=key(d,i),ok=!!S.done[k];return'<div class="m-task'+(ok?" done":"")+'"><button class="m-ck" data-ck="'+i+'" aria-label="'+(ok?"Desmarcar":"Concluir")+' '+e(t.n)+'">'+(ok?"✓":"")+'</button><span class="m-tt">'+e(t.n)+'</span><button class="m-info" data-info="'+i+'" aria-label="Detalhes de '+e(t.n)+'">›</button></div>'}).join("")
++'<h2 style="font-size:16px;margin:16px 0 4px">Hoje, '+DN[d]+'</h2>'+L.map(function(t,i){return wid(t,i,d)}).join("")
 +timer()}
 function timer(){return'<section class="m-card m-timer" aria-label="Timer"><div><div class="m-mu">'+(D.timer>=600?"Foco":"Descanso")+'</div><b id="m-tm">'+fmt(TM.left)+'</b></div><div><button class="m-btn" data-tm="go">'+(TM.run?"Pausar":"Iniciar")+'</button> <button class="m-btn gh" data-tm="rs" aria-label="Reiniciar timer">↺</button></div></section>'}
 function week(){return'<h1 style="font-size:20px">Semana</h1>'+DN.map(function(n,i){var L=tasks(i);return'<button class="m-task" data-day="'+i+'" data-go="home"><span class="m-ck" style="border-radius:50%">'+pct(i)+'</span><span class="m-tt"><strong>'+n+'</strong><br><span class="m-mu">'+e(L.map(function(t){return t.n}).slice(0,2).join(" · "))+'</span></span></button>'}).join("")}
@@ -128,12 +160,12 @@ return'<h1 style="font-size:20px">Evolução</h1><div class="m-card"><div class=
 function prof(){var p=plan();return'<h1 style="font-size:20px">Perfil</h1><div class="m-card"><strong>'+e(nome()||"Visitante")+'</strong>'+(p?'<p class="m-mu">'+e(p.title)+'</p>':"")+'<button class="m-btn gh" data-redo="1">Refazer perguntas</button></div>'
 +(D.cloud?(C&&C.u?'<div class="m-card"><strong>Sincronizado na nuvem ☁️</strong><p class="m-mu">'+e(S.email||"")+'</p><button class="m-btn gh" data-out="1">Sair</button></div>':'<form class="m-card" id="m-login"><strong>Salvar na nuvem</strong><p class="m-mu">Entre para guardar seu progresso e usar em outros aparelhos.</p><input class="m-in" name="em" type="email" placeholder="Seu e-mail" required autocomplete="email"><input class="m-in" name="pw" type="password" placeholder="Senha (mín. 6)" minlength="6" required style="margin-top:8px" autocomplete="current-password"><button class="m-btn" style="width:100%;margin-top:10px">Entrar ou criar conta</button><p class="m-mu" id="m-lmsg"></p></form>'):'<p class="m-mu">Seu progresso fica salvo neste aparelho.</p>')}
 var TABS=[["home","🏠","Início"],["week","🗓️","Semana"],["prog","📈","Evolução"],["prof","👤","Perfil"]];
-function r(){var m=document.getElementById("m-main");m.innerHTML=(S.tab==="week"?week():S.tab==="prog"?prog():S.tab==="prof"?prof():home());document.getElementById("m-nav").innerHTML=TABS.map(function(t){return'<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':"")+'><span aria-hidden="true">'+t[1]+'</span>'+t[2]+'</button>'}).join("")}
+function r(){var m=document.getElementById("m-main");m.innerHTML=(S.sub!=null&&S.tab==="home"?sub():S.tab==="week"?week():S.tab==="prog"?prog():S.tab==="prof"?prof():home());document.getElementById("m-nav").innerHTML=TABS.map(function(t){return'<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':"")+'><span aria-hidden="true">'+t[1]+'</span>'+t[2]+'</button>'}).join("")}
 function sheet(t){document.getElementById("m-sh-c").innerHTML='<h3 style="margin:0 0 8px">'+e(t.n)+'</h3><p class="m-mu">'+e(t.d||"Sem detalhes adicionais.")+'</p><button class="m-btn" style="width:100%;margin-top:12px" data-shdone="1">Marcar como concluído</button>';document.getElementById("m-sh").classList.add("on");document.getElementById("m-shbg").classList.add("on")}
 function shut(){document.getElementById("m-sh").classList.remove("on");document.getElementById("m-shbg").classList.remove("on")}
 var CUR=null;function toggle(i){var k=key(S.day,i);S.done[k]=!S.done[k];var t=new Date().toISOString().slice(0,10);S.hist[t]=Math.max(0,(S.hist[t]||0)+(S.done[k]?1:-1));if(navigator.vibrate)try{navigator.vibrate(12)}catch(_){}save();r()}
 document.addEventListener("click",function(v){var b=v.target.closest&&v.target.closest("button");if(!b)return;var g=b.getAttribute.bind(b);
-if(g("data-tab")){S.tab=g("data-tab");r();scrollTo(0,0)}else if(g("data-day")!=null){S.day=+g("data-day");if(g("data-go"))S.tab="home";save();r()}else if(g("data-ck")!=null)toggle(+g("data-ck"));else if(g("data-info")!=null){CUR=+g("data-info");sheet(tasks(S.day)[CUR])}else if(g("data-shdone")){if(CUR!=null&&!S.done[key(S.day,CUR)])toggle(CUR);shut()}
+if(g("data-sc")){var q=g("data-sc").split(":");S.log[key(S.day,+q[0])]=+q[1];if(!S.done[key(S.day,+q[0])])toggle(+q[0]);else{save();r()}}else if(g("data-wa")!=null){var wi=+g("data-wa"),wk=key(S.day,wi);S.log[wk]=Math.min(4000,(S.log[wk]||0)+250);if(S.log[wk]>=2000&&!S.done[wk])toggle(wi);else{save();r()}}else if(g("data-js")!=null){var ji=+g("data-js");S.log[key(S.day,ji)]=document.getElementById("m-jn").value.slice(0,2000);if(!S.done[key(S.day,ji)])S.done[key(S.day,ji)]=true;S.sub=null;save();r()}else if(g("data-sub")!=null){S.sub=+g("data-sub");r();scrollTo(0,0)}else if(g("data-back")){if(g("data-ck")!=null)toggle(+g("data-ck"));S.sub=null;r()}else if(g("data-tab")){S.tab=g("data-tab");S.sub=null;r();scrollTo(0,0)}else if(g("data-day")!=null){S.day=+g("data-day");if(g("data-go"))S.tab="home";save();r()}else if(g("data-ck")!=null)toggle(+g("data-ck"));else if(g("data-info")!=null){CUR=+g("data-info");sheet(tasks(S.day)[CUR])}else if(g("data-shdone")){if(CUR!=null&&!S.done[key(S.day,CUR)])toggle(CUR);shut()}
 else if(g("data-tm")==="go"){if(TM.run){clearInterval(TM.h);TM.run=0}else{TM.run=1;TM.h=setInterval(function(){TM.left--;var el=document.getElementById("m-tm");if(TM.left<=0){clearInterval(TM.h);TM.run=0;TM.left=D.timer;if(navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(_){}r();return}if(el)el.textContent=fmt(TM.left)},1000)}r()}else if(g("data-tm")==="rs"){clearInterval(TM.h);TM.run=0;TM.left=D.timer;r()}
 else if(g("data-redo")){S.a={};save();onb()}else if(g("data-out")&&C){C.sb.auth.signOut().then(function(){C.u=null;r()})}});
 document.getElementById("m-shbg").onclick=shut;var y0=0;var sh=document.getElementById("m-sh");sh.addEventListener("touchstart",function(v){y0=v.touches[0].clientY},{passive:true});sh.addEventListener("touchend",function(v){if(v.changedTouches[0].clientY-y0>60)shut()});
@@ -142,7 +174,7 @@ function steps(){if(F)return F.steps;var o=D.features.slice(0,3).map(function(f)
 function onb(){var ST=steps(),FL={steps:ST},o=document.getElementById("m-onb");o.style.display="flex";function show(id){var s=ST.filter(function(x){return x.id===id})[0];if(!s){o.innerHTML='<div class="m-spin" role="status" aria-label="Montando"></div><h2 style="text-align:center;margin:0">Montando seu plano'+(nome()?", "+e(nome()):"")+'...</h2>';setTimeout(function(){S.a.__done=1;save();o.style.display="none";r()},1600);return}var ix=ST.indexOf(s);
 var h='<div class="m-bar" aria-label="Etapa '+(ix+1)+' de '+(ST.length+1)+'"><i style="width:'+Math.round((ix+1)/(ST.length+1)*100)+'%"></i></div><h2>'+e(askText(s,S.a))+'</h2>';if(s.t==="opt")h+=s.opts.map(function(x){return'<button class="m-opt" data-v="'+e(x.v)+'">'+e(x.l)+'</button>'}).join("");else h+='<input class="m-in" id="m-oin" '+(s.t==="num"?'inputmode="decimal"':'autocomplete="given-name"')+'><button class="m-btn" id="m-ook" style="width:100%;margin-top:12px">Continuar</button>';o.innerHTML=h;
 function go(v){S.a[s.id]=v;save();var n=nextStep(FL,s.id,v);show(n||"__end")}o.querySelectorAll("[data-v]").forEach(function(b){b.onclick=function(){go(b.getAttribute("data-v"))}});var ok=document.getElementById("m-ook"),inp=document.getElementById("m-oin");if(ok){inp.focus();ok.onclick=function(){var v=inp.value.trim();if(!v)return;var er=checkNum(s,v);var m=document.getElementById("m-oer");if(er){if(!m){m=document.createElement("p");m.id="m-oer";m.className="m-mu";m.setAttribute("role","alert");m.style.color="#d33";ok.after(m)}m.textContent=er;return}go(s.t==="num"?String(Number(v.replace(",","."))):v)};inp.onkeydown=function(k){if(k.key==="Enter")ok.click()}}}show("name")}
-function pull(){if(!C||!C.u)return;C.sb.from("nx_app_state").select("state").eq("app_id",D.cloud.app).eq("user_id",C.u).maybeSingle().then(function(x){var m=x.data&&x.data.state&&x.data.state.mod;if(m){S.a=Object.assign({},m.a||{},S.a.__done?S.a:{});S.done=Object.assign({},m.done||{},S.done);S.hist=Object.assign({},m.hist||{},S.hist)}save();r()});
+function pull(){if(!C||!C.u)return;C.sb.from("nx_app_state").select("state").eq("app_id",D.cloud.app).eq("user_id",C.u).maybeSingle().then(function(x){var m=x.data&&x.data.state&&x.data.state.mod;if(m){S.a=Object.assign({},m.a||{},S.a.__done?S.a:{});S.done=Object.assign({},m.done||{},S.done);S.hist=Object.assign({},m.hist||{},S.hist);S.log=Object.assign({},m.log||{},S.log)}save();r()});
 C.sb.from("nx_app_roles").select("role").eq("app_id",D.cloud.app).eq("user_id",C.u).maybeSingle().then(function(x){if(!x.data)return;C.sb.from("nx_app_state").select("user_id",{count:"exact",head:true}).eq("app_id",D.cloud.app).then(function(y){S.owner=y.count||0;r()})})}
 if(D.cloud){import("https://esm.sh/@supabase/supabase-js@2").then(function(m){C={sb:m.createClient(D.cloud.url,D.cloud.key,{auth:{storageKey:"nx_auth_"+D.cloud.app}})};C.sb.auth.getSession().then(function(x){var s=x.data.session;if(s){C.u=s.user.id;S.email=s.user.email;pull()}r()})}).catch(function(){})}
 r();if(!S.a.__done)onb()})()`;

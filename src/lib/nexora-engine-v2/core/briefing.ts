@@ -146,7 +146,8 @@ function extractBusinessName(prompt: string): { name: string | null; ev?: string
     const cut = clean(explicit[1])
       .split(/[.,;:\n]|\s+(?:em|no|na|nos|nas|para|que|com|localizad[oa])\s+/i)[0]!
       .trim()
-      .replace(/[.,;:\-]+$/, "");
+      .replace(/[.,;:\-]+$/, "")
+      .replace(/^'+|'+$/g, "").trim();
     if (cut.length >= 2) return { name: cut, ev: clean(explicit[0]) };
   }
   // FIDELIDADE: nome escrito em CAIXA ALTA ("para a BARBEARIA NORTE",

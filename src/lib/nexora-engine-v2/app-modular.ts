@@ -29,7 +29,7 @@ export function isModularAppPrompt(prompt: string): boolean {
 /** Tipo visual de cada função: decide o componente (sessão, régua, copos, doses, diário, meta ou tarefa). */
 export type WidgetKind = "session" | "scale" | "water" | "dose" | "journal" | "goal" | "task";
 export type ModularFeature = { name: string; detail: string; k?: WidgetKind };
-export type ModularSpec = { brand: string; lead: string; theme: string; color: string; timer: number; features: ModularFeature[]; flow: OnbFlow | null };
+export type ModularSpec = { brand: string; lead: string; theme: string; color: string; timer: number; features: ModularFeature[]; flow: OnbFlow | null; dna?: VisualDna };
 
 export function widgetKind(name: string): WidgetKind {
   const n = String(name ?? "").toLowerCase();
@@ -97,7 +97,9 @@ export function timerFor(prompt: string): number {
 
 export function buildModularSpec(prompt: string, brand: string, lead: string): ModularSpec {
   const theme = /\b(tema\s+claro|fundo\s+(branco|claro)|clean|minimalista\s+claro)\b/i.test(prompt) ? "light" : "dark";
-  return { brand, lead, theme, color: accentFor(prompt), timer: timerFor(prompt), features: extractFeatures(prompt), flow: onboardingFlow(prompt) };
+  const dna = visualDna(brand, prompt);
+  const named = COLORS.some(([r]) => r.test(prompt));
+  return { brand, lead, theme, dna, color: named ? accentFor(prompt) : `oklch(0.6 0.15 ${dna.hue})`, timer: timerFor(prompt), features: extractFeatures(prompt), flow: onboardingFlow(prompt) };
 }
 
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -202,10 +204,11 @@ export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null
   const vars = light
     ? `--bg:#f6f7f9;--fg:#11181c;--card:#fff;--bd:#e2e5ea;--mu:#687076;--ac:${spec.color}`
     : `--bg:#0e1013;--fg:#eceef0;--card:#181b20;--bd:#2a2f36;--mu:#9ba1a6;--ac:${spec.color}`;
+  const dna = spec.dna ?? visualDna(spec.brand, spec.lead);
   const fns = `var askText=${askText.toString()};var nextStep=${nextStep.toString()};var buildPlan=${buildPlan.toString()};var checkNum=${checkNum.toString()};`;
   const data = JSON.stringify({ brand: spec.brand, lead: spec.lead, timer: spec.timer, features: spec.features, flow: spec.flow ? { steps: spec.flow.steps } : null, niche: spec.flow?.niche ?? null, hero: opts.hero ?? null, cloud: opts.cloud ?? null }).replace(/</g, "\\u003c");
   const og = /^https:\/\//.test(opts.hero ?? "") ? `<meta property="og:image" content="${esc(opts.hero!)}"><meta name="twitter:card" content="summary_large_image">` : `<meta name="twitter:card" content="summary">`;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="${spec.color}"><title>${esc(spec.brand)}</title><meta name="description" content="${esc(spec.lead || spec.brand)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(spec.brand)}"><meta property="og:description" content="${esc(spec.lead || spec.brand)}">${og}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap"><style>:root{${vars}}${CSS}</style></head><body><div class="m-app" data-app="modular"><main id="m-main"></main></div><nav class="m-nav" id="m-nav" aria-label="Navegação"></nav><div class="m-sheet-bg" id="m-shbg"></div><section class="m-sheet" id="m-sh" role="dialog" aria-label="Detalhes"><div class="m-grab"></div><div id="m-sh-c"></div></section><div class="m-onb" id="m-onb" style="display:none" role="dialog" aria-label="Boas-vindas"></div><script type="application/json" id="m-data">${data}</script><script>${fns}${RUNTIME}</script></body></html>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="${spec.color}"><title>${esc(spec.brand)}</title><meta name="description" content="${esc(spec.lead || spec.brand)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(spec.brand)}"><meta property="og:description" content="${esc(spec.lead || spec.brand)}">${og}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${dna.font.family}&display=swap"><style>:root{${vars}}${CSS}${dnaCss(dna, light)}</style></head><body><div class="m-app" data-app="modular" data-dna="${esc(dna.signature)}" data-topology="${dna.topology}"><main id="m-main"></main></div><nav class="m-nav" id="m-nav" aria-label="Navegação"></nav><div class="m-sheet-bg" id="m-shbg"></div><section class="m-sheet" id="m-sh" role="dialog" aria-label="Detalhes"><div class="m-grab"></div><div id="m-sh-c"></div></section><div class="m-onb" id="m-onb" style="display:none" role="dialog" aria-label="Boas-vindas"></div><script type="application/json" id="m-data">${data}</script><script>${fns}${RUNTIME}</script></body></html>`;
 }
 
 /** Cena fotográfica lifestyle do banner, extraída do próprio prompt (qualquer nicho). */

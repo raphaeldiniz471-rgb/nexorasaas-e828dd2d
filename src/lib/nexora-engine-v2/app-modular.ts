@@ -121,7 +121,7 @@ const CSS = `*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui
 .m-timer{display:flex;align-items:center;justify-content:space-between;gap:10px}.m-timer b{font-size:28px;font-variant-numeric:tabular-nums}
 .m-btn{border:0;border-radius:12px;padding:11px 14px;font:inherit;font-weight:800;background:var(--ac);color:#fff}.m-btn.gh{background:transparent;border:1px solid var(--bd);color:var(--fg)}
 .m-nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
-.m-nav button{border:0;background:none;color:var(--mu);font:inherit;font-size:11px;font-weight:700;display:grid;justify-items:center;gap:2px;min-width:64px}.m-nav button span{font-size:20px}.m-nav button[aria-current=page]{color:var(--ac)}
+.m-nav button{border:0;background:none;color:var(--mu);font:inherit;font-size:11px;font-weight:700;display:grid;justify-items:center;align-content:center;gap:2px;min-width:64px;min-height:48px;border-radius:14px;transition:background .2s,color .2s}.m-nav button span{font-size:20px}.m-nav button[aria-current=page]{color:var(--ac);background:color-mix(in oklab,var(--ac) 14%,transparent)}.m-nav{z-index:40}.m-app{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 .m-sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}.m-sheet-bg.on{opacity:1;pointer-events:auto}
 .m-sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px 28px;transform:translateY(100%);transition:transform .25s;z-index:51}.m-sheet.on{transform:translateY(0)}.m-grab{width:44px;height:5px;border-radius:3px;background:var(--bd);margin:0 auto 12px}
 .m-onb{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;padding:20px;max-width:480px;margin:0 auto}.m-bar{height:5px;border-radius:3px;background:var(--bd);overflow:hidden}.m-bar i{display:block;height:100%;background:var(--ac);transition:width .3s}
@@ -184,7 +184,7 @@ function prog(){var days=[];for(var k=6;k>=0;k--){var t=new Date(Date.now()-k*86
 return'<h1 style="font-size:20px">Evolução</h1><div class="m-card"><div class="m-mu">Sequência</div><b style="font-size:28px">'+streak+' dia(s) 🔥</b></div><div class="m-card"><div class="m-mu">Tarefas concluídas — 7 dias</div><div class="m-chart">'+days.map(function(v){return'<i style="height:'+Math.max(4,v/mx*100)+'%"></i>'}).join("")+'</div></div>'+(S.owner!=null?'<div class="m-card"><div class="m-mu">Painel do dono</div><b style="font-size:24px">'+S.owner+'</b> usuário(s) com progresso salvo</div>':"")}
 function prof(){var p=plan();return'<h1 style="font-size:20px">Perfil</h1><div class="m-card"><strong>'+e(nome()||"Visitante")+'</strong>'+(p?'<p class="m-mu">'+e(p.title)+'</p>':"")+'<button class="m-btn gh" data-redo="1">Refazer perguntas</button></div>'
 +(D.cloud?(C&&C.u?'<div class="m-card"><strong>Sincronizado na nuvem ☁️</strong><p class="m-mu">'+e(S.email||"")+'</p><button class="m-btn gh" data-out="1">Sair</button></div>':'<form class="m-card" id="m-login"><strong>Salvar na nuvem</strong><p class="m-mu">Entre para guardar seu progresso e usar em outros aparelhos.</p><input class="m-in" name="em" type="email" placeholder="Seu e-mail" required autocomplete="email"><input class="m-in" name="pw" type="password" placeholder="Senha (mín. 6)" minlength="6" required style="margin-top:8px" autocomplete="current-password"><button class="m-btn" style="width:100%;margin-top:10px">Entrar ou criar conta</button><p class="m-mu" id="m-lmsg"></p></form>'):'<p class="m-mu">Seu progresso fica salvo neste aparelho.</p>')}
-var TABS=[["home","🏠","Início"],["week","🗓️","Semana"],["prog","📈","Evolução"],["prof","👤","Perfil"]];
+var TABS=D.tabs&&D.tabs.length===4?D.tabs:[["home","🏠","Início"],["week","🗓️","Semana"],["prog","📈","Evolução"],["prof","👤","Perfil"]];
 function r(){var m=document.getElementById("m-main");m.innerHTML=(S.sub!=null&&S.tab==="home"?sub():S.tab==="week"?week():S.tab==="prog"?prog():S.tab==="prof"?prof():home());document.getElementById("m-nav").innerHTML=TABS.map(function(t){return'<button data-tab="'+t[0]+'"'+(S.tab===t[0]?' aria-current="page"':"")+'><span aria-hidden="true">'+t[1]+'</span>'+t[2]+'</button>'}).join("")}
 function sheet(t){document.getElementById("m-sh-c").innerHTML='<h3 style="margin:0 0 8px">'+e(t.n)+'</h3><p class="m-mu">'+e(t.d||"Sem detalhes adicionais.")+'</p><button class="m-btn" style="width:100%;margin-top:12px" data-shdone="1">Marcar como concluído</button>';document.getElementById("m-sh").classList.add("on");document.getElementById("m-shbg").classList.add("on")}
 function shut(){document.getElementById("m-sh").classList.remove("on");document.getElementById("m-shbg").classList.remove("on")}
@@ -204,6 +204,20 @@ C.sb.from("nx_app_roles").select("role").eq("app_id",D.cloud.app).eq("user_id",C
 if(D.cloud){import("https://esm.sh/@supabase/supabase-js@2").then(function(m){C={sb:m.createClient(D.cloud.url,D.cloud.key,{auth:{storageKey:"nx_auth_"+D.cloud.app}})};C.sb.auth.getSession().then(function(x){var s=x.data.session;if(s){C.u=s.user.id;S.email=s.user.email;pull()}r()})}).catch(function(){})}
 r();if(!S.a.__done)onb()})()`;
 
+/** Barra inferior blindada: sempre 4 abas com os mesmos ids/ordem; só nome e ícone seguem o nicho. */
+export function dockTabs(niche: string | null, text = ""): [string, string, string][] {
+  const t = `${niche ?? ""} ${text}`.toLowerCase();
+  const L = (a: string[], b: string[]): [string, string, string][] => [["home", b[0], a[0]], ["week", b[1], a[1]], ["prog", b[2], a[2]], ["prof", "👤", "Perfil"]];
+  if (/reabilit|fisio|sa[uú]de|cl[ií]nic|dor\b/.test(t)) return L(["Hoje", "Sessões", "Recuperação"], ["🩺", "🗓️", "📈"]);
+  if (/pele|skin|derm|beleza/.test(t)) return L(["Rotina", "Semana", "Diário"], ["✨", "🗓️", "📔"]);
+  if (/estud|enem|concurso|vestibular|idioma|ingl[eê]s/.test(t)) return L(["Hoje", "Cronograma", "Desempenho"], ["📚", "🗓️", "📊"]);
+  if (/finan|dinheiro|gasto|or[cç]amento/.test(t)) return L(["Resumo", "Mês", "Metas"], ["💰", "🗓️", "🎯"]);
+  if (/dieta|nutri|aliment|refei/.test(t)) return L(["Hoje", "Cardápio", "Evolução"], ["🥗", "🗓️", "📈"]);
+  if (/treino|academia|muscula|fitness|corrida|atleta/.test(t)) return L(["Treino", "Semana", "Evolução"], ["🏋️", "🗓️", "📈"]);
+  if (/h[aá]bito|medita|sono|bem-estar/.test(t)) return L(["Hoje", "Hábitos", "Progresso"], ["🌿", "🗓️", "📈"]);
+  return L(["Início", "Semana", "Evolução"], ["🏠", "🗓️", "📈"]);
+}
+
 /** HTML completo do app modular. Nunca lança; dados do prompt apenas. */
 export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null; cloud?: { url: string; key: string; app: string } | null } = {}): string {
   const light = spec.theme === "light";
@@ -212,7 +226,7 @@ export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null
     : `--bg:#0e1013;--fg:#eceef0;--card:#181b20;--bd:#2a2f36;--mu:#9ba1a6;--ac:${spec.color}`;
   const dna = spec.dna ?? visualDna(spec.brand, spec.lead);
   const fns = `var askText=${askText.toString()};var nextStep=${nextStep.toString()};var buildPlan=${buildPlan.toString()};var checkNum=${checkNum.toString()};`;
-  const data = JSON.stringify({ brand: spec.brand, lead: spec.lead, timer: spec.timer, features: spec.features, flow: spec.flow ? { steps: spec.flow.steps } : null, niche: spec.flow?.niche ?? null, hero: opts.hero ?? null, cloud: opts.cloud ?? null }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ brand: spec.brand, lead: spec.lead, timer: spec.timer, features: spec.features, flow: spec.flow ? { steps: spec.flow.steps } : null, niche: spec.flow?.niche ?? null, tabs: dockTabs(spec.flow?.niche ?? null, `${spec.brand} ${spec.lead}`), hero: opts.hero ?? null, cloud: opts.cloud ?? null }).replace(/</g, "\\u003c");
   const og = /^https:\/\//.test(opts.hero ?? "") ? `<meta property="og:image" content="${esc(opts.hero!)}"><meta name="twitter:card" content="summary_large_image">` : `<meta name="twitter:card" content="summary">`;
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="${spec.color}"><title>${esc(spec.brand)}</title><meta name="description" content="${esc(spec.lead || spec.brand)}"><meta property="og:type" content="website"><meta property="og:title" content="${esc(spec.brand)}"><meta property="og:description" content="${esc(spec.lead || spec.brand)}">${og}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${dna.font.family}&display=swap"><style>:root{${vars}}${CSS}${dnaCss(dna, light)}</style></head><body><div class="m-app" data-app="modular" data-dna="${esc(dna.signature)}" data-topology="${dna.topology}"><main id="m-main"></main></div><nav class="m-nav" id="m-nav" aria-label="Navegação"></nav><div class="m-sheet-bg" id="m-shbg"></div><section class="m-sheet" id="m-sh" role="dialog" aria-label="Detalhes"><div class="m-grab"></div><div id="m-sh-c"></div></section><div class="m-onb" id="m-onb" style="display:none" role="dialog" aria-label="Boas-vindas"></div><script type="application/json" id="m-data">${data}</script><script>${fns}${RUNTIME}</script></body></html>`;
 }

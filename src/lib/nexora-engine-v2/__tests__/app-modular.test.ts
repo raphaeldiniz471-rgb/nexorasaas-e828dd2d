@@ -46,3 +46,13 @@ describe("app modular universal", () => {
     expect(buildModularSpec(TITAN, "T", "").flow?.niche).toBe("fitness");
   });
 });
+
+import { checkNum, onboardingFlow } from "../onboarding";
+describe("faixas realistas no onboarding", () => {
+  const f = onboardingFlow("App de treino de academia com ficha e metas")!;
+  const h = f.steps.find((s) => s.id === "height")!, w = f.steps.find((s) => s.id === "weight")!;
+  it("recusa altura 78 cm", () => expect(checkNum(h, "78")).not.toBeNull());
+  it("aceita altura 178 cm", () => expect(checkNum(h, "178")).toBeNull());
+  it("recusa peso 900 kg", () => expect(checkNum(w, "900")).not.toBeNull());
+  it("aceita peso 78,5", () => expect(checkNum(w, "78,5")).toBeNull());
+});

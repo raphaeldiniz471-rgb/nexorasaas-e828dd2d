@@ -120,7 +120,7 @@ export function buildPlan(niche: OnbNiche, a: Record<string, string>): OnbPlan {
   }
   if (niche === "study") {
     const h = Number(a.hours) || 1;
-    return { title: `${nome}, seu cronograma (${h}h/dia, ${a.period ?? "noite"})`, items: [`${Math.round(h * 0.6 * 60)} min de conteúdo novo`, `${Math.round(h * 0.3 * 60)} min de questões${a.goal === "concurso" ? " da banca" : ""}`, `${Math.round(h * 0.1 * 60)} min de revisão`, "Simulado aos domingos"], note: "Ajuste conforme seu desempenho." };
+    return { title: `${nome}, seu cronograma (${h}h/dia, ${a.period === "manha" ? "manhã" : a.period ?? "noite"})`, items: [`${Math.round(h * 0.6 * 60)} min de conteúdo novo`, `${Math.round(h * 0.3 * 60)} min de questões${a.goal === "concurso" ? " da banca" : ""}`, `${Math.round(h * 0.1 * 60)} min de revisão`, "Simulado aos domingos"], note: "Ajuste conforme seu desempenho." };
   }
   if (niche === "finance") {
     const inc = Number(a.income) || 0;

@@ -74,6 +74,7 @@ import { Route as ApiTalkTtsRouteImport } from './routes/api/talk-tts'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
 import { Route as DemoLojaRouteImport } from './routes/demo.loja'
+import { Route as DemoReabilitaRouteImport } from './routes/demo.reabilita'
 import { Route as EntregaTokenRouteImport } from './routes/entrega.$token'
 import { Route as NexorafinanceiroIndexRouteImport } from './routes/nexorafinanceiro.index'
 import { Route as NexorafinanceiroConfigRouteImport } from './routes/nexorafinanceiro.config'
@@ -501,6 +502,11 @@ const AuthConfirmRoute = AuthConfirmRouteImport.update({
 const DemoLojaRoute = DemoLojaRouteImport.update({
   id: '/demo/loja',
   path: '/demo/loja',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DemoReabilitaRoute = DemoReabilitaRouteImport.update({
+  id: '/demo/reabilita',
+  path: '/demo/reabilita',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntregaTokenRoute = EntregaTokenRouteImport.update({
@@ -1105,6 +1111,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
@@ -1264,6 +1271,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
@@ -1427,6 +1435,7 @@ export interface FileRoutesById {
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
   '/demo/loja': typeof DemoLojaRoute
+  '/demo/reabilita': typeof DemoReabilitaRoute
   '/entrega/$token': typeof EntregaTokenRoute
   '/nexorafinanceiro/config': typeof NexorafinanceiroConfigRoute
   '/nexorafinanceiro/historico': typeof NexorafinanceiroHistoricoRoute
@@ -1590,6 +1599,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/demo/reabilita'
     | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
@@ -1749,6 +1759,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/auth/confirm'
     | '/demo/loja'
+    | '/demo/reabilita'
     | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
@@ -1911,6 +1922,7 @@ export interface FileRouteTypes {
     | '/auth_/callback'
     | '/auth_/confirm'
     | '/demo/loja'
+    | '/demo/reabilita'
     | '/entrega/$token'
     | '/nexorafinanceiro/config'
     | '/nexorafinanceiro/historico'
@@ -2037,6 +2049,7 @@ export interface RootRouteChildren {
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
   DemoLojaRoute: typeof DemoLojaRoute
+  DemoReabilitaRoute: typeof DemoReabilitaRoute
   EntregaTokenRoute: typeof EntregaTokenRoute
   ObrigadoQueueIdRoute: typeof ObrigadoQueueIdRoute
   SSlugRoute: typeof SSlugRoute
@@ -2558,6 +2571,13 @@ declare module '@tanstack/react-router' {
       path: '/demo/loja'
       fullPath: '/demo/loja'
       preLoaderRoute: typeof DemoLojaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/demo/reabilita': {
+      id: '/demo/reabilita'
+      path: '/demo/reabilita'
+      fullPath: '/demo/reabilita'
+      preLoaderRoute: typeof DemoReabilitaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrega/$token': {
@@ -3467,6 +3487,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,
   DemoLojaRoute: DemoLojaRoute,
+  DemoReabilitaRoute: DemoReabilitaRoute,
   EntregaTokenRoute: EntregaTokenRoute,
   ObrigadoQueueIdRoute: ObrigadoQueueIdRoute,
   SSlugRoute: SSlugRoute,

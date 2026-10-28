@@ -8,6 +8,7 @@
 import { detectAppKind } from "./apps";
 import { isApplicationPrompt } from "./app-blueprint";
 import { onboardingFlow, askText, nextStep, buildPlan, checkNum, type OnbFlow } from "./onboarding";
+import { visualDna, dnaCss, type VisualDna } from "./visual-dna";
 
 /** Intenção explícita de aplicativo, em qualquer nicho. */
 export function isAppIntent(prompt: string): boolean {

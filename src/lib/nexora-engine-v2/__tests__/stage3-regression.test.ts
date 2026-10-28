@@ -23,6 +23,7 @@ describe("Etapa 3 — cada nicho ganha sua interface nativa", () => {
     expect(r.html).toContain('data-app="modular"');
     for (const k of ["Nexus Reabilita", "Checklist de medicamentos", "Registro diário de dor", "Metas de mobilidade", 'id="m-nav"', "data-tm"]) expect(r.html).toContain(k);
     expect(r.html).not.toContain("Ver planos");
+    expect(r.html).not.toContain("Reabilita'");
   });
   it("delivery e loja continuam com seus moldes", () => {
     expect(html("Crie um aplicativo de delivery para a hamburgueria Burger Vault: Smash Burger R$ 28,90; Batata R$ 18,90").html).not.toContain('data-app="modular"');

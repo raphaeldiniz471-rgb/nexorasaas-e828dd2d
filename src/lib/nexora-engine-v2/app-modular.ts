@@ -34,6 +34,7 @@ export type ModularSpec = { brand: string; lead: string; theme: string; color: s
 export function widgetKind(name: string): WidgetKind {
   const n = String(name ?? "").toLowerCase();
   if (/hidrat|[aá]gua|copos?\b/.test(n)) return "water";
+  if (/^di[aá]rio\b/.test(n)) return "journal";
   if (/\bdor\b|escala|humor|energia|sono|n[ií]vel/.test(n)) return "scale";
   if (/medica|rem[eé]dio|suplement|dose|vitamina/.test(n)) return "dose";
   if (/di[aá]rio|registro|anota|sintoma|journal/.test(n)) return "journal";

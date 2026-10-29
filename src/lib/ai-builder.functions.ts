@@ -1389,6 +1389,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
+        if (v2.ok && modularV2) {
+          try {
+            const sh = await import("./nexora-engine-v2/shell.server");
+            if (sh.isShellActive()) {
+              const r = (await import("./nexora-engine-v2/shell")).applyShell(v2.html, await sh.requestShellCss(v2Prompt, project.name ?? ""));
+              console.log("[ai-builder][shell]", { applied: r.applied, reason: r.reason ?? null });
+              if (r.applied) v2 = { ...v2, html: r.html };
+            }
+          } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
+        }
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.
         if (kindV2 === "store" && !appHtml) {

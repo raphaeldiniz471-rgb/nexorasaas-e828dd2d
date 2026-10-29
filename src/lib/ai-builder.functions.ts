@@ -1395,7 +1395,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             const sh = await import("./nexora-engine-v2/shell.server");
             if (sh.isShellActive()) {
               const r = (await import("./nexora-engine-v2/shell")).applyShell(v2.html, await sh.requestShellCss(v2Prompt, project.name ?? ""));
-              console.log("[ai-builder][shell]", { applied: r.applied, layout: r.layout, reason: r.reason ?? null });
+              console.log("[ai-builder][shell]", { applied: r.applied, layout: r.layout, cards: r.cards ?? 0, reason: r.reason ?? null });
               if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }

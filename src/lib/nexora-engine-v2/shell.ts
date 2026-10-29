@@ -84,11 +84,57 @@ export function validateShellHtml(h: string): { ok: boolean; reason?: string } {
   return st.length ? { ok: false, reason: "tags" } : { ok: true };
 }
 
-export type ShellOutput = { css: string; layout?: string | null };
+/** Liberação atômica — a IA desenha a anatomia de cada cartão; ações e valores vêm do núcleo. */
+export const CARD_KINDS = ["task", "session", "scale", "water", "dose", "journal", "goal"] as const;
+export const CARD_TOKENS = ["name", "detail", "status", "value", "check", "done", "scale", "bar", "ring"] as const;
+const CARD_TAGS = new Set([...OK_TAGS, "button"].filter((t) => t !== "nx-slot"));
+const NEED: Record<string, string> = { task: 'data-act="check"', dose: 'data-act="check"', water: 'data-act="water"', scale: "{{scale}}", session: 'data-act="open"', journal: 'data-act="open"', goal: 'data-act="open"' };
+
+/** Cartão livre: tags de layout/texto + button, atributos class/aria/role e data-act (open|check|water); só tokens do contrato. */
+export function sanitizeCardHtml(raw: string): string {
+  let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, 1800).replace(/<!--[\s\S]*?-->/g, "");
+  h = h.replace(/<(script|style|iframe|object|embed|svg|math|template|form|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "");
+  h = h.replace(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g, (m, tag: string, attrs: string) => {
+    const t = tag.toLowerCase();
+    if (!CARD_TAGS.has(t)) return "";
+    if (m.startsWith("</")) return `</${t}>`;
+    const keep: string[] = [];
+    attrs.replace(/\s(class|aria-[a-z]+|role|data-act)\s*=\s*("([^"]*)"|'([^']*)')/gi, (_a, k: string, _v, d?: string, s?: string) => {
+      const key = k.toLowerCase(), val = (d ?? s ?? "").replace(/[<>"`{}]/g, "").slice(0, 160);
+      if (key === "data-act") { if (t === "button" && /^(open|check|water)$/.test(val)) keep.push(`data-act="${val}"`); }
+      else if (!/javascript:|expression\(/i.test(val)) keep.push(`${key}="${val}"`);
+      return "";
+    });
+    if (t === "button" && !keep.some((x) => x.startsWith("data-act"))) keep.push('data-act="open"');
+    return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
+  });
+  h = h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => ((CARD_TOKENS as readonly string[]).includes(n) ? `\u0001${n}\u0002` : ""));
+  return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
+}
+
+/** Aprova o cartão se tiver nome, a ação obrigatória do tipo e tags balanceadas. */
+export function validateCardHtml(kind: string, h: string): boolean {
+  if (!h.includes("{{name}}") || !NEED[kind] || !h.includes(NEED[kind])) return false;
+  const st: string[] = [];
+  for (const m of h.matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/g)) {
+    const t = m[2]; if (t === "br" || t === "hr") continue;
+    if (!m[1]) st.push(t); else if (st.pop() !== t) return false;
+  }
+  return !st.length && !/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/.test(h);
+}
+
+export function sanitizeCards(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const k of CARD_KINDS) { const c = sanitizeCardHtml(String((raw as Record<string, unknown>)[k] ?? "")); if (c && validateCardHtml(k, c)) out[k] = c; }
+  return out;
+}
+
+export type ShellOutput = { css: string; layout?: string | null; cards?: Record<string, string> | null };
 
 /** Injeta a casca depois do CSS nativo (prevalece) e marca o app. Sem CSS válido, devolve o original.
  *  Layout HTML inválido é descartado sozinho — o CSS ainda pode entrar. */
-export function applyShell(html: string, raw: string | ShellOutput | null): { html: string; applied: boolean; layout: boolean; reason?: string } {
+export function applyShell(html: string, raw: string | ShellOutput | null): { html: string; applied: boolean; layout: boolean; cards?: number; reason?: string } {
   const o: ShellOutput | null = typeof raw === "string" ? { css: raw } : raw;
   if (!o?.css) return { html, applied: false, layout: false, reason: "vazio" };
   const css = sanitizeShellCss(o.css);
@@ -97,9 +143,12 @@ export function applyShell(html: string, raw: string | ShellOutput | null): { ht
   const lay = o.layout ? sanitizeShellHtml(o.layout) : "";
   const layOk = !!lay && validateShellHtml(lay).ok;
   const layTag = layOk ? `<script type="application/json" id="nx-layout">${JSON.stringify(lay).replace(/</g, "\\u003c")}</script>` : "";
+  const cards = sanitizeCards(o.cards);
+  const nCards = Object.keys(cards).length;
+  const cardTag = nCards ? `<script type="application/json" id="nx-cards">${JSON.stringify(cards).replace(/</g, "\\u003c")}</script>` : "";
   const out = html
-    .replace("</head>", `<style id="nx-shell">${css}</style></head>`)
+    .replace("</head>", `<style id="nx-shell">${css}.m-scale{display:flex;flex-wrap:wrap;gap:6px}.m-sc{min-width:36px;min-height:40px;flex:1 0 36px}</style></head>`)
     .replace('data-app="modular"', `data-app="modular" data-shell="${layOk ? 2 : 1}"`)
-    .replace("<script>", `${layTag}<script>${NEXORA_SDK}`);
-  return { html: out, applied: true, layout: layOk };
+    .replace("<script>", `${layTag}${cardTag}<script>${NEXORA_SDK}`);
+  return { html: out, applied: true, layout: layOk, cards: nCards };
 }

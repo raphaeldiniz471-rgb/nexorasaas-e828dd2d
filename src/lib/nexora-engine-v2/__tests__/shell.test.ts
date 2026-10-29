@@ -27,3 +27,25 @@ describe("casca livre", () => {
     expect(applyShell(HTML, null).html).toBe(HTML);
   });
 });
+
+describe("casca livre fase 2 (HTML)", () => {
+  const LAY = `<div class="x-grid" onclick="alert(1)"><header class="x-band"><nx-slot name="top"></nx-slot></header><script>evil()</script><a href="https://evil.com">x</a><section class="x-col"><nx-slot name="list"></nx-slot><nx-slot name="list"></nx-slot><nx-slot name="hack"></nx-slot></section><img src="https://evil.com/a.png"></div>`;
+  it("remove script, eventos, links, imagens e encaixes falsos/duplicados", () => {
+    const r = applyShell(HTML, { css: GOOD, layout: LAY });
+    expect(r.layout).toBe(true);
+    const j = r.html.match(/id="nx-layout">([^<]*)<\/script>/)![1];
+    const lay = JSON.parse(j) as string;
+    expect(lay).not.toMatch(/onclick|evil|<script|<a|<img|hack/);
+    expect(lay.match(/name="list"/g)!.length).toBe(1);
+    expect(r.html).toContain('data-shell="2"');
+  });
+  it("layout sem lista de tarefas é descartado, CSS continua", () => {
+    const r = applyShell(HTML, { css: GOOD, layout: `<div><nx-slot name="top"></nx-slot></div>` });
+    expect(r.applied).toBe(true);
+    expect(r.layout).toBe(false);
+    expect(r.html).not.toContain("nx-layout");
+  });
+  it("tags desbalanceadas descartam o layout", () => {
+    expect(applyShell(HTML, { css: GOOD, layout: `<div><section><nx-slot name="list"></nx-slot></div>` }).layout).toBe(false);
+  });
+});

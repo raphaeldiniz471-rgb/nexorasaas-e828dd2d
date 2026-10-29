@@ -17,13 +17,17 @@ export type AppInput = { kind: AppKind; brand: string; lead?: string; items: App
 export type AppVisuals = { logo?: string | null; hero?: string | null; icons?: string[] };
 
 export function detectAppKind(prompt: string): AppKind | null {
-  const p = prompt.toLowerCase();
+  // "Qualidade/padrão/estilo de SaaS" é só referência visual — nunca vira tipo de produto.
+  const p = prompt.toLowerCase().replace(/(qualidade|padr[aã]o|estilo|visual|cara|n[ií]vel|apar[eê]ncia|experi[eê]ncia)[^.\n]{0,40}?\bsaas\b(\s+premium)?/g, "$1 premium");
+  const isApp = /\b(aplicativo|app)\b/.test(p) && !/\bsaas\b/.test(p);
   const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
   // "Painel do dono" num APLICATIVO com catálogo de preços é a área interna do app — nunca rebaixa para SaaS.
   if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|entrega|pedidos?|agend\w*|reserv\w*|card[aá]pio|cat[aá]logo|servi[cç]os)\b/.test(p)) return "store";
+  // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
+  if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(p)) return null;
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   return null;
 }
@@ -260,7 +264,7 @@ document.addEventListener("input",function(ev){var nm=ev.target.name;if(ev.targe
 
 const PALETTE: Array<[RegExp, string, string]> = [
   [/dourad|ouro|gold/, "#d4af37", "#b8962e"], [/azul|blue/, "#60a5fa", "#3b82f6"], [/roxo|violeta|lil[aá]s/, "#a78bfa", "#8b5cf6"],
-  [/vermelh|red/, "#f87171", "#ef4444"], [/laranja/, "#fb923c", "#f97316"], [/rosa|pink/, "#f472b6", "#ec4899"],
+  [/vermelh|\bred\b/, "#f87171", "#ef4444"], [/laranja/, "#fb923c", "#f97316"], [/rosa|pink/, "#f472b6", "#ec4899"],
   [/amarel/, "#facc15", "#eab308"], [/ciano|turquesa/, "#22d3ee", "#06b6d4"], [/bronze|marrom|bege/, "#d4a373", "#b07d4f"], [/verde/, "#4ade80", "#22c55e"],
 ];
 // Neutras: valem quando citadas junto de "botão" (ex.: "botão preto"), ou se nenhuma cor viva for citada.

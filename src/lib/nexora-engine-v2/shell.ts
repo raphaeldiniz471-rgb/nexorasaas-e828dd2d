@@ -67,8 +67,8 @@ export function sanitizeShellHtml(raw: string): string {
   });
   // Cada encaixe aparece no máximo uma vez e sempre vazio (o núcleo preenche).
   const seen = new Set<string>();
-  h = h.replace(/<nx-slot name="(\w+)">(?:[\s\S]*?<\/nx-slot>)?/g, (_m, n: string) => (seen.has(n) ? "" : (seen.add(n), `<nx-slot name="${n}"></nx-slot>`)));
   h = h.replace(/<\/nx-slot>/g, "");
+  h = h.replace(/<nx-slot name="(\w+)">/g, (_m, n: string) => (seen.has(n) ? "" : (seen.add(n), `<nx-slot name="${n}"></nx-slot>`)));
   return h.trim();
 }
 

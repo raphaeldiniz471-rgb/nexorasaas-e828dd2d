@@ -43,15 +43,63 @@ export function validateShellCss(css: string): { ok: boolean; reason?: string } 
 /** SDK somente leitura: a casca consulta dados e eventos, nunca altera regras. */
 export const NEXORA_SDK = `window.NexoraApp=Object.freeze({version:1,data:function(){try{return JSON.parse(document.getElementById("m-data").textContent)}catch(_){return null}},on:function(ev,fn){document.addEventListener("nexora:"+ev,function(e){try{fn(e.detail)}catch(_){}})}});`;
 
-/** Injeta a casca depois do CSS nativo (prevalece) e marca o app. Sem CSS válido, devolve o original. */
-export function applyShell(html: string, rawCss: string | null): { html: string; applied: boolean; reason?: string } {
-  if (!rawCss) return { html, applied: false, reason: "vazio" };
-  const css = sanitizeShellCss(rawCss);
+/** Fase 2 — encaixes nativos que a IA posiciona livremente no HTML da tela inicial. */
+export const SHELL_SLOTS = ["top", "hero", "days", "prog", "list", "timer"] as const;
+const OK_TAGS = new Set(["div", "section", "header", "aside", "article", "h2", "h3", "p", "span", "strong", "em", "small", "b", "i", "ul", "li", "figure", "hr", "br", "nx-slot"]);
+
+/** HTML livre da IA: só tags de layout/texto, só atributos class/aria-*, sem script, eventos, links ou mídia externa. */
+export function sanitizeShellHtml(raw: string): string {
+  let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, 8000);
+  h = h.replace(/<!--[\s\S]*?-->/g, "");
+  h = h.replace(/<(script|style|iframe|object|embed|svg|math|template|form|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "");
+  h = h.replace(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g, (m, tag: string, attrs: string) => {
+    const t = tag.toLowerCase();
+    if (!OK_TAGS.has(t)) return "";
+    if (m.startsWith("</")) return `</${t}>`;
+    if (t === "nx-slot") { const n = /name\s*=\s*["']?(\w+)/i.exec(attrs)?.[1] ?? ""; return (SHELL_SLOTS as readonly string[]).includes(n) ? `<nx-slot name="${n}">` : ""; }
+    const keep: string[] = [];
+    attrs.replace(/\s(class|aria-[a-z]+|role)\s*=\s*("([^"]*)"|'([^']*)')/gi, (_a, k: string, _v, d?: string, s?: string) => {
+      const val = (d ?? s ?? "").replace(/[<>"`]/g, "").slice(0, 200);
+      if (!/javascript:|expression\(/i.test(val)) keep.push(`${k.toLowerCase()}="${val}"`);
+      return "";
+    });
+    return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
+  });
+  // Cada encaixe aparece no máximo uma vez e sempre vazio (o núcleo preenche).
+  const seen = new Set<string>();
+  h = h.replace(/<\/nx-slot>/g, "");
+  h = h.replace(/<nx-slot name="(\w+)">/g, (_m, n: string) => (seen.has(n) ? "" : (seen.add(n), `<nx-slot name="${n}"></nx-slot>`)));
+  return h.trim();
+}
+
+/** Aprova o HTML se tiver a lista de tarefas, tags balanceadas e tamanho útil. */
+export function validateShellHtml(h: string): { ok: boolean; reason?: string } {
+  if (!h.includes('<nx-slot name="list"></nx-slot>')) return { ok: false, reason: "sem-lista" };
+  if (h.length < 80) return { ok: false, reason: "curto" };
+  const st: string[] = [];
+  for (const m of h.matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/g)) {
+    const t = m[2]; if (t === "br" || t === "hr") continue;
+    if (!m[1]) st.push(t); else if (st.pop() !== t) return { ok: false, reason: "tags" };
+  }
+  return st.length ? { ok: false, reason: "tags" } : { ok: true };
+}
+
+export type ShellOutput = { css: string; layout?: string | null };
+
+/** Injeta a casca depois do CSS nativo (prevalece) e marca o app. Sem CSS válido, devolve o original.
+ *  Layout HTML inválido é descartado sozinho — o CSS ainda pode entrar. */
+export function applyShell(html: string, raw: string | ShellOutput | null): { html: string; applied: boolean; layout: boolean; reason?: string } {
+  const o: ShellOutput | null = typeof raw === "string" ? { css: raw } : raw;
+  if (!o?.css) return { html, applied: false, layout: false, reason: "vazio" };
+  const css = sanitizeShellCss(o.css);
   const v = validateShellCss(css);
-  if (!v.ok || !html.includes("</head>")) return { html, applied: false, reason: v.reason ?? "html" };
+  if (!v.ok || !html.includes("</head>")) return { html, applied: false, layout: false, reason: v.reason ?? "html" };
+  const lay = o.layout ? sanitizeShellHtml(o.layout) : "";
+  const layOk = !!lay && validateShellHtml(lay).ok;
+  const layTag = layOk ? `<script type="application/json" id="nx-layout">${JSON.stringify(lay).replace(/</g, "\\u003c")}</script>` : "";
   const out = html
     .replace("</head>", `<style id="nx-shell">${css}</style></head>`)
-    .replace('data-app="modular"', 'data-app="modular" data-shell="1"')
-    .replace("<script>", `<script>${NEXORA_SDK}`);
-  return { html: out, applied: true };
+    .replace('data-app="modular"', `data-app="modular" data-shell="${layOk ? 2 : 1}"`)
+    .replace("<script>", `${layTag}<script>${NEXORA_SDK}`);
+  return { html: out, applied: true, layout: layOk };
 }

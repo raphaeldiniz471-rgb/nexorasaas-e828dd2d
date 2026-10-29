@@ -1343,17 +1343,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
         const modularV2 = (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
+        const bookingV2 = (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         await Promise.all([
           (async () => {
-            if (modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
+            if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
             if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 12 : 4) });
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
-            if (modularV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
+            if (modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
@@ -1379,7 +1380,17 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
         // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.
         let appHtml: string | null = null;
-        try {
+        // AGENDAMENTO & SERVIÇOS — IA lê o pedido inteiro (instrução ≠ dado real) → molde nativo de agenda.
+        if (bookingV2) {
+          try {
+            const bk = await import("./nexora-engine-v2/booking");
+            const raw = await (await import("./nexora-engine-v2/booking.server")).requestBookingRead(v2Prompt);
+            const spec = bk.normalizeBookingSpec(raw, v2Prompt);
+            appHtml = bk.renderBookingApp(spec, { prompt: v2Prompt, hero: (visuals as { hero: string | null } | null)?.hero ?? null });
+            console.log("[ai-builder][booking]", { source: spec.source, services: spec.services.length, staff: spec.staff.length });
+          } catch (e) { console.warn("[ai-builder][booking] ignorado", (e as Error).message); }
+        }
+        if (!appHtml) try {
           const bpm = await import("./nexora-engine-v2/app-blueprint");
           if (bpm.isApplicationPrompt(v2Prompt)) {
             const raw = await (await import("./nexora-engine-v2/app-blueprint.server")).requestAppBlueprint(v2Prompt);

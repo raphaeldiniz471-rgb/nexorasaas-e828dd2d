@@ -147,7 +147,7 @@ export function applyShell(html: string, raw: string | ShellOutput | null): { ht
   const nCards = Object.keys(cards).length;
   const cardTag = nCards ? `<script type="application/json" id="nx-cards">${JSON.stringify(cards).replace(/</g, "\\u003c")}</script>` : "";
   const out = html
-    .replace("</head>", `<style id="nx-shell">${css}</style></head>`)
+    .replace("</head>", `<style id="nx-shell">${css}.m-scale{display:flex;flex-wrap:wrap;gap:6px}.m-sc{min-width:36px;min-height:40px;flex:1 0 36px}</style></head>`)
     .replace('data-app="modular"', `data-app="modular" data-shell="${layOk ? 2 : 1}"`)
     .replace("<script>", `${layTag}${cardTag}<script>${NEXORA_SDK}`);
   return { html: out, applied: true, layout: layOk, cards: nCards };

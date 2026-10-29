@@ -108,7 +108,8 @@ export function sanitizeCardHtml(raw: string): string {
     if (t === "button" && !keep.some((x) => x.startsWith("data-act"))) keep.push('data-act="open"');
     return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
   });
-  return h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => ((CARD_TOKENS as readonly string[]).includes(n) ? `{{${n}}}` : "")).replace(/[{}](?![{}])|(?<!\{)\{(?!\{)/g, (c, o) => (/\{\{\w+\}\}/.test(h.slice(o - 2, o + 12)) ? c : "")).trim();
+  h = h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => ((CARD_TOKENS as readonly string[]).includes(n) ? `\u0001${n}\u0002` : ""));
+  return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
 }
 
 /** Aprova o cartão se tiver nome, a ação obrigatória do tipo e tags balanceadas. */

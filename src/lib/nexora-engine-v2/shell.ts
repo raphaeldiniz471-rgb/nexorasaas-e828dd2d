@@ -152,3 +152,26 @@ export function applyShell(html: string, raw: string | ShellOutput | null): { ht
     .replace("<script>", `${layTag}${cardTag}<script>${NEXORA_SDK}`);
   return { html: out, applied: true, layout: layOk, cards: nCards };
 }
+
+/** Casca Universal: classes reais do HTML gerado viram o contrato visual (qualquer tipo de app). */
+export function collectSelectors(html: string, max = 70): string[] {
+  const css = (html.match(/<style[^>]*>([\s\S]*?)<\/style>/gi) ?? []).join(" ");
+  const seen = new Map<string, number>();
+  for (const m of css.matchAll(/\.([a-zA-Z][\w-]{0,30})/g)) seen.set(m[1], (seen.get(m[1]) ?? 0) + 1);
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, max).map(([c]) => "." + c);
+}
+
+/** Aplica só CSS da IA sobre qualquer app nativo; navegação (qualquer seletor com "nav") é blindada. */
+export function applyThemeCss(html: string, raw: string | null, selectors: string[]): { html: string; applied: boolean; reason?: string } {
+  if (!raw || !html.includes("</head>")) return { html, applied: false, reason: "vazio" };
+  let css = sanitizeShellCss(raw);
+  css = css.replace(/([^{}]*nav[^{}]*)\{([^}]*)\}/gi, (_m, sel: string, body: string) =>
+    `${sel}{${body.replace(/(?:^|;)\s*(display|visibility|opacity|height|max-height|transform|position|bottom|pointer-events)\s*:[^;]*/gi, "")}}`);
+  if (css.length < 200) return { html, applied: false, reason: "curto" };
+  let d = 0;
+  for (const c of css) { if (c === "{") d++; else if (c === "}") d--; if (d < 0 || d > 3) return { html, applied: false, reason: "chaves" }; }
+  if (d !== 0) return { html, applied: false, reason: "chaves" };
+  if (selectors.filter((s) => css.includes(s)).length < 3) return { html, applied: false, reason: "contrato" };
+  const at = html.lastIndexOf("</head>");
+  return { html: html.slice(0, at) + `<style id="nx-shell">${css}</style>` + html.slice(at), applied: true };
+}

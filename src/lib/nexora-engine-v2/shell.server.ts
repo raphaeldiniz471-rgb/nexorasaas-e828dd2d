@@ -36,3 +36,24 @@ export async function requestShellCss(prompt: string, brand: string): Promise<Sh
     return null;
   }
 }
+
+/** Casca Universal: IA desenha a identidade visual (CSS) de qualquer app nativo usando suas classes reais. */
+export async function requestThemeCss(prompt: string, brand: string, kind: string, selectors: string[]): Promise<string | null> {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) return null;
+  try {
+    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+    const result = streamText({
+      model: openai.responses("openai/gpt-6-astra"),
+      maxRetries: 0,
+      system: `Você é diretor de arte de apps mobile premium. Crie a identidade visual completa e única (tipo de app: ${kind}) para o negócio descrito, escrevendo CSS puro que estiliza estes seletores reais do app: ${selectors.join(", ")} (e body, :root, button, input). Sem comentários, @import, url externa ou fontes externas. Nunca esconda/mova a barra de navegação (seletores com "nav"); toque ≥44px; contraste legível; mobile até 520px. Máx. 11000 caracteres. PADRÃO EMPRESARIAL: profundidade em 3 camadas, bordas 1px translúcidas (~6–8%), sombras suaves, selos/pílulas translúcidos, tipografia forte (títulos 800, letter-spacing negativo, rótulos pequenos em caixa alta), espaçamento em múltiplos de 8px, :active scale(.98), transições 120–200ms. Cor citada no pedido prevalece. Responda só o CSS no campo css.`,
+      prompt: `App: ${brand}\nPedido do dono:\n${prompt.slice(0, 4000)}`,
+      output: Output.object({ schema: z.object({ css: z.string() }) }),
+      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+    });
+    return (await result.output).css;
+  } catch (e) {
+    console.warn("[shell] tema IA indisponível, visual nativo", (e as Error).message);
+    return null;
+  }
+}

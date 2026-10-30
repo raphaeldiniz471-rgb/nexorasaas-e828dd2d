@@ -1343,7 +1343,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
         const modularV2 = (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
-        const bookingV2 = (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
+        let bookingV2 = (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
@@ -1378,6 +1378,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let payUrl: string | null = null;
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
+        // LEITURA UNIVERSAL POR IA: tipo real do app + remoção de linhas de instrução (dado real preservado).
+        try {
+          const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(v2Prompt));
+          v2Prompt = rd.prompt;
+          if (rd.kind === "booking") bookingV2 = true;
+          console.log("[ai-builder][prompt-read]", { kind: rd.kind, removed: rd.removed });
+        } catch (e) { console.warn("[ai-builder][prompt-read] ignorada", (e as Error).message); }
         // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.
         let appHtml: string | null = null;
         // AGENDAMENTO & SERVIÇOS — IA lê o pedido inteiro (instrução ≠ dado real) → molde nativo de agenda.

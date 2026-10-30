@@ -56,3 +56,10 @@ describe("molde de agendamento", () => {
     expect(h).not.toMatch(/Assinar|Planos/);
   });
 });
+
+describe("trava de negação", () => {
+  it("'não incluir agendamento' nunca vira molde de agenda", () => {
+    expect(isBookingPrompt(`Crie um aplicativo institucional para academia. Estúdio de Boxe & Muay Thai.\n- Não incluir fluxo de agendamento de horário nem calendário.`)).toBe(false);
+    expect(isBookingPrompt(`App para barbearia sem agendamento, só vitrine.`)).toBe(false);
+  });
+});

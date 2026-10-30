@@ -25,7 +25,8 @@ export function detectAppKind(prompt: string): AppKind | null {
   if (/\b(streaming|player|m[uú]sicas?|playlists?|podcasts?|faixas|epis[oó]dios|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
   // "Painel do dono" num APLICATIVO com catálogo de preços é a área interna do app — nunca rebaixa para SaaS.
-  if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|entrega|pedidos?|agend\w*|reserv\w*|card[aá]pio|cat[aá]logo|servi[cç]os)\b/.test(p)) return "store";
+  // Só vira loja com formato explícito (delivery/cardápio); abas próprias, planos ou entrega solta não sequestram o app.
+  if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|card[aá]pio)\b/.test(p)) return "store";
   // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
   if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(p)) return null;
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";

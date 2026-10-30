@@ -48,8 +48,8 @@ export function isApplicationPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
   if (!/\b(aplicativo|app)\b/i.test(p)) return false;
   if (/\b(delivery|card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|sushi|doceria|pedidos?\s+de\s+comida)\b/i.test(p)) return true;
-  // Nicho de entrega só conta com sinal de venda: "checklist de medicamentos" num app de saúde não é farmácia.
-  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /(entreg|motoboy|pedido|R\$|compr|vend|loja|carrinho|cat[aá]logo|farm[aá]cia|drogaria|pet\s?shop|floricultura|distribuidora|dep[oó]sito|disk|mercad|a[cç]ougue|hortifr)/i.test(p);
+  // Nicho (farmácia, pet, flores...) só vira delivery com pedido explícito de delivery/motoboy — "entrega" solta não basta.
+  return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\b(delivery|motoboy|entregador(es)?|disk[\s-]?\w+)\b/i.test(p);
 }
 
 function appName(p: string): string {

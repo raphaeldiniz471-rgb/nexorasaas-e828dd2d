@@ -1382,7 +1382,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         try {
           const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(v2Prompt));
           v2Prompt = rd.prompt;
-          if (rd.kind === "booking") bookingV2 = true;
+          if (rd.kind === "booking") bookingV2 = true; else if (rd.kind) bookingV2 = false; // IA é a autoridade do tipo
           console.log("[ai-builder][prompt-read]", { kind: rd.kind, removed: rd.removed });
         } catch (e) { console.warn("[ai-builder][prompt-read] ignorada", (e as Error).message); }
         // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.

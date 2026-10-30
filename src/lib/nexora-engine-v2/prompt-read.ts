@@ -15,7 +15,7 @@ export function applyPromptRead(prompt: string, read: unknown): { prompt: string
   if (!drop.size) return { prompt, kind, removed: 0 };
   let removed = 0;
   const out = prompt.split("\n").filter((line) => {
-    if (/R\$\s*\d/.test(line)) return true;
+    if (/R\$\s*\d|#[0-9a-f]{6}\b|\b(cores?|paleta)\b/i.test(line)) return true;
     if (drop.has(norm(line))) { removed++; return false; }
     return true;
   });

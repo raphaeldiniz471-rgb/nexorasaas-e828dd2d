@@ -1417,6 +1417,18 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
+        } else if (v2.ok && (appHtml || kindV2)) {
+          // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
+          try {
+            const sh = await import("./nexora-engine-v2/shell.server");
+            if (sh.isShellActive()) {
+              const s = await import("./nexora-engine-v2/shell");
+              const sel = s.collectSelectors(v2.html);
+              const r = s.applyThemeCss(v2.html, await sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel), sel);
+              console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
+              if (r.applied) v2 = { ...v2, html: r.html };
+            }
+          } catch (e) { console.warn("[ai-builder][shell-universal] ignorada", (e as Error).message); }
         }
         // AUTOCORREÇÃO DO CATÁLOGO: todo produto escrito pelo usuário (nome + preço) precisa estar na loja;
         // se faltar algo ou a montagem falhar, recompõe sem a camada visual — nunca entrega catálogo genérico.

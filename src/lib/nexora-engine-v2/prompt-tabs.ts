@@ -33,6 +33,20 @@ function proseTabs(p: string): string[] {
   return out;
 }
 
+/** Bloco 2: o trecho do texto entre a menção de uma aba e a próxima vira o conteúdo dela. */
+function fillProse(p: string, titles: string[]): DeclaredTab[] {
+  const low = p.toLowerCase();
+  const pos = titles.map((t) => low.search(new RegExp(`\\b${t.toLowerCase()}`)));
+  return titles.map((title, i) => {
+    const start = pos[i]; if (start < 0) return { title, lines: [] };
+    const next = pos.filter((x) => x > start).sort((a, b) => a - b)[0] ?? p.length;
+    const seg = p.slice(start + title.length, next).replace(/\b(?:em\s+uma|uma\s+outra|e\s+outra|outra)\s+aba\b|\be\s+outra\s*$|\bfa[cç]a\s+esse\s+prompt\b/gi, " ");
+    const lines = seg.split(/\s*(?:[.;\n]|\be\s+tbm\b|\bai\b|\baí\b)\s*/i).map(clean)
+      .filter((l) => l.length >= 8 && !STYLE.test(l) && !/\b(voc[eê]|cri[ae]|crie|fala|apresenta|aonde|onde|eu\s+(?:entro|vejo)|quero|deve|precisa)\b/i.test(l)).map((l) => l.charAt(0).toUpperCase() + l.slice(1)).slice(0, 6);
+    return { title, lines };
+  });
+}
+
 export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
   const p = String(prompt ?? "");
   const tabs: DeclaredTab[] = []; let cur: DeclaredTab | null = null;
@@ -57,7 +71,7 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
       if (names.length >= 2) return names.slice(0, 5).map((title) => ({ title, lines: [] }));
     }
     const prose = proseTabs(p);
-    if (prose.length >= 2) return prose.slice(0, 5).map((title) => ({ title, lines: [] }));
+    if (prose.length >= 2) return fillProse(p, prose.slice(0, 5));
     return [];
   }
   return tabs.slice(0, 5);
@@ -93,10 +107,10 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
         ? `<article class="c"><div><b>${esc(clean(name))}</b>${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}</div><span class="pr">${esc(price)}</span></article>`
         : `<article class="c"><p>${esc(l)}</p></article>`;
     }).join("");
-    return `<section class="s${i ? "" : " on"}" id="t${i}"><h2>${esc(t.title)}</h2>${i === 0 && hero ? `<img class="hero" src="${esc(hero)}" alt="">` : ""}${items || `<p class="e">Conteúdo desta aba em breve.</p>`}</section>`;
+    return `<section class="s${i ? "" : " on"}" id="t${i}"><h2>${esc(t.title)}</h2>${i === 0 && hero ? `<img class="hero" src="${esc(hero)}" alt="">` : ""}${items}${/^(perfil|conta|login)/i.test(t.title) ? `<form class="c f" onsubmit="event.preventDefault();this.querySelector('small').textContent='Dados salvos neste aparelho.';localStorage.setItem('nx-perfil',JSON.stringify(Object.fromEntries(new FormData(this))))"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required><input name="tel" placeholder="Telefone"><button>Entrar / Criar conta</button><small></small></form>` : items ? "" : `<p class="e">Conteúdo desta aba em breve.</p>`}</section>`;
   };
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title>
-<style>:root{--p:${color}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111;padding-bottom:76px}header{background:var(--p);color:#fff;padding:18px 16px;font-weight:700;font-size:20px}.s{display:none;padding:16px}.s.on{display:block}h2{margin:0 0 12px;color:var(--p)}.hero{width:100%;border-radius:14px;margin-bottom:12px}.c{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #eee;border-radius:14px;padding:14px;margin-bottom:10px}.c p{margin:4px 0 0;color:#555}.pr{font-weight:700;color:var(--p);white-space:nowrap}.e{color:#777}.m-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}.m-nav button{flex:1;border:0;background:none;padding:14px 4px;font-size:12px;color:#666}.m-nav button.on{color:var(--p);font-weight:700}</style></head>
+<style>:root{--p:${color}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111;padding-bottom:76px}header{background:var(--p);color:#fff;padding:18px 16px;font-weight:700;font-size:20px}.s{display:none;padding:16px}.s.on{display:block}h2{margin:0 0 12px;color:var(--p)}.hero{width:100%;border-radius:14px;margin-bottom:12px}.c{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #eee;border-radius:14px;padding:14px;margin-bottom:10px}.c p{margin:4px 0 0;color:#555}.pr{font-weight:700;color:var(--p);white-space:nowrap}.e{color:#777}.f{flex-direction:column;align-items:stretch}.f input{padding:12px;border:1px solid #ddd;border-radius:10px}.f button{padding:12px;border:0;border-radius:10px;background:var(--p);color:#fff;font-weight:700}.m-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}.m-nav button{flex:1;border:0;background:none;padding:14px 4px;font-size:12px;color:#666}.m-nav button.on{color:var(--p);font-weight:700}</style></head>
 <body><header>${esc(brand)}</header>${tabs.map(screen).join("")}
 <nav class="m-nav">${tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${esc(t.title)}</button>`).join("")}</nav>
 <script>document.querySelectorAll('.m-nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.s,.m-nav button').forEach(function(e){e.classList.remove('on')});document.getElementById('t'+b.dataset.t).classList.add('on');b.classList.add('on');scrollTo(0,0)}})</script></body></html>`;

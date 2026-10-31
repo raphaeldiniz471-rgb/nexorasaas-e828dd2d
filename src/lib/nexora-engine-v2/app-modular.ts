@@ -10,6 +10,7 @@ import { isBookingPrompt } from "./booking";
 import { isApplicationPrompt } from "./app-blueprint";
 import { onboardingFlow, askText, nextStep, buildPlan, checkNum, type OnbFlow } from "./onboarding";
 import { visualDna, dnaCss, type VisualDna } from "./visual-dna";
+import { hasSovereignTabs } from "./prompt-tabs";
 
 /** Intenção explícita de aplicativo, em qualquer nicho. */
 export function isAppIntent(prompt: string): boolean {
@@ -21,7 +22,7 @@ const HARD_SAAS = /\b(saas|crm|erp|sistema\s+de\s+gest[aã]o|multi-?empresas?|mu
 /** App de uso do usuário final que nenhum molde dedicado cobre → compilador modular. */
 export function isModularAppPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
-  if (!isAppIntent(p) || isApplicationPrompt(p) || isBookingPrompt(p)) return false;
+  if (!isAppIntent(p) || hasSovereignTabs(p) || isApplicationPrompt(p) || isBookingPrompt(p)) return false;
   const k = detectAppKind(p);
   if (k === null) return true;
   // "painel do admin"/"assinaturas" num app de aluno/cliente não rebaixa para SaaS.

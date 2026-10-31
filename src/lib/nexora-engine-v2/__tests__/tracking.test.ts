@@ -36,8 +36,9 @@ describe("rastreio ao vivo", () => {
 
 import { isApplicationPrompt, courierMarker } from "../app-blueprint";
 describe("nichos de entrega expressa", () => {
-  it("ativa app de entrega nos 7 nichos", () => {
-    for (const p of ["App de farmácia", "App de distribuidora de bebidas", "App de disk gás e água mineral", "App de pet shop", "App de floricultura", "App de hortifrúti", "App de hamburgueria"]) expect(isApplicationPrompt(p)).toBe(true);
+  it("delivery só quando pedido explicitamente", () => {
+    for (const p of ["App de delivery de farmácia", "App de delivery de bebidas", "App de disk gás e água mineral", "App de delivery para pet shop", "App de hamburgueria com delivery"]) expect(isApplicationPrompt(p)).toBe(true);
+    expect(isApplicationPrompt("App de farmácia")).toBe(false);
     expect(isApplicationPrompt("Crie uma loja de ternos")).toBe(false);
   });
   it("marcador por nicho", () => {

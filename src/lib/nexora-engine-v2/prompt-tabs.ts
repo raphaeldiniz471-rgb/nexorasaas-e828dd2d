@@ -6,7 +6,7 @@
 export type DeclaredTab = { title: string; lines: string[] };
 
 const HEAD = /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\s*(?:\d{1,2}\s*)?[:\-–.]?\s*(?:d[eoa]s?\s+)?([^\n]+)$/i;
-const STYLE = /\b(cor(?:es)?|estilo|design|visual|paleta|fonte|tipografia|layout|premium|moderno|minimalista|mobile-?first)\b|#[0-9a-f]{3,8}\b/i;
+const STYLE = /\b(cor(?:es)?|estilo|design|visual|paleta|fonte|tipografia|layout|moderno|minimalista|mobile-?first)\b|#[0-9a-f]{3,8}\b/i;
 const ROUTINE = /\b(rotinas?|h[aá]bitos?|treinos?|checklist|hidrata[cç][aã]o)\b/i;
 
 const clean = (s: string) => s.replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").replace(/[.;:]+$/, "").trim();

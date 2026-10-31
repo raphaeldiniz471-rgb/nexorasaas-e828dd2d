@@ -16,6 +16,23 @@ const titleOf = (raw: string) => {
   return w ? w.charAt(0).toUpperCase() + w.slice(1) : "";
 };
 
+const STOP = /^(uma|um|outra|outro|nova|novo|cada|essa|esta|aba|abas|tela|telas|de|do|da|dos|das|com|e|ai|aí|onde|aonde|que|para|pela|pelo|na|no|em|ela|ele|isso|tbm|tamb[eé]m|chamada|chamado)$/i;
+/** Abas citadas em texto corrido: "remédios disponíveis em uma aba e outra apresentação... uma outra aba planos... e outra perfil". */
+function proseTabs(p: string): string[] {
+  if (!/\babas?\b/i.test(p)) return [];
+  const found: Array<[number, string]> = [];
+  const add = (i: number, w: string | undefined) => { if (w && !STOP.test(w) && w.length >= 3) found.push([i, w]); };
+  for (const m of p.matchAll(/\b(?:uma|outra|nova)\s+(?:outra\s+)?aba\s+(?:de\s+|do\s+|da\s+|chamada\s+)?([a-zà-ú]+)/gi)) add(m.index ?? 0, m[1]);
+  for (const m of p.matchAll(/\b([a-zà-ú]+)\s+(?:[a-zà-ú]+\s+)?em\s+uma\s+aba\b/gi)) add(m.index ?? 0, m[1]);
+  for (const m of p.matchAll(/\be\s+(?:uma\s+)?outra\s+(?!aba\b)([a-zà-ú]+)/gi)) add(m.index ?? 0, m[1]);
+  const seen = new Set<string>(); const out: string[] = [];
+  for (const [, w] of found.sort((a, b) => a[0] - b[0])) {
+    const t = w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+    if (!seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); out.push(t); }
+  }
+  return out;
+}
+
 export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
   const p = String(prompt ?? "");
   const tabs: DeclaredTab[] = []; let cur: DeclaredTab | null = null;
@@ -34,11 +51,13 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     if (cur && t && !STYLE.test(t) && t.length >= 3) cur.lines.push(t);
   }
   if (tabs.length < 2) {
-    const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:?\s*([^.\n]{3,200})/i);
+    const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:\s*([^.\n]{3,200})/i);
     if (inl) {
       const names = inl[1].split(/\s*(?:,|;|\be\b|\/)\s*/).map(titleOf).filter((n) => n && n.length <= 28);
       if (names.length >= 2) return names.slice(0, 5).map((title) => ({ title, lines: [] }));
     }
+    const prose = proseTabs(p);
+    if (prose.length >= 2) return prose.slice(0, 5).map((title) => ({ title, lines: [] }));
     return [];
   }
   return tabs.slice(0, 5);

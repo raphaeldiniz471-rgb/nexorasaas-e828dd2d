@@ -42,7 +42,7 @@ function fillProse(p: string, titles: string[]): DeclaredTab[] {
     const next = pos.filter((x) => x > start).sort((a, b) => a - b)[0] ?? p.length;
     const seg = p.slice(start + title.length, next).replace(/\b(?:em\s+uma|uma\s+outra|e\s+outra|outra)\s+aba\b|\be\s+outra\s*$|\bfa[cç]a\s+esse\s+prompt\b/gi, " ");
     const lines = seg.split(/\s*(?:[.;\n]|\be\s+tbm\b|\bai\b|\baí\b)\s*/i).map(clean)
-      .filter((l) => l.length >= 8 && !STYLE.test(l)).map((l) => l.charAt(0).toUpperCase() + l.slice(1)).slice(0, 6);
+      .filter((l) => l.length >= 8 && !STYLE.test(l) && !/\b(voc[eê]|cri[ae]|crie|fala|apresenta|aonde|onde|eu\s+(?:entro|vejo)|quero|deve|precisa)\b/i.test(l)).map((l) => l.charAt(0).toUpperCase() + l.slice(1)).slice(0, 6);
     return { title, lines };
   });
 }

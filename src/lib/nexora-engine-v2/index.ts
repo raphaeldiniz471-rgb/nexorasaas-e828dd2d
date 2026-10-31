@@ -265,6 +265,20 @@ export function runEngineV2(input: V2Input): V2Result {
       return { ok: true, html, stages, repaired: [] };
     }
     const kind = detectAppKind(input.prompt);
+    // Aplicativo sem rotina, sem molde e sem abas declaradas: app de telas a partir do próprio texto (nunca rotina forçada).
+    if (!kind && isAppIntent(input.prompt)) {
+      stages.push("app:screens");
+      const named = pickAppBrandV2(input.prompt);
+      const lines = input.prompt.split(/\r?\n|(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length >= 8 && !/\b(cor(?:es)?|estilo|design|visual|paleta|fonte|layout)\b|#[0-9a-f]{3,8}\b/i.test(s));
+      const priced = lines.filter((l) => /R\$\s?\d/.test(l));
+      const tabs = [{ title: "Início", lines: lines.filter((l) => !priced.includes(l)).slice(0, 8) }];
+      if (priced.length) tabs.push({ title: "Catálogo", lines: priced });
+      tabs.push({ title: "Perfil", lines: [] });
+      const html = renderTabbedApp(named ? named[1].trim() : brand, input.prompt, tabs, input.visuals?.hero ?? input.images?.find(Boolean) ?? null);
+      if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     if (kind) {
       stages.push(`app:${kind}`);
       // Subtítulo de SaaS: a proposta escrita no prompt ("SaaS X para gestão hospitalar"), nunca nome de plano.

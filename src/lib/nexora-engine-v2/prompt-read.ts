@@ -6,7 +6,16 @@
 export type PromptRead = { kind: string | null; instructionLines: string[] };
 export const READ_KINDS = ["booking", "delivery", "store", "media", "routine", "saas", "other"] as const;
 
-const norm = (s: string) => s.replace(/^[\s\-*•\d.)]+/, "").trim().toLowerCase();
+const unq = (s: string) => s.replace(/^\s*(?:>\s*)+/, "").replace(/\*\*/g, "").replace(/^["“”']+|["“”']+$/g, "");
+const norm = (s: string) => unq(s).replace(/^[\s\-*•\d.)]+/, "").trim().toLowerCase();
+const COLOR = /\b(cor(?:es)?|paleta|visual|estilo|tema|tons?|identidade|azul|vermelh[oa]|verde|amarel[oa]|laranja|roxo|violeta|lil[aá]s|rosa|preto|branco|cinza|grafite|dourad[oa]|prata|bege|marrom|vinho|rubi|esmeralda|cobalto|turquesa|ciano|magenta|coral|creme|off-white|dark|claro|escuro)\b/i;
+const TAB = /^\s*(?:#{1,6}\s*)?(?:[-*•]\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?\s*(?:aba|tela|se[cç][aã]o)\b/i;
+
+/** Linha que nunca pode ser descartada: preço, cor/visual ou aba declarada (mesmo com > ou **). */
+export function isProtectedLine(line: string): boolean {
+  const l = unq(line);
+  return /R\$\s*\d|#[0-9a-f]{3,8}\b/i.test(l) || COLOR.test(l) || TAB.test(l);
+}
 
 export function applyPromptRead(prompt: string, read: unknown): { prompt: string; kind: string | null; removed: number } {
   const r = read as Partial<PromptRead> | null;
@@ -15,7 +24,7 @@ export function applyPromptRead(prompt: string, read: unknown): { prompt: string
   if (!drop.size) return { prompt, kind, removed: 0 };
   let removed = 0;
   const out = prompt.split("\n").filter((line) => {
-    if (/R\$\s*\d|#[0-9a-f]{6}\b|\b(cores?|paleta)\b/i.test(line) || /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\b/i.test(line)) return true; // abas declaradas nunca somem
+    if (isProtectedLine(line)) return true; // abas, cores e preços nunca somem
     if (drop.has(norm(line))) { removed++; return false; }
     return true;
   });

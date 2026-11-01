@@ -3,13 +3,16 @@
  * "1. Planos", "abas: A, B e C"), o app nasce exatamente com essas abas e o conteúdo escrito
  * sob cada uma — sem dias da semana, checklist, cesta ou rastreio que não foram pedidos.
  */
+import { pickAccentHex } from "./app-blueprint";
 export type DeclaredTab = { title: string; lines: string[] };
+/** Linha que declara uma aba/tela — nunca pode ser apagada como "instrução". */
+export const isTabHeadLine = (line: string) => /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\b/i.test(line);
 
 const HEAD = /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\s*(?:\d{1,2}\s*)?[:\-–.]?\s*(?:d[eoa]s?\s+)?([^\n]+)$/i;
 const STYLE = /\b(cor(?:es)?|estilo|design|visual|paleta|fonte|tipografia|layout|moderno|minimalista|mobile-?first)\b|#[0-9a-f]{3,8}\b/i;
 const ROUTINE = /\b(rotinas?|h[aá]bitos?|treinos?|checklist|hidrata[cç][aã]o)\b/i;
 
-const clean = (s: string) => s.replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").replace(/[.;:]+$/, "").trim();
+const clean = (s: string) => s.replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").replace(/[.;:]+$/, "").replace(/^["“'](.*)["”']$/, "$1").trim();
 const titleOf = (raw: string) => {
   const t = clean(raw).split(/\s*(?::|\s[-–]\s|\(|,|\bonde\b|\bcom\b|\bque\b)\s*/i)[0].trim();
   const w = t.split(/\s+/).slice(0, 3).join(" ");
@@ -86,15 +89,13 @@ const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.cha
 const PRICE = /R\$\s?\d[\d.]*(?:,\d{2})?/;
 
 export function pickPromptColor(prompt: string): string {
-  const hex = String(prompt ?? "").match(/#[0-9a-f]{6}\b/i);
-  if (hex) return hex[0];
-  const p = String(prompt ?? "").toLowerCase();
-  if (/\bvermelh/.test(p)) return "#DC2626";
-  if (/\bverde\b/.test(p)) return "#16A34A";
-  if (/\broxo|violeta/.test(p)) return "#7C3AED";
-  if (/\blaranja/.test(p)) return "#EA580C";
-  if (/\bpreto|escuro/.test(p)) return "#111827";
-  return "#2563EB";
+  return pickAccentHex(prompt) ?? "#2563EB"; // cor viva do prompt (hex ou em português); branco/preto viram fundo, nunca destaque
+}
+
+/** Nome do cabeçalho: "Aplicativo Mobile-First: Hospital & Centro Médico São Lucas". */
+export function pickHeaderBrand(prompt: string): string | null {
+  const m = String(prompt ?? "").match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im);
+  return m ? m[1].replace(/[.;]+$/, "").trim() : null;
 }
 
 export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab[], hero?: string | null): string {

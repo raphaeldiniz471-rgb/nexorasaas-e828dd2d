@@ -269,7 +269,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (!kind && isAppIntent(input.prompt)) {
       stages.push("app:screens");
       const named = pickAppBrandV2(input.prompt);
-      const lines = input.prompt.split(/\r?\n|(?<=[.!?])\s+/).map((s) => s.trim()).filter((s) => s.length >= 8 && !/\b(cor(?:es)?|estilo|design|visual|paleta|fonte|layout)\b|#[0-9a-f]{3,8}\b/i.test(s));
+      const lines = input.prompt.split(/\r?\n|(?<=[.!?])\s+/).map((s) => unquote(s).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((s) => s.length >= 8 && !INSTRUCTION.test(s) && !/\b(cor(?:es)?|estilo|design|visual|paleta|fonte|layout)\b|#[0-9a-f]{3,8}\b/i.test(s));
       const priced = lines.filter((l) => /R\$\s?\d/.test(l));
       const tabs = [{ title: "Início", lines: lines.filter((l) => !priced.includes(l)).slice(0, 8) }];
       if (priced.length) tabs.push({ title: "Catálogo", lines: priced });

@@ -1420,7 +1420,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               if (r.applied) v2 = { ...v2, html: r.html };
             }
           } catch (e) { console.warn("[ai-builder][shell] ignorada", (e as Error).message); }
-        } else if (v2.ok && (appHtml || kindV2)) {
+        } else if (v2.ok && (appHtml || kindV2 || v2.stages.some((x) => x.startsWith("app:")))) { // todo app passa pela IA de design
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");

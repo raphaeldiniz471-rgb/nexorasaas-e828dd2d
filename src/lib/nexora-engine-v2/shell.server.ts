@@ -55,7 +55,7 @@ export async function requestThemeCss(prompt: string, brand: string, kind: strin
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
       system: `Você é diretor de arte de apps mobile premium. Crie a identidade visual completa e única (tipo de app: ${kind}) para o negócio descrito, escrevendo CSS puro que estiliza estes seletores reais do app: ${selectors.join(", ")} (e body, :root, button, input). Sem comentários, @import, url externa ou fontes externas. Nunca esconda/mova a barra de navegação (seletores com "nav"); toque ≥44px; contraste legível; mobile até 520px. Máx. 6000 caracteres; não escreva reset, box-sizing nem regras básicas de body (o núcleo já tem) — gaste tudo no acabamento visual. PADRÃO EMPRESARIAL: profundidade em 3 camadas, bordas 1px translúcidas (~6–8%), sombras suaves, selos/pílulas translúcidos, tipografia forte (títulos 800, letter-spacing negativo, rótulos pequenos em caixa alta), espaçamento em múltiplos de 8px, :active scale(.98), transições 120–200ms. Cor citada no pedido prevalece. Responda só o CSS no campo css.`,
-      prompt: `App: ${brand}\nPedido do dono:\n${prompt.slice(0, 4000)}`,
+      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
       output: Output.object({ schema: z.object({ css: z.string() }) }),
       providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
     });
@@ -81,7 +81,7 @@ export async function requestBookingShell(prompt: string, brand: string, selecto
 3) "staff": HTML de UM cartão de profissional, sem botões. Marcadores: {{name}} obrigatório, {{role}}, {{initials}} (iniciais para avatar).
 Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva textos com números, preços, depoimentos ou dados que não sejam marcadores. Proibido script, eventos, links, imagens.
 4) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estas do núcleo: ${selectors.join(", ")}. Variáveis :root --bg --fg --card --card2 --bd --mu --ac. Cor citada no pedido prevalece. Nunca esconda/mova seletores com "nav"; toque ≥44px; contraste legível; mobile até 520px. Máx. 6000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas, tipografia forte, espaçamento múltiplo de 8px, :active scale(.98).`,
-      prompt: `App: ${brand}\nPedido do dono:\n${prompt.slice(0, 4000)}`,
+      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
       output: Output.object({ schema: z.object({ css: z.string(), hero: z.string(), service: z.string(), staff: z.string() }) }),
       providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
     });

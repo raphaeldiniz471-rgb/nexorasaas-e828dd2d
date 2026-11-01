@@ -175,3 +175,63 @@ export function applyThemeCss(html: string, raw: string | null, selectors: strin
   const at = html.lastIndexOf("</head>");
   return { html: html.slice(0, at) + `<style id="nx-shell">${css}</style>` + html.slice(at), applied: true };
 }
+
+/** Agendamento: a IA desenha o HTML do topo e dos cartões de serviço/profissional; cliques e dados são nativos. */
+export const BOOKING_TPL = {
+  hero: { tokens: ["brand", "tagline", "hours"], acts: ["book"], need: ["{{brand}}", 'data-act="book"'] },
+  service: { tokens: ["name", "price", "minutes", "category"], acts: ["book", "detail"], need: ["{{name}}", "{{price}}", "data-act="] },
+  staff: { tokens: ["name", "role", "initials"], acts: [], need: ["{{name}}"] },
+} as const;
+
+function sanitizeTpl(raw: string, tokens: readonly string[], acts: readonly string[]): string {
+  let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, 2400).replace(/<!--[\s\S]*?-->/g, "");
+  h = h.replace(/<(script|style|iframe|object|embed|svg|math|template|form|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "");
+  h = h.replace(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g, (m, tag: string, attrs: string) => {
+    const t = tag.toLowerCase();
+    if (!CARD_TAGS.has(t)) return "";
+    if (m.startsWith("</")) return `</${t}>`;
+    const keep: string[] = [];
+    attrs.replace(/\s(class|aria-[a-z]+|role|data-act)\s*=\s*("([^"]*)"|'([^']*)')/gi, (_a, k: string, _v, d?: string, s?: string) => {
+      const key = k.toLowerCase(), val = (d ?? s ?? "").replace(/[<>"`{}]/g, "").slice(0, 160);
+      if (key === "data-act") { if (t === "button" && acts.includes(val)) keep.push(`data-act="${val}"`); }
+      else if (!/javascript:|expression\(/i.test(val)) keep.push(`${key}="${val}"`);
+      return "";
+    });
+    if (t === "button" && !keep.some((x) => x.startsWith("data-act"))) return acts.length ? `<button data-act="${acts[0]}">` : "<span>";
+    return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
+  });
+  if (!acts.length) h = h.replace(/<\/button>/g, "</span>");
+  h = h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => (tokens.includes(n) ? `\u0001${n}\u0002` : ""));
+  return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
+}
+
+function balanced(h: string): boolean {
+  const st: string[] = [];
+  for (const m of h.matchAll(/<(\/?)([a-z][\w-]*)[^>]*>/g)) {
+    const t = m[2]; if (t === "br" || t === "hr") continue;
+    if (!m[1]) st.push(t); else if (st.pop() !== t) return false;
+  }
+  return !st.length && !/<button[^>]*>(?:(?!<\/button>)[\s\S])*<button/.test(h);
+}
+
+export function sanitizeBookingTemplates(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, c] of Object.entries(BOOKING_TPL)) {
+    const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
+    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h;
+  }
+  return out;
+}
+
+/** CSS (Casca Universal) + telas livres do agendamento; telas inválidas caem sozinhas no molde nativo. */
+export function applyBookingShell(html: string, o: { css?: string | null; hero?: string; service?: string; staff?: string } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+  if (!o) return { html, applied: false, tpl: 0, reason: "vazio" };
+  const t = applyThemeCss(html, o.css ?? null, selectors);
+  const tpl = sanitizeBookingTemplates(o);
+  const n = Object.keys(tpl).length;
+  let out = t.html;
+  if (n && out.includes('<script type="application/json" id="bk-data">')) out = out.replace('<script type="application/json" id="bk-data">', `<script type="application/json" id="bk-tpl">${JSON.stringify(tpl).replace(/</g, "\\u003c")}</script><script type="application/json" id="bk-data">`);
+  else if (n) return { html: t.html, applied: t.applied, tpl: 0, reason: t.reason };
+  return { html: out, applied: t.applied || n > 0, tpl: n, reason: t.reason };
+}

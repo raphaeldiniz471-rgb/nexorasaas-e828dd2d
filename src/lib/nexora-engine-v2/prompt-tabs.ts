@@ -98,6 +98,17 @@ export function pickHeaderBrand(prompt: string): string | null {
   return m ? m[1].replace(/[.;]+$/, "").trim() : null;
 }
 
+/** Motor Camaleão: ação genérica deduzida do que o item é — nunca de um molde de nicho. */
+export type ChameleonAct = "reserve" | "order" | "plan";
+export const ACT_LABEL: Record<ChameleonAct, string> = { reserve: "Reservar", order: "Adicionar", plan: "Assinar" };
+export function actOf(tab: string, line: string): ChameleonAct {
+  const s = `${tab} ${line}`.toLowerCase();
+  if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
+  if (/\/\s*(?:hora|h|dia|di[aá]ria|noite|sess[aã]o)\b|reserv|agend|sala|consulta|sess[aã]o/.test(s)) return "reserve";
+  return "order";
+}
+const WA = (p: string) => { const m = p.match(/(?:whats\w*|telefone|contato)[^\d+]{0,20}(\+?55)?\s*\(?(\d{2})\)?\s*(9?\d{4})[-\s]?(\d{4})/i); return m ? `55${m[2]}${m[3]}${m[4]}` : ""; };
+
 export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab[], hero?: string | null): string {
   const color = pickPromptColor(prompt);
   const screen = (t: DeclaredTab, i: number) => {
@@ -105,14 +116,14 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
       const price = l.match(PRICE)?.[0];
       const [name, ...rest] = l.replace(PRICE, "").split(/\s*[:\-–]\s+/);
       return price
-        ? `<article class="c"><div><b>${esc(clean(name))}</b>${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}</div><span class="pr">${esc(price)}</span></article>`
+        ? `<article class="c"><div><b>${esc(clean(name))}</b>${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}</div><div class="ac"><span class="pr">${esc(price)}</span><button class="go" data-act="${actOf(t.title, l)}" data-item="${esc(clean(name))}" data-price="${esc(price)}">${ACT_LABEL[actOf(t.title, l)]}</button></div></article>`
         : `<article class="c"><p>${esc(l)}</p></article>`;
     }).join("");
     return `<section class="s${i ? "" : " on"}" id="t${i}"><h2>${esc(t.title)}</h2>${i === 0 && hero ? `<img class="hero" src="${esc(hero)}" alt="">` : ""}${items}${/^(perfil|conta|login)/i.test(t.title) ? `<form class="c f" onsubmit="event.preventDefault();this.querySelector('small').textContent='Dados salvos neste aparelho.';localStorage.setItem('nx-perfil',JSON.stringify(Object.fromEntries(new FormData(this))))"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required><input name="tel" placeholder="Telefone"><button>Entrar / Criar conta</button><small></small></form>` : items ? "" : `<p class="e">Conteúdo desta aba em breve.</p>`}</section>`;
   };
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title>
-<style>:root{--p:${color}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111;padding-bottom:76px}header{background:var(--p);color:#fff;padding:18px 16px;font-weight:700;font-size:20px}.s{display:none;padding:16px}.s.on{display:block}h2{margin:0 0 12px;color:var(--p)}.hero{width:100%;border-radius:14px;margin-bottom:12px}.c{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #eee;border-radius:14px;padding:14px;margin-bottom:10px}.c p{margin:4px 0 0;color:#555}.pr{font-weight:700;color:var(--p);white-space:nowrap}.e{color:#777}.f{flex-direction:column;align-items:stretch}.f input{padding:12px;border:1px solid #ddd;border-radius:10px}.f button{padding:12px;border:0;border-radius:10px;background:var(--p);color:#fff;font-weight:700}.m-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}.m-nav button{flex:1;border:0;background:none;padding:14px 4px;font-size:12px;color:#666}.m-nav button.on{color:var(--p);font-weight:700}</style></head>
+<style>:root{--p:${color}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111;padding-bottom:76px}header{background:var(--p);color:#fff;padding:18px 16px;font-weight:700;font-size:20px}.s{display:none;padding:16px}.s.on{display:block}h2{margin:0 0 12px;color:var(--p)}.hero{width:100%;border-radius:14px;margin-bottom:12px}.c{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #eee;border-radius:14px;padding:14px;margin-bottom:10px}.c p{margin:4px 0 0;color:#555}.pr{font-weight:700;color:var(--p);white-space:nowrap}.e{color:#777}.ac{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.go{border:0;border-radius:999px;padding:8px 14px;background:var(--p);color:#fff;font-weight:700;font-size:13px}.toast{position:fixed;left:16px;right:16px;bottom:86px;background:#111;color:#fff;padding:12px 14px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none}.toast.on{opacity:1}.f{flex-direction:column;align-items:stretch}.f input{padding:12px;border:1px solid #ddd;border-radius:10px}.f button{padding:12px;border:0;border-radius:10px;background:var(--p);color:#fff;font-weight:700}.m-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}.m-nav button{flex:1;border:0;background:none;padding:14px 4px;font-size:12px;color:#666}.m-nav button.on{color:var(--p);font-weight:700}</style></head>
 <body><header>${esc(brand)}</header>${tabs.map(screen).join("")}
 <nav class="m-nav">${tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${esc(t.title)}</button>`).join("")}</nav>
-<script>document.querySelectorAll('.m-nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.s,.m-nav button').forEach(function(e){e.classList.remove('on')});document.getElementById('t'+b.dataset.t).classList.add('on');b.classList.add('on');scrollTo(0,0)}})</script></body></html>`;
+<div class="toast" id="nx-toast"></div><script>(function(){var W=${JSON.stringify(WA(prompt))},K='nx-acts',T=document.getElementById('nx-toast');document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;try{var a=b.dataset.act,i=b.dataset.item,p=b.dataset.price,L=JSON.parse(localStorage.getItem(K)||'[]');L.push({a:a,i:i,p:p,t:Date.now()});localStorage.setItem(K,JSON.stringify(L.slice(-50)));var n=L.filter(function(x){return x.a==='order'}).length;T.textContent=a==='order'?i+' adicionado ('+n+' na comanda)':(a==='plan'?'Plano '+i+' solicitado':'Reserva de '+i+' solicitada');T.classList.add('on');setTimeout(function(){T.classList.remove('on')},2200);if(W&&a!=='order')window.open('https://wa.me/'+W+'?text='+encodeURIComponent((a==='plan'?'Quero assinar: ':'Quero reservar: ')+i+' ('+p+')'),'_blank')}catch(_){}})})();</script><script>document.querySelectorAll('.m-nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.s,.m-nav button').forEach(function(e){e.classList.remove('on')});document.getElementById('t'+b.dataset.t).classList.add('on');b.classList.add('on');scrollTo(0,0)}})</script></body></html>`;
 }

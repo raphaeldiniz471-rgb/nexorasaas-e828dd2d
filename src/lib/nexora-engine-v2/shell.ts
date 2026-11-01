@@ -235,3 +235,32 @@ export function applyBookingShell(html: string, o: { css?: string | null; hero?:
   else if (n) return { html: t.html, applied: t.applied, tpl: 0, reason: t.reason };
   return { html: out, applied: t.applied || n > 0, tpl: n, reason: t.reason };
 }
+
+/** Apps com abas declaradas: a IA desenha topo e cartões (item com preço / informação); dados e ação vêm dos marcadores nativos. */
+export const TABS_TPL = {
+  head: { tokens: ["brand"], acts: [], need: ["{{brand}}"] },
+  item: { tokens: ["name", "detail", "price", "label"], acts: ["go"], need: ["{{name}}", "{{price}}", 'data-act="go"'] },
+  info: { tokens: ["text"], acts: [], need: ["{{text}}"] },
+} as const;
+const TAB_LABEL: Record<string, string> = { reserve: "Reservar", order: "Adicionar", plan: "Assinar" };
+
+export function applyTabsShell(html: string, o: { css?: string | null; head?: string; item?: string; info?: string } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+  if (!o) return { html, applied: false, tpl: 0, reason: "vazio" };
+  const tpl: Record<string, string> = {};
+  for (const [k, c] of Object.entries(TABS_TPL)) {
+    const h = sanitizeTpl(String((o as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
+    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) tpl[k] = h;
+  }
+  let out = applyThemeCss(html, o.css ?? null, selectors).html;
+  const attr = (s: string, k: string) => s.match(new RegExp(`data-${k}="([^"]*)"`))?.[1] ?? "";
+  const fill = (t: string, m: Record<string, string>) => t.replace(/\{\{(\w+)\}\}/g, (_x, n: string) => m[n] ?? "");
+  if (tpl.item) out = out.replace(/<article class="c" data-k="item"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => {
+    const act = attr(a, "a"), n = attr(a, "n"), p = attr(a, "p");
+    if (!TAB_LABEL[act]) return _m;
+    return `<article class="c x-card" data-k="item"${a}>${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
+  });
+  if (tpl.info) out = out.replace(/<article class="c" data-k="info"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => `<article class="c x-card" data-k="info"${a}>${fill(tpl.info, { text: attr(a, "d") })}</article>`);
+  if (tpl.head) out = out.replace(/<header>([^<]*)<\/header>/, (_m, b: string) => `<header>${fill(tpl.head, { brand: b })}</header>`);
+  const n = Object.keys(tpl).length;
+  return { html: out, applied: out !== html, tpl: n };
+}

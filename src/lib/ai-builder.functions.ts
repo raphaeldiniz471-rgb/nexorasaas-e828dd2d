@@ -1432,6 +1432,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
                 const r = s.applyBookingShell(v2.html, await sh.requestBookingShell(v2Prompt, project.name ?? "", sel), sel);
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
+              } else if (v2.stages.includes("app:tabs")) {
+                const r = s.applyTabsShell(v2.html, await sh.requestTabsShell(v2Prompt, project.name ?? "", sel), sel);
+                console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
+                if (r.applied) v2 = { ...v2, html: r.html };
               } else {
                 const r = s.applyThemeCss(v2.html, await sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel), sel);
                 console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });

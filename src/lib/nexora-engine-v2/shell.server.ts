@@ -91,3 +91,29 @@ Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, 
     return null;
   }
 }
+
+/** Abas declaradas: IA escreve CSS + HTML do topo e dos cartões (item/informação) com marcadores; núcleo faz troca de aba e ações. */
+export async function requestTabsShell(prompt: string, brand: string, selectors: string[]): Promise<{ css: string; head: string; item: string; info: string } | null> {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) return null;
+  try {
+    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+    const result = streamText({
+      model: openai.responses("openai/gpt-6-astra"),
+      maxRetries: 0,
+      system: `Você é diretor de arte de apps mobile premium. O app tem as abas que o dono declarou (o núcleo já monta abas e barra inferior). Crie identidade visual E estrutura HTML únicas. Campos:
+1) "head": HTML do topo (dentro de <header>). Marcador {{brand}} obrigatório. Sem botões.
+2) "item": HTML de UM cartão de item com preço (repetido pelo núcleo em todas as abas). Marcadores {{name}} e {{price}} obrigatórios, {{detail}}, {{label}} (texto da ação: Reservar/Adicionar/Assinar). Obrigatório exatamente um <button data-act="go">{{label}}</button>.
+3) "info": HTML de UM cartão informativo (texto sem preço). Marcador {{text}} obrigatório. Sem botões.
+Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva números, preços ou dados fora dos marcadores. Proibido script, eventos, links, imagens.
+4) "css": CSS puro (sem comentários, @import, url externa) para .x-* e estes do núcleo: ${selectors.join(", ")}. Cor citada no pedido prevalece. Nunca esconda/mova .m-nav; toque ≥44px; contraste legível; mobile até 520px. Máx. 6000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas, tipografia forte, espaçamento múltiplo de 8px, :active scale(.98).`,
+      prompt: `App: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
+      output: Output.object({ schema: z.object({ css: z.string(), head: z.string(), item: z.string(), info: z.string() }) }),
+      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+    });
+    return await result.output;
+  } catch (e) {
+    console.warn("[shell] abas IA indisponível, visual nativo", (e as Error).message);
+    return null;
+  }
+}

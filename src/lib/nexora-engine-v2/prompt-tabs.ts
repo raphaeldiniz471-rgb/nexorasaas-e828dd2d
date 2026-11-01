@@ -115,9 +115,11 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
     const items = t.lines.map((l) => {
       const price = l.match(PRICE)?.[0];
       const [name, ...rest] = l.replace(PRICE, "").split(/\s*[:\-–]\s+/);
+      const a = actOf(t.title, l), n = esc(clean(name)), d = esc(rest.join(" — ")), pr = esc(price ?? "");
+      // data-k/n/d/p/a: marcadores estáveis para a IA redesenhar o cartão (applyTabsShell) sem perder dados/ação.
       return price
-        ? `<article class="c"><div><b>${esc(clean(name))}</b>${rest.length ? `<p>${esc(rest.join(" — "))}</p>` : ""}</div><div class="ac"><span class="pr">${esc(price)}</span><button class="go" data-act="${actOf(t.title, l)}" data-item="${esc(clean(name))}" data-price="${esc(price)}">${ACT_LABEL[actOf(t.title, l)]}</button></div></article>`
-        : `<article class="c"><p>${esc(l)}</p></article>`;
+        ? `<article class="c" data-k="item" data-n="${n}" data-d="${d}" data-p="${pr}" data-a="${a}"><div><b>${n}</b>${rest.length ? `<p>${d}</p>` : ""}</div><div class="ac"><span class="pr">${pr}</span><button class="go" data-act="${a}" data-item="${n}" data-price="${pr}">${ACT_LABEL[a]}</button></div></article>`
+        : `<article class="c" data-k="info" data-d="${esc(l)}"><p>${esc(l)}</p></article>`;
     }).join("");
     return `<section class="s${i ? "" : " on"}" id="t${i}"><h2>${esc(t.title)}</h2>${i === 0 && hero ? `<img class="hero" src="${esc(hero)}" alt="">` : ""}${items}${/^(perfil|conta|login)/i.test(t.title) ? `<form class="c f" onsubmit="event.preventDefault();this.querySelector('small').textContent='Dados salvos neste aparelho.';localStorage.setItem('nx-perfil',JSON.stringify(Object.fromEntries(new FormData(this))))"><input name="nome" placeholder="Nome" required><input name="email" type="email" placeholder="E-mail" required><input name="tel" placeholder="Telefone"><button>Entrar / Criar conta</button><small></small></form>` : items ? "" : `<p class="e">Conteúdo desta aba em breve.</p>`}</section>`;
   };

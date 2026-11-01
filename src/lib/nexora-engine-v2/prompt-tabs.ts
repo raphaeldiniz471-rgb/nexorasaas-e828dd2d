@@ -63,7 +63,7 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     if (INSTRUCTION.test(clean(line))) { if (/^\s*(?:\*\*)?\s*(?:regras?|observa|importante)/i.test(clean(line))) cur = null; continue; }
     if (m && !/^s\b/i.test(m[1])) {
       const title = titleOf(m[1]);
-      if (title && title.length <= 28 && !tabs.some((t) => t.title.toLowerCase() === title.toLowerCase())) {
+      if (title && title.length <= 45 && !tabs.some((t) => t.title.toLowerCase() === title.toLowerCase())) {
         cur = { title, lines: [] }; tabs.push(cur);
         const rest = clean(m[1].slice(m[1].search(/[:\-–]/) + 1));
         if (/[:\-–]/.test(m[1]) && rest && rest.length > 3) cur.lines.push(rest);
@@ -100,7 +100,9 @@ export function pickPromptColor(prompt: string): string {
 
 /** Nome do cabeçalho: "Aplicativo Mobile-First: Hospital & Centro Médico São Lucas". */
 export function pickHeaderBrand(prompt: string): string | null {
-  const m = String(prompt ?? "").match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im);
+  const p = String(prompt ?? "");
+  const m = p.match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im)
+    ?? p.match(/\b(?:aplicativo|app)\b[^\n.:]{0,30}?\bpara\s+(?:o|a|os|as)\s+([A-ZÀ-Ú][^\n.,;:]{2,60})/);
   return m ? m[1].replace(/[.;]+$/, "").trim() : null;
 }
 
@@ -131,7 +133,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
   };
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(brand)}</title>
 <style>:root{--p:${color}}*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#111;padding-bottom:76px}header{background:var(--p);color:#fff;padding:18px 16px;font-weight:700;font-size:20px}.s{display:none;padding:16px}.s.on{display:block}h2{margin:0 0 12px;color:var(--p)}.hero{width:100%;border-radius:14px;margin-bottom:12px}.c{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #eee;border-radius:14px;padding:14px;margin-bottom:10px}.c p{margin:4px 0 0;color:#555}.pr{font-weight:700;color:var(--p);white-space:nowrap}.e{color:#777}.ac{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.go{border:0;border-radius:999px;padding:8px 14px;background:var(--p);color:#fff;font-weight:700;font-size:13px}.toast{position:fixed;left:16px;right:16px;bottom:86px;background:#111;color:#fff;padding:12px 14px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none}.toast.on{opacity:1}.f{flex-direction:column;align-items:stretch}.f input{padding:12px;border:1px solid #ddd;border-radius:10px}.f button{padding:12px;border:0;border-radius:10px;background:var(--p);color:#fff;font-weight:700}.m-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #eee}.m-nav button{flex:1;border:0;background:none;padding:14px 4px;font-size:12px;color:#666}.m-nav button.on{color:var(--p);font-weight:700}</style></head>
-<body><header>${esc(brand)}</header>${tabs.map(screen).join("")}
+<body data-app="tabbed"><header>${esc(brand)}</header>${tabs.map(screen).join("")}
 <nav class="m-nav">${tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${esc(t.title)}</button>`).join("")}</nav>
 <div class="toast" id="nx-toast"></div><script>(function(){var W=${JSON.stringify(WA(prompt))},K='nx-acts',T=document.getElementById('nx-toast');document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;try{var a=b.dataset.act,i=b.dataset.item,p=b.dataset.price,L=JSON.parse(localStorage.getItem(K)||'[]');L.push({a:a,i:i,p:p,t:Date.now()});localStorage.setItem(K,JSON.stringify(L.slice(-50)));var n=L.filter(function(x){return x.a==='order'}).length;T.textContent=a==='order'?i+' adicionado ('+n+' na comanda)':(a==='plan'?'Plano '+i+' solicitado':'Reserva de '+i+' solicitada');T.classList.add('on');setTimeout(function(){T.classList.remove('on')},2200);if(W&&a!=='order')window.open('https://wa.me/'+W+'?text='+encodeURIComponent((a==='plan'?'Quero assinar: ':'Quero reservar: ')+i+' ('+p+')'),'_blank')}catch(_){}})})();</script><script>document.querySelectorAll('.m-nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.s,.m-nav button').forEach(function(e){e.classList.remove('on')});document.getElementById('t'+b.dataset.t).classList.add('on');b.classList.add('on');scrollTo(0,0)}})</script></body></html>`;
 }

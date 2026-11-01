@@ -245,8 +245,8 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
-    // Soberania do prompt: abas declaradas pelo usuário mandam (sem molde forçado).
-    if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt)) {
+    // Soberania do prompt: abas declaradas mandam — nenhuma palavra solta de nicho anula a estrutura pedida.
+    if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
       stages.push("app:tabs");
       const named = pickAppBrandV2(input.prompt);
       const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null);

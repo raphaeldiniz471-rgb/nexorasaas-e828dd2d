@@ -1,4 +1,4 @@
-import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand } from "./prompt-tabs";
+import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
 /**
  * NEXORA ENGINE V2 — motor e pipeline blindados, estilo "Institucional Premium"

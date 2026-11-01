@@ -9,6 +9,12 @@ import { z } from "zod";
 const schema = z.object({
   kind: z.enum(["booking", "delivery", "store", "media", "routine", "saas", "other"]),
   instructionLines: z.array(z.string()),
+  booking: z.object({
+    appName: z.string(), tagline: z.string().nullable(),
+    services: z.array(z.object({ name: z.string(), price: z.number().nullable(), minutes: z.number().nullable(), category: z.string().nullable() })),
+    staff: z.array(z.object({ name: z.string(), role: z.string().nullable() })),
+    openHour: z.number().nullable(), closeHour: z.number().nullable(),
+  }).nullable(),
 });
 
 export async function requestPromptRead(prompt: string): Promise<unknown | null> {
@@ -19,7 +25,7 @@ export async function requestPromptRead(prompt: string): Promise<unknown | null>
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
-      system: "Você lê pedidos de aplicativos. Leia o texto INTEIRO. 1) kind = o negócio real: booking (agendar horário/serviço: barbearia, salão, clínica, oficina com horário), delivery (pedido de comida/entrega local), store (loja/produtos), media (músicas/vídeos/cursos), routine (rotina/hábitos/treino/progresso pessoal), saas (sistema de gestão interno pedido explicitamente), other. Palavras como 'qualidade de SaaS' ou 'painel administrativo' NÃO definem o tipo. 2) instructionLines = copie LITERALMENTE cada linha que só descreve a tela, campos ou requisitos (ex.: 'Nome', 'Descrição', 'Preço', 'Foto', 'Botão para agendar', 'Design responsivo'). Nunca inclua linhas com nomes reais de produtos, serviços, pessoas, preços ou horários.",
+      system: "Você lê pedidos de aplicativos. Leia o texto INTEIRO. 1) kind = o negócio real: booking (agendar horário/serviço: barbearia, salão, clínica, oficina com horário), delivery (pedido de comida/entrega local), store (loja/produtos), media (músicas/vídeos/cursos), routine (rotina/hábitos/treino/progresso pessoal), saas (sistema de gestão interno pedido explicitamente), other. Palavras como 'qualidade de SaaS' ou 'painel administrativo' NÃO definem o tipo. 2) instructionLines = copie LITERALMENTE cada linha que só descreve a tela, campos ou requisitos (ex.: 'Nome', 'Descrição', 'Preço', 'Foto', 'Botão para agendar', 'Design responsivo'). Nunca inclua linhas com nomes reais de produtos, serviços, pessoas, preços ou horários. 3) booking = só quando kind='booking' (senão null): extraia SOMENTE dados reais escritos pelo dono: nome do negócio, slogan, serviços (nome exato, preço em reais, minutos, categoria), profissionais com nome próprio e horário de funcionamento. Tópicos de tela/campos nunca são serviço ou profissional. Nunca invente; use null/lista vazia.",
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),
       providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },

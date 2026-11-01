@@ -1379,8 +1379,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         try { const c = await (await import("./nexora-engine-v2/payments.server")).getPaymentConfigV2(String(project.id)); if (c?.status === "verified" && c.provider !== "none") payUrl = "/api/public/app-pay"; } catch { /* sem pagamento online */ }
         v2Prompt = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(v2Prompt);
         // LEITURA UNIVERSAL POR IA: tipo real do app + remoção de linhas de instrução (dado real preservado).
+        let bookingRead: unknown = null;
         try {
-          const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(v2Prompt));
+          const readRaw = await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(v2Prompt);
+          bookingRead = (readRaw as { booking?: unknown } | null)?.booking ?? null;
+          const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, readRaw);
           v2Prompt = rd.prompt;
           if (rd.kind === "booking") bookingV2 = true; else if (rd.kind) bookingV2 = false; // IA é a autoridade do tipo
           console.log("[ai-builder][prompt-read]", { kind: rd.kind, removed: rd.removed });
@@ -1391,7 +1394,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         if (bookingV2) {
           try {
             const bk = await import("./nexora-engine-v2/booking");
-            const raw = await (await import("./nexora-engine-v2/booking.server")).requestBookingRead(v2Prompt);
+            const raw = bookingRead ?? await (await import("./nexora-engine-v2/booking.server")).requestBookingRead(v2Prompt); // leitura única; 2ª chamada só se faltar
             const spec = bk.normalizeBookingSpec(raw, v2Prompt);
             appHtml = bk.renderBookingApp(spec, { prompt: v2Prompt, hero: (visuals as { hero: string | null } | null)?.hero ?? null });
             console.log("[ai-builder][booking]", { source: spec.source, services: spec.services.length, staff: spec.staff.length });

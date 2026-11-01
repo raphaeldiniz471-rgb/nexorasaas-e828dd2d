@@ -23,7 +23,7 @@ describe("abas desenhadas pela IA", () => {
     expect(o.html).toContain('data-act="order"');
     expect(o.html).toContain('data-act="plan"');
     expect(o.html).toContain(">Assinar</button>");
-    expect(o.html).toContain('<p class="x-n">Cartão digital de acesso com QR Code.</p>');
+    expect(o.html).toContain('<p class="x-n">Cartão digital de acesso com QR Code</p>');
     for (const t of ["Espaços", "Cafeteria", "Planos"]) expect(o.html).toContain(`>${t}</button>`);
     expect(o.html).not.toContain('data-act="go"');
   });

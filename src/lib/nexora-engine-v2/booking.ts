@@ -30,6 +30,12 @@ const isSpec = (n: string) => SPEC_WORDS.test(clean(n)) || /\?|\bcom:?\s*$/i.tes
 function brandOf(p: string): string {
   const q = p.match(/chamad[oa]\s+["“]([^"”]{2,40})["”]/i) ?? p.match(/["“]([A-ZÀ-Ú][^"”]{1,38})["”]/) ?? p.match(/chamad[oa]\s+([A-ZÀ-Ú][\wÀ-ú&'-]*(?:\s+(?:&\s+)?[A-ZÀ-Ú][\wÀ-ú&'-]*){0,3})/);
   if (q) return clean(q[1]);
+  // Nome comercial composto ("Obsidian Tattoo Atelier") — nunca cortar na palavra do nicho.
+  const STOP = /^(Crie|Criar|Quero|Faça|Faca|Fazer|Um|Uma|O|A|App|Aplicativo|Preciso|Desenvolva|Monte|Para|Com)$/;
+  for (const m of p.matchAll(/\b([A-ZÀ-Ú][\wÀ-ú&'-]+(?:\s+(?:&\s+)?[A-ZÀ-Ú][\wÀ-ú&'-]+){1,3})/g)) {
+    const w = m[1].split(/\s+/).filter((x) => !STOP.test(x));
+    if (w.length >= 2) return clean(w.join(" "));
+  }
   const n = p.match(NICHE)?.[1] ?? "Agenda";
   return n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
 }

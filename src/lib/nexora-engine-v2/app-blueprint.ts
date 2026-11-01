@@ -210,7 +210,18 @@ export function pickAccentHex(prompt: string): string | null {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
     if (Math.max(r, g, b) - Math.min(r, g, b) >= 60) return h;
   }
-  return null;
+  // Cores ditas em português (primeira citada vence; ignora "predominantemente" etc.).
+  const t = String(prompt ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const COLORS: [RegExp, string][] = [
+    [/\b(?:rubi|vinho|bordo|marsala|carmim)\b/, "#9f1239"], [/\bvermelh[oa]\b/, "#dc2626"], [/\b(?:rosa|pink)\b/, "#ec4899"],
+    [/\b(?:laranja|terracota|cobre)\b/, "#ea580c"], [/\b(?:dourad[oa]|ouro|gold)\b/, "#d4af37"], [/\b(?:amarel[oa]|ambar|mostarda)\b/, "#f59e0b"],
+    [/\b(?:verde[- ]?(?:esmeralda|musgo|oliva)?|esmeralda|menta)\b/, "#10b981"], [/\b(?:turquesa|ciano|aqua)\b/, "#06b6d4"],
+    [/\b(?:azul(?:[- ](?:royal|marinho|petroleo))?|safira|anil)\b/, "#2563eb"], [/\b(?:roxo|violeta|lilas|purpura|ametista)\b/, "#7c3aed"],
+    [/\b(?:prata|prateado|platina)\b/, "#a8b0bb"],
+  ];
+  let best: { i: number; h: string } | null = null;
+  for (const [re, h] of COLORS) { const m = re.exec(t); if (m && (!best || m.index < best.i)) best = { i: m.index, h }; }
+  return best?.h ?? null;
 }
 
 /** Compila a planta em app mobile autocontido (cardápio, adicionais, sacola, checkout, rastreio, painel). */

@@ -1432,7 +1432,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
                 const r = s.applyBookingShell(v2.html, await sh.requestBookingShell(v2Prompt, project.name ?? "", sel), sel);
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
-              } else if (v2.stages.includes("app:tabs")) {
+              } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
                 const r = s.applyTabsShell(v2.html, await sh.requestTabsShell(v2Prompt, project.name ?? "", sel), sel);
                 console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };

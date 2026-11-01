@@ -50,11 +50,17 @@ function fillProse(p: string, titles: string[]): DeclaredTab[] {
   });
 }
 
+/** Remove citação markdown (">"), negrito/itálico soltos e marcadores antes de ler. */
+const unquote = (s: string) => s.replace(/^\s*(?:>\s*)+/, "").replace(/^\s*[-*•]\s+(?=\*{0,2}\s*(?:aba|tela|se[cç][aã]o)\b)/i, "");
+/** Linha de comando ao criador, nunca conteúdo de aba. */
+const INSTRUCTION = /^(?:crie|criar|fa[cç]a|monte|gere|desenvolva|quero|preciso|identidade(?:\s+visual)?|estrutura\s+do\s+aplicativo|barra\s+inferior|regras?\s+operacionais?|observa[cç][aã]o|importante)\b/i;
+
 export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
-  const p = String(prompt ?? "");
+  const p = String(prompt ?? "").split(/\r?\n/).map(unquote).join("\n");
   const tabs: DeclaredTab[] = []; let cur: DeclaredTab | null = null;
   for (const line of p.split(/\r?\n/)) {
     const m = line.match(HEAD);
+    if (INSTRUCTION.test(clean(line))) { if (/^\s*(?:\*\*)?\s*(?:regras?|observa|importante)/i.test(clean(line))) cur = null; continue; }
     if (m && !/^s\b/i.test(m[1])) {
       const title = titleOf(m[1]);
       if (title && title.length <= 28 && !tabs.some((t) => t.title.toLowerCase() === title.toLowerCase())) {

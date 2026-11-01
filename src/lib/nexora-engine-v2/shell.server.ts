@@ -102,7 +102,7 @@ export async function requestTabsShell(prompt: string, brand: string, selectors:
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
       system: `Você é diretor de arte de apps mobile premium. O app tem as abas que o dono declarou (o núcleo já monta abas e barra inferior). Crie identidade visual E estrutura HTML únicas. Campos:
-1) "head": HTML do topo (dentro de <header>). Marcador {{brand}} obrigatório. Sem botões.
+1) "head": HTML do topo (dentro de <header>). Marcador {{brand}} obrigatório. Sem botões. Proibido inventar slogans, frases de efeito ou textos que não estejam no pedido; só nome e rótulos curtos.
 2) "item": HTML de UM cartão de item com preço (repetido pelo núcleo em todas as abas). Marcadores {{name}} e {{price}} obrigatórios, {{detail}}, {{label}} (texto da ação: Reservar/Adicionar/Assinar). Obrigatório exatamente um <button data-act="go">{{label}}</button>.
 3) "info": HTML de UM cartão informativo (texto sem preço). Marcador {{text}} obrigatório. Sem botões.
 Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva números, preços ou dados fora dos marcadores. Proibido script, eventos, links, imagens.

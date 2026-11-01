@@ -1427,9 +1427,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             if (sh.isShellActive()) {
               const s = await import("./nexora-engine-v2/shell");
               const sel = s.collectSelectors(v2.html);
-              const r = s.applyThemeCss(v2.html, await sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel), sel);
-              console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
-              if (r.applied) v2 = { ...v2, html: r.html };
+              if (bookingV2) {
+                const r = s.applyBookingShell(v2.html, await sh.requestBookingShell(v2Prompt, project.name ?? "", sel), sel);
+                console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
+                if (r.applied) v2 = { ...v2, html: r.html };
+              } else {
+                const r = s.applyThemeCss(v2.html, await sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel), sel);
+                console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
+                if (r.applied) v2 = { ...v2, html: r.html };
+              }
             }
           } catch (e) { console.warn("[ai-builder][shell-universal] ignorada", (e as Error).message); }
         }

@@ -57,3 +57,29 @@ export async function requestThemeCss(prompt: string, brand: string, kind: strin
     return null;
   }
 }
+
+/** Agendamento: IA escreve CSS + HTML livre do topo e dos cartões (serviço/profissional) com marcadores; núcleo faz os cliques. */
+export async function requestBookingShell(prompt: string, brand: string, selectors: string[]): Promise<{ css: string; hero: string; service: string; staff: string } | null> {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) return null;
+  try {
+    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+    const result = streamText({
+      model: openai.responses("openai/gpt-6-astra"),
+      maxRetries: 0,
+      system: `Você é diretor de arte de apps mobile premium de agendamento. Crie identidade visual E estrutura HTML únicas para o negócio descrito. Campos:
+1) "hero": HTML do topo da tela inicial (fica dentro de <section class="hero">). Marcadores: {{brand}} (obrigatório), {{tagline}}, {{hours}}. Obrigatório um <button data-act="book">texto</button> para agendar.
+2) "service": HTML de UM cartão de serviço (repetido pelo núcleo). Marcadores: {{name}} e {{price}} obrigatórios, {{minutes}}, {{category}}. Botões só com data-act="book" (agendar) ou data-act="detail" (ver detalhes); pelo menos um.
+3) "staff": HTML de UM cartão de profissional, sem botões. Marcadores: {{name}} obrigatório, {{role}}, {{initials}} (iniciais para avatar).
+Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva textos com números, preços, depoimentos ou dados que não sejam marcadores. Proibido script, eventos, links, imagens.
+4) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estas do núcleo: ${selectors.join(", ")}. Variáveis :root --bg --fg --card --card2 --bd --mu --ac. Cor citada no pedido prevalece. Nunca esconda/mova seletores com "nav"; toque ≥44px; contraste legível; mobile até 520px. Máx. 6000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas, tipografia forte, espaçamento múltiplo de 8px, :active scale(.98).`,
+      prompt: `App: ${brand}\nPedido do dono:\n${prompt.slice(0, 4000)}`,
+      output: Output.object({ schema: z.object({ css: z.string(), hero: z.string(), service: z.string(), staff: z.string() }) }),
+      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+    });
+    return await result.output;
+  } catch (e) {
+    console.warn("[shell] agenda IA indisponível, visual nativo", (e as Error).message);
+    return null;
+  }
+}

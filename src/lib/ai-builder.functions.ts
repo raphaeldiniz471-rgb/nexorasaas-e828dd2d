@@ -1340,10 +1340,19 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // lojas/marketplaces → fotos de produtos; SaaS/apps → logo + capa + 2 ícones.
         let itemImages: Record<string, string> = {};
         let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
+        // 1º CONTATO = IA: a leitura semântica roda antes de qualquer classificador; regex só como reserva.
+        let earlyRead: unknown = null;
+        try {
+          const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
+          earlyRead = await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead((await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe));
+        } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); }
+        const aiKind = (earlyRead as { kind?: unknown } | null)?.kind;
+        const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
-        const modularV2 = (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
-        let bookingV2 = (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
+        const modularV2 = !sovereignTabs && (await import("./nexora-engine-v2/app-modular")).isModularAppPrompt(data.message);
+        // Abas declaradas mandam; senão a IA decide; regex só se a IA falhou.
+        let bookingV2 = sovereignTabs ? false : typeof aiKind === "string" && aiKind ? aiKind === "booking" : (await import("./nexora-engine-v2/booking")).isBookingPrompt(data.message);
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
@@ -1381,12 +1390,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // LEITURA UNIVERSAL POR IA: tipo real do app + remoção de linhas de instrução (dado real preservado).
         let bookingRead: unknown = null;
         try {
-          const readRaw = await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(v2Prompt);
+          const readRaw = earlyRead; // leitura já feita no 1º contato (sem 2ª chamada)
           bookingRead = (readRaw as { booking?: unknown } | null)?.booking ?? null;
           const rd = (await import("./nexora-engine-v2/prompt-read")).applyPromptRead(v2Prompt, readRaw);
           v2Prompt = rd.prompt;
           if (rd.kind === "booking") bookingV2 = true; else if (rd.kind) bookingV2 = false; // IA é a autoridade do tipo
-          if ((await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) bookingV2 = false; // abas declaradas mandam
+          if (sovereignTabs || (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(v2Prompt)) bookingV2 = false; // abas declaradas mandam
           console.log("[ai-builder][prompt-read]", { kind: rd.kind, removed: rd.removed });
         } catch (e) { console.warn("[ai-builder][prompt-read] ignorada", (e as Error).message); }
         // APLICATIVO DE DELIVERY — Planta Baixa (IA Lovable + validação contra o prompt) → compilador de app.

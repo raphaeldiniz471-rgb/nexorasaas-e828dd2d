@@ -15,6 +15,9 @@ import {
   Image as ImageIcon,
   Rocket,
   RefreshCw,
+  Clock,
+  Target,
+  FileBarChart2,
 } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, LineChart, Line, XAxis, Tooltip } from "recharts";
 import { supabase } from "@/integrations/supabase/client";
@@ -490,7 +493,7 @@ export function MobileDashboard() {
             {greeting()}, {me?.name || "bem-vindo"}! 👋
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            Tudo sob controle. Continue criando experiências incríveis.
+            Aqui está um resumo da sua conta.
           </p>
         </div>
         <Link
@@ -543,28 +546,34 @@ export function MobileDashboard() {
       </div>
 
       {/* Finanças do mês */}
-      <Section title="Ganhos e gastos do mês" actionLabel="Relatórios" to="/relatorios">
-        <div className="grid grid-cols-3 gap-2">
-          <FinCell label="Ganhos" value={brl(fin.income)} cls="text-emerald-400" />
-          <FinCell label="Gastos" value={brl(fin.expense)} cls="text-rose-400" />
-          <FinCell label="Sobra" value={brl(fin.profit)} cls={fin.profit >= 0 ? "text-violet-300" : "text-rose-400"} />
-        </div>
-        <div className="mt-3 rounded-2xl border border-border/70 bg-card/60 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-muted-foreground">Meta de ganhos</span>
-            <input
-              type="number"
-              value={goals.monthlyGoal}
-              onChange={(e) => setGoals({ monthlyGoal: Number(e.target.value) })}
-              className="w-28 rounded-lg border border-border bg-background px-2 py-1 text-right text-xs tabular-nums"
-            />
+      <Section title="Ganhos e gastos do mês" actionLabel="Ver detalhes" to="/relatorios">
+        <div className="rounded-2xl border border-border/70 bg-card/60">
+          <div className="grid grid-cols-3 divide-x divide-border/60 p-3">
+            <FinCell label="Receitas" value={brl(fin.income)} pct={fin.goalPct} />
+            <FinCell label="Despesas" value={brl(fin.expense)} pct={fin.income > 0 ? (fin.expense / fin.income) * 100 : 0} />
+            <FinCell label="Lucro" value={brl(fin.profit)} pct={fin.income > 0 ? (fin.profit / fin.income) * 100 : 0} />
           </div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-violet-500" style={{ width: `${fin.goalPct}%` }} />
-          </div>
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
-            <span>{fin.goalPct.toFixed(0)}% atingido</span>
-            <span>Faltam {brl(Math.max(0, goals.monthlyGoal - fin.income))}</span>
+          <div className="flex gap-3 border-t border-border/60 p-3">
+            <Target className="mt-0.5 h-6 w-6 shrink-0 text-violet-400" />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium">Defina sua meta de faturamento</div>
+              <div className="text-[11px] text-muted-foreground">Estabeleça uma meta e acompanhe seu progresso.</div>
+              <div className="mt-2 flex gap-2">
+                <input
+                  type="number"
+                  placeholder="R$ 0,00"
+                  value={goalDraft}
+                  onChange={(e) => setGoalDraft(e.target.value)}
+                  className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs tabular-nums"
+                />
+                <button
+                  onClick={() => setGoals({ monthlyGoal: Number(goalDraft) || 0 })}
+                  className="shrink-0 rounded-xl bg-violet-500/15 px-4 py-2 text-xs font-semibold text-violet-300 active:scale-95"
+                >
+                  Salvar
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </Section>
@@ -574,18 +583,17 @@ export function MobileDashboard() {
         {automations.length === 0 ? (
           <Empty title="Nenhuma automação programada." cta="Criar com a IA Nexora" to="/assistente" />
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card/60 px-3">
             {automations.map((a) => (
-              <div key={a.id} className="rounded-2xl border border-border/70 bg-card/60 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-sm font-semibold">{a.name}</span>
-                  <span className="shrink-0 rounded-lg bg-violet-500/15 px-2 py-0.5 text-[10px] font-medium text-violet-300">
-                    {scheduleLabel(a)}
-                  </span>
-                </div>
-                <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
-                  {a.description || "Executa automaticamente no horário programado."}
-                </div>
+              <div key={a.id} className="flex items-center gap-3 py-3">
+                <Clock className="h-5 w-5 shrink-0 text-violet-400" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{a.name}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{scheduleLabel(a)}</span>
+                </span>
+                <span className="relative h-6 w-11 shrink-0 rounded-full bg-violet-500" aria-label="Ativa">
+                  <span className="absolute right-0.5 top-0.5 h-5 w-5 rounded-full bg-background" />
+                </span>
               </div>
             ))}
           </div>
@@ -666,37 +674,18 @@ export function MobileDashboard() {
           <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {projects.slice(0, 8).map((p) => {
               const st = statusLabel(p);
-              const pct = projectProgress(p);
               return (
                 <Link
                   key={p.id}
                   to="/projeto/$projectId/console"
                   params={{ projectId: p.id }}
-                  className="w-[70%] max-w-[260px] shrink-0 overflow-hidden rounded-2xl border border-border/70 bg-card/60"
+                  className="w-[44%] max-w-[180px] shrink-0 rounded-2xl border border-border/70 bg-card/60 p-3.5"
                 >
-                  <div className="relative h-28 w-full bg-gradient-to-br from-violet-600/30 via-violet-500/10 to-transparent">
-                    {p.cover_image_url ? (
-                      <img src={p.cover_image_url} alt={p.name ?? "Projeto"} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="grid h-full w-full place-items-center">
-                        <ImageIcon className="h-6 w-6 text-violet-300/70" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="p-3">
-                    <div className="truncate text-sm font-semibold">{p.name ?? "Projeto"}</div>
-                    <div className="truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"}</div>
-                    <span className={`mt-2 inline-block rounded-lg px-2 py-1 text-[10px] font-medium ${st.cls}`}>
-                      {st.text}
-                    </span>
-                    <div className="mt-2 flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-violet-500" style={{ width: `${pct}%` }} />
-                      </div>
-                      <span className="text-[10px] tabular-nums text-muted-foreground">{pct}%</span>
-                    </div>
-                    <div className="mt-2 text-[10px] text-muted-foreground">Editado {ago(p.updated_at)}</div>
-                  </div>
+                  <div className="truncate text-sm font-semibold">{p.name ?? "Projeto"}</div>
+                  <div className="truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"}</div>
+                  <span className={`mt-3 inline-block rounded-lg px-2 py-1 text-[10px] font-medium ${st.cls}`}>
+                    {st.text}
+                  </span>
                 </Link>
               );
             })}
@@ -847,28 +836,29 @@ function Metric({
   return (
     <Link
       to={to}
-      className="w-[44%] max-w-[180px] shrink-0 snap-start rounded-2xl border border-border/70 bg-card/60 p-3"
+      className="flex w-[64%] max-w-[230px] shrink-0 snap-start items-start gap-3 rounded-2xl border border-border/70 bg-card/60 p-3.5"
     >
-      <span className={`grid h-9 w-9 place-items-center rounded-xl ${tone}`}>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
         <Icon className="h-4 w-4" />
       </span>
-      <div className="mt-3 truncate text-[11px] text-muted-foreground">{label}</div>
-      {value === null ? (
-        <div className="mt-1 h-6 w-16 animate-pulse rounded bg-muted/50" />
-      ) : (
-        <div className="truncate text-xl font-bold tabular-nums">{value}</div>
-      )}
-      {typeof bar === "number" ? (
-        <div className="mt-2 flex items-center gap-2">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, bar)}%` }} />
-          </div>
-          <span className="text-[10px] text-emerald-400">{Math.min(100, bar)}%</span>
-        </div>
-      ) : (
-        <div className="mt-1 truncate text-[10px] text-emerald-400">{hint}</div>
-      )}
-      {typeof bar === "number" && <div className="mt-1 truncate text-[10px] text-muted-foreground">{hint}</div>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs">{label}</span>
+        {value === null ? (
+          <span className="mt-1 block h-6 w-16 animate-pulse rounded bg-muted/50" />
+        ) : (
+          <span className="mt-1 block truncate text-xl font-bold tabular-nums">{value}</span>
+        )}
+        {typeof bar === "number" ? (
+          <span className="mt-1 flex items-center gap-2">
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full rounded-full bg-violet-500" style={{ width: `${Math.min(100, bar)}%` }} />
+            </span>
+            <span className="text-[10px] text-muted-foreground">{Math.min(100, bar)}%</span>
+          </span>
+        ) : (
+          <span className="mt-1 block truncate text-[11px] text-emerald-400">{hint}</span>
+        )}
+      </span>
     </Link>
   );
 }
@@ -885,12 +875,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-5 rounded-2xl border border-border/60 bg-card/30 p-3">
+    <section className="mt-6">
       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h2 className="truncate text-base font-semibold">{title}</h2>
         {actionLabel && to ? (
-          <Link to={to} className="shrink-0 text-xs font-medium text-violet-400">
-            {actionLabel}
+          <Link to={to} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-violet-400">
+            {actionLabel} <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         ) : null}
       </div>
@@ -901,20 +891,24 @@ function Section({
 
 function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
   return (
-    <div className="rounded-2xl border border-dashed border-border/70 bg-background/30 p-6 text-center">
-      <div className="text-sm text-muted-foreground">{title}</div>
-      <Link to={to} className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-violet-400">
-        {cta} <ArrowRight className="h-4 w-4" />
-      </Link>
-    </div>
+    <Link to={to} className="flex items-center gap-4 rounded-2xl border border-border/70 bg-card/60 p-4">
+      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted/50 text-muted-foreground">
+        <FileBarChart2 className="h-5 w-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm">{title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{cta}</span>
+      </span>
+    </Link>
   );
 }
 
-function FinCell({ label, value, cls }: { label: string; value: string; cls: string }) {
+function FinCell({ label, value, pct }: { label: string; value: string; pct: number }) {
   return (
-    <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
-      <div className="truncate text-[10px] text-muted-foreground">{label}</div>
-      <div className={`mt-1 truncate text-sm font-bold tabular-nums ${cls}`}>{value}</div>
+    <div className="min-w-0 px-2 first:pl-0 last:pr-0">
+      <div className="truncate text-[11px] text-muted-foreground">{label}</div>
+      <div className="mt-1 truncate text-sm font-bold tabular-nums">{value}</div>
+      <div className="mt-1 text-[11px] text-muted-foreground">{pct.toFixed(0)}%</div>
     </div>
   );
 }

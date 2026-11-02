@@ -22,9 +22,11 @@ export function applyPromptRead(prompt: string, read: unknown): { prompt: string
   const kind = r && typeof r.kind === "string" && (READ_KINDS as readonly string[]).includes(r.kind) ? r.kind : null;
   const drop = new Set((Array.isArray(r?.instructionLines) ? r!.instructionLines : []).filter((x) => typeof x === "string").map(norm).filter((x) => x.length > 1));
   if (!drop.size) return { prompt, kind, removed: 0 };
-  let removed = 0;
+  let removed = 0, inTab = false;
   const out = prompt.split("\n").filter((line) => {
-    if (isProtectedLine(line)) return true; // abas, cores e preços nunca somem
+    if (TAB.test(unq(line))) inTab = true;
+    else if (/^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(?:regras?|observa[cç]|importante)\b/i.test(unq(line))) inTab = false;
+    if (inTab || isProtectedLine(line)) return true; // conteúdo de aba, cores e preços nunca somem
     if (drop.has(norm(line))) { removed++; return false; }
     return true;
   });

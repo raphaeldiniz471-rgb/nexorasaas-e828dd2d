@@ -25,7 +25,8 @@ export function applyPromptRead(prompt: string, read: unknown): { prompt: string
   let removed = 0, inTab = false;
   const out = prompt.split("\n").filter((line) => {
     if (TAB.test(unq(line))) inTab = true;
-    else if (/^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(?:regras?|observa[cç]|importante)\b/i.test(unq(line))) inTab = false;
+    else if (/^\s*(?:#{1,6}\s*)?(?:\*\*)?\s*(?:regras?|observa[cç]|importante)\b/i.test(unq(line))
+      || /^\s*(?:design|estilo|layout|identidade|crie|criar|quero|preciso|fa[cç]a|gere)\b/i.test(unq(line))) inTab = false; // tópico solto de instrução fecha a aba
     if (inTab || isProtectedLine(line)) return true; // conteúdo de aba, cores e preços nunca somem
     if (drop.has(norm(line))) { removed++; return false; }
     return true;

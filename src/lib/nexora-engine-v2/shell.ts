@@ -260,7 +260,8 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
     return `<article class="c x-card" data-k="item"${a}>${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
   });
   if (tpl.info) out = out.replace(/<article class="c" data-k="info"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => `<article class="c x-card" data-k="info"${a}>${fill(tpl.info, { text: attr(a, "d") })}</article>`);
-  if (tpl.head) out = out.replace(/<header>([^<]*)<\/header>/, (_m, b: string) => `<header>${fill(tpl.head, { brand: b })}</header>`);
+  // Hero da IA vive só na aba Início; o topo fino continua em todas as abas.
+  if (tpl.head) out = out.replace(/<header>([^<]*)<\/header>([\s\S]*?<section class="s on" id="t0">)/, (_m, b: string, sec: string) => `<header>${b}</header>${sec}<div class="x-hero">${fill(tpl.head, { brand: b })}</div>`);
   const n = Object.keys(tpl).length;
   return { html: out, applied: out !== html, tpl: n };
 }

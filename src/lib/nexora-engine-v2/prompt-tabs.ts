@@ -10,6 +10,8 @@ export const isTabHeadLine = (line: string) => /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[
 
 const HEAD = /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\s*(?:\d{1,2}\s*)?[:\-–.]?\s*(?:d[eoa]s?\s+)?([^\n]+)$/i;
 const STYLE = /\b(cor(?:es)?|estilo|design|visual|paleta|fonte|tipografia|layout|moderno|minimalista|mobile-?first)\b|#[0-9a-f]{3,8}\b/i;
+/** Dentro de uma aba só a linha que DECLARA estilo é descartada; "Design limpo" num serviço é conteúdo. */
+const STYLE_LINE = /^(?:cor(?:es)?|estilo|design|visual|paleta|fonte|tipografia|layout|identidade)\b[^:]{0,20}:|^#[0-9a-f]{3,8}\b/i;
 const ROUTINE = /\b(rotinas?|h[aá]bitos?|treinos?|checklist|hidrata[cç][aã]o)\b/i;
 
 const clean = (s: string) => s.replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").replace(/[.;:]+$/, "").replace(/^["“'](.*)["”']$/, "$1").trim();
@@ -53,7 +55,7 @@ function fillProse(p: string, titles: string[]): DeclaredTab[] {
 /** Remove citação markdown (">"), negrito/itálico soltos e marcadores antes de ler. */
 export const unquote = (s: string) => s.replace(/^\s*(?:>\s*)+/, "").replace(/^\s*[-*•]\s+(?=\*{0,2}\s*(?:aba|tela|se[cç][aã]o)\b)/i, "");
 /** Linha de comando ao criador, nunca conteúdo de aba. */
-export const INSTRUCTION = /^(?:crie|criar|fa[cç]a|monte|gere|desenvolva|quero|preciso|identidade(?:\s+visual)?|estrutura\s+do\s+aplicativo|barra\s+inferior|regras?\s+operacionais?|observa[cç][aã]o|importante)\b/i;
+export const INSTRUCTION = /^(?:crie|criar|fa[cç]a|monte|gere|desenvolva|quero|preciso|identidade(?:\s+visual)?|estrutura\s+do\s+aplicativo|barra\s+inferior|regras?\b|observa[cç][aã]o|importante)\b/i;
 
 export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
   const p = String(prompt ?? "").split(/\r?\n/).map(unquote).join("\n");
@@ -71,7 +73,7 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
       }
     }
     const t = clean(line);
-    if (cur && t && !STYLE.test(t) && t.length >= 3) cur.lines.push(t);
+    if (cur && t && !STYLE_LINE.test(t) && t.length >= 3) cur.lines.push(t);
   }
   if (tabs.length < 2) {
     const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:\s*([^.\n]{3,200})/i);
@@ -101,6 +103,8 @@ export function pickPromptColor(prompt: string): string {
 /** Nome do cabeçalho: "Aplicativo Mobile-First: Hospital & Centro Médico São Lucas". */
 export function pickHeaderBrand(prompt: string): string | null {
   const p = String(prompt ?? "");
+  const q = p.match(/\b(?:aplicativo|app)\b[^\n"“]{0,60}?["“]([^"”\n]{3,80})["”]/i);
+  if (q) return q[1].split(/\s+[-–|]\s+/)[0].trim();
   const m = p.match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im)
     ?? p.match(/\b(?:aplicativo|app)\b[^\n.:]{0,30}?\bpara\s+(?:o|a|os|as)\s+([A-ZÀ-Ú][^\n.,;:]{2,60})/);
   return m ? m[1].replace(/[.;]+$/, "").trim() : null;

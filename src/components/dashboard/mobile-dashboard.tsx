@@ -126,6 +126,10 @@ function statusLabel(p: Project) {
 export function MobileDashboard() {
   const qc = useQueryClient();
   const [goals, setGoals] = useGoals();
+  const [goalDraft, setGoalDraft] = useState("");
+  useEffect(() => {
+    if (goals.monthlyGoal) setGoalDraft(String(goals.monthlyGoal));
+  }, [goals.monthlyGoal]);
   const creditsFn = useServerFn(getCreditsState);
   const [period, setPeriod] = useState<(typeof PERIODS)[number]["key"]>("30D");
 

@@ -155,7 +155,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
       const hl = price && first ? (first = false, " hl") : "";
       return price
         ? `<article class="c${hl}" data-k="item" data-n="${n}" data-d="${d}" data-p="${pr}" data-a="${a}"><i class="ic" aria-hidden="true">${esc(clean(name).charAt(0).toUpperCase())}</i><div class="tx"><b>${n}</b>${rest.length ? `<p>${d}</p>` : ""}</div><div class="ac"><span class="pr">${pr}</span><button class="go" data-act="${a}" data-item="${n}" data-price="${pr}">${ACT_LABEL[a]}</button></div></article>`
-        : `<article class="c${l.length > 60 ? " w" : ""}" data-k="info" data-d="${esc(l)}">${infoIcon(l)}<p class="in">${esc(l.replace(/^[-–•*\s]+/, ""))}</p></article>`;
+        : `<article class="c${l.length > 40 ? " w" : ""}" data-k="info" data-d="${esc(l)}">${infoIcon(l)}<p class="in">${esc(l.replace(/^[-–•*\s]+/, ""))}</p></article>`;
     }).join("");
     const kind = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title) ? " k-team" : /hor[aá]rio|local|endere|contato|onde/i.test(t.title) ? " k-loc" : i === 0 ? " k-home" : "";
     const route = kind === " k-loc" ? `<a class="go rt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(brand)}">Como chegar</a>` : "";

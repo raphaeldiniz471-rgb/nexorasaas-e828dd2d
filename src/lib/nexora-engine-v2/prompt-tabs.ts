@@ -138,10 +138,25 @@ function heroCard(brand: string, hero: string | null | undefined, t: DeclaredTab
   if (nums.length) pills.push(`A partir de R$ ${Math.min(...nums).toFixed(2).replace(".", ",")}`);
   const hours = tabs.flatMap((x) => x.lines).find((l) => /\d{1,2}h|\d{1,2}:\d{2}/.test(l) && l.length < 50);
   if (hours) pills.push(hours.replace(/^[-–•*\s]+/, ""));
-  void t;
   const svc = tabs.findIndex((x) => x.lines.some((l) => PRICE.test(l)));
   const go = svc >= 0 ? `<button class="ga" data-goto="${svc}" aria-label="Ver serviços">→</button>` : "";
-  return `<div class="hc">${hero ? `<img src="${esc(hero)}" alt="">` : ""}<div class="pl">${pills.map((p) => `<span class="pi">${esc(p)}</span>`).join("")}</div><h1>${esc(brand)}</h1>${go}</div>`;
+  // Chamada da capa: frase curta do próprio prompt (aba Início) — nunca repete o nome da marca.
+  const head = heroHeadline(brand, t, tabs);
+  return `<div class="hc">${hero ? `<img src="${esc(hero)}" alt="">` : ""}<div class="pl">${pills.slice(0, 2).map((p) => `<span class="pi">${esc(p)}</span>`).join("")}</div><h1>${esc(head)}</h1>${go}</div>`;
+}
+/** Frase de destaque da capa vinda do prompt; sem frase curta usa o título da aba de serviços. */
+export function heroHeadline(brand: string, t: DeclaredTab, tabs: DeclaredTab[]): string {
+  const b = brand.toLowerCase();
+  const line = t.lines.map((l) => l.replace(/^[-–•*\s]+/, "").replace(/^[^:]{2,30}:\s*/, "").trim())
+    .find((l) => !PRICE.test(l) && l.length >= 8 && l.length <= 60 && !l.toLowerCase().includes(b));
+  if (line) return line.replace(/[.;]$/, "");
+  const svc = tabs.find((x) => x.lines.some((l) => PRICE.test(l)));
+  return svc ? svc.title : t.title;
+}
+/** Saudação sutil por horário do aparelho (ou frase do dono: Saudação: "..."). */
+export function greeting(prompt: string): string {
+  const own = prompt.match(/sauda[cç][aã]o[^:\n]{0,20}:\s*["“]?([^"”\n]{3,80})/i)?.[1]?.trim();
+  return `<div class="gr"><b id="nx-gr">${own ? esc(own) : "Olá"}</b><small>Que bom ter você aqui.</small></div>${own ? "" : `<script>(function(){var h=new Date().getHours(),g=document.getElementById('nx-gr');g&&(g.textContent=h>=5&&h<12?'Bom dia':h<18&&h>=12?'Boa tarde':'Boa noite')})()</script>`}`;
 }
 /** Endereço real do prompt (linha com rua/avenida), usado no botão Rota e em "Como chegar". */
 export const pickAddress = (p: string): string => { const m = p.match(/(?:endere[cç]o\s*[:\-–]\s*)?((?:rua|r\.|av\.|avenida|alameda|travessa|rodovia|pra[cç]a|estrada)\s[^\n]{3,120})/i); return m ? m[1].replace(/[*_`]/g, "").replace(/[.;]\s*$/, "").trim() : ""; };

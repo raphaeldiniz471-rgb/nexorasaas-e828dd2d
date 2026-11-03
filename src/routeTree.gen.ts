@@ -111,6 +111,7 @@ import { Route as AuthenticatedTasksNewRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authenticated/whatsapp/index'
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
+import { Route as ApiPublicAppAuthRouteImport } from './routes/api/public/app-auth'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
 import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
 import { Route as ApiPublicDlvTrackRouteImport } from './routes/api/public/dlv-track'
@@ -707,6 +708,11 @@ const AuthenticatedWorkspaceConviteRoute =
     path: '/workspace/convite',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicAppAuthRoute = ApiPublicAppAuthRouteImport.update({
+  id: '/api/public/app-auth',
+  path: '/api/public/app-auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAppPayRoute = ApiPublicAppPayRouteImport.update({
   id: '/api/public/app-pay',
   path: '/api/public/app-pay',
@@ -1143,6 +1149,7 @@ export interface FileRoutesByFullPath {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1303,6 +1310,7 @@ export interface FileRoutesByTo {
   '/tasks/new': typeof AuthenticatedTasksNewRoute
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1467,6 +1475,7 @@ export interface FileRoutesById {
   '/_authenticated/tasks/new': typeof AuthenticatedTasksNewRoute
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
+  '/api/public/app-auth': typeof ApiPublicAppAuthRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
@@ -1631,6 +1640,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/workspace/convite'
+    | '/api/public/app-auth'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -1791,6 +1801,7 @@ export interface FileRouteTypes {
     | '/tasks/new'
     | '/whatsapp/templates'
     | '/workspace/convite'
+    | '/api/public/app-auth'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -1954,6 +1965,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tasks/new'
     | '/_authenticated/whatsapp/templates'
     | '/_authenticated/workspace_/convite'
+    | '/api/public/app-auth'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
@@ -2058,6 +2070,7 @@ export interface RootRouteChildren {
   SaasLoginRoute: typeof SaasLoginRoute
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
+  ApiPublicAppAuthRoute: typeof ApiPublicAppAuthRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
   ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
   ApiPublicDlvTrackRoute: typeof ApiPublicDlvTrackRoute
@@ -2832,6 +2845,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkspaceConviteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/app-auth': {
+      id: '/api/public/app-auth'
+      path: '/api/public/app-auth'
+      fullPath: '/api/public/app-auth'
+      preLoaderRoute: typeof ApiPublicAppAuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/app-pay': {
       id: '/api/public/app-pay'
       path: '/api/public/app-pay'
@@ -3496,6 +3516,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasLoginRoute: SaasLoginRoute,
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
+  ApiPublicAppAuthRoute: ApiPublicAppAuthRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
   ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,
   ApiPublicDlvTrackRoute: ApiPublicDlvTrackRoute,

@@ -101,6 +101,7 @@ export async function requestTabsShell(prompt: string, brand: string, selectors:
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
+      abortSignal: AbortSignal.timeout(12_000), // atrasou → acabamento nativo; nunca estoura os 30s da borda
       system: `Você é diretor de arte de apps mobile premium. O app tem as abas que o dono declarou (o núcleo já monta abas e barra inferior). Crie identidade visual E estrutura HTML únicas. Campos:
 1) "head": HTML do topo (dentro de <header>). Marcador {{brand}} obrigatório. Sem botões. Proibido inventar slogans, frases de efeito ou textos que não estejam no pedido; só nome e rótulos curtos.
 2) "item": HTML de UM cartão de item com preço (repetido pelo núcleo em todas as abas). Marcadores {{name}} e {{price}} obrigatórios, {{detail}}, {{label}} (texto da ação: Reservar/Adicionar/Assinar). Obrigatório exatamente um <button data-act="go">{{label}}</button>.

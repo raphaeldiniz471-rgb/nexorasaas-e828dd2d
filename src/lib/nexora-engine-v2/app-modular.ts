@@ -254,6 +254,24 @@ export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null
 
 /** Cena fotográfica lifestyle do banner, extraída do próprio prompt (qualquer nicho). */
 export function modularHeroPrompt(prompt: string, brand: string): string {
-  const ctx = String(prompt ?? "").replace(/\s+/g, " ").slice(0, 260);
-  return `Authentic lifestyle photography for a mobile app called "${brand}". Scene: real people or the real environment described here: ${ctx}. Natural true-to-life colors, natural light, shallow depth of field, candid and premium, wide composition, photorealistic, no 3D render, no illustration, no color tint, no text, no letters, no logos, no watermark`;
+  const p = String(prompt ?? "");
+  // Remove palavras de "app/celular" para a IA não desenhar mãos segurando telefone.
+  const ctx = p.replace(/\b(aplicativos?|apps?|mobile(-first)?|celular(es)?|smartphones?|telas?|abas?)\b/gi, "").replace(/\s+/g, " ").slice(0, 220);
+  const scene = heroSceneFor(p);
+  return `Editorial architectural photograph of the real place of the business "${brand}". ${scene}. Context: ${ctx}. Wide cinematic composition, bright natural light, rich true-to-life colors, sharp focus, magazine quality, photorealistic. Strictly no hands, no phones, no smartphones, no screens, no mockups, no devices, no 3D render, no illustration, no stock-photo clichés, no text, no letters, no logos, no watermark`;
+}
+
+/** Cena fotográfica por nicho: o lugar real do negócio, nunca alguém usando o app. */
+export function heroSceneFor(prompt: string): string {
+  const t = String(prompt ?? "").toLowerCase();
+  if (/hospital|cl[ií]nica|m[eé]dic|sa[uú]de|consult[oó]rio|odonto|dentist|laborat/.test(t)) return "High-end modern hospital or medical center: bright sunlit minimalist reception with glass, white surfaces and warm wood, calm and clean, Architectural Digest style";
+  if (/barbear|barber/.test(t)) return "Upscale luxury barbershop interior: vintage leather barber chairs, warm amber lighting, dark wood and brass, mirrors, high-end editorial look";
+  if (/sal[aã]o|beleza|est[eé]tica|manicure|spa\b/.test(t)) return "Elegant modern beauty salon interior: soft light, clean styling stations, plants, refined premium atmosphere";
+  if (/restaurante|pizzar|hamburg|caf[eé]|bistr|bar\b|lanchonete|cozinha/.test(t)) return "Inviting upscale restaurant interior with beautifully plated signature dish in the foreground, warm ambient light";
+  if (/academia|fitness|crossfit|pilates|treino|yoga/.test(t)) return "Premium modern gym or studio interior, natural light, clean equipment, motivating atmosphere";
+  if (/hotel|pousada|resort/.test(t)) return "Luxury hotel lobby or resort view, golden hour light, refined architecture";
+  if (/advoca|escrit[oó]rio|cowork|contab|consultoria|empresa/.test(t)) return "Modern corporate office interior with natural light, glass and wood, sophisticated and calm";
+  if (/escola|curso|faculdade|educa/.test(t)) return "Bright modern campus or classroom architecture, natural light, inspiring";
+  if (/pet|veterin/.test(t)) return "Bright modern veterinary clinic interior with a calm happy dog, clean and warm";
+  return "The real physical place where this business operates, shown as a beautiful architectural interior or exterior";
 }

@@ -17,7 +17,7 @@ describe("abas desenhadas pela IA", () => {
   if (!r.ok) throw new Error("motor falhou");
   it("IA redesenha cartões mantendo dados e ações reais", () => {
     const o = applyTabsShell(r.html, AI, [".c"]);
-    expect(o.tpl).toBe(3);
+    expect(o.tpl).toBe(2); expect(o.html).not.toContain("x-hero\">");
     expect(o.html).toContain('class="x-i"');
     expect(o.html).toContain('data-act="reserve" data-item="Salas de reunião privativas"');
     expect(o.html).toContain('data-act="order"');

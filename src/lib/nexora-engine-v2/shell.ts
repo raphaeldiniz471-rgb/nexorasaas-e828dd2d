@@ -261,7 +261,10 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
   });
   if (tpl.info) out = out.replace(/<article class="c" data-k="info"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => `<article class="c x-card" data-k="info"${a}>${fill(tpl.info, { text: attr(a, "d") })}</article>`);
   // Hero da IA vive só na aba Início; o topo fino continua em todas as abas.
-  if (tpl.head) out = out.replace(/<header>([^<]*)<\/header>([\s\S]*?<section class="s nx-cur[^"]*" id="t0">)/, (_m, b: string, sec: string) => `<header>${b}</header>${sec}<div class="x-hero">${fill(tpl.head, { brand: b })}</div>`);
+  // Topo da IA não é mais inserido: repetia o nome da marca. Saudação + capa nativas abrem a tela.
+  delete tpl.head;
+  // Tema claro pedido no prompt: trava as cores de fundo depois do CSS da IA.
+  if (out.includes('data-theme="light"')) out = out.replace("</head>", `<style id="nx-light-lock">:root{--bg:#ffffff!important;--sf:#f8fafc!important;--tx:#0f172a!important;--mu:#64748b!important;--bd:rgba(15,23,42,.08)!important}html,body{background-color:#ffffff!important;color:#0f172a!important}header,.m-nav{background:rgba(255,255,255,.86)!important;color:#0f172a!important}.s:not(.k-home) .g,.c,.x-card{background-color:#f8fafc!important;color:#0f172a!important}.m-nav button{color:#64748b!important}.m-nav button.nx-cur{color:var(--p)!important}</style></head>`);
   const n = Object.keys(tpl).length;
   return { html: out, applied: out !== html, tpl: n };
 }

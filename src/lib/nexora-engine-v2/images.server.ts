@@ -99,11 +99,38 @@ export function heroScene(prompt: string): string {
   return "Editorial commercial photography of the actual products shown in their real context of use, in an authentic setting that fits the theme, soft natural light, shallow depth of field, products on the right side";
 }
 
+/** Nicho da capa (palavra-chave estável) para reaproveitar fotos reais do acervo. */
+export function heroNicheTag(prompt: string): string | null {
+  const m = prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/\b(barbearia|hospital|clinica|odonto|dentista|academia|restaurante|pizzaria|hamburgueria|cafeteria|padaria|salao|estetica|spa|pet ?shop|veterinari|hotel|pousada|coworking|escola|imobiliaria|advocacia|farmacia|oficina|lavanderia|floricultura|igreja|studio|tatuagem|lounge|bar)\w*/);
+  return m ? m[1].replace(/\s/g, "") : null;
+}
+const HERO_FAST_MS = 14_000;
+
 export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Apps com abas/rotina: foto nova em até 14s; se atrasar, foto real do acervo do mesmo nicho (instantâneo).
+  if (opts.kind === "modular") {
+    if (opts.skipHero) return out;
+    const tag = heroNicheTag(opts.prompt);
+    const stock = tag ? findInCatalog(supabaseAdmin, "hero", tag).catch(() => null) : Promise.resolve(null);
+    const prompt = modularHeroPrompt(opts.prompt, opts.brand);
+    const fresh = withDeadline((async () => {
+      try {
+        const bytes = await generateOne(apiKey, prompt, "1536x1024", HERO_QUALITY);
+        if (!bytes) return null;
+        const path = `${opts.projectId}/v2-visual-hero.png`;
+        const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
+        if (up.error) return null;
+        if (tag) await saveToCatalog(supabaseAdmin, "hero", tag, path, prompt).catch(() => {});
+        return urlFor(path);
+      } catch { return null; }
+    })(), HERO_FAST_MS, () => null);
+    out.hero = (await fresh) ?? (await stock);
+    return out;
+  }
   const colors = [...new Set((opts.prompt.toLowerCase().match(/\b(preto|branco|cinza|dourad[oa]s?|ouro|verde|azul|roxo|violeta|vermelho|laranja|rosa|amarelo|bege|marrom|bronze|prata|ciano|turquesa)\b/g) ?? []))].slice(0, 4).join(", ");
   const glow = colors ? `color palette strictly: ${colors}` : "subtle accent glow";
   const style = `ultra-detailed premium 3D render, frosted glass and brushed metal, caustic reflections, volumetric soft studio lighting, depth of field, 8k octane quality, dark background, ${glow}, no text, no letters, no watermark`;

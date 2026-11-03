@@ -456,6 +456,13 @@
       "when": 1792984047582,
       "tag": "0064_delivery_orders_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1793718590922,
+      "tag": "0065_app_end_users",
+      "breakpoints": true
     }
   ]
 }

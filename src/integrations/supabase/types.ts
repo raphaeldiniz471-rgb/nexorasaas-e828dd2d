@@ -573,6 +573,56 @@ export type Database = {
         }
         Relationships: []
       }
+      app_end_users: {
+        Row: {
+          created_at: string
+          email: string
+          failed_logins: number
+          google_sub: string | null
+          id: string
+          ip_hash: string | null
+          last_login_at: string | null
+          locked_until: string | null
+          name: string
+          password_hash: string | null
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          failed_logins?: number
+          google_sub?: string | null
+          id?: string
+          ip_hash?: string | null
+          last_login_at?: string | null
+          locked_until?: string | null
+          name: string
+          password_hash?: string | null
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          failed_logins?: number
+          google_sub?: string | null
+          id?: string
+          ip_hash?: string | null
+          last_login_at?: string | null
+          locked_until?: string | null
+          name?: string
+          password_hash?: string | null
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_end_users_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       application_execution_events: {
         Row: {
           created_at: string

@@ -1,0 +1,66 @@
+/**
+ * Contas reais dos apps gerados (usuários finais, separados das contas Nexora).
+ * Funções puras (WebCrypto) — sem env, testáveis. O servidor injeta o segredo.
+ */
+const enc = new TextEncoder();
+const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+const hmacKey = (secret: string) =>
+  crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+
+/** Token assinado `payload.assinatura` com expiração `x` (segundos). */
+export async function signToken(payload: Record<string, unknown>, secret: string, ttlSec: number): Promise<string> {
+  const body = b64u(enc.encode(JSON.stringify({ ...payload, x: Math.floor(Date.now() / 1000) + ttlSec })));
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret), enc.encode(body)));
+  return `${body}.${b64u(sig)}`;
+}
+
+export async function verifyToken<T = Record<string, unknown>>(token: string, secret: string): Promise<T | null> {
+  const [body, sig] = String(token ?? "").split(".");
+  if (!body || !sig) return null;
+  try {
+    const ok = await crypto.subtle.verify("HMAC", await hmacKey(secret), unb64u(sig), enc.encode(body));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(unb64u(body))) as T & { x?: number };
+    if (!p.x || p.x < Date.now() / 1000) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+const ITER = 100_000;
+async function derive(pw: string, salt: Uint8Array, iter: number) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, k, 256));
+}
+
+export async function hashPassword(pw: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return `pbkdf2$${ITER}$${b64u(salt)}$${b64u(await derive(pw, salt, ITER))}`;
+}
+
+export async function verifyPassword(pw: string, stored: string | null | undefined): Promise<boolean> {
+  const [alg, it, s, h] = String(stored ?? "").split("$");
+  if (alg !== "pbkdf2" || !s || !h) return false;
+  const a = await derive(pw, unb64u(s), Number(it) || ITER), b = unb64u(h);
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+
+/** Marca o HTML do app com o id do projeto e a origem da API (só se tiver a tela de entrada). */
+export function injectAppAuthMeta(html: string, projectId: string, apiOrigin: string): string {
+  if (!html.includes('id="nx-gate"') || html.includes('name="nx-app"')) return html;
+  const q = (s: string) => s.replace(/[&"<>]/g, "");
+  const meta = `<meta name="nx-app" content="${q(projectId)}" data-api="${q(apiOrigin.replace(/\/$/, ""))}">`;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${meta}</head>`) : meta + html;
+}
+
+/** Máximo de contas por rede/aparelho em cada app. */
+export const APP_MAX_ACCOUNTS_PER_IP = 5;
+/** Tentativas de senha erradas antes do bloqueio temporário. */
+export const APP_MAX_FAILED_LOGINS = 5;
+export const APP_LOCK_MINUTES = 15;

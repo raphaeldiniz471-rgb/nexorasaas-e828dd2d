@@ -1,0 +1,191 @@
+// Server-only: contas dos usuários finais dos apps gerados. Importar só dentro de handlers.
+import {
+  APP_LOCK_MINUTES,
+  APP_MAX_ACCOUNTS_PER_IP,
+  APP_MAX_FAILED_LOGINS,
+  hashPassword,
+  signToken,
+  verifyPassword,
+  verifyToken,
+} from "@/lib/app-auth";
+import { CALLBACK_URL, clientCreds } from "@/lib/ads-oauth.server";
+import { nexoraSubdomainUrl, normalizeHostname } from "@/lib/public-site-routing";
+
+const SESSION_TTL = 60 * 60 * 24 * 30;
+const secret = () => {
+  const s = process.env.APP_AUTH_SECRET;
+  if (!s) throw new Error("APP_AUTH_SECRET ausente");
+  return s;
+};
+const admin = async () => (await import("@/integrations/supabase/client.server")).supabaseAdmin;
+
+export class AppAuthError extends Error {
+  constructor(public status: number, msg: string) {
+    super(msg);
+  }
+}
+
+async function ipHash(projectId: string, ip: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${projectId}:${ip}`));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function assertProject(projectId: string) {
+  const { data } = await (await admin())
+    .from("ai_builder_projects")
+    .select("id,deleted_at")
+    .eq("id", projectId)
+    .maybeSingle();
+  if (!data || data.deleted_at) throw new AppAuthError(404, "App não encontrado");
+}
+
+async function assertIpQuota(projectId: string, ip: string) {
+  const h = await ipHash(projectId, ip);
+  const { count } = await (await admin())
+    .from("app_end_users")
+    .select("id", { count: "exact", head: true })
+    .eq("project_id", projectId)
+    .eq("ip_hash", h);
+  if ((count ?? 0) >= APP_MAX_ACCOUNTS_PER_IP)
+    throw new AppAuthError(429, `Limite de ${APP_MAX_ACCOUNTS_PER_IP} contas por rede neste app.`);
+  return h;
+}
+
+const session = async (u: { id: string; project_id: string; name: string; email: string }) => ({
+  s: await signToken({ u: u.id, p: u.project_id, k: "s" }, secret(), SESSION_TTL),
+  n: u.name,
+  e: u.email,
+});
+
+export async function appSignup(projectId: string, name: string, email: string, password: string, ip: string) {
+  await assertProject(projectId);
+  const h = await assertIpQuota(projectId, ip);
+  const { data, error } = await (await admin())
+    .from("app_end_users")
+    .insert({ project_id: projectId, name, email: email.toLowerCase(), password_hash: await hashPassword(password), ip_hash: h, last_login_at: new Date().toISOString() })
+    .select("id,project_id,name,email")
+    .single();
+  if (error?.code === "23505") throw new AppAuthError(409, "E-mail já cadastrado. Entre com sua senha.");
+  if (error || !data) throw new AppAuthError(500, "Não foi possível criar a conta");
+  return session(data);
+}
+
+export async function appLogin(projectId: string, email: string, password: string) {
+  const db = await admin();
+  const { data: u } = await db
+    .from("app_end_users")
+    .select("id,project_id,name,email,password_hash,failed_logins,locked_until")
+    .eq("project_id", projectId)
+    .eq("email", email.toLowerCase())
+    .maybeSingle();
+  if (!u) throw new AppAuthError(401, "E-mail ou senha incorretos");
+  if (u.locked_until && new Date(u.locked_until).getTime() > Date.now())
+    throw new AppAuthError(429, `Muitas tentativas. Tente de novo em ${APP_LOCK_MINUTES} minutos.`);
+  if (!u.password_hash) throw new AppAuthError(400, "Esta conta usa Entrar com Google.");
+  if (!(await verifyPassword(password, u.password_hash))) {
+    const f = (u.failed_logins ?? 0) + 1;
+    await db
+      .from("app_end_users")
+      .update(f >= APP_MAX_FAILED_LOGINS ? { failed_logins: 0, locked_until: new Date(Date.now() + APP_LOCK_MINUTES * 60_000).toISOString() } : { failed_logins: f })
+      .eq("id", u.id);
+    throw new AppAuthError(401, "E-mail ou senha incorretos");
+  }
+  await db.from("app_end_users").update({ failed_logins: 0, locked_until: null, last_login_at: new Date().toISOString() }).eq("id", u.id);
+  return session(u);
+}
+
+export async function appMe(token: string) {
+  const p = await verifyToken<{ u: string; p: string; k: string }>(token, secret());
+  if (!p || p.k !== "s") throw new AppAuthError(401, "Sessão expirada");
+  const { data: u } = await (await admin())
+    .from("app_end_users")
+    .select("id,project_id,name,email")
+    .eq("id", p.u)
+    .eq("project_id", p.p)
+    .maybeSingle();
+  if (!u) throw new AppAuthError(401, "Sessão expirada");
+  return { n: u.name, e: u.email };
+}
+
+/** Só volta para a própria Nexora ou para domínios publicados deste app (evita redirecionamento aberto). */
+export async function isAllowedReturn(ret: string, projectId: string, ownOrigins: string[]) {
+  let url: URL;
+  try {
+    url = new URL(ret);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.hostname !== "localhost") return false;
+  const host = normalizeHostname(url.host);
+  if (ownOrigins.some((o) => normalizeHostname(o) === host)) return true;
+  const { data } = await (await admin())
+    .from("published_sites")
+    .select("slug,primary_domain")
+    .eq("project_id", projectId);
+  return (data ?? []).some(
+    (s) => normalizeHostname(nexoraSubdomainUrl(s.slug)) === host || normalizeHostname(s.primary_domain ?? "") === host,
+  );
+}
+
+export async function googleStartUrl(projectId: string, ret: string, ownOrigins: string[]) {
+  await assertProject(projectId);
+  if (!(await isAllowedReturn(ret, projectId, ownOrigins))) throw new AppAuthError(400, "Endereço de retorno inválido");
+  const state = "app." + (await signToken({ p: projectId, r: ret, k: "g" }, secret(), 600));
+  const { clientId } = clientCreds("google");
+  const q = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: CALLBACK_URL(),
+    response_type: "code",
+    scope: "openid email profile",
+    state,
+    prompt: "select_account",
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${q}`;
+}
+
+/** Retorno do Google (estado começa com "app."): cria/entra na conta e volta ao app com a sessão no fragmento. */
+export async function googleCallback(state: string, code: string | null, ip: string): Promise<string> {
+  const st = await verifyToken<{ p: string; r: string; k: string }>(state.slice(4), secret());
+  if (!st || st.k !== "g") throw new AppAuthError(400, "Sessão de login expirou");
+  const back = (frag: string) => `${st.r.split("#")[0]}#${frag}`;
+  try {
+    if (!code) return back("nx_err=" + encodeURIComponent("Login com Google cancelado"));
+    const { clientId, clientSecret } = clientCreds("google");
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ code, client_id: clientId, client_secret: clientSecret, redirect_uri: CALLBACK_URL(), grant_type: "authorization_code" }),
+    });
+    if (!r.ok) throw new AppAuthError(502, "Google recusou o login");
+    const { id_token } = (await r.json()) as { id_token?: string };
+    // id_token veio direto do Google por TLS (OIDC §3.1.3.7): basta conferir aud/emissor/e-mail.
+    const c = JSON.parse(atob(String(id_token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))) as {
+      aud?: string; iss?: string; sub?: string; email?: string; email_verified?: boolean; name?: string;
+    };
+    if (c.aud !== clientId || !/accounts\.google\.com$/.test(c.iss ?? "") || !c.sub || !c.email || !c.email_verified)
+      throw new AppAuthError(400, "Conta Google não verificada");
+    const db = await admin();
+    const email = c.email.toLowerCase();
+    let { data: u } = await db
+      .from("app_end_users")
+      .select("id,project_id,name,email,google_sub")
+      .eq("project_id", st.p)
+      .eq("email", email)
+      .maybeSingle();
+    if (u) {
+      await db.from("app_end_users").update({ google_sub: u.google_sub ?? c.sub, last_login_at: new Date().toISOString() }).eq("id", u.id);
+    } else {
+      const h = await assertIpQuota(st.p, ip);
+      const ins = await db
+        .from("app_end_users")
+        .insert({ project_id: st.p, email, name: (c.name || email.split("@")[0]).slice(0, 80), google_sub: c.sub, ip_hash: h, last_login_at: new Date().toISOString() })
+        .select("id,project_id,name,email,google_sub")
+        .single();
+      if (ins.error || !ins.data) throw new AppAuthError(500, "Não foi possível criar a conta");
+      u = ins.data;
+    }
+    return back("nx_s=" + (await session(u)).s);
+  } catch (e) {
+    return back("nx_err=" + encodeURIComponent(e instanceof AppAuthError ? e.message : "Falha no login com Google"));
+  }
+}

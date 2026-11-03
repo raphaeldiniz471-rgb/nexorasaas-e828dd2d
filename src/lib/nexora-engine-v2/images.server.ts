@@ -104,7 +104,7 @@ export function heroNicheTag(prompt: string): string | null {
   const m = prompt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/\b(barbearia|hospital|clinica|odonto|dentista|academia|restaurante|pizzaria|hamburgueria|cafeteria|padaria|salao|estetica|spa|pet ?shop|veterinari|hotel|pousada|coworking|escola|imobiliaria|advocacia|farmacia|oficina|lavanderia|floricultura|igreja|studio|tatuagem|lounge|bar)\w*/);
   return m ? m[1].replace(/\s/g, "") : null;
 }
-const HERO_FAST_MS = 14_000;
+const HERO_FAST_MS = 22_000;
 
 export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };

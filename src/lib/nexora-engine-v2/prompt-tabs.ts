@@ -4,6 +4,21 @@
  * sob cada uma — sem dias da semana, checklist, cesta ou rastreio que não foram pedidos.
  */
 import { pickAccentHex } from "./app-blueprint";
+import { findGif, isGymPrompt } from "./gym-gifs";
+/** Ícone vetorial da aba na barra inferior, deduzido do título. */
+export function navIcon(t: string, i: number): string {
+  const P: [RegExp, string][] = [
+    [/in[ií]cio|home|principal/i, '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'],
+    [/treino|exerc|modalidad|muscul/i, '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
+    [/plano|pre[cç]o|mensal|assin/i, '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'],
+    [/equipe|corpo|profiss|barbeir|m[eé]dic|time/i, '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/>'],
+    [/unidade|local|endere|contato|hor[aá]rio|onde|atendimento/i, '<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>'],
+    [/perfil|conta/i, '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'],
+    [/dieta|card[aá]pio|menu|nutri/i, '<path d="M4 3v8a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-3 5-3 8h3v10"/>'],
+  ];
+  const d = P.find(([r]) => r.test(t))?.[1] ?? (i === 0 ? P[0][1] : '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>');
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+}
 export type DeclaredTab = { title: string; lines: string[] };
 /** Linha que declara uma aba/tela — nunca pode ser apagada como "instrução". */
 export const isTabHeadLine = (line: string) => /^\s*(?:#{1,6}\s*)?(?:\d{1,2}\s*[.)\-–]\s*)?(?:\*\*)?\s*(?:aba|tela|se[cç][aã]o)\b/i.test(line);

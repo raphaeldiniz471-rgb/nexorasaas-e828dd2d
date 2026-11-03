@@ -1356,6 +1356,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
+        const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {
             if (sovereignTabs || bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
@@ -1435,7 +1436,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
-            if (sh.isShellActive()) {
+            if (sh.isShellActive() && Date.now() - tImg < 12_000) {
               const s = await import("./nexora-engine-v2/shell");
               const sel = s.collectSelectors(v2.html);
               if (bookingV2) {

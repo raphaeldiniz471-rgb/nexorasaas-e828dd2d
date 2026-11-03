@@ -33,6 +33,17 @@ h1{margin:0 0 8px;font-size:20px}p{color:#9aa;margin:8px 0}
             { headers: { "Content-Type": "text/html; charset=utf-8" } },
           );
 
+        // Login Google dos usuários finais dos apps gerados (estado assinado "app.").
+        if (state?.startsWith("app.")) {
+          const { googleCallback } = await import("@/lib/app-auth.server");
+          try {
+            const ip = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+            return Response.redirect(await googleCallback(state, error ? null : code, ip), 302);
+          } catch {
+            return html("Login expirado", "Volte ao app e tente entrar novamente.");
+          }
+        }
+
         if (error) {
           console.error("[OAuth callback] provider error", { error, errorDesc });
           return html("Autorização negada", "Não foi possível concluir a autorização.");

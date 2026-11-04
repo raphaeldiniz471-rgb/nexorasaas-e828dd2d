@@ -23,3 +23,4 @@
 - Nexora Engine V2 (`src/lib/nexora-engine-v2/`): pipeline isolado ligado só por `NEXORA_ENGINE_V2="1"`; repara antes de reprovar, pergunta no chat (sem cobrar) quando faltam dados e usa foto anexada do armazenamento como referência visual — nunca inventa dados. Regras internas em `src/lib/nexora-engine-v2/AGENTS.md`.
 - Banco de Dados Seguro: regras em `src/lib/vault/AGENTS.md`.
 - Talk Core integration reuses its scheduler for assistant planning and owner-only read monitoring; read `src/lib/talk-core/AGENTS.md` — avoids duplicate execution.
+- Generated-app end-user accounts live in `app_end_users` (service_role only) via `/api/public/app-auth` + `src/lib/app-auth*.ts`; HMAC sessions with APP_AUTH_SECRET, Google reuses the existing Google callback through signed `app.` state, returns only to own/published origins — keeps app users separate from Nexora accounts.

@@ -463,6 +463,13 @@
       "when": 1793718590922,
       "tag": "0065_app_end_users",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1793900624199,
+      "tag": "0066_migration",
+      "breakpoints": true
     }
   ]
 }

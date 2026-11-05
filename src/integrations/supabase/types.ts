@@ -14596,6 +14596,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_tab_orders: {
+        Row: {
+          code: string
+          created_at: string
+          customer_name: string | null
+          end_user_id: string | null
+          id: string
+          ip: string | null
+          items: Json
+          kind: string
+          method: string
+          project_id: string
+          status: string
+          total: number
+          updated_at: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          customer_name?: string | null
+          end_user_id?: string | null
+          id?: string
+          ip?: string | null
+          items?: Json
+          kind: string
+          method: string
+          project_id: string
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          customer_name?: string | null
+          end_user_id?: string | null
+          id?: string
+          ip?: string | null
+          items?: Json
+          kind?: string
+          method?: string
+          project_id?: string
+          status?: string
+          total?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nx_app_views: {
         Row: {
           app_id: string

@@ -112,6 +112,7 @@ import { Route as AuthenticatedWhatsappIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedWhatsappTemplatesRouteImport } from './routes/_authenticated/whatsapp/templates'
 import { Route as AuthenticatedWorkspaceConviteRouteImport } from './routes/_authenticated/workspace_.convite'
 import { Route as ApiPublicAppAuthRouteImport } from './routes/api/public/app-auth'
+import { Route as ApiPublicAppBookingsRouteImport } from './routes/api/public/app-bookings'
 import { Route as ApiPublicAppOrdersRouteImport } from './routes/api/public/app-orders'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
 import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
@@ -714,6 +715,11 @@ const ApiPublicAppAuthRoute = ApiPublicAppAuthRouteImport.update({
   path: '/api/public/app-auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppBookingsRoute = ApiPublicAppBookingsRouteImport.update({
+  id: '/api/public/app-bookings',
+  path: '/api/public/app-bookings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAppOrdersRoute = ApiPublicAppOrdersRouteImport.update({
   id: '/api/public/app-orders',
   path: '/api/public/app-orders',
@@ -1156,6 +1162,7 @@ export interface FileRoutesByFullPath {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
+  '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
@@ -1318,6 +1325,7 @@ export interface FileRoutesByTo {
   '/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/workspace/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
+  '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
@@ -1484,6 +1492,7 @@ export interface FileRoutesById {
   '/_authenticated/whatsapp/templates': typeof AuthenticatedWhatsappTemplatesRoute
   '/_authenticated/workspace_/convite': typeof AuthenticatedWorkspaceConviteRoute
   '/api/public/app-auth': typeof ApiPublicAppAuthRoute
+  '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
@@ -1650,6 +1659,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-auth'
+    | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
@@ -1812,6 +1822,7 @@ export interface FileRouteTypes {
     | '/whatsapp/templates'
     | '/workspace/convite'
     | '/api/public/app-auth'
+    | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
@@ -1977,6 +1988,7 @@ export interface FileRouteTypes {
     | '/_authenticated/whatsapp/templates'
     | '/_authenticated/workspace_/convite'
     | '/api/public/app-auth'
+    | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
     | '/api/public/barberflow-webhook'
@@ -2083,6 +2095,7 @@ export interface RootRouteChildren {
   SaasUsersRoute: typeof SaasUsersRoute
   SysProjectIdRoute: typeof SysProjectIdRoute
   ApiPublicAppAuthRoute: typeof ApiPublicAppAuthRoute
+  ApiPublicAppBookingsRoute: typeof ApiPublicAppBookingsRoute
   ApiPublicAppOrdersRoute: typeof ApiPublicAppOrdersRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
   ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
@@ -2865,6 +2878,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app-bookings': {
+      id: '/api/public/app-bookings'
+      path: '/api/public/app-bookings'
+      fullPath: '/api/public/app-bookings'
+      preLoaderRoute: typeof ApiPublicAppBookingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/app-orders': {
       id: '/api/public/app-orders'
       path: '/api/public/app-orders'
@@ -3537,6 +3557,7 @@ const rootRouteChildren: RootRouteChildren = {
   SaasUsersRoute: SaasUsersRoute,
   SysProjectIdRoute: SysProjectIdRoute,
   ApiPublicAppAuthRoute: ApiPublicAppAuthRoute,
+  ApiPublicAppBookingsRoute: ApiPublicAppBookingsRoute,
   ApiPublicAppOrdersRoute: ApiPublicAppOrdersRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
   ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,

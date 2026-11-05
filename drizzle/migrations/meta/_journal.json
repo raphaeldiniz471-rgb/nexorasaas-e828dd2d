@@ -477,6 +477,13 @@
       "when": 1793900822633,
       "tag": "0067_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1793901936024,
+      "tag": "0068_nx_app_bookings",
+      "breakpoints": true
     }
   ]
 }

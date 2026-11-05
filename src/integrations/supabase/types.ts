@@ -14326,6 +14326,54 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_bookings: {
+        Row: {
+          created_at: string
+          customer_name: string
+          customer_phone: string
+          ends_at: string
+          id: string
+          ip: string | null
+          minutes: number
+          pro: string
+          project_id: string
+          service: string
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          customer_name: string
+          customer_phone: string
+          ends_at: string
+          id?: string
+          ip?: string | null
+          minutes: number
+          pro?: string
+          project_id: string
+          service: string
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string
+          ends_at?: string
+          id?: string
+          ip?: string | null
+          minutes?: number
+          pro?: string
+          project_id?: string
+          service?: string
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nx_app_coupons: {
         Row: {
           active: boolean

@@ -48,6 +48,8 @@ export const Route = createFileRoute("/api/public/app-bookings")({
           ends_at: new Date(d.at + d.min * 60_000).toISOString(), customer_name: d.n, customer_phone: d.t, ip,
         });
         if (error) return json({ ok: false, error: error.code === "23P01" ? "ocupado" : "erro" }, error.code === "23P01" ? 409 : 500);
+        const { dispatchAppWebhook } = await import("@/lib/app-webhooks.server");
+        await dispatchAppWebhook(d.p, "booking.created", { service: d.sv, pro: d.pr, starts_at: new Date(d.at).toISOString(), minutes: d.min, customer_name: d.n, customer_phone: d.t, status: "confirmado" });
         return json({ ok: true });
       },
     },

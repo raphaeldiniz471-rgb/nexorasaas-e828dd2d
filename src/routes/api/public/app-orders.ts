@@ -50,6 +50,8 @@ export const Route = createFileRoute("/api/public/app-orders")({
           status: d.m === "pix" ? "aguardando_pagamento" : "pendente",
         });
         if (error) return json({ ok: false }, error.code === "23505" ? 409 : 500);
+        const { dispatchAppWebhook } = await import("@/lib/app-webhooks.server");
+        await dispatchAppWebhook(d.p, "order.created", { code: d.c, kind: d.k, method: d.m, items: d.it, total, customer_name: name, status: d.m === "pix" ? "aguardando_pagamento" : "pendente" });
         return json({ ok: true, code: d.c });
       },
     },

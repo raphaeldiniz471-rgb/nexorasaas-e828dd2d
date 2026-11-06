@@ -35,17 +35,23 @@ export const Route = createFileRoute("/api/public/app-ai")({
       const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
       const { data: acc } = await db.from("app_end_users").select("id").eq("id", c.u).eq("project_id", d.p).maybeSingle();
       if (!acc) return reply({ error: "Entre na sua conta para gerar." }, 401);
-      const { data: res, error } = await db.rpc("nx_app_ai_reserve", { p_project: d.p, p_user: acc.id, p_prompt: d.prompt, p_ip: ipOf(request), p_cost: 1 });
+      const { loadCapState } = await import("@/lib/nexora-engine-v2/orchestrator.server");
+      const own = (await loadCapState(d.p).catch(() => ({}) as Record<string, never>)).ai_image?.keys?.api_key as string | undefined;
+      const { data: res, error } = await db.rpc("nx_app_ai_reserve", { p_project: d.p, p_user: acc.id, p_prompt: d.prompt, p_ip: ipOf(request), p_cost: own ? 0 : 1 });
       const out = res as { id?: string; error?: string } | null;
       if (error || !out) return reply({ error: "Não foi possível iniciar." }, 500);
       if (out.error) { const [s, m] = AI_LIMIT_MSG[out.error] ?? [400, "Não foi possível iniciar."]; return reply({ error: m, code: out.error }, s); }
       const job = out.id!;
       const finish = (ok: boolean, path: string | null, err: string | null) => db.rpc("nx_app_ai_finish", { p_job: job, p_ok: ok, p_path: path ?? "", p_error: err ?? "" });
       try {
-        const g = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
-          method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "openai/gpt-image-2.5-sunburst", prompt: d.prompt, quality: "low", size: "1024x1024" }),
+        const g = await fetch(own ? "https://api.openai.com/v1/images/generations" : "https://ai.gateway.lovable.dev/v1/images/generations", {
+          method: "POST", headers: { Authorization: `Bearer ${own ?? key}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: own ? "gpt-image-1" : "openai/gpt-image-2.5-sunburst", prompt: d.prompt, quality: "low", size: "1024x1024" }),
         });
+        if (!g.ok && own) {
+          await finish(false, null, `own_${g.status}`);
+          return reply({ error: g.status === 429 ? "Muita gente gerando agora. Tente de novo em alguns minutos." : "A chave de IA do app não funcionou. Avise o dono." }, g.status === 429 ? 429 : 502);
+        }
         if (!g.ok) {
           if (g.status === 402 || g.status === 403) await db.from("nx_app_ai_pause").upsert({ project_id: d.p, reason: `gateway_${g.status}` });
           const { providerErrorMessage } = await import("@/lib/nexora-engine-v2/ai-gateway");

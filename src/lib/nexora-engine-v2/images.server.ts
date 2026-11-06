@@ -64,7 +64,7 @@ async function saveToCatalog(db: Admin, kind: string, subject: string, path: str
 
 
 /** Retorna { nomeDoItem: url } para os itens que receberam foto. */
-export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[] }): Promise<Record<string, string>> {
+export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[]; portraits?: string[]; service?: boolean }): Promise<Record<string, string>> {
   // Estilo pedido pelo dono ("cinematográficas", "inspiradas no casaco do banner") entra em toda foto.
   const cine = /cinematogr|cinem[aá]tic/i.test(opts.prompt);
   const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^.\n]{3,90})/i)?.[1];
@@ -74,17 +74,21 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Em paralelo: o tempo total é o de uma imagem só.
-  await withDeadline(Promise.all(opts.items.slice(0, MAX_IMAGES).map(async (name, idx) => {
+  const people = new Set(opts.portraits ?? []);
+  await withDeadline(Promise.all([...opts.items, ...(opts.portraits ?? [])].slice(0, MAX_IMAGES).map(async (name, idx) => {
     try {
-      const reused = cine || ref ? null : await findInCatalog(supabaseAdmin, "item", name).catch(() => null);
+      const reused = cine || ref || people.has(name) ? null : await findInCatalog(supabaseAdmin, opts.service ? "service" : "item", name).catch(() => null);
       if (reused) { out[name] = reused; return; }
       const angle = photoAngle(opts.prompt, idx);
-      const prompt = `Professional e-commerce studio product photo of "${name}" (${photoSubject(opts.prompt)}) for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
+      const prompt = people.has(name)
+        ? `Professional editorial portrait photo of a real professional named "${name}" working at "${opts.brand}" (${photoSubject(opts.prompt)}), confident friendly expression, upper body, in the actual workplace, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
+        : opts.service ? `Editorial photo of the service "${name}" being performed at "${opts.brand}" (${photoSubject(opts.prompt)}), real people, authentic professional setting, close-up on the result, ${look}, shallow depth of field, photorealistic, no text, no watermark.`
+        : `Professional e-commerce studio product photo of "${name}" (${photoSubject(opts.prompt)}) for the brand "${opts.brand}". ${angle}. ${look}, warm neutral beige studio backdrop, no mannequin, photorealistic, no text, no watermark.`;
       const bytes = await generateOne(apiKey, prompt);
       if (!bytes) return;
       const path = `${opts.projectId}/v2-${slug(name)}.png`;
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
-      if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, "item", name, path, prompt).catch(() => {}); }
+      if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
     } catch { /* falha individual mantém visual padrão */ }
   })).then(() => undefined), IMAGE_BATCH_DEADLINE_MS, () => undefined);
   return { ...out };

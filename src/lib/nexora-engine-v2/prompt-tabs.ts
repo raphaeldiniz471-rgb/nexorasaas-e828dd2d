@@ -263,7 +263,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
   const photo = (n: string): string | null => { const v = imgIx.get(norm(clean(n)).trim()); return v && /^(https:\/\/|\/api\/public\/)/.test(v) ? v : null; };
   const bento = bentoCard(tabs, photo);
   const screen = (t: DeclaredTab, i: number) => {
-    const team = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
+    const team = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor|treinador|coach|personal|tatuador|cabeleireir/i.test(t.title);
     const items = t.lines.map((l) => {
       const price = l.match(PRICE)?.[0];
       const [name, ...rest] = l.replace(PRICE, "").split(/\s*[:\-–]\s+/);
@@ -295,7 +295,7 @@ export function tabPhotoSubjects(prompt: string, max = 8): { items: string[]; te
   // Sem abas escritas: o app de telas é montado do próprio texto → fotos das linhas com preço.
   const tabs = declared.length >= 2 ? declared : [{ title: "Catálogo", lines: String(prompt ?? "").split(/\r?\n|(?<=[.!?])\s+/).map((x) => unquote(x).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((x) => PRICE.test(x)) }];
   for (const t of tabs) {
-    const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
+    const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor|treinador|coach|personal|tatuador|cabeleireir/i.test(t.title);
     for (const l of t.lines) {
       const priced = PRICE.test(l);
       const name = clean(l.replace(PRICE, "").split(/\s*[:\-–]\s+/)[0]);

@@ -484,6 +484,13 @@
       "when": 1793901936024,
       "tag": "0068_nx_app_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1793932164125,
+      "tag": "0069_app_user_state_channel",
+      "breakpoints": true
     }
   ]
 }

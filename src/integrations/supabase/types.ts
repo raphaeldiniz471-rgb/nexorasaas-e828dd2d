@@ -14692,6 +14692,87 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_user_activity: {
+        Row: {
+          created_at: string
+          end_user_id: string
+          id: string
+          kind: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          end_user_id: string
+          id: string
+          kind: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          end_user_id?: string
+          id?: string
+          kind?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_app_user_activity_end_user_id_fkey"
+            columns: ["end_user_id"]
+            isOneToOne: false
+            referencedRelation: "app_end_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nx_app_user_activity_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nx_app_user_state: {
+        Row: {
+          end_user_id: string
+          id: string
+          key: string
+          project_id: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          end_user_id: string
+          id?: string
+          key: string
+          project_id: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          end_user_id?: string
+          id?: string
+          key?: string
+          project_id?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nx_app_user_state_end_user_id_fkey"
+            columns: ["end_user_id"]
+            isOneToOne: false
+            referencedRelation: "app_end_users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nx_app_user_state_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ai_builder_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nx_app_views: {
         Row: {
           app_id: string
@@ -22474,6 +22555,16 @@ export type Database = {
         Returns: number
       }
       nx_app_user_id_by_email: { Args: { _email: string }; Returns: string }
+      nx_app_user_state_write: {
+        Args: {
+          p_key: string
+          p_mutation: string
+          p_project: string
+          p_user: string
+          p_value: Json
+        }
+        Returns: undefined
+      }
       nx_cpf_valid: { Args: { _cpf: string }; Returns: boolean }
       nx_exec_saas_migration: {
         Args: {

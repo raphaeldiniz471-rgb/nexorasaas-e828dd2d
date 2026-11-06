@@ -274,3 +274,20 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
 <script>document.querySelectorAll('.lg').forEach(function(f){var k=f.dataset.id;try{var v=JSON.parse(localStorage.getItem(k)||'null');v&&['s','r','c'].forEach(function(n){f.elements[n].value=v[n]||''})}catch(e){}window.addEventListener('nx-state-ready',function(){try{var v=JSON.parse(localStorage.getItem(k)||'{}');['s','r','c'].forEach(function(n){f.elements[n].value=v[n]||''})}catch(_){}});f.onsubmit=function(e){e.preventDefault();localStorage.setItem(k,JSON.stringify({s:f.elements.s.value,r:f.elements.r.value,c:f.elements.c.value}));f.querySelector('.go').textContent='Salvo ✓';setTimeout(function(){f.querySelector('.go').textContent='Salvar carga'},1600)}})</script>
 ${entryGate(brand)}<div class="toast" id="nx-toast"></div>${checkoutRuntime(WA(prompt), pixKeyFromPrompt(prompt), brand)}<script>document.addEventListener('click',function(e){var g=e.target.closest&&e.target.closest('[data-goto]');if(g){var b=document.querySelector('.m-nav button[data-t="'+g.dataset.goto+'"]');b&&b.click()}});document.querySelectorAll('.m-nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.s,.m-nav button').forEach(function(e){e.classList.remove('nx-cur')});document.getElementById('t'+b.dataset.t).classList.add('nx-cur');b.classList.add('nx-cur');scrollTo(0,0)}})</script></body></html>`;
 }
+
+/** Itens das abas que merecem foto: serviços com preço e nomes da equipe (mesma chave que `photo()` usa). */
+export function tabPhotoSubjects(prompt: string, max = 8): { items: string[]; team: string[] } {
+  const tabs = extractDeclaredTabs(prompt), items: string[] = [], team: string[] = [];
+  for (const t of tabs) {
+    const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
+    for (const l of t.lines) {
+      const priced = PRICE.test(l);
+      const name = clean(l.replace(PRICE, "").split(/\s*[:\-–]\s+/)[0]);
+      if (!name || name.length > 60) continue;
+      if (priced && !items.includes(name)) items.push(name);
+      else if (!priced && isTeam && !team.includes(name)) team.push(name);
+    }
+  }
+  const t = team.slice(0, 3);
+  return { items: items.slice(0, Math.max(0, max - t.length)), team: t };
+}

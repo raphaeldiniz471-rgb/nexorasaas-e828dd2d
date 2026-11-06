@@ -1359,7 +1359,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {
-            if (sovereignTabs || bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
+            if (sovereignTabs) {
+              const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 8);
+              if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: true });
+              return;
+            }
+            if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
             const names = appItemNamesV2({ prompt: data.message, projectName: project.name, sessionContext });
             if (names.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: names.slice(0, kindV2 === "store" ? 12 : 4) });
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),

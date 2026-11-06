@@ -14857,6 +14857,63 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_webhook_deliveries: {
+        Row: {
+          created_at: string
+          error: string | null
+          event: string
+          id: string
+          ms: number | null
+          ok: boolean
+          project_id: string
+          status_code: number | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          event: string
+          id?: string
+          ms?: number | null
+          ok?: boolean
+          project_id: string
+          status_code?: number | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          event?: string
+          id?: string
+          ms?: number | null
+          ok?: boolean
+          project_id?: string
+          status_code?: number | null
+        }
+        Relationships: []
+      }
+      nx_app_webhooks: {
+        Row: {
+          enabled: boolean
+          project_id: string
+          secret: string
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          enabled?: boolean
+          project_id: string
+          secret: string
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          enabled?: boolean
+          project_id?: string
+          secret?: string
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
       nx_conversations: {
         Row: {
           ai_enabled: boolean

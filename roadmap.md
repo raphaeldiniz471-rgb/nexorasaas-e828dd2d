@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Pilar 3 — registros por cliente, sincronização offline e atividade no painel do dono
 - [x] Dono/administrador/cliente nos apps de delivery (login, painel restrito, pedidos reais)
 - [ ] Fase 1.2 — Mídia e streaming (player de áudio fixo, vídeo, catálogo, playlists, painel do criador)
 - [ ] Fase 2 — Login Google e perfis

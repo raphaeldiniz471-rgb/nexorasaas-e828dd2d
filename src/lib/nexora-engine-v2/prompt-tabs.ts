@@ -97,7 +97,21 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:\s*([^.\n]{3,200})/i);
     if (inl) {
       const names = inl[1].split(/\s*(?:,|;|\be\b|\/)\s*/).map(titleOf).filter((n) => n && n.length <= 28);
-      if (names.length >= 2) return names.slice(0, 5).map((title) => ({ title, lines: [] }));
+      if (names.length >= 2) {
+        // Liga blocos "Modalidades:" / "Treinadores:" às abas listadas, sem exigir a palavra "Aba".
+        const out = names.slice(0, 5).map((title) => ({ title, lines: [] as string[] }));
+        const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        let at: { title: string; lines: string[] } | null = null;
+        for (const raw of p.split(/\r?\n/)) {
+          const t = clean(raw); if (!t || /^\s*abas?\b/i.test(t)) continue;
+          const h = t.match(/^([^:]{2,40}):\s*(.*)$/);
+          const hit = h ? out.find((o) => key(o.title) === key(h[1])) : undefined;
+          if (hit) { at = hit; if (h![2] && h![2].length > 3) hit.lines.push(h![2]); continue; }
+          if (h && !/R\$/.test(t) && h[2] === "") { at = null; continue; }
+          if (at && t.length >= 3 && !STYLE_LINE.test(t)) at.lines.push(t);
+        }
+        return out;
+      }
     }
     const prose = proseTabs(p);
     if (prose.length >= 2) return fillProse(p, prose.slice(0, 5));

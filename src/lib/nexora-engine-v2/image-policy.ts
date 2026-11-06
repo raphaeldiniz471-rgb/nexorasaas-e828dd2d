@@ -1,3 +1,4 @@
+import { hasSovereignTabs } from "./prompt-tabs";
 // Política de imagens do Motor V2: geração por IA só para sistemas complexos.
 // Sites institucionais e landing pages usam upload do usuário ou banco de mídia nativo.
 import { detectAppKind, type AppKind } from "./apps";
@@ -13,5 +14,5 @@ export function imageSourceFor(prompt: string): { source: ImageSource; kind: App
 }
 
 export function canGenerateAiImages(prompt: string): boolean {
-  return imageSourceFor(prompt).source === "ai_generation" || isModularAppPrompt(prompt);
+  return imageSourceFor(prompt).source === "ai_generation" || isModularAppPrompt(prompt) || hasSovereignTabs(prompt);
 }

@@ -65,7 +65,7 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
   {
     group: "Operação",
     items: [
-      { id: "operations", label: "Agenda e pedidos", hint: "Clientes do seu app", Panel: OperationsPanel },
+      { id: "operations", label: "Agenda, pedidos e atividade", hint: "Clientes do seu app", Panel: OperationsPanel },
       { id: "intelligence", label: "Inteligência", hint: "75 blocos de cérebros", Panel: IntelligencePanel },
       { id: "search", label: "Busca", hint: "Código, comandos e versões", Panel: SearchPanel },
       { id: "security", label: "Segurança", hint: "Audit log e transferências", Panel: SecurityPanel },

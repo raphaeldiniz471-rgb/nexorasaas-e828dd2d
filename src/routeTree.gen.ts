@@ -115,6 +115,7 @@ import { Route as ApiPublicAppAuthRouteImport } from './routes/api/public/app-au
 import { Route as ApiPublicAppBookingsRouteImport } from './routes/api/public/app-bookings'
 import { Route as ApiPublicAppOrdersRouteImport } from './routes/api/public/app-orders'
 import { Route as ApiPublicAppPayRouteImport } from './routes/api/public/app-pay'
+import { Route as ApiPublicAppUserStateRouteImport } from './routes/api/public/app-user-state'
 import { Route as ApiPublicBarberflowWebhookRouteImport } from './routes/api/public/barberflow-webhook'
 import { Route as ApiPublicDlvTrackRouteImport } from './routes/api/public/dlv-track'
 import { Route as ApiPublicFitcoreRecoveryRouteImport } from './routes/api/public/fitcore-recovery'
@@ -730,6 +731,11 @@ const ApiPublicAppPayRoute = ApiPublicAppPayRouteImport.update({
   path: '/api/public/app-pay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAppUserStateRoute = ApiPublicAppUserStateRouteImport.update({
+  id: '/api/public/app-user-state',
+  path: '/api/public/app-user-state',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicBarberflowWebhookRoute =
   ApiPublicBarberflowWebhookRouteImport.update({
     id: '/api/public/barberflow-webhook',
@@ -1165,6 +1171,7 @@ export interface FileRoutesByFullPath {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -1328,6 +1335,7 @@ export interface FileRoutesByTo {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -1495,6 +1503,7 @@ export interface FileRoutesById {
   '/api/public/app-bookings': typeof ApiPublicAppBookingsRoute
   '/api/public/app-orders': typeof ApiPublicAppOrdersRoute
   '/api/public/app-pay': typeof ApiPublicAppPayRoute
+  '/api/public/app-user-state': typeof ApiPublicAppUserStateRoute
   '/api/public/barberflow-webhook': typeof ApiPublicBarberflowWebhookRoute
   '/api/public/dlv-track': typeof ApiPublicDlvTrackRoute
   '/api/public/fitcore-recovery': typeof ApiPublicFitcoreRecoveryRoute
@@ -1662,6 +1671,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
@@ -1825,6 +1835,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
@@ -1991,6 +2002,7 @@ export interface FileRouteTypes {
     | '/api/public/app-bookings'
     | '/api/public/app-orders'
     | '/api/public/app-pay'
+    | '/api/public/app-user-state'
     | '/api/public/barberflow-webhook'
     | '/api/public/dlv-track'
     | '/api/public/fitcore-recovery'
@@ -2098,6 +2110,7 @@ export interface RootRouteChildren {
   ApiPublicAppBookingsRoute: typeof ApiPublicAppBookingsRoute
   ApiPublicAppOrdersRoute: typeof ApiPublicAppOrdersRoute
   ApiPublicAppPayRoute: typeof ApiPublicAppPayRoute
+  ApiPublicAppUserStateRoute: typeof ApiPublicAppUserStateRoute
   ApiPublicBarberflowWebhookRoute: typeof ApiPublicBarberflowWebhookRoute
   ApiPublicDlvTrackRoute: typeof ApiPublicDlvTrackRoute
   ApiPublicFitcoreRecoveryRoute: typeof ApiPublicFitcoreRecoveryRoute
@@ -2899,6 +2912,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAppPayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app-user-state': {
+      id: '/api/public/app-user-state'
+      path: '/api/public/app-user-state'
+      fullPath: '/api/public/app-user-state'
+      preLoaderRoute: typeof ApiPublicAppUserStateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/barberflow-webhook': {
       id: '/api/public/barberflow-webhook'
       path: '/api/public/barberflow-webhook'
@@ -3560,6 +3580,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAppBookingsRoute: ApiPublicAppBookingsRoute,
   ApiPublicAppOrdersRoute: ApiPublicAppOrdersRoute,
   ApiPublicAppPayRoute: ApiPublicAppPayRoute,
+  ApiPublicAppUserStateRoute: ApiPublicAppUserStateRoute,
   ApiPublicBarberflowWebhookRoute: ApiPublicBarberflowWebhookRoute,
   ApiPublicDlvTrackRoute: ApiPublicDlvTrackRoute,
   ApiPublicFitcoreRecoveryRoute: ApiPublicFitcoreRecoveryRoute,

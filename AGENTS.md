@@ -24,3 +24,4 @@
 - Banco de Dados Seguro: regras em `src/lib/vault/AGENTS.md`.
 - Talk Core integration reuses its scheduler for assistant planning and owner-only read monitoring; read `src/lib/talk-core/AGENTS.md` — avoids duplicate execution.
 - Generated-app end-user accounts live in `app_end_users` (service_role only) via `/api/public/app-auth` + `src/lib/app-auth*.ts`; HMAC sessions with APP_AUTH_SECRET, Google reuses the existing Google callback through signed `app.` state, returns only to own/published origins — keeps app users separate from Nexora accounts.
+- Personal generated-app state uses `/api/public/app-user-state` with verified app sessions and atomic idempotent writes; cache/queue are project-and-account scoped, and owners read only activity metadata — prevents account leakage and exposes no private diary content.

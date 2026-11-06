@@ -16,13 +16,18 @@ export default function OperationsPanel({ projectId }: { projectId: string }) {
     queryKey: key,
     refetchInterval: 15000,
     queryFn: async () => {
-      const [b, o] = await Promise.all([
+      const [b, o, a, active, total] = await Promise.all([
         supabase.from("nx_app_bookings").select("id,service,pro,starts_at,minutes,customer_name,customer_phone,status")
           .eq("project_id", projectId).gte("starts_at", new Date(Date.now() - 7 * 864e5).toISOString()).order("starts_at").limit(300),
         supabase.from("nx_app_tab_orders").select("id,code,kind,items,total,method,status,customer_name,created_at")
           .eq("project_id", projectId).order("created_at", { ascending: false }).limit(200),
+        supabase.from("nx_app_user_activity").select("id,end_user_id,kind,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(100),
+        supabase.from("nx_app_user_activity").select("end_user_id").eq("project_id", projectId).gte("created_at", new Date(Date.now() - 7 * 864e5).toISOString()).limit(10000),
+        supabase.from("nx_app_user_activity").select("id", { count: "exact", head: true }).eq("project_id", projectId),
       ]);
-      return { bookings: b.data ?? [], orders: o.data ?? [] };
+      const error = b.error || o.error || a.error || active.error || total.error;
+      if (error) throw error;
+      return { bookings: b.data ?? [], orders: o.data ?? [], activity: a.data ?? [], active: new Set((active.data ?? []).map((r) => r.end_user_id)).size, records: total.count ?? 0 };
     },
   });
   const set = async (table: "nx_app_bookings" | "nx_app_tab_orders", id: string, status: string) => {
@@ -68,6 +73,15 @@ export default function OperationsPanel({ projectId }: { projectId: string }) {
                 <Button key={s} size="sm" variant={o.status === s ? "default" : "outline"} onClick={() => set("nx_app_tab_orders", o.id, s)}>{OR[s]}</Button>
               ))}
             </div>
+          </div>
+        ))}
+      </Block>
+      <Block title="Atividade dos clientes">
+        <div className="flex flex-wrap gap-6 pb-3 text-sm"><span><b>{data.active}</b> clientes ativos nos últimos 7 dias</span><span><b>{data.records}</b> registros sincronizados</span></div>
+        {data.activity.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum registro sincronizado ainda.</p> : data.activity.map((a) => (
+          <div key={a.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-2 text-sm last:border-0">
+            <span>Cliente {a.end_user_id.slice(0, 8)} · {({ treino: "Carga de treino salva", presenca: "Presença marcada", progresso: "Rotina atualizada", perfil: "Perfil atualizado", registro: "Registro salvo" } as Record<string, string>)[a.kind] ?? "Registro salvo"}</span>
+            <time className="text-muted-foreground">{new Date(a.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</time>
           </div>
         ))}
       </Block>

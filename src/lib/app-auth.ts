@@ -3,6 +3,7 @@
  * Funções puras (WebCrypto) — sem env, testáveis. O servidor injeta o segredo.
  */
 const enc = new TextEncoder();
+import { userStateRuntime } from "@/lib/nexora-engine-v2/user-state-runtime";
 const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -56,7 +57,8 @@ export function injectAppAuthMeta(html: string, projectId: string, apiOrigin: st
   if (!(html.includes('id="nx-gate"') || html.includes('data-app="booking"')) || html.includes('<meta name="nx-app"')) return html;
   const q = (s: string) => s.replace(/[&"<>]/g, "");
   const meta = `<meta name="nx-app" content="${q(projectId)}" data-api="${q(apiOrigin.replace(/\/$/, ""))}">`;
-  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${meta}</head>`) : meta + html;
+  const marked = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${meta}</head>`) : meta + html;
+  return html.includes('id="nx-gate"') ? marked.replace(/(<body\b[^>]*>)/i, `$1${userStateRuntime()}`) : marked;
 }
 
 /** Máximo de contas por rede/aparelho em cada app. */

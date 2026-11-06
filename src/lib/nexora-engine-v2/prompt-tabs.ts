@@ -97,7 +97,21 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:\s*([^.\n]{3,200})/i);
     if (inl) {
       const names = inl[1].split(/\s*(?:,|;|\be\b|\/)\s*/).map(titleOf).filter((n) => n && n.length <= 28);
-      if (names.length >= 2) return names.slice(0, 5).map((title) => ({ title, lines: [] }));
+      if (names.length >= 2) {
+        // Liga blocos "Modalidades:" / "Treinadores:" às abas listadas, sem exigir a palavra "Aba".
+        const out = names.slice(0, 5).map((title) => ({ title, lines: [] as string[] }));
+        const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        let at: { title: string; lines: string[] } | null = null;
+        for (const raw of p.split(/\r?\n/)) {
+          const t = raw.replace(/\*\*/g, "").replace(/^[\s\-–•*>#]+/, "").trim(); if (!t || /^abas?\b/i.test(t)) continue;
+          const h = t.match(/^([^:]{2,40}):\s*(.*)$/);
+          const hit = h ? out.find((o) => key(o.title) === key(h[1])) : undefined;
+          if (hit) { at = hit; if (h![2] && h![2].length > 3) hit.lines.push(h![2]); continue; }
+          if (h && !/R\$/.test(t) && h[2] === "") { at = null; continue; }
+          if (at && t.length >= 3 && !STYLE_LINE.test(t)) at.lines.push(clean(t));
+        }
+        return out;
+      }
     }
     const prose = proseTabs(p);
     if (prose.length >= 2) return fillProse(p, prose.slice(0, 5));
@@ -249,7 +263,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
   const photo = (n: string): string | null => { const v = imgIx.get(norm(clean(n)).trim()); return v && /^(https:\/\/|\/api\/public\/)/.test(v) ? v : null; };
   const bento = bentoCard(tabs, photo);
   const screen = (t: DeclaredTab, i: number) => {
-    const team = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
+    const team = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor|treinador|coach|personal|tatuador|cabeleireir/i.test(t.title);
     const items = t.lines.map((l) => {
       const price = l.match(PRICE)?.[0];
       const [name, ...rest] = l.replace(PRICE, "").split(/\s*[:\-–]\s+/);
@@ -281,7 +295,7 @@ export function tabPhotoSubjects(prompt: string, max = 8): { items: string[]; te
   // Sem abas escritas: o app de telas é montado do próprio texto → fotos das linhas com preço.
   const tabs = declared.length >= 2 ? declared : [{ title: "Catálogo", lines: String(prompt ?? "").split(/\r?\n|(?<=[.!?])\s+/).map((x) => unquote(x).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((x) => PRICE.test(x)) }];
   for (const t of tabs) {
-    const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
+    const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor|treinador|coach|personal|tatuador|cabeleireir/i.test(t.title);
     for (const l of t.lines) {
       const priced = PRICE.test(l);
       const name = clean(l.replace(PRICE, "").split(/\s*[:\-–]\s+/)[0]);

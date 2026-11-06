@@ -498,6 +498,13 @@
       "when": 1793970734750,
       "tag": "0070_app_ai_jobs_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1793977774847,
+      "tag": "0071_app_webhooks_channel",
+      "breakpoints": true
     }
   ]
 }

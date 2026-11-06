@@ -2,6 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { useServerFn } from "@tanstack/react-start";
+import { setAppStatus } from "@/lib/app-webhooks.functions";
+import { statusMessage, waDigits } from "@/lib/app-webhooks";
 import { Block, Panel } from "../shared";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -30,9 +33,10 @@ export default function OperationsPanel({ projectId }: { projectId: string }) {
       return { bookings: b.data ?? [], orders: o.data ?? [], activity: a.data ?? [], active: new Set((active.data ?? []).map((r) => r.end_user_id)).size, records: total.count ?? 0 };
     },
   });
-  const set = async (table: "nx_app_bookings" | "nx_app_tab_orders", id: string, status: string) => {
-    const { error } = await supabase.from(table).update({ status }).eq("id", id);
-    if (error) toast.error("Não foi possível atualizar."); else qc.invalidateQueries({ queryKey: key });
+  const setStatus = useServerFn(setAppStatus);
+  const set = async (table: "nx_app_bookings" | "nx_app_tab_orders", id: string, status: "pago" | "concluido" | "cancelado" | "faltou") => {
+    const r = await setStatus({ data: { projectId, kind: table === "nx_app_bookings" ? "booking" : "order", id, status } }).catch(() => ({ ok: false }));
+    if (!r.ok) toast.error("Não foi possível atualizar."); else qc.invalidateQueries({ queryKey: key });
   };
   if (isLoading || !data) return <Panel title="Operações"><p className="text-sm text-muted-foreground">Carregando…</p></Panel>;
   const today = new Date().toDateString();
@@ -51,7 +55,7 @@ export default function OperationsPanel({ projectId }: { projectId: string }) {
           <div key={b.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2 text-sm last:border-0">
             <div>
               <p className="font-medium">{new Date(b.starts_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })} · {b.service}{b.pro ? ` com ${b.pro}` : ""}</p>
-              <p className="text-muted-foreground">{b.customer_name} · <a className="underline" href={`https://wa.me/55${b.customer_phone}`} target="_blank" rel="noreferrer">{b.customer_phone}</a> · {BK[b.status] ?? b.status}</p>
+              <p className="text-muted-foreground">{b.customer_name} · {waDigits(b.customer_phone) ? <a className="underline" href={`https://wa.me/${waDigits(b.customer_phone)}?text=${encodeURIComponent(statusMessage("booking", b.customer_name, new Date(b.starts_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }), b.status))}`} target="_blank" rel="noreferrer">Avisar no WhatsApp</a> : b.customer_phone} · {BK[b.status] ?? b.status}</p>
             </div>
             <div className="flex gap-1">
               {(["concluido", "faltou", "cancelado"] as const).map((s) => (

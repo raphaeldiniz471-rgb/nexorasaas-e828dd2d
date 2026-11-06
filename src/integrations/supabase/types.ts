@@ -14326,6 +14326,69 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_ai_jobs: {
+        Row: {
+          cost: number
+          created_at: string
+          end_user_id: string
+          error: string | null
+          id: string
+          ip: string | null
+          kind: string
+          project_id: string
+          prompt: string
+          result_path: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          cost?: number
+          created_at?: string
+          end_user_id: string
+          error?: string | null
+          id?: string
+          ip?: string | null
+          kind?: string
+          project_id: string
+          prompt: string
+          result_path?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          end_user_id?: string
+          error?: string | null
+          id?: string
+          ip?: string | null
+          kind?: string
+          project_id?: string
+          prompt?: string
+          result_path?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      nx_app_ai_pause: {
+        Row: {
+          created_at: string
+          project_id: string
+          reason: string
+        }
+        Insert: {
+          created_at?: string
+          project_id: string
+          reason: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          reason?: string
+        }
+        Relationships: []
+      }
       nx_app_bookings: {
         Row: {
           created_at: string
@@ -22539,6 +22602,20 @@ export type Database = {
       }
       nexora_transfer_project: {
         Args: { _project_id: string; _to_email: string }
+        Returns: Json
+      }
+      nx_app_ai_finish: {
+        Args: { p_error: string; p_job: string; p_ok: boolean; p_path: string }
+        Returns: undefined
+      }
+      nx_app_ai_reserve: {
+        Args: {
+          p_cost: number
+          p_ip: string
+          p_project: string
+          p_prompt: string
+          p_user: string
+        }
         Returns: Json
       }
       nx_app_coupon_check: {

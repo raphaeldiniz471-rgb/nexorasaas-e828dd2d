@@ -103,12 +103,12 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
         const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
         let at: { title: string; lines: string[] } | null = null;
         for (const raw of p.split(/\r?\n/)) {
-          const t = clean(raw); if (!t || /^\s*abas?\b/i.test(t)) continue;
+          const t = raw.replace(/\*\*/g, "").replace(/^[\s\-–•*>#]+/, "").trim(); if (!t || /^abas?\b/i.test(t)) continue;
           const h = t.match(/^([^:]{2,40}):\s*(.*)$/);
           const hit = h ? out.find((o) => key(o.title) === key(h[1])) : undefined;
           if (hit) { at = hit; if (h![2] && h![2].length > 3) hit.lines.push(h![2]); continue; }
           if (h && !/R\$/.test(t) && h[2] === "") { at = null; continue; }
-          if (at && t.length >= 3 && !STYLE_LINE.test(t)) at.lines.push(t);
+          if (at && t.length >= 3 && !STYLE_LINE.test(t)) at.lines.push(clean(t));
         }
         return out;
       }

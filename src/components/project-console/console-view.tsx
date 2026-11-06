@@ -24,6 +24,7 @@ const SkillsPanel = lazy(() => import("@/components/project-console/panels/skill
 const SearchPanel = lazy(() => import("@/components/project-console/panels/search"));
 const OperationsPanel = lazy(() => import("@/components/project-console/panels/operations"));
 const AiControlPanel = lazy(() => import("@/components/project-console/panels/ai-control"));
+const ConnectorsPanel = lazy(() => import("@/components/project-console/panels/connectors"));
 const SecurityPanel = lazy(() => import("@/components/project-console/panels/security"));
 
 type Item = { id: string; label: string; hint: string; Panel: React.ComponentType<{ projectId: string }> };
@@ -68,6 +69,7 @@ export const CONSOLE_GROUPS: { group: string; items: Item[] }[] = [
     items: [
       { id: "operations", label: "Agenda, pedidos e atividade", hint: "Clientes do seu app", Panel: OperationsPanel },
       { id: "ai-control", label: "IA do app", hint: "Uso, pausa e chave própria", Panel: AiControlPanel },
+      { id: "connectors", label: "Conectores e webhooks", hint: "n8n, Make, Zapier e CRM", Panel: ConnectorsPanel },
       { id: "intelligence", label: "Inteligência", hint: "75 blocos de cérebros", Panel: IntelligencePanel },
       { id: "search", label: "Busca", hint: "Código, comandos e versões", Panel: SearchPanel },
       { id: "security", label: "Segurança", hint: "Audit log e transferências", Panel: SecurityPanel },

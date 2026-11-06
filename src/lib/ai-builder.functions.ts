@@ -1356,10 +1356,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const imgs = await import("./nexora-engine-v2/images.server");
         // Foto anexada + pedido de banner → ela É o banner (sem gerar outro por IA).
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
+        // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
+        const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
         const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {
-            if (sovereignTabs) {
+            if (sovereignTabs || screensV2) {
               const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 8);
               if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: true });
               return;
@@ -1370,7 +1372,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
-            if (sovereignTabs || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
+            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];

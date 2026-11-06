@@ -277,7 +277,9 @@ ${entryGate(brand)}<div class="toast" id="nx-toast"></div>${checkoutRuntime(WA(p
 
 /** Itens das abas que merecem foto: serviços com preço e nomes da equipe (mesma chave que `photo()` usa). */
 export function tabPhotoSubjects(prompt: string, max = 8): { items: string[]; team: string[] } {
-  const tabs = extractDeclaredTabs(prompt), items: string[] = [], team: string[] = [];
+  const declared = extractDeclaredTabs(prompt), items: string[] = [], team: string[] = [];
+  // Sem abas escritas: o app de telas é montado do próprio texto → fotos das linhas com preço.
+  const tabs = declared.length >= 2 ? declared : [{ title: "Catálogo", lines: String(prompt ?? "").split(/\r?\n|(?<=[.!?])\s+/).map((x) => unquote(x).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((x) => PRICE.test(x)) }];
   for (const t of tabs) {
     const isTeam = /barbeir|equipe|corpo|profission|m[eé]dic|time|staff|instrutor|professor/i.test(t.title);
     for (const l of t.lines) {

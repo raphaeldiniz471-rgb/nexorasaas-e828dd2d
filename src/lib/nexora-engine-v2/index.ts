@@ -249,7 +249,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
       stages.push("app:tabs");
       const named = pickAppBrandV2(input.prompt);
-      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null);
+      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {});
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
@@ -274,7 +274,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const tabs = [{ title: "Início", lines: lines.filter((l) => !priced.includes(l)).slice(0, 8) }];
       if (priced.length) tabs.push({ title: "Catálogo", lines: priced });
       tabs.push({ title: "Perfil", lines: [] });
-      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, tabs, input.visuals?.hero ?? input.images?.find(Boolean) ?? null);
+      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, tabs, input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {});
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

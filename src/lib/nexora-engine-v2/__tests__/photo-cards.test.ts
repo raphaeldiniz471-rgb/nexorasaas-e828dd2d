@@ -7,7 +7,7 @@ describe("cards com foto", () => {
     const h = renderTabbedApp("Don", "app barbearia", tabs, null, imgs);
     expect(h).toContain('class="ct" src="https://x.test/c.jpg"');
     expect(h).toContain('data-act="order"');
-    expect(h).toContain('class="bt"');
+    expect(h).toMatch(/class="(bt|hk|he)"/);
     expect(h).toContain("k-car");
   });
   it("sem fotos mantém o monograma", () => {

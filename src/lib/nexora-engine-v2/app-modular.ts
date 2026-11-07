@@ -20,13 +20,18 @@ export function isAppIntent(prompt: string): boolean {
 const HARD_SAAS = /\b(saas|crm|erp|sistema\s+de\s+gest[aã]o|multi-?empresas?|multi-?tenant)\b/i;
 const ROUTINE_ASK = /\b(rotinas?|h[aá]bitos?|treinos?|exerc[ií]cios?|checklist|tarefas?|metas?|hidrata[cç][aã]o|di[aá]rio|medita[cç][aã]o|dieta|estudos?|reabilita[cç][aã]o|fisioterapia|sess[oõ]es|progresso|evolu[cç][aã]o|sono|skincare|cuidados?)\b/i;
 
+/** Texto de intenção: linhas de catálogo (com preço) nunca decidem o tipo do app. */
+export function intentText(p: string): string {
+  return p.split(/\n/).filter((l) => !/R\$\s?\d/.test(l)).join("\n");
+}
+
 /** App de uso do usuário final que nenhum molde dedicado cobre → compilador modular. */
 export function isModularAppPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
   if (!isAppIntent(p) || hasSovereignTabs(p) || isApplicationPrompt(p) || isBookingPrompt(p)) return false;
   const k = detectAppKind(p);
   // Molde de rotina só quando o prompt pede rotina/hábitos/treino/checklist — nunca como pega-tudo.
-  if (k === null) return ROUTINE_ASK.test(p);
+  if (k === null) return ROUTINE_ASK.test(intentText(p));
   // "painel do admin"/"assinaturas" num app de aluno/cliente não rebaixa para SaaS.
   return k === "saas" && !HARD_SAAS.test(p);
 }

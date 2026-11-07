@@ -122,7 +122,9 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
 
 /** O prompt declarou ≥2 abas e não pediu um app de rotina → as abas do prompt mandam. */
 export function hasSovereignTabs(prompt: string): boolean {
-  return !ROUTINE.test(String(prompt ?? "")) && extractDeclaredTabs(prompt).length >= 2;
+  // Abas declaradas são soberanas: nenhuma palavra do catálogo (ex.: "hidratação capilar") as anula.
+  void ROUTINE;
+  return extractDeclaredTabs(prompt).length >= 2;
 }
 
 const esc = (s: string) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

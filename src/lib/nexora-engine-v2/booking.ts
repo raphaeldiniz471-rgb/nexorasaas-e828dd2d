@@ -19,7 +19,8 @@ export function isBookingPrompt(prompt: string): boolean {
   // Negativas ("não incluir agendamento", "sem reserva") nunca contam como pedido de agenda.
   const p = String(prompt ?? "").replace(/\b(?:n[aã]o|sem|nada\s+de|nenhum[a]?)\b[^.\n]{0,40}?\b(?:agend\w*|reserv\w*|marcar\s+hor[aá]rio|hor[aá]rios?)\b/gi, " ");
   if (!/\b(aplicativo|app|mobile)\b/i.test(p) || /\bsaas\b/i.test(p.replace(/(qualidade|padr[aã]o|estilo|n[ií]vel)[^.\n]{0,40}?\bsaas\b/gi, ""))) return false;
-  return NICHE.test(p) && /\b(agend\w*|marcar\s+hor[aá]rio|reserv\w*|hor[aá]rios?\s+dispon[ií]ve\w*)\b/i.test(p);
+  const q = p.split(/\n/).filter((l) => !/R\$\s?\d/.test(l)).join("\n").replace(/\b(?:agend\w*|reserv\w*|marcar\s+hor[aá]rio)\s+(?:pelo|via|no|por)\s+whats\w*/gi, " ").replace(/\bhor[aá]rios?\s*(?:de\s+funcionamento)?\s*:?\s*(?:das?\s+)?\d/gi, " ");
+  return NICHE.test(p) && /\b(agend\w*|marcar\s+hor[aá]rio|reserv\w*|hor[aá]rios?\s+dispon[ií]ve\w*)\b/i.test(q);
 }
 
 const num = (s: string) => Number(s.replace(/R\$\s*/, "").replace(/\.(?=\d{3})/g, "").replace(",", "."));

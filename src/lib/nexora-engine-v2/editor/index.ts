@@ -148,9 +148,29 @@ function avgPrice(items: V2Item[]): string | null {
   return fmtPrice((Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 100) / 100).toFixed(2).replace(".", ","));
 }
 
+/** "crie uma aba Galeria com: Corte, Barba" → nova tela + botão na barra inferior. */
+export function addTabV2(html: string, prompt: string): { html: string; msg: string } | null {
+  if (!/<nav class="m-nav">/.test(html)) return null;
+  const m = prompt.match(/\b(?:cri\w*|adicion\w*|inclu\w*|coloc\w*|bot\w*|quero)\s+(?:uma\s+)?(?:nova\s+)?aba\s+(?:chamada\s+|de\s+|:\s*)?["“]?([^"”\n:,.]{2,30}?)["”]?\s*(?:(?:com|contendo|:)\s*:?\s*([\s\S]+))?$/i);
+  if (!m) return null;
+  const title = cap1(m[1].trim());
+  if (new RegExp(`data-t="\\d+"[^>]*>(?:<svg[\\s\\S]*?</svg>)?${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</button>`, "i").test(html)) return null;
+  const n = (html.match(/<section class="s[^"]*" id="t\d+"/g) ?? []).length;
+  const lines = (m[2] ?? "").split(/\r?\n|;|,(?![^(]*\))/).map((x) => x.replace(/^[\s\-–•*]+/, "").trim()).filter(Boolean).slice(0, 20);
+  const cards = lines.length
+    ? lines.map((l) => `<article class="c" data-k="info" data-d="${escHtml(l)}"><div class="tx"><b>${escHtml(l)}</b></div></article>`).join("")
+    : `<article class="c w" data-k="info"><div class="tx"><b>${escHtml(title)}</b><p>Em breve — envie pelo chat o que deve aparecer aqui.</p></div></article>`;
+  const sec = `<section class="s" id="t${n}"><h2>${escHtml(title)}</h2><div class="g">${cards}</div></section>`;
+  const out = html.replace(/<nav class="m-nav">([\s\S]*?)<\/nav>/, (_a, inner) => `${sec}\n<nav class="m-nav">${inner}<button data-t="${n}">${escHtml(title)}</button></nav>`);
+  return { html: out, msg: `Aba "${title}" criada${lines.length ? ` com ${lines.length} item(ns)` : ""}.` };
+}
+
 /* ---------------- motor ---------------- */
 export function editV2(html: string, prompt: string, assetUrls: string[] = []): EditV2Result {
   const out: EditV2Result = { html, changes: [], missing: [], card: null, renamedTo: null, paymentKey: null };
+  // 0) Evolução: nova aba em app com barra inferior (aditivo, sem regerar o app).
+  const tab = addTabV2(html, prompt);
+  if (tab) { out.html = tab.html; out.changes.push(tab.msg); return out; }
   const d = readData(html);
   if (!d) { out.missing.push("não encontrei os dados do aplicativo nesta versão"); return out; }
   const t = flat(prompt);

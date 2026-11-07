@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { PageShell } from "@/components/page-shell";
+import { FinanceInsightsAuto } from "@/components/finance-insights-auto";
 import {
   FileUp,
   TrendingUp,
@@ -182,7 +183,7 @@ function FinanceAIPage() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-3 py-4 sm:px-6 sm:py-6">
-        {view === "finance" ? <PersonalFinanceApp /> : <FinanceAssistant />}
+        {view === "finance" ? <><FinanceInsightsAuto /><PersonalFinanceApp /></> : <FinanceAssistant />}
       </main>
     </div>
   );

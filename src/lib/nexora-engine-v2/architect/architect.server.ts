@@ -1,0 +1,46 @@
+/** Agente Arquiteto Nexora: 1 chamada de IA lê o prompt inteiro e devolve a Ficha Técnica. Falha → null. */
+import { createOpenAI } from "@ai-sdk/openai";
+import { streamText, Output } from "ai";
+import { z } from "zod";
+import { normalizeArchitectSpec, type ArchitectSpec } from "./spec";
+
+const schema = z.object({
+  appName: z.string(),
+  nature: z.enum(["digital", "business"]),
+  kind: z.enum(["notes", "tasks", "reading", "finance", "study", "routine", "booking", "delivery", "store", "media", "other"]),
+  theme: z.object({ mode: z.enum(["dark", "light"]), colors: z.array(z.string()) }),
+  heroScene: z.string(),
+  tabs: z.array(z.object({ name: z.string(), purpose: z.string(), functions: z.array(z.string()), behavior: z.string(), design: z.string() })),
+  allow: z.object({ routine: z.boolean(), whatsapp: z.boolean(), route: z.boolean(), call: z.boolean(), prices: z.boolean() }),
+});
+
+export const ARCHITECT_SYSTEM = `Você é o Agente Arquiteto da Nexora. Leia o pedido INTEIRO e entregue só a ficha técnica.
+FLUXO:
+1. Objetivo: descubra o que o app É pela introdução (nome + finalidade). Palavras dentro de listas, notas, exemplos ou categorias (ex.: "comprar café", "rotina", "médico") NUNCA mudam o tipo.
+2. nature: "business" só se houver negócio físico atendendo clientes (endereço, serviços com preço, profissionais). Ferramentas pessoais (notas, tarefas, leitura, finanças, estudos) = "digital".
+3. kind: o tipo real do app.
+4. theme: claro/escuro e cores em hex citadas ou coerentes com o pedido.
+5. heroScene: descreva em inglês a foto de capa coerente com o app (app digital = cena conceitual/objeto do uso, nunca restaurante, loja ou fachada). Sem mãos, celulares ou texto.
+6. tabs: use exatamente as abas que o usuário escreveu (na ordem). Para cada uma: purpose, functions (componentes: busca, lista de notas, filtro por categoria, check de tarefa, progresso de leitura, botão criar...), behavior (o que acontece ao tocar/salvar) e design (anatomia visual do card/seção).
+7. allow: liberar rotina só se o usuário pedir rotina/hábitos/frequência como FUNÇÃO do app; whatsapp/call só com telefone escrito; route só com endereço físico; prices só com preços escritos.
+Nunca invente dados, preços, telefones ou pessoas. Não escreva HTML nem código.`;
+
+export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpec | null> {
+  const key = process.env["LOVABLE_API_KEY"];
+  if (!key) return null;
+  try {
+    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+    const result = streamText({
+      model: openai.responses("openai/gpt-6-astra"),
+      maxRetries: 0,
+      system: ARCHITECT_SYSTEM,
+      prompt: prompt.slice(0, 12000),
+      output: Output.object({ schema }),
+      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+    });
+    return normalizeArchitectSpec(await result.output, prompt);
+  } catch (e) {
+    console.warn("[architect] IA indisponível", (e as Error).message);
+    return null;
+  }
+}

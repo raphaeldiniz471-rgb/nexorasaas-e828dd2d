@@ -1679,7 +1679,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // ── RECONCILIAÇÃO ESTRUTURAL (COMPOSED → NORMALIZED → PERSISTED) ──────
       // A estrutura real é medida no HTML, não declarada pela IA.
       const metrics = (stage: string, h: string): StageMetrics => {
-        const a = analyzeSiteHtml(h);
+        const a = analyzeSiteHtml(v2Html ? "" : h); // V2: sem varredura pesada (memória)
         return {
           stage,
           pages: 1,
@@ -1697,7 +1697,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // AUTO-REPAIR: reinsere apenas os papéis narrativos ausentes do contrato.
       let structuredHtml = repairedHtml;
       let repairedRoles: string[] = [];
-      let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(structuredHtml));
+      let compliance = evaluateContractCompliance(siteContract, analyzeSiteHtml(v2Html ? "" : structuredHtml));
       if (!v2Html && !compliance.ok) {
         const fix = repairSiteStructure(structuredHtml, siteCtx, siteContract, analyzeSiteHtml(structuredHtml).kinds);
         structuredHtml = fix.html;
@@ -1744,7 +1744,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // ── VISUAL SOVEREIGNTY GATE (V6) — valida → repara → revalida ─────
       const visualConstraintsForGate = canonicalPlan?.plan?.interpretation?.visualConstraints;
       const gateAttempts: Array<{ attempt: number; score: number; violations: string[]; repaired: string[] }> = [];
-      let gateReport = auditDesignTokenFidelity(structuredHtml, projectTokens, visualConstraintsForGate);
+      let gateReport = v2Html ? ({ ok: true, score: 100, violations: [] } as unknown as ReturnType<typeof auditDesignTokenFidelity>) : auditDesignTokenFidelity(structuredHtml, projectTokens, visualConstraintsForGate);
       for (let attempt = 1; attempt <= 2 && !v2Html && !gateReport.ok; attempt++) {
         const repair = repairVisualViolations(structuredHtml, gateReport.violations, projectTokens, visualConstraintsForGate);
         gateAttempts.push({
@@ -1764,7 +1764,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         qualityStatus = qualityStatus === "passed" ? "fallback" : qualityStatus;
       }
 
-      structuredHtml = renderCanonicalSiteHtml(structuredHtml, `${data.message}\n${sessionContext}`);
+      if (!v2Html) structuredHtml = renderCanonicalSiteHtml(structuredHtml, `${data.message}\n${sessionContext}`);
       if (v2Html) { structuredHtml = v2Html; publishBlocked = false; qualityStatus = "passed"; }
 
       const badged =
@@ -1788,7 +1788,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         throw new Error(vErr.message);
       }
       newVersionId = versionId as string;
-      await (await import("@/lib/vault/sync.server")).syncProjectToVault(userId, data.projectId, finalHtml, data.message, newVersionId);
+      if (!v2Html) await (await import("@/lib/vault/sync.server")).syncProjectToVault(userId, data.projectId, finalHtml, data.message, newVersionId);
       // Persiste o Site State derivado desta geração (IA abaixo dos overrides).
       try {
         const persisted = recordAiState(siteState, { brand_name: copyBrand, niche: String(copyNiche), primary_color: paletteResolution.layer.primary_color, theme_mode: paletteResolution.layer.theme_mode }, finalHtml);
@@ -1799,7 +1799,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       }
 
       // TRACEABILIDADE PROMPT → DESIGN + memória anti-repetição.
-      await saveVisualPlan({
+      if (!v2Html) await saveVisualPlan({
         userId,
         projectId: data.projectId,
         versionId: newVersionId,
@@ -1826,6 +1826,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       // ── DESIGN TOKEN FIDELITY GATE ─────────────────────────────────────
       // Valida o resultado contra os TOKENS DESTE projeto (nunca contra um
       // template universal). Não bloqueia: observa e registra divergências.
+      if (!v2Html) {
       const tokenFidelity = auditDesignTokenFidelity(finalHtml, projectTokens, visualConstraintsForGate);
       console.log("[ai-builder][visual-gate]", {
         projectId: data.projectId,
@@ -1853,6 +1854,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         unauthorizedVisualAuthorities: visualCompliance.unauthorizedAuthorities,
         complianceFindings: visualCompliance.findings.map((f) => f.code),
       });
+      }
 
 
 

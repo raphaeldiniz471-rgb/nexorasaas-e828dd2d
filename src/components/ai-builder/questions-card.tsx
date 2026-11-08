@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff, Send } from "lucide-react";
+import { Eye, EyeOff, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -51,16 +51,19 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
   const last = i + 1 >= steps.length;
   const pct = Math.round(((i + 1) / steps.length) * 100);
   return (
-    <div className="mt-3 overflow-hidden rounded-xl border border-border bg-background/70 shadow-sm backdrop-blur whitespace-normal">
-      <div className="h-1 w-full bg-muted">
-        <div className="h-full bg-primary transition-all duration-500 ease-out" style={{ width: `${pct}%` }} />
+    <div className="mt-4 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg backdrop-blur-md whitespace-normal animate-in fade-in slide-in-from-bottom-2 duration-500">
+      <div className="space-y-1 px-4 pt-4">
+        <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Seu projeto já está pronto!</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">Para deixá-lo 100% funcional, precisamos só de alguns detalhes rápidos. É opcional — você pode responder quando quiser.</p>
       </div>
-      <div key={i} className="space-y-3 p-3 animate-in fade-in slide-in-from-right-4 duration-300">
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-          <span className="font-medium uppercase tracking-wide">Sobre o projeto</span>
-          <span>Pergunta {i + 1} de {steps.length}</span>
+      <div key={i} className="space-y-3 p-4 animate-in fade-in slide-in-from-right-2 duration-300">
+        <div className="flex items-center gap-2">
+          <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-muted/60">
+            <div className="h-full rounded-full bg-primary transition-all duration-500 ease-out" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="rounded-full bg-muted/50 px-2 py-0.5 text-[10px] text-muted-foreground">{i + 1} de {steps.length}</span>
         </div>
-        <p className="text-sm font-medium text-foreground">{s.q}</p>
+        <p className="text-sm text-foreground">{s.q}</p>
         {s.keys ? (
           <>
             <Input placeholder="Chave pública / ID (opcional)" value={pub} onChange={(e) => setPub(e.target.value)} />
@@ -76,12 +79,13 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
             {s.options.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {s.options.map((o) => (
-                  <Button key={o} type="button" size="sm" variant={picked === o ? "default" : "outline"} className="h-8 rounded-md text-xs" onClick={() => setPicked(picked === o ? "" : o)}>{o}</Button>
+                  <button key={o} type="button" onClick={() => setPicked(picked === o ? "" : o)} className={`rounded-full border px-3.5 py-1.5 text-xs transition-all duration-200 ${picked === o ? "border-primary/40 bg-primary/15 text-primary" : "border-border/50 bg-background/30 text-foreground hover:border-primary/30 hover:bg-primary/5"}`}>{o}</button>
                 ))}
               </div>
             )}
             <textarea
-              className="min-h-[64px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+              rows={1}
+              className="w-full resize-none rounded-full border border-border/50 bg-background/40 px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-primary/40"
               placeholder={s.options.length ? "Ou escreva sua própria resposta..." : "Escreva sua resposta..."}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -89,9 +93,9 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
           </>
         )}
         <div className="flex gap-2">
-          <Button type="button" size="sm" variant="ghost" className="h-8 text-xs" onClick={() => advance(null)}>Pular</Button>
-          <Button type="button" size="sm" className="h-8 flex-1 text-xs" disabled={!value} onClick={next}>
-            <Send className="mr-1 h-3.5 w-3.5" /> {last ? "Concluir e aplicar ao projeto" : "Continuar"}
+          <Button type="button" size="sm" variant="ghost" className="h-9 rounded-full text-xs text-muted-foreground" onClick={() => advance(null)}>Agora não</Button>
+          <Button type="button" size="sm" className="h-9 flex-1 rounded-full text-xs" disabled={!value} onClick={next}>
+            <Send className="mr-1 h-3.5 w-3.5" /> {last ? "Aplicar ao projeto" : "Continuar"}
           </Button>
         </div>
       </div>

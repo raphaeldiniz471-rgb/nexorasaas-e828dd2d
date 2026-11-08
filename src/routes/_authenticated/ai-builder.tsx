@@ -1654,7 +1654,7 @@ export function BuilderPage() {
                       }`}
                     >
                       {shownText}
-                      {!isUser && /\?|Opções:|Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) && (() => { const st = parseQuestions(shownText); return st.length ? <QuestionsCard steps={st} onSubmit={(v: string) => void send(v)} /> : null; })()}
+                      {!isUser && html && !sending && /\?|Opções:|Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) && (() => { const st = parseQuestions(shownText); return st.length ? <QuestionsCard steps={st} onSubmit={(v: string) => void send(v)} /> : null; })()}
                       {!isUser && html && m.id === [...messages].reverse().find((x) => x.role !== "user")?.id && (
                         <div className="mt-3 flex flex-wrap gap-2 whitespace-normal">
                           {externalPreviewUrl && (

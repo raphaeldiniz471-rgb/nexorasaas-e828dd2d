@@ -3,7 +3,7 @@ import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
 import { ProjectCodeView } from "@/components/ai-builder/project-code-view";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CreditConfirmDialog, type CreditEstimate } from "@/components/billing/credit-confirm-dialog";
 import { estimateBuilderMessage } from "@/lib/credit-engine/credit-engine.functions";
@@ -1343,7 +1343,31 @@ export function BuilderPage() {
       tracePreview("SystemRenderEngine:mount", { projectId: activeId, category: _sreCategory, previewKey, mobilePane });
     }
   }, [hasSystemSpec, activeId, previewKey, _sreCategory, mobilePane]);
-  const messages = detail.data?.messages ?? [];
+  const rawMessages = detail.data?.messages ?? [];
+  // Mensagem de conclusão é transitória: aparece ~5s e some.
+  const DONE_RE = /criado com carinho/i;
+  const [doneTick, setDoneTick] = useState(0);
+  const messages = useMemo(() => {
+    const list = [...rawMessages];
+    // Cartões "Já estou criando…" gravados antes do prompt vão para baixo dele.
+    for (let i = 0; i < list.length - 1; i++) {
+      if (list[i].role !== "user" && /^Já estou criando seu projeto/.test(String(list[i].content ?? "")) && list[i + 1].role === "user") {
+        const j = i + 1; [list[i], list[j]] = [list[j], list[i]]; i++;
+      }
+    }
+    return list.filter((m) => {
+      if (m.role === "user" || !DONE_RE.test(String(m.content ?? ""))) return true;
+      const at = Date.parse(String((m as { created_at?: string }).created_at ?? ""));
+      return Number.isFinite(at) && Date.now() - at < 5000;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawMessages, doneTick]);
+  useEffect(() => {
+    if (!rawMessages.some((m) => m.role !== "user" && DONE_RE.test(String(m.content ?? "")))) return;
+    const t = window.setTimeout(() => setDoneTick((n) => n + 1), 5200);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawMessages]);
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId
     ? "Criar Novo Site"

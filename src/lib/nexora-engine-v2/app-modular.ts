@@ -274,7 +274,7 @@ export function heroSceneFor(prompt: string): string {
   if (/hospital|cl[ií]nica|m[eé]dic|sa[uú]de|consult[oó]rio|odonto|dentist|laborat/.test(t)) return "High-end modern hospital or medical center: bright sunlit minimalist reception with glass, white surfaces and warm wood, calm and clean, Architectural Digest style";
   if (/barbear|barber/.test(t)) return "Upscale luxury barbershop interior: vintage leather barber chairs, warm amber lighting, dark wood and brass, mirrors, high-end editorial look";
   if (/sal[aã]o|beleza|est[eé]tica|manicure|spa\b/.test(t)) return "Elegant modern beauty salon interior: soft light, clean styling stations, plants, refined premium atmosphere";
-  if (/restaurante|pizzar|hamburg|caf[eé]|bistr|bar\b|lanchonete|cozinha/.test(t)) return "Inviting upscale restaurant interior with beautifully plated signature dish in the foreground, warm ambient light";
+  if (/restaurante|pizzar|hamburg|caf[eé]|bistr|\bbar(?:es)?\b|lanchonete|cozinha/.test(t)) return "Inviting upscale restaurant interior with beautifully plated signature dish in the foreground, warm ambient light";
   if (/academia|fitness|crossfit|pilates|treino|yoga/.test(t)) return "Premium modern gym or studio interior, natural light, clean equipment, motivating atmosphere";
   if (/hotel|pousada|resort/.test(t)) return "Luxury hotel lobby or resort view, golden hour light, refined architecture";
   if (/advoca|escrit[oó]rio|cowork|contab|consultoria|empresa/.test(t)) return "Modern corporate office interior with natural light, glass and wood, sophisticated and calm";

@@ -1636,6 +1636,8 @@ export function BuilderPage() {
                 const inlineUrls =
                   markerAt >= 0 ? extractUserAssetUrls(m.content) : [];
                 const thumbs = inlineUrls.length ? inlineUrls : (sentThumbs[m.content.trim()] ?? []);
+                const qSteps = !isUser && html && !sending && /\?|Opções:|Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) ? parseQuestions(shownText) : [];
+                const longUser = isUser && shownText.length > 260;
                 return (
                   <div
                     key={m.id}
@@ -1650,11 +1652,19 @@ export function BuilderPage() {
                       className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                         isUser
                           ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
-                          : "border border-border bg-muted/40 text-muted-foreground"
+                          : qSteps.length ? "w-full !p-0 text-muted-foreground" : "border border-border bg-muted/40 text-muted-foreground"
                       }`}
                     >
-                      {shownText}
-                      {!isUser && html && !sending && /\?|Opções:|Cole a chave|chave de API|token de acesso|Envie: /i.test(shownText) && (() => { const st = parseQuestions(shownText); return st.length ? <QuestionsCard steps={st} onSubmit={(v: string) => void send(v)} /> : null; })()}
+                      {qSteps.length ? null : longUser ? (
+                        <details className="group">
+                          <summary className="cursor-pointer list-none">
+                            <span className="group-open:hidden">{shownText.slice(0, 220).trim()}… <span className="font-semibold underline">ver tudo</span></span>
+                            <span className="hidden group-open:inline font-semibold underline">recolher</span>
+                          </summary>
+                          <div className="mt-2">{shownText}</div>
+                        </details>
+                      ) : shownText}
+                      {qSteps.length ? <QuestionsCard steps={qSteps} onSubmit={(v: string) => void send(v)} /> : null}
                       {!isUser && html && m.id === [...messages].reverse().find((x) => x.role !== "user")?.id && (
                         <div className="mt-3 flex flex-wrap gap-2 whitespace-normal">
                           {externalPreviewUrl && (

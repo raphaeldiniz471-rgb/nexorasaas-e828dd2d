@@ -51,7 +51,7 @@ export function QuestionsCard({ steps: initial, onSubmit }: { steps: Step[]; onS
   const last = i + 1 >= steps.length;
   const pct = Math.round(((i + 1) / steps.length) * 100);
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border border-border/40 bg-card/40 shadow-lg backdrop-blur-md whitespace-normal animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="overflow-hidden rounded-2xl border border-border/20 bg-card/20 whitespace-normal animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="space-y-1 px-4 pt-4">
         <p className="flex items-center gap-2 text-sm font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" /> Seu projeto já está pronto!</p>
         <p className="text-xs leading-relaxed text-muted-foreground">Para deixá-lo 100% funcional, precisamos só de alguns detalhes rápidos. É opcional — você pode responder quando quiser.</p>

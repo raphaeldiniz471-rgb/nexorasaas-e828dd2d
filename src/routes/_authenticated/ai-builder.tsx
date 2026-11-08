@@ -1,4 +1,5 @@
-import { creationManifest, isCreationPrompt } from "@/lib/ai-builder/creation-manifest";
+import { isCreationPrompt } from "@/lib/ai-builder/creation-manifest";
+import { CreationChecklist } from "@/components/creation-checklist";
 import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
 import { ProjectCodeView } from "@/components/ai-builder/project-code-view";
@@ -1714,28 +1715,8 @@ export function BuilderPage() {
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
                     <Bot className="h-4 w-4 text-foreground" />
                   </div>
-                  <div className="max-w-[80%] space-y-3">
-                    <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-                      <p className="mb-2 text-foreground">Perfeito! Vou criar seu projeto com:</p>
-                      <ul className="space-y-1.5">
-                        {creationManifest(liveTurn.prompt).map((item) => (
-                          <li key={item} className="flex items-center gap-2">
-                            <span className="grid h-4 w-4 place-items-center rounded-full bg-violet-500/80 text-[10px] text-white">✓</span>
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="flex items-center gap-3 rounded-lg border border-violet-500/30 bg-muted/60 px-4 py-3">
-                      <span className="relative grid h-8 w-8 place-items-center">
-                        <span className="absolute inset-0 animate-ping rounded-full bg-violet-500/30" />
-                        <Loader2 className="h-5 w-5 animate-spin text-violet-400" />
-                      </span>
-                      <div className="text-sm">
-                        <p className="font-medium text-foreground">Gerando seu site...</p>
-                        <p className="text-xs text-muted-foreground">{liveTurn.status || "Isso pode levar alguns segundos."}</p>
-                      </div>
-                    </div>
+                  <div className="w-full max-w-[80%]">
+                    <CreationChecklist prompt={liveTurn.prompt} status={liveTurn.status} />
                   </div>
                 </div>
               ) : sending && (

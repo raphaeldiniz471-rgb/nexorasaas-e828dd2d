@@ -85,9 +85,16 @@ export async function confirmFromWebhookV2(appId: string, body: Record<string, a
     orderId = r.body.externalReference ?? null; ref = r.body.paymentLink ?? null; paid = r.ok && ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"].includes(r.body.status);
   }
   if (!paid) return "not_paid";
-  let q = sb.from("nx_app_orders" as never).update({ status: "Pago", updated_at: new Date().toISOString() } as never).eq("app_id", appId);
-  q = orderId ? q.eq("id", orderId) : ref ? q.eq("pay_ref", ref) : q;
   if (!orderId && !ref) return "ignored";
-  const { error } = await q;
-  return error ? "error" : "paid";
+  // Só transita de "Aguardando pagamento": evita baixa de estoque e aviso duplicados.
+  let q = sb.from("nx_app_orders" as never).update({ status: "Pago", updated_at: new Date().toISOString() } as never).eq("app_id", appId).eq("status", "Aguardando pagamento");
+  q = orderId ? q.eq("id", orderId) : q.eq("pay_ref", ref as string);
+  const { data: rows, error } = await q.select("id,total,items,buyer_email");
+  if (error) return "error";
+  const o = (rows as Array<{ id: string; total: number; items: Array<{ name: string }>; buyer_email: string | null }> | null)?.[0];
+  if (o) {
+    const { dispatchAppWebhook } = await import("@/lib/app-webhooks.server");
+    await dispatchAppWebhook(appId, "order.paid", { order_id: o.id, total: Number(o.total), items: (o.items ?? []).map((i) => i.name), buyer_email: o.buyer_email });
+  }
+  return "paid";
 }

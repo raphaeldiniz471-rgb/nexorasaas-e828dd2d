@@ -1,4 +1,3 @@
-import { isCreationPrompt } from "@/lib/ai-builder/creation-manifest";
 import { CreationChecklist } from "@/components/creation-checklist";
 import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
@@ -857,6 +856,7 @@ export function BuilderPage() {
     const cinematic = false; // tela cheia removida: o progresso aparece no chat
     setInput("");
     setSending(true);
+    startLiveTurn(t);
     if (cinematic) { setBuildError(null); setBuildStep(1); setBuildOpen(true); }
 
     let projectId = forceNewProject ? null : activeId;
@@ -993,6 +993,7 @@ export function BuilderPage() {
       toast.error((e as Error).message);
       if (cinematic) { setBuildError((e as Error).message); setBuildOpen(false); }
     } finally {
+      endLiveTurn();
       setSending(false);
     }
   };
@@ -1710,7 +1711,7 @@ export function BuilderPage() {
                 </div>
 
               )}
-              {sending && !html && liveTurn && isCreationPrompt(liveTurn.prompt) ? (
+              {sending && !html && liveTurn ? (
                 <div className="flex gap-3 animate-fade-in">
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
                     <Bot className="h-4 w-4 text-foreground" />

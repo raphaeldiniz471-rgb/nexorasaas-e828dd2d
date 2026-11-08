@@ -23,7 +23,7 @@ const KINDS: Kind[] = [
 const GENERIC: Kind = { rx: /./, noun: "Item", plural: "Itens", icon: "note", color: "#6366f1", cats: ["Geral"], fields: [T("title", "Título"), T("body", "Detalhes", "long")], sample: {} };
 
 const COMMERCE = /R\$\s?\d|\b(loja|vend\w*|delivery|card[aá]pio|agend\w*|barbearia|sal[aã]o|cl[ií]nica|restaurante|pedidos?|clientes?)\b/i;
-const PERSONAL = /\b(organizar|controlar|anotar|registrar|guardar|minhas?|meus|pessoal|pessoais|lista de|controle de|di[aá]rio de)\b/i;
+const PERSONAL = /\b(organizar|controlar|anotar|registrar|guardar|lista de|controle de|di[aá]rio de)\b/i;
 
 /** Utilitário pessoal (sem comércio): anotações, tarefas, gastos, listas, coleções. */
 export function isChameleonPrompt(prompt: string): boolean {

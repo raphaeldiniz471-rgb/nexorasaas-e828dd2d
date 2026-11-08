@@ -844,7 +844,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
         if (key) {
           const v = await ps.verifyPaymentKeyV2(key.provider, key.secret);
           if (!v.ok) return reply(`Testei a chave do ${pm.PAY_LABEL[key.provider]} e ela não funcionou: ${v.error}.\n\n${pm.keyHelpV2(key.provider)}\n\nCole a chave correta aqui.`);
-          await ps.savePaymentConfigV2(appId, userId, key.provider, key.secret, v.label);
+          await ps.savePaymentConfigV2(appId, userId, key.provider, key.secret, v.label, key.provider === "mercadopago" ? pm.extractMpPublicKeyV2(data.message) : null);
           // Tudo certo: registra e segue criando direto, sem pedir confirmação.
           await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: pm.paymentApprovedMsgV2(key.provider, v.label) } as never);
           (data as { message: string }).message = pm.stripPaymentKeysV2(data.message);

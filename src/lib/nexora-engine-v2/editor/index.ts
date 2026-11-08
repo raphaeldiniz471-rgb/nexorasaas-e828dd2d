@@ -4,6 +4,7 @@
  * Cada pedido vira operações explícitas; nada aplicado = mensagem clara do
  * que faltou (nunca "sem alterações aplicáveis" mudo).
  */
+import { TRANSPARENT_JS } from "../transparent-checkout";
 import { extractPaymentKeyV2, pickProviderV2, PAY_LABEL, keyHelpV2, type PayProvider } from "../payments";
 
 export type V2Item = { name: string; price: string | null; description: string | null; image?: string | null; [k: string]: unknown };
@@ -290,5 +291,7 @@ export function enablePaymentInHtml(html: string): string | null {
   const d = readData(html);
   if (!d?.cloud) return null;
   d.cloud.pay = "/api/public/app-pay";
-  return writeData(html, d);
+  const out = writeData(html, d);
+  // Lojas antigas ganham a gaveta Pix/Cartão sem regerar o app.
+  return d.kind === "store" && !out.includes('id="nx-tpay"') ? out.replace(/<\/body>/i, `<script id="nx-tpay">${TRANSPARENT_JS}</script></body>`) : out;
 }

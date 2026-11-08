@@ -1629,8 +1629,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
     const assistantMsg =
       rest ||
       (hasVersion
-        ? "Projeto evoluído como uma nova versão, preservando a base anterior."
-        : "Projeto planejado e construído com arquitetura, experiência e funcionalidades adaptadas ao seu objetivo.");
+        ? "Atualização aplicada com sucesso! Seu projeto já está com as alterações prontas."
+        : "Pronto! Seu projeto foi criado com carinho. Tudo já está montado e pronto para você usar ou personalizar como quiser ✨");
 
     let newVersionId: string | null = null;
     let structuralReport: {

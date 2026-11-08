@@ -505,6 +505,13 @@
       "when": 1793977774847,
       "tag": "0071_app_webhooks_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794146844488,
+      "tag": "0072_migration",
+      "breakpoints": true
     }
   ]
 }

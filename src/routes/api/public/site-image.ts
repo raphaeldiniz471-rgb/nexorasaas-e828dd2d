@@ -30,7 +30,10 @@ export const Route = createFileRoute("/api/public/site-image")({
         }
 
 
-        const { data, error } = await supabaseAdmin.storage.from("ai-site-images").download(path);
+        // Versão leve (WebP ~80KB, mesma nitidez em tela); se a otimização falhar, entrega o original.
+        const bucket = supabaseAdmin.storage.from("ai-site-images");
+        let { data, error } = await bucket.download(path, { transform: { width: 1024, quality: 82 } }).catch(() => ({ data: null, error: true as unknown as Error }));
+        if (error || !data || data.size < 200) ({ data, error } = await bucket.download(path));
         if (error || !data) return new Response("Imagem não encontrada", { status: 404 });
 
         return new Response(data, {

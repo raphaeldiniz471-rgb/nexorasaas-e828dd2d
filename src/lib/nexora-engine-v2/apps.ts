@@ -24,7 +24,7 @@ export function detectAppKind(prompt: string): AppKind | null {
   const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
   // Assinatura/conta de streaming é despesa, não pedido de app de mídia.
-  const pm = p.replace(/(assinaturas?|contas?|gastos?|despesas?|mensalidades?)[^\n.]{0,40}?\bstreaming\b/g, "$1");
+  const pm = p.replace(/(assinaturas?|contas?|gastos?|despesas?|mensalidades?)[^\n.]{0,40}?\bstreaming\b/g, "despesa");
   // Mídia só com intenção explícita (app de música/podcast, player, streaming) — "cabine de podcast" num coworking não sequestra.
   if (/\b(streaming|player|playlists?|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(pm) || /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:ouvir\s+)?(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios)\b/.test(p) || /\b(faixas|epis[oó]dios)\s*:/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
@@ -32,7 +32,7 @@ export function detectAppKind(prompt: string): AppKind | null {
   // Só vira loja com formato explícito (delivery/cardápio); abas próprias, planos ou entrega solta não sequestram o app.
   if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|card[aá]pio)\b/.test(p)) return "store";
   // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
-  if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(p)) return null;
+  if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(pm)) return null;
   if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
   return null;
 }

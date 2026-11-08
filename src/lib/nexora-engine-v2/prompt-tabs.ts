@@ -1,4 +1,4 @@
-import { isDigitalApp, digitalKind, digitalCard, digitalChrome, digitalCss, fontLink, DIGITAL_JS } from "./chameleon";
+import { isDigitalApp, digitalKind, digitalCard, digitalChrome, digitalCss, fontLink, DIGITAL_JS } from "./digital-identity";
 /**
  * Soberania do prompt (puro): quando o usuário declara as abas/telas do app ("Aba Farmácia",
  * "1. Planos", "abas: A, B e C"), o app nasce exatamente com essas abas e o conteúdo escrito

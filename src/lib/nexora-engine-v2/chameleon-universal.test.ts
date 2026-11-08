@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderTabbedApp, extractDeclaredTabs } from "./prompt-tabs";
-import { isDigitalApp, digitalKind } from "./chameleon";
+import { isDigitalApp, digitalKind } from "./digital-identity";
 
 const notes = `Aplicativo QuickNotes para anotações e ideias.
 Visual moderno escuro com toques em âmbar.

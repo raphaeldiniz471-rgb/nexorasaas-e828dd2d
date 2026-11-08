@@ -17,6 +17,23 @@ export const Route = createFileRoute("/api/public/app-pay")({
           if (!app) return json({ ok: false }, 400);
           return json({ ok: true, result: await pay.confirmFromWebhookV2(app, body) });
         }
+        // Checkout transparente: o cartão chega já tokenizado pelo Mercado Pago; valor vem do pedido salvo.
+        if (body.charge) {
+          const { clampInstallmentsV2 } = await import("@/lib/nexora-engine-v2/payments");
+          const appId = String(body.app ?? ""), orderId = String(body.order ?? "");
+          const method = body.method === "card" ? "card" : "pix";
+          const email = String(body.email ?? "").trim().slice(0, 160);
+          const cpf = String(body.cpf ?? "").replace(/\D/g, "");
+          if (!appId || !/^[0-9a-f-]{36}$/i.test(orderId) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || cpf.length !== 11) return json({ ok: false, error: "confira e-mail e CPF" }, 400);
+          if (method === "card" && (!body.token || !body.paymentMethodId)) return json({ ok: false, error: "dados do cartão incompletos" }, 400);
+          try {
+            const r = await pay.chargeTransparentV2({ appId, orderId, method, email, cpf, token: String(body.token ?? "").slice(0, 200) || undefined, paymentMethodId: String(body.paymentMethodId ?? "").slice(0, 40) || undefined, issuerId: body.issuerId ? String(body.issuerId).slice(0, 20) : undefined, installments: clampInstallmentsV2(body.installments), origin: url.origin });
+            return json({ ok: r.status !== "rejected", ...r, error: r.status === "rejected" ? "pagamento recusado — confira os dados ou use outro cartão" : undefined });
+          } catch (e) {
+            console.warn("[app-pay][charge]", (e as Error).message);
+            return json({ ok: false, error: "não foi possível processar o pagamento" }, 502);
+          }
+        }
         // Loja sem login: preço vem só do catálogo publicado; totais recalculados pelo gatilho.
         if (body.guest) {
           const appId = String(body.app ?? "");
@@ -40,7 +57,8 @@ export const Route = createFileRoute("/api/public/app-pay")({
           try {
             const r = await pay.createCheckoutV2({ appId, orderId: order.id, title: clean.map((i) => i.name).join(", ").slice(0, 120), total: Number(order.total), email, origin: url.origin, returnUrl: ret });
             await supabaseAdmin.from("nx_app_orders" as never).update({ pay_ref: r.ref } as never).eq("id", order.id);
-            return json({ ok: true, url: r.url, order: order.id, total: Number(order.total) });
+            const c = await pay.getPaymentConfigV2(appId);
+            return json({ ok: true, url: r.url, order: order.id, total: Number(order.total), transparent: c?.provider === "mercadopago" && c.publicKey ? { pk: c.publicKey } : null });
           } catch (e) {
             console.warn("[app-pay][guest]", (e as Error).message);
             return json({ ok: false, error: "não foi possível gerar o pagamento" }, 502);
@@ -61,7 +79,8 @@ export const Route = createFileRoute("/api/public/app-pay")({
         try {
           const r = await pay.createCheckoutV2({ appId, orderId, title: (order.items ?? []).map((i) => i.name).join(", ").slice(0, 120) || "Pedido", total: Number(order.total), email: u.user.email ?? null, origin: url.origin, returnUrl: ret });
           await supabaseAdmin.from("nx_app_orders" as never).update({ pay_ref: r.ref } as never).eq("id", orderId);
-          return json({ ok: true, url: r.url });
+          const c = await pay.getPaymentConfigV2(appId);
+          return json({ ok: true, url: r.url, order: orderId, total: Number(order.total), email: u.user.email ?? null, transparent: c?.provider === "mercadopago" && c.publicKey ? { pk: c.publicKey } : null });
         } catch (e) {
           console.warn("[app-pay]", (e as Error).message);
           return json({ ok: false, error: "não foi possível gerar o pagamento" }, 502);

@@ -14677,6 +14677,27 @@ export type Database = {
         }
         Relationships: []
       }
+      nx_app_stock: {
+        Row: {
+          app_id: string
+          item_name: string
+          qty: number
+          updated_at: string
+        }
+        Insert: {
+          app_id: string
+          item_name: string
+          qty?: number
+          updated_at?: string
+        }
+        Update: {
+          app_id?: string
+          item_name?: string
+          qty?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       nx_app_subscriptions: {
         Row: {
           app_id: string

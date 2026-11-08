@@ -1,5 +1,5 @@
 /** Canal 5 (puro): eventos de saída dos apps criados, assinatura HMAC e trava de URL. */
-export const WEBHOOK_EVENTS = ["order.created", "order.status_updated", "booking.created", "booking.status_updated", "webhook.test"] as const;
+export const WEBHOOK_EVENTS = ["order.created", "order.status_updated", "order.paid", "booking.created", "booking.status_updated", "webhook.test"] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
 
 /** Só https público: bloqueia localhost, IPs privados e credenciais na URL (evita SSRF). */

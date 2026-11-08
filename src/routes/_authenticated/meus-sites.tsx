@@ -117,7 +117,7 @@ export function MySitesPage({ onOpenProject }: { onOpenProject?: (projectId: str
                     </Button>
                   ) : (
                     <Button asChild size="sm" variant="outline" className="flex-1 gap-1">
-                      <a href={`/ai-builder?project=${s.id}`}><PenSquare className="h-3.5 w-3.5" /> Entrar no projeto</a>
+                      <Link to="/ai-builder" search={{ project: s.id } as never} preload="intent"><PenSquare className="h-3.5 w-3.5" /> Entrar no projeto</Link>
                     </Button>
                   )}
                   <Button asChild size="sm" variant="ghost" className="gap-1">

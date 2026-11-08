@@ -628,32 +628,36 @@ export const getProject = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .maybeSingle();
     if (!project) throw new Error("Projeto não encontrado");
-    const { data: versions } = await supabaseAdmin
-      .from("ai_builder_versions")
-      .select("id,version_number,prompt,created_at,html")
-      .eq("project_id", data.id)
-      .order("version_number", { ascending: false });
-    const { data: messages } = await supabaseAdmin
-      .from("ai_builder_messages")
-      .select("id,role,content,created_at")
-      .eq("project_id", data.id)
-      .order("created_at");
-    const normalizedVersions = (versions ?? []).map((version) => ({
-      ...version,
-      html: sanitizeSiteHtmlImages(version.html ?? ""),
-    }));
-    const current =
-      normalizedVersions.find((v) => v.id === project.current_version_id) ??
-      normalizedVersions[0] ??
-      null;
-    // SYSTEM-FIRST: SystemSpec é fonte primária; HTML vira export opcional.
-    const { data: systemSpec } = await supabaseAdmin
-      .from("system_specs")
-      .select("id,version,system_type,intention,created_at")
-      .eq("project_id", data.id)
-      .order("version", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // Abertura rápida: lista de versões sem HTML; só a versão ativa traz HTML. Consultas em paralelo.
+    const [{ data: versions }, { data: messages }, { data: systemSpec }] = await Promise.all([
+      supabaseAdmin
+        .from("ai_builder_versions")
+        .select("id,version_number,prompt,created_at")
+        .eq("project_id", data.id)
+        .order("version_number", { ascending: false }),
+      supabaseAdmin
+        .from("ai_builder_messages")
+        .select("id,role,content,created_at")
+        .eq("project_id", data.id)
+        .order("created_at"),
+      supabaseAdmin
+        .from("system_specs")
+        .select("id,version,system_type,intention,created_at")
+        .eq("project_id", data.id)
+        .order("version", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    const list = versions ?? [];
+    const pick = list.find((v) => v.id === project.current_version_id) ?? list[0] ?? null;
+    let currentHtml = "";
+    if (pick) {
+      const { data: row } = await supabaseAdmin
+        .from("ai_builder_versions").select("html").eq("id", pick.id).maybeSingle();
+      currentHtml = sanitizeSiteHtmlImages(row?.html ?? "");
+    }
+    const normalizedVersions = list.map((v) => ({ ...v, html: v.id === pick?.id ? currentHtml : "" }));
+    const current = pick ? { ...pick, html: currentHtml } : null;
     if (systemSpec) {
       const { count: pageCount } = await supabaseAdmin
         .from("builder_pages")

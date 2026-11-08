@@ -110,7 +110,7 @@ export function heroNicheTag(prompt: string): string | null {
 }
 const HERO_FAST_MS = 20_000;
 
-export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
+export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean; scene?: string | null }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
@@ -118,9 +118,9 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
   // Apps com abas/rotina: foto nova em até 14s; se atrasar, foto real do acervo do mesmo nicho (instantâneo).
   if (opts.kind === "modular") {
     if (opts.skipHero) return out;
-    const tag = heroNicheTag(opts.prompt);
+    const tag = opts.scene ? null : heroNicheTag(opts.prompt); // cena do Agente → sem acervo por palavra solta
     const stock = tag ? findInCatalog(supabaseAdmin, "hero", tag).catch(() => null) : Promise.resolve(null);
-    const prompt = modularHeroPrompt(opts.prompt, opts.brand);
+    const prompt = modularHeroPrompt(opts.prompt, opts.brand, opts.scene);
     const fresh = withDeadline((async () => {
       try {
         const bytes = await generateOne(apiKey, prompt, "1536x1024", HERO_QUALITY);

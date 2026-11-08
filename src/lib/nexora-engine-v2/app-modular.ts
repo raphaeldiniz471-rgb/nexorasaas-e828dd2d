@@ -260,10 +260,11 @@ export function renderModularApp(spec: ModularSpec, opts: { hero?: string | null
 }
 
 /** Cena fotográfica lifestyle do banner, extraída do próprio prompt (qualquer nicho). */
-export function modularHeroPrompt(prompt: string, brand: string): string {
+export function modularHeroPrompt(prompt: string, brand: string, sceneOverride?: string | null): string {
   const p = String(prompt ?? "");
   // Remove palavras de "app/celular" para a IA não desenhar mãos segurando telefone.
   const ctx = p.replace(/\b(aplicativos?|apps?|mobile(-first)?|celular(es)?|smartphones?|telas?|abas?)\b/gi, "").replace(/\s+/g, " ").slice(0, 220);
+  if (sceneOverride) return `Premium cinematic cover photograph for "${brand}": ${sceneOverride}. Photorealistic, volumetric light, wide composition with calm darker area at the bottom for text. Strictly no hands, no phones, no screens, no devices, no text, no letters, no logos, no watermark`;
   const scene = heroSceneFor(p);
   return `Vivid cinematic premium cover photograph for the high-end brand "${brand}". Show the real place of this niche at its most impressive: ${scene}. Context: ${ctx}. Professional luxury editorial photography for this specific niche (Architectural Digest / GQ level), volumetric studio-grade lighting, rich vibrant true-to-life colors, deep contrast and depth of field, immersive and alive, wide composition with calm darker area at the bottom for overlaid text, ultra sharp, photorealistic. Strictly no hands, no phones, no smartphones, no screens, no mockups, no devices, no 3D render, no illustration, no stock-photo clichés, no text, no letters, no logos, no watermark`;
 }

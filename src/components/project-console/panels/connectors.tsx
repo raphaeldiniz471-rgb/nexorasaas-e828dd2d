@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { saveWebhook, testWebhook } from "@/lib/app-webhooks.functions";
 import { Block, Panel } from "../shared";
 
-const EV: Record<string, string> = { "order.created": "Pedido novo", "order.status_updated": "Pedido atualizado", "booking.created": "Horário marcado", "booking.status_updated": "Horário atualizado", "webhook.test": "Teste" };
+const EV: Record<string, string> = { "order.created": "Pedido novo", "order.status_updated": "Pedido atualizado", "order.paid": "Pedido pago", "booking.created": "Horário marcado", "booking.status_updated": "Horário atualizado", "webhook.test": "Teste" };
 
 export default function ConnectorsPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();

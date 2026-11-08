@@ -280,7 +280,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
   const photo = (n: string): string | null => { const v = imgIx.get(norm(clean(n)).trim()); return v && /^(https:\/\/|\/api\/public\/)/.test(v) ? v : null; };
   const topo = pickHomeTopo(brand, prompt);
   const bento = bentoCard(tabs, photo, topo);
-  const digital = isDigitalApp(prompt), dk = digitalKind(prompt);
+  const digital = isDigitalApp(prompt) && !routine && !gym, dk = digitalKind(prompt);
   const screen = (t: DeclaredTab, i: number) => {
     if (digital) {
       const its = t.lines.map((l, k) => digitalCard(dk, t.title, l, k)).join("");

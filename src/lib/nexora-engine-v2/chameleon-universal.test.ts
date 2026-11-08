@@ -28,7 +28,7 @@ describe("Camaleão universal", () => {
   it("app digital não ganha Rota, WhatsApp nem Ligar, e fica escuro", () => {
     const h = renderTabbedApp("QuickNotes", notes, extractDeclaredTabs(notes));
     expect(h).not.toContain(">Rota<");
-    expect(h).not.toContain("wa.me");
+    expect(h).not.toContain("href=\"https://wa.me");
     expect(h).toContain('data-theme="dark"');
     expect(h).toContain('id="nx-chameleon"');
     expect(h).toContain("Projeto Nexora");

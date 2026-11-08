@@ -1,0 +1,160 @@
+/**
+ * Molde Camaleão (puro): app pessoal/utilitário sem molde dedicado vira coleção real —
+ * busca, criar/editar/excluir em gaveta, categorias, favoritos e persistência no aparelho.
+ * Sem rota, sem preço, sem foto comercial. Estado editável fica em `#nx-cham`.
+ */
+export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check" };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>> };
+
+type Kind = { rx: RegExp; noun: string; plural: string; icon: string; color: string; cats: string[]; fields: ChamField[]; sample: Record<string, string> };
+const T = (key: string, label: string, type: ChamField["type"] = "text"): ChamField => ({ key, label, type });
+const KINDS: Kind[] = [
+  { rx: /\b(anota[cç][oõ]es|anota[cç][aã]o|notas?|bloco de notas|ideias?|lembretes?)\b/i, noun: "Nota", plural: "Notas", icon: "note", color: "#f59e0b", cats: ["Pessoal", "Trabalho", "Ideias"], fields: [T("title", "Título"), T("body", "Conteúdo", "long")], sample: { title: "Minha primeira nota", body: "Toque para editar ou apagar.", cat: "Pessoal" } },
+  { rx: /\b(tarefas?|to-?do|afazeres|pend[eê]ncias)\b/i, noun: "Tarefa", plural: "Tarefas", icon: "check", color: "#22c55e", cats: ["Hoje", "Semana", "Algum dia"], fields: [T("title", "Tarefa"), T("due", "Prazo", "date"), T("done", "Concluída", "check")], sample: { title: "Primeira tarefa", cat: "Hoje" } },
+  { rx: /\b(gastos?|despesas?|finan[cç]as pessoais|or[cç]amento|contas a pagar)\b/i, noun: "Gasto", plural: "Gastos", icon: "money", color: "#0ea5e9", cats: ["Casa", "Comida", "Transporte", "Lazer"], fields: [T("title", "Descrição"), T("amount", "Valor (R$)", "number"), T("date", "Data", "date")], sample: {} },
+  { rx: /\b(livros?|leituras?)\b/i, noun: "Livro", plural: "Livros", icon: "book", color: "#8b5cf6", cats: ["Quero ler", "Lendo", "Lidos"], fields: [T("title", "Título"), T("author", "Autor"), T("body", "Anotações", "long")], sample: {} },
+  { rx: /\b(filmes?|s[eé]ries?)\b/i, noun: "Título", plural: "Filmes e séries", icon: "star", color: "#ef4444", cats: ["Quero ver", "Assistindo", "Vistos"], fields: [T("title", "Nome"), T("body", "Opinião", "long")], sample: {} },
+  { rx: /\b(receitas?)\b/i, noun: "Receita", plural: "Receitas", icon: "book", color: "#f97316", cats: ["Doces", "Salgados", "Bebidas"], fields: [T("title", "Nome"), T("body", "Ingredientes e preparo", "long")], sample: {} },
+  { rx: /\b(contatos?|agenda telef)\b/i, noun: "Contato", plural: "Contatos", icon: "user", color: "#06b6d4", cats: ["Família", "Amigos", "Trabalho"], fields: [T("title", "Nome"), T("phone", "Telefone"), T("body", "Observações", "long")], sample: {} },
+  { rx: /\b(compras|lista de mercado|supermercado)\b/i, noun: "Item", plural: "Lista de compras", icon: "check", color: "#16a34a", cats: ["Mercado", "Farmácia", "Casa"], fields: [T("title", "Item"), T("qty", "Quantidade", "number"), T("done", "Comprado", "check")], sample: {} },
+  { rx: /\b(senhas?|cofres?)\b/i, noun: "Registro", plural: "Registros", icon: "lock", color: "#64748b", cats: ["Geral"], fields: [T("title", "Nome"), T("body", "Detalhes", "long")], sample: {} },
+  { rx: /\b(viagens?|roteiros?)\b/i, noun: "Roteiro", plural: "Roteiros", icon: "pin", color: "#14b8a6", cats: ["Planejadas", "Realizadas"], fields: [T("title", "Destino"), T("date", "Data", "date"), T("body", "Planos", "long")], sample: {} },
+];
+const GENERIC: Kind = { rx: /./, noun: "Item", plural: "Itens", icon: "note", color: "#6366f1", cats: ["Geral"], fields: [T("title", "Título"), T("body", "Detalhes", "long")], sample: {} };
+
+const COMMERCE = /R\$\s?\d|\b(loja|vend\w*|delivery|card[aá]pio|agend\w*|barbearia|sal[aã]o|cl[ií]nica|restaurante|pedidos?|clientes?)\b/i;
+const PERSONAL = /\b(organizar|controlar|anotar|registrar|guardar|lista de|controle de|di[aá]rio de)\b/i;
+
+/** Utilitário pessoal (sem comércio): anotações, tarefas, gastos, listas, coleções. */
+export function isChameleonPrompt(prompt: string): boolean {
+  const p = String(prompt ?? "");
+  if (COMMERCE.test(p)) return false;
+  return KINDS.some((k) => k.rx.test(p)) || PERSONAL.test(p);
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
+  const k = KINDS.find((x) => x.rx.test(prompt)) ?? GENERIC;
+  const cm = prompt.match(/categorias?\s*:?\s*([^\n.]{3,160})/i);
+  const cats = cm ? cm[1].split(/,|;|\be\b/).map((s) => cap(s.trim())).filter((s) => s.length >= 2 && s.length <= 24).slice(0, 8) : [];
+  const fields = [...k.fields];
+  if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
+  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, color: k.color, categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
+}
+
+const ICONS: Record<string, string> = {
+  note: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h4"/>',
+  check: '<path d="M4 12l5 5L20 6"/>', money: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.5 3-1.5s3 .7 3 2-1.3 1.7-3 2-3 .8-3 2 1.3 2 3 2 3-.5 3-1.5"/>',
+  book: '<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a2 2 0 0 0-2 2"/>', star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>', folder: '<path d="M3 6h6l2 2h10v11H3z"/>',
+};
+const svg = (n: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] ?? ICONS.note}</svg>`;
+const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+export function renderChameleonApp(spec: ChamSpec): string {
+  const json = JSON.stringify(spec).replace(/</g, "\\u003c");
+  const navIcons = [spec.icon, "folder", "star", "user"];
+  const nav = spec.tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${svg(navIcons[i])}<span>${esc(t)}</span></button>`).join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="nx-app" content="chameleon"><title>${esc(spec.brand)}</title>
+<style>
+:root{--a:${spec.color};--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7}
+*{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10px}header h1{font-size:24px;font-weight:700}header p{color:var(--mu);font-size:13px;margin-top:2px}
+.sr{margin:10px 0 0;display:flex;gap:8px}.sr input{flex:1;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;font-size:15px;background:var(--sf)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 18px 4px}.chips button{border:1px solid var(--ln);background:var(--sf);border-radius:999px;padding:7px 14px;font-size:13px;white-space:nowrap;color:var(--tx)}.chips button.on{background:var(--a);border-color:var(--a);color:#fff}
+.s{display:none;padding:8px 18px}.s.on{display:block}.list{display:grid;gap:10px}
+.c{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start}.c .b{flex:1;min-width:0}.c b{display:block;font-size:15px}.c p{color:var(--mu);font-size:13px;margin-top:4px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.c small{display:inline-block;margin-top:8px;font-size:11px;color:var(--a);background:color-mix(in srgb,var(--a) 12%,transparent);padding:3px 8px;border-radius:999px}.c.dn b{text-decoration:line-through;color:var(--mu)}
+.ib{border:0;background:none;color:var(--mu);padding:4px;font-size:18px}.ib.fv{color:var(--a)}.tk{width:22px;height:22px;border-radius:7px;border:2px solid var(--a);background:none;flex:none;margin-top:1px}.dn .tk{background:var(--a)}
+.empty{text-align:center;color:var(--mu);padding:48px 12px;font-size:14px}.empty div{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;color:var(--a);background:color-mix(in srgb,var(--a) 12%,transparent)}
+.fab{position:fixed;right:18px;bottom:92px;width:58px;height:58px;border-radius:20px;border:0;background:var(--a);color:#fff;font-size:30px;box-shadow:0 10px 24px color-mix(in srgb,var(--a) 40%,transparent);z-index:6}
+.m-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--sf);border-top:1px solid var(--ln);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:7}.m-nav button{flex:1;border:0;background:none;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;min-height:48px}.m-nav button.on{color:var(--a)}
+.sh{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:9;align-items:flex-end}.sh.on{display:flex}.sh form{background:var(--sf);width:100%;border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:12px;max-height:88vh;overflow:auto}
+.sh h3{font-size:18px}.sh label{font-size:12px;color:var(--mu);display:grid;gap:4px}.sh input,.sh textarea,.sh select{border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px;background:var(--bg);color:var(--tx)}.sh textarea{min-height:120px}
+.row{display:flex;gap:8px}.row button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600}.pr{background:var(--a);color:#fff}.se{background:var(--bg);color:var(--tx)}.dl{background:#fee2e2;color:#b91c1c}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cg button{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;text-align:left;color:var(--tx)}.cg b{display:block;margin-top:8px}.cg span{color:var(--mu);font-size:12px}
+.pf{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;display:grid;gap:10px}.pf input{border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:15px}
+</style><style id="nx-edit-v2"></style></head><body>
+<script type="application/json" id="nx-cham">${json}</script>
+<header><h1 id="hd"></h1><p id="hs"></p><div class="sr" id="srw"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar"></div></header>
+<div class="chips" id="chips"></div>
+<section class="s on" id="t0"><div class="list" id="l0"></div></section>
+<section class="s" id="t1"><div class="cg" id="cg"></div></section>
+<section class="s" id="t2"><div class="list" id="l2"></div></section>
+<section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho.</span><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>
+<button class="fab" id="fab" aria-label="Adicionar">+</button>
+<nav class="m-nav">${nav}</nav>
+<div class="sh" id="sh"><form id="fm"><h3 id="ft"></h3><div id="ff"></div><div class="row"><button type="button" class="dl" id="del">Apagar</button><button type="button" class="se" id="cx">Cancelar</button><button class="pr">Salvar</button></div></form></div>
+<script>
+(function(){var S=JSON.parse(document.getElementById('nx-cham').textContent),K='nxc:'+S.brand+':'+S.noun,I=[],cat='',tab=0,cur=null;
+try{I=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!I){I=S.samples.map(function(x,i){return Object.assign({id:'s'+i,at:Date.now()},x)})}
+function sv(){try{localStorage.setItem(K,JSON.stringify(I))}catch(e){}}
+function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var $=function(i){return document.getElementById(i)};$('hd').textContent=S.brand;
+var hasCheck=S.fields.some(function(f){return f.type==='check'});
+function card(x){var sub=S.fields.filter(function(f){return f.key!=='title'&&f.type!=='check'&&x[f.key]}).map(function(f){return f.type==='number'&&/R\\$/.test(f.label)?'R$ '+Number(x[f.key]).toFixed(2).replace('.',','):x[f.key]}).join(' · ');
+return '<article class="c'+(x.done?' dn':'')+'" data-id="'+e(x.id)+'">'+(hasCheck?'<button class="tk" data-a="tk" aria-label="Concluir"></button>':'')+'<div class="b" data-a="op"><b>'+e(x.title||'Sem título')+'</b>'+(sub?'<p>'+e(sub)+'</p>':'')+(x.cat?'<small>'+e(x.cat)+'</small>':'')+(x.prio?' <small>'+e(x.prio)+'</small>':'')+'</div><button class="ib'+(x.fav?' fv':'')+'" data-a="fv" aria-label="Favoritar">'+(x.fav?'★':'☆')+'</button></article>'}
+function empty(m){return '<div class="empty"><div>+</div>'+m+'</div>'}
+function draw(){var q=($('q').value||'').toLowerCase();var f=I.filter(function(x){return(!cat||x.cat===cat)&&(!q||JSON.stringify(x).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.at-a.at});
+$('l0').innerHTML=f.length?f.map(card).join(''):empty(q?'Nada encontrado.':'Nenhum(a) '+S.noun.toLowerCase()+' ainda. Toque em + para criar.');
+var fv=I.filter(function(x){return x.fav});$('l2').innerHTML=fv.length?fv.map(card).join(''):empty('Toque na estrela para guardar aqui.');
+$('cg').innerHTML=S.categories.map(function(c){return '<button data-c="'+e(c)+'">'+${JSON.stringify(svg("folder"))}+'<b>'+e(c)+'</b><span>'+I.filter(function(x){return x.cat===c}).length+' itens</span></button>'}).join('');
+$('chips').innerHTML=tab===0?['Todas'].concat(S.categories).map(function(c,i){var v=i?c:'';return '<button data-c="'+e(v)+'" class="'+(cat===v?'on':'')+'">'+e(c)+'</button>'}).join(''):'';
+$('hs').textContent=I.length+' '+(I.length===1?S.noun.toLowerCase():S.plural.toLowerCase())}
+function open(x){cur=x;$('ft').textContent=x?'Editar':'Novo(a) '+S.noun.toLowerCase();$('del').style.display=x?'':'none';x=x||{cat:cat||S.categories[0]};
+$('ff').innerHTML=S.fields.map(function(f){var v=e(x[f.key]);if(f.type==='long')return '<label>'+e(f.label)+'<textarea name="'+f.key+'">'+v+'</textarea></label>';if(f.type==='check')return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="'+f.key+'"'+(x[f.key]?' checked':'')+'>'+e(f.label)+'</label>';if(f.type==='select')return '<label>'+e(f.label)+'<select name="'+f.key+'">'+['Baixa','Média','Alta'].map(function(o){return '<option'+(x[f.key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>';return '<label>'+e(f.label)+'<input name="'+f.key+'" type="'+(f.type==='number'?'number" step="any':f.type)+'" value="'+v+'"'+(f.key==='title'?' required':'')+'></label>'}).join('')+'<label>Categoria<select name="cat">'+S.categories.map(function(c){return '<option'+(x.cat===c?' selected':'')+'>'+e(c)+'</option>'}).join('')+'</select></label>';
+$('sh').classList.add('on');setTimeout(function(){var i=$('ff').querySelector('input,textarea');i&&i.focus()},50)}
+function close(){$('sh').classList.remove('on');cur=null}
+$('fm').onsubmit=function(ev){ev.preventDefault();var fd=new FormData($('fm')),o=cur||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now()};S.fields.concat([{key:'cat'}]).forEach(function(f){o[f.key]=f.type==='check'?fd.has(f.key):String(fd.get(f.key)||'').trim()});if(!cur)I.push(o);sv();close();draw()};
+$('cx').onclick=close;$('sh').onclick=function(ev){if(ev.target===$('sh'))close()};$('del').onclick=function(){if(cur&&confirm('Apagar?')){I=I.filter(function(x){return x!==cur});sv();close();draw()}};
+$('fab').onclick=function(){open(null)};$('q').oninput=draw;
+document.body.addEventListener('click',function(ev){var t=ev.target.closest('[data-a],[data-c],[data-t]');if(!t)return;
+if(t.dataset.t!=null){tab=+t.dataset.t;document.querySelectorAll('.m-nav button').forEach(function(b){b.classList.toggle('on',b===t)});document.querySelectorAll('.s').forEach(function(s,i){s.classList.toggle('on',i===tab)});$('srw').style.display=tab===0?'':'none';$('fab').style.display=tab<3?'':'none';draw();return}
+if(t.dataset.c!=null&&!t.dataset.a){cat=t.dataset.c;if(tab===1){t=document.querySelector('[data-t="0"]');t.click();return}draw();return}
+var c=t.closest('.c'),x=c&&I.find(function(y){return y.id===c.dataset.id});if(!x)return;
+if(t.dataset.a==='op')open(x);if(t.dataset.a==='fv'){x.fav=!x.fav;sv();draw()}if(t.dataset.a==='tk'){x.done=!x.done;sv();draw()}});
+var pn=$('pn');pn.value=localStorage.getItem(K+':n')||'';pn.oninput=function(){localStorage.setItem(K+':n',pn.value)};
+$('ex').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(I,null,2)],{type:'application/json'}));a.download=S.brand+'.json';a.click()};
+draw()})();
+</script></body></html>`;
+}
+
+const DATA = /(<script type="application\/json" id="nx-cham">)([\s\S]*?)(<\/script>)/;
+const flat = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const unq = (s: string) => s.trim().replace(/^["“']+|["”'.!]+$/g, "").trim();
+
+/** Editor universal do Camaleão: categorias, campos, rótulos, nome e cor — sem apagar dados salvos. */
+export function editChameleon(html: string, prompt: string): { html: string; changes: string[] } | null {
+  const m = html.match(DATA);
+  if (!m) return null;
+  let s: ChamSpec;
+  try { s = JSON.parse(m[2]); } catch { return null; }
+  const ch: string[] = [];
+  const t = flat(prompt);
+  let r: RegExpMatchArray | null;
+  if ((r = prompt.match(/(?:mud\w*|troc\w*|renomei\w*|alter\w*)\s+(?:a\s+)?categoria\s+["“]?(.+?)["”]?\s+(?:para|pra|por)\s+["“]?(.+?)["”]?$/i))) {
+    const i = s.categories.findIndex((c) => flat(c) === flat(unq(r![1])));
+    if (i >= 0) { const nv = cap(unq(r[2])); ch.push(`Categoria "${s.categories[i]}" agora é "${nv}".`); s.categories[i] = nv; }
+  } else if ((r = prompt.match(/(?:adicion\w*|cri\w*|inclu\w*|coloc\w*)\s+(?:a\s+|as\s+|uma\s+)?(?:nova\s+)?categorias?\s+(?:chamadas?\s+)?:?\s*(.+)$/i))) {
+    for (const c of r[1].split(/,|;|\be\b/).map((x) => cap(unq(x))).filter((x) => x.length >= 2 && x.length <= 24)) if (!s.categories.some((y) => flat(y) === flat(c))) { s.categories.push(c); ch.push(`Categoria "${c}" adicionada.`); }
+  } else if ((r = prompt.match(/(?:remov\w*|exclu\w*|apag\w*|tir\w*)\s+(?:a\s+)?categoria\s+["“]?(.+?)["”]?$/i))) {
+    const n = s.categories.length; s.categories = s.categories.filter((c) => flat(c) !== flat(unq(r![1])));
+    if (s.categories.length < n) ch.push(`Categoria "${unq(r[1])}" removida.`);
+    if (!s.categories.length) s.categories = ["Geral"];
+  }
+  if ((r = prompt.match(/(?:adicion\w*|cri\w*|inclu\w*|coloc\w*)\s+(?:um\s+)?campo\s+(?:de\s+|chamado\s+)?["“]?([^"”\n,.]{2,30}?)["”]?(?:\s+(?:nas?|nos?|em)\b.*)?$/i))) {
+    const label = cap(unq(r[1])); const key = "f_" + flat(label).replace(/[^a-z0-9]+/g, "_");
+    const type: ChamField["type"] = /prioridade/i.test(label) ? "select" : /data|prazo|dia/i.test(label) ? "date" : /valor|pre[cç]o|quantidade|n[uú]mero/i.test(label) ? "number" : /conclu|feito|pronto/i.test(label) ? "check" : "text";
+    if (!s.fields.some((f) => flat(f.label) === flat(label))) { s.fields.push({ key: type === "select" ? "prio" : key, label, type }); ch.push(`Campo "${label}" adicionado ao formulário.`); }
+  }
+  if ((r = prompt.match(/(?:mud\w*|troc\w*|renomei\w*|alter\w*)\s+(?:o\s+)?nome\s+(?:do\s+)?(?:app|aplicativo)\s+(?:para|pra)\s+["“]?(.+?)["”]?$/i))) { s.brand = unq(r[1]); ch.push(`Nome do app agora é "${s.brand}".`); }
+  const col = [[/azul/, "#3b82f6"], [/verde/, "#22c55e"], [/vermelh/, "#ef4444"], [/laranja/, "#f97316"], [/amarel/, "#eab308"], [/rosa/, "#ec4899"], [/roxo|violeta|lilas/, "#8b5cf6"], [/preto/, "#18181b"], [/cinza/, "#6b7280"]] as Array<[RegExp, string]>;
+  if (/\bcor\b/.test(t)) { const c = col.find(([rx]) => rx.test(t)); if (c) { s.color = c[1]; ch.push("Cor principal atualizada."); } }
+  if (/\b(modo|tema)\s+escuro\b/.test(t)) ch.push("Tema escuro aplicado.");
+  if (!ch.length) return null;
+  let out = html.replace(DATA, (_a, o: string, _b: string, c: string) => o + JSON.stringify(s).replace(/</g, "\\u003c") + c)
+    .replace(/--a:#[0-9a-f]{3,8}/i, `--a:${s.color}`).replace(/<title>[^<]*<\/title>/, `<title>${esc(s.brand)}</title>`);
+  if (/\b(modo|tema)\s+escuro\b/.test(t)) out = out.replace(/<style id="nx-edit-v2">[\s\S]*?<\/style>/, `<style id="nx-edit-v2">:root{--bg:#0b0b0d;--sf:#18181b;--tx:#f4f4f5;--mu:#a1a1aa;--ln:#27272a}</style>`);
+  return { html: out, changes: ch };
+}

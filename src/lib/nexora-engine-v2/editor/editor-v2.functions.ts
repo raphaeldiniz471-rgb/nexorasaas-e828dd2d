@@ -50,10 +50,18 @@ export const editAppV2ByChat = createServerFn({ method: "POST" })
       const ix = changes.findIndex((c) => c.startsWith("Chave do ")); if (ix >= 0) changes.splice(ix, 1);
       if (!v.ok) missing.push(`não ativei o ${PAY_LABEL[r.paymentKey.provider]}: ${v.error}`);
       else {
-        await ps.savePaymentConfigV2(String(project.id), context.userId, r.paymentKey.provider, r.paymentKey.secret, v.label);
+        await ps.savePaymentConfigV2(String(project.id), context.userId, r.paymentKey.provider, r.paymentKey.secret, v.label, r.paymentKey.provider === "mercadopago" ? (await import("../payments")).extractMpPublicKeyV2(data.prompt) : null);
         const en = enablePaymentInHtml(out);
         if (en) { out = en; changes.push(`Pagamento online pelo ${PAY_LABEL[r.paymentKey.provider]} ativado${v.label ? ` (conta ${v.label})` : ""}.`); }
         else missing.push("a chave foi salva, mas esta loja foi criada sem banco de pedidos; gere a loja de novo para ativar o pagamento");
+      }
+    }
+    if (!r.paymentKey) {
+      const pk = (await import("../payments")).extractMpPublicKeyV2(data.prompt);
+      if (pk && (await (await import("../payments.server")).savePublicKeyV2(String(project.id), pk))) {
+        const en = enablePaymentInHtml(out); if (en) out = en;
+        changes.push("Public Key do Mercado Pago salva: seus clientes já podem pagar com cartão e Pix sem sair do app.");
+        const mi = missing.findIndex((m) => m.startsWith("não entendi")); if (mi >= 0) missing.splice(mi, 1);
       }
     }
     const safePrompt = stripPaymentKeysV2(data.prompt);
@@ -83,7 +91,8 @@ export const submitIntegrationCardV2 = createServerFn({ method: "POST" })
     const v = await ps.verifyPaymentKeyV2(key.provider, key.secret);
     if (!v.ok) return { ok: false as const, error: `O ${PAY_LABEL[key.provider]} recusou: ${v.error}.` };
     const { sb, project, html } = await load(data.projectId, context.userId);
-    await ps.savePaymentConfigV2(String(project.id), context.userId, key.provider, key.secret, v.label);
+    const { extractMpPublicKeyV2 } = await import("../payments");
+    await ps.savePaymentConfigV2(String(project.id), context.userId, key.provider, key.secret, v.label, key.provider === "mercadopago" ? extractMpPublicKeyV2(data.secret) : null);
     const en = enablePaymentInHtml(html);
     if (!en) return { ok: false as const, error: "Chave salva, mas esta loja foi criada sem banco de pedidos; gere a loja de novo para ativar o pagamento." };
     const saved = await saveVersion(sb, context.userId, project.id, en, `Integração ${PAY_LABEL[key.provider]}`);

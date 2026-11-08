@@ -182,7 +182,7 @@ export function editV2(html: string, prompt: string, assetUrls: string[] = []): 
   if (key) { out.paymentKey = key; out.changes.push(`Chave do ${PAY_LABEL[key.provider]} recebida para validação.`); }
   else if (/\b(integr\w*|ativ\w*|conect\w*|configur\w*|adicion\w*|colocar|quero)\b[^.]*\b(pagamento|pagamentos|checkout|mercado ?pago|stripe|asaas|pix|cartao)\b/.test(t) || /\b(pagamento|checkout) online\b/.test(t)) {
     const p = pickProviderV2(prompt) ?? "mercadopago";
-    out.card = { service: p, title: `Conectar ${PAY_LABEL[p]}`, help: keyHelpV2(p), fields: [{ name: "secret", label: p === "stripe" ? "Chave secreta" : p === "asaas" ? "Chave de API" : "Access Token", placeholder: p === "stripe" ? "sk_live_..." : p === "asaas" ? "$aact_..." : "APP_USR-...", secret: true }, ...(p === "mercadopago" ? [{ name: "publicKey", label: "Public Key (cartão sem sair do app)", placeholder: "APP_USR-xxxxxxxx-xxxx-...", secret: false }] : [])] };
+    out.card = { service: p, title: `Conectar ${PAY_LABEL[p]}`, help: keyHelpV2(p), fields: [{ name: "secret", label: p === "stripe" ? "Chave secreta" : p === "asaas" ? "Chave de API" : "Access Token", placeholder: p === "stripe" ? "sk_live_..." : p === "asaas" ? "$aact_..." : "APP_USR-...", secret: true } }] };
     out.changes.push(`Abri o formulário para conectar o ${PAY_LABEL[p]}.`);
   }
 

@@ -85,7 +85,7 @@ const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 /** Nome do app escrito sem "chamado": "Aplicativo QuickNotes", "App: X", "Nome: X". */
 export function pickChameleonBrand(prompt: string): string | null {
   const m = prompt.match(/\b(?:nome(?:\s+do\s+app)?|marca)\s*:\s*["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/i)
-    ?? prompt.match(/\b(?:aplicativo|app)\s*:?\s*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
+    ?? prompt.match(/\b(?:[Aa]plicativo|[Aa]pp)\s*:?\s*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
   const n = m?.[1]?.trim();
   if (!n || /^(de|do|da|para|com|que|aba|in[ií]cio)$/i.test(n)) return null;
   return n;

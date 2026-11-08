@@ -1458,19 +1458,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
-            if (sh.isShellActive() && Date.now() - tImg < 12_000) {
+            const left = 22_000 - (Date.now() - tImg); // orçamento restante: a IA de design sempre roda se couber, nunca estoura os 30s
+            const cap = <T,>(pr: Promise<T>): Promise<T | null> => Promise.race([pr, new Promise<null>((r) => setTimeout(() => r(null), Math.max(0, left)))]).catch(() => null);
+            if (sh.isShellActive() && left >= 6_000) {
               const s = await import("./nexora-engine-v2/shell");
               const sel = s.collectSelectors(v2.html);
               if (bookingV2) {
-                const r = s.applyBookingShell(v2.html, await sh.requestBookingShell(v2Prompt, project.name ?? "", sel), sel);
+                const r = s.applyBookingShell(v2.html, await cap(sh.requestBookingShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
               } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
-                const r = s.applyTabsShell(v2.html, await sh.requestTabsShell(v2Prompt, project.name ?? "", sel), sel);
+                const r = s.applyTabsShell(v2.html, await cap(sh.requestTabsShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
               } else {
-                const r = s.applyThemeCss(v2.html, await sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app"), sel), sel);
+                const r = s.applyThemeCss(v2.html, await cap(sh.requestThemeCss(v2Prompt, project.name ?? "", bookingV2 ? "booking" : String(kindV2 ?? "app")), sel), sel);
                 console.log("[ai-builder][shell-universal]", { applied: r.applied, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
               }

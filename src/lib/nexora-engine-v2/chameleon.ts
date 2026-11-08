@@ -4,8 +4,9 @@
  * Sem rota, sem preço, sem foto comercial. Estado editável fica em `#nx-cham`.
  */
 import { visualDna } from "./visual-dna";
+import { entryGate } from "./prompt-tabs";
 export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check" };
-export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark" };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string };
 
 type Kind = { rx: RegExp; noun: string; plural: string; icon: string; color: string; cats: string[]; fields: ChamField[]; sample: Record<string, string> };
 const T = (key: string, label: string, type: ChamField["type"] = "text"): ChamField => ({ key, label, type });
@@ -49,12 +50,17 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
 
 // Identidade visual NÃO é do Camaleão: cor e tema vêm do prompt/DNA visual (a IA ainda reescreve via Casca Universal).
 const PCOL: Array<[RegExp, string]> = [[/\bvermelh/i, "#e5484d"], [/\blaranja/i, "#f76b15"], [/\bamarel|dourad|ouro/i, "#e2a336"], [/\bverde/i, "#30a46c"], [/\bazul/i, "#3e63dd"], [/\broxo|violeta|lil[aá]s/i, "#8e4ec6"], [/\brosa|ros[eé]/i, "#d6409f"], [/\bturquesa|ciano/i, "#12a594"], [/\bmarrom|caf[eé]/i, "#a07553"]];
-export function chameleonLook(prompt: string, brand: string): { color: string; theme: "light" | "dark" } {
-  const hex = prompt.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i)?.[0];
-  const named = PCOL.find(([r]) => r.test(prompt))?.[1];
+export function chameleonLook(prompt: string, brand: string): { color: string; theme: "light" | "dark"; bg?: string } {
+  // Cor de fundo citada ("fundo ... #0b0b0d") nunca vira cor de destaque.
+  const hexes = [...prompt.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)].map((m) => ({ v: m[0], ctx: prompt.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0) }));
+  const isBg = (c: string) => /\b(fundo|background|plano de fundo)\b[^,.;\n]*$/i.test(c);
+  const hex = (hexes.find((h) => /\b(detalhes?|destaques?|acento|bot[oõ]es|prim[aá]ria|principal)\b[^,.;\n]*$/i.test(h.ctx)) ?? hexes.find((h) => !isBg(h.ctx)))?.v;
+  const noBg = prompt.replace(/\bfundo\s+[^,.;\n]*/gi, "");
+  const named = PCOL.find(([r]) => r.test(noBg))?.[1];
   const color = hex ?? named ?? `oklch(0.62 0.15 ${visualDna(brand, prompt).hue})`;
-  const theme = /\b(tema\s+escuro|modo\s+escuro|dark|fundo\s+(preto|escuro)|preto)\b/i.test(prompt) ? "dark" : "light";
-  return { color, theme };
+  const theme = /\b(tema\s+escuro|modo\s+escuro|dark|fundo\s+(preto|escuro|grafite)|preto|grafite)\b/i.test(prompt) ? "dark" : "light";
+  const bg = hexes.find((h) => isBg(h.ctx))?.v;
+  return bg ? { color, theme, bg } : { color, theme };
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
@@ -76,13 +82,23 @@ const ICONS: Record<string, string> = {
 const svg = (n: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] ?? ICONS.note}</svg>`;
 const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** Nome do app escrito sem "chamado": "Aplicativo QuickNotes", "App: X", "Nome: X". */
+export function pickChameleonBrand(prompt: string): string | null {
+  const m = prompt.match(/\b(?:nome(?:\s+do\s+app)?|marca)\s*:\s*["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/i)
+    ?? prompt.match(/\b(?:[Aa]plicativo|[Aa]pp)\s*:?\s*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
+  const n = m?.[1]?.trim();
+  if (!n || /^(de|do|da|para|com|que|aba|in[ií]cio)$/i.test(n)) return null;
+  return n;
+}
 export function renderChameleonApp(spec: ChamSpec): string {
   const json = JSON.stringify(spec).replace(/</g, "\\u003c");
   const navIcons = [spec.icon, "folder", "star", "user"];
   const nav = spec.tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${svg(navIcons[i])}<span>${esc(t)}</span></button>`).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="nx-app" content="chameleon"><title>${esc(spec.brand)}</title>
 <style>
-:root{--a:${spec.color};--p:${spec.color};${spec.theme === "dark" ? "--bg:#0b0b0d;--sf:#17171a;--tx:#f4f4f5;--mu:#a1a1aa;--ln:#27272a" : "--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7"}}
+:root{--a:${spec.color};--p:${spec.color};${spec.theme === "dark" ? "--bg:#0b0b0d;--sf:#17171a;--tx:#f4f4f5;--mu:#a1a1aa;--ln:#27272a" : "--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7"}${spec.bg && /^#[0-9a-f]{3,6}$/i.test(spec.bg) ? `;--bg:${spec.bg}` : ""};--bd:var(--ln)}
+.hero{position:relative;margin:4px 0 14px;border-radius:22px;overflow:hidden;min-height:170px;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 45%,var(--sf)),var(--sf));display:flex;align-items:flex-end}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.72))}.hero div{position:relative;z-index:1;padding:16px;color:#fff}.hero small{opacity:.85;font-size:12px}.hero b{display:block;font-size:20px;margin:2px 0}.hero p{font-size:13px;opacity:.9}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--sf);color:var(--tx);border:1px solid var(--ln);padding:8px 14px;border-radius:999px;font-size:13px;opacity:0;transition:.3s;z-index:20;pointer-events:none}.toast.on{opacity:1}
 *{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10px}header h1{font-size:24px;font-weight:700}header p{color:var(--mu);font-size:13px;margin-top:2px}
 .sr{margin:10px 0 0;display:flex;gap:8px}.sr input{flex:1;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;font-size:15px;background:var(--sf)}
@@ -103,19 +119,19 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10
 <script type="application/json" id="nx-cham">${json}</script>
 <header><h1 id="hd"></h1><p id="hs"></p><div class="sr" id="srw"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar"></div></header>
 <div class="chips" id="chips"></div>
-<section class="s on" id="t0"><div class="list" id="l0"></div></section>
+<section class="s on" id="t0"><div class="hero" id="hero">${spec.hero ? `<img src="${esc(spec.hero)}" alt="" loading="eager" onerror="this.remove()">` : ""}<div><small id="gr">Olá</small><b>${esc(spec.brand)}</b>${spec.lead ? `<p>${esc(spec.lead)}</p>` : ""}</div></div><div class="list" id="l0"></div></section>
 <section class="s" id="t1"><div class="cg" id="cg"></div></section>
 <section class="s" id="t2"><div class="list" id="l2"></div></section>
-<section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho.</span><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>
-<button class="fab" id="fab" aria-label="Adicionar">+</button>
+<section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho e na sua conta quando você entra.</span><button class="ib" id="lg" style="text-align:left;color:var(--a)">Entrar ou criar conta</button><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>
+${entryGate(spec.brand)}<div class="toast" id="nx-toast"></div><button class="fab" id="fab" aria-label="Adicionar">+</button>
 <nav class="m-nav">${nav}</nav>
 <div class="sh" id="sh"><form id="fm"><h3 id="ft"></h3><div id="ff"></div><div class="row"><button type="button" class="dl" id="del">Apagar</button><button type="button" class="se" id="cx">Cancelar</button><button class="pr">Salvar</button></div></form></div>
 <script>
-(function(){var S=JSON.parse(document.getElementById('nx-cham').textContent),K='nxc:'+S.brand+':'+S.noun,I=[],cat='',tab=0,cur=null;
-try{I=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}if(!I){I=S.samples.map(function(x,i){return Object.assign({id:'s'+i,at:Date.now()},x)})}
+(function(){var S=JSON.parse(document.getElementById('nx-cham').textContent),K='entry:cham',I=[],cat='',tab=0,cur=null;
+try{I=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}window.addEventListener('nx-state-ready',function(){try{var z=JSON.parse(localStorage.getItem(K)||'null');if(z){I=z;draw()}}catch(e){}});if(!I){I=S.samples.map(function(x,i){return Object.assign({id:'s'+i,at:Date.now()},x)})}
 function sv(){try{localStorage.setItem(K,JSON.stringify(I))}catch(e){}}
 function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-var $=function(i){return document.getElementById(i)};$('hd').textContent=S.brand;
+var $=function(i){return document.getElementById(i)};$('hd').textContent=S.brand;var hh=new Date().getHours();$('gr').textContent=hh<12?'Bom dia':hh<18?'Boa tarde':'Boa noite';$('lg').onclick=function(){window.nxLogin&&window.nxLogin()};
 var hasCheck=S.fields.some(function(f){return f.type==='check'});
 function card(x){var sub=S.fields.filter(function(f){return f.key!=='title'&&f.type!=='check'&&x[f.key]}).map(function(f){return f.type==='number'&&/R\\$/.test(f.label)?'R$ '+Number(x[f.key]).toFixed(2).replace('.',','):x[f.key]}).join(' · ');
 return '<article class="c'+(x.done?' dn':'')+'" data-id="'+e(x.id)+'">'+(hasCheck?'<button class="tk" data-a="tk" aria-label="Concluir"></button>':'')+'<div class="b" data-a="op"><b>'+e(x.title||'Sem título')+'</b>'+(sub?'<p>'+e(sub)+'</p>':'')+(x.cat?'<small>'+e(x.cat)+'</small>':'')+(x.prio?' <small>'+e(x.prio)+'</small>':'')+'</div><button class="ib'+(x.fav?' fv':'')+'" data-a="fv" aria-label="Favoritar">'+(x.fav?'★':'☆')+'</button></article>'}

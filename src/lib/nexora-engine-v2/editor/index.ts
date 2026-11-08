@@ -33,7 +33,7 @@ const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 const unq = (s: string) => s.trim().replace(/^["“'«]+|["”'».!]+$/g, "").trim();
 
 export function isV2App(html: string): boolean {
-  return DATA_RE.test(html);
+  return DATA_RE.test(html) || html.includes('id="nx-cham"');
 }
 
 export function readData(html: string): V2Data | null {

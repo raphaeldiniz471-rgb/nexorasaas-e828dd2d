@@ -1,4 +1,4 @@
-import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp } from "./chameleon";
+import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp, withDeclaredTabs } from "./chameleon";
 import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
 /**
@@ -248,6 +248,15 @@ export function runEngineV2(input: V2Input): V2Result {
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
     // Soberania do prompt: abas declaradas mandam — nenhuma palavra solta de nicho anula a estrutura pedida.
+    // Abas declaradas + utilitário pessoal: as abas do usuário ganham o motor funcional do Camaleão (criar/editar/apagar).
+    if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt) && isChameleonPrompt(input.prompt)) {
+      stages.push("app:chameleon-tabs");
+      const named = pickAppBrandV2(input.prompt);
+      const spec = withDeclaredTabs(buildChameleonSpec(input.prompt, named ? named[1].trim() : brand0 || "Meu App"), extractDeclaredTabs(input.prompt));
+      const html = renderChameleonApp(spec);
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
       stages.push("app:tabs");
       const named = pickAppBrandV2(input.prompt);

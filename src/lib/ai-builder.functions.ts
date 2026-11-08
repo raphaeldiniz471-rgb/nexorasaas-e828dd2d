@@ -1350,9 +1350,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let visuals: { logo: string | null; hero: string | null; icons: string[] } | null = null;
         // 1º CONTATO = IA: a leitura semântica roda antes de qualquer classificador; regex só como reserva.
         let earlyRead: unknown = null;
+        let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
         try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
-          earlyRead = await (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead((await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe));
+          const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
+          // Agente Arquiteto roda em paralelo à leitura (0s extras); falha → fluxo antigo.
+          [earlyRead, architect] = await Promise.all([
+            (await import("./nexora-engine-v2/prompt-read.server")).requestPromptRead(clean),
+            (await import("./nexora-engine-v2/architect/architect.server")).requestArchitectSpec(clean).catch(() => null),
+          ]);
+          console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); }
         const aiKind = (earlyRead as { kind?: unknown } | null)?.kind;
         const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
@@ -1380,7 +1387,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
-            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [] }); return; }
+            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: architect?.heroScene || null }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
@@ -1436,7 +1443,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             console.log("[ai-builder][app-blueprint]", { source: bp.source, items: bp.items.length, addons: bp.addons.length });
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
-        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
         if (v2.ok && modularV2) {
           try {

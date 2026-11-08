@@ -21,7 +21,7 @@ import { detectAppKind, appQuestions, renderAppV2, pickListItems, saasCopy } fro
 import { isModularAppPrompt, buildModularSpec, renderModularApp } from "./app-modular";
 export type { Blueprint } from "./vision";
 
-export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null };
+export type V2Input = { prompt: string; projectName?: string; sessionContext?: string; images?: string[]; blueprint?: Blueprint | null; referenceImage?: string | Uint8Array | null; itemImages?: Record<string, string>; visuals?: import("./apps").AppVisuals | null; entityTables?: Record<string, string> | null; cloud?: { url: string; key: string; app: string; pay?: string | null; guest?: boolean } | null; architect?: import("./architect/spec").ArchitectSpec | null };
 export type V2Result =
   | { ok: true; html: string; stages: string[]; repaired?: string[] }
   | { ok: false; reason: string; stages: string[]; questions?: string[] };
@@ -236,6 +236,7 @@ export function appItemNamesV2(input: Pick<V2Input, "prompt" | "projectName" | "
 }
 
 /** Pipeline: briefing → sanitização → montagem → portão. Nunca lança. */
+const gateOf = (a?: import("./architect/spec").ArchitectSpec | null) => a ? { ...a.allow, digital: a.nature === "digital" } : null;
 export function runEngineV2(input: V2Input): V2Result {
   const stages: string[] = [];
   try {
@@ -250,7 +251,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
       stages.push("app:tabs");
       const named = pickAppBrandV2(input.prompt);
-      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {});
+      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {}, gateOf(input.architect));
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
@@ -283,7 +284,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const tabs = [{ title: "Início", lines: lines.filter((l) => !priced.includes(l)).slice(0, 8) }];
       if (priced.length) tabs.push({ title: "Catálogo", lines: priced });
       tabs.push({ title: "Perfil", lines: [] });
-      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, tabs, input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {});
+      const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, tabs, input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {}, gateOf(input.architect));
       if (auditHtmlLeaks(html).length) return { ok: false, reason: "LEAK", stages };
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

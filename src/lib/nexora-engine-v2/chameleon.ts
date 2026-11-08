@@ -3,8 +3,9 @@
  * busca, criar/editar/excluir em gaveta, categorias, favoritos e persistência no aparelho.
  * Sem rota, sem preço, sem foto comercial. Estado editável fica em `#nx-cham`.
  */
+import { visualDna } from "./visual-dna";
 export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check" };
-export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>> };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark" };
 
 type Kind = { rx: RegExp; noun: string; plural: string; icon: string; color: string; cats: string[]; fields: ChamField[]; sample: Record<string, string> };
 const T = (key: string, label: string, type: ChamField["type"] = "text"): ChamField => ({ key, label, type });
@@ -46,6 +47,15 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   return { ...spec, tabs: out, samples };
 }
 
+// Identidade visual NÃO é do Camaleão: cor e tema vêm do prompt/DNA visual (a IA ainda reescreve via Casca Universal).
+const PCOL: Array<[RegExp, string]> = [[/\bvermelh/i, "#e5484d"], [/\blaranja/i, "#f76b15"], [/\bamarel|dourad|ouro/i, "#e2a336"], [/\bverde/i, "#30a46c"], [/\bazul/i, "#3e63dd"], [/\broxo|violeta|lil[aá]s/i, "#8e4ec6"], [/\brosa|ros[eé]/i, "#d6409f"], [/\bturquesa|ciano/i, "#12a594"], [/\bmarrom|caf[eé]/i, "#a07553"]];
+export function chameleonLook(prompt: string, brand: string): { color: string; theme: "light" | "dark" } {
+  const hex = prompt.match(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/i)?.[0];
+  const named = PCOL.find(([r]) => r.test(prompt))?.[1];
+  const color = hex ?? named ?? `oklch(0.62 0.15 ${visualDna(brand, prompt).hue})`;
+  const theme = /\b(tema\s+escuro|modo\s+escuro|dark|fundo\s+(preto|escuro)|preto)\b/i.test(prompt) ? "dark" : "light";
+  return { color, theme };
+}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const k = KINDS.find((x) => x.rx.test(prompt)) ?? GENERIC;
@@ -53,7 +63,7 @@ export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const cats = cm ? cm[1].split(/,|;|\be\b/).map((s) => cap(s.trim())).filter((s) => s.length >= 2 && s.length <= 24).slice(0, 8) : [];
   const fields = [...k.fields];
   if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
-  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, color: k.color, categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
+  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
 }
 
 const ICONS: Record<string, string> = {
@@ -72,7 +82,7 @@ export function renderChameleonApp(spec: ChamSpec): string {
   const nav = spec.tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${svg(navIcons[i])}<span>${esc(t)}</span></button>`).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="nx-app" content="chameleon"><title>${esc(spec.brand)}</title>
 <style>
-:root{--a:${spec.color};--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7}
+:root{--a:${spec.color};--p:${spec.color};${spec.theme === "dark" ? "--bg:#0b0b0d;--sf:#17171a;--tx:#f4f4f5;--mu:#a1a1aa;--ln:#27272a" : "--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7"}}
 *{box-sizing:border-box;margin:0}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10px}header h1{font-size:24px;font-weight:700}header p{color:var(--mu);font-size:13px;margin-top:2px}
 .sr{margin:10px 0 0;display:flex;gap:8px}.sr input{flex:1;border:1px solid var(--ln);border-radius:14px;padding:12px 14px;font-size:15px;background:var(--sf)}

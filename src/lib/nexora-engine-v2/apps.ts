@@ -23,8 +23,10 @@ export function detectAppKind(prompt: string): AppKind | null {
   const isApp = /\b(aplicativo|app)\b/.test(p) && !/\bsaas\b/.test(p);
   const explicitSaas = /\bsaas\b/.test(p) && !/multi-?vendedor|v[aá]rios\s+vendedores|lojistas|carrinho/.test(p);
   if (!explicitSaas && /\bmarketplace|marketing\s*place|multi-?vendedor|v[aá]rios\s+vendedores|lojistas\b/.test(p)) return "marketplace";
+  // Assinatura/conta de streaming é despesa, não pedido de app de mídia.
+  const pm = p.replace(/(assinaturas?|contas?|gastos?|despesas?|mensalidades?)[^\n.]{0,40}?\bstreaming\b/g, "$1");
   // Mídia só com intenção explícita (app de música/podcast, player, streaming) — "cabine de podcast" num coworking não sequestra.
-  if (/\b(streaming|player|playlists?|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(p) || /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:ouvir\s+)?(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios)\b/.test(p) || /\b(faixas|epis[oó]dios)\s*:/.test(p)) return "media";
+  if (/\b(streaming|player|playlists?|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(pm) || /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:ouvir\s+)?(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios)\b/.test(p) || /\b(faixas|epis[oó]dios)\s*:/.test(p)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
   // "Painel do dono" num APLICATIVO com catálogo de preços é a área interna do app — nunca rebaixa para SaaS.
   // Só vira loja com formato explícito (delivery/cardápio); abas próprias, planos ou entrega solta não sequestram o app.

@@ -32,6 +32,20 @@ export function isChameleonPrompt(prompt: string): boolean {
   return KINDS.some((k) => k.rx.test(p)) || PERSONAL.test(p);
 }
 
+/** Abas declaradas pelo usuário viram os rótulos das 4 telas funcionais (lista, categorias, favoritos, perfil). */
+export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; lines?: string[] }>): ChamSpec {
+  const slots: Array<string | null> = [null, null, null, null];
+  const rx = [/./, /categori|pasta|grupo|etiqueta/i, /favorit|destaque|salv/i, /perfil|conta|config|ajuste/i];
+  const rest: typeof tabs = [];
+  for (const t of tabs) { const i = [1, 2, 3].find((k) => !slots[k] && rx[k].test(t.title)); if (i) slots[i] = t.title; else rest.push(t); }
+  const main = rest.find((t) => !/^in[ií]cio$/i.test(t.title)) ?? rest[0];
+  if (main) slots[0] = main.title;
+  const out = slots.map((x, i) => x ?? spec.tabs[i]);
+  const seeds = (main?.lines ?? []).map((l) => l.replace(/^[\s\-–•*>]+/, "").split(/\s[-–:]\s/)[0].trim()).filter((l) => l.length >= 2 && l.length <= 60).slice(0, 6);
+  const samples = seeds.length ? seeds.map((title) => ({ title, cat: spec.categories[0] })) : spec.samples;
+  return { ...spec, tabs: out, samples };
+}
+
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const k = KINDS.find((x) => x.rx.test(prompt)) ?? GENERIC;

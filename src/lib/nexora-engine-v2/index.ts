@@ -252,7 +252,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt) && isChameleonPrompt(input.prompt)) {
       stages.push("app:chameleon-tabs");
       const named = pickAppBrandV2(input.prompt);
-      const spec = { ...withDeclaredTabs(buildChameleonSpec(input.prompt, named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App")), extractDeclaredTabs(input.prompt)), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null };
+      const spec = { ...withDeclaredTabs(buildChameleonSpec(input.prompt, named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App")), extractDeclaredTabs(input.prompt)), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {} };
       const html = renderChameleonApp(spec);
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
@@ -281,7 +281,7 @@ export function runEngineV2(input: V2Input): V2Result {
     if (!kind && isAppIntent(input.prompt) && isChameleonPrompt(input.prompt)) {
       stages.push("app:chameleon");
       const named = pickAppBrandV2(input.prompt);
-      const html = renderChameleonApp({ ...buildChameleonSpec(input.prompt, named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App")), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null });
+      const html = renderChameleonApp({ ...buildChameleonSpec(input.prompt, named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App")), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {} });
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
     }

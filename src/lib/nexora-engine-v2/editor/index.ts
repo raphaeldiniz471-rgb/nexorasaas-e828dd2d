@@ -1,3 +1,4 @@
+import { editChameleon } from "../chameleon";
 /**
  * MOTOR DE EDIÇÃO V2 (puro) — edita apps/lojas do Motor de Criação V2 pelo
  * estado serializado em `#nx-data`, sem tocar no gerador (`apps.ts`).
@@ -169,6 +170,8 @@ export function addTabV2(html: string, prompt: string): { html: string; msg: str
 /* ---------------- motor ---------------- */
 export function editV2(html: string, prompt: string, assetUrls: string[] = []): EditV2Result {
   const out: EditV2Result = { html, changes: [], missing: [], card: null, renamedTo: null, paymentKey: null };
+  // Camaleão: apps utilitários editam categorias/campos/nome/cor sem perder o que o usuário salvou.
+  if (html.includes('id="nx-cham"')) { const c = editChameleon(html, prompt); if (c) { out.html = c.html; out.changes.push(...c.changes); } else out.missing.push("não entendi o ajuste — tente: adicione a categoria X, mude a categoria X para Y, adicione um campo X"); return out; }
   // 0) Evolução: nova aba em app com barra inferior (aditivo, sem regerar o app).
   const tab = addTabV2(html, prompt);
   if (tab) { out.html = tab.html; out.changes.push(tab.msg); return out; }

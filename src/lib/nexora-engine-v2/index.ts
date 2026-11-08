@@ -1,3 +1,4 @@
+import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp } from "./chameleon";
 import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
 /**
@@ -266,6 +267,14 @@ export function runEngineV2(input: V2Input): V2Result {
     }
     const kind = detectAppKind(input.prompt);
     // Aplicativo sem rotina, sem molde e sem abas declaradas: app de telas a partir do próprio texto (nunca rotina forçada).
+    // Molde Camaleão: utilitário pessoal sem comércio vira coleção funcional (busca, criar/editar, categorias).
+    if (!kind && isAppIntent(input.prompt) && isChameleonPrompt(input.prompt)) {
+      stages.push("app:chameleon");
+      const named = pickAppBrandV2(input.prompt);
+      const html = renderChameleonApp(buildChameleonSpec(input.prompt, named ? named[1].trim() : brand0 || "Meu App"));
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     if (!kind && isAppIntent(input.prompt)) {
       stages.push("app:screens");
       const named = pickAppBrandV2(input.prompt);

@@ -1380,7 +1380,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
         const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
-        const imgBudget = Math.max(6_000, 24_000 - (Date.now() - tRead));
+        const imgBudget = Math.min(14_000, Math.max(6_000, 24_000 - (Date.now() - tRead))); // lote paralelo = tempo de 1 foto
         const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {

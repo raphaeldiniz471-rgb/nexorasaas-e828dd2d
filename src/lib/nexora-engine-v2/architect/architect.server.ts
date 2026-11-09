@@ -13,6 +13,7 @@ const schema = z.object({
   tabs: z.array(z.object({ name: z.string(), purpose: z.string(), functions: z.array(z.string()), behavior: z.string(), design: z.string() })),
   fields: z.array(z.object({ label: z.string(), type: z.enum(["text", "long", "number", "money", "date", "select", "check"]), options: z.array(z.string()) })),
   categories: z.array(z.string()),
+  vocab: z.object({ badge: z.string(), addLabel: z.string(), centerLabel: z.string(), centerIcon: z.string(), ritualTitle: z.string(), saveLabel: z.string(), cardAction: z.string(), tabIcons: z.array(z.string()) }),
   allow: z.object({ routine: z.boolean(), whatsapp: z.boolean(), route: z.boolean(), call: z.boolean(), prices: z.boolean() }),
 });
 
@@ -27,6 +28,7 @@ FLUXO:
 7. allow: liberar rotina só se o usuário pedir rotina/hábitos/frequência como FUNÇÃO do app; whatsapp/call só com telefone escrito; route só com endereço físico; prices só com preços escritos.
 8. fields: campos do formulário de cadastro que ESTE app precisa (ex.: finanças → Descrição/text, Valor/money, Data/date; treino → Exercício, Carga kg/number, Repetições/number; CRM → Nome, Telefone, Estágio/select com opções). O primeiro campo é o título. 2 a 7 campos.
 9. categories: 2 a 6 categorias/grupos para organizar os registros (ex.: Entrada, Moradia, Comida...). Sem inventar dados pessoais.
+10. vocab: o vocabulário PRÓPRIO deste produto (nunca "Adicionar/Salvar/Novo registro" genéricos). badge: selo curto da identidade (ex.: "Adega Privada"); addLabel: botão do topo com emoji (ex.: "🍾 + Rótulo", "🧹 + Tarefa"); centerLabel/centerIcon: ação principal do botão central elevado (ex.: "Desrolhar"/"🍾", "Lançar"/"💸"); ritualTitle: título da tela de cadastro; saveLabel: verbo de confirmar (ex.: "Guardar na adega"); cardAction: verbo do botão do card (ex.: "Degustar", "Feito!"); tabIcons: 1 emoji por aba, na ordem.
 Nunca invente dados, preços, telefones ou pessoas. Não escreva HTML nem código.`;
 
 export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpec | null> {

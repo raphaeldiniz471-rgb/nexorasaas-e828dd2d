@@ -108,6 +108,8 @@ export function pickChameleonBrand(prompt: string): string | null {
 export function renderChameleonApp(spec: ChamSpec): string {
   const json = JSON.stringify(spec).replace(/</g, "\\u003c");
   const navIcons = [spec.icon, "folder", "star", "user"];
+  // DNA visual (só aparência): topologia, superfície e cantos variam por marca+categorias; funções iguais.
+  const dna = visualDna(spec.brand, spec.categories.join(" ") + " " + spec.plural);
   const nav = spec.tabs.map((t, i) => `<button data-t="${i}"${i ? "" : ' class="on"'}>${svg(navIcons[i])}<span>${esc(t)}</span></button>`).join("");
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="nx-app" content="chameleon"><title>${esc(spec.brand)}</title>
 <style>
@@ -131,7 +133,14 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10
 .row{display:flex;gap:8px}.row button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600}.pr{background:var(--a);color:#fff}.se{background:var(--bg);color:var(--tx)}.dl{background:#fee2e2;color:#b91c1c}
 .cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cg button{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;text-align:left;color:var(--tx)}.cg b{display:block;margin-top:8px}.cg span{color:var(--mu);font-size:12px}
 .pf{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;display:grid;gap:10px}.pf input{border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:15px}
-</style><style id="nx-edit-v2"></style></head><body data-app="chameleon">
+</style>body{--r:${dna.radius + 4}px}.c,.kpi div,.cg button,.pf,.wl{border-radius:var(--r)}.hero{border-radius:calc(var(--r) + 6px)}
+.s-elevated .c,.s-elevated .kpi div,.s-elevated .cg button{border-color:transparent;box-shadow:0 6px 18px rgba(0,0,0,.08)}.s-glass .c,.s-glass .kpi div,.s-glass .cg button{background:color-mix(in srgb,var(--sf) 72%,transparent);backdrop-filter:blur(12px)}
+.cg button{position:relative;overflow:hidden;min-height:104px}.cg button.ph{color:#fff;border:0;display:flex;flex-direction:column;justify-content:flex-end}.cg .ci{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.cg button.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 25%,rgba(0,0,0,.7))}.cg button.ph b,.cg button.ph span{position:relative;z-index:1;color:#fff}.cg button.ph svg{display:none}
+.t-bento #l0{grid-template-columns:1fr 1fr}.t-bento #l0 .c{flex-direction:column}.t-bento #l0 .c:first-child{grid-column:1/-1}.t-bento #l0 .th{width:100%;height:110px}.t-bento #l0 .c:first-child .th{height:150px}
+.t-hero-first #l0 .th{width:72px;height:72px}.t-hero-first .hero{min-height:230px}
+.t-timeline #l0{border-left:2px solid color-mix(in srgb,var(--a) 35%,transparent);padding-left:12px}.t-timeline #l0 .c{position:relative}.t-timeline #l0 .c::before{content:"";position:absolute;left:-19px;top:18px;width:10px;height:10px;border-radius:50%;background:var(--a)}
+.t-focus-runner .cg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.t-focus-runner .cg button{flex:0 0 72%;scroll-snap-align:start;min-height:150px}
+</style><style id="nx-edit-v2"></style></head><body data-app="chameleon" class="t-${dna.topology} s-${dna.surface}">
 <script type="application/json" id="nx-cham">${json}</script>
 <header><h1 id="hd"></h1><p id="hs"></p><div class="sr" id="srw"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar"></div></header>
 <div class="chips" id="chips"></div>
@@ -165,7 +174,7 @@ function empty(m){return '<div class="empty"><div>+</div>'+m+'</div>'}
 function draw(){var q=($('q').value||'').toLowerCase();var f=I.filter(function(x){return(!cat||x.cat===cat)&&(!q||JSON.stringify(x).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.at-a.at});
 $('l0').innerHTML=f.length?f.map(card).join(''):(I.length?noFound(q):welcome());$('kpi').innerHTML=kpi();
 var fv=I.filter(function(x){return x.fav});$('l2').innerHTML=fv.length?fv.map(card).join(''):empty('Toque na estrela para guardar aqui.');
-$('cg').innerHTML=S.categories.map(function(c){return '<button data-c="'+e(c)+'">'+${JSON.stringify(svg("folder"))}+'<b>'+e(c)+'</b><span>'+I.filter(function(x){return x.cat===c}).length+' itens</span></button>'}).join('');
+$('cg').innerHTML=S.categories.map(function(c){var ph=IMG[c];return '<button data-c="'+e(c)+'"'+(ph?' class="ph"':'')+'>'+(ph?'<img class="ci" src="'+e(ph)+'" alt="" loading="lazy" onerror="this.parentNode.classList.remove(\\'ph\\');this.remove()">':'')+${JSON.stringify(svg("folder"))}+'<b>'+e(c)+'</b><span>'+I.filter(function(x){return x.cat===c}).length+' itens</span></button>'}).join('');
 $('chips').innerHTML=tab===0?['Todas'].concat(S.categories).map(function(c,i){var v=i?c:'';return '<button data-c="'+e(v)+'" class="'+(cat===v?'on':'')+'">'+e(c)+'</button>'}).join(''):'';
 $('ins').innerHTML=insight();$('hs').textContent=I.length+' '+(I.length===1?S.noun.toLowerCase():S.plural.toLowerCase())}
 function open(x,pre){cur=x;$('ft').textContent=x?'Editar':'Novo(a) '+S.noun.toLowerCase();$('del').style.display=x?'':'none';x=x||Object.assign({cat:cat||S.categories[0]},pre||{});

@@ -1399,9 +1399,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
           readP,
         ]);
+        const arch = architect as import("./nexora-engine-v2/architect/spec").ArchitectSpec | null;
         // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
-        if (architect?.appName && architect.nature === "digital" && architect.appName.trim().length >= 2 && architect.appName !== project.name) {
-          const nm = architect.appName.trim().slice(0, 60);
+        if (arch?.appName && arch.nature === "digital" && arch.appName.trim().length >= 2 && arch.appName !== project.name) {
+          const nm = arch.appName.trim().slice(0, 60);
           (project as { name?: string }).name = nm;
           try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }
         }

@@ -247,6 +247,23 @@ export function runEngineV2(input: V2Input): V2Result {
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
+    // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
+    const ar = input.architect;
+    if (ar && ar.nature === "digital" && ["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) && !detectAppKind(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt))) {
+      stages.push("app:chameleon-ai");
+      const hint = ({ finance: "gastos", notes: "notas", tasks: "tarefas", reading: "livros", study: "notas" } as Record<string, string>)[ar.kind] ?? "";
+      const named = pickAppBrandV2(input.prompt);
+      const name = cleanLabel(ar.appName) || (named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App"));
+      let spec = buildChameleonSpec(`${input.prompt}\n${hint}`, name);
+      if (ar.tabs.length >= 2) spec = withDeclaredTabs(spec, ar.tabs.map((t) => ({ title: t.name, lines: [] })));
+      const lum = (h: string) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map((c) => c + c).join("") : x.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; };
+      const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
+      const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);
+      spec = { ...spec, brand: name, theme: ar.theme.mode, ...(accent ? { color: accent } : {}), ...(bg ? { bg } : {}), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {} };
+      const html = renderChameleonApp(spec);
+      stages.push("gate");
+      return { ok: true, html, stages, repaired: [] };
+    }
     // Soberania do prompt: abas declaradas mandam — nenhuma palavra solta de nicho anula a estrutura pedida.
     // Abas declaradas + utilitário pessoal: as abas do usuário ganham o motor funcional do Camaleão (criar/editar/apagar).
     if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt) && isChameleonPrompt(input.prompt)) {

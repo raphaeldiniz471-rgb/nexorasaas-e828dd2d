@@ -1361,6 +1361,12 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           ]);
           console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
         } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); }
+        // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
+        if (architect?.appName && architect.nature === "digital" && architect.appName.trim().length >= 2 && architect.appName !== project.name) {
+          const nm = architect.appName.trim().slice(0, 60);
+          (project as { name?: string }).name = nm;
+          try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }
+        }
         const aiKind = (earlyRead as { kind?: unknown } | null)?.kind;
         const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
         const { detectAppKind } = await import("./nexora-engine-v2/apps");

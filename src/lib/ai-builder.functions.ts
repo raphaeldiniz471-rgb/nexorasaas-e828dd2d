@@ -1352,7 +1352,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         let earlyRead: unknown = null;
         let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
         const tRead = Date.now(); // orçamento total: leitura + fotos sempre abaixo dos 30s da borda
-        try {
+        // PARALELO REAL: leitura/Arquiteto e fotos partem juntos no segundo zero, todos com o prompt original.
+        const readP = (async () => { try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
           // Agente Arquiteto roda em paralelo à leitura (0s extras); falha → fluxo antigo.
@@ -1361,14 +1362,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
             (await import("./nexora-engine-v2/architect/architect.server")).requestArchitectSpec(clean).catch(() => null),
           ]);
           console.log("[ai-builder][architect]", architect ? { kind: architect.kind, nature: architect.nature, tabs: architect.tabs.length, allow: architect.allow } : null);
-        } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); }
-        // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
-        if (architect?.appName && architect.nature === "digital" && architect.appName.trim().length >= 2 && architect.appName !== project.name) {
-          const nm = architect.appName.trim().slice(0, 60);
-          (project as { name?: string }).name = nm;
-          try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }
-        }
-        const aiKind = (earlyRead as { kind?: unknown } | null)?.kind;
+        } catch (e) { console.warn("[ai-builder][prompt-read] antecipada ignorada", (e as Error).message); } })();
+        const aiKind: unknown = undefined; // IA chega em paralelo; tipo final vem da leitura abaixo
         const sovereignTabs = (await import("./nexora-engine-v2/prompt-tabs")).hasSovereignTabs(data.message);
         const { detectAppKind } = await import("./nexora-engine-v2/apps");
         const kindV2 = detectAppKind(data.message);
@@ -1380,8 +1375,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
         const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
-        const imgBudget = Math.min(14_000, Math.max(6_000, 24_000 - (Date.now() - tRead))); // lote paralelo = tempo de 1 foto
-        const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
+        const imgBudget = 12_000; // lote paralelo = tempo de 1 foto
         await Promise.all([
           (async () => {
             if (sovereignTabs || screensV2) {
@@ -1397,13 +1391,21 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
-            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: architect?.heroScene || null, deadlineMs: imgBudget }); return; }
+            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: null, deadlineMs: imgBudget }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];
             visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: kindV2, skipHero: !!attachedHero, modules: kindV2 === "store" ? [] : (mods.length ? mods : ["métricas", "clientes"]).slice(0, 2) });
           })().catch((e) => console.warn("[ai-builder][v2] visual por IA ignorado", (e as Error).message)),
+          readP,
         ]);
+        const arch = architect as import("./nexora-engine-v2/architect/spec").ArchitectSpec | null;
+        // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
+        if (arch?.appName && arch.nature === "digital" && arch.appName.trim().length >= 2 && arch.appName !== project.name) {
+          const nm = arch.appName.trim().slice(0, 60);
+          (project as { name?: string }).name = nm;
+          try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }
+        }
         if (attachedHero) visuals = { logo: null, icons: [], ...((visuals as { logo: string | null; hero: string | null; icons: string[] } | null) ?? {}), hero: attachedHero };
         // Contas de dono/admin pedidas no prompt: criadas no servidor; senha nunca entra no HTML.
         let v2Prompt = data.message;
@@ -1468,7 +1470,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           // CASCA UNIVERSAL: agenda, delivery, loja, mídia, SaaS — IA só escreve CSS sobre as classes reais; falha → visual nativo.
           try {
             const sh = await import("./nexora-engine-v2/shell.server");
-            const left = 22_000 - (Date.now() - tImg); // orçamento restante: a IA de design sempre roda se couber, nunca estoura os 30s
+            const left = 22_000 - (Date.now() - tRead); // orçamento restante: a IA de design sempre roda se couber, nunca estoura os 30s
             const cap = <T,>(pr: Promise<T>): Promise<T | null> => Promise.race([pr, new Promise<null>((r) => setTimeout(() => r(null), Math.max(0, left)))]).catch(() => null);
             if (sh.isShellActive() && left >= 6_000) {
               const s = await import("./nexora-engine-v2/shell");

@@ -5,7 +5,7 @@
  */
 import { visualDna } from "./visual-dna";
 import { entryGate } from "./prompt-tabs";
-export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check" };
+export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check"; options?: string[] };
 export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string> };
 
 type Kind = { rx: RegExp; noun: string; plural: string; icon: string; color: string; cats: string[]; fields: ChamField[]; sample: Record<string, string> };
@@ -35,6 +35,21 @@ export function isChameleonPrompt(prompt: string): boolean {
 }
 
 /** Abas declaradas pelo usuário viram os rótulos das 4 telas funcionais (lista, categorias, favoritos, perfil). */
+/** Campos e categorias lidos pela IA viram o formulário real (qualquer tipo de app). Nunca lança. */
+export function withAiFields(spec: ChamSpec, fields: Array<{ label: string; type: string; options?: string[] }>, categories: string[] = []): ChamSpec {
+  const seen = new Set<string>();
+  const out: ChamField[] = [];
+  fields.forEach((f, i) => {
+    const money = f.type === "money";
+    const type = (money ? "number" : ["text", "long", "date", "number", "select", "check"].includes(f.type) ? f.type : "text") as ChamField["type"];
+    const label = money && !/R\$/.test(f.label) ? `${f.label} (R$)` : f.label;
+    const key = i === 0 ? "title" : `f${i}`;
+    if (!label || seen.has(label.toLowerCase())) return; seen.add(label.toLowerCase());
+    out.push({ key, label, type: i === 0 ? "text" : type, ...(type === "select" && f.options?.length ? { options: f.options } : {}) });
+  });
+  return { ...spec, ...(out.length >= 2 ? { fields: out } : {}), ...(categories.length >= 2 ? { categories } : {}) };
+}
+
 export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; lines?: string[] }>): ChamSpec {
   const slots: Array<string | null> = [null, null, null, null];
   const rx = [/./, /categori|pasta|grupo|etiqueta/i, /favorit|destaque|salv/i, /perfil|conta|config|ajuste/i];
@@ -123,7 +138,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10
 <section class="s on" id="t0"><div class="hero" id="hero">${spec.hero ? `<img src="${esc(spec.hero)}" alt="" loading="eager" onerror="this.remove()">` : ""}<div><small id="gr">Olá</small><b>${esc(spec.brand)}</b>${spec.lead ? `<p>${esc(spec.lead)}</p>` : ""}</div></div><div class="kpi" id="kpi"></div><div class="list" id="l0"></div></section>
 <section class="s" id="t1"><div class="cg" id="cg"></div></section>
 <section class="s" id="t2"><div class="list" id="l2"></div></section>
-<section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho e na sua conta quando você entra.</span><button class="ib" id="lg" style="text-align:left;color:var(--a)">Entrar ou criar conta</button><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>
+<section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho e na sua conta quando você entra.</span><div id="ins" style="font-size:14px;line-height:1.5"></div><button class="ib" id="lg" style="text-align:left;color:var(--a)">Entrar ou criar conta</button><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>
 ${entryGate(spec.brand)}<div class="toast" id="nx-toast"></div><button class="fab" id="fab" aria-label="Adicionar">+</button>
 <nav class="m-nav">${nav}</nav>
 <div class="sh" id="sh"><form id="fm"><h3 id="ft"></h3><div id="ff"></div><div class="row"><button type="button" class="dl" id="del">Apagar</button><button type="button" class="se" id="cx">Cancelar</button><button class="pr">Salvar</button></div></form></div>
@@ -142,15 +157,19 @@ function welcome(){return '<div class="wl"><div class="empty" style="padding:0">
 function noFound(q){return '<div class="wl"><h4>Nada encontrado'+(q?' para “'+e(q)+'”':cat?' em '+e(cat):'')+'</h4><p>Limpe o filtro ou crie um novo registro.</p><button class="go" data-a="clear">Ver tudo</button>'+(q?'<div class="qk"><button data-a="new" data-q="'+e(q)+'">+ Criar “'+e(q)+'”</button></div>':'')+'</div>'}
 function card(x){var sub=S.fields.filter(function(f){return f.key!=='title'&&f.type!=='check'&&f!==AM&&x[f.key]}).map(function(f){return f.type==='number'&&/R\\$/.test(f.label)?'R$ '+Number(x[f.key]).toFixed(2).replace('.',','):x[f.key]}).join(' · ');
 var th=IMG[x.cat]||IMG[x.title];return '<article class="c'+(x.done?' dn':'')+'" data-id="'+e(x.id)+'">'+(th?'<img class="th" src="'+e(th)+'" alt="" loading="lazy" onerror="this.remove()">':'')+(hasCheck?'<button class="tk" data-a="tk" aria-label="Concluir"></button>':'')+'<div class="b" data-a="op"><b>'+e(x.title||'Sem título')+'</b>'+(sub?'<p>'+e(sub)+'</p>':'')+(x.cat?'<small>'+e(x.cat)+'</small>':'')+(x.prio?' <small>'+e(x.prio)+'</small>':'')+'</div>'+(AM&&x[AM.key]?'<span class="v '+(INC.test(x.cat||'')?'up':'dw')+'">'+(INC.test(x.cat||'')?'+ ':'- ')+brl(x[AM.key])+'</span>':'')+'<button class="ib'+(x.fav?' fv':'')+'" data-a="fv" aria-label="Favoritar">'+(x.fav?'★':'☆')+'</button></article>'}
+function insight(){if(!I.length)return '<b>Sua análise</b><p style="color:var(--mu)">Cadastre registros para receber uma análise automática.</p>';var by={};I.forEach(function(x){var c=x.cat||'Geral';by[c]=(by[c]||0)+(AM?(INC.test(c)?0:Number(x[AM.key])||0):1)});var top=Object.keys(by).sort(function(a,b){return by[b]-by[a]})[0],tot=Object.keys(by).reduce(function(a,k){return a+by[k]},0),pc=tot?Math.round(by[top]*100/tot):0;
+if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(INC.test(x.cat||''))inn+=v;else out+=v});var r=inn?out/inn:1,perf=r<.6?'Conservador':r<.9?'Equilibrado':'Gastador';return '<b>Sua análise: '+perf+'</b><p>Você usou '+Math.round(r*100)+'% do que entrou. '+(top&&out?'Maior gasto: '+e(top)+' ('+pc+'% das saídas). ':'')+(r>=.9?'Dica: corte 10% em '+e(top||'gastos variáveis')+' e guarde a diferença.':r>=.6?'Dica: tente separar 20% da renda assim que ela entrar.':'Ótimo controle. Considere investir o que sobra.')+'</p>'}
+if(hasCheck){var d=I.filter(function(x){return x.done}).length;return '<b>Sua análise</b><p>'+d+' de '+I.length+' concluídos. '+(d<I.length/2?'Dica: comece pelos itens mais rápidos.':'Bom ritmo, continue assim.')+'</p>'}
+return '<b>Sua análise</b><p>'+I.length+' registros. Mais usado: '+e(top)+' ('+pc+'%).</p>'}
 function empty(m){return '<div class="empty"><div>+</div>'+m+'</div>'}
 function draw(){var q=($('q').value||'').toLowerCase();var f=I.filter(function(x){return(!cat||x.cat===cat)&&(!q||JSON.stringify(x).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.at-a.at});
 $('l0').innerHTML=f.length?f.map(card).join(''):(I.length?noFound(q):welcome());$('kpi').innerHTML=kpi();
 var fv=I.filter(function(x){return x.fav});$('l2').innerHTML=fv.length?fv.map(card).join(''):empty('Toque na estrela para guardar aqui.');
 $('cg').innerHTML=S.categories.map(function(c){return '<button data-c="'+e(c)+'">'+${JSON.stringify(svg("folder"))}+'<b>'+e(c)+'</b><span>'+I.filter(function(x){return x.cat===c}).length+' itens</span></button>'}).join('');
 $('chips').innerHTML=tab===0?['Todas'].concat(S.categories).map(function(c,i){var v=i?c:'';return '<button data-c="'+e(v)+'" class="'+(cat===v?'on':'')+'">'+e(c)+'</button>'}).join(''):'';
-$('hs').textContent=I.length+' '+(I.length===1?S.noun.toLowerCase():S.plural.toLowerCase())}
+$('ins').innerHTML=insight();$('hs').textContent=I.length+' '+(I.length===1?S.noun.toLowerCase():S.plural.toLowerCase())}
 function open(x,pre){cur=x;$('ft').textContent=x?'Editar':'Novo(a) '+S.noun.toLowerCase();$('del').style.display=x?'':'none';x=x||Object.assign({cat:cat||S.categories[0]},pre||{});
-$('ff').innerHTML=S.fields.map(function(f){var v=e(x[f.key]);if(f.type==='long')return '<label>'+e(f.label)+'<textarea name="'+f.key+'">'+v+'</textarea></label>';if(f.type==='check')return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="'+f.key+'"'+(x[f.key]?' checked':'')+'>'+e(f.label)+'</label>';if(f.type==='select')return '<label>'+e(f.label)+'<select name="'+f.key+'">'+['Baixa','Média','Alta'].map(function(o){return '<option'+(x[f.key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>';return '<label>'+e(f.label)+'<input name="'+f.key+'" type="'+(f.type==='number'?'number" step="any':f.type)+'" value="'+v+'"'+(f.key==='title'?' required':'')+'></label>'}).join('')+'<label>Categoria<select name="cat">'+S.categories.map(function(c){return '<option'+(x.cat===c?' selected':'')+'>'+e(c)+'</option>'}).join('')+'</select></label>';
+$('ff').innerHTML=S.fields.map(function(f){var v=e(x[f.key]);if(f.type==='long')return '<label>'+e(f.label)+'<textarea name="'+f.key+'">'+v+'</textarea></label>';if(f.type==='check')return '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="'+f.key+'"'+(x[f.key]?' checked':'')+'>'+e(f.label)+'</label>';if(f.type==='select')return '<label>'+e(f.label)+'<select name="'+f.key+'">'+(f.options&&f.options.length?f.options:['Baixa','Média','Alta']).map(function(o){return '<option'+(x[f.key]===o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></label>';return '<label>'+e(f.label)+'<input name="'+f.key+'" type="'+(f.type==='number'?'number" step="any':f.type)+'" value="'+v+'"'+(f.key==='title'?' required':'')+'></label>'}).join('')+'<label>Categoria<select name="cat">'+S.categories.map(function(c){return '<option'+(x.cat===c?' selected':'')+'>'+e(c)+'</option>'}).join('')+'</select></label>';
 $('sh').classList.add('on');setTimeout(function(){var i=$('ff').querySelector('input,textarea');i&&i.focus()},50)}
 function close(){$('sh').classList.remove('on');cur=null}
 $('fm').onsubmit=function(ev){ev.preventDefault();var fd=new FormData($('fm')),o=cur||{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now()};S.fields.concat([{key:'cat'}]).forEach(function(f){o[f.key]=f.type==='check'?fd.has(f.key):String(fd.get(f.key)||'').trim()});if(!cur)I.push(o);sv();close();draw()};

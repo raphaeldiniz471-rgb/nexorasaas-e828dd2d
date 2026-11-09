@@ -10,6 +10,8 @@ export type ArchitectSpec = {
   theme: { mode: "dark" | "light"; colors: string[] };
   heroScene: string;
   tabs: { name: string; purpose: string; functions: string[]; behavior: string; design: string }[];
+  fields: { label: string; type: "text" | "long" | "number" | "money" | "date" | "select" | "check"; options: string[] }[];
+  categories: string[];
   allow: { routine: boolean; whatsapp: boolean; route: boolean; call: boolean; prices: boolean };
 };
 
@@ -35,6 +37,8 @@ export function normalizeArchitectSpec(raw: unknown, prompt: string): ArchitectS
     nature, kind,
     theme: { mode: r.theme?.mode === "light" ? "light" : "dark", colors: (Array.isArray(r.theme?.colors) ? r.theme.colors : []).filter((c: unknown) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c)).slice(0, 5) },
     heroScene: s(r.heroScene, 300),
+    fields: (Array.isArray(r.fields) ? r.fields : []).map((f: any) => ({ label: s(f?.label, 40), type: (["text", "long", "number", "money", "date", "select", "check"].includes(f?.type) ? f.type : "text") as ArchitectSpec["fields"][number]["type"], options: (Array.isArray(f?.options) ? f.options : []).map((o: unknown) => s(o, 30)).filter(Boolean).slice(0, 8) })).filter((f: { label: string }) => f.label).slice(0, 8),
+    categories: (Array.isArray(r.categories) ? r.categories : []).map((c: unknown) => s(c, 30)).filter(Boolean).slice(0, 6),
     tabs,
     allow: {
       routine: !!a.routine,

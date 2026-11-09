@@ -6,11 +6,11 @@ describe("campos da IA servem a qualquer app", () => {
     const r = runEngineV2({ prompt: "App para registrar meus treinos de musculação com carga e repetições", projectName: "Novo projeto", architect: { ...base, fields: [{ label: "Exercício", type: "text", options: [] }, { label: "Carga kg", type: "number", options: [] }, { label: "Repetições", type: "number", options: [] }], categories: ["Peito", "Costas", "Pernas"] } } as never);
     expect(r.ok).toBe(true);
     expect(r.stages).toContain("app:chameleon-ai");
-    expect(r.html).toContain("Carga kg");
-    expect(r.html).toContain("Pernas");
+    expect((r as { html: string }).html).toContain("Carga kg");
+    expect((r as { html: string }).html).toContain("Pernas");
   });
   it("estágio com opções vira seleção com essas opções", () => {
     const r = runEngineV2({ prompt: "App para organizar meus leads", projectName: "Novo projeto", architect: { ...base, appName: "LeadBox", fields: [{ label: "Nome", type: "text", options: [] }, { label: "Estágio", type: "select", options: ["Novo", "Fechado"] }], categories: ["Quente", "Frio"] } } as never);
-    expect(r.html).toContain('"options":["Novo","Fechado"]');
+    expect((r as { html: string }).html).toContain('"options":["Novo","Fechado"]');
   });
 });

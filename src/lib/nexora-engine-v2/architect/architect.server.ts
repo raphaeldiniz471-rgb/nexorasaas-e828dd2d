@@ -33,10 +33,11 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
+      abortSignal: AbortSignal.timeout(10_000), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),
-      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+      providerOptions: { openai: { reasoningEffort: "minimal", store: false } }, // extração direta: ~3–5s em vez de ~18s,
     });
     return normalizeArchitectSpec(await result.output, prompt);
   } catch (e) {

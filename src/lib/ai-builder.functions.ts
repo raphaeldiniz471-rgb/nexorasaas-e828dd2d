@@ -1351,6 +1351,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // 1º CONTATO = IA: a leitura semântica roda antes de qualquer classificador; regex só como reserva.
         let earlyRead: unknown = null;
         let architect: import("./nexora-engine-v2/architect/spec").ArchitectSpec | null = null;
+        const tRead = Date.now(); // orçamento total: leitura + fotos sempre abaixo dos 30s da borda
         try {
           const safe = (await import("./nexora-engine-v2/accounts")).stripCredentialsV2(data.message);
           const clean = (await import("./nexora-engine-v2/payments")).stripPaymentKeysV2(safe);
@@ -1379,6 +1380,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
         const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
+        const imgBudget = Math.max(6_000, 24_000 - (Date.now() - tRead));
         const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {
@@ -1386,7 +1388,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 8);
               const chm = await import("./nexora-engine-v2/chameleon");
               if (!subj.items.length && !subj.team.length && chm.isChameleonPrompt(data.message)) subj.items = chm.buildChameleonSpec(data.message, project.name ?? "").categories.slice(0, 6);
-              if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: true });
+              if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: true, deadlineMs: imgBudget });
               return;
             }
             if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;
@@ -1395,7 +1397,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           })().catch((e) => console.warn("[ai-builder][v2] fotos por IA ignoradas", (e as Error).message)),
           (async () => {
             // Abas declaradas: só 1 foto de capa por nicho (sem logo/ícones 3D) — economiza créditos e tempo.
-            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: architect?.heroScene || null }); return; }
+            if (sovereignTabs || screensV2 || modularV2 || bookingV2) { visuals = await imgs.generateBrandVisualsV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", kind: "modular", skipHero: !!attachedHero, modules: [], scene: architect?.heroScene || null, deadlineMs: imgBudget }); return; }
             if (!kindV2) return;
             const { parseRequirements } = await import("./nexora-engine-v2/structure");
             const mods = parseRequirements(data.message)?.entities.map((x) => x.label) ?? [];

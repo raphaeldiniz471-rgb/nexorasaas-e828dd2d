@@ -35,5 +35,7 @@ export function applyPromptRead(prompt: string, read: unknown): { prompt: string
     if (drop.has(norm(line))) { removed++; return false; }
     return true;
   });
-  return { prompt: out.join("\n"), kind, removed };
+  const cleaned = out.join("\n");
+  if (cleaned.trim().length < prompt.trim().length * 0.3) return { prompt, kind, removed: 0 }; // limpeza nunca esvazia o pedido
+  return { prompt: cleaned, kind, removed };
 }

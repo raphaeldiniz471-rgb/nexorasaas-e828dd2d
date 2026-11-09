@@ -131,7 +131,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:18px 18px 10
 .row{display:flex;gap:8px}.row button{flex:1;border:0;border-radius:14px;padding:13px;font-size:15px;font-weight:600}.pr{background:var(--a);color:#fff}.se{background:var(--bg);color:var(--tx)}.dl{background:#fee2e2;color:#b91c1c}
 .cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cg button{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;text-align:left;color:var(--tx)}.cg b{display:block;margin-top:8px}.cg span{color:var(--mu);font-size:12px}
 .pf{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:16px;display:grid;gap:10px}.pf input{border:1px solid var(--ln);border-radius:12px;padding:11px 12px;font-size:15px}
-</style><style id="nx-edit-v2"></style></head><body>
+</style><style id="nx-edit-v2"></style></head><body data-app="chameleon">
 <script type="application/json" id="nx-cham">${json}</script>
 <header><h1 id="hd"></h1><p id="hs"></p><div class="sr" id="srw"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar"></div></header>
 <div class="chips" id="chips"></div>

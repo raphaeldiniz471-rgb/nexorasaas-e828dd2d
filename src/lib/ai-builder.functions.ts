@@ -1376,7 +1376,6 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
         const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
         const imgBudget = 12_000; // lote paralelo = tempo de 1 foto
-        const tImg = Date.now(); // foto lenta → pula a IA de design (acabamento nativo) para não estourar os 30s da borda
         await Promise.all([
           (async () => {
             if (sovereignTabs || screensV2) {

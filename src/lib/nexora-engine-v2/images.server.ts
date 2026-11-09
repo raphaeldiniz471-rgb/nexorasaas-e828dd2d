@@ -64,7 +64,7 @@ async function saveToCatalog(db: Admin, kind: string, subject: string, path: str
 
 
 /** Retorna { nomeDoItem: url } para os itens que receberam foto. */
-export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[]; portraits?: string[]; service?: boolean }): Promise<Record<string, string>> {
+export async function generateItemImagesV2(opts: { prompt: string; projectId: string; brand: string; items: string[]; portraits?: string[]; service?: boolean; deadlineMs?: number }): Promise<Record<string, string>> {
   // Estilo pedido pelo dono ("cinematográficas", "inspiradas no casaco do banner") entra em toda foto.
   const cine = /cinematogr|cinem[aá]tic/i.test(opts.prompt);
   const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^.\n]{3,90})/i)?.[1];
@@ -90,7 +90,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
     } catch { /* falha individual mantém visual padrão */ }
-  })).then(() => undefined), IMAGE_BATCH_DEADLINE_MS, () => undefined);
+  })).then(() => undefined), Math.min(IMAGE_BATCH_DEADLINE_MS, opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS), () => undefined);
   return { ...out };
 }
 
@@ -110,7 +110,7 @@ export function heroNicheTag(prompt: string): string | null {
 }
 const HERO_FAST_MS = 20_000;
 
-export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean; scene?: string | null }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
+export async function generateBrandVisualsV2(opts: { prompt: string; projectId: string; brand: string; modules: string[]; kind?: string | null; skipHero?: boolean; scene?: string | null; deadlineMs?: number }): Promise<{ logo: string | null; hero: string | null; icons: string[] }> {
   const out = { logo: null as string | null, hero: null as string | null, icons: [] as string[] };
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
@@ -131,7 +131,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
         if (tag) await saveToCatalog(supabaseAdmin, "hero", tag, path, prompt).catch(() => {});
         return urlFor(path);
       } catch { return null; }
-    })(), HERO_FAST_MS, () => null);
+    })(), Math.min(HERO_FAST_MS, opts.deadlineMs ?? HERO_FAST_MS), () => null);
     out.hero = (await fresh) ?? (await stock);
     return out;
   }

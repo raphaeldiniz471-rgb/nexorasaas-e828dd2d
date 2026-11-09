@@ -44,3 +44,4 @@
 - Apps pessoais (Camaleão) liberam IA de imagens em `image-policy.ts` (capa + fotos por categoria) e recebem a Casca Universal de CSS — visual nunca fica só no esqueleto nativo.
 - Campos universais: o Arquiteto devolve `fields`/`categories` para qualquer app pessoal; `withAiFields` (chameleon.ts) troca o formulário fixo pelos campos da IA (money→R$, select com opções) e o Perfil mostra análise local determinística — sem custo de IA por usuário.
 - Vocabulário do produto: Arquiteto devolve `vocab` (selo, botão do topo, botão central elevado, título/verbo do cadastro, ação do card, ícones das abas) e `renderChameleonApp` só exibe via `spec.ux`; sem `vocab` mantém o botão + nativo — IA nomeia, núcleo executa.
+- Anatomia por nicho do Camaleão: classe `l-fin|l-task|l-col` deduzida dos campos (valor R$ → extrato+rosca, check → círculo de progresso, demais → vitrine 2 colunas); só CSS/SVG nativo — funções e dados não mudam.

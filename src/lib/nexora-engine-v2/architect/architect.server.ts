@@ -11,6 +11,8 @@ const schema = z.object({
   theme: z.object({ mode: z.enum(["dark", "light"]), colors: z.array(z.string()) }),
   heroScene: z.string(),
   tabs: z.array(z.object({ name: z.string(), purpose: z.string(), functions: z.array(z.string()), behavior: z.string(), design: z.string() })),
+  fields: z.array(z.object({ label: z.string(), type: z.enum(["text", "long", "number", "money", "date", "select", "check"]), options: z.array(z.string()) })),
+  categories: z.array(z.string()),
   allow: z.object({ routine: z.boolean(), whatsapp: z.boolean(), route: z.boolean(), call: z.boolean(), prices: z.boolean() }),
 });
 
@@ -23,6 +25,8 @@ FLUXO:
 5. heroScene: descreva em inglês a foto de capa coerente com o app (app digital = cena conceitual/objeto do uso, nunca restaurante, loja ou fachada). Sem mãos, celulares ou texto.
 6. tabs: use exatamente as abas que o usuário escreveu (na ordem). Para cada uma: purpose, functions (componentes: busca, lista de notas, filtro por categoria, check de tarefa, progresso de leitura, botão criar...), behavior (o que acontece ao tocar/salvar) e design (anatomia visual do card/seção).
 7. allow: liberar rotina só se o usuário pedir rotina/hábitos/frequência como FUNÇÃO do app; whatsapp/call só com telefone escrito; route só com endereço físico; prices só com preços escritos.
+8. fields: campos do formulário de cadastro que ESTE app precisa (ex.: finanças → Descrição/text, Valor/money, Data/date; treino → Exercício, Carga kg/number, Repetições/number; CRM → Nome, Telefone, Estágio/select com opções). O primeiro campo é o título. 2 a 7 campos.
+9. categories: 2 a 6 categorias/grupos para organizar os registros (ex.: Entrada, Moradia, Comida...). Sem inventar dados pessoais.
 Nunca invente dados, preços, telefones ou pessoas. Não escreva HTML nem código.`;
 
 export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpec | null> {

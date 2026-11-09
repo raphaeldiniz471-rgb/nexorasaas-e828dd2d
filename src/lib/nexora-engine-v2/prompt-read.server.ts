@@ -25,10 +25,11 @@ export async function requestPromptRead(prompt: string): Promise<unknown | null>
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
+      abortSignal: AbortSignal.timeout(8_000), // leitura rápida; atrasou → leitor nativo
       system: "Você lê pedidos de aplicativos. Leia o texto INTEIRO. 1) kind = o negócio real: booking (agendar horário/serviço: barbearia, salão, clínica, oficina com horário), delivery (pedido de comida/entrega local), store (loja/produtos), media (músicas/vídeos/cursos), routine (rotina/hábitos/treino/progresso pessoal), saas (sistema de gestão interno pedido explicitamente), other. Palavras como 'qualidade de SaaS' ou 'painel administrativo' NÃO definem o tipo. 2) instructionLines = copie LITERALMENTE cada linha que só descreve a tela, campos ou requisitos (ex.: 'Nome', 'Descrição', 'Preço', 'Foto', 'Botão para agendar', 'Design responsivo'). Nunca inclua linhas com nomes reais de produtos, serviços, pessoas, preços ou horários. 3) booking = só quando kind='booking' (senão null): extraia SOMENTE dados reais escritos pelo dono: nome do negócio, slogan, serviços (nome exato, preço em reais, minutos, categoria), profissionais com nome próprio e horário de funcionamento. Tópicos de tela/campos nunca são serviço ou profissional. Nunca invente; use null/lista vazia.",
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),
-      providerOptions: { openai: { forceReasoning: true, reasoningEffort: "low", store: false, include: ["reasoning.encrypted_content"] } },
+      providerOptions: { openai: { reasoningEffort: "minimal", store: false } }, // extração direta, sem raciocínio longo
     });
     return await result.output;
   } catch (e) {

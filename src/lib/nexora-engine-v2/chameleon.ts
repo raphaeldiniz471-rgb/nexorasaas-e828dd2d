@@ -73,12 +73,15 @@ export function chameleonLook(prompt: string, brand: string): { color: string; t
   // Cor de fundo citada ("fundo ... #0b0b0d") nunca vira cor de destaque.
   const hexes = [...prompt.matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi)].map((m) => ({ v: m[0], ctx: prompt.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0) }));
   const isBg = (c: string) => /\b(fundo|background|plano de fundo)\b[^,.;\n]*$/i.test(c);
-  const hex = (hexes.find((h) => /\b(detalhes?|destaques?|acento|bot[oõ]es|prim[aá]ria|principal)\b[^,.;\n]*$/i.test(h.ctx)) ?? hexes.find((h) => !isBg(h.ctx)))?.v;
+  // Tons quase pretos/brancos são superfície, não destaque: "preto #0d0e12 e laranja #ff5722" → destaque laranja.
+  const lum = (v: string) => { const h = v.length === 4 ? v.slice(1).split("").map((c) => c + c).join("") : v.slice(1); const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const neutral = (v: string) => { const l = lum(v); return l < 0.12 || l > 0.93; };
+  const hex = (hexes.find((h) => /\b(detalhes?|destaques?|acento|bot[oõ]es|prim[aá]ria|principal)\b[^,.;\n]*$/i.test(h.ctx)) ?? hexes.find((h) => !isBg(h.ctx) && !neutral(h.v)) ?? hexes.find((h) => !isBg(h.ctx)))?.v;
   const noBg = prompt.replace(/\bfundo\s+[^,.;\n]*/gi, "");
   const named = PCOL.find(([r]) => r.test(noBg))?.[1];
   const color = hex ?? named ?? `oklch(0.62 0.15 ${visualDna(brand, prompt).hue})`;
   const theme = /\b(tema\s+escuro|modo\s+escuro|dark|fundo\s+(preto|escuro|grafite)|preto|grafite)\b/i.test(prompt) ? "dark" : "light";
-  const bg = hexes.find((h) => isBg(h.ctx))?.v;
+  const bg = hexes.find((h) => isBg(h.ctx))?.v ?? hexes.find((h) => h.v !== hex && neutral(h.v))?.v;
   return bg ? { color, theme, bg } : { color, theme };
 }
 /** Leitura de ponta a ponta: ignora linhas de abas; usa "Categorias:" real e grupos entre parênteses dos itens. */
@@ -196,11 +199,11 @@ var hasCheck=S.fields.some(function(f){return f.type==='check'}),AM=S.fields.fin
 var GY=document.body.classList.contains('l-gym'),GF=GY?JSON.parse(document.getElementById('nx-gif').textContent):null;
 function nz(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(function(w){return w.length>1&&!/^(com|de|da|do|na|no|em|e|series|reps|kg|\d+)$/.test(w)})}
 var GI=GF?Object.keys(GF.m).map(function(n){return[nz(n),GF.m[n]]}):[];
-function gif(t){var q=nz(t),b=null;if(!q.length)return null;GI.forEach(function(g){var h=q.filter(function(w){return g[0].indexOf(w)>=0}).length;if(!h)return;var s=h/Math.max(q.length,g[0].length);if(!b||s>b.s)b={s:s,p:g[1],n:h}});return b&&b.s>=.34&&(b.n>=2||b.s>=1||q.length===1)?GF.b+b.p:null}
+function gif(t){var q=nz(t),b=null;if(!q.length)return null;GI.forEach(function(g){var h=q.filter(function(w){return g[0].indexOf(w)>=0}).length;if(!h)return;if(g[0].indexOf(q[0])<0)return;var s=h/q.length-g[0].length*.01;if(!b||s>b.s)b={s:s,p:g[1],n:h}});return b&&b.s>=.3?GF.b+b.p:null}
 function ns(x){return Math.max(1,Math.min(10,parseInt(x.sets)||3))}
 function gcard(x){var g=gif(x.title)||IMG[x.title]||IMG[x.cat],n=ns(x),d=+x.sd||0,b='';for(var i=0;i<n;i++)b+='<button data-a="sd" data-i="'+(i+1)+'" class="'+(i<d?'on':'')+'">'+(i<d?'✔ ':'')+'S'+(i+1)+'</button>';
 return '<article class="c gx'+(d>=n?' dn':'')+'" data-id="'+e(x.id)+'">'+(g?'<img class="gv" src="'+e(g)+'" alt="'+e(x.title)+'" loading="lazy" onerror="this.remove()">':'')+'<div class="gb"><h5>'+e(x.title||'Exercício')+'</h5><p class="gm">'+e(x.cat||'')+' · '+n+' séries × '+e(x.reps||'10')+' reps</p><div class="gc">Carga <input data-a="ld" inputmode="decimal" value="'+e(x.load||'')+'" placeholder="kg"> kg'+(x.rest?'<button class="rst" data-a="rs">⏱ '+e(x.rest)+'s</button>':'<button class="rst" data-a="rs">⏱ 60s</button>')+'</div><div class="sr2">'+b+'</div><button class="ed" data-a="op">Editar exercício</button></div></article>'}
-function gkpi(){var t=0,s=0,S2=0,c=0;I.forEach(function(x){var n=ns(x),d=Math.min(+x.sd||0,n);S2+=n;s+=d;t+=d*(parseFloat(x.reps)||0)*(parseFloat(x.load)||0);if(d>=n)c++});return '<div><small>Carga total</small><b>'+Math.round(t).toLocaleString('pt-BR')+' kg</b></div><div><small>Séries feitas</small><b>'+s+' de '+S2+'</b></div><div><small>Concluídos</small><b>'+c+' de '+I.length+'</b></div>'}
+function gkpi(){var t=0,s=0,S2=0,c=0;I.forEach(function(x){var n=ns(x),d=Math.min(+x.sd||0,n);S2+=n;s+=d;t+=d*(parseFloat(x.reps)||10)*(parseFloat(x.load)||0);if(d>=n)c++});return '<div><small>Carga total</small><b>'+Math.round(t).toLocaleString('pt-BR')+' kg</b></div><div><small>Séries feitas</small><b>'+s+' de '+S2+'</b></div><div><small>Concluídos</small><b>'+c+' de '+I.length+'</b></div>'}
 function brl(n){return 'R$ '+Number(n||0).toFixed(2).replace('.',',').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.')}
 function kpi(){if(!I.length)return '';if(GY)return gkpi();if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(x.kind==='Receita'||INC.test(x.cat||''))inn+=v;else out+=v});var by={};I.forEach(function(x){if(!(x.kind==='Receita'||INC.test(x.cat||''))){var c=x.cat||'Geral';by[c]=(by[c]||0)+(Number(x[AM.key])||0)}});var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]}).slice(0,4),acc=0,cs=['var(--a)','#f59e0b','#3b82f6','#ec4899'],st=ks.map(function(k,i){var a=acc;acc+=out?by[k]*100/out:0;return cs[i]+' '+a+'% '+acc+'%'});
 return '<div class="w gz"><div class="dn2" style="background:conic-gradient('+(st.length?st.join(',')+',var(--ln) '+acc+'% 100%':'var(--ln) 0 100%')+')"></div><div class="gl"><small>Saldo</small><b class="'+(inn-out<0?'dw':'up')+'">'+brl(inn-out)+'</b><div class="lg2">'+ks.map(function(k,i){return '<span><i style="background:'+cs[i]+'"></i>'+e(k)+'</span>'}).join('')+'</div></div></div><div><small>Entradas</small><b class="up">'+brl(inn)+'</b></div><div><small>Saídas</small><b class="dw">'+brl(out)+'</b></div><div><small>Registros</small><b>'+I.length+'</b></div>'}

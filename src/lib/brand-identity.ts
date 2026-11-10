@@ -109,7 +109,7 @@ export function extractBrandIdentity(prompt: string): BrandIdentity {
   }
 
   // 1.05) "Aplicativo FinFlow", "App NexoraFinance", "Plataforma X", "Sistema X" (nome próprio logo após)
-  const appNamed = raw.match(/^(?:\s*(?:crie|criar|fa[çc]a|quero|preciso de)?\s*(?:um|uma|o|a)?\s*)?(?:aplicativo|app|plataforma|sistema|site)\s+([\p{Lu}][\p{L}\p{N}]*(?:[\p{Lu}\p{N}][\p{L}\p{N}]*)*)\b/u)?.[1];
+  const appNamed = raw.match(/^(?:\s*(?:[Cc]rie|[Cc]riar|[Ff]a[çc]a|[Qq]uero|[Pp]reciso de)\s+)?(?:(?:[Uu]ma?|[Oo]|[Aa])\s+)?(?:[Aa]plicativo|[Aa]pp|APP|[Pp]lataforma|[Ss]istema|[Ss]ite)\s+([\p{Lu}][\p{L}\p{N}]+)\b/u)?.[1];
   if (appNamed && valid(appNamed) && !STOP_START.test(appNamed)) {
     return { name: appNamed, explicit: true, placeholder: false, businessType };
   }

@@ -19,7 +19,7 @@ describe("Camaleão só faz funções; visual vem da IA/prompt", () => {
   });
   it("salva em chave sincronizada com a conta e tem tela de entrar", () => {
     const h = renderChameleonApp(buildChameleonSpec(P, "QuickNotes"));
-    expect(h).toContain("K='entry:cham'");
+    expect(h).toContain("K='entry:cham:'+");
     expect(h).toContain('id="nx-gate"');
   });
   it("pipeline usa o nome certo e a capa", () => {

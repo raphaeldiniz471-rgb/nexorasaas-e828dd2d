@@ -85,7 +85,7 @@ export function readCategories(prompt: string): string[] {
   const add = (c: string) => { const v = cap(c.trim().replace(/[.:;]+$/, "")); if (v.length >= 2 && v.length <= 24 && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v); };
   for (const line of prompt.split(/\n/)) {
     if (/^\s*[-•*]?\s*(abas?|menu|navega[cç][aã]o|telas?)\b/i.test(line)) continue;
-    const m = line.match(/^\s*[-•*]?\s*categorias?\s*:\s*(.{3,200})$/i);
+    const m = line.match(/\bcategorias?\s*:\s*([^\n.]{3,200})/i);
     if (m) m[1].split(/,|;|\be\b/).forEach(add);
   }
   for (const m of prompt.matchAll(/\(([a-zà-úç ]{3,24})\)/gi)) add(m[1]);

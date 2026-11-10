@@ -17,7 +17,8 @@ const KINDS: Kind[] = [
   { rx: /\b(tarefas?|to-?do|afazeres|pend[eê]ncias)\b/i, noun: "Tarefa", plural: "Tarefas", icon: "check", color: "#22c55e", cats: ["Hoje", "Semana", "Algum dia"], fields: [T("title", "Tarefa"), T("due", "Prazo", "date"), T("done", "Concluída", "check")], sample: { title: "Primeira tarefa", cat: "Hoje" } },
   { rx: /\b(gastos?|despesas?|finan[cç]as pessoais|or[cç]amento|contas a pagar)\b/i, noun: "Gasto", plural: "Gastos", icon: "money", color: "#0ea5e9", cats: ["Casa", "Comida", "Transporte", "Lazer"], fields: [T("title", "Descrição"), T("amount", "Valor (R$)", "number"), T("date", "Data", "date")], sample: {} },
   { rx: /\b(livros?|leituras?)\b/i, noun: "Livro", plural: "Livros", icon: "book", color: "#8b5cf6", cats: ["Quero ler", "Lendo", "Lidos"], fields: [T("title", "Título"), T("author", "Autor"), T("body", "Anotações", "long")], sample: {} },
-  { rx: /\b(filmes?|s[eé]ries?)\b/i, noun: "Título", plural: "Filmes e séries", icon: "star", color: "#ef4444", cats: ["Quero ver", "Assistindo", "Vistos"], fields: [T("title", "Nome"), T("body", "Opinião", "long")], sample: {} },
+  { rx: /\b(treinos?|muscula[cç][aã]o|academia|exerc[ií]cios?|hiit|crossfit)\b/i, noun: "Exercício", plural: "Exercícios", icon: "check", color: "#f97316", cats: ["Peito", "Costas", "Pernas", "Ombros"], fields: [T("title", "Exercício"), T("sets", "Séries", "number"), T("reps", "Repetições", "number"), T("load", "Carga (kg)", "number"), T("rest", "Descanso (s)", "number"), T("done", "Concluído", "check")], sample: {} },
+  { rx: /\b(filmes?|netflix|streaming|temporadas?|epis[oó]dios?|assistir)\b/i, noun: "Título", plural: "Filmes e séries", icon: "star", color: "#ef4444", cats: ["Quero ver", "Assistindo", "Vistos"], fields: [T("title", "Nome"), T("body", "Opinião", "long")], sample: {} },
   { rx: /\b(receitas?)\b/i, noun: "Receita", plural: "Receitas", icon: "book", color: "#f97316", cats: ["Doces", "Salgados", "Bebidas"], fields: [T("title", "Nome"), T("body", "Ingredientes e preparo", "long")], sample: {} },
   { rx: /\b(contatos?|agenda telef)\b/i, noun: "Contato", plural: "Contatos", icon: "user", color: "#06b6d4", cats: ["Família", "Amigos", "Trabalho"], fields: [T("title", "Nome"), T("phone", "Telefone"), T("body", "Observações", "long")], sample: {} },
   { rx: /\b(compras|lista de mercado|supermercado)\b/i, noun: "Item", plural: "Lista de compras", icon: "check", color: "#16a34a", cats: ["Mercado", "Farmácia", "Casa"], fields: [T("title", "Item"), T("qty", "Quantidade", "number"), T("done", "Comprado", "check")], sample: {} },
@@ -54,7 +55,7 @@ export function withAiFields(spec: ChamSpec, fields: Array<{ label: string; type
 
 export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; lines?: string[] }>): ChamSpec {
   const slots: Array<string | null> = [null, null, null, null];
-  const rx = [/./, /categori|pasta|grupo|etiqueta/i, /favorit|destaque|salv/i, /perfil|conta|config|ajuste/i];
+  const rx = [/./, /categori|pasta|grupo|etiqueta|exerc[ií]cio|cat[aá]logo|biblioteca|cole[cç][aã]o/i, /favorit|destaque|salv|hist[oó]rico|evolu|progresso|conclu/i, /perfil|conta|config|ajuste/i];
   const rest: typeof tabs = [];
   for (const t of tabs) { const i = [1, 2, 3].find((k) => !slots[k] && rx[k].test(t.title)); if (i) slots[i] = t.title; else rest.push(t); }
   const main = rest.find((t) => !/^in[ií]cio$/i.test(t.title)) ?? rest[0];
@@ -113,9 +114,11 @@ const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 
 /** Nome do app escrito sem "chamado": "Aplicativo QuickNotes", "App: X", "Nome: X". */
 export function pickChameleonBrand(prompt: string): string | null {
-  const m = prompt.match(/\b(?:nome(?:\s+do\s+app)?|marca)\s*:\s*["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/i)
-    ?? prompt.match(/\b(?:[Aa]plicativo|[Aa]pp)\s*:?\s*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:\s+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
-  const n = m?.[1]?.trim();
+  const m = prompt.match(/\b(?:nome(?:\s+do\s+app)?|marca)\s*:\s*["“]?([A-Za-zÀ-ú0-9][\wÀ-ú&-]*(?:[ \t]+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/i)
+    ?? prompt.match(/\b(?:[Aa]plicativo|[Aa]pp)\s*:?[ \t]*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:[ \t]+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
+  // Nome nunca atravessa linha nem engole palavras de instrução ("Tema", "Aplicativo", "Cores").
+  const STOP = /^(tema|aplicativo|app|cores?|abas?|paleta|estilo|visual|modo|fundo|com|para|que|de)$/i;
+  const n = m?.[1]?.split(/[ \t]+/).reduce((a: string[], w) => (a.length && STOP.test(w)) || a.includes("\u0000") ? [...a, "\u0000"] : [...a, w], []).filter((w) => w !== "\u0000").join(" ").trim();
   if (!n || /^(de|do|da|para|com|que|aba|in[ií]cio)$/i.test(n)) return null;
   return n;
 }
@@ -179,7 +182,7 @@ ${entryGate(spec.brand)}<div class="toast" id="nx-toast"></div>${dock ? "" : '<b
 <nav class="m-nav">${nav}</nav>
 <div class="sh" id="sh"><form id="fm"><h3 id="ft"></h3><div id="ff"></div><div class="row"><button type="button" class="dl" id="del">Apagar</button><button type="button" class="se" id="cx">Cancelar</button><button class="pr">${esc(ux.saveLabel || "Salvar")}</button></div></form></div>
 <script>
-(function(){var S=JSON.parse(document.getElementById('nx-cham').textContent),K='entry:cham',I=[],cat='',tab=0,cur=null;
+(function(){var S=JSON.parse(document.getElementById('nx-cham').textContent),K='entry:cham:'+String(S.brand||'app').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-'),I=[],cat='',tab=0,cur=null;
 try{I=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}window.addEventListener('nx-state-ready',function(){try{var z=JSON.parse(localStorage.getItem(K)||'null');if(z){I=z;draw()}}catch(e){}});if(!I){I=S.samples.map(function(x,i){return Object.assign({id:'s'+i,at:Date.now()},x)})}
 function sv(){try{localStorage.setItem(K,JSON.stringify(I))}catch(e){}}
 function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -201,7 +204,7 @@ return '<b>Sua análise</b><p>'+I.length+' registros. Mais usado: '+e(top)+' ('+
 function empty(m){return '<div class="empty"><div>+</div>'+m+'</div>'}
 function draw(){var q=($('q').value||'').toLowerCase();var f=I.filter(function(x){return(!cat||x.cat===cat)&&(!q||JSON.stringify(x).toLowerCase().indexOf(q)>=0)}).sort(function(a,b){return b.at-a.at});
 $('l0').innerHTML=f.length?f.map(card).join(''):(I.length?noFound(q):welcome());$('kpi').innerHTML=kpi();
-var fv=I.filter(function(x){return x.fav});$('l2').innerHTML=fv.length?fv.map(card).join(''):empty('Toque na estrela para guardar aqui.');
+var HI=/hist[oó]rico|evolu|progresso|conclu/i.test(S.tabs[2]||''),fv=I.filter(function(x){return HI?x.done:x.fav});$('l2').innerHTML=fv.length?fv.map(card).join(''):empty(HI?'Conclua um registro para ver sua evolução aqui.':'Toque na estrela para guardar aqui.');
 $('cg').innerHTML=S.categories.map(function(c){var ph=IMG[c];return '<button data-c="'+e(c)+'"'+(ph?' class="ph"':'')+'>'+(ph?'<img class="ci" src="'+e(ph)+'" alt="" loading="lazy" onerror="this.parentNode.classList.remove(\\'ph\\');this.remove()">':'')+${JSON.stringify(svg("folder"))}+'<b>'+e(c)+'</b><span>'+I.filter(function(x){return x.cat===c}).length+' itens</span></button>'}).join('');
 $('chips').innerHTML=tab===0?['Todas'].concat(S.categories).map(function(c,i){var v=i?c:'';return '<button data-c="'+e(v)+'" class="'+(cat===v?'on':'')+'">'+e(c)+'</button>'}).join(''):'';
 $('ins').innerHTML=insight();$('hs').textContent=I.length+' '+(I.length===1?S.noun.toLowerCase():S.plural.toLowerCase())}

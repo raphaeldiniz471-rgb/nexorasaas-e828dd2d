@@ -89,7 +89,7 @@ export function readCategories(prompt: string): string[] {
     const m = line.match(/\bcategorias?\s*:\s*([^\n.]{3,200})/i);
     if (m) m[1].split(/,|;|\be\b/).forEach(add);
   }
-  for (const m of prompt.matchAll(/\(([a-zà-úç ]{3,24})\)/gi)) add(m[1]);
+  for (const m of prompt.matchAll(/\(([a-zà-úç ]{3,24})\)/gi)) if (!/^(em|meta|ex|por|at[eé])\b/i.test(m[1].trim())) add(m[1]);
   return out.slice(0, 8);
 }
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -118,7 +118,8 @@ export function pickChameleonBrand(prompt: string): string | null {
     ?? prompt.match(/\b(?:[Aa]plicativo|[Aa]pp)\s*:?[ \t]*["“]?([A-ZÀ-Ú0-9][\wÀ-ú&-]*[A-Za-zÀ-ú0-9](?:[ \t]+[A-ZÀ-Ú0-9][\wÀ-ú&-]*){0,2})/);
   // Nome nunca atravessa linha nem engole palavras de instrução ("Tema", "Aplicativo", "Cores").
   const STOP = /^(tema|aplicativo|app|cores?|abas?|paleta|estilo|visual|modo|fundo|com|para|que|de)$/i;
-  const n = m?.[1]?.split(/[ \t]+/).reduce((a: string[], w) => (a.length && STOP.test(w)) || a.includes("\u0000") ? [...a, "\u0000"] : [...a, w], []).filter((w) => w !== "\u0000").join(" ").trim();
+  const ws = m?.[1]?.split(/[ \t]+/) ?? []; const cut = ws.findIndex((w, k) => k > 0 && STOP.test(w));
+  const n = (cut > 0 ? ws.slice(0, cut) : ws).join(" ").trim();
   if (!n || /^(de|do|da|para|com|que|aba|in[ií]cio)$/i.test(n)) return null;
   return n;
 }

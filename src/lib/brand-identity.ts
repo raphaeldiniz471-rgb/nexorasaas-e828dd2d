@@ -108,6 +108,12 @@ export function extractBrandIdentity(prompt: string): BrandIdentity {
     return { name: explicitName, explicit: true, placeholder: false, businessType };
   }
 
+  // 1.05) "Aplicativo FinFlow", "App NexoraFinance", "Plataforma X", "Sistema X" (nome próprio logo após)
+  const appNamed = raw.match(/^(?:\s*(?:crie|criar|fa[çc]a|quero|preciso de)?\s*(?:um|uma|o|a)?\s*)?(?:aplicativo|app|plataforma|sistema|site)\s+([\p{Lu}][\p{L}\p{N}]*(?:[\p{Lu}\p{N}][\p{L}\p{N}]*)*)\b/u)?.[1];
+  if (appNamed && valid(appNamed) && !STOP_START.test(appNamed)) {
+    return { name: appNamed, explicit: true, placeholder: false, businessType };
+  }
+
   // 1.1) nome entre aspas tem prioridade sobre siglas em caixa alta
   const quotedName = raw.match(NATURAL_PATTERNS[0])?.[1];
   if (quotedName && valid(clean(quotedName))) {
@@ -126,6 +132,8 @@ export function extractBrandIdentity(prompt: string): BrandIdentity {
     if (!found) continue;
     const name = clean(found);
     if (!valid(name)) continue;
+    // Flag "i" deixa \p{Lu} aceitar minúscula: nome próprio precisa começar maiúsculo de verdade ("Mercado mensal" nunca vira marca).
+    if (!/^[\p{Lu}\p{N}]/u.test(name)) continue;
     return { name, explicit: true, placeholder: false, businessType };
   }
 

@@ -1375,7 +1375,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         const attachedHero = /\b(banner|capa|fundo principal)\b/i.test(data.message) && /\b(anexad[ao]s?|enviad[ao]s?|essa (?:foto|imagem)|minha (?:foto|imagem))\b/i.test(data.message) ? extractUserAssetUrls(data.message)[0] ?? null : null;
         // App de telas (sem abas escritas, sem molde): mesmas fotos por card que o app de abas.
         const screensV2 = !sovereignTabs && !kindV2 && !modularV2 && !bookingV2 && (await import("./nexora-engine-v2/app-modular")).isAppIntent(data.message);
-        const imgBudget = 12_000; // lote paralelo = tempo de 1 foto
+        const imgBudget = 18_000; // lote paralelo (~12–15s) cabe inteiro; teto global de 22s segue valendo
         await Promise.all([
           (async () => {
             if (sovereignTabs || screensV2) {
@@ -1401,7 +1401,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         ]);
         const arch = architect as import("./nexora-engine-v2/architect/spec").ArchitectSpec | null;
         // Nome lido pela IA vence o leitor por palavras ("mercado mensal" nunca vira marca).
-        if (arch?.appName && arch.nature === "digital" && arch.appName.trim().length >= 2 && arch.appName !== project.name) {
+        if (arch?.appName && arch.appName.trim().length >= 2 && !/^\[.+\]$/.test(arch.appName.trim()) && arch.appName !== project.name) {
           const nm = arch.appName.trim().slice(0, 60);
           (project as { name?: string }).name = nm;
           try { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); await (supabaseAdmin as any).from("ai_builder_projects").update({ name: nm }).eq("id", project.id); } catch { /* nome segue só no HTML */ }

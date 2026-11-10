@@ -61,7 +61,7 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   if (main) slots[0] = main.title;
   const out = slots.map((x, i) => x ?? spec.tabs[i]);
   const seeds = (main?.lines ?? []).map((l) => l.replace(/^[\s\-–•*>]+/, "").split(/\s[-–:]\s/)[0].trim()).filter((l) => l.length >= 2 && l.length <= 60).slice(0, 6);
-  const samples = seeds.length ? seeds.map((title) => ({ title, cat: spec.categories[0] })) : spec.samples;
+  const samples = seeds.length ? seeds.map((title) => { const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase()); return { title: title.replace(/\s*\([^)]*\)\s*/g, " ").trim() || title, cat: c || spec.categories[0] }; }) : spec.samples;
   return { ...spec, tabs: out, samples };
 }
 
@@ -96,7 +96,7 @@ export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const k = KINDS.find((x) => x.rx.test(prompt)) ?? GENERIC;
   const cats = readCategories(prompt);
   const fields = [...k.fields];
-  if (fields.some((f) => f.type === "number" && /R\$/.test(f.label))) fields.splice(1, 0, T("kind", "Tipo", "select", ["Despesa", "Receita"]));
+  if (fields.some((f) => f.type === "number" && /R\$/.test(f.label))) fields.splice(1, 0, { ...T("kind", "Tipo", "select"), options: ["Despesa", "Receita"] } as ChamField);
   if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
   return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
 }

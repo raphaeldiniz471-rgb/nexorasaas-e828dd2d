@@ -61,7 +61,7 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   if (main) slots[0] = main.title;
   const out = slots.map((x, i) => x ?? spec.tabs[i]);
   const seeds = (main?.lines ?? []).map((l) => l.replace(/^[\s\-–•*>]+/, "").split(/\s[-–:]\s/)[0].trim()).filter((l) => l.length >= 2 && l.length <= 60).slice(0, 6);
-  const samples = seeds.length ? seeds.map((title) => ({ title, cat: spec.categories[0] })) : spec.samples;
+  const samples = seeds.length ? seeds.map((title) => { const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase()); return { title: title.replace(/\s*\([^)]*\)\s*/g, " ").trim() || title, cat: c || spec.categories[0] }; }) : spec.samples;
   return { ...spec, tabs: out, samples };
 }
 
@@ -79,12 +79,24 @@ export function chameleonLook(prompt: string, brand: string): { color: string; t
   const bg = hexes.find((h) => isBg(h.ctx))?.v;
   return bg ? { color, theme, bg } : { color, theme };
 }
+/** Leitura de ponta a ponta: ignora linhas de abas; usa "Categorias:" real e grupos entre parênteses dos itens. */
+export function readCategories(prompt: string): string[] {
+  const out: string[] = [];
+  const add = (c: string) => { const v = cap(c.trim().replace(/[.:;]+$/, "")); if (v.length >= 2 && v.length <= 24 && !out.some((x) => x.toLowerCase() === v.toLowerCase())) out.push(v); };
+  for (const line of prompt.split(/\n/)) {
+    if (/^\s*[-•*]?\s*(abas?|menu|navega[cç][aã]o|telas?)\b/i.test(line)) continue;
+    const m = line.match(/\bcategorias?\s*:\s*([^\n.]{3,200})/i);
+    if (m) m[1].split(/,|;|\be\b/).forEach(add);
+  }
+  for (const m of prompt.matchAll(/\(([a-zà-úç ]{3,24})\)/gi)) add(m[1]);
+  return out.slice(0, 8);
+}
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const k = KINDS.find((x) => x.rx.test(prompt)) ?? GENERIC;
-  const cm = prompt.match(/categorias?\s*:?\s*([^\n.]{3,160})/i);
-  const cats = cm ? cm[1].split(/,|;|\be\b/).map((s) => cap(s.trim())).filter((s) => s.length >= 2 && s.length <= 24).slice(0, 8) : [];
+  const cats = readCategories(prompt);
   const fields = [...k.fields];
+  if (fields.some((f) => f.type === "number" && /R\$/.test(f.label))) fields.splice(1, 0, { ...T("kind", "Tipo", "select"), options: ["Despesa", "Receita"] } as ChamField);
   if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
   return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
 }
@@ -174,7 +186,7 @@ function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'
 var $=function(i){return document.getElementById(i)};$('hd').textContent=S.brand;var hh=new Date().getHours();$('gr').textContent=hh<12?'Bom dia':hh<18?'Boa tarde':'Boa noite';$('lg').onclick=function(){window.nxLogin&&window.nxLogin()};
 var hasCheck=S.fields.some(function(f){return f.type==='check'}),AM=S.fields.find(function(f){return f.type==='number'&&/R\\$/.test(f.label)}),IMG=S.img||{},INC=/receit|entrad|sal[aá]rio|renda|ganho/i;
 function brl(n){return 'R$ '+Number(n||0).toFixed(2).replace('.',',').replace(/\\B(?=(\\d{3})+(?!\\d))/g,'.')}
-function kpi(){if(!I.length)return '';if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(INC.test(x.cat||''))inn+=v;else out+=v});var by={};I.forEach(function(x){if(!INC.test(x.cat||'')){var c=x.cat||'Geral';by[c]=(by[c]||0)+(Number(x[AM.key])||0)}});var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]}).slice(0,4),acc=0,cs=['var(--a)','#f59e0b','#3b82f6','#ec4899'],st=ks.map(function(k,i){var a=acc;acc+=out?by[k]*100/out:0;return cs[i]+' '+a+'% '+acc+'%'});
+function kpi(){if(!I.length)return '';if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(x.kind==='Receita'||INC.test(x.cat||''))inn+=v;else out+=v});var by={};I.forEach(function(x){if(!(x.kind==='Receita'||INC.test(x.cat||''))){var c=x.cat||'Geral';by[c]=(by[c]||0)+(Number(x[AM.key])||0)}});var ks=Object.keys(by).sort(function(a,b){return by[b]-by[a]}).slice(0,4),acc=0,cs=['var(--a)','#f59e0b','#3b82f6','#ec4899'],st=ks.map(function(k,i){var a=acc;acc+=out?by[k]*100/out:0;return cs[i]+' '+a+'% '+acc+'%'});
 return '<div class="w gz"><div class="dn2" style="background:conic-gradient('+(st.length?st.join(',')+',var(--ln) '+acc+'% 100%':'var(--ln) 0 100%')+')"></div><div class="gl"><small>Saldo</small><b class="'+(inn-out<0?'dw':'up')+'">'+brl(inn-out)+'</b><div class="lg2">'+ks.map(function(k,i){return '<span><i style="background:'+cs[i]+'"></i>'+e(k)+'</span>'}).join('')+'</div></div></div><div><small>Entradas</small><b class="up">'+brl(inn)+'</b></div><div><small>Saídas</small><b class="dw">'+brl(out)+'</b></div><div><small>Registros</small><b>'+I.length+'</b></div>'}
 if(hasCheck){var d=I.filter(function(x){return x.done}).length,pc=Math.round(d*100/I.length);return '<div class="w gz"><svg width="84" height="84" viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--ln)" stroke-width="10"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--a)" stroke-width="10" stroke-linecap="round" stroke-dasharray="'+(2.136*pc).toFixed(1)+' 214" transform="rotate(-90 42 42)"/><text x="42" y="47" text-anchor="middle" font-size="16" font-weight="700" fill="currentColor">'+pc+'%</text></svg><div class="gl"><small>Progresso de hoje</small><b>'+d+' de '+I.length+'</b><div class="pb"><i style="width:'+pc+'%"></i></div></div></div><div><small>Feitas</small><b>'+d+'</b></div><div><small>Pendentes</small><b>'+(I.length-d)+'</b></div><div><small>Total</small><b>'+I.length+'</b></div>'}
 var tc=S.categories.map(function(c){return [c,I.filter(function(x){return x.cat===c}).length]}).sort(function(a,b){return b[1]-a[1]})[0];return '<div><small>Total</small><b>'+I.length+'</b></div><div><small>Favoritos</small><b>'+I.filter(function(x){return x.fav}).length+'</b></div><div><small>Mais usada</small><b>'+e(tc?tc[0]:'-')+'</b></div>'}
@@ -183,7 +195,7 @@ function noFound(q){return '<div class="wl"><h4>Nada encontrado'+(q?' para “'+
 function card(x){var sub=S.fields.filter(function(f){return f.key!=='title'&&f.type!=='check'&&f!==AM&&x[f.key]}).map(function(f){return f.type==='number'&&/R\\$/.test(f.label)?'R$ '+Number(x[f.key]).toFixed(2).replace('.',','):x[f.key]}).join(' · ');
 var th=IMG[x.cat]||IMG[x.title];return '<article class="c'+(x.done?' dn':'')+'" data-id="'+e(x.id)+'">'+(th?'<img class="th" src="'+e(th)+'" alt="" loading="lazy" onerror="this.remove()">':'')+(hasCheck?'<button class="tk" data-a="tk" aria-label="Concluir"></button>':'')+'<div class="b" data-a="op"><b>'+e(x.title||'Sem título')+'</b>'+(sub?'<p>'+e(sub)+'</p>':'')+(x.cat?'<small>'+e(x.cat)+'</small>':'')+(x.prio?' <small>'+e(x.prio)+'</small>':'')+(S.ux&&S.ux.cardAction&&hasCheck&&!x.done?'<br><button class="ca" data-a="tk">'+e(S.ux.cardAction)+'</button>':'')+'</div>'+(AM&&x[AM.key]?'<span class="v '+(INC.test(x.cat||'')?'up':'dw')+'">'+(INC.test(x.cat||'')?'+ ':'- ')+brl(x[AM.key])+'</span>':'')+'<button class="ib'+(x.fav?' fv':'')+'" data-a="fv" aria-label="Favoritar">'+(x.fav?'★':'☆')+'</button></article>'}
 function insight(){if(!I.length)return '<b>Sua análise</b><p style="color:var(--mu)">Cadastre registros para receber uma análise automática.</p>';var by={};I.forEach(function(x){var c=x.cat||'Geral';by[c]=(by[c]||0)+(AM?(INC.test(c)?0:Number(x[AM.key])||0):1)});var top=Object.keys(by).sort(function(a,b){return by[b]-by[a]})[0],tot=Object.keys(by).reduce(function(a,k){return a+by[k]},0),pc=tot?Math.round(by[top]*100/tot):0;
-if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(INC.test(x.cat||''))inn+=v;else out+=v});var r=inn?out/inn:1,perf=r<.6?'Conservador':r<.9?'Equilibrado':'Gastador';return '<b>Sua análise: '+perf+'</b><p>Você usou '+Math.round(r*100)+'% do que entrou. '+(top&&out?'Maior gasto: '+e(top)+' ('+pc+'% das saídas). ':'')+(r>=.9?'Dica: corte 10% em '+e(top||'gastos variáveis')+' e guarde a diferença.':r>=.6?'Dica: tente separar 20% da renda assim que ela entrar.':'Ótimo controle. Considere investir o que sobra.')+'</p>'}
+if(AM){var inn=0,out=0;I.forEach(function(x){var v=Number(x[AM.key])||0;if(x.kind==='Receita'||INC.test(x.cat||''))inn+=v;else out+=v});var r=inn?out/inn:1,perf=r<.6?'Conservador':r<.9?'Equilibrado':'Gastador';return '<b>Sua análise: '+perf+'</b><p>Você usou '+Math.round(r*100)+'% do que entrou. '+(top&&out?'Maior gasto: '+e(top)+' ('+pc+'% das saídas). ':'')+(r>=.9?'Dica: corte 10% em '+e(top||'gastos variáveis')+' e guarde a diferença.':r>=.6?'Dica: tente separar 20% da renda assim que ela entrar.':'Ótimo controle. Considere investir o que sobra.')+'</p>'}
 if(hasCheck){var d=I.filter(function(x){return x.done}).length;return '<b>Sua análise</b><p>'+d+' de '+I.length+' concluídos. '+(d<I.length/2?'Dica: comece pelos itens mais rápidos.':'Bom ritmo, continue assim.')+'</p>'}
 return '<b>Sua análise</b><p>'+I.length+' registros. Mais usado: '+e(top)+' ('+pc+'%).</p>'}
 function empty(m){return '<div class="empty"><div>+</div>'+m+'</div>'}

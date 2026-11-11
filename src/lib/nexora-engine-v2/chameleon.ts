@@ -61,7 +61,9 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   const slots: Array<string | null> = [null, null, null, null];
   const want: Array<[number, RegExp]> = [[3, /perfil|conta|config|ajuste/i], [2, /compra|despensa|mercado|lista|favorit|destaque|salv|hist[oó]rico|evolu|progresso|conclu/i], [1, /categori|pasta|grupo|etiqueta|exerc[ií]cio|cat[aá]logo|biblioteca|cole[cç][aã]o/i], [0, /^in[ií]cio$|home|painel/i]];
   const rest: typeof tabs = [];
-  for (const t of tabs) { const hit = want.find(([i, r]) => !slots[i] && r.test(t.title)); if (hit) slots[hit[0]] = t.title; else rest.push(t); }
+  // Mais de 4 abas: "Início" é absorvida pela primeira tela (só cabem 4 telas na barra).
+  const pool = tabs.length > 4 ? tabs.filter((t) => !/^in[ií]cio$/i.test(t.title)) : tabs;
+  for (const t of pool) { const hit = want.find(([i, r]) => !slots[i] && r.test(t.title)); if (hit) slots[hit[0]] = t.title; else rest.push(t); }
   for (const t of rest) { const i = [0, 1, 2, 3].find((k) => !slots[k]); if (i != null) slots[i] = t.title; }
   const declared = tabs.length >= 2;
   const out = slots.map((x, i) => x ?? (declared && i !== 0 ? "" : spec.tabs[i]));

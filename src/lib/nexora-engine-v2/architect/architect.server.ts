@@ -40,12 +40,13 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
     const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
+      providerOptions: { openai: { store: false } }, // "minimal" era recusado pelo modelo
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(12_000), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),
-      providerOptions: { openai: { reasoningEffort: "minimal", store: false } }, // extração direta: ~3–5s em vez de ~18s,
+
     });
     return normalizeArchitectSpec(await result.output, prompt);
   } catch (e) {

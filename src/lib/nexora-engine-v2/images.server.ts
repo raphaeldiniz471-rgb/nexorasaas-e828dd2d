@@ -90,7 +90,7 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
       const up = await supabaseAdmin.storage.from("ai-site-images").upload(path, bytes, { contentType: "image/png", upsert: true });
       if (!up.error) { out[name] = urlFor(path); await saveToCatalog(supabaseAdmin, people.has(name) ? "portrait" : opts.service ? "service" : "item", name, path, prompt).catch(() => {}); }
     } catch { /* falha individual mantém visual padrão */ }
-  })).then(() => undefined), Math.min(IMAGE_BATCH_DEADLINE_MS, opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS), () => undefined);
+  })).then(() => undefined), opts.deadlineMs ?? IMAGE_BATCH_DEADLINE_MS, () => undefined);
   return { ...out };
 }
 
@@ -131,7 +131,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
         if (tag) await saveToCatalog(supabaseAdmin, "hero", tag, path, prompt).catch(() => {});
         return urlFor(path);
       } catch { return null; }
-    })(), Math.min(HERO_FAST_MS, opts.deadlineMs ?? HERO_FAST_MS), () => null);
+    })(), opts.deadlineMs ?? HERO_FAST_MS, () => null);
     out.hero = (await fresh) ?? (await stock);
     return out;
   }

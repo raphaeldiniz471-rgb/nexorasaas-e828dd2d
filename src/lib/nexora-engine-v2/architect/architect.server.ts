@@ -39,7 +39,8 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
   try {
     const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
     const result = streamText({
-      model: openai.chat("google/gemini-3-flash-preview"), // ~6s com ficha completa (gpt-6-astra levava ~45s)
+      model: openai.responses("openai/gpt-6-astra"),
+      providerOptions: { openai: { store: false } }, // "minimal" era recusado pelo modelo
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(12_000), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,

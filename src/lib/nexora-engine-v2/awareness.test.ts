@@ -19,6 +19,6 @@ describe("Consciência de Produto", () => {
   it("o app montado traz as ferramentas funcionando", () => {
     const html = renderChameleonApp(buildChameleonSpec("Aplicativo de receitas", "Sabor"));
     expect(html).toContain('data-tool="timer"');
-    expect(html).toContain('data-tool="scaler"');
+    expect(html).toContain('data-z="pm"'); // porções vivem no Modo Cozinha (sem duplicar no Início)
   });
 });

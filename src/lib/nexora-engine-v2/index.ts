@@ -249,7 +249,7 @@ export function runEngineV2(input: V2Input): V2Result {
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
     // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
     const ar = input.architect;
-    if (ar && ar.nature === "digital" && ["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) && !detectAppKind(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
+    if (ar && ar.nature === "digital" && ["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) && !["store", "media", "marketplace"].includes(detectAppKind(input.prompt) ?? "") && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
       stages.push("app:chameleon-ai");
       const hint = ({ finance: "gastos", notes: "notas", tasks: "tarefas", reading: "livros", study: "notas" } as Record<string, string>)[ar.kind] ?? "";
       const named = pickAppBrandV2(input.prompt);

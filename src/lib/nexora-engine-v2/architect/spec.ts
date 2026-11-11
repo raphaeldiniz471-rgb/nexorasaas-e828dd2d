@@ -14,6 +14,7 @@ export type ArchitectSpec = {
   categories: string[];
   vocab?: { badge: string; addLabel: string; centerLabel: string; centerIcon: string; ritualTitle: string; saveLabel: string; cardAction: string; tabIcons: string[] };
   tools?: Array<{ id: string; label: string; min?: number }>;
+  plan?: unknown;
   allow: { routine: boolean; whatsapp: boolean; route: boolean; call: boolean; prices: boolean };
 };
 
@@ -44,6 +45,7 @@ export function normalizeArchitectSpec(raw: unknown, prompt: string): ArchitectS
     tabs,
     tools: (Array.isArray(r.tools) ? r.tools : []).slice(0, 6).map((t: any) => ({ id: s(t?.id, 20), label: s(t?.label, 28), ...(typeof t?.min === "number" ? { min: t.min } : {}) })).filter((t: { id: string }) => t.id),
     ...(r.vocab && typeof r.vocab === "object" && s(r.vocab.centerLabel) ? { vocab: { badge: s(r.vocab.badge, 40), addLabel: s(r.vocab.addLabel, 24), centerLabel: s(r.vocab.centerLabel, 16), centerIcon: s(r.vocab.centerIcon, 4), ritualTitle: s(r.vocab.ritualTitle, 48), saveLabel: s(r.vocab.saveLabel, 28), cardAction: s(r.vocab.cardAction, 18), tabIcons: (Array.isArray(r.vocab.tabIcons) ? r.vocab.tabIcons : []).map((x: unknown) => s(x, 4)).slice(0, 6) } } : {}),
+    ...(r.screens || r.intent ? { plan: { intent: r.intent, answers: r.answers, screens: r.screens } } : {}),
     allow: {
       routine: !!a.routine,
       whatsapp: !!a.whatsapp && hasPhone,

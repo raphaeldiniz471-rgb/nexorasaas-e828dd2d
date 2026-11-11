@@ -48,3 +48,4 @@
 
 - Consciência de Produto: `awareness.ts` (puro) deduz ferramentas por nicho (timer, pomodoro, checklist, contador, porções, sequência, limite, nota); a IA escolhe `tools` primeiro e o núcleo completa só com ids executáveis — só adiciona, nunca remove o pedido.
 - Apps de receitas (Camaleão, layout cook): card editorial com tempo/porções sobre a foto, botão 'Cozinhar agora' abre Modo Cozinha em tela cheia (timer, porções que recalculam números, passo a passo) e aba de compras/despensa vira lista real; sem botão + flutuante — ação de adicionar fica no topo.
+- Montador por planta: `blocks/` (puro) — `catalog.ts` lista fechada de peças/formas, IA devolve `screens` por aba, `plan-guard.ts` valida e repara com `plan-native.ts` (planta por intenção dos campos), `compose.ts` encaixa e `runtime.ts` desenha via evento `nx-drawn`; cores só da marca — telas deixam de sair iguais sem arriscar tela vazia.

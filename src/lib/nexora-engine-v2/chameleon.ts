@@ -6,8 +6,9 @@
 import { visualDna } from "./visual-dna";
 import { entryGate } from "./prompt-tabs";
 import { GIF_BASE, GYM_GIFS } from "./gym-gifs-data";
+import { inferTools, type AppTool } from "./awareness";
 export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check"; options?: string[] };
-export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx; tools?: AppTool[] };
 /** Vocabulário do produto (IA decide; núcleo só exibe). */
 export type ChamUx = { badge?: string; addLabel?: string; centerLabel?: string; centerIcon?: string; ritualTitle?: string; saveLabel?: string; cardAction?: string; tabIcons?: string[] };
 

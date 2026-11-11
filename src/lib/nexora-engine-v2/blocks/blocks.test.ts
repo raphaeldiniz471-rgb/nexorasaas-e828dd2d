@@ -34,7 +34,7 @@ describe("montador por planta", () => {
   it("app montado sem cores fixas e em menos de 10ms", () => {
     const spec = buildChameleonSpec("App FinFlow para controlar gastos", "FinFlow");
     const t = performance.now(); const html = renderChameleonApp(spec); const ms = performance.now() - t;
-    expect(html).not.toMatch(/#16a34a|#dc2626|#fee2e2/);
+    expect(html).not.toMatch(/\.up\{color:#|\.dw\{color:#|\.dl\{background:#|i\.ov\{background:#/);
     expect(html).toContain('data-blk="chart"');
     expect(ms).toBeLessThan(10);
   });

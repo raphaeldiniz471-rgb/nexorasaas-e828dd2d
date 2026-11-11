@@ -131,7 +131,7 @@ export async function generateBrandVisualsV2(opts: { prompt: string; projectId: 
         if (tag) await saveToCatalog(supabaseAdmin, "hero", tag, path, prompt).catch(() => {});
         return urlFor(path);
       } catch { return null; }
-    })(), Math.min(HERO_FAST_MS, opts.deadlineMs ?? HERO_FAST_MS), () => null);
+    })(), opts.deadlineMs ?? HERO_FAST_MS, () => null);
     out.hero = (await fresh) ?? (await stock);
     return out;
   }

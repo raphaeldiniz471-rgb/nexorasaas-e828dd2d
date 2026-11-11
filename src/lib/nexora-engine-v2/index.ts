@@ -1,3 +1,4 @@
+import { mergeTools } from "./awareness";
 import { isChameleonPrompt, buildChameleonSpec, renderChameleonApp, withAiFields, withDeclaredTabs, pickChameleonBrand } from "./chameleon";
 import { hasSovereignTabs, extractDeclaredTabs, renderTabbedApp, pickHeaderBrand, unquote, INSTRUCTION } from "./prompt-tabs";
 import { isAppIntent } from "./app-modular";
@@ -268,7 +269,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const lum = (h: string) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map((c) => c + c).join("") : x.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; };
       const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
       const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);
-      spec = { ...spec, brand: name, theme: ar.theme.mode, ...(accent ? { color: accent } : {}), ...(bg ? { bg } : {}), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {}, ...(ar.vocab ? { ux: ar.vocab } : {}) };
+      spec = { ...spec, brand: name, theme: ar.theme.mode, ...(accent ? { color: accent } : {}), ...(bg ? { bg } : {}), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {}, ...(ar.vocab ? { ux: ar.vocab } : {}), tools: mergeTools(ar.tools, spec.tools ?? []) };
       const html = renderChameleonApp(spec);
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

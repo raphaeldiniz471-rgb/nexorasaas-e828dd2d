@@ -6,8 +6,9 @@
 import { visualDna } from "./visual-dna";
 import { entryGate } from "./prompt-tabs";
 import { GIF_BASE, GYM_GIFS } from "./gym-gifs-data";
+import { inferTools, type AppTool } from "./awareness";
 export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check"; options?: string[] };
-export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx; tools?: AppTool[] };
 /** Vocabulário do produto (IA decide; núcleo só exibe). */
 export type ChamUx = { badge?: string; addLabel?: string; centerLabel?: string; centerIcon?: string; ritualTitle?: string; saveLabel?: string; cardAction?: string; tabIcons?: string[] };
 
@@ -130,7 +131,7 @@ export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const fields = [...k.fields];
   if (fields.some((f) => f.type === "number" && /R\$/.test(f.label))) fields.splice(1, 0, { ...T("kind", "Tipo", "select"), options: ["Despesa", "Receita"] } as ChamField);
   if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
-  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [] };
+  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [], tools: inferTools(prompt) };
 }
 
 const ICONS: Record<string, string> = {
@@ -153,6 +154,32 @@ export function pickChameleonBrand(prompt: string): string | null {
   const n = (cut > 0 ? ws.slice(0, cut) : ws).join(" ").trim();
   if (!n || /^(de|do|da|para|com|que|aba|in[ií]cio)$/i.test(n)) return null;
   return n;
+}
+/** Ferramentas da Consciência de Produto: cada id tem mecânica nativa própria, salva no aparelho. */
+function toolsBlock(tools: AppTool[] | undefined): string {
+  if (!tools?.length) return "";
+  const body = (t: AppTool, i: number) => {
+    const m = Math.round((t.min ?? 25) * 60);
+    if (t.id === "timer" || t.id === "pomodoro") return `<b class="tv" data-s="${m}">${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}</b><div class="tr"><button data-x="go">▶</button><button data-x="rs">↺</button></div>`;
+    if (t.id === "counter") return `<b class="tv" data-k="c${i}">0</b><div class="tr"><button data-x="dn">−</button><button data-x="up">+</button></div>`;
+    if (t.id === "scaler") return `<b class="tv" data-k="s${i}">1×</b><div class="tr"><button data-x="sd">−</button><button data-x="su">+</button></div>`;
+    if (t.id === "streak") return `<b class="tv" data-k="k${i}">0 dias</b><div class="tr"><button data-x="ck">✓ Hoje</button></div>`;
+    if (t.id === "budget") return `<input type="number" inputmode="decimal" placeholder="R$ 0" data-k="b${i}" aria-label="${esc(t.label)}">`;
+    if (t.id === "checklist") return `<div class="tl" data-k="l${i}"></div><input placeholder="Adicionar…" data-x="li" aria-label="${esc(t.label)}">`;
+    return `<textarea rows="2" placeholder="Escreva…" data-k="n${i}" aria-label="${esc(t.label)}"></textarea>`;
+  };
+  return `<style>.nxt{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:14px 0}.nxt>div{background:var(--card,rgba(127,127,127,.08));border:1px solid rgba(127,127,127,.18);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}.nxt small{font-size:12px;opacity:.75}.nxt .tv{font-size:22px;color:var(--a)}.nxt .tr{display:flex;gap:6px}.nxt button{flex:1;min-height:40px;border-radius:12px;border:0;background:var(--a);color:var(--bg,#fff);font-weight:700}.nxt input,.nxt textarea{width:100%;min-height:40px;border-radius:10px;border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;padding:8px;font:inherit}.nxt .tl label{display:flex;gap:6px;font-size:13px;align-items:center}</style><div class="nxt" id="nxt">${tools.map((t, i) => `<div data-tool="${t.id}"><small>${esc(t.label)}</small>${body(t, i)}</div>`).join("")}</div>
+<script>(function(){var R=document.getElementById('nxt');if(!R)return;var P='nxt:'+location.pathname+':',g=function(k,d){try{return JSON.parse(localStorage.getItem(P+k))??d}catch(e){return d}},w=function(k,v){localStorage.setItem(P+k,JSON.stringify(v))};
+R.querySelectorAll('[data-k]').forEach(function(el){var k=el.dataset.k;if(el.tagName==='INPUT'||el.tagName==='TEXTAREA'){el.value=g(k,'');el.oninput=function(){w(k,el.value)}}else if(k[0]==='c')el.textContent=g(k,0);else if(k[0]==='s')el.textContent=g(k,1)+'×';else if(k[0]==='k')el.textContent=g(k,[]).length+' dias';else if(k[0]==='l')dl(el)});
+function dl(el){var a=g(el.dataset.k,[]);el.innerHTML=a.map(function(x,i){return '<label><input type="checkbox" data-i="'+i+'"'+(x.d?' checked':'')+'> '+String(x.t).replace(/[<&]/g,'')+'</label>'}).join('');el.querySelectorAll('input').forEach(function(c){c.onchange=function(){a[+c.dataset.i].d=c.checked;w(el.dataset.k,a)}})}
+R.addEventListener('keydown',function(ev){var t=ev.target;if(t.dataset.x==='li'&&ev.key==='Enter'&&t.value.trim()){ev.preventDefault();var l=t.parentNode.querySelector('.tl'),a=g(l.dataset.k,[]);a.push({t:t.value.trim(),d:false});w(l.dataset.k,a);t.value='';dl(l)}});
+R.addEventListener('click',function(ev){var b=ev.target.closest('button[data-x]');if(!b)return;var c=b.closest('[data-tool]'),v=c.querySelector('.tv'),x=b.dataset.x,k=v&&v.dataset.k;
+if(x==='up'||x==='dn'){var n=Math.max(0,g(k,0)+(x==='up'?1:-1));w(k,n);v.textContent=n}
+if(x==='su'||x==='sd'){var q=Math.min(20,Math.max(1,g(k,1)+(x==='su'?1:-1)));w(k,q);v.textContent=q+'×'}
+if(x==='ck'){var d=g(k,[]),td=new Date().toISOString().slice(0,10);if(d.indexOf(td)<0)d.push(td);w(k,d);v.textContent=d.length+' dias'}
+if(x==='rs'){clearInterval(c._t);c._t=0;c._l=+v.dataset.s;b.previousSibling.textContent='▶';sh(v,c._l)}
+if(x==='go'){if(c._t){clearInterval(c._t);c._t=0;b.textContent='▶';return}if(c._l==null)c._l=+v.dataset.s;b.textContent='❚❚';c._t=setInterval(function(){c._l--;sh(v,c._l);if(c._l<=0){clearInterval(c._t);c._t=0;b.textContent='▶';c._l=+v.dataset.s;navigator.vibrate&&navigator.vibrate([200,100,200])}},1000)}});
+function sh(v,s){v.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}})();</script>`;
 }
 export function renderChameleonApp(spec: ChamSpec): string {
   const json = JSON.stringify(spec).replace(/</g, "\\u003c");
@@ -211,7 +238,7 @@ body{--r:${dna.radius + 4}px}.c,.kpi div,.cg button,.pf,.wl{border-radius:var(--
 <script type="application/json" id="nx-cham">${json}</script>${lay === "gym" ? `<script type="application/json" id="nx-gif">${JSON.stringify({ b: GIF_BASE, m: Object.fromEntries(Object.entries(GYM_GIFS).filter(([n]) => !/^\S{15,}\s/.test(n))) }).replace(/</g, "\\u003c")}</script><datalist id="nx-exl">${Object.keys(GYM_GIFS).filter((n) => !/^\S{15,}\s/.test(n)).map((n) => `<option value="${esc(n)}">`).join("")}</datalist>` : ""}
 <header>${ux.badge ? `<span class="bdg">${esc(ux.badge)}</span>` : ""}<div class="hrow"><h1 id="hd"></h1>${lay === "gym" ? '<span class="stk" id="stk"></span>' : ""}${ux.addLabel ? `<button class="hact" data-a="new">${esc(ux.addLabel)}</button>` : ""}</div><p id="hs"></p><div class="sr" id="srw"><input id="q" type="search" placeholder="Buscar" aria-label="Buscar"></div></header>
 <div class="chips" id="chips"></div>
-<section class="s on" id="t0"><div class="hero" id="hero">${spec.hero ? `<img src="${esc(spec.hero)}" alt="" loading="eager" onerror="this.remove()">` : ""}<div><small id="gr">Olá</small><b>${lay === "gym" ? "Treino de hoje" : esc(spec.brand)}</b>${lay === "gym" ? `<p id="gsum"></p><button class="gst" data-a="start">▶ Iniciar sessão</button>` : spec.lead ? `<p>${esc(spec.lead)}</p>` : ""}</div></div><div class="kpi" id="kpi"></div><div class="list" id="l0"></div></section>
+<section class="s on" id="t0"><div class="hero" id="hero">${spec.hero ? `<img src="${esc(spec.hero)}" alt="" loading="eager" onerror="this.remove()">` : ""}<div><small id="gr">Olá</small><b>${lay === "gym" ? "Treino de hoje" : esc(spec.brand)}</b>${lay === "gym" ? `<p id="gsum"></p><button class="gst" data-a="start">▶ Iniciar sessão</button>` : spec.lead ? `<p>${esc(spec.lead)}</p>` : ""}</div></div><div class="kpi" id="kpi"></div>${toolsBlock(spec.tools)}<div class="list" id="l0"></div></section>
 <section class="s" id="t1"><div class="cg" id="cg"></div><div id="fd" style="display:none"><button class="bk" data-a="bk">‹ Voltar</button><h3 class="fdh" id="fdh"></h3><div class="list" id="l1"></div></div></section>
 <section class="s" id="t2"><div class="list" id="l2"></div></section>
 <section class="s" id="t3"><div class="pf"><b>Seu perfil</b><input id="pn" placeholder="Seu nome"><span style="color:var(--mu);font-size:13px">Seus dados ficam salvos neste aparelho e na sua conta quando você entra.</span><div id="ins" style="font-size:14px;line-height:1.5"></div><button class="ib" id="lg" style="text-align:left;color:var(--a)">Entrar ou criar conta</button><button class="ib" id="ex" style="text-align:left;color:var(--a)">Exportar meus dados</button></div></section>

@@ -41,7 +41,7 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
     const result = streamText({
       model: openai.responses("openai/gpt-6-astra"),
       maxRetries: 0,
-      abortSignal: AbortSignal.timeout(Number(process.env.ARCH_MS||12_000)), // leitura nunca come o tempo das fotos
+      abortSignal: AbortSignal.timeout(12_000), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),

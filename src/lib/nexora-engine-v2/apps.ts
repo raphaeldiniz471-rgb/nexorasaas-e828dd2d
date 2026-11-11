@@ -33,7 +33,8 @@ export function detectAppKind(prompt: string): AppKind | null {
   if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && /\b(delivery|card[aá]pio)\b/.test(p)) return "store";
   // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
   if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(pm)) return null;
-  if (/\b(saas|painel|dashboard|assinatura|sistema\s+de\s+gest[aã]o|crm)\b/.test(p)) return "saas";
+  // Só pedido explícito de plataforma vira SaaS; "painel", "dashboard" ou "assinatura" soltos não decidem o tipo.
+  if (/\b(saas|sistema\s+de\s+gest[aã]o|crm|plataforma\s+(?:web\s+)?de\s+gest[aã]o)\b/.test(p)) return "saas";
   return null;
 }
 

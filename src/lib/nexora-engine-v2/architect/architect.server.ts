@@ -45,7 +45,7 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
       system: ARCHITECT_SYSTEM,
       prompt: prompt.slice(0, 12000),
       output: Output.object({ schema }),
-      providerOptions: { openai: { reasoningEffort: "minimal", store: false } }, // extração direta: ~3–5s em vez de ~18s,
+      providerOptions: { openai: { reasoningEffort: "low", store: false } }, // extração direta: ~3–5s em vez de ~18s,
     });
     return normalizeArchitectSpec(await result.output, prompt);
   } catch (e) {

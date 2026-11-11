@@ -14,7 +14,7 @@ export function intentOf(s: PlanInput): Intent {
 
 const HOME: Record<Intent, Block[]> = {
   workout: [{ type: "hero", variant: "photo" }, { type: "streak", variant: "week" }, { type: "kpi", variant: "grid" }, { type: "workout", variant: "list" }],
-  money: [{ type: "hero", variant: "text" }, { type: "chart", variant: "ring" }, { type: "kpi", variant: "row" }, { type: "chart", variant: "bars" }, { type: "ledger", variant: "flat" }],
+  money: [{ type: "hero", variant: "text" }, { type: "kpi", variant: "row" }, { type: "chart", variant: "bars" }, { type: "ledger", variant: "flat" }],
   cook: [{ type: "hero", variant: "photo" }, { type: "carousel", variant: "photo" }, { type: "kpi", variant: "row" }, { type: "tool", variant: "inline" }, { type: "cards", variant: "big" }],
   tasks: [{ type: "hero", variant: "split" }, { type: "streak", variant: "week" }, { type: "chart", variant: "ring" }, { type: "checklist", variant: "round" }],
   collection: [{ type: "hero", variant: "photo" }, { type: "highlight", variant: "latest" }, { type: "kpi", variant: "row" }, { type: "carousel", variant: "photo" }, { type: "cards", variant: "side" }],

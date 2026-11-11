@@ -65,7 +65,33 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   const out = slots.map((x, i) => x ?? spec.tabs[i]);
   const seeds = (main?.lines ?? []).map((l) => l.replace(/^[\s\-–•*>]+/, "").split(/\s[-–:]\s/)[0].trim()).filter((l) => l.length >= 2 && l.length <= 60).slice(0, 6);
   const samples = seeds.length ? seeds.map((title) => { const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase()); return { title: title.replace(/\s*\([^)]*\)\s*/g, " ").trim() || title, cat: c || spec.categories[0] }; }) : spec.samples;
+  // Etapa 5 — treino: exercícios escritos em QUALQUER aba ("Supino reto (Peito) 4x10 40kg") viram fichas reais.
+  if (spec.fields.some((f) => f.key === "sets")) {
+    const ex = tabs.filter((t) => !/perfil|conta|config|ajuste/i.test(t.title)).flatMap((t) => (t.lines ?? []).map((l) => ({ l: l.replace(/^[\s\-–•*>\d.)]+/, "").trim(), t: t.title })))
+      .map(gymSeed(spec.categories)).filter((x): x is NonNullable<ReturnType<ReturnType<typeof gymSeed>>> => !!x).slice(0, 12);
+    if (ex.length) {
+      const cats = [...spec.categories]; for (const x of ex) if (!cats.some((c) => c.toLowerCase() === x.cat.toLowerCase())) cats.push(x.cat);
+      return { ...spec, tabs: out, samples: ex, categories: cats.slice(0, 8) };
+    }
+  }
   return { ...spec, tabs: out, samples };
+}
+
+/** Lê uma linha de exercício: séries×reps, carga, descanso e grupo (parênteses ou "Treino A — Peito"). */
+export function gymSeed(cats: string[]) {
+  return ({ l, t }: { l: string; t: string }): Record<string, string> & { title: string; cat: string } | null => {
+    const sr = l.match(/(\d{1,2})\s*[x×]\s*(\d{1,3}(?:\s*-\s*\d{1,3})?)/i) ?? l.match(/(\d{1,2})\s*s[eé]ries?\D{0,12}?(\d{1,3})\s*(?:reps?|repeti)/i);
+    if (!sr) return null;
+    const title = l.split(/\(|\s[-–:]\s|\d{1,2}\s*[x×]|\d{1,2}\s*s[eé]ries?/i)[0].trim();
+    if (title.length < 3 || title.length > 50) return null;
+    const g = l.match(/\(([A-Za-zÀ-ú ]{3,24})\)/)?.[1]?.trim();
+    const tg = t.match(/[-–:]\s*([A-Za-zÀ-ú ]{3,24})$/)?.[1]?.trim();
+    const raw = g || tg || cats[0] || "Geral";
+    const cat = cats.find((c) => c.toLowerCase() === raw.toLowerCase()) ?? cap(raw);
+    const load = l.match(/(\d+(?:[.,]\d+)?)\s*kg/i)?.[1]?.replace(",", ".") ?? "";
+    const rest = l.match(/(\d{2,3})\s*s(?:eg|\b)/i)?.[1] ?? "";
+    return { title, cat, sets: sr[1], reps: sr[2].replace(/\s/g, ""), ...(load ? { load } : {}), ...(rest ? { rest } : {}) };
+  };
 }
 
 // Identidade visual NÃO é do Camaleão: cor e tema vêm do prompt/DNA visual (a IA ainda reescreve via Casca Universal).

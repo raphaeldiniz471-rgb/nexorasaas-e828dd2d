@@ -47,3 +47,4 @@
 - Anatomia por nicho do Camaleão: classe `l-fin|l-task|l-col` deduzida dos campos (valor R$ → extrato+rosca, check → círculo de progresso, demais → vitrine 2 colunas); só CSS/SVG nativo — funções e dados não mudam.
 
 - Consciência de Produto: `awareness.ts` (puro) deduz ferramentas por nicho (timer, pomodoro, checklist, contador, porções, sequência, limite, nota); a IA escolhe `tools` primeiro e o núcleo completa só com ids executáveis — só adiciona, nunca remove o pedido.
+- Apps de receitas (Camaleão, layout cook): card editorial com tempo/porções sobre a foto, botão 'Cozinhar agora' abre Modo Cozinha em tela cheia (timer, porções que recalculam números, passo a passo) e aba de compras/despensa vira lista real; sem botão + flutuante — ação de adicionar fica no topo.

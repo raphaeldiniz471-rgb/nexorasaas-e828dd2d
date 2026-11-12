@@ -3,7 +3,7 @@ export type JudgedKind = "delivery" | "media" | "routine" | null;
 const FOOD = /\b(card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|sushi|doceria)\b/i;
 const PERSONAL = /\b(dieta|nutri[cç][aã]o|nutricional|calorias|macros?|jejum|receitas?|biohacking|refei[cç][oõ]es\s+do\s+dia|roteiro)\b/i;
 const COMMERCE = /R\$\s*\d|\b(taxa\s+de\s+entrega|frete|motoboy|entregador|sacola|carrinho|fazer\s+pedidos?)\b/i;
-const PLAY = /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:ouvir|assistir|tocar)?\s*(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios|filmes|r[aá]dio)\b|\b(ouvir|assistir)\s+(m[uú]sicas?|podcasts?|filmes|epis[oó]dios)\b|\b(spotify|netflix)\b|\b(faixas|epis[oó]dios)\s*:/i;
+const PLAY = /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:streaming\s+de\s+|ouvir\s+|assistir\s+|tocar\s+)?(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios|filmes|r[aá]dio)\b|\b(ouvir|assistir)\s+(m[uú]sicas?|podcasts?|filmes|epis[oó]dios)\b|\b(spotify|netflix)\b|\b(faixas|epis[oó]dios)\s*:/i;
 const ROUTINE = /\b(rotinas?|h[aá]bitos?|treinos?|exerc[ií]cios?|checklist|tarefas?|hidrata[cç][aã]o|di[aá]rio|medita[cç][aã]o|dieta|estudos?|reabilita[cç][aã]o|fisioterapia|sono|skincare)\b/i;
 
 export function isDeliveryIntent(p: string): boolean {

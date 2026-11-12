@@ -13,7 +13,7 @@ export type ArchitectSpec = {
   fields: { label: string; type: "text" | "long" | "number" | "money" | "date" | "select" | "check"; options: string[] }[];
   categories: string[];
   vocab?: { badge: string; addLabel: string; centerLabel: string; centerIcon: string; ritualTitle: string; saveLabel: string; cardAction: string; tabIcons: string[] };
-  tools?: Array<{ id: string; label: string; min?: number }>;
+  tools?: Array<{ id: string; label: string; min?: number; inputs?: string[]; op?: string; unit?: string }>;
   plan?: unknown;
   allow: { routine: boolean; whatsapp: boolean; route: boolean; call: boolean; prices: boolean };
 };
@@ -43,7 +43,7 @@ export function normalizeArchitectSpec(raw: unknown, prompt: string): ArchitectS
     fields: (Array.isArray(r.fields) ? r.fields : []).map((f: any) => ({ label: s(f?.label, 40), type: (["text", "long", "number", "money", "date", "select", "check"].includes(f?.type) ? f.type : "text") as ArchitectSpec["fields"][number]["type"], options: (Array.isArray(f?.options) ? f.options : []).map((o: unknown) => s(o, 30)).filter(Boolean).slice(0, 8) })).filter((f: { label: string }) => f.label).slice(0, 8),
     categories: (Array.isArray(r.categories) ? r.categories : []).map((c: unknown) => s(c, 30)).filter(Boolean).slice(0, 6),
     tabs,
-    tools: (Array.isArray(r.tools) ? r.tools : []).slice(0, 6).map((t: any) => ({ id: s(t?.id, 20), label: s(t?.label, 28), ...(typeof t?.min === "number" ? { min: t.min } : {}) })).filter((t: { id: string }) => t.id),
+    tools: (Array.isArray(r.tools) ? r.tools : []).slice(0, 6).map((t: any) => ({ id: s(t?.id, 20), label: s(t?.label, 28), ...(typeof t?.min === "number" ? { min: t.min } : {}), ...(Array.isArray(t?.inputs) ? { inputs: t.inputs.slice(0, 3).map((x: any) => s(x, 24)).filter(Boolean) } : {}), ...(t?.op ? { op: s(t.op, 6) } : {}), ...(t?.unit ? { unit: s(t.unit, 8) } : {}) })).filter((t: { id: string }) => t.id),
     ...(r.vocab && typeof r.vocab === "object" && s(r.vocab.centerLabel) ? { vocab: { badge: s(r.vocab.badge, 40), addLabel: s(r.vocab.addLabel, 24), centerLabel: s(r.vocab.centerLabel, 16), centerIcon: s(r.vocab.centerIcon, 4), ritualTitle: s(r.vocab.ritualTitle, 48), saveLabel: s(r.vocab.saveLabel, 28), cardAction: s(r.vocab.cardAction, 18), tabIcons: (Array.isArray(r.vocab.tabIcons) ? r.vocab.tabIcons : []).map((x: unknown) => s(x, 4)).slice(0, 6) } } : {}),
     ...(r.screens || r.intent ? { plan: { intent: r.intent, answers: r.answers, screens: r.screens } } : {}),
     allow: {

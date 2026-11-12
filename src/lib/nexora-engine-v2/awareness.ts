@@ -5,7 +5,10 @@
  */
 export const TOOL_IDS = ["timer", "pomodoro", "checklist", "counter", "scaler", "streak", "budget", "quicknote"] as const;
 export type ToolId = (typeof TOOL_IDS)[number];
-export type AppTool = { id: ToolId; label: string; min?: number };
+/** Função inédita: o núcleo sintetiza o cartão (entradas → operação → medidor SVG) na hora. */
+export type CustomOp = "sum" | "mul" | "div" | "diff" | "pct" | "avg";
+export type AppTool = { id: ToolId | "custom"; label: string; min?: number; inputs?: string[]; op?: CustomOp; unit?: string };
+const OPS: CustomOp[] = ["sum", "mul", "div", "diff", "pct", "avg"];
 
 type Need = { rx: RegExp; pain: string; tools: AppTool[] };
 const NEEDS: Need[] = [
@@ -30,12 +33,21 @@ export function inferTools(prompt: string): AppTool[] {
 }
 
 /** IA primeiro (soberana), núcleo completa; só ids executáveis, sem duplicar, máx. 4. */
-export function mergeTools(ai: Array<{ id?: string; label?: string; min?: number }> | undefined, native: AppTool[]): AppTool[] {
+export function mergeTools(ai: Array<{ id?: string; label?: string; min?: number; inputs?: unknown; op?: string; unit?: string }> | undefined, native: AppTool[]): AppTool[] {
   const out: AppTool[] = [];
   for (const t of [...(ai ?? []), ...native]) {
     const id = t?.id as ToolId;
-    if (!(TOOL_IDS as readonly string[]).includes(id) || out.some((o) => o.id === id)) continue;
-    const label = String(t.label ?? "").trim().slice(0, 28) || id;
+    const label = String(t?.label ?? "").trim().slice(0, 28) || id;
+    if (!(TOOL_IDS as readonly string[]).includes(id)) {
+      // Função fora do catálogo: nunca descartada — vira cartão sintetizado.
+      if (!label || out.some((o) => o.id === "custom" && o.label === label)) continue;
+      const ins = (Array.isArray(t.inputs) ? t.inputs : []).map((x) => String(x ?? "").trim().slice(0, 24)).filter(Boolean).slice(0, 3);
+      const t2 = t as { op?: string; unit?: string };
+      const op = OPS.includes(t2.op as CustomOp) ? (t2.op as CustomOp) : ins.length > 1 ? "sum" : undefined;
+      out.push({ id: "custom", label, inputs: ins.length ? ins : ["Valor"], ...(op ? { op } : {}), ...(t2.unit ? { unit: String(t2.unit).slice(0, 8) } : {}) });
+      continue;
+    }
+    if (out.some((o) => o.id === id)) continue;
     const min = typeof t.min === "number" && t.min > 0 && t.min <= 180 ? t.min : undefined;
     out.push({ id, label, ...(min ? { min } : {}) });
   }

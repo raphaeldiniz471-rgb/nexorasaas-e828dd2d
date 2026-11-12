@@ -47,7 +47,12 @@ export function courierMarker(prompt: string): string {
 export function isApplicationPrompt(prompt: string): boolean {
   const p = String(prompt ?? "");
   if (!/\b(aplicativo|app)\b/i.test(p)) return false;
-  if (/\b(delivery|card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|sushi|doceria|pedidos?\s+de\s+comida)\b/i.test(p)) return true;
+  // "delivery" explícito decide; nicho de comida (cardápio, restaurante...) só com sinal comercial real (preço, pedido, entrega).
+  if (/\b(delivery|pedidos?\s+de\s+comida)\b/i.test(p)) return true;
+  const food = /\b(card[aá]pio|lanchonete|hamburgueria|pizzaria|restaurante|a[cç]aiteria|marmitaria|sushi|doceria)\b/i.test(p);
+  const personal = /\b(dieta|nutri[cç][aã]o|nutricional|calorias|macros?|jejum|receitas?|biohacking|refei[cç][oõ]es\s+do\s+dia|roteiro)\b/i.test(p);
+  const commerce = /R\$\s*\d|\b(taxa\s+de\s+entrega|frete|motoboy|entregador|sacola|carrinho|fazer\s+pedidos?)\b/i.test(p);
+  if (food && commerce && !personal) return true;
   // Nicho (farmácia, pet, flores...) só vira delivery com pedido explícito de delivery/motoboy — "entrega" solta não basta.
   return DELIVERY_NICHES.some(([re]) => re.test(p)) && /\b(delivery|motoboy|entregador(es)?|disk[\s-]?\w+)\b/i.test(p);
 }

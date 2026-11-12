@@ -1,3 +1,4 @@
+import { isMediaIntent, isDeliveryIntent } from "./intent-judge";
 import { onboardingScript } from "./onboarding";
 import { wantsLightTheme } from "./intent";
 import { ENTITY_RUNTIME, type Requirements } from "./structure";
@@ -26,11 +27,11 @@ export function detectAppKind(prompt: string): AppKind | null {
   // Assinatura/conta de streaming é despesa, não pedido de app de mídia.
   const pm = p.replace(/(assinaturas?|contas?|gastos?|despesas?|mensalidades?)[^\n.]{0,40}?\bstreaming\b/g, "despesa");
   // Mídia só com intenção explícita (app de música/podcast, player, streaming) — "cabine de podcast" num coworking não sequestra.
-  if (/\b(streaming|player|playlists?|spotify|netflix|filmes\s+e\s+s[eé]ries|videoaulas)\b/.test(pm) || /\b(?:aplicativo|app|plataforma)\s+(?:de|para)\s+(?:ouvir\s+)?(?:m[uú]sicas?|podcasts?|faixas|epis[oó]dios)\b/.test(p) || /\b(faixas|epis[oó]dios)\s*:/.test(p)) return "media";
+  if (isMediaIntent(pm)) return "media";
   if (!/\bsaas\b/.test(p) && /\b(loja|e-?commerce|ecommerce|carrinho|checkout|vitrine|cat[aá]logo\s+de\s+produtos)\b/.test(p)) return "store";
   // "Painel do dono" num APLICATIVO com catálogo de preços é a área interna do app — nunca rebaixa para SaaS.
   // Só vira loja com formato explícito (delivery/cardápio); abas próprias, planos ou entrega solta não sequestram o app.
-  if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && (/\bdelivery\b/.test(p) || (/\bcard[aá]pio\b/.test(p) && !/\b(dieta|nutri[cç][aã]o|nutricional|calorias|macros?|jejum|receitas?)\b/.test(p)))) return "store";
+  if (!/\bsaas\b/.test(p) && /\b(aplicativo|app)\b/.test(p) && pickPricedLines(prompt).length >= 1 && isDeliveryIntent(prompt)) return "store";
   // Aplicativo com "painel administrativo" é área interna do app, não SaaS de assinatura.
   if (isApp && !/\b(assinatura|planos?\s+mensa|crm)\b/.test(pm)) return null;
   // Só pedido explícito de plataforma vira SaaS; "painel", "dashboard" ou "assinatura" soltos não decidem o tipo.

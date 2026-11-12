@@ -1,3 +1,4 @@
+import { isRoutineAsk } from "./intent-judge";
 /**
  * Compilador modular universal (puro): todo pedido de APLICATIVO que não seja loja, delivery,
  * mídia ou SaaS explícito vira app mobile interativo — nunca landing page.
@@ -18,7 +19,7 @@ export function isAppIntent(prompt: string): boolean {
 }
 
 const HARD_SAAS = /\b(saas|crm|erp|sistema\s+de\s+gest[aã]o|multi-?empresas?|multi-?tenant)\b/i;
-const ROUTINE_ASK = /\b(rotinas?|h[aá]bitos?|treinos?|exerc[ií]cios?|checklist|tarefas?|metas?|hidrata[cç][aã]o|di[aá]rio|medita[cç][aã]o|dieta|estudos?|reabilita[cç][aã]o|fisioterapia|sess[oõ]es|progresso|evolu[cç][aã]o|sono|skincare|cuidados?)\b/i;
+const ROUTINE_ASK = { test: (p: string) => isRoutineAsk(p) };
 
 /** Texto de intenção: linhas de catálogo (com preço) nunca decidem o tipo do app. */
 export function intentText(p: string): string {

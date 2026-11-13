@@ -1,7 +1,7 @@
 /** Planta de segurança (puro): monta cada tela pela INTENÇÃO dos dados (campos/ferramentas), não por palavra solta. */
 import type { AppPlan, Block, ScreenPlan } from "./catalog";
 type Field = { key: string; label: string; type: string };
-export type PlanInput = { tabs: string[]; fields: Field[]; tools?: Array<{ id: string }>; hasPhotos?: boolean; plural?: string };
+export type PlanInput = { tabs: string[]; fields: Field[]; tools?: Array<{ id: string }>; hasPhotos?: boolean; plural?: string; prompt?: string };
 export type Intent = "workout" | "money" | "cook" | "tasks" | "collection";
 
 export function intentOf(s: PlanInput): Intent {
@@ -31,8 +31,31 @@ function forTab(name: string, i: number, it: Intent): ScreenPlan {
   return { tab: name, goal: "Explorar", blocks: [{ type: "grid", variant: it === "tasks" ? "tile" : "photo" }] };
 }
 
+/** Reserva de medição: escalas citadas no prompt viram mostradores mesmo sem IA (só limites escritos). */
+const UNITS: Array<[RegExp, string]> = [[/km\/h/i, "km/h"], [/rpm/i, "rpm"], [/bpm/i, "bpm"], [/psi/i, "psi"], [/°c|graus/i, "°C"], [/horas?|\bh\b/i, "h"], [/kg/i, "kg"], [/%/, "%"]];
+export function promptMeters(prompt = ""): Block[] {
+  const out: Block[] = [];
+  const rx = /(veloc[ií]metro|r[eé]gua|disco|medidor|mostrador)\s+(?:de\s+)?["“]?([^"”\n]{2,30}?)["”]?\s+de\s+(\d+(?:[.,]\d+)?)\s+(?:a|até)\s+(\d+(?:[.,]\d+)?)\s*([^\s,.;\n]*)/gi;
+  for (const m of prompt.matchAll(rx)) {
+    const min = Number(m[3].replace(",", ".")), max = Number(m[4].replace(",", "."));
+    if (!(max > min)) continue;
+    const unit = (UNITS.find(([r]) => r.test(m[5] || ""))?.[1]) ?? (m[5] || "").slice(0, 8);
+    const variant = /r[eé]gua/i.test(m[1]) ? "ruler" : /disco/i.test(m[1]) ? "dial" : "arc";
+    const label = m[2].trim().replace(/^(a|o)\s+/i, "");
+    out.push({ type: "meter", variant, meter: { label: label.charAt(0).toUpperCase() + label.slice(1), min, max, unit, step: max - min > 50 ? 1 : max - min > 10 ? 0.5 : 1 } } as Block);
+    if (out.length >= 4) break;
+  }
+  const first = out.find((b) => b.variant === "arc");
+  if (first && /tend[eê]ncia|gr[aá]fico|evolu/i.test(prompt)) out.push({ type: "meter", variant: "spark", meter: { ...(first as any).meter } } as Block);
+  return out;
+}
+
 export function nativePlan(s: PlanInput): AppPlan {
   const it = intentOf(s);
+  const meters = promptMeters(s.prompt);
+  if (meters.length && it === "collection") {
+    return { intent: "telemetry", answers: { pain: "", best: "", useful: "" }, screens: s.tabs.map((t, i) => (!t ? { tab: "", goal: "", blocks: [] } : i === 0 ? { tab: t, goal: "Painel", blocks: [{ type: "hero", variant: "photo" }, ...meters] } : forTab(t, i, it))) };
+  }
   return {
     intent: it,
     answers: { pain: "", best: "", useful: "" },

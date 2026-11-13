@@ -259,7 +259,7 @@ export function runEngineV2(input: V2Input): V2Result {
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
     // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
     const ar = input.architect;
-    if (ar && ar.nature === "digital" && ["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) && !hasCommerceVerdict(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
+    if (ar && ar.nature === "digital" && (["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) || (ar.kind === "routine" && hasSovereignTabs(input.prompt))) && !hasCommerceVerdict(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
       stages.push("app:chameleon-ai");
       const hint = ({ finance: "gastos", notes: "notas", tasks: "tarefas", reading: "livros", study: "notas" } as Record<string, string>)[ar.kind] ?? "";
       const named = pickAppBrandV2(input.prompt);
@@ -271,7 +271,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
       const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);
       spec = { ...spec, brand: name, theme: ar.theme.mode, ...(accent ? { color: accent } : {}), ...(bg ? { bg } : {}), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {}, ...(ar.vocab ? { ux: ar.vocab } : {}), tools: mergeTools(ar.tools, spec.tools ?? []) };
-      spec = { ...spec, plan: guardPlan(ar.plan, { tabs: spec.tabs, fields: spec.fields, tools: spec.tools }) };
+      spec = { ...spec, plan: guardPlan(ar.plan, { tabs: spec.tabs, fields: spec.fields, tools: spec.tools, prompt: input.prompt }) };
       const html = renderChameleonApp(spec);
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

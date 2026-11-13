@@ -12,7 +12,7 @@ import { nativePlan } from "./blocks/plan-native";
 import { composeApp } from "./blocks/compose";
 import { BLOCKS_CSS, BLOCKS_JS } from "./blocks/runtime";
 export type ChamField = { key: string; label: string; type: "text" | "long" | "date" | "number" | "select" | "check"; options?: string[] };
-export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx; tools?: AppTool[]; plan?: AppPlan };
+export type ChamSpec = { brand: string; noun: string; plural: string; icon: string; color: string; categories: string[]; fields: ChamField[]; tabs: string[]; samples: Array<Record<string, string>>; theme?: "light" | "dark"; bg?: string; hero?: string | null; lead?: string; img?: Record<string, string>; ux?: ChamUx; tools?: AppTool[]; plan?: AppPlan; prompt?: string };
 /** Vocabulário do produto (IA decide; núcleo só exibe). */
 export type ChamUx = { badge?: string; addLabel?: string; centerLabel?: string; centerIcon?: string; ritualTitle?: string; saveLabel?: string; cardAction?: string; tabIcons?: string[] };
 
@@ -151,7 +151,7 @@ export function buildChameleonSpec(prompt: string, brand: string): ChamSpec {
   const fields = [...k.fields];
   if (fields.some((f) => f.type === "number" && /R\$/.test(f.label))) fields.splice(1, 0, { ...T("kind", "Tipo", "select"), options: ["Despesa", "Receita"] } as ChamField);
   if (/\bprioridade/i.test(prompt)) fields.push(T("prio", "Prioridade", "select"));
-  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [], tools: inferTools(prompt) };
+  return { brand, noun: k.noun, plural: k.plural, icon: k.icon, ...chameleonLook(prompt, brand), categories: cats.length ? cats : k.cats, fields, tabs: [k.plural, "Categorias", "Favoritos", "Perfil"], samples: k.sample.title ? [k.sample] : [], tools: inferTools(prompt), prompt };
 }
 
 const ICONS: Record<string, string> = {
@@ -216,7 +216,7 @@ export function renderChameleonApp(spec: ChamSpec): string {
   // Etapa 2 — anatomia por nicho (só aparência): extrato, rotina ou coleção, deduzida dos campos reais.
   const lay = spec.fields.some((f) => f.key === "sets") ? "gym" : spec.fields.some((f) => f.type === "number" && /R\$/.test(f.label)) ? "fin" : spec.fields.some((f) => f.type === "check") ? "task" : spec.tools?.some((t) => t.id === "scaler") ? "cook" : "col";
   // Montador: a planta (IA ou reserva por intenção) decide as peças e formas de cada tela.
-  const plan = spec.plan ?? nativePlan({ tabs: spec.tabs, fields: spec.fields, tools: spec.tools, plural: spec.plural });
+  const plan = spec.plan ?? nativePlan({ tabs: spec.tabs, fields: spec.fields, tools: spec.tools, plural: spec.plural, prompt: spec.prompt });
   const comp = composeApp(plan);
   const at = (i: number) => comp.screens[i] ?? "";
   // Fase 1 — canvas livre: com planta na tela inicial, busca/filtros/KPI fixos saem e a planta abre a tela.

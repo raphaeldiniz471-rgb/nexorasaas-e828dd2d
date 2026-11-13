@@ -15,10 +15,10 @@ const schema = z.object({
   fields: z.array(z.object({ label: z.string(), type: z.enum(["text", "long", "number", "money", "date", "select", "check"]), options: z.array(z.string()) })),
   categories: z.array(z.string()),
   vocab: z.object({ badge: z.string(), addLabel: z.string(), centerLabel: z.string(), centerIcon: z.string(), ritualTitle: z.string(), saveLabel: z.string(), cardAction: z.string(), tabIcons: z.array(z.string()) }),
-  tools: z.array(z.object({ id: z.string(), label: z.string(), min: z.number(), inputs: z.array(z.string()).optional(), op: z.enum(["sum", "mul", "div", "diff", "pct", "avg"]).optional(), unit: z.string().optional() })),
+  tools: z.array(z.object({ id: z.string(), label: z.string(), min: z.number(), inputs: z.array(z.string()).nullable(), op: z.enum(["sum", "mul", "div", "diff", "pct", "avg"]).nullable(), unit: z.string().nullable() })),
   intent: z.string(),
   answers: z.object({ pain: z.string(), best: z.string(), useful: z.string() }),
-  screens: z.array(z.object({ tab: z.string(), goal: z.string(), blocks: z.array(z.object({ type: z.enum(BLOCK_TYPES as [BlockType, ...BlockType[]]), variant: z.string(), source: z.string(), meter: z.object({ label: z.string(), min: z.number(), max: z.number(), unit: z.string(), step: z.number() }).optional() })) })),
+  screens: z.array(z.object({ tab: z.string(), goal: z.string(), blocks: z.array(z.object({ type: z.enum(BLOCK_TYPES as [BlockType, ...BlockType[]]), variant: z.string(), source: z.string(), meter: z.object({ label: z.string(), min: z.number(), max: z.number(), unit: z.string(), step: z.number() }).nullable() })) })),
   allow: z.object({ routine: z.boolean(), whatsapp: z.boolean(), route: z.boolean(), call: z.boolean(), prices: z.boolean() }),
 });
 
@@ -44,8 +44,7 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
   try {
     const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
     const result = streamText({
-      model: openai.responses("openai/gpt-6-astra"),
-      providerOptions: { openai: { store: false } }, // "minimal" era recusado pelo modelo
+      model: openai.chat("google/gemini-3-flash-preview"), // ficha completa em ~5–7s (o modelo anterior levava ~40s e sempre estourava o teto)
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(12_000), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,

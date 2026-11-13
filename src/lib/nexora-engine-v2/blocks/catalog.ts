@@ -18,6 +18,9 @@ export const BLOCKS = {
   streak: ["week", "flame"],
   highlight: ["latest", "top"],
   shop: ["list"],
+  hydro: ["bottle", "glass"],
+  rings: ["triple", "single"],
+  days: ["strip"],
 } as const;
 export type BlockType = keyof typeof BLOCKS;
 export type Block = { type: BlockType; variant: string; source?: string };

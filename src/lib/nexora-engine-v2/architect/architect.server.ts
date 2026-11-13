@@ -18,7 +18,7 @@ const schema = z.object({
   tools: z.array(z.object({ id: z.string(), label: z.string(), min: z.number(), inputs: z.array(z.string()).optional(), op: z.enum(["sum", "mul", "div", "diff", "pct", "avg"]).optional(), unit: z.string().optional() })),
   intent: z.string(),
   answers: z.object({ pain: z.string(), best: z.string(), useful: z.string() }),
-  screens: z.array(z.object({ tab: z.string(), goal: z.string(), blocks: z.array(z.object({ type: z.enum(BLOCK_TYPES as [BlockType, ...BlockType[]]), variant: z.string(), source: z.string() })) })),
+  screens: z.array(z.object({ tab: z.string(), goal: z.string(), blocks: z.array(z.object({ type: z.enum(BLOCK_TYPES as [BlockType, ...BlockType[]]), variant: z.string(), source: z.string(), meter: z.object({ label: z.string(), min: z.number(), max: z.number(), unit: z.string(), step: z.number() }).optional() })) })),
   allow: z.object({ routine: z.boolean(), whatsapp: z.boolean(), route: z.boolean(), call: z.boolean(), prices: z.boolean() }),
 });
 

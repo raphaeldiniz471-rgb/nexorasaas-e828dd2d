@@ -46,7 +46,7 @@ export async function requestArchitectSpec(prompt: string): Promise<ArchitectSpe
     const result = streamText({
       model: openai.responses(process.env.M||"openai/gpt-6-astra"),
       providerOptions: { openai: { store: false } }, // "minimal" era recusado pelo modelo
-      maxRetries: 0,
+      maxRetries: 0, onError: (e) => console.log("ERR", JSON.stringify(e).slice(0,600)),
       abortSignal: AbortSignal.timeout(Number(process.env.T||12000)), // leitura nunca come o tempo das fotos
       system: ARCHITECT_SYSTEM,
       prompt: prompt.slice(0, 12000),

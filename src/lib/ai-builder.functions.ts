@@ -1382,7 +1382,8 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               const subj = (await import("./nexora-engine-v2/prompt-tabs")).tabPhotoSubjects(data.message, 8);
               const chm = await import("./nexora-engine-v2/chameleon");
               if (!subj.items.length && !subj.team.length && chm.isChameleonPrompt(data.message)) subj.items = chm.buildChameleonSpec(data.message, project.name ?? "").categories.slice(0, 6);
-              if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: true, deadlineMs: imgBudget });
+              subj.items = subj.items.filter((x: string) => !/^(geral|itens?|outros?|novos?|diversos|registros?)$/i.test(x.trim()));
+              if (subj.items.length || subj.team.length) itemImages = await imgs.generateItemImagesV2({ prompt: data.message, projectId: project.id, brand: project.name ?? "", items: subj.items, portraits: subj.team, service: !(architect as { nature?: string } | null) || (architect as { nature?: string }).nature === "business", deadlineMs: imgBudget });
               return;
             }
             if (bookingV2 || modularV2 || (kindV2 && kindV2 !== "store" && kindV2 !== "marketplace")) return;

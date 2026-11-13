@@ -271,7 +271,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
       const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);
       spec = { ...spec, brand: name, theme: ar.theme.mode, ...(accent ? { color: accent } : {}), ...(bg ? { bg } : {}), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {}, ...(ar.vocab ? { ux: ar.vocab } : {}), tools: mergeTools(ar.tools, spec.tools ?? []) };
-      spec = { ...spec, plan: guardPlan(ar.plan, { tabs: spec.tabs, fields: spec.fields, tools: spec.tools }) };
+      spec = { ...spec, plan: guardPlan(ar.plan, { tabs: spec.tabs, fields: spec.fields, tools: spec.tools, prompt: input.prompt }) };
       const html = renderChameleonApp(spec);
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };

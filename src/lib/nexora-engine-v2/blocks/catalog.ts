@@ -21,9 +21,10 @@ export const BLOCKS = {
   hydro: ["bottle", "glass"],
   rings: ["triple", "single"],
   days: ["strip"],
+  meter: ["arc", "ruler", "dial", "spark"],
 } as const;
 export type BlockType = keyof typeof BLOCKS;
-export type Block = { type: BlockType; variant: string; source?: string };
+export type Block = { type: BlockType; variant: string; source?: string; meter?: import("./synthesis").Meter };
 export type ScreenPlan = { tab: string; goal: string; blocks: Block[] };
 export type AppPlan = { intent: string; answers: { pain: string; best: string; useful: string }; screens: ScreenPlan[] };
 export const BLOCK_TYPES = Object.keys(BLOCKS) as BlockType[];

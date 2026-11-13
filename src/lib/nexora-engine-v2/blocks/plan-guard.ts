@@ -1,5 +1,6 @@
 /** Porteiro da planta (puro): aceita só peças/formas do catálogo, repara abas faltantes com a planta nativa. */
 import { isBlock, variantOf, type AppPlan, type Block } from "./catalog";
+import { normalizeMeter } from "./synthesis";
 import { nativePlan, type PlanInput } from "./plan-native";
 const s = (v: unknown, m = 120) => (typeof v === "string" ? v.trim().slice(0, m) : "");
 
@@ -12,7 +13,9 @@ export function guardPlan(raw: unknown, input: PlanInput): AppPlan {
     if (!b.tab) return b;
     const hit = list.find((x: any) => flat(s(x?.tab, 40)) === flat(b.tab));
     const blocks: Block[] = (Array.isArray(hit?.blocks) ? hit.blocks : []).filter((x: any) => isBlock(x?.type)).slice(0, 7)
-      .map((x: any) => ({ type: x.type, variant: variantOf(x.type, x.variant), ...(s(x.source, 40) ? { source: s(x.source, 40) } : {}) }));
+      .map((x: any) => ({ type: x.type, variant: variantOf(x.type, x.variant), ...(s(x.source, 40) ? { source: s(x.source, 40) } : {}), ...(x.type === "meter" && normalizeMeter(x.meter) ? { meter: normalizeMeter(x.meter)! } : {}) }))
+      // Mostrador sem escala válida é descartado (nunca desenha número inventado).
+      .filter((x: Block) => x.type !== "meter" || !!x.meter);
     // Uma única capa por tela, e só na primeira posição.
     const clean = blocks.filter((x, i) => x.type !== "hero" || i === 0);
     return clean.length >= 1 ? { tab: b.tab, goal: s(hit?.goal) || b.goal, blocks: clean } : b;

@@ -35,7 +35,7 @@ function forTab(name: string, i: number, it: Intent): ScreenPlan {
 const UNITS: Array<[RegExp, string]> = [[/km\/h/i, "km/h"], [/rpm/i, "rpm"], [/bpm/i, "bpm"], [/psi/i, "psi"], [/°c|graus/i, "°C"], [/horas?|\bh\b/i, "h"], [/kg/i, "kg"], [/%/, "%"]];
 export function promptMeters(prompt = ""): Block[] {
   const out: Block[] = [];
-  const rx = /(veloc[ií]metro|r[eé]gua|disco|medidor|mostrador)\s+(?:de\s+)?["“]?([^"”\n]{2,30}?)["”]?\s+de\s+(\d+(?:[.,]\d+)?)\s+(?:a|até)\s+(\d+(?:[.,]\d+)?)\s*([^\s,.;\n]*)/gi;
+  const rx = /(veloc[ií]metro|r[eé]gua|disco|medidor|mostrador)\s+(?:de\s+)?["“]?([^"”\n]{2,30}?)["”]?\s+de\s+(\d+(?:[.,]\d+)?)\s+(?:a|até)\s+(\d+(?:[.,]\d+)?)[ \t]*([a-zA-Z%°/]*)/gi;
   for (const m of prompt.matchAll(rx)) {
     const min = Number(m[3].replace(",", ".")), max = Number(m[4].replace(",", "."));
     if (!(max > min)) continue;

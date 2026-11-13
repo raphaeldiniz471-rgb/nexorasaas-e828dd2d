@@ -1,0 +1,35 @@
+import { describe, it, expect } from "vitest";
+import { normalizeMeter, arcPath, clampStep } from "./synthesis";
+import { guardPlan } from "./plan-guard";
+import { composeApp } from "./compose";
+import { BLOCKS_JS } from "./runtime";
+const f = { tabs: ["Início"], fields: [{ key: "title", label: "Registro", type: "text" }] };
+describe("Fase 3 — mostradores sob medida", () => {
+  it("aceita escala coerente e recusa invertida/sem rótulo", () => {
+    expect(normalizeMeter({ label: "Dor", min: 0, max: 10, unit: "", step: 1 })).toEqual({ label: "Dor", min: 0, max: 10, unit: "", step: 1 });
+    expect(normalizeMeter({ label: "Dor", min: 10, max: 0 })).toBeNull();
+    expect(normalizeMeter({ min: 0, max: 10 })).toBeNull();
+  });
+  it("limita a 400 passos e remove caracteres perigosos", () => {
+    const m = normalizeMeter({ label: '<b>"x"</b>', min: 0, max: 10000, step: 1 })!;
+    expect((m.max - m.min) / m.step).toBeLessThanOrEqual(400);
+    expect(m.label).not.toMatch(/[<>"]/);
+  });
+  it("arredonda pelo passo e trava nos limites", () => {
+    const m = normalizeMeter({ label: "Sono", min: 0, max: 12, step: 0.5 })!;
+    expect(clampStep(m, 7.3)).toBe(7.5);
+    expect(clampStep(m, 99)).toBe(12);
+  });
+  it("arco é um path SVG válido", () => {
+    expect(arcPath(100, 100, 84, 0.5)).toMatch(/^M [\d. -]+ A 84 84 0 0 1 [\d. -]+$/);
+    expect(arcPath(100, 100, 84, 1)).toContain(" 0 1 1 ");
+  });
+  it("planta da IA: mostrador sem escala é descartado; com escala vira encaixe", () => {
+    const p = guardPlan({ screens: [{ tab: "Início", blocks: [{ type: "meter", variant: "arc", meter: { label: "Humor", min: 0, max: 10 } }, { type: "meter", variant: "dial" }] }] }, f);
+    expect(p.screens[0].blocks).toHaveLength(1);
+    const h = composeApp(p).screens[0];
+    expect(h).toContain('data-blk="meter"');
+    expect(h).toContain('data-mx="10"');
+  });
+  it("runtime continua JS válido", () => expect(() => new Function(BLOCKS_JS)).not.toThrow());
+});

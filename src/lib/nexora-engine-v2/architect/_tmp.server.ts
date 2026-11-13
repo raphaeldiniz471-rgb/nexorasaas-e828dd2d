@@ -5,7 +5,7 @@ import { z } from "zod";
 import { BLOCK_TYPES, BLOCKS, type BlockType } from "../blocks/catalog";
 import { normalizeArchitectSpec, type ArchitectSpec } from "./spec";
 
-const schema = z.object({
+export const schema = z.object({
   appName: z.string(),
   nature: z.enum(["digital", "business"]),
   kind: z.enum(["notes", "tasks", "reading", "finance", "study", "routine", "booking", "delivery", "store", "media", "other"]),

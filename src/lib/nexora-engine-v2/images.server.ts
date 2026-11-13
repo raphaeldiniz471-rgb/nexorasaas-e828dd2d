@@ -70,6 +70,8 @@ export async function generateItemImagesV2(opts: { prompt: string; projectId: st
   const ref = opts.prompt.match(/(?:inspirad[ao]s?|parecid[ao]s?|no estilo|igual)\s+(?:n[ao]s?|com|a[os]?|d[ao]s?)?\s*([^.\n]{3,90})/i)?.[1];
   const look = `${cine ? "Cinematic dramatic lighting, moody editorial look, rich contrast, dark premium set" : "Clean light background, soft lighting"}${ref ? `, visual style inspired by: ${ref}` : ""}`;
   const out: Record<string, string> = {};
+  // Rótulo genérico de reserva nunca vira foto (evita "serviço Geral" = marceneiro aleatório).
+  opts = { ...opts, items: opts.items.filter((x) => !/^(geral|itens?|outros?|novos?|diversos|registros?)$/i.test(String(x).trim())) };
   const apiKey = process.env["LOVABLE_API_KEY"];
   if (!apiKey || !canGenerateAiImages(opts.prompt) || !/^[a-f0-9-]{36}$/.test(opts.projectId)) return out;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

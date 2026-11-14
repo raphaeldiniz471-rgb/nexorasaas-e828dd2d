@@ -45,3 +45,14 @@ describe("Fase 3 — mostradores sob medida", () => {
     expect(b.map((x) => x.variant)).toEqual(["arc", "pill"]);
   });
 });
+
+describe("plan-guard aplica geometria", () => {
+  const scr = (variant?: string) => ({ screens: [{ tab: "Início", blocks: [{ type: "meter", variant, meter: { label: "Frequência cardíaca", min: 40, max: 200, unit: "bpm" } }] }] });
+  const inp = { tabs: ["Início"], fields: [] } as any;
+  it("forma ausente vira geometria da medida", () => {
+    expect(guardPlan(scr(), inp).screens[0].blocks[0].variant).toBe("pill");
+  });
+  it("forma válida da IA é respeitada", () => {
+    expect(guardPlan(scr("ruler"), inp).screens[0].blocks[0].variant).toBe("ruler");
+  });
+});

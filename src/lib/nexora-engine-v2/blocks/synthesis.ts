@@ -34,5 +34,5 @@ function geo(t: string): Geometry | null {
   if (/energia|recupera|bateria|disposi|carga corporal/.test(t)) return "battery";
   if (/calma|medita|respira|humor|ansied|estresse|stress|zen|sono/.test(t)) return "zen";
   if (/passos|calor|kcal|gasto|receita|venda|total|quantidade/.test(t)) return "bento";
-  return "arc";
+  return null;
 }

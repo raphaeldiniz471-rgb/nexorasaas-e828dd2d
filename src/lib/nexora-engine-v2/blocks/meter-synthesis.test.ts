@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { normalizeMeter, arcPath, clampStep } from "./synthesis";
+import { normalizeMeter, arcPath, clampStep, pickGeometry } from "./synthesis";
+import { promptMeters } from "./plan-native";
 import { guardPlan } from "./plan-guard";
 import { composeApp } from "./compose";
 import { BLOCKS_JS } from "./runtime";
@@ -32,4 +33,15 @@ describe("Fase 3 — mostradores sob medida", () => {
     expect(h).toContain('data-mx="10"');
   });
   it("runtime continua JS válido", () => expect(() => new Function(BLOCKS_JS)).not.toThrow());
+  it("geometria vem da intenção", () => {
+    expect(pickGeometry("Velocidade", "km/h")).toBe("arc");
+    expect(pickGeometry("Frequência cardíaca", "bpm")).toBe("pill");
+    expect(pickGeometry("Recuperação", "%")).toBe("battery");
+    expect(pickGeometry("Estresse", "")).toBe("zen");
+    expect(pickGeometry("Passos", "")).toBe("bento");
+  });
+  it("leitor do prompt: velocímetro segue tacômetro, medidor clínico vira pílula", () => {
+    const b = promptMeters("velocímetro de velocidade de 0 a 60 km/h e medidor de frequência cardíaca de 40 a 100 bpm");
+    expect(b.map((x) => x.variant)).toEqual(["arc", "pill"]);
+  });
 });

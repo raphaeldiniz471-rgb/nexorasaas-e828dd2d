@@ -21,3 +21,18 @@ export function arcPath(cx: number, cy: number, r: number, frac: number): string
   return `M ${p(a0)} A ${r} ${r} 0 ${f > 2 / 3 ? 1 : 0} 1 ${p(a1)}`;
 }
 export const clampStep = (m: Meter, v: number) => Math.min(m.max, Math.max(m.min, Math.round((v - m.min) / m.step) * m.step + m.min));
+
+/** Geometria nasce da intenção (pain/best/useful + rótulo/unidade): esporte→arco tacômetro, clínico→pílula, energia→bateria, calma→arco zen, contagem→bento. */
+export type Geometry = "arc" | "zen" | "pill" | "battery" | "bento" | "ruler" | "dial";
+export function pickGeometry(label: string, unit = "", intent = ""): Geometry {
+  const own = geo(`${label} ${unit}`.toLowerCase());
+  return own ?? geo(intent.toLowerCase()) ?? "arc";
+}
+function geo(t: string): Geometry | null {
+  if (/km\/h|rpm|veloc|pot[eê]ncia|watts|cad[eê]ncia|motor|corrida|pedal/.test(t)) return "arc";
+  if (/bpm|press[aã]o|glic|colesterol|biomarc|hrv|satura|exame|cl[ií]nic|temperatura|°c/.test(t)) return "pill";
+  if (/energia|recupera|bateria|disposi|carga corporal/.test(t)) return "battery";
+  if (/calma|medita|respira|humor|ansied|estresse|stress|zen|sono/.test(t)) return "zen";
+  if (/passos|calor|kcal|gasto|receita|venda|total|quantidade/.test(t)) return "bento";
+  return null;
+}

@@ -1,3 +1,4 @@
+import { pickGeometry } from "./synthesis";
 /** Planta de segurança (puro): monta cada tela pela INTENÇÃO dos dados (campos/ferramentas), não por palavra solta. */
 import type { AppPlan, Block, ScreenPlan } from "./catalog";
 type Field = { key: string; label: string; type: string };
@@ -40,12 +41,12 @@ export function promptMeters(prompt = ""): Block[] {
     const min = Number(m[3].replace(",", ".")), max = Number(m[4].replace(",", "."));
     if (!(max > min)) continue;
     const unit = (UNITS.find(([r]) => r.test(m[5] || ""))?.[1]) ?? (m[5] || "").slice(0, 8);
-    const variant = /r[eé]gua/i.test(m[1]) ? "ruler" : /disco/i.test(m[1]) ? "dial" : "arc";
+    const variant = /r[eé]gua/i.test(m[1]) ? "ruler" : /disco/i.test(m[1]) ? "dial" : /veloc[ií]metro/i.test(m[1]) ? "arc" : pickGeometry(m[2], m[5] || "", prompt);
     const label = m[2].trim().replace(/^(a|o)\s+/i, "");
     out.push({ type: "meter", variant, meter: { label: label.charAt(0).toUpperCase() + label.slice(1), min, max, unit, step: max - min > 50 ? 1 : max - min > 10 ? 0.5 : 1 } } as Block);
     if (out.length >= 4) break;
   }
-  const first = out.find((b) => b.variant === "arc");
+  const first = out.find((b) => ["arc", "zen", "battery", "pill", "bento"].includes(b.variant));
   if (first && /tend[eê]ncia|gr[aá]fico|evolu/i.test(prompt)) out.push({ type: "meter", variant: "spark", meter: { ...(first as any).meter } } as Block);
   return out;
 }

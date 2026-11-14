@@ -21,7 +21,7 @@ export const BLOCKS = {
   hydro: ["bottle", "glass"],
   rings: ["triple", "single"],
   days: ["strip"],
-  meter: ["arc", "ruler", "dial", "spark"],
+  meter: ["arc", "ruler", "dial", "spark", "zen", "pill", "battery", "bento"],
 } as const;
 export type BlockType = keyof typeof BLOCKS;
 export type Block = { type: BlockType; variant: string; source?: string; meter?: import("./synthesis").Meter };

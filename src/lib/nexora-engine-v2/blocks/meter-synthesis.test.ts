@@ -46,7 +46,6 @@ describe("Fase 3 — mostradores sob medida", () => {
   });
 });
 
-import { guardPlan } from "./plan-guard";
 describe("plan-guard aplica geometria", () => {
   const scr = (variant?: string) => ({ screens: [{ tab: "Início", blocks: [{ type: "meter", variant, meter: { label: "Frequência cardíaca", min: 40, max: 200, unit: "bpm" } }] }] });
   const inp = { tabs: ["Início"], fields: [] } as any;

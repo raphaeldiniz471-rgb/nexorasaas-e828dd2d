@@ -55,4 +55,17 @@ describe("plan-guard aplica geometria", () => {
   it("forma válida da IA é respeitada", () => {
     expect(guardPlan(scr("ruler"), inp).screens[0].blocks[0].variant).toBe("ruler");
   });
+  it("arco da IA para medida clínica vira pílula; estresse vira zen", () => {
+    expect(guardPlan(scr("arc"), inp).screens[0].blocks[0].variant).toBe("pill");
+    const z = guardPlan({ screens: [{ tab: "Início", blocks: [{ type: "meter", variant: "arc", meter: { label: "Estresse", min: 0, max: 10 } }] }] }, inp);
+    expect(z.screens[0].blocks[0].variant).toBe("zen");
+  });
+  it("arco da IA para velocidade é mantido", () => {
+    const v = guardPlan({ screens: [{ tab: "Início", blocks: [{ type: "meter", variant: "arc", meter: { label: "Velocidade", min: 0, max: 60, unit: "km/h" } }] }] }, inp);
+    expect(v.screens[0].blocks[0].variant).toBe("arc");
+  });
+  it("bento: arrasto só no controle, não no card", () => {
+    expect(BLOCKS_JS).not.toContain('<div class="rl" data-mdrag="x"><svg viewBox="0 0 300 72"');
+    expect(BLOCKS_JS).toContain('<svg data-mdrag="x" viewBox="0 0 300 28"');
+  });
 });

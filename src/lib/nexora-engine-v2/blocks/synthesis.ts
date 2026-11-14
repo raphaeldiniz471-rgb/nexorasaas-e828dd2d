@@ -25,7 +25,10 @@ export const clampStep = (m: Meter, v: number) => Math.min(m.max, Math.max(m.min
 /** Geometria nasce da intenção (pain/best/useful + rótulo/unidade): esporte→arco tacômetro, clínico→pílula, energia→bateria, calma→arco zen, contagem→bento. */
 export type Geometry = "arc" | "zen" | "pill" | "battery" | "bento" | "ruler" | "dial";
 export function pickGeometry(label: string, unit = "", intent = ""): Geometry {
-  const t = `${label} ${unit} ${intent}`.toLowerCase();
+  const own = geo(`${label} ${unit}`.toLowerCase());
+  return own ?? geo(intent.toLowerCase()) ?? "arc";
+}
+function geo(t: string): Geometry | null {
   if (/km\/h|rpm|veloc|pot[eê]ncia|watts|cad[eê]ncia|motor|corrida|pedal/.test(t)) return "arc";
   if (/bpm|press[aã]o|glic|colesterol|biomarc|hrv|satura|exame|cl[ií]nic|temperatura|°c/.test(t)) return "pill";
   if (/energia|recupera|bateria|disposi|carga corporal/.test(t)) return "battery";

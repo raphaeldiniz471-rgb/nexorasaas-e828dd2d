@@ -96,7 +96,7 @@ function nativePlan0(s: PlanInput): AppPlan {
   const it = intentOf(s);
   const meters = promptMeters(s.prompt);
   if (meters.length && it === "collection") {
-    return { intent: "telemetry", answers: { pain: "", best: "", useful: "" }, screens: s.tabs.map((t, i) => (!t ? { tab: "", goal: "", blocks: [] } : i === 0 ? { tab: t, goal: "Painel", blocks: [{ type: "hero", variant: "photo" }, ...meters] } : forTab(t, i, it))) };
+    return { intent: "telemetry", answers: { pain: "", best: "", useful: "" }, screens: s.tabs.map((t, i) => (!t ? { tab: "", goal: "", blocks: [] } : i === 0 ? { tab: t, goal: "Painel", blocks: [{ type: "hero", variant: "photo" }, ...meters] } : forTab(t, i, it, s))) };
   }
   return {
     intent: it,

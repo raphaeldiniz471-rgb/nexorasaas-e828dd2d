@@ -26,7 +26,7 @@ export const BLOCKS = {
   meter: ["arc", "ruler", "dial", "spark", "zen", "pill", "battery", "bento"],
 } as const;
 export type BlockType = keyof typeof BLOCKS;
-export type Block = { type: BlockType; variant: string; source?: string; meter?: import("./synthesis").Meter; goals?: Goal[] };
+export type Block = { type: BlockType; variant: string; source?: string; meter?: import("./synthesis").Meter; goals?: Goal[]; goal?: number };
 /** Meta do card composto: rótulo, alvo positivo e unidade escritos (a primeira é a meta principal). */
 export type Goal = { label: string; target: number; unit: string };
 export type ScreenPlan = { tab: string; goal: string; blocks: Block[] };

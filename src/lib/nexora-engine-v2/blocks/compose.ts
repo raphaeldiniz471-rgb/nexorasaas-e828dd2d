@@ -5,7 +5,7 @@ const esc = (s: string) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"
 const NATIVE = new Set(["hero", "kpi", "cards", "ledger", "workout", "checklist", "tool", "shop", "profile", "form", "empty"]);
 
 export function slot(b: Block): string {
-  return NATIVE.has(b.type) ? "" : `<div class="nxb nxb-${b.type} v-${esc(b.variant)}" data-blk="${b.type}" data-v="${esc(b.variant)}"${b.source ? ` data-src="${esc(b.source)}"` : ""}${b.meter ? ` data-lb="${esc(b.meter.label)}" data-mn="${b.meter.min}" data-mx="${b.meter.max}" data-un="${esc(b.meter.unit)}" data-st="${b.meter.step}"` : ""}${b.goals?.length ? ` data-gl="${esc(JSON.stringify(b.goals))}"` : ""}></div>`;
+  return NATIVE.has(b.type) ? "" : `<div class="nxb nxb-${b.type} v-${esc(b.variant)}" data-blk="${b.type}" data-v="${esc(b.variant)}"${b.source ? ` data-src="${esc(b.source)}"` : ""}${b.meter ? ` data-lb="${esc(b.meter.label)}" data-mn="${b.meter.min}" data-mx="${b.meter.max}" data-un="${esc(b.meter.unit)}" data-st="${b.meter.step}"` : ""}${b.goal ? ` data-goal="${b.goal}"` : ""}${b.goals?.length ? ` data-gl="${esc(JSON.stringify(b.goals))}"` : ""}></div>`;
 }
 /** HTML das peças extras de cada tela + classes de forma (capa, cartões) aplicadas no corpo. */
 export function composeApp(plan: AppPlan): { screens: string[]; classes: string[] } {

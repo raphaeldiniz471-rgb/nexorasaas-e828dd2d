@@ -14,7 +14,7 @@ describe("apps de serviço: correções universais", () => {
     expect(h).toContain("nx-pfc1");
   });
   it("urgência abre a Home com socorro", () => {
-    const h = renderTabbedApp("Roda", "app borracharia 24h", tabs(["Socorro", "Perfil"]));
+    const h = renderTabbedApp("Roda", "Aplicativo da borracharia Roda Firme, socorro 24h, WhatsApp (11) 98888-7777", tabs(["Socorro", "Perfil"]));
     expect(h.indexOf("sosx")).toBeGreaterThan(0);
     expect(h.indexOf("sosx")).toBeLessThan(h.indexOf('class="qr"'));
   });

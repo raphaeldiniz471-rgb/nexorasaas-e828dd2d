@@ -257,7 +257,7 @@ export function runEngineV2(input: V2Input): V2Result {
     const b = buildBriefing(input.prompt, { projectName: input.projectName, sessionContext: input.sessionContext });
     stages.push("briefing");
     const brand0 = cleanLabel(b.businessName) || cleanLabel(input.projectName === "Novo projeto" ? "" : input.projectName);
-    const brand = brand0 || cleanLabel(input.prompt.match(/\b(?:app|aplicativo)\s+(?:d[aoe]s?\s+)?([A-ZÀ-Ú][^,.;:\n]{2,40})/)?.[1]?.replace(/\s+(?:tema|com|para|que)\b.*$/i, "")) || "Seu Negócio"; // não bloqueia: o chat pergunta e o projeto é refeito com o nome real
+    const brand = brand0 || cleanLabel(input.prompt.match(/\b(?:[Aa]pp|[Aa]plicativo)\s+(?:d[aoe]s?\s+)?([A-ZÀ-Ú][^,.;:\n]{2,40})/)?.[1]?.replace(/\s+(?:tema|com|para|que)\b.*$/i, "")) || "Seu Negócio"; // não bloqueia: o chat pergunta e o projeto é refeito com o nome real
     const headline = cleanLabel(pickHeadline(input.prompt)) || brand;
     const lead = cleanLabel(b.offer) && !/\bobjetivo|gerar\b/i.test(b.offer ?? "") ? cleanLabel(b.offer) : "";
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";

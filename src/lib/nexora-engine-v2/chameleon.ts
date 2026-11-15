@@ -79,7 +79,8 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   const samples = seeds.length ? seeds.map(({ l, title }) => {
     const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase());
     const t0 = title.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*(?:[àa]s\s*)?\b([01]?\d|2[0-3])[:h]([0-5]\d)\b\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
-    const o: Record<string, string> = { title: t0 || title, cat: c || spec.categories[0] };
+    const nk = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); const c2 = spec.categories.find((x) => nk(x) === nk(t0 || title)) ?? spec.categories.find((x) => nk(t0 || title).includes(nk(x)) && nk(x).length >= 3);
+    const o: Record<string, string> = { title: t0 || title, cat: c || c2 || spec.categories[0] };
     // Universal: horário (HH:MM) e números com unidade da linha vão para os campos do formulário que combinam.
     const hm = l.match(/\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/); const hf = spec.fields.find((f) => /hor[aá]rio|hora\b/i.test(f.label));
     if (hm) o[hf ? hf.key : "hora"] = `${hm[1].padStart(2, "0")}:${hm[2]}`;

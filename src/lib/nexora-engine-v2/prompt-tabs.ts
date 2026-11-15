@@ -113,6 +113,7 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
           const hit = h ? out.find((o) => key(o.title) === key(h[1])) : undefined;
           if (hit) { at = hit; if (h![2] && h![2].length > 3) hit.lines.push(h![2]); continue; }
           if (h && !/R\$/.test(t) && h[2] === "") { at = null; continue; }
+          if (INSTRUCTION.test(clean(t))) continue;
           if (at && t.length >= 3 && !STYLE_LINE.test(t)) at.lines.push(clean(t));
         }
         return out;

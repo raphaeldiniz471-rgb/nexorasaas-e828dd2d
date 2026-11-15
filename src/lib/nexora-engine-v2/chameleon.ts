@@ -78,10 +78,11 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   const seeds = lines.map((l) => ({ l, title: l.split(/\s[-–:]\s/)[0].trim() })).filter((x) => x.title.length >= 2 && x.title.length <= 60).slice(0, 6);
   const samples = seeds.length ? seeds.map(({ l, title }) => {
     const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase());
-    const o: Record<string, string> = { title: title.replace(/\s*\([^)]*\)\s*/g, " ").trim() || title, cat: c || spec.categories[0] };
+    const t0 = title.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*(?:[àa]s\s*)?\b([01]?\d|2[0-3])[:h]([0-5]\d)\b\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
+    const o: Record<string, string> = { title: t0 || title, cat: c || spec.categories[0] };
     // Universal: horário (HH:MM) e números com unidade da linha vão para os campos do formulário que combinam.
     const hm = l.match(/\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/); const hf = spec.fields.find((f) => /hor[aá]rio|hora\b/i.test(f.label));
-    if (hm && hf) o[hf.key] = `${hm[1].padStart(2, "0")}:${hm[2]}`;
+    if (hm) o[hf ? hf.key : "hora"] = `${hm[1].padStart(2, "0")}:${hm[2]}`;
     for (const f of spec.fields.filter((f) => f.type === "number")) { const u = f.label.match(/\(([^)]{1,8})\)/)?.[1]; if (!u || /R\$/.test(u)) continue; const v = l.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"))?.[1]; if (v) o[f.key] = v.replace(",", "."); }
     if (hasTime) {
       const tm = l.match(/tempo\s*:?\s*(\d{1,3})\s*min/i)?.[1]; const sv = l.match(/serve\w*\s*:?\s*(\d{1,2}\s*por[cç][oõ]es?)/i)?.[1];
@@ -99,7 +100,8 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
       return { ...spec, tabs: out, samples: ex, categories: cats.slice(0, 8) };
     }
   }
-  return { ...spec, tabs: out, samples };
+  const needHora = samples.some((x) => (x as Record<string, string>).hora) && !spec.fields.some((f) => /hor[aá]rio|hora\b/i.test(f.label));
+  return { ...spec, tabs: out, samples, ...(needHora ? { fields: [...spec.fields, T("hora", "Horário")] } : {}) };
 }
 
 /** Lê uma linha de exercício: séries×reps, carga, descanso e grupo (parênteses ou "Treino A — Peito"). */

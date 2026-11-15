@@ -259,10 +259,10 @@ export function pickHomeTopo(brand: string, prompt: string): HomeTopo {
   let h = 0; for (const ch of brand + "|" + prompt) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return (["bento", "carousel", "editorial"] as const)[h % 3];
 }
-export function bentoCard(tabs: DeclaredTab[], photo: (n: string) => string | null, topo: HomeTopo = "bento"): string {
+export function bentoCard(tabs: DeclaredTab[], photo: (n: string) => string | null, topo: HomeTopo = "bento", skip = ""): string {
   const i = tabs.findIndex((x) => x.lines.some((l) => PRICE.test(l)));
   if (i < 0) return "";
-  const its = tabs[i].lines.filter((l) => PRICE.test(l)).map((l) => { const x = l.replace(/^[-–•*\s]+/, ""); const name = x.replace(PRICE, "").split(/\s*[:\-–|]\s*/)[0].trim(); return { name, price: x.match(PRICE)![0], img: photo(name) }; }).filter((x) => x.name && x.img).slice(0, topo === "bento" ? 3 : 6);
+  const its = tabs[i].lines.filter((l) => PRICE.test(l)).map((l) => { const x = l.replace(/^[-–•*\s]+/, ""); const name = x.replace(PRICE, "").split(/\s*[:\-–|]\s*/)[0].trim(); return { name, price: x.match(PRICE)![0], img: photo(name) }; }).filter((x) => x.name && x.img && x.name.toLowerCase() !== skip.trim().toLowerCase()).slice(0, topo === "bento" ? 3 : 6);
   if (!its.length) return "";
   if (topo !== "bento") return `<div class="ml">Nossos destaques</div><div class="${topo === "carousel" ? "hk" : "he"}">${its.map((x) => `<button type="button" class="hi" data-goto="${i}"><img src="${esc(x.img!)}" alt="${esc(x.name)}" loading="lazy"><span><b>${esc(x.name)}</b><em>${esc(x.price)}</em></span></button>`).join("")}</div>`;
   return `<div class="ml">Nossos destaques</div><div class="bt">${its.map((x, k) => `<button type="button" class="bc${k ? "" : " bw"}" data-goto="${i}"><img src="${esc(x.img!)}" alt="${esc(x.name)}" loading="lazy"><span><b>${esc(x.name)}</b><em>${esc(x.price)}</em></span></button>`).join("")}</div>`;
@@ -280,7 +280,7 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
   // Foto do item por nome (sem foto → cartão nativo com monograma; nada quebra).
   const photo = (n: string): string | null => { const v = imgIx.get(norm(clean(n)).trim()); return v && /^(https:\/\/|\/api\/public\/)/.test(v) ? v : null; };
   const topo = pickHomeTopo(brand, prompt);
-  const bento = bentoCard(tabs, photo, topo);
+  const bento = tabs[0] ? bentoCard(tabs, photo, topo, heroHeadline(brand, tabs[0], tabs)) : "";
   const digital = isDigitalApp(prompt) && !routine && !gym, dk = digitalKind(prompt);
   const screen = (t: DeclaredTab, i: number) => {
     if (digital) {

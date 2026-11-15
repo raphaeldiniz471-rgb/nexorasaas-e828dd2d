@@ -21,8 +21,10 @@ Serviços:
 - Diagnóstico eletrônico - R$ 120 - 30 min
 Meus Veículos: cadastrar carro com modelo, placa, ano e quilometragem. Lembrete da próxima troca de óleo a cada 10.000 km.
 WhatsApp (11) 98888-7777.`};
-const k = process.argv[2]; const prompt = P[k]; const t0 = Date.now(); const id = "f1-"+k;
+const k = process.argv[2]; const prompt = P[k]; const t0 = Date.now(); const id = crypto.randomUUID();
 const subj = tabPhotoSubjects(prompt, 8);
+const chm = await import("@/lib/nexora-engine-v2/chameleon");
+if (!subj.items.length && !subj.team.length && chm.isChameleonPrompt(prompt)) subj.items = chm.buildChameleonSpec(prompt, "").categories.slice(0, 6);
 const [architect, itemImages, visuals] = await Promise.all([
   requestArchitectSpec(prompt).catch((e)=>{console.log("arch err",e.message);return null}),
   generateItemImagesV2({ prompt, projectId: id, brand: k, items: subj.items, portraits: subj.team, service: k==="oficina", deadlineMs: 18000 }).catch((e)=>{console.log("img err",e.message);return {}}),

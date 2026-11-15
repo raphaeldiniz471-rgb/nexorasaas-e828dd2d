@@ -10,5 +10,5 @@ describe("Fase 1 — correções universais", () => {
     expect(IMG["Jantar"]).toBeUndefined();
   });
   it("itens sem data entram como de hoje", () => { expect(BLOCKS_JS).toContain("if(x&&!x.at)x.at=Date.now()"); expect(() => new Function(BLOCKS_JS)).not.toThrow(); });
-  it("colunas lado a lado esticam até a mesma altura", () => { expect(BLOCKS_CSS).toContain(".nxsp>.nxb>*{flex:1 1 auto"); });
+  it("colunas lado a lado esticam até a mesma altura", () => { expect(BLOCKS_CSS).toContain(".nxsp>.nxb>*{flex:1 1 auto}.nxsp>.nxb>h6{flex:0 0 auto}"); });
 });

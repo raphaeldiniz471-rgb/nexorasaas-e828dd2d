@@ -3,11 +3,13 @@ import { pickGeometry } from "./synthesis";
 import type { AppPlan, Block, ScreenPlan } from "./catalog";
 type Field = { key: string; label: string; type: string };
 export type PlanInput = { tabs: string[]; fields: Field[]; tools?: Array<{ id: string }>; hasPhotos?: boolean; plural?: string; prompt?: string };
-export type Intent = "workout" | "money" | "cook" | "tasks" | "collection";
+export type Intent = "workout" | "money" | "health" | "cook" | "tasks" | "collection";
 
 export function intentOf(s: PlanInput): Intent {
   if (s.fields.some((f) => f.key === "sets")) return "workout";
   if (s.fields.some((f) => f.type === "number" && /R\$/.test(f.label))) return "money";
+  // Saúde/nutrição: 2+ números de consumo (kcal, proteína, carbo, gordura, água, passos).
+  if (s.fields.filter((f) => f.type === "number" && /kcal|calor|prote|carbo|gord|macro|[áa]gua|ml\b|passos|sono/i.test(f.label)).length >= 2) return "health";
   if (s.tools?.some((t) => t.id === "scaler") || s.fields.some((f) => f.key === "time")) return "cook";
   if (s.fields.some((f) => f.type === "check")) return "tasks";
   return "collection";
@@ -15,9 +17,10 @@ export function intentOf(s: PlanInput): Intent {
 
 const HOME: Record<Intent, Block[]> = {
   workout: [{ type: "hero", variant: "photo" }, { type: "streak", variant: "week" }, { type: "kpi", variant: "grid" }, { type: "workout", variant: "list" }],
-  money: [{ type: "hero", variant: "text" }, { type: "kpi", variant: "row" }, { type: "chart", variant: "bars" }, { type: "ledger", variant: "flat" }],
+  money: [{ type: "hero", variant: "text" }, { type: "composite", variant: "budget" }, { type: "chart", variant: "bars" }, { type: "ledger", variant: "flat" }],
+  health: [{ type: "hero", variant: "photo" }, { type: "composite", variant: "macros" }, { type: "split", variant: "tool-pair" }, { type: "hydro", variant: "glass" }, { type: "streak", variant: "week" }, { type: "timeline", variant: "rich" }],
   cook: [{ type: "hero", variant: "photo" }, { type: "carousel", variant: "photo" }, { type: "kpi", variant: "row" }, { type: "tool", variant: "inline" }, { type: "cards", variant: "big" }],
-  tasks: [{ type: "hero", variant: "split" }, { type: "days", variant: "strip" }, { type: "chart", variant: "ring" }, { type: "checklist", variant: "round" }],
+  tasks: [{ type: "hero", variant: "split" }, { type: "days", variant: "strip" }, { type: "chart", variant: "ring" }, { type: "timeline", variant: "rich" }, { type: "checklist", variant: "round" }],
   collection: [{ type: "hero", variant: "photo" }, { type: "highlight", variant: "latest" }, { type: "kpi", variant: "row" }, { type: "carousel", variant: "photo" }, { type: "cards", variant: "side" }],
 };
 

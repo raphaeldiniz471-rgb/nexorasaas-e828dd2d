@@ -1,7 +1,7 @@
 /** Porteiro da planta (puro): aceita só peças/formas do catálogo, repara abas faltantes com a planta nativa. */
 import { isBlock, variantOf, type AppPlan, type Block, type Goal } from "./catalog";
 import { normalizeMeter, pickGeometry } from "./synthesis";
-import { nativePlan, type PlanInput } from "./plan-native";
+import { nativePlan, withWaterGoal, type PlanInput } from "./plan-native";
 /** Metas do card composto: só alvo finito > 0 e rótulo escrito; no máximo 4 (1 principal + 3 sub). */
 export function goalsOf(v: unknown): Goal[] {
   if (!Array.isArray(v)) return [];
@@ -29,5 +29,5 @@ export function guardPlan(raw: unknown, input: PlanInput): AppPlan {
     return clean.length >= 1 ? { tab: b.tab, goal: s(hit?.goal) || b.goal, blocks: clean } : b;
   });
   const a = r.answers ?? {};
-  return { intent: s(r.intent, 200) || base.intent, answers: { pain: s(a.pain, 200), best: s(a.best, 200), useful: s(a.useful, 200) }, screens };
+  return withWaterGoal({ intent: s(r.intent, 200) || base.intent, answers: { pain: s(a.pain, 200), best: s(a.best, 200), useful: s(a.useful, 200) }, screens }, input.prompt);
 }

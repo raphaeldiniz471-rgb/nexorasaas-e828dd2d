@@ -54,7 +54,8 @@ export function promptMeters(prompt = ""): Block[] {
   return out;
 }
 
-export function nativePlan(s: PlanInput): AppPlan {
+export function nativePlan(s: PlanInput): AppPlan { return withWaterGoal(nativePlan0(s), s.prompt); }
+function nativePlan0(s: PlanInput): AppPlan {
   const it = intentOf(s);
   const meters = promptMeters(s.prompt);
   if (meters.length && it === "collection") {
@@ -65,4 +66,15 @@ export function nativePlan(s: PlanInput): AppPlan {
     answers: { pain: "", best: "", useful: "" },
     screens: s.tabs.map((t, i) => (t ? forTab(t, i, it) : { tab: "", goal: "", blocks: [] })),
   };
+}
+
+/** Meta de água escrita no prompt ("2,5 L", "3 litros", "2500 ml") em ml; sem número → null. */
+export function waterGoal(prompt = ""): number | null {
+  const m = prompt.match(/(?:[áa]gua|hidrata\w*)[^\n.]{0,40}?(\d+(?:[.,]\d+)?)\s*(ml|l\b|litros?)/i) ?? prompt.match(/(\d+(?:[.,]\d+)?)\s*(ml|l\b|litros?)[^\n.]{0,30}?(?:de\s+)?[áa]gua/i);
+  if (!m) return null; const n = Number(m[1].replace(",", ".")); const ml = /ml/i.test(m[2]) ? n : n * 1000;
+  return ml >= 250 && ml <= 10000 ? Math.round(ml) : null;
+}
+export function withWaterGoal(plan: AppPlan, prompt = ""): AppPlan {
+  const g = waterGoal(prompt); if (!g) return plan;
+  return { ...plan, screens: plan.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => (b.type === "hydro" ? { ...b, goal: g } : b)) })) };
 }

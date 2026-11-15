@@ -266,7 +266,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const name = cleanLabel(ar.appName) || (named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App"));
       let spec = buildChameleonSpec(`${input.prompt}\n${hint}`, name);
       spec = withAiFields(spec, ar.fields ?? [], ar.categories ?? []);
-      if (ar.tabs.length >= 2) spec = withDeclaredTabs(spec, ar.tabs.map((t) => ({ title: t.name, lines: [] })));
+      if (ar.tabs.length >= 2) { const dt = extractDeclaredTabs(input.prompt); const k = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); spec = withDeclaredTabs(spec, ar.tabs.map((t) => ({ title: t.name, lines: dt.find((d) => k(d.title) === k(t.name))?.lines ?? [] }))); }
       const lum = (h: string) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map((c) => c + c).join("") : x.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; };
       const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
       const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);

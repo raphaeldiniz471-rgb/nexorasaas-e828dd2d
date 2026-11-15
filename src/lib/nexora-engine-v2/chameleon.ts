@@ -80,11 +80,12 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
     const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase());
     const t0 = title.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*(?:[àa]s\s*)?\b([01]?\d|2[0-3])[:h]([0-5]\d)\b\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
     const nk = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); const c2 = spec.categories.find((x) => nk(x) === nk(t0 || title)) ?? spec.categories.find((x) => nk(t0 || title).includes(nk(x)) && nk(x).length >= 3);
-    const o: Record<string, string> = { title: t0 || title, cat: c || c2 || spec.categories[0] };
+    const o: Record<string, string> = { title: t0 || title, cat: c || c2 || (spec.plan ? "" : spec.categories[0]) };
     // Universal: horário (HH:MM) e números com unidade da linha vão para os campos do formulário que combinam.
     const hm = l.match(/\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/); const hf = spec.fields.find((f) => /hor[aá]rio|hora\b/i.test(f.label));
     if (hm) o[hf ? hf.key : "hora"] = `${hm[1].padStart(2, "0")}:${hm[2]}`;
-    for (const f of spec.fields.filter((f) => f.type === "number")) { const u = f.label.match(/\(([^)]{1,8})\)/)?.[1]; if (!u || /R\$/.test(u)) continue; const v = l.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"))?.[1]; if (v) o[f.key] = v.replace(",", "."); }
+    const UK: [RegExp, string][] = [[/kcal|calori|energia/i, "kcal"], [/prote|carbo|gordur|peso|massa|\(g\)/i, "g"], [/\bkg\b|carga/i, "kg"], [/\bml\b|água|agua|volume/i, "ml"], [/min|dura[cç]|tempo/i, "min"], [/reps?\b|repeti/i, "reps"], [/\bkm\b|dist[aâ]n/i, "km"]];
+    for (const f of spec.fields.filter((f) => f.type === "number")) { const u = f.label.match(/\(([^)]{1,8})\)/)?.[1] ?? UK.find(([r]) => r.test(f.label))?.[1]; if (!u || /R\$/.test(u)) continue; const v = l.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"))?.[1]; if (v) o[f.key] = v.replace(",", "."); }
     if (hasTime) {
       const tm = l.match(/tempo\s*:?\s*(\d{1,3})\s*min/i)?.[1]; const sv = l.match(/serve\w*\s*:?\s*(\d{1,2}\s*por[cç][oõ]es?)/i)?.[1];
       const body = l.split(/\s[-–:]\s/).slice(1).join(" - ").replace(/tempo\s*:?\s*\d{1,3}\s*min\.?/i, "").replace(/serve\w*\s*:?\s*\d{1,2}\s*por[cç][oõ]es?\.?/i, "").trim();

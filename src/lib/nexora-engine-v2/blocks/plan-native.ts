@@ -24,15 +24,52 @@ const HOME: Record<Intent, Block[]> = {
   collection: [{ type: "hero", variant: "photo" }, { type: "highlight", variant: "latest" }, { type: "kpi", variant: "row" }, { type: "carousel", variant: "photo" }, { type: "cards", variant: "side" }],
 };
 
-function forTab(name: string, i: number, it: Intent): ScreenPlan {
+/** Semente estável por app (prompt+abas): mesma entrada → mesma tela; apps diferentes → silhuetas diferentes. */
+export function seedOf(s: PlanInput): number {
+  let h = 2166136261; for (const c of (s.prompt || "") + "|" + s.tabs.join("|")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+const FREE: Record<string, string[]> = { hero: ["photo", "split", "text"], kpi: ["row", "grid"], chart: ["ring", "bars", "line"], cards: ["big", "side", "compact"], carousel: ["photo", "chip"], grid: ["photo", "tile"], checklist: ["round", "square"], streak: ["week", "flame"], highlight: ["latest", "top"], agenda: ["week", "list"] };
+/** Blocos deduzidos dos verbos do prompt (não do nicho). */
+function verbBlocks(p = ""): Block[] {
+  const o: Block[] = [];
+  if (/agend|hor[aá]rio|reserv/i.test(p)) o.push({ type: "agenda", variant: "list" });
+  if (/tarefa|checklist|lembrete|rotina/i.test(p)) o.push({ type: "checklist", variant: "round" });
+  if (/gr[aá]fico|evolu|tend[eê]ncia|relat[oó]rio/i.test(p)) o.push({ type: "chart", variant: "line" });
+  if (/destaque|promo|novidade|mais vendid/i.test(p)) o.push({ type: "highlight", variant: "top" });
+  if (/meta|objetivo|sequ[eê]ncia|streak/i.test(p)) o.push({ type: "streak", variant: "flame" });
+  return o;
+}
+/** Composição dinâmica: herói fica no topo; o resto vira unidades (split leva suas 2 peças), reordenadas e com variante pela semente. */
+export function composeHome(base: Block[], s: PlanInput): Block[] {
+  const seed = seedOf(s);
+  const have = new Set(base.map((b) => b.type));
+  const all = [...base, ...verbBlocks(s.prompt).filter((b) => !have.has(b.type))].slice(0, 7);
+  const head = all[0]?.type === "hero" ? [all[0]] : [];
+  const rest = all.slice(head.length); const units: Block[][] = [];
+  for (let i = 0; i < rest.length; i++) { if (rest[i].type === "split") { units.push(rest.slice(i, i + 3)); i += 2; } else units.push([rest[i]]); }
+  const r = units.length ? seed % units.length : 0;
+  const order = [...units.slice(r), ...units.slice(0, r)];
+  const vary = (b: Block, k: number): Block => { const v = FREE[b.type]; if (!v) return b; if (b.type === "hero" && !s.hasPhotos) return { ...b, variant: (["split", "text"] as const)[(seed >> 3) % 2] }; return { ...b, variant: v[(seed >> (k % 16)) % v.length] } as Block; };
+  return [...head, ...order.flat()].map(vary);
+}
+
+function forTab(name: string, i: number, it: Intent, s?: PlanInput): ScreenPlan {
   const n = name.toLowerCase();
+  const seed = s ? seedOf(s) + i : i;
   if (/perfil|conta|config|ajuste/.test(n)) return { tab: name, goal: "Seus dados e resumo", blocks: [{ type: "profile", variant: "stats" }] };
   if (/compra|despensa|mercado|lista/.test(n) && it === "cook") return { tab: name, goal: "Lista de compras", blocks: [{ type: "shop", variant: "list" }] };
   if (/hist[oó]rico|evolu|progresso|conclu|estat/.test(n)) return { tab: name, goal: "Sua evolução", blocks: [{ type: "chart", variant: "bars" }, { type: "timeline", variant: "day" }] };
   if (/agenda|calend|semana/.test(n)) return { tab: name, goal: "Sua semana", blocks: [{ type: "agenda", variant: "week" }] };
-  if (i === 0) return { tab: name, goal: "Visão do dia", blocks: HOME[it] };
+  if (i === 0) return { tab: name, goal: "Visão do dia", blocks: s ? composeHome(HOME[it], s) : HOME[it] };
+  if (/galeria|foto|portf[oó]lio|look/.test(n)) return { tab: name, goal: "Galeria", blocks: [{ type: "carousel", variant: "photo" }, { type: "grid", variant: "photo" }] };
+  if (/servi[cç]o|cat[aá]logo|card[aá]pio|produto|menu|pre[cç]o/.test(n)) return { tab: name, goal: "Escolha", blocks: [{ type: "cards", variant: (["big", "side", "compact"] as const)[seed % 3] }] };
+  if (/favorit|salv/.test(n)) return { tab: name, goal: "Seus salvos", blocks: [{ type: "highlight", variant: "latest" }, { type: "cards", variant: "compact" }] };
+  if (/meta|objetiv/.test(n)) return { tab: name, goal: "Suas metas", blocks: [{ type: "streak", variant: "flame" }, { type: "chart", variant: "ring" }] };
+  if (/tarefa|checklist|rotina|h[aá]bito/.test(n)) return { tab: name, goal: "Para fazer", blocks: [{ type: "checklist", variant: "round" }] };
   if (it === "money") return { tab: name, goal: "Por categoria", blocks: [{ type: "chart", variant: "bars" }, { type: "grid", variant: "tile" }] };
-  return { tab: name, goal: "Explorar", blocks: [{ type: "grid", variant: it === "tasks" ? "tile" : "photo" }] };
+  const alt: Block[][] = [[{ type: "grid", variant: it === "tasks" ? "tile" : "photo" }], [{ type: "cards", variant: "side" }], [{ type: "carousel", variant: "chip" }, { type: "cards", variant: "compact" }], [{ type: "highlight", variant: "top" }, { type: "grid", variant: "tile" }]];
+  return { tab: name, goal: "Explorar", blocks: alt[seed % alt.length] };
 }
 
 /** Reserva de medição: escalas citadas no prompt viram mostradores mesmo sem IA (só limites escritos). */
@@ -59,12 +96,12 @@ function nativePlan0(s: PlanInput): AppPlan {
   const it = intentOf(s);
   const meters = promptMeters(s.prompt);
   if (meters.length && it === "collection") {
-    return { intent: "telemetry", answers: { pain: "", best: "", useful: "" }, screens: s.tabs.map((t, i) => (!t ? { tab: "", goal: "", blocks: [] } : i === 0 ? { tab: t, goal: "Painel", blocks: [{ type: "hero", variant: "photo" }, ...meters] } : forTab(t, i, it))) };
+    return { intent: "telemetry", answers: { pain: "", best: "", useful: "" }, screens: s.tabs.map((t, i) => (!t ? { tab: "", goal: "", blocks: [] } : i === 0 ? { tab: t, goal: "Painel", blocks: [{ type: "hero", variant: "photo" }, ...meters] } : forTab(t, i, it, s))) };
   }
   return {
     intent: it,
     answers: { pain: "", best: "", useful: "" },
-    screens: s.tabs.map((t, i) => (t ? forTab(t, i, it) : { tab: "", goal: "", blocks: [] })),
+    screens: s.tabs.map((t, i) => (t ? forTab(t, i, it, s) : { tab: "", goal: "", blocks: [] })),
   };
 }
 

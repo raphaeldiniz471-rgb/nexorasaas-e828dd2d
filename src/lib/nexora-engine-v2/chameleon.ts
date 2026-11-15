@@ -78,10 +78,12 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
   const seeds = lines.map((l) => ({ l, title: l.split(/\s[-–:]\s/)[0].trim() })).filter((x) => x.title.length >= 2 && x.title.length <= 60).slice(0, 6);
   const samples = seeds.length ? seeds.map(({ l, title }) => {
     const g = title.match(/\(([^)]{2,24})\)/)?.[1]; const c = g && spec.categories.find((x) => x.toLowerCase() === g.trim().toLowerCase());
-    const o: Record<string, string> = { title: title.replace(/\s*\([^)]*\)\s*/g, " ").trim() || title, cat: c || spec.categories[0] };
+    const t0 = title.replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s*(?:[àa]s\s*)?\b([01]?\d|2[0-3])[:h]([0-5]\d)\b\s*/gi, " ").replace(/\s{2,}/g, " ").trim();
+    const nk = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); const c2 = spec.categories.find((x) => nk(x) === nk(t0 || title)) ?? spec.categories.find((x) => nk(t0 || title).includes(nk(x)) && nk(x).length >= 3);
+    const o: Record<string, string> = { title: t0 || title, cat: c || c2 || spec.categories[0] };
     // Universal: horário (HH:MM) e números com unidade da linha vão para os campos do formulário que combinam.
     const hm = l.match(/\b([01]?\d|2[0-3])[:h]([0-5]\d)\b/); const hf = spec.fields.find((f) => /hor[aá]rio|hora\b/i.test(f.label));
-    if (hm && hf) o[hf.key] = `${hm[1].padStart(2, "0")}:${hm[2]}`;
+    if (hm) o[hf ? hf.key : "hora"] = `${hm[1].padStart(2, "0")}:${hm[2]}`;
     for (const f of spec.fields.filter((f) => f.type === "number")) { const u = f.label.match(/\(([^)]{1,8})\)/)?.[1]; if (!u || /R\$/.test(u)) continue; const v = l.match(new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*${u.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"))?.[1]; if (v) o[f.key] = v.replace(",", "."); }
     if (hasTime) {
       const tm = l.match(/tempo\s*:?\s*(\d{1,3})\s*min/i)?.[1]; const sv = l.match(/serve\w*\s*:?\s*(\d{1,2}\s*por[cç][oõ]es?)/i)?.[1];
@@ -99,7 +101,8 @@ export function withDeclaredTabs(spec: ChamSpec, tabs: Array<{ title: string; li
       return { ...spec, tabs: out, samples: ex, categories: cats.slice(0, 8) };
     }
   }
-  return { ...spec, tabs: out, samples };
+  const needHora = samples.some((x) => (x as Record<string, string>).hora) && !spec.fields.some((f) => /hor[aá]rio|hora\b/i.test(f.label));
+  return { ...spec, tabs: out, samples, ...(needHora ? { fields: [...spec.fields, T("hora", "Horário")] } : {}) };
 }
 
 /** Lê uma linha de exercício: séries×reps, carga, descanso e grupo (parênteses ou "Treino A — Peito"). */
@@ -293,7 +296,7 @@ try{I=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}window.addEventListe
 function sv(){try{localStorage.setItem(K,JSON.stringify(I))}catch(e){}}
 function e(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var $=function(i){return document.getElementById(i)};$('hd').textContent=S.brand;var hh=new Date().getHours();$('gr').textContent=hh<12?'Bom dia':hh<18?'Boa tarde':'Boa noite';$('lg').onclick=function(){window.nxLogin&&window.nxLogin()};
-var hasCheck=S.fields.some(function(f){return f.type==='check'}),AM=S.fields.find(function(f){return f.type==='number'&&/R\\$/.test(f.label)}),IMG=S.img||{},INC=/receit|entrad|sal[aá]rio|renda|ganho/i;
+var hasCheck=S.fields.some(function(f){return f.type==='check'}),AM=S.fields.find(function(f){return f.type==='number'&&/R\\$/.test(f.label)}),IMG=(function(o){var n=function(s){return String(s||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim()},m={};for(var k in o)m[n(k)]=o[k];return typeof Proxy==='function'?new Proxy(o,{get:function(t,p){return typeof p==='string'?(t[p]||m[n(p)]):t[p]}}):o})(S.img||{}),INC=/receit|entrad|sal[aá]rio|renda|ganho/i;
 var CK=document.body.classList.contains('l-cook'),TF=S.fields.find(function(f){return f.type!=='long'&&/tempo|min\\b/i.test(f.label)}),PF=S.fields.find(function(f){return /por[cç]|rend|serve/i.test(f.label)}),LF=S.fields.filter(function(f){return f.type==='long'||/ingred|modo|passo|preparo/i.test(f.label)&&f!==TF});
 function ckMeta(x){return (TF&&x[TF.key]?'<span>⏱ '+e(x[TF.key])+(/^\\d+$/.test(String(x[TF.key]))?' min':'')+'</span>':'')+(PF&&x[PF.key]?'<span>🍽 '+e(x[PF.key])+'</span>':'')}
 function cook(x){var z=document.createElement('div'),ph=IMG[x.cat]||IMG[x.title]||S.hero,m=parseInt(TF&&x[TF.key])||10,lf=0,tm=0,mul=1,steps=[];LF.forEach(function(f){String(x[f.key]||'').split(/\\n|;|\\.\\s+/).map(function(s){return s.trim()}).filter(function(s){return s.length>2}).forEach(function(s){steps.push(s)})});

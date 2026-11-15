@@ -247,6 +247,10 @@ function hasCommerceVerdict(p: string): boolean {
   return false;
 }
 
+/** Itens soltos do pedido (linhas com marcador), fora da linha de abas — semente universal quando a IA renomeia as abas. */
+export function promptBullets(prompt: string): string[] {
+  return prompt.split(/\r?\n/).filter((l) => /^\s*(?:[-–•*]|\d{1,2}[.)])\s+\S/.test(l) && !/^\s*\W*\s*abas?\b/i.test(l)).map((l) => l.replace(/^\s*(?:[-–•*]|\d{1,2}[.)])\s+/, "").trim()).filter((l) => l.length >= 2 && l.length <= 120).slice(0, 12);
+}
 export function runEngineV2(input: V2Input): V2Result {
   const stages: string[] = [];
   try {
@@ -266,7 +270,7 @@ export function runEngineV2(input: V2Input): V2Result {
       const name = cleanLabel(ar.appName) || (named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App"));
       let spec = buildChameleonSpec(`${input.prompt}\n${hint}`, name);
       spec = withAiFields(spec, ar.fields ?? [], ar.categories ?? []);
-      if (ar.tabs.length >= 2) { const dt = extractDeclaredTabs(input.prompt); const k = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); spec = withDeclaredTabs(spec, ar.tabs.map((t) => ({ title: t.name, lines: dt.find((d) => k(d.title) === k(t.name))?.lines ?? [] }))); }
+      if (ar.tabs.length >= 2) { const dt = extractDeclaredTabs(input.prompt); const k = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); const tl = ar.tabs.map((t, i) => ({ title: t.name, lines: (dt.find((d) => k(d.title) === k(t.name)) ?? dt.find((d) => k(d.title).includes(k(t.name)) || k(t.name).includes(k(d.title))) ?? (dt.length === ar.tabs.length ? dt[i] : undefined))?.lines ?? [] })); if (!tl.some((t) => t.lines.length)) { const bl = promptBullets(input.prompt); const tg = tl.find((t) => !/^in[ií]cio$|perfil|conta|config|ajuste/i.test(k(t.title))) ?? tl[0]; if (bl.length && tg) tg.lines = bl; } spec = withDeclaredTabs(spec, tl); }
       const lum = (h: string) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map((c) => c + c).join("") : x.slice(0, 6); const n = parseInt(f, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000; };
       const accent = ar.theme.colors.find((c) => { const l = lum(c); return l > 60 && l < 215; });
       const bg = ar.theme.colors.find((c) => ar.theme.mode === "dark" ? lum(c) < 40 : lum(c) > 235);

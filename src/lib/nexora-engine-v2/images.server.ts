@@ -9,7 +9,7 @@ const GATEWAY = "https://ai.gateway.lovable.dev";
 const MODEL = "openai/gpt-image-2.5-sunburst";
 export const HERO_QUALITY = "medium";
 export const ITEM_QUALITY = "medium";
-const MAX_IMAGES = 12;
+const MAX_IMAGES = 20; // lote paralelo: cobre capa à parte + todos os itens/equipe
 // Teto de espera do lote: a borda corta requisições longas (~30s). O que ficar pronto entra;
 // o que atrasar mantém o visual padrão — o projeto é sempre entregue.
 export const IMAGE_BATCH_DEADLINE_MS = 14_000;

@@ -163,8 +163,20 @@ export function pickHeaderBrand(prompt: string): string | null {
 /** Motor Camaleão: ação genérica deduzida do que o item é — nunca de um molde de nicho. */
 export type ChameleonAct = "reserve" | "order" | "plan";
 export const ACT_LABEL: Record<ChameleonAct, string> = { reserve: "Reservar", order: "Adicionar", plan: "Assinar" };
-export function actOf(tab: string, line: string): ChameleonAct {
+const SVC_NICHE = /barbear|sal[aã]o|est[eé]tic|cl[ií]nic|consult|tatu|manicure|sobrancelh|massag|spa\b|borrach|oficina|mec[aâ]nic|guincho|lava-?jato|pet ?shop|banho e tosa|dentist|fisio|psic|advoc|servi[cç]os?\b/i;
+const REPAIR = /borrach|oficina|mec[aâ]nic|guincho|conserto|reparo|socorro|troca de|instala|manuten|alinhament|balanceament|lava-?jato/i;
+/** Rótulo do botão deduzido do contexto (prompt + aba + item) — universal, nunca "Adicionar" em serviço. */
+export function actLabel(a: ChameleonAct, tab: string, line: string, prompt = ""): string {
+  if (a === "plan") return "Assinar";
+  if (a === "order") return /card[aá]pio|lanche|bebida|comida|pizza|delivery|restaurante|caf[eé]/i.test(`${prompt} ${tab}`) ? "Pedir" : "Adicionar";
+  if (/\/\s*(?:noite|di[aá]ria|hora|h)\b|sala|quarto|su[ií]te|espa[cç]o|mesa|quadra/i.test(`${tab} ${line}`)) return "Reservar";
+  if (REPAIR.test(`${tab} ${line}`) || REPAIR.test(prompt)) return "Solicitar";
+  return "Agendar";
+}
+export function actOf(tab: string, line: string, prompt = ""): ChameleonAct {
   const s = `${tab} ${line}`.toLowerCase();
+  if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
+  if (prompt && SVC_NICHE.test(prompt) && !/card[aá]pio|bebida|produto|loja|lanche/i.test(tab)) return "reserve";
   if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
   if (/\/\s*(?:hora|h|dia|di[aá]ria|noite|sess[aã]o)\b|reserv|agend|sala|consulta|sess[aã]o/.test(s)) return "reserve";
   return "order";
@@ -347,13 +359,13 @@ export function renderTabbedApp(brand: string, prompt: string, tabs: DeclaredTab
     const items = t.lines.map((l) => {
       const price = l.match(PRICE)?.[0];
       const [name, ...rest] = l.replace(PRICE, "").split(/\s*[:\-–]\s+/);
-      const a = actOf(t.title, l), n = esc(clean(name)), d = esc(rest.join(" — ")), pr = esc(price ?? "");
+      const a = actOf(t.title, l, prompt), lb = actLabel(a, t.title, l, prompt), n = esc(clean(name)), d = esc(rest.join(" — ")), pr = esc(price ?? "");
       // data-k/n/d/p/a: marcadores estáveis para a IA redesenhar o cartão (applyTabsShell) sem perder dados/ação.
       const hl = price && first ? (first = false, " hl") : "";
       const gif = !price && gym ? findGif(clean(name)) : null;
       if (gif) { const id = "nx-ex-" + norm(clean(name)).replace(/\s+/g, "-").slice(0, 40); return `<article class="c ex w" data-k="info" data-d="${esc(l)}"><img class="exg" src="${gif}" alt="${n}" loading="lazy"><b>${n}</b>${rest.length ? `<p>${d}</p>` : ""}<form class="lg" data-id="${id}"><input name="s" inputmode="numeric" placeholder="Séries"><input name="r" placeholder="Reps"><input name="c" placeholder="Carga (kg)"><button class="go">Salvar carga</button></form></article>`; }
       return price
-        ? `<article class="c${hl}" data-k="item" data-n="${n}" data-d="${d}" data-p="${pr}" data-a="${a}">${photo(name) ? `<img class="ct" src="${esc(photo(name)!)}" alt="${n}" loading="lazy">` : `<i class="ic" aria-hidden="true">${esc(clean(name).charAt(0).toUpperCase())}</i>`}<div class="tx"><b>${n}</b>${rest.length ? `<p>${d}</p>` : ""}</div><div class="ac"><span class="pr">${pr}</span><button class="go" data-act="${a}" data-item="${n}" data-price="${pr}">${ACT_LABEL[a]}</button></div></article>`
+        ? `<article class="c${hl}" data-k="item" data-n="${n}" data-d="${d}" data-p="${pr}" data-a="${a}" data-l="${esc(lb)}">${photo(name) ? `<img class="ct" src="${esc(photo(name)!)}" alt="${n}" loading="lazy">` : `<i class="ic" aria-hidden="true">${esc(clean(name).charAt(0).toUpperCase())}</i>`}<div class="tx"><b>${n}</b>${rest.length ? `<p>${d}</p>` : ""}</div><div class="ac"><span class="pr">${pr}</span><button class="go" data-act="${a}" data-item="${n}" data-price="${pr}">${esc(lb)}</button></div></article>`
         : `<article class="c${l.length > 40 ? " w" : ""}" data-k="info" data-d="${esc(l)}">${team && photo(l.split(/\s*[:\-–]\s+/)[0]) ? `<img class="avp" src="${esc(photo(l.split(/\s*[:\-–]\s+/)[0])!)}" alt="" loading="lazy">` : team ? `<i class="av" aria-hidden="true">${esc(clean(l.split(/\s*[:\-–]\s+/)[0]).split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase())}</i>` : infoIcon(l)}<p class="in">${esc(l.replace(/^[-–•*\s]+/, ""))}</p></article>`;
     }).join("");
     const kind = team ? (t.lines.some((l) => photo(l.split(/\s*[:\-–]\s+/)[0])) ? " k-team k-car" : " k-team") : /hor[aá]rio|local|endere|contato|onde/i.test(t.title) ? " k-loc" : i === 0 ? " k-home" : "";
@@ -370,7 +382,7 @@ ${digital ? digitalCss(dk, dark) + DIGITAL_JS : ""}${entryGate(brand)}<div class
 }
 
 /** Itens das abas que merecem foto: serviços com preço e nomes da equipe (mesma chave que `photo()` usa). */
-export function tabPhotoSubjects(prompt: string, max = 8): { items: string[]; team: string[] } {
+export function tabPhotoSubjects(prompt: string, max = 20): { items: string[]; team: string[] } {
   const declared = extractDeclaredTabs(prompt), items: string[] = [], team: string[] = [];
   // Sem abas escritas: o app de telas é montado do próprio texto → fotos das linhas com preço.
   const tabs = declared.length >= 2 ? declared : [{ title: "Catálogo", lines: String(prompt ?? "").split(/\r?\n|(?<=[.!?])\s+/).map((x) => unquote(x).replace(/\*\*/g, "").replace(/^[\s\-–•*>]+/, "").trim()).filter((x) => PRICE.test(x)) }];

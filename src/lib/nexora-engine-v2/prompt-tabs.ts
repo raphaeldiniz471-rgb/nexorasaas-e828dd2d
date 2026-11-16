@@ -113,15 +113,21 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     const ls = p.split(/\r?\n/), ai = ls.findIndex((l) => /^\s*(?:\*\*)?\s*abas?\s*(?:\*\*)?\s*:?\s*(?:\*\*)?\s*$/i.test(l));
     if (ai >= 0) {
       const out: DeclaredTab[] = []; let at: DeclaredTab | null = null;
+      const fk = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
       for (const raw of ls.slice(ai + 1)) {
         const t = raw.replace(/\*\*/g, "").trim(); if (!t) continue;
         const bullet = /^[-–•*]\s+/.test(t), body = clean(t.replace(/^[-–•*]\s+/, ""));
+        // "- Agendar" logo após "Abas:" é o nome da aba (mesmo sem itens) — telas funcionais nunca somem.
+        if (bullet && !at && body.length <= 28 && !PRICE.test(body)) { if (!out.some((o) => fk(o.title) === fk(body))) out.push({ title: titleOf(body), lines: [] }); continue; }
+        const hk = !bullet && t.match(/^([A-Za-zÀ-ú][A-Za-zÀ-ú &]{1,27}?)\s*:?\s*$/);
+        const same = hk ? out.find((o) => fk(o.title) === fk(titleOf(hk[1]))) : undefined;
+        if (same) { at = same; continue; }
         const h = !bullet && t.match(/^([A-Za-zÀ-ú][A-Za-zÀ-ú &]{1,27}?)\s*:?\s*$/);
         if (h && !PRICE.test(t) && !/whats|telefone|endere/i.test(t)) { at = { title: titleOf(h[1]), lines: [] }; out.push(at); continue; }
         if (bullet && at && body.length >= 3) { at.lines.push(body); continue; }
         if (!bullet) break; // texto solto encerra a lista de abas
       }
-      if (out.length >= 2) return out.slice(0, 5);
+      if (out.length >= 2) return out.slice(0, 6);
     }
     const inl = p.match(/\babas?[ \t]*(?:\([^)]*\))?[ \t]*:[ \t]*([^.\n]{3,200})/i);
     if (inl) {
@@ -147,7 +153,7 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     if (prose.length >= 2) return fillProse(p, prose.slice(0, 5));
     return [];
   }
-  return tabs.slice(0, 5);
+  return tabs.slice(0, 6);
 }
 
 /** O prompt declarou ≥2 abas e não pediu um app de rotina → as abas do prompt mandam. */
@@ -179,7 +185,7 @@ export function pickHeaderBrand(prompt: string): string | null {
 export type ChameleonAct = "reserve" | "order" | "plan";
 export const ACT_LABEL: Record<ChameleonAct, string> = { reserve: "Reservar", order: "Adicionar", plan: "Assinar" };
 const SVC_NICHE = /barbear|sal[aã]o|est[eé]tic|cl[ií]nic|consult|tatu|manicure|sobrancelh|massag|spa\b|borrach|oficina|mec[aâ]nic|guincho|lava-?jato|pet ?shop|banho e tosa|dentist|fisio|psic|advoc/i;
-const REPAIR = /borrach|oficina|mec[aâ]nic|guincho|conserto|reparo|socorro|troca de|instala|manuten|alinhament|balanceament|lava-?jato/i;
+const REPAIR = /borrach|oficina|mec[aâ]nic|guincho|conserto|reparo|socorro|balanceament|lava-?jato|(?:troca|alinhament\w*|manuten\w*|instala\w*)\s+(?:de\s+|d[oa]s?\s+)?(?:pneu|roda|freio|[oó]leo do motor|motor|carro|ve[ií]culo|moto|bateria|ar[- ]condicionado|el[eé]tric|hidr[aá]ulic)/i;
 /** Rótulo do botão deduzido do contexto (prompt + aba + item) — universal, nunca "Adicionar" em serviço. */
 export function actLabel(a: ChameleonAct, tab: string, line: string, prompt = ""): string {
   if (a === "plan") return "Assinar";
@@ -198,7 +204,21 @@ export function actOf(tab: string, line: string, prompt = ""): ChameleonAct {
   if (/\/\s*(?:hora|h|dia|di[aá]ria|noite|sess[aã]o)\b|reserv|agend|sala|consulta|sess[aã]o/.test(s)) return "reserve";
   return "order";
 }
-const WA = (p: string) => { const m = p.match(/(?:whats\w*|telefone|contato)[^\d+]{0,20}(\+?55)?\s*\(?(\d{2})\)?\s*(9?\d{4})[-\s]?(\d{4})/i); return m ? `55${m[2]}${m[3]}${m[4]}` : ""; };
+export const WA = (p: string) => { const m = p.match(/(?:whats\w*|zap\w*|wpp|telefone|celular|fone|contato|n[uú]mero)[^\d+]{0,20}(\+?55)?\s*\(?(\d{2})\)?\s*(9?\d{4})[-\s]?(\d{4})/i) ?? p.match(/(?<![\d,.])(\+?55)?\s*\(?([1-9]\d)\)?\s*(9\d{4})[-\s]?(\d{4})(?![\d,])/); return m ? `55${m[2]}${m[3]}${m[4]}` : ""; };
+/** Horário e dias de funcionamento lidos do prompt ("terça a sábado, das 09h às 20h"); sem dado → padrão comercial. */
+const DOW = ["dom", "seg", "ter", "qua", "qui", "sex", "s[aá]b"];
+export function openingHours(p: string): { from: number; to: number; days: number[] } {
+  const t = String(p ?? "").toLowerCase();
+  const h = t.match(/(?:das?|de)\s*(\d{1,2})(?::\d{2})?\s*h?\s*(?:às|as|a|até|-|–)\s*(\d{1,2})(?::\d{2})?\s*h/);
+  let from = 9, to = 18;
+  if (h) { const a = +h[1], b = +h[2]; if (a < 24 && b <= 24 && b !== a) { from = a; to = b > a ? b : b + 24; } }
+  const ix = (w: string) => DOW.findIndex((d) => new RegExp("^" + d).test(w));
+  const r = t.match(/\b(dom\w*|seg\w*|ter[cç]\w*|qua\w*|qui\w*|sex\w*|s[aá]b\w*)\s*(?:a|à|até|-|–)\s*(dom\w*|seg\w*|ter[cç]\w*|qua\w*|qui\w*|sex\w*|s[aá]b\w*)/);
+  let days = [1, 2, 3, 4, 5, 6];
+  if (r) { const a = ix(r[1]), b = ix(r[2]); if (a >= 0 && b >= 0) { days = []; for (let d = a; ; d = (d + 1) % 7) { days.push(d); if (d === b || days.length > 7) break; } } }
+  else if (/todos os dias|diariamente|24\s*h/.test(t)) days = [0, 1, 2, 3, 4, 5, 6];
+  return { from, to, days };
+}
 
 const SVG = (d: string) => `<i class="ii" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg></i>`;
 /** Ícone contextual do cartão informativo, deduzido do próprio texto (sem inventar conteúdo). */
@@ -222,8 +242,10 @@ export function opsPanel(title: string, tabs: DeclaredTab[], prompt: string, bra
   const w = WA(prompt), svcs = tabs.flatMap((x) => x.lines.filter((l) => PRICE.test(l)).map((l) => clean(l.replace(PRICE, "").split(/\s*[:\-–]\s+/)[0])));
   const send = (msg: string) => w ? `window.open('https://wa.me/${w}?text='+encodeURIComponent(${msg}),'_blank')` : "0";
   if (/agend|agenda|hor[aá]rio|reserv|marcar/i.test(title)) {
-    const slots = ["09:00","10:00","11:00","14:00","15:00","16:00","17:00"].map((h) => `<label class="sl"><input type="radio" name="h" value="${h}" required><span>${h}</span></label>`).join("");
-    return `<form class="c f bk" onsubmit="event.preventDefault();var f=Object.fromEntries(new FormData(this)),k='nx-agenda',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(f);localStorage.setItem(k,JSON.stringify(a));try{var M=document.querySelector('meta[name=nx-app]'),at=Date.parse(f.d+'T'+f.h),tl=String(f.t||'').replace(/\\D/g,'');if(M&&M.getAttribute('data-api')&&at&&tl.length>=10)fetch(M.getAttribute('data-api')+'/api/public/app-bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p:M.content,sv:f.s||'Agendamento',pr:'',at:at,min:60,n:f.n,t:tl})}).catch(function(){})}catch(_){}this.querySelector('small').textContent='Agendado: '+(f.s||'')+' em '+f.d+' às '+f.h+'.';${send(`'Olá ${esc(brand)}, quero agendar '+(f.s||'')+' em '+f.d+' às '+f.h+' — '+f.n`)}">${svcs.length ? `<select name="s" required><option value="">Escolha o serviço</option>${svcs.map((x) => `<option>${esc(x)}</option>`).join("")}</select>` : ""}<input name="d" type="date" required><div class="sls">${slots}</div><input name="n" placeholder="Seu nome" required><input name="t" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" required><button>Confirmar agendamento</button><small></small></form>`;
+    const oh = openingHours(prompt), hs: string[] = [];
+    for (let x = oh.from; x < oh.to && hs.length < 16; x++) hs.push(`${String(x % 24).padStart(2, "0")}:00`);
+    const slots = hs.map((h) => `<label class="sl"><input type="radio" name="h" value="${h}" required><span>${h}</span></label>`).join("");
+    return `<form class="c f bk" onsubmit="event.preventDefault();var f=Object.fromEntries(new FormData(this)),k='nx-agenda',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(f);localStorage.setItem(k,JSON.stringify(a));try{var M=document.querySelector('meta[name=nx-app]'),at=Date.parse(f.d+'T'+f.h),tl=String(f.t||'').replace(/\\D/g,'');if(M&&M.getAttribute('data-api')&&at&&tl.length>=10)fetch(M.getAttribute('data-api')+'/api/public/app-bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p:M.content,sv:f.s||'Agendamento',pr:'',at:at,min:60,n:f.n,t:tl})}).catch(function(){})}catch(_){}this.querySelector('small').textContent='Agendado: '+(f.s||'')+' em '+f.d+' às '+f.h+'.';${send(`'Olá ${esc(brand)}, quero agendar '+(f.s||'')+' em '+f.d+' às '+f.h+' — '+f.n`)}">${svcs.length ? `<select name="s" required><option value="">Escolha o serviço</option>${svcs.map((x) => `<option>${esc(x)}</option>`).join("")}</select>` : ""}<input name="d" type="date" required data-days="${oh.days.join(",")}" onchange="var g=new Date(this.value+'T12:00').getDay(),ok=(this.dataset.days||'').split(',').indexOf(String(g))>=0;this.setCustomValidity(ok?'':'Fechado neste dia. Escolha outra data.');this.reportValidity()"><div class="sls">${slots}</div><input name="n" placeholder="Seu nome" required><input name="t" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" required><button>Confirmar agendamento</button><small></small></form>`;
   }
   if (/socorro|emerg|sos|urg|guincho|resgate/i.test(title)) {
     return `<div class="c f sos"><p class="in">Precisa de ajuda agora? Envie sua localização em um toque.</p><button class="go" onclick="var b=this,go=function(l){${send(`'Socorro! Preciso de atendimento. '+l`)};b.textContent='Pedido enviado'};navigator.geolocation?navigator.geolocation.getCurrentPosition(function(p){go('https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude)},function(){go('')}):go('')">Pedir socorro agora</button>${w ? `<a class="go" href="tel:+${w}">Ligar</a>` : ""}</div>`;

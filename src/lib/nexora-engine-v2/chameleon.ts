@@ -229,7 +229,7 @@ export function renderChameleonApp(spec: ChamSpec): string {
   const at = (i: number) => comp.screens[i] ?? "";
   // Fase 1 — canvas livre: com planta na tela inicial, busca/filtros/KPI fixos saem e a planta abre a tela.
   const free = !!at(0).trim();
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="nx-app" content="chameleon"><title>${esc(spec.brand)}</title>
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${esc(spec.brand)}</title>
 <style>
 :root{--a:${spec.color};--p:${spec.color};${spec.theme === "dark" ? "--bg:#0b0b0d;--sf:#17171a;--tx:#f4f4f5;--mu:#a1a1aa;--ln:#27272a" : "--bg:#f7f7f8;--sf:#fff;--tx:#18181b;--mu:#71717a;--ln:#e4e4e7"}${spec.bg && /^#[0-9a-f]{3,6}$/i.test(spec.bg) ? `;--bg:${spec.bg}` : ""};--bd:var(--ln)}
 .hero{position:relative;margin:4px 0 14px;border-radius:22px;overflow:hidden;min-height:170px;background:linear-gradient(135deg,color-mix(in srgb,var(--a) 45%,var(--sf)),var(--sf));display:flex;align-items:flex-end}.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(0,0,0,.72))}.hero div{position:relative;z-index:1;padding:16px;color:#fff}.hero small{opacity:.85;font-size:12px}.hero b{display:block;font-size:20px;margin:2px 0}.hero p{font-size:13px;opacity:.9}

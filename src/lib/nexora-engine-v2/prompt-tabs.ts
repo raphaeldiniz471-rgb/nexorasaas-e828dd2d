@@ -169,7 +169,7 @@ export function pickHeaderBrand(prompt: string): string | null {
   const p = String(prompt ?? "");
   const q = p.match(/\b(?:aplicativo|app)\b[^\n"“]{0,60}?["“]([^"”\n]{3,80})["”]/i);
   if (q) return q[1].split(/\s+[-–|]\s+/)[0].trim();
-  const m = p.match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im)
+  const m = p.match(/^\s*(?:aplicativo|app)\b(?:(?!abas|servi[cç]|produt|itens|menu|telas|card[aá]pio)[^:\n]){0,40}:\s*([^\n]{3,60})$/im)
     ?? p.match(/\b(?:[Aa]plicativo|[Aa]pp|APP)\b[^\n.:]{0,30}?\b(?:para|pro|pra)\s+(?:(?:o|a|os|as)\s+)?(?:(?:estabelecimento|empresa|neg[oó]cio|loja)\s+)?([A-ZÀ-Ú][^\n.,;:]{2,60})/)
     ?? p.match(/\b(?:[Aa]plicativo|[Aa]pp|APP)\b[^\n.:]{0,40}?\b(?:d[aoe]s?|estabelecimento|loja)\s+([A-ZÀ-Ú][^\n.,;:]{2,60})/);
   return m ? m[1].replace(/\s+(?:com|que|onde|tema|no|na|em)\b.*$/i, "").replace(/[.;]+$/, "").trim() || null : null;

@@ -6,7 +6,7 @@ describe("cards com foto", () => {
   it("serviço com foto vira miniatura e mantém a ação", () => {
     const h = renderTabbedApp("Don", "app barbearia", tabs, null, imgs);
     expect(h).toContain('class="ct" src="https://x.test/c.jpg"');
-    expect(h).toContain('data-act="order"');
+    expect(h).toContain('data-act="reserve"'); expect(h).toContain('>Agendar</button>');
     expect(h).toMatch(/class="(bt|hk|he)"/);
     expect(h).toContain("k-car");
   });

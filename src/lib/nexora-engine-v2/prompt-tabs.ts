@@ -170,8 +170,9 @@ export function pickHeaderBrand(prompt: string): string | null {
   const q = p.match(/\b(?:aplicativo|app)\b[^\n"“]{0,60}?["“]([^"”\n]{3,80})["”]/i);
   if (q) return q[1].split(/\s+[-–|]\s+/)[0].trim();
   const m = p.match(/^\s*(?:aplicativo|app)\b[^:\n]{0,40}:\s*([^\n]{3,60})$/im)
-    ?? p.match(/\b(?:aplicativo|app)\b[^\n.:]{0,30}?\bpara\s+(?:o|a|os|as)\s+([A-ZÀ-Ú][^\n.,;:]{2,60})/);
-  return m ? m[1].replace(/[.;]+$/, "").trim() : null;
+    ?? p.match(/\b(?:aplicativo|app)\b[^\n.:]{0,30}?\b(?:para|pro|pra)\s+(?:(?:o|a|os|as)\s+)?(?:(?:estabelecimento|empresa|neg[oó]cio|loja)\s+)?([A-ZÀ-Ú][^\n.,;:]{2,60})/)
+    ?? p.match(/\b(?:aplicativo|app)\b[^\n.:]{0,40}?\b(?:d[aoe]s?|estabelecimento|loja)\s+([A-ZÀ-Ú][^\n.,;:]{2,60})/);
+  return m ? m[1].replace(/\s+(?:com|que|onde|tema|no|na|em)\b.*$/i, "").replace(/[.;]+$/, "").trim() || null : null;
 }
 
 /** Motor Camaleão: ação genérica deduzida do que o item é — nunca de um molde de nicho. */
@@ -222,7 +223,7 @@ export function opsPanel(title: string, tabs: DeclaredTab[], prompt: string, bra
   const send = (msg: string) => w ? `window.open('https://wa.me/${w}?text='+encodeURIComponent(${msg}),'_blank')` : "0";
   if (/agend|agenda|hor[aá]rio|reserv|marcar/i.test(title)) {
     const slots = ["09:00","10:00","11:00","14:00","15:00","16:00","17:00"].map((h) => `<label class="sl"><input type="radio" name="h" value="${h}" required><span>${h}</span></label>`).join("");
-    return `<form class="c f bk" onsubmit="event.preventDefault();var f=Object.fromEntries(new FormData(this)),k='nx-agenda',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(f);localStorage.setItem(k,JSON.stringify(a));this.querySelector('small').textContent='Agendado: '+(f.s||'')+' em '+f.d+' às '+f.h+'.';${send(`'Olá ${esc(brand)}, quero agendar '+(f.s||'')+' em '+f.d+' às '+f.h+' — '+f.n`)}">${svcs.length ? `<select name="s" required><option value="">Escolha o serviço</option>${svcs.map((x) => `<option>${esc(x)}</option>`).join("")}</select>` : ""}<input name="d" type="date" required><div class="sls">${slots}</div><input name="n" placeholder="Seu nome" required><button>Confirmar agendamento</button><small></small></form>`;
+    return `<form class="c f bk" onsubmit="event.preventDefault();var f=Object.fromEntries(new FormData(this)),k='nx-agenda',a=JSON.parse(localStorage.getItem(k)||'[]');a.push(f);localStorage.setItem(k,JSON.stringify(a));try{var M=document.querySelector('meta[name=nx-app]'),at=Date.parse(f.d+'T'+f.h),tl=String(f.t||'').replace(/\\D/g,'');if(M&&M.getAttribute('data-api')&&at&&tl.length>=10)fetch(M.getAttribute('data-api')+'/api/public/app-bookings',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({p:M.content,sv:f.s||'Agendamento',pr:'',at:at,min:60,n:f.n,t:tl})}).catch(function(){})}catch(_){}this.querySelector('small').textContent='Agendado: '+(f.s||'')+' em '+f.d+' às '+f.h+'.';${send(`'Olá ${esc(brand)}, quero agendar '+(f.s||'')+' em '+f.d+' às '+f.h+' — '+f.n`)}">${svcs.length ? `<select name="s" required><option value="">Escolha o serviço</option>${svcs.map((x) => `<option>${esc(x)}</option>`).join("")}</select>` : ""}<input name="d" type="date" required><div class="sls">${slots}</div><input name="n" placeholder="Seu nome" required><input name="t" type="tel" inputmode="tel" placeholder="WhatsApp com DDD" required><button>Confirmar agendamento</button><small></small></form>`;
   }
   if (/socorro|emerg|sos|urg|guincho|resgate/i.test(title)) {
     return `<div class="c f sos"><p class="in">Precisa de ajuda agora? Envie sua localização em um toque.</p><button class="go" onclick="var b=this,go=function(l){${send(`'Socorro! Preciso de atendimento. '+l`)};b.textContent='Pedido enviado'};navigator.geolocation?navigator.geolocation.getCurrentPosition(function(p){go('https://maps.google.com/?q='+p.coords.latitude+','+p.coords.longitude)},function(){go('')}):go('')">Pedir socorro agora</button>${w ? `<a class="go" href="tel:+${w}">Ligar</a>` : ""}</div>`;

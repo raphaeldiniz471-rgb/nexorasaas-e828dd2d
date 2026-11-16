@@ -163,7 +163,7 @@ export function pickHeaderBrand(prompt: string): string | null {
 /** Motor Camaleão: ação genérica deduzida do que o item é — nunca de um molde de nicho. */
 export type ChameleonAct = "reserve" | "order" | "plan";
 export const ACT_LABEL: Record<ChameleonAct, string> = { reserve: "Reservar", order: "Adicionar", plan: "Assinar" };
-const SVC_NICHE = /barbear|sal[aã]o|est[eé]tic|cl[ií]nic|consult|tatu|manicure|sobrancelh|massag|spa\b|borrach|oficina|mec[aâ]nic|guincho|lava-?jato|pet ?shop|banho e tosa|dentist|fisio|psic|advoc|servi[cç]os?\b/i;
+const SVC_NICHE = /barbear|sal[aã]o|est[eé]tic|cl[ií]nic|consult|tatu|manicure|sobrancelh|massag|spa\b|borrach|oficina|mec[aâ]nic|guincho|lava-?jato|pet ?shop|banho e tosa|dentist|fisio|psic|advoc/i;
 const REPAIR = /borrach|oficina|mec[aâ]nic|guincho|conserto|reparo|socorro|troca de|instala|manuten|alinhament|balanceament|lava-?jato/i;
 /** Rótulo do botão deduzido do contexto (prompt + aba + item) — universal, nunca "Adicionar" em serviço. */
 export function actLabel(a: ChameleonAct, tab: string, line: string, prompt = ""): string {
@@ -176,7 +176,7 @@ export function actLabel(a: ChameleonAct, tab: string, line: string, prompt = ""
 export function actOf(tab: string, line: string, prompt = ""): ChameleonAct {
   const s = `${tab} ${line}`.toLowerCase();
   if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
-  if (prompt && SVC_NICHE.test(prompt) && !/card[aá]pio|bebida|produto|loja|lanche/i.test(tab)) return "reserve";
+  if (prompt && SVC_NICHE.test(prompt) && !/card[aá]pio|bebida|produto|loja|lanche|caf[eé]|comida|bar\b/i.test(tab)) return "reserve";
   if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
   if (/\/\s*(?:hora|h|dia|di[aá]ria|noite|sess[aã]o)\b|reserv|agend|sala|consulta|sess[aã]o/.test(s)) return "reserve";
   return "order";

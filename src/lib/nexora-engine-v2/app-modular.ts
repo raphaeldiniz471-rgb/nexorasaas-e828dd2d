@@ -15,7 +15,10 @@ import { hasSovereignTabs, entryGate } from "./prompt-tabs";
 
 /** Intenção explícita de aplicativo, em qualquer nicho. */
 export function isAppIntent(prompt: string): boolean {
-  return /\b(aplicativos?|apps?|mobile|pwa)\b/i.test(String(prompt ?? ""));
+  const p = String(prompt ?? "");
+  if (/\b(aplicativos?|apps?|mobile|pwa)\b/i.test(p)) return true;
+  // "sistema/plataforma" só vira app quando pede telas de uso (abas, agendar, pedidos, área do cliente) — site institucional continua site.
+  return /\b(sistema|plataforma)\b/i.test(p) && /\b(abas?|telas?|agend\w*|pedidos?|[aá]rea do (?:cliente|aluno)|login|cadastr\w*|gerenci\w*|controle)\b/i.test(p) && !/\b(site|landing|p[aá]gina)\b/i.test(p);
 }
 
 const HARD_SAAS = /\b(saas|crm|erp|sistema\s+de\s+gest[aã]o|multi-?empresas?|multi-?tenant)\b/i;

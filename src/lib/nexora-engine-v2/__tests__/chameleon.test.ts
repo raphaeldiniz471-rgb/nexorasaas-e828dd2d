@@ -31,3 +31,15 @@ describe("motor camaleão: abas soberanas", () => {
     expect(actOf("Planos", "Nomad - R$ 380 / mês")).toBe("plan");
   });
 });
+
+import { extractDeclaredTabs as _xt, actOf as _ao } from "../prompt-tabs";
+describe("abas em lista após 'Abas:' e produto em app de serviço", () => {
+  it("lê 'Abas:' sozinho seguido de 'Nome:' e itens", () => {
+    const t = _xt("App pet shop\nAbas:\nServiços:\n- Banho R$ 45\nProdutos:\n- Ração 15kg R$ 189\nHistórico\nPerfil");
+    expect(t.map((x) => x.title)).toEqual(["Serviços", "Produtos", "Histórico", "Perfil"]);
+  });
+  it("produto vira compra mesmo em pet shop", () => {
+    expect(_ao("Produtos", "Ração premium R$ 189", "pet shop banho e tosa")).toBe("order");
+    expect(_ao("Serviços", "Banho R$ 45", "pet shop banho e tosa")).toBe("reserve");
+  });
+});

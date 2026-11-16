@@ -109,7 +109,21 @@ export function extractDeclaredTabs(prompt: string): DeclaredTab[] {
     if (cur && t && !STYLE_LINE.test(t) && t.length >= 3) cur.lines.push(t);
   }
   if (tabs.length < 2) {
-    const inl = p.match(/\babas?\s*(?:\([^)]*\))?\s*:\s*([^.\n]{3,200})/i);
+    // "Abas:" sozinho na linha → cada linha seguinte "Nome:" ou palavra curta vira aba; "- item" entra na aba atual.
+    const ls = p.split(/\r?\n/), ai = ls.findIndex((l) => /^\s*(?:\*\*)?\s*abas?\s*(?:\*\*)?\s*:?\s*(?:\*\*)?\s*$/i.test(l));
+    if (ai >= 0) {
+      const out: DeclaredTab[] = []; let at: DeclaredTab | null = null;
+      for (const raw of ls.slice(ai + 1)) {
+        const t = raw.replace(/\*\*/g, "").trim(); if (!t) continue;
+        const bullet = /^[-–•*]\s+/.test(t), body = clean(t.replace(/^[-–•*]\s+/, ""));
+        const h = !bullet && t.match(/^([A-Za-zÀ-ú][A-Za-zÀ-ú &]{1,27}?)\s*:?\s*$/);
+        if (h && !PRICE.test(t) && !/whats|telefone|endere/i.test(t)) { at = { title: titleOf(h[1]), lines: [] }; out.push(at); continue; }
+        if (bullet && at && body.length >= 3) { at.lines.push(body); continue; }
+        if (!bullet) break; // texto solto encerra a lista de abas
+      }
+      if (out.length >= 2) return out.slice(0, 5);
+    }
+    const inl = p.match(/\babas?[ \t]*(?:\([^)]*\))?[ \t]*:[ \t]*([^.\n]{3,200})/i);
     if (inl) {
       const names = inl[1].split(/\s*(?:,|;|\be\b|\/)\s*/).map(titleOf).filter((n) => n && n.length <= 28);
       if (names.length >= 2) {
@@ -176,6 +190,8 @@ export function actLabel(a: ChameleonAct, tab: string, line: string, prompt = ""
 export function actOf(tab: string, line: string, prompt = ""): ChameleonAct {
   const s = `${tab} ${line}`.toLowerCase();
   if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
+  // Produto físico (peso/volume/unidade ou aba de produtos) é sempre compra, mesmo em app de serviço.
+  if (/produto|loja|acess[oó]rio/i.test(tab) || /\b\d+(?:[.,]\d+)?\s?(?:kg|g|ml|l|un|unid)\b/i.test(line)) return "order";
   if (prompt && SVC_NICHE.test(prompt) && !/card[aá]pio|bebida|produto|loja|lanche|caf[eé]|comida|bar\b/i.test(tab)) return "reserve";
   if (/\/\s*m[eê]s|mensal|\bplanos?\b|assinatura/.test(s)) return "plan";
   if (/\/\s*(?:hora|h|dia|di[aá]ria|noite|sess[aã]o)\b|reserv|agend|sala|consulta|sess[aã]o/.test(s)) return "reserve";

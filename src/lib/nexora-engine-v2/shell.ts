@@ -257,7 +257,7 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
   if (tpl.item) out = out.replace(/<article class="c" data-k="item"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => {
     const act = attr(a, "a"), n = attr(a, "n"), p = attr(a, "p");
     if (!TAB_LABEL[act]) return _m;
-    return `<article class="c x-card" data-k="item"${a}>${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
+    return `<article class="c x-card" data-k="item"${a}>${fill(tpl.item, { name: n, detail: attr(a, "d"), price: p, label: attr(a, "l") || TAB_LABEL[act] }).replace(/data-act="go"/g, `data-act="${act}" data-item="${n}" data-price="${p}"`)}</article>`;
   });
   if (tpl.info) out = out.replace(/<article class="c" data-k="info"([^>]*)>[\s\S]*?<\/article>/g, (_m, a: string) => `<article class="c x-card" data-k="info"${a}>${fill(tpl.info, { text: attr(a, "d") })}</article>`);
   // Hero da IA vive só na aba Início; o topo fino continua em todas as abas.

@@ -1,11 +1,13 @@
 /** Normaliza a planta de entidades devolvida pela IA para `Requirements` (puro). Inválido → null. */
-import { formulasFor, type Entity, type Field, type FieldType, type Requirements } from "../structure";
+import { formulasFor, type DashWidget, type Entity, type Field, type FieldType, type Requirements } from "../structure";
 
-export type AiEntity = { label: string; singular: string; fields: Array<{ label: string; type: string; required: boolean; options: string[] | null }> };
+export type AiEntity = { label: string; singular: string; view?: string; fields: Array<{ label: string; type: string; required: boolean; options: string[] | null }> };
 const TYPES: FieldType[] = ["text", "email", "phone", "number", "money", "date", "datetime", "status", "longtext"];
 const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").replace(/^(\d)/, "f_$1").slice(0, 40);
 
-export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: string): Requirements | null {
+export type AiDash = { entity: string; kind: string; title: string };
+
+export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: string, dashRaw?: AiDash[] | null): Requirements | null {
   if (!Array.isArray(raw)) return null;
   const entities: Entity[] = [];
   for (const r of raw) {
@@ -24,12 +26,23 @@ export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: 
     }
     if (fields.length < 2) continue;
     fields.push(...formulasFor(prompt, fields));
-    entities.push({ slug: s, label: String(r.label).slice(0, 40), singular: String(r.singular || r.label).slice(0, 40), fields });
+    const hasStatus = fields.some((f) => f.type === "status");
+    const view = r.view === "kanban" && hasStatus ? "kanban" : r.view === "cards" ? "cards" : "table";
+    entities.push({ slug: s, label: String(r.label).slice(0, 40), singular: String(r.singular || r.label).slice(0, 40), fields, view });
     if (entities.length >= 8) break;
   }
   if (!entities.length) return null;
+  const dash: DashWidget[] = [];
+  for (const d of dashRaw ?? []) {
+    const en = entities.find((e) => e.slug === slug(String(d?.entity ?? "")) || e.label === d?.entity);
+    if (!en || dash.length >= 4) continue;
+    const kind = d.kind === "sum_money" || d.kind === "funnel" ? d.kind : "by_status";
+    const ok = kind === "sum_money" ? en.fields.some((f) => f.type === "money") : en.fields.some((f) => f.type === "status");
+    if (ok && !dash.some((x) => x.entity === en.slug && x.kind === kind)) dash.push({ entity: en.slug, kind, title: String(d.title || en.label).slice(0, 60) });
+  }
   return {
     entities,
+    dash,
     routes: [
       { path: "/painel", view: "painel", label: "Painel", auth: true },
       ...entities.map((e) => ({ path: `/${e.slug}`, view: `ent_${e.slug}`, label: e.label, auth: true })),

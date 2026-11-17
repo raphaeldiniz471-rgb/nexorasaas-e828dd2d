@@ -244,6 +244,8 @@ export function BuilderPage() {
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
   const saveMasterFn = useServerFn(saveWizardMasterDocument);
+  const startSaasJobFn = useServerFn(startSaasJob);
+  const [saasJobId, setSaasJobId] = useState<string | null>(null);
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);

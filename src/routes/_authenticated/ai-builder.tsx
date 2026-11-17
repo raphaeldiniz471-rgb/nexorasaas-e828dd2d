@@ -127,7 +127,6 @@ import {
 } from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { SaasJobProgress } from "@/components/saas/saas-job-progress";
-import { startSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { QuestionsCard, parseQuestions } from "@/components/ai-builder/questions-card";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
@@ -244,7 +243,6 @@ export function BuilderPage() {
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
   const saveMasterFn = useServerFn(saveWizardMasterDocument);
-  const startSaasJobFn = useServerFn(startSaasJob);
   const [saasJobId, setSaasJobId] = useState<string | null>(null);
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
@@ -937,6 +935,7 @@ export function BuilderPage() {
       if (cinematic) setBuildStep(2);
       console.log("[ai-builder] Calling pipelineRouter...");
       let routedReply: { message: string; actions?: { label: string; to: string }[] } | null = null;
+      let saasDeferred = false;
       await pipelineRouter({
         prompt: message,
         projectId: finalProjectId,
@@ -948,6 +947,8 @@ export function BuilderPage() {
           if ((res as { ok?: boolean }).ok === false && (res as { code?: string }).code === "NO_CREDITS") {
             throw new Error("Seu limite de uso foi atingido. Tente novamente mais tarde.");
           }
+          const jobId = (res as { saasJobId?: string | null }).saasJobId;
+          if (jobId) { saasDeferred = true; setSaasJobId(jobId); } // SaaS: a IA continua em etapas; a tela de construção cobre a prévia até a entrega final
           if ((res as { code?: string }).code === "ROUTED") {
             routedReply = res as unknown as { message: string; actions?: { label: string; to: string }[] };
           } else if ((res as { ok?: boolean }).ok === false) {
@@ -969,7 +970,7 @@ export function BuilderPage() {
         return;
       }
       if (cinematic) setBuildStep(6);
-      toast.success(html ? "Alteração aplicada com sucesso" : "Seu projeto foi criado com sucesso ✨");
+      if (!saasDeferred) toast.success(html ? "Alteração aplicada com sucesso" : "Seu projeto foi criado com sucesso ✨");
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
@@ -2943,9 +2944,18 @@ export function BuilderPage() {
         </div>
       )}
       {saasJobId && (
-        <div className="fixed bottom-4 right-4 z-[70] w-72 rounded-xl border bg-card p-3 shadow-lg">
-          <SaasJobProgress id={saasJobId} onDone={() => setTimeout(() => setSaasJobId(null), 4000)} />
-        </div>
+        <SaasJobProgress
+          id={saasJobId}
+          onDone={async () => {
+            await Promise.all([
+              qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
+              qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+            ]);
+            bumpPreview();
+            setSaasJobId(null);
+            toast.success("Seu SaaS está pronto ✨");
+          }}
+        />
       )}
       {!detectExplicitApplicationIntent(wizardPrompt) && classifyProjectIntent(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
@@ -2971,7 +2981,6 @@ export function BuilderPage() {
                 return;
               }
             }
-            if (activeId) startSaasJobFn({ data: { prompt: `${wizardPrompt}${briefing}`, projectId: activeId } }).then((r) => setSaasJobId(r.id)).catch(() => {});
             await runSend(`${wizardPrompt}${briefing}`, "saas");
             setWizardPrompt("");
           }}

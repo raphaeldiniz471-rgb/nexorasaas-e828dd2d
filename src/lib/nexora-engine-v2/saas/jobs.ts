@@ -3,8 +3,12 @@
  * cada chamada executa só o que couber no orçamento, salva o estado e devolve; o navegador
  * consulta de novo (polling). Falha do guardião volta à etapa com o diagnóstico (até 2 reparos).
  */
-export type SaasStep = "plan" | "guard" | "schema" | "migrate" | "screens" | "design" | "done" | "failed";
-export const STEP_ORDER: SaasStep[] = ["plan", "guard", "schema", "migrate", "screens", "design", "done"];
+export type SaasStep = "plan" | "guard" | "schema" | "migrate" | "screens" | "shell" | "design" | "deliver" | "done" | "failed";
+export const STEP_ORDER: SaasStep[] = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];
+/** Etapas de IA: cada uma ganha uma chamada HTTP só para ela (nunca duas IAs na mesma chamada de 30s). */
+export const HEAVY_STEPS: SaasStep[] = ["plan", "shell", "design"];
+/** Texto mostrado na tela de construção para cada etapa. */
+export const STEP_LABEL: Record<SaasStep, string> = { plan: "Projetando a estrutura do sistema", guard: "Conferindo regras e segurança", schema: "Montando o banco de dados", migrate: "Criando as tabelas", screens: "Organizando as telas", shell: "Desenhando o visual com IA", design: "Refinando cores e detalhes", deliver: "Finalizando a entrega", done: "Pronto", failed: "Não foi possível concluir" };
 export const STEP_BUDGET_MS = 20_000;
 export const MAX_REPAIRS = 2;
 
@@ -25,10 +29,13 @@ export function nextStep(s: SaasStep): SaasStep {
 }
 
 /** Executa etapas enquanto houver orçamento; nunca começa etapa com menos de `minLeft` ms. */
-export async function advanceJob(job: SaasJob, run: StepRunner, now: () => number, budget = STEP_BUDGET_MS, minLeft = 8_000): Promise<SaasJob> {
+export async function advanceJob(job: SaasJob, run: StepRunner, now: () => number, budget = STEP_BUDGET_MS, minLeft = 8_000, heavy: SaasStep[] = []): Promise<SaasJob> {
   const t0 = now();
   let j = { ...job };
+  let first = true;
   while (j.step !== "done" && j.step !== "failed" && budget - (now() - t0) >= minLeft) {
+    if (!first && heavy.includes(j.step)) break; // IA só roda no início da chamada: orçamento inteiro para ela
+    first = false;
     const r = await run(j.step, j);
     if (r.ok) j = { ...j, step: nextStep(j.step), data: { ...j.data, ...(r.data ?? {}) }, issues: [] };
     else if (j.repairs < MAX_REPAIRS) j = { ...j, step: r.repairTo ?? j.step, repairs: j.repairs + 1, issues: r.issues };

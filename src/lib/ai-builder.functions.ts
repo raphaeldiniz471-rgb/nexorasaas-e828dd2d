@@ -1262,6 +1262,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let raw = "";
     let v2Html: string | null = null; // V2 entrega direto, sem fiscais legados V1
+    let saasDefer: { prompt: string } | null = null; // SaaS: IA roda em etapas depois da resposta (falsa terminação)
     let qualityStatus: "passed" | "fallback" | "failed" = "passed";
     let qualityMeta: { score?: number; attempts?: number; issues?: Array<{ code: string; message: string; weight: number }>; durationMs?: number; reason?: string } = {};
 
@@ -1460,7 +1461,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         // SaaS: Planejador IA (entidades, Kanban/cartões/tabela, análises do painel) aplicado já na criação; falha → leitura nativa.
         // IA de desenho do SaaS começa junto com o planejador (em paralelo) para caber no tempo da criação.
         let saasShellP: Promise<Awaited<ReturnType<typeof import("./nexora-engine-v2/shell.server")["requestSaasShell"]>>> | null = null;
-        if (v2.ok && kindV2 === "saas" && !appHtml) {
+        // FALSA TERMINAÇÃO: SaaS responde já com o esqueleto; planejamento e desenho da IA rodam em etapas
+        // curtas (cada uma < 30s) pela fila nx_saas_jobs e o SaaS completo é entregue de uma vez no final.
+        if (v2.ok && kindV2 === "saas" && !appHtml) saasDefer = { prompt: v2Prompt };
+        if (v2.ok && kindV2 === "saas" && !appHtml && !saasDefer) {
           try {
             const sh0 = await import("./nexora-engine-v2/shell.server");
             if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html)).catch(() => null);
@@ -1496,9 +1500,11 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
               } else if (kindV2 === "saas" && !appHtml) {
+                if (saasDefer) { /* desenho feito pela fila em etapas */ } else {
                 const r = s.applySaasShell(v2.html, await cap(saasShellP ?? sh.requestSaasShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-saas]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
+                }
               } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
                 const r = s.applyTabsShell(v2.html, await cap(sh.requestTabsShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-tabs]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
@@ -1929,9 +1935,16 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
       if (newVersionId && st.needsOwnerAccess(String(html)) && !previousMessages?.some((m) => String(m.content ?? "").includes(st.ACCESS_ASK))) await supabaseAdmin.from("ai_builder_messages").insert({ project_id: data.projectId, user_id: userId, role: "assistant", content: st.ACCESS_ASK } as never);
     } catch { /* aviso opcional */ }
 
+    let saasJobId: string | null = null;
+    if (saasDefer && newVersionId) {
+      const { data: job } = await supabaseAdmin.from("nx_saas_jobs").insert({ user_id: userId, data: { prompt: saasDefer.prompt, slug: String(project.id).replace(/-/g, "").slice(0, 12), projectId: project.id, userId, brand: project.name ?? "SaaS" } } as never).select("id").single();
+      saasJobId = (job as { id?: string } | null)?.id ?? null;
+    }
+
     return {
       ok: true as const,
       versionId: newVersionId,
+      saasJobId,
       message: assistantMsg,
       cost: chargedCost,
       intent,

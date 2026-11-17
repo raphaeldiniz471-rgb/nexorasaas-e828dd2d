@@ -12,6 +12,8 @@ describe("soberania de SaaS", () => {
     expect(r.stages).toContain("app:saas");
   });
   it("etapa de design da IA vem depois das telas", () => {
-    expect(STEP_ORDER.indexOf("design")).toBe(STEP_ORDER.indexOf("screens") + 1);
+    expect(STEP_ORDER.indexOf("shell")).toBe(STEP_ORDER.indexOf("screens") + 1);
+    expect(STEP_ORDER.indexOf("design")).toBe(STEP_ORDER.indexOf("shell") + 1);
+    expect(STEP_ORDER.indexOf("deliver")).toBe(STEP_ORDER.indexOf("design") + 1);
   });
 });

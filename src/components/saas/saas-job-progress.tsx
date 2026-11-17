@@ -1,32 +1,69 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { advanceSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { Progress } from "@/components/ui/progress";
 
-const LABEL: Record<string, string> = { plan: "Planejando", guard: "Verificando", schema: "Montando dados", migrate: "Conferindo segurança", screens: "Criando telas", done: "Pronto", failed: "Falhou" };
+const STEPS: Array<{ keys: string[]; label: string }> = [
+  { keys: ["plan", "guard"], label: "Estrutura do sistema" },
+  { keys: ["schema", "migrate", "screens"], label: "Banco de dados e telas" },
+  { keys: ["shell", "design"], label: "Visual sob medida com IA" },
+  { keys: ["deliver"], label: "Entrega final" },
+];
+const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design", "deliver", "done"];
 
+/**
+ * Tela de construção do SaaS (falsa terminação): cobre a prévia enquanto o navegador avança a fila em
+ * etapas curtas no servidor; some só quando o SaaS completo foi salvo (entrega única).
+ */
 export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens: string[]) => void }) {
   const advance = useServerFn(advanceSaasJob);
-  const [s, setS] = useState<{ step: string; progress: number; issues: string[] }>({ step: "plan", progress: 0, issues: [] });
+  const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string }>({ step: "plan", progress: 3, issues: [] });
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    let stop = false;
+    let stop = false, fails = 0;
     const tick = async () => {
       try {
         const r = await advance({ data: { id } });
         if (stop) return;
+        fails = 0;
         setS(r);
-        if (r.step === "done") onDone?.(r.screens);
-        else if (r.step !== "failed") setTimeout(tick, 1500);
-      } catch { if (!stop) setTimeout(tick, 3000); }
+        if (r.step === "done") done.current?.(r.screens);
+        else if (r.step === "failed") setTimeout(() => !stop && done.current?.([]), 2500); // entrega o que já existe
+        else setTimeout(tick, 600);
+      } catch {
+        if (stop) return;
+        if (++fails >= 5) done.current?.([]); else setTimeout(tick, 3000);
+      }
     };
     tick();
     return () => { stop = true; };
-  }, [id]);
+  }, [id, advance]);
+  const at = ORDER.indexOf(s.step);
   return (
-    <div className="space-y-2">
-      <div className="flex justify-between text-sm"><span>{LABEL[s.step] ?? s.step}</span><span>{s.progress}%</span></div>
-      <Progress value={s.progress} />
-      {s.step === "failed" && <ul className="text-sm text-destructive">{s.issues.map((i) => <li key={i}>{i}</li>)}</ul>}
+    <div className="fixed inset-0 z-[80] grid place-items-center bg-background/95 p-6 backdrop-blur" role="status" aria-live="polite">
+      <div className="w-full max-w-sm space-y-5 text-left">
+        <div className="mx-auto h-14 w-14 animate-pulse rounded-2xl border border-primary/40 bg-primary/10" />
+        <div className="text-center">
+          <div className="text-lg font-bold text-foreground">Construindo seu SaaS</div>
+          <p className="mt-1 text-sm text-muted-foreground">{s.label ?? "Preparando"}…</p>
+        </div>
+        <Progress value={Math.max(3, s.progress)} />
+        <ul className="space-y-2 text-sm">
+          {STEPS.map((st) => {
+            const last = Math.max(...st.keys.map((k) => ORDER.indexOf(k)));
+            const first = Math.min(...st.keys.map((k) => ORDER.indexOf(k)));
+            const state = at > last ? "ok" : at >= first ? "run" : "wait";
+            return (
+              <li key={st.label} className={`flex items-center gap-2 ${state === "wait" ? "text-muted-foreground" : "text-foreground"}`}>
+                <span className={`grid h-5 w-5 place-items-center rounded-full border text-xs ${state === "ok" ? "border-primary bg-primary text-primary-foreground" : state === "run" ? "animate-spin border-primary border-t-transparent" : "border-border"}`}>{state === "ok" ? "✓" : ""}</span>
+                {st.label}
+              </li>
+            );
+          })}
+        </ul>
+        {s.step === "failed" && <p className="text-center text-sm text-destructive">A IA não concluiu o visual; entregando a versão pronta do sistema.</p>}
+      </div>
     </div>
   );
 }

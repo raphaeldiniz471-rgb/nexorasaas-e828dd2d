@@ -1,11 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { advanceJob, jobProgress, type SaasJob, type StepRunner } from "./jobs";
+import { advanceJob, jobProgress, HEAVY_STEPS, STEP_LABEL, type SaasJob, type StepRunner } from "./jobs";
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
 const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side"];
+
+/** HTML de partida: o que já está em construção no job, senão a versão atual do projeto. */
+async function baseHtml(job: SaasJob): Promise<string | null> {
+  if (job.data.html) return String(job.data.html);
+  const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
+  if (!pid || !uid) return null;
+  const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+  const { data: p } = await sb.from("ai_builder_projects").select("current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
+  const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html").eq("id", p.current_version_id).maybeSingle() : { data: null };
+  return v?.html ? String(v.html) : null;
+}
 
 const runner: StepRunner = async (step, job) => {
   const prompt = String(job.data.prompt ?? "");
@@ -29,56 +40,59 @@ const runner: StepRunner = async (step, job) => {
   }
   if (step === "screens") {
     const screens = req!.routes.map((r) => r.label);
-    const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
-    if (!pid || !uid) return { ok: true, data: { screens } };
-    // Liga a planta da IA ao app já criado: só o #nx-data muda (nova versão + publicada).
+    const base = await baseHtml(job);
+    if (!base) return { ok: true, data: { screens } };
+    // Liga a planta da IA ao HTML em construção (só o #nx-data muda); nada é salvo até a entrega final.
     const { applySaasPlan } = await import("./apply-plan");
-    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
-    const { data: p } = await sb.from("ai_builder_projects").select("id,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
-    const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
-    const tables = (job.data.tables ?? null) as Record<string, string> | null;
-    const html = v?.html ? applySaasPlan(String(v.html), req!, tables) : null;
-    if (!html) return { ok: true, data: { screens } };
-    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v!.version_number ?? 0) + 1, html, prompt: "Planta do SaaS (IA)" } as never).select("id").single();
-    if (nv) {
-      await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
-      const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
-      for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
-        const ph = pub.spec?.html ? applySaasPlan(pub.spec.html, req!, tables) : null;
-        if (ph) await sb.from("published_sites").update({ spec: { ...pub.spec, html: ph } } as never).eq("id", pub.id);
-      }
-    }
-    return { ok: true, data: { screens, applied: !!nv } };
+    const html = applySaasPlan(base, req!, (job.data.tables ?? null) as Record<string, string> | null);
+    return { ok: true, data: { screens, html: html ?? base } };
+  }
+  if (step === "shell") {
+    // IA desenha topo, indicadores, cartões do funil e planos; chamada exclusiva (até 18s). Falha → segue com visual nativo.
+    const html = String(job.data.html ?? "");
+    if (!html) return { ok: true };
+    const sh = await import("../shell.server");
+    if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
+    const s = await import("../shell");
+    const sel = [...new Set([...s.collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
+    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
+    const r = s.applySaasShell(html, ai, sel);
+    return { ok: true, data: { shell: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
   }
   if (step === "design") {
-    // IA 2 (Construtora visual): desenha a identidade do SaaS sobre as classes reais; o núcleo segue com banco/ações. Falha → visual nativo.
-    const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
-    if (!pid || !uid) return { ok: true };
-    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
-    const { data: p } = await sb.from("ai_builder_projects").select("id,name,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
-    const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
-    if (!v?.html || /id="nx-shell"/.test(String(v.html))) return { ok: true };
+    // Reserva: se a IA de desenho falhou, a IA 2 ainda escreve o CSS sobre as classes reais. Falha → visual nativo.
+    const html = String(job.data.html ?? "");
+    if (!html || /id="nx-shell"/.test(html)) return { ok: true };
     const { collectSelectors, applyThemeCss } = await import("../shell");
     const { requestThemeCss } = await import("../shell.server");
-    const sel = [...new Set([...collectSelectors(String(v.html)), ...SAAS_RUNTIME_SELECTORS])];
-    const css = await requestThemeCss(`${prompt}\nSaaS web profissional (desktop com barra lateral e mobile): painel com KPIs, quadro Kanban (.nx-kb colunas e cartões arrastáveis), grade de cartões (.nx-dg), barras de análise (.nx-br), tabelas e formulários.`, String((p as { name?: string }).name ?? "SaaS"), "saas", sel);
-    const r = applyThemeCss(String(v.html), css, sel);
-    if (!r.applied) return { ok: true, data: { design: r.reason ?? "native" } };
-    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v.version_number ?? 0) + 1, html: r.html, prompt: "Visual do SaaS (IA)" } as never).select("id").single();
-    if (nv) {
-      await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
-      const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
-      for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
-        const ph = pub.spec?.html ? applyThemeCss(pub.spec.html, css, sel) : null;
-        if (ph?.applied) await sb.from("published_sites").update({ spec: { ...pub.spec, html: ph.html } } as never).eq("id", pub.id);
-      }
+    const sel = [...new Set([...collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
+    const css = await Promise.race([requestThemeCss(`${prompt}\nSaaS web profissional (desktop com barra lateral e mobile): painel com KPIs, quadro Kanban (.nx-kb colunas e cartões arrastáveis), grade de cartões (.nx-dg), barras de análise (.nx-br), tabelas e formulários.`, String(job.data.brand ?? "SaaS"), "saas", sel), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
+    const r = applyThemeCss(html, css, sel);
+    return { ok: true, data: { design: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
+  }
+  if (step === "deliver") {
+    // ENTREGA ÚNICA: só aqui o SaaS completo vira versão do projeto (e do link publicado, se houver).
+    const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
+    const html = String(job.data.html ?? "");
+    if (!pid || !uid || !html) return { ok: true };
+    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await sb.from("ai_builder_projects").select("id,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
+    if (!p) return { ok: true };
+    const { data: v } = p.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
+    if (v?.html === html) return { ok: true, data: { html: null, delivered: true } };
+    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v?.version_number ?? 0) + 1, html, prompt: "SaaS completo (IA)" } as never).select("id").single();
+    if (!nv) return { ok: false, issues: ["entrega: versão não salva"], repairTo: "deliver" };
+    await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
+    const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
+    for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
+      if (pub.spec?.html) await sb.from("published_sites").update({ spec: { ...pub.spec, html } } as never).eq("id", pub.id);
     }
-    return { ok: true, data: { design: "ai" } };
+    return { ok: true, data: { html: null, delivered: true, versionId: (nv as { id: string }).id } };
   }
   return { ok: true };
 };
 
-const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), screens: (j.data.screens as string[]) ?? [] });
+const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [] });
 
 export const startSaasJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -100,7 +114,7 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("*").eq("id", data.id).maybeSingle();
     if (!r) throw new Error("Não encontrado.");
     const job: SaasJob = { id: r.id, step: r.step as SaasJob["step"], repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 };
-    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, runner, () => Date.now());
+    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, runner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
     await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
     return view(j);
   });

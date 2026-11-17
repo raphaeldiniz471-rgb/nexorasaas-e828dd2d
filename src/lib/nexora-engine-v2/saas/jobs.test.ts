@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { advanceJob, newJob, jobProgress } from "./jobs";
+import { advanceJob, newJob, jobProgress, HEAVY_STEPS } from "./jobs";
 
-const clock = (step = 1000) => { let t = 0; return () => (t += step); };
+const clock = (step = 400) => { let t = 0; return () => (t += step); };
 
 describe("fila de jobs SaaS", () => {
   it("conclui todas as etapas quando há orçamento", async () => {
@@ -20,5 +20,17 @@ describe("fila de jobs SaaS", () => {
     expect(j.step).toBe("failed");
     expect(j.repairs).toBe(2);
     expect(j.issues).toEqual(["NO_RLS"]);
+  });
+  it("cada etapa de IA abre sua própria chamada (nunca duas IAs juntas)", async () => {
+    const seen: string[][] = [];
+    let j = newJob("d", 0);
+    for (let i = 0; i < 10 && j.step !== "done"; i++) {
+      const ran: string[] = [];
+      j = await advanceJob(j, async (s) => { ran.push(s); return { ok: true }; }, clock(), 20_000, 8_000, HEAVY_STEPS);
+      seen.push(ran);
+    }
+    expect(j.step).toBe("done");
+    for (const ran of seen) expect(ran.filter((s) => HEAVY_STEPS.includes(s as never)).length).toBeLessThanOrEqual(1);
+    expect(seen.length).toBe(3);
   });
 });

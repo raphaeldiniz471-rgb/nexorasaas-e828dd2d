@@ -10,7 +10,15 @@ const runner: StepRunner = async (step, job) => {
   if (step === "plan") return { ok: true, data: { req: parseRequirements(prompt) } };
   if (step === "guard") { const g = guardRequirements(req!); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
   if (step === "schema") { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req!.entities); return { ok: true, data: { sql } }; }
-  if (step === "migrate") { const g = guardSchemaSql(String(job.data.sql ?? "")); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "schema" }; }
+  if (step === "migrate") {
+    const g = guardSchemaSql(String(job.data.sql ?? ""));
+    if (!g.ok) return { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "schema" };
+    const pid = job.data.projectId ? String(job.data.projectId) : "";
+    if (!pid) return { ok: true };
+    const { materializeEntityTables } = await import("../orchestrator.server");
+    const m = await materializeEntityTables(pid, req!.entities);
+    return m.ok ? { ok: true, data: { tables: m.tables } } : { ok: false, issues: [`banco: ${m.error}`], repairTo: "schema" };
+  }
   if (step === "screens") return { ok: true, data: { screens: req!.routes.map((r) => r.label) } };
   return { ok: true };
 };
@@ -19,9 +27,13 @@ const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issu
 
 export const startSaasJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: { prompt: string; slug?: string }) => ({ prompt: String(d.prompt).slice(0, 8000), slug: String(d.slug ?? "app").slice(0, 40) }))
+  .inputValidator((d: { prompt: string; slug?: string; projectId?: string }) => ({ prompt: String(d.prompt).slice(0, 8000), slug: String(d.slug ?? "app").slice(0, 40), projectId: d.projectId && /^[0-9a-f-]{36}$/i.test(d.projectId) ? d.projectId : undefined }))
   .handler(async ({ data, context }) => {
-    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug } }).select("id").single();
+    if (data.projectId) {
+      const { data: own } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
+      if (!own) throw new Error("Projeto não encontrado.");
+    }
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null } }).select("id").single();
     if (error) throw new Error("Não foi possível iniciar.");
     return { id: row.id };
   });

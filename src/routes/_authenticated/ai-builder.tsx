@@ -126,6 +126,8 @@ import {
   hasColorHint,
 } from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
+import { SaasJobProgress } from "@/components/saas/saas-job-progress";
+import { startSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { QuestionsCard, parseQuestions } from "@/components/ai-builder/questions-card";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
@@ -242,6 +244,8 @@ export function BuilderPage() {
   const setCategoryFn = useServerFn(setProjectCategory);
   const genSystemFn = useServerFn(generateAndPersistSystem);
   const saveMasterFn = useServerFn(saveWizardMasterDocument);
+  const startSaasJobFn = useServerFn(startSaasJob);
+  const [saasJobId, setSaasJobId] = useState<string | null>(null);
   const proposeEditFn = useServerFn(proposeEdit);
   const confirmEditFn = useServerFn(confirmEdit);
   const discardEditFn = useServerFn(discardEdit);
@@ -2938,6 +2942,11 @@ export function BuilderPage() {
           </button>
         </div>
       )}
+      {saasJobId && (
+        <div className="fixed bottom-4 right-4 z-[70] w-72 rounded-xl border bg-card p-3 shadow-lg">
+          <SaasJobProgress id={saasJobId} onDone={() => setTimeout(() => setSaasJobId(null), 4000)} />
+        </div>
+      )}
       {!detectExplicitApplicationIntent(wizardPrompt) && classifyProjectIntent(wizardPrompt) === "saas" ? (
         <SaasDiscoveryWizard
           open={wizardOpen}
@@ -2962,6 +2971,7 @@ export function BuilderPage() {
                 return;
               }
             }
+            if (activeId) startSaasJobFn({ data: { prompt: `${wizardPrompt}${briefing}`, projectId: activeId } }).then((r) => setSaasJobId(r.id)).catch(() => {});
             await runSend(`${wizardPrompt}${briefing}`, "saas");
             setWizardPrompt("");
           }}

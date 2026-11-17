@@ -24,7 +24,8 @@ test("formulário calcula e salva o total", () => {
   d.querySelector('[data-view="conta"]')?.click() ?? w.document.querySelector('[data-view="painel"]').click();
   const f = d.querySelector("#login"); f.elements.email.value = "a@b.c"; f.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
   d.querySelector('[data-view="ent_obras"]').click();
-  const ef = d.querySelector("#ent"); ef.elements.titulo.value = "Caneta"; ef.elements.valor.value = "2.5"; ef.elements.quantidade.value = "4";
+  const openEnt = () => { const b = d.querySelector("[data-enew]"); if (b) b.click(); return d.querySelector("#ent"); };
+  const ef = openEnt(); ef.elements.titulo.value = "Caneta"; ef.elements.valor.value = "2.5"; ef.elements.quantidade.value = "4";
   ef.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
   expect(d.querySelector(".nxl").textContent).toContain("10");
 });

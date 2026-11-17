@@ -33,11 +33,12 @@ describe("estrutura SaaS", () => {
     lf.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
     d.querySelector('[data-view="ent_pacientes"]').click();
     expect(w.location.search).toBe("?p=%2Fpacientes");
-    const sub = () => d.querySelector("#ent").dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+    const openEnt = () => { const b = d.querySelector("[data-enew]"); if (b) b.click(); return d.querySelector("#ent"); };
+    const sub = () => openEnt().dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
     sub(); expect(d.querySelector("#ent-err").textContent).toMatch(/Nome é obrigatório/);
-    let f = d.querySelector("#ent"); f.elements.nome.value = "Ana"; f.elements.e_mail.value = "ruim"; sub();
+    let f = openEnt(); f.elements.nome.value = "Ana"; f.elements.e_mail.value = "ruim"; sub();
     expect(d.querySelector("#ent-err").textContent).toMatch(/E-mail inválido/);
-    for (let i = 0; i < 12; i++) { f = d.querySelector("#ent"); f.elements.nome.value = "P" + i; f.elements.e_mail.value = ""; sub(); }
+    for (let i = 0; i < 12; i++) { f = openEnt(); f.elements.nome.value = "P" + i; f.elements.e_mail.value = ""; sub(); }
     expect(d.querySelectorAll(".nxl .nxc").length).toBe(11);
     expect(d.body.textContent).toContain("Página 1 de 2");
     d.querySelector('[data-epg="pacientes:1"]').click();
@@ -45,13 +46,13 @@ describe("estrutura SaaS", () => {
     const q = d.querySelector(".eq"); q.value = "P11"; q.dispatchEvent(new w.Event("input", { bubbles: true }));
     expect(d.querySelectorAll(".nxl .nxc").length).toBe(2);
     d.querySelector('[data-eedit^="pacientes:"]').click();
-    f = d.querySelector("#ent"); expect(f.elements.nome.value).toBe("P11"); f.elements.nome.value = "Editado"; sub();
+    f = openEnt(); expect(f.elements.nome.value).toBe("P11"); f.elements.nome.value = "Editado"; sub();
     const q2 = d.querySelector(".eq"); q2.value = "Editado"; q2.dispatchEvent(new w.Event("input", { bubbles: true }));
     expect(d.querySelectorAll(".nxl .nxc").length).toBe(2);
     d.querySelector('[data-edel^="pacientes:"]').click();
     expect(d.body.textContent).toContain("Nenhum resultado");
     d.querySelector('[data-view="ent_lancamentos"]').click();
-    f = d.querySelector("#ent"); f.elements.descricao.value = "Sessão"; f.elements.valor.value = "-5"; sub();
+    f = openEnt(); f.elements.descricao.value = "Sessão"; f.elements.valor.value = "-5"; sub();
     expect(d.querySelector("#ent-err").textContent).toMatch(/positivo/);
     f.elements.valor.value = "150"; f.elements.tipo.value = "Receita"; sub();
     const fil = d.querySelector(".efil"); fil.value = "Despesa"; fil.dispatchEvent(new w.Event("change", { bubbles: true }));

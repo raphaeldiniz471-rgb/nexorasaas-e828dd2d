@@ -289,10 +289,16 @@ export function sanitizeSaasTemplates(raw: unknown): Record<string, string> {
   return out;
 }
 
+/** Conserta variáveis CSS escritas sem var() (ex.: "background:--bg"), que o navegador descartaria. */
+export function repairCssVars(css: string | null): string | null {
+  if (!css) return css;
+  return css.replace(/([:\s,(])--([a-zA-Z][\w-]*)(?=[\s;,)}!])/g, "$1var(--$2)").replace(/var\(var\((--[\w-]+)\)\)/g, "var($1)");
+}
+
 const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
 export function applySaasShell(html: string, o: { css?: string | null; head?: string; kpi?: string; kcard?: string; plan?: string } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
   if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
-  const t = applyThemeCss(html, o.css ?? null, selectors);
+  const t = applyThemeCss(html, repairCssVars(o.css ?? null), selectors);
   const tpl = sanitizeSaasTemplates(o);
   const n = Object.keys(tpl).length;
   const m = t.html.match(SAAS_DATA_RE);

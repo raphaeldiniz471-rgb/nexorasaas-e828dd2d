@@ -93,7 +93,7 @@ export function detectSaasNiche(prompt: string): SaasNiche {
 }
 
 const NICHE_RULES: Record<SaasNiche, string> = {
-  health: "Nicho SAÚDE. Metáfora: prontuário digital calmo e preciso. Ficha do registro = paciente/consulta: iniciais em avatar circular, nome forte, linha secundária (especialidade/convênio/horário), pílula de status clínico. Superfícies frias (slate profundo), destaque ciano/esmeralda, nada de vermelho fora de alertas.",
+  health: "Nicho SAÚDE. Metáfora: prontuário digital calmo e preciso. Ficha do registro = paciente/consulta: iniciais em avatar circular, nome forte, linha secundária (especialidade/convênio/horário), pílula de status clínico. Tom calmo e confiável; vermelho só em alertas.",
   sales: "Nicho VENDAS/CRM. Metáfora: mesa de operações comerciais. Ficha = conta/oportunidade: avatar com iniciais da empresa, valor em destaque tabular, probabilidade/estágio como pílula, dono do negócio na linha secundária. Ritmo denso, contraste alto, destaque da marca nos números.",
   finance: "Nicho FINANÇAS. Metáfora: terminal financeiro sóbrio. Ficha = lançamento/fatura: valor grande tabular alinhado, vencimento e método na linha secundária, status de conciliação em pílula. Verde só para pago/positivo, âmbar para pendente.",
   education: "Nicho EDUCAÇÃO. Metáfora: secretaria acadêmica organizada. Ficha = aluno/turma/curso: avatar com iniciais, curso/turma na linha secundária, progresso ou situação em pílula. Tom acolhedor e legível.",
@@ -110,7 +110,7 @@ export function artDirection(prompt: string): string {
   const n = detectSaasNiche(prompt);
   return `MANIFESTO DE DIREÇÃO DE ARTE (obrigatório):
 - ${NICHE_RULES[n]}
-- Superfícies em 3 camadas: fundo profundo → cartões translúcidos (rgba branco 3–5% + backdrop-filter blur) → bordas 1px rgba branco 6–9%. Proibido cinza chapado e cartões sem hierarquia.
+- Tema, paleta e superfícies nascem do pedido (claro, escuro, colorido, editorial…); cor citada pelo dono prevalece. Proibido cair no padrão escuro/azul genérico e cartões sem hierarquia.
 - Cartão ativo/selecionado ganha brilho de borda sutil na cor da marca (box-shadow 0 0 0 1px + glow suave).
 - Tipografia: títulos peso 800 e letter-spacing -0.02em; números com font-variant-numeric: tabular-nums; rótulos 11px caixa alta letter-spacing .08em com opacidade .6.
 - Espaçamento em múltiplos de 8px, raio 12–16px, transições 120–200ms, :active scale(.98).

@@ -1467,7 +1467,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         if (v2.ok && kindV2 === "saas" && !appHtml && !saasDefer) {
           try {
             const sh0 = await import("./nexora-engine-v2/shell.server");
-            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html)).catch(() => null);
+            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewLabels(v2.html)).catch(() => null);
           } catch { saasShellP = null; }
           try {
             const req = await Promise.race([(await import("./nexora-engine-v2/saas/planner.server")).planSaasWithAi(v2Prompt), new Promise<null>((r) => setTimeout(() => r(null), 12_000))]).catch(() => null);
@@ -1937,8 +1937,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
 
     let saasJobId: string | null = null;
     if (saasDefer && newVersionId) {
-      const { data: job } = await supabaseAdmin.from("nx_saas_jobs").insert({ user_id: userId, data: { prompt: saasDefer.prompt, slug: String(project.id).replace(/-/g, "").slice(0, 12), projectId: project.id, userId, brand: project.name ?? "SaaS" } } as never).select("id").single();
-      saasJobId = (job as { id?: string } | null)?.id ?? null;
+      const row = { user_id: userId, data: { prompt: saasDefer.prompt, slug: String(project.id).replace(/-/g, "").slice(0, 12), projectId: project.id, userId, brand: project.name ?? "SaaS" } };
+      // Até 2 tentativas: sem a fila o SaaS ficaria no esqueleto inicial.
+      for (let t = 0; t < 2 && !saasJobId; t++) {
+        const { data: job, error: jErr } = await supabaseAdmin.from("nx_saas_jobs").insert(row as never).select("id").single();
+        if (jErr) console.error("[ai-builder][saas-job] falha ao criar fila", jErr.message);
+        saasJobId = (job as { id?: string } | null)?.id ?? null;
+      }
     }
 
     return {

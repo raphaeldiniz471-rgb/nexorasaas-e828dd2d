@@ -127,6 +127,7 @@ import {
 } from "@/lib/site-color-ask";
 import { SaasDiscoveryWizard, buildDiscoveryBriefing } from "@/components/ai-builder/saas-discovery-wizard";
 import { SaasJobProgress } from "@/components/saas/saas-job-progress";
+import { pendingSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { analyzeSaasPromptCompleteness } from "@/lib/saas-prompt-completeness";
 import { QuestionsCard, parseQuestions } from "@/components/ai-builder/questions-card";
 import { BuildCinematic, BUILD_STEPS } from "@/components/ai-builder/build-cinematic";
@@ -320,6 +321,14 @@ export function BuilderPage() {
     staleTime: 5 * 60 * 1000,
   });
   const [activeId, setActiveId] = useState<string | null>(null);
+  const pendingSaasFn = useServerFn(pendingSaasJob);
+  // Retoma a construção do SaaS se a aba foi fechada/recarregada antes da entrega final.
+  useEffect(() => {
+    if (!activeId) return;
+    let off = false;
+    pendingSaasFn({ data: { projectId: activeId } }).then((r) => { if (!off && r.id) setSaasJobId((cur) => cur ?? r.id); }).catch(() => {});
+    return () => { off = true; };
+  }, [activeId, pendingSaasFn]);
   const [device, setDevice] = useState<DeviceKey>("desktop");
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);

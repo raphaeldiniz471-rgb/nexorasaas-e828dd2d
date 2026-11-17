@@ -5,7 +5,13 @@ import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 
 /** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
-const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side"];
+const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
+
+/** Rótulos das telas do SaaS (para a IA escolher um ícone por tela). */
+export function saasViewLabels(html: string): string[] {
+  const m = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
+  try { return ((JSON.parse(m?.[1] ?? "{}").views ?? []) as Array<[string, string]>).map((v) => String(v[1])).slice(0, 20); } catch { return []; }
+}
 
 /** HTML de partida: o que já está em construção no job, senão a versão atual do projeto. */
 async function baseHtml(job: SaasJob): Promise<string | null> {
@@ -55,7 +61,7 @@ const runner: StepRunner = async (step, job) => {
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
     const s = await import("../shell");
     const sel = [...new Set([...s.collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
-    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
+    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html)), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
     const r = s.applySaasShell(html, ai, sel);
     return { ok: true, data: { shell: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
   }
@@ -117,4 +123,16 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, runner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
     await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
     return view(j);
+  });
+
+/** Retoma a construção: job ainda aberto deste projeto (aba fechada/recarregada no meio). */
+export const pendingSaasJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { projectId: string }) => ({ projectId: /^[0-9a-f-]{36}$/i.test(String(d.projectId)) ? String(d.projectId) : "" }))
+  .handler(async ({ data, context }) => {
+    if (!data.projectId) return { id: null as string | null };
+    const since = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { data: r } = await context.supabase.from("nx_saas_jobs").select("id,step,data").eq("user_id", context.userId).gte("created_at", since).not("step", "in", "(done,failed)").order("created_at", { ascending: false }).limit(10);
+    const hit = (r ?? []).find((j) => String((j.data as Record<string, unknown> | null)?.projectId ?? "") === data.projectId);
+    return { id: (hit?.id as string | undefined) ?? null };
   });

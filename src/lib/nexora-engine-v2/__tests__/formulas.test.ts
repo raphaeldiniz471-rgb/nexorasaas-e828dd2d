@@ -27,5 +27,5 @@ test("formulário calcula e salva o total", () => {
   const openEnt = () => { const b = d.querySelector("[data-enew]"); if (b) b.click(); return d.querySelector("#ent"); };
   const ef = openEnt(); ef.elements.titulo.value = "Caneta"; ef.elements.valor.value = "2.5"; ef.elements.quantidade.value = "4";
   ef.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
-  expect(d.querySelector(".nxl").textContent).toContain("10");
+  expect(d.querySelector(".nx-recs").textContent).toContain("10");
 });

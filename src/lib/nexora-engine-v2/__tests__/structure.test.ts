@@ -39,16 +39,16 @@ describe("estrutura SaaS", () => {
     let f = openEnt(); f.elements.nome.value = "Ana"; f.elements.e_mail.value = "ruim"; sub();
     expect(d.querySelector("#ent-err").textContent).toMatch(/E-mail inválido/);
     for (let i = 0; i < 12; i++) { f = openEnt(); f.elements.nome.value = "P" + i; f.elements.e_mail.value = ""; sub(); }
-    expect(d.querySelectorAll(".nxl .nxc").length).toBe(11);
+    expect(d.querySelectorAll(".nx-recs .nx-rec").length).toBe(10);
     expect(d.body.textContent).toContain("Página 1 de 2");
     d.querySelector('[data-epg="pacientes:1"]').click();
-    expect(d.querySelectorAll(".nxl .nxc").length).toBe(3);
+    expect(d.querySelectorAll(".nx-recs .nx-rec").length).toBe(2);
     const q = d.querySelector(".eq"); q.value = "P11"; q.dispatchEvent(new w.Event("input", { bubbles: true }));
-    expect(d.querySelectorAll(".nxl .nxc").length).toBe(2);
+    expect(d.querySelectorAll(".nx-recs .nx-rec").length).toBe(1);
     d.querySelector('[data-eedit^="pacientes:"]').click();
     f = openEnt(); expect(f.elements.nome.value).toBe("P11"); f.elements.nome.value = "Editado"; sub();
     const q2 = d.querySelector(".eq"); q2.value = "Editado"; q2.dispatchEvent(new w.Event("input", { bubbles: true }));
-    expect(d.querySelectorAll(".nxl .nxc").length).toBe(2);
+    expect(d.querySelectorAll(".nx-recs .nx-rec").length).toBe(1);
     d.querySelector('[data-edel^="pacientes:"]').click();
     expect(d.body.textContent).toContain("Nenhum resultado");
     d.querySelector('[data-view="ent_lancamentos"]').click();

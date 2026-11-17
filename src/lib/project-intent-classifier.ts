@@ -178,28 +178,7 @@ const SOFTWARE_SIGNALS: RegExp[] = [
   /\b(crud|api\s+pr[óo]pria|autentica[çc][ãa]o)\b/i,
 ];
 
-export function requiresDiscoveryInterview(prompt: string, existingSpec?: any): boolean {
-  const intent = classifyProjectIntent(prompt, existingSpec);
-
-  // 3. APPLICATION DEVE TER UM FLUXO PRÓPRIO -> Bypassa entrevista
-  // CUIDADO: Se o prompt for muito curto ou insuficiente, a UI pode ainda forçar o briefing,
-  // mas o dispatcher não deve abrir o SaasDiscoveryWizard.
-  if (intent === "application") return false;
-
-  // SAAS: entrevista SÓ quando o prompt não responde tudo. Prompt completo
-  // (tipo, módulos, perfis, acessos, modelo de negócio e landing) inicia a
-  // construção imediatamente.
-  if (intent === "saas" || intent === "marketplace" || intent === "internal") {
-    return !isSaasPromptSelfSufficient(prompt);
-  }
-
-  // WEBSITE/Ecommerce: pedido explícito de SITE NUNCA abre entrevista de SaaS.
-  // Palavras de marketing ("planos", "agendamento", "painel") não transformam
-  // um site em software — só sinais reais de aplicação, e mesmo assim apenas
-  // quando o usuário não pediu explicitamente um site.
-  if (EXPLICIT_WEBSITE_RX.test(prompt)) return false;
-
-  const positive = stripNegativeClauses(prompt) || prompt;
-  const signals = SOFTWARE_SIGNALS.filter((rx) => rx.test(positive)).length;
-  return signals >= 2;
+export function requiresDiscoveryInterview(_prompt: string, _existingSpec?: any): boolean {
+  // Entrevistas removidas: todo projeto (SaaS, app, site) é construído direto do prompt.
+  return false;
 }

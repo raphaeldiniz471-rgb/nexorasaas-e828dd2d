@@ -24,7 +24,29 @@ const runner: StepRunner = async (step, job) => {
     const m = await materializeEntityTables(pid, req!.entities);
     return m.ok ? { ok: true, data: { tables: m.tables } } : { ok: false, issues: [`banco: ${m.error}`], repairTo: "schema" };
   }
-  if (step === "screens") return { ok: true, data: { screens: req!.routes.map((r) => r.label) } };
+  if (step === "screens") {
+    const screens = req!.routes.map((r) => r.label);
+    const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
+    if (!pid || !uid) return { ok: true, data: { screens } };
+    // Liga a planta da IA ao app já criado: só o #nx-data muda (nova versão + publicada).
+    const { applySaasPlan } = await import("./apply-plan");
+    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await sb.from("ai_builder_projects").select("id,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
+    const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
+    const tables = (job.data.tables ?? null) as Record<string, string> | null;
+    const html = v?.html ? applySaasPlan(String(v.html), req!, tables) : null;
+    if (!html) return { ok: true, data: { screens } };
+    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v!.version_number ?? 0) + 1, html, prompt: "Planta do SaaS (IA)" } as never).select("id").single();
+    if (nv) {
+      await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
+      const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
+      for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
+        const ph = pub.spec?.html ? applySaasPlan(pub.spec.html, req!, tables) : null;
+        if (ph) await sb.from("published_sites").update({ spec: { ...pub.spec, html: ph } } as never).eq("id", pub.id);
+      }
+    }
+    return { ok: true, data: { screens, applied: !!nv } };
+  }
   return { ok: true };
 };
 
@@ -38,7 +60,7 @@ export const startSaasJob = createServerFn({ method: "POST" })
       const { data: own } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
       if (!own) throw new Error("Projeto não encontrado.");
     }
-    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null } }).select("id").single();
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId } }).select("id").single();
     if (error) throw new Error("Não foi possível iniciar.");
     return { id: row.id };
   });

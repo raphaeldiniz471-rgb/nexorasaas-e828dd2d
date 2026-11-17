@@ -219,7 +219,10 @@ export function sanitizeBookingTemplates(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== "object") return out;
   for (const [k, c] of Object.entries(BOOKING_TPL)) {
     const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
-    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h;
+    // Rótulos das ações são do núcleo: a IA não renomeia "Excluir" para algo enganoso.
+    const lab: Record<string, string> = { edit: "Editar", del: "Excluir" };
+    const h2 = k === "rec" ? h.replace(/<button data-act="(edit|del)">[\s\S]*?<\/button>/g, (_m, a: string) => `<button data-act="${a}">${lab[a]}</button>`) : h;
+    if (h2 && c.need.every((n) => h2.includes(n)) && balanced(h2)) out[k] = h2;
   }
   return out;
 }
@@ -300,7 +303,9 @@ export function repairCssVars(css: string | null): string | null {
 const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
 export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
   if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
-  const t = applyThemeCss(html, repairCssVars(o.css ?? null), selectors);
+  // Contrato do SaaS: classes reais do runtime + superfícies que a própria IA desenha.
+  const sel = [...new Set([...selectors, ".side", ".app", ".card", ".nx-nv", ".nx-recs", ".nx-kb", ".nx-dg", ".x-top", ".x-kpiw", ".x-recw", ".x-plan", "body", ":root"])];
+  const t = applyThemeCss(html, repairCssVars(o.css ?? null), sel);
   const tpl = sanitizeSaasTemplates(o);
   const n = Object.keys(tpl).length;
   const m = t.html.match(SAAS_DATA_RE);

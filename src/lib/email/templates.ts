@@ -72,7 +72,8 @@ const LAYOUT = `<!DOCTYPE html>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0a0a0a;">
     <tr>
       <td align="center" class="nx-shell" style="padding:40px 20px;">
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#111111;border:1px solid #242424;border-radius:16px;overflow:hidden;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#111111;border:1px solid #242424;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);">
+          <tr><td style="height:4px;line-height:4px;font-size:0;background:#ffffff;background-image:linear-gradient(90deg,#ffffff,#8a8a8a,#ffffff);">&nbsp;</td></tr>
           <tr>
             <td align="center" class="nx-head" style="padding:32px 30px 20px;">
               <img src="${BRAND_EMAIL_LOGO_URL}" width="220" alt="Nexora" class="nx-logo" style="display:block;width:220px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none;">
@@ -86,6 +87,9 @@ __CONTENT__
           <tr>
             <td class="nx-foot" style="padding:25px 40px;border-top:1px solid #242424;">
 
+              <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
+                <a href="${BRAND_BASE_URL}" style="color:#bbbbbb;text-decoration:none;font-weight:700;">mynexora.org</a> &nbsp;·&nbsp; <span style="color:#bbbbbb;">nexor@mynexora.org</span>
+              </p>
               <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
                 &copy; __YEAR__ Nexora. Todos os direitos reservados.
               </p>
@@ -102,13 +106,13 @@ __CONTENT__
 </html>`;
 
 const H1 = (text: string) =>
-  `<h1 class="nx-h1" style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:700;color:#ffffff;">${text}</h1>`;
+  `<h1 class="nx-h1" style="margin:0 0 18px;font-size:30px;line-height:38px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;">${text}</h1>`;
 
 const P = (text: string, marginBottom = 18) =>
   `<p style="margin:0 0 ${marginBottom}px;font-size:16px;line-height:26px;color:#b5b5b5;">${text}</p>`;
 const SPACER = (h: number) => `<div style="height:${h}px;"></div>`;
 const BUTTON = (href: string, label: string) =>
-  `<a href="${href}" style="display:inline-block;padding:14px 28px;background:#ffffff;color:#000000;text-decoration:none;font-size:14px;font-weight:700;border-radius:10px;">${label}</a>`;
+  `<a href="${href}" style="display:inline-block;padding:15px 32px;background:#ffffff;color:#000000;text-decoration:none;font-size:14px;font-weight:800;letter-spacing:.3px;border-radius:12px;box-shadow:0 8px 24px rgba(255,255,255,.12);">${label}</a>`;
 const BUTTON_CENTER = (href: string, label: string) =>
   `<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${BUTTON(href, label)}</td></tr></table>`;
 

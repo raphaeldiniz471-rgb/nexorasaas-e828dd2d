@@ -33,6 +33,7 @@ export const BrandEmail = ({
         </Section>
         <Section style={content}>{children}</Section>
         <Section style={footerBox}>
+          <Text style={footer}>mynexora.org · nexor@mynexora.org</Text>
           <Text style={footer}>
             &copy; {new Date().getFullYear()} Nexora. Todos os direitos reservados.
           </Text>
@@ -48,7 +49,8 @@ export const BrandEmail = ({
 export const h1 = {
   fontSize: '26px',
   lineHeight: '34px',
-  fontWeight: 700 as const,
+  fontWeight: 800 as const,
+  letterSpacing: '-0.4px',
   color: '#ffffff',
   margin: '0 0 16px',
 }
@@ -88,7 +90,8 @@ const container = {
   maxWidth: '600px',
   backgroundColor: '#111111',
   border: '1px solid #242424',
-  borderRadius: '16px',
+  borderRadius: '20px',
+  borderTop: '4px solid #ffffff',
   margin: '0 auto',
   overflow: 'hidden' as const,
 }

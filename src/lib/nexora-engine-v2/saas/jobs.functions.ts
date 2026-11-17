@@ -57,7 +57,7 @@ const runner: StepRunner = async (step, job) => {
     const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
     const { data: p } = await sb.from("ai_builder_projects").select("id,name,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
     const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
-    if (!v?.html || /id="nx-theme"/.test(String(v.html))) return { ok: true };
+    if (!v?.html || /id="nx-shell"/.test(String(v.html))) return { ok: true };
     const { collectSelectors, applyThemeCss } = await import("../shell");
     const { requestThemeCss } = await import("../shell.server");
     const sel = [...new Set([...collectSelectors(String(v.html)), ...SAAS_RUNTIME_SELECTORS])];

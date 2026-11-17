@@ -160,7 +160,7 @@ export function compileEntitySchema(projectSlug: string, entities: Entity[]): st
     });
     out.push(
       `create table if not exists ${n} (id uuid primary key default gen_random_uuid(), user_id uuid not null default auth.uid(), ${cols.join(", ")}, created_at timestamptz not null default now());`,
-      `grant select, insert, update, delete on ${n} to authenticated;`, `grant all on ${n} to service_role;`,
+      `grant select, insert, update, delete on ${n} to authenticated;`, `grant select, insert, update, delete on ${n} to service_role;`,
       `alter table ${n} enable row level security;`,
       `create policy "${e.slug}_own" on ${n} for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);`,
       `create index if not exists ${ident(p + "_" + e.slug + "_uidx")} on ${n} (user_id, created_at desc);`,

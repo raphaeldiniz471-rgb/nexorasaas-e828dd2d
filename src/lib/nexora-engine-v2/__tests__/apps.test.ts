@@ -85,21 +85,14 @@ describe("apps V2 — pedidos, vendas e assinaturas na nuvem", () => {
   });
 });
 
-describe("V2 SaaS com apresentação", () => {
-  it("visitante vê apresentação, planos e CTA; login leva ao painel", () => {
+describe("V2 SaaS abre direto no sistema", () => {
+  it("visitante nunca é barrado na apresentação; login leva ao painel", () => {
     const r = runEngineV2({ prompt: "SaaS de gestão PsiFlow. Planos: Básico R$ 49; Pro R$ 99. WhatsApp (11) 98888-7777", projectName: "PsiFlow" });
     expect(r.ok).toBe(true); if (!r.ok) return;
-    expect(/href="#"|href=""/.test(r.html)).toBe(false);
     boot(r.html);
-    expect(document.querySelector('[data-section="apresentacao"]')).not.toBeNull();
-    expect(document.body.textContent).toContain("Pro");
-    click('[data-section="apresentacao"] [data-view="planos"]');
-    expect(document.querySelectorAll("[data-plan]").length).toBe(2);
-    click('[data-view="sobre"]'); click('[data-section="apresentacao"] [data-view="conta"]');
+    expect(document.querySelector('[data-section="apresentacao"]')).toBeNull();
     submit("login", { email: "a@b.com" });
     expect(document.body.textContent).toContain("Olá, a@b.com");
-    click('[data-view="sobre"]');
-    expect(document.querySelector('[data-section="apresentacao"] [data-view="painel"]')).not.toBeNull();
   });
 });
 
@@ -114,8 +107,7 @@ describe("V2 SaaS copy empresarial", () => {
     const r = runEngineV2({ prompt, projectName: "PsiFlow" });
     expect(r.ok).toBe(true); if (!r.ok) return;
     boot(r.html);
-    for (const s of ["apresentacao", "publico", "beneficios", "faq"]) expect(document.querySelector(`[data-section="${s}"]`)).not.toBeNull();
-    expect(document.body.textContent).toContain("Prontuário eletrônico");
+    expect(document.querySelector('[data-section="apresentacao"]')).toBeNull();
     expect(document.body.textContent).not.toMatch(/depoimento|\d+\s*mil clientes/i);
     const bare = saasCopy("SaaS X. Planos: A R$ 1.", []);
     expect(bare.audience).toBeNull(); expect(bare.features).toEqual([]);

@@ -4,6 +4,9 @@ import { advanceJob, jobProgress, type SaasJob, type StepRunner } from "./jobs";
 import { guardRequirements, guardSchemaSql } from "./contract-guard";
 import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
 
+/** Classes que o runtime do SaaS injeta depois (não aparecem no HTML estático). */
+const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side"];
+
 const runner: StepRunner = async (step, job) => {
   const prompt = String(job.data.prompt ?? "");
   const req = job.data.req as Requirements | undefined;
@@ -46,6 +49,31 @@ const runner: StepRunner = async (step, job) => {
       }
     }
     return { ok: true, data: { screens, applied: !!nv } };
+  }
+  if (step === "design") {
+    // IA 2 (Construtora visual): desenha a identidade do SaaS sobre as classes reais; o núcleo segue com banco/ações. Falha → visual nativo.
+    const pid = job.data.projectId ? String(job.data.projectId) : "", uid = String(job.data.userId ?? "");
+    if (!pid || !uid) return { ok: true };
+    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+    const { data: p } = await sb.from("ai_builder_projects").select("id,name,current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
+    const { data: v } = p?.current_version_id ? await sb.from("ai_builder_versions").select("html,version_number").eq("id", p.current_version_id).maybeSingle() : { data: null };
+    if (!v?.html || /id="nx-theme"/.test(String(v.html))) return { ok: true };
+    const { collectSelectors, applyThemeCss } = await import("../shell");
+    const { requestThemeCss } = await import("../shell.server");
+    const sel = [...new Set([...collectSelectors(String(v.html)), ...SAAS_RUNTIME_SELECTORS])];
+    const css = await requestThemeCss(`${prompt}\nSaaS web profissional (desktop com barra lateral e mobile): painel com KPIs, quadro Kanban (.nx-kb colunas e cartões arrastáveis), grade de cartões (.nx-dg), barras de análise (.nx-br), tabelas e formulários.`, String((p as { name?: string }).name ?? "SaaS"), "saas", sel);
+    const r = applyThemeCss(String(v.html), css, sel);
+    if (!r.applied) return { ok: true, data: { design: r.reason ?? "native" } };
+    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: pid, user_id: uid, version_number: (v.version_number ?? 0) + 1, html: r.html, prompt: "Visual do SaaS (IA)" } as never).select("id").single();
+    if (nv) {
+      await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", pid).eq("user_id", uid);
+      const { data: pubs } = await sb.from("published_sites").select("id,spec").eq("project_id", pid);
+      for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
+        const ph = pub.spec?.html ? applyThemeCss(pub.spec.html, css, sel) : null;
+        if (ph?.applied) await sb.from("published_sites").update({ spec: { ...pub.spec, html: ph.html } } as never).eq("id", pub.id);
+      }
+    }
+    return { ok: true, data: { design: "ai" } };
   }
   return { ok: true };
 };

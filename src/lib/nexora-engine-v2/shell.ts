@@ -219,7 +219,10 @@ export function sanitizeBookingTemplates(raw: unknown): Record<string, string> {
   if (!raw || typeof raw !== "object") return out;
   for (const [k, c] of Object.entries(BOOKING_TPL)) {
     const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
-    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h;
+    // Rótulos das ações são do núcleo: a IA não renomeia "Excluir" para algo enganoso.
+    const lab: Record<string, string> = { edit: "Editar", del: "Excluir" };
+    const h2 = k === "rec" ? h.replace(/<button data-act="(edit|del)">[\s\S]*?<\/button>/g, (_m, a: string) => `<button data-act="${a}">${lab[a]}</button>`) : h;
+    if (h2 && c.need.every((n) => h2.includes(n)) && balanced(h2)) out[k] = h2;
   }
   return out;
 }
@@ -274,6 +277,8 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
 /** SaaS: a IA desenha topo, cartão de indicador, cartão do Kanban e cartão de plano; dados, banco e cliques continuam nativos. */
 export const SAAS_TPL = {
   head: { tokens: ["brand", "view", "user"], acts: [], need: ["{{view}}"] },
+  nav: { tokens: ["icon", "label", "badge"], acts: [], need: ["{{icon}}", "{{label}}"] },
+  rec: { tokens: ["initials", "title", "subtitle", "status", "meta"], acts: ["edit", "del"], need: ["{{initials}}", "{{title}}", "{{status}}", 'data-act="edit"', 'data-act="del"'] },
   kpi: { tokens: ["title", "value", "meta"], acts: ["open"], need: ["{{title}}", "{{value}}", 'data-act="open"'] },
   kcard: { tokens: ["title", "meta"], acts: ["prev", "next", "edit"], need: ["{{title}}", 'data-act="edit"'] },
   plan: { tokens: ["name", "price", "features", "action"], acts: ["plan"], need: ["{{name}}", "{{price}}", 'data-act="plan"'] },
@@ -296,18 +301,21 @@ export function repairCssVars(css: string | null): string | null {
 }
 
 const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
-export function applySaasShell(html: string, o: { css?: string | null; head?: string; kpi?: string; kcard?: string; plan?: string } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
   if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
-  const t = applyThemeCss(html, repairCssVars(o.css ?? null), selectors);
+  // Contrato do SaaS: classes reais do runtime + superfícies que a própria IA desenha.
+  const sel = [...new Set([...selectors, ".side", ".app", ".card", ".nx-nv", ".nx-recs", ".nx-kb", ".nx-dg", ".x-top", ".x-kpiw", ".x-recw", ".x-plan", "body", ":root"])];
+  const t = applyThemeCss(html, repairCssVars(o.css ?? null), sel);
   const tpl = sanitizeSaasTemplates(o);
   const n = Object.keys(tpl).length;
   const m = t.html.match(SAAS_DATA_RE);
   if (!n || !m) return { html: t.html, applied: t.applied, tpl: 0, reason: t.reason };
   let d: Record<string, unknown>;
   try { d = JSON.parse(m[2]); } catch { return { html: t.html, applied: t.applied, tpl: 0, reason: "dados" }; }
-  const json = JSON.stringify({ ...d, shell: tpl }).replace(/</g, "\\u003c");
+  const icons = o.icons && typeof o.icons === "object" ? o.icons : {};
+  const json = JSON.stringify({ ...d, shell: { ...tpl, icons } }).replace(/</g, "\\u003c");
   // Estrutura blindada depois do CSS da IA: grade do app, menu no celular e topo compacto nunca quebram.
-  const lock = `<style id="nx-saas-lock">.app{display:grid!important;grid-template-columns:1fr!important;min-height:100vh}main{min-width:0;max-width:100%;overflow-x:hidden;padding:16px 16px 96px!important}@media(min-width:900px){main{padding:24px 32px 96px!important}}.x-top{font-size:14px!important;line-height:1.3!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px!important;max-width:100%}.x-top *{font-size:inherit!important;max-width:100%;overflow-wrap:anywhere}.x-top strong,.x-top b,.x-top h2,.x-top h3{font-size:16px!important}@media(min-width:900px){.app{grid-template-columns:240px 1fr!important}.side{position:sticky!important;top:0;height:100vh}}@media(max-width:899px){.side{width:auto!important;height:auto!important;position:sticky!important;top:0}.side:not(.open){flex-direction:row!important}.grid,.bento,.nx-dg,.nx-plans{grid-template-columns:1fr!important}}</style>`;
+  const lock = `<style id="nx-saas-lock">.x-recw{display:block;min-width:0;max-width:100%}.x-recw *{overflow-wrap:break-word}.nx-nv{display:flex;align-items:center;gap:10px!important}.nx-nv .nx-ic{flex:none}.side{display:flex!important;visibility:visible!important;opacity:1!important}.side>b{display:block!important}.side .nx-burger{display:grid!important;place-items:center;width:40px!important;min-width:40px;height:40px!important;cursor:pointer;flex:none}@media(min-width:900px){.side .nx-burger{display:none!important}}.app{display:grid!important;grid-template-columns:1fr!important;min-height:100vh}main{min-width:0;max-width:100%;overflow-x:hidden;padding:16px 16px 96px!important}@media(min-width:900px){main{padding:24px 32px 96px!important}}.x-top{font-size:14px!important;line-height:1.3!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px!important;max-width:100%}.x-top *{font-size:inherit!important;max-width:100%;overflow-wrap:break-word;word-break:normal}.x-top strong,.x-top b,.x-top h2,.x-top h3{font-size:16px!important}@media(min-width:900px){.app{grid-template-columns:240px 1fr!important}.side{position:sticky!important;top:0;height:100vh}}@media(max-width:899px){.side{width:auto!important;height:auto!important;position:sticky!important;top:0}.side:not(.open){flex-direction:row!important}.grid,.bento,.nx-dg,.nx-plans,.nx-recs{grid-template-columns:1fr!important}.side:not(.open)>button.nx-nv{display:none!important}.x-recw>*{display:flex!important;flex-wrap:wrap!important;gap:12px!important;padding:16px!important;width:auto!important;margin:0!important}.x-recw>*>*{min-width:0;max-width:100%}.side.open{position:fixed!important;inset:0 auto 0 0;width:min(280px,82vw)!important;height:100vh!important;z-index:60;overflow-y:auto;flex-direction:column!important;box-shadow:24px 0 60px rgba(0,0,0,.55)}.side.open>button.nx-nv{display:flex!important}}</style>`;
   const out = t.html.replace(SAAS_DATA_RE, (_a, a: string, _b, c: string) => a + json + c);
   const at = out.lastIndexOf("</head>");
   return { html: out.slice(0, at) + lock + out.slice(at), applied: true, tpl: n, reason: t.reason };

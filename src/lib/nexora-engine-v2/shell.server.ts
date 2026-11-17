@@ -120,7 +120,8 @@ Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, 
 }
 
 /** SaaS: IA desenha topo, cartões (indicador, Kanban, plano) e CSS de painel premium; núcleo injeta dados e ações. */
-export async function requestSaasShell(prompt: string, brand: string, selectors: string[]): Promise<{ css: string; head: string; kpi: string; kcard: string; plan: string } | null> {
+export async function requestSaasShell(prompt: string, brand: string, selectors: string[], views: string[] = []): Promise<{ css: string; head: string; kpi: string; kcard: string; plan: string; nav: string; rec: string; icons: Record<string, string> } | null> {
+  const ad = await import("./saas/art-direction");
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return null;
   try {
@@ -128,17 +129,23 @@ export async function requestSaasShell(prompt: string, brand: string, selectors:
     const result = streamText({
       model: openai.chat("google/gemini-3-flash-preview"), // rápido: cabe no orçamento de 30s da criação
       maxRetries: 0,
-      system: `Você é diretor de arte de SaaS B2B premium (nível Linear, Stripe, Notion). O núcleo já monta menu lateral, formulários, tabelas, Kanban e gráficos. Crie identidade visual E a estrutura HTML destes componentes. Campos:
-1) "head": barra superior do painel. Marcador {{view}} obrigatório (nome da tela atual), {{brand}}, {{user}} (e-mail). Sem botões. Ex.: trilha "{{brand}} / {{view}}" + selo de usuário.
-2) "kpi": cartão de indicador executivo por cadastro. Marcadores {{title}} e {{value}} obrigatórios, {{meta}}. Obrigatório um <button data-act="open">…</button> (abrir cadastro).
-3) "kcard": cartão do Kanban/pipeline. Marcadores {{title}} obrigatório, {{meta}} (linhas de detalhe já prontas). Botões: <button data-act="prev">←</button>, <button data-act="next">→</button> e obrigatório <button data-act="edit">Editar</button>.
-4) "plan": cartão de plano de assinatura. Marcadores {{name}} e {{price}} obrigatórios, {{features}} (lista pronta), {{action}} (texto do botão). Obrigatório <button data-act="plan">{{action}}</button>.
+      system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
+${ad.artDirection(prompt)}
+Campos:
+1) "nav": conteúdo de UM item do menu lateral (o núcleo envolve em <button> e marca o ativo com aria-current="true"). Marcadores {{icon}} (ícone SVG pronto) e {{label}} obrigatórios, {{badge}} (contador, pode vir vazio). Sem botões.
+2) "head": barra superior do painel. Marcador {{view}} obrigatório (tela atual), {{brand}}, {{user}} (e-mail). Sem botões.
+3) "kpi": cartão de indicador executivo. {{title}} e {{value}} obrigatórios, {{meta}}. Obrigatório <button data-act="open">…</button>.
+4) "rec": ficha de UM registro da lista (paciente, cliente, fatura…). Marcadores {{initials}} (avatar), {{title}} obrigatório, {{subtitle}}, {{status}} (pílula pronta), {{meta}} (detalhes prontos). Obrigatórios <button data-act="edit">Editar</button> e <button data-act="del">Excluir</button>.
+5) "kcard": cartão do Kanban. {{title}} obrigatório, {{meta}}. Botões <button data-act="prev">←</button>, <button data-act="next">→</button> e obrigatório <button data-act="edit">Editar</button>.
+6) "plan": cartão de plano. {{name}} e {{price}} obrigatórios, {{features}}, {{action}}. Obrigatório <button data-act="plan">{{action}}</button>.
+7) "icons": objeto rótulo-da-tela → nome de ícone, só destes nomes: ${Object.keys(ad.SAAS_ICONS).join(", ")}. Telas: ${views.join(", ") || "(deduza)"}.
 Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva números, preços, nomes ou dados fora dos marcadores. Proibido script, eventos, links, imagens.
-5) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estes seletores reais: ${selectors.join(", ")}, .nx-kb, .nx-kc, .nx-kcard, .nx-dg, .nx-dw, .nx-br, .x-top, .x-kpiw, .x-plan, body, :root, button, input, select. Cor citada no pedido prevalece. Nunca esconda o menu (.side) nem seletores com "nav"; toque ≥44px; contraste legível; funciona em celular e computador. Máx. 10000 caracteres, sem reset. Padrão empresarial: 3 camadas de profundidade, bordas 1px translúcidas, sombras suaves, pílulas de status, tipografia forte (títulos 800, letter-spacing negativo, rótulos pequenos em caixa alta), espaçamento múltiplo de 8px, :active scale(.98), transições 120–200ms.`,
+8) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estes seletores reais: ${selectors.join(", ")}, .nx-nv, .nx-ic, .nx-recs, .nx-kb, .nx-kc, .nx-kcard, .nx-dg, .nx-dw, .nx-br, .nx-st, .nx-eh, .x-top, .x-kpiw, .x-recw, .x-plan, body, :root, button, input, select. Cor citada no pedido prevalece. Nunca esconda o menu (.side) nem altere display/position de .side e .side>button; toque ≥44px; contraste legível; funciona em celular e computador. Máx. 12000 caracteres, sem reset.`,
       prompt: `SaaS: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
-      output: Output.object({ schema: z.object({ css: z.string(), head: z.string(), kpi: z.string(), kcard: z.string(), plan: z.string() }) }),
+      output: Output.object({ schema: z.object({ css: z.string(), head: z.string(), nav: z.string(), kpi: z.string(), rec: z.string(), kcard: z.string(), plan: z.string(), icons: z.array(z.object({ view: z.string(), icon: z.string() })) }) }),
     });
-    return await result.output;
+    const o = await result.output;
+    return { ...o, icons: ad.sanitizeIcons(Object.fromEntries((o.icons ?? []).map((x) => [x.view, x.icon]))) };
   } catch (e) {
     console.warn("[shell] SaaS IA indisponível, visual nativo", (e as Error).message);
     return null;

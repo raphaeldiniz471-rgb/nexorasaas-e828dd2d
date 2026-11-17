@@ -1,0 +1,39 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { advanceJob, jobProgress, type SaasJob, type StepRunner } from "./jobs";
+import { guardRequirements, guardSchemaSql } from "./contract-guard";
+import { parseRequirements, compileEntitySchema, type Requirements } from "../structure";
+
+const runner: StepRunner = async (step, job) => {
+  const prompt = String(job.data.prompt ?? "");
+  const req = job.data.req as Requirements | undefined;
+  if (step === "plan") return { ok: true, data: { req: parseRequirements(prompt) } };
+  if (step === "guard") { const g = guardRequirements(req!); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
+  if (step === "schema") { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req!.entities); return { ok: true, data: { sql } }; }
+  if (step === "migrate") { const g = guardSchemaSql(String(job.data.sql ?? "")); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "schema" }; }
+  if (step === "screens") return { ok: true, data: { screens: req!.routes.map((r) => r.label) } };
+  return { ok: true };
+};
+
+const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), screens: (j.data.screens as string[]) ?? [] });
+
+export const startSaasJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { prompt: string; slug?: string }) => ({ prompt: String(d.prompt).slice(0, 8000), slug: String(d.slug ?? "app").slice(0, 40) }))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug } }).select("id").single();
+    if (error) throw new Error("Não foi possível iniciar.");
+    return { id: row.id };
+  });
+
+export const advanceSaasJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => ({ id: String(d.id) }))
+  .handler(async ({ data, context }) => {
+    const { data: r } = await context.supabase.from("nx_saas_jobs").select("*").eq("id", data.id).maybeSingle();
+    if (!r) throw new Error("Não encontrado.");
+    const job: SaasJob = { id: r.id, step: r.step as SaasJob["step"], repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 };
+    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, runner, () => Date.now());
+    await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
+    return view(j);
+  });

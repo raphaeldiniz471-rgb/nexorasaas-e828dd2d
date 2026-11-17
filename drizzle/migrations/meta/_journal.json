@@ -512,6 +512,13 @@
       "when": 1794146844488,
       "tag": "0072_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794879581069,
+      "tag": "0073_create_nx_saas_jobs",
+      "breakpoints": true
     }
   ]
 }

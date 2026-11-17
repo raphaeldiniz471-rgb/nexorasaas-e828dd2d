@@ -15157,6 +15157,42 @@ export type Database = {
           },
         ]
       }
+      nx_saas_jobs: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          issues: Json
+          project_id: string | null
+          repairs: number
+          step: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: string
+          issues?: Json
+          project_id?: string | null
+          repairs?: number
+          step?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          issues?: Json
+          project_id?: string | null
+          repairs?: number
+          step?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nx_typing: {
         Row: {
           conversation_id: string

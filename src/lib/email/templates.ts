@@ -88,7 +88,7 @@ __CONTENT__
             <td class="nx-foot" style="padding:25px 40px;border-top:1px solid #242424;">
 
               <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
-                <a href="${BRAND_BASE_URL}" style="color:#bbbbbb;text-decoration:none;font-weight:700;">mynexora.org</a> &nbsp;·&nbsp; <span style="color:#bbbbbb;">nexor@mynexora.org</span>
+                <a href="${BRAND_BASE_URL}" style="color:#bbbbbb;text-decoration:none;font-weight:700;">mynexora.org</a> &nbsp;·&nbsp; <span style="color:#bbbbbb;">nexora@mynexora.org</span>
               </p>
               <p style="margin:0 0 8px;font-size:12px;line-height:18px;color:#777777;text-align:center;">
                 &copy; __YEAR__ Nexora. Todos os direitos reservados.

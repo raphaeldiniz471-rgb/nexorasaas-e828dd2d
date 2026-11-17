@@ -20,7 +20,7 @@ export function senderAddress(): string {
     const match = configured.match(/<([^>]+)>/);
     return match ? match[1] : configured;
   }
-  return "nexor@mynexora.org";
+  return "nexora@mynexora.org";
 }
 
 /** Identidades oficiais — mesmo endereço verificado, nome profissional. */

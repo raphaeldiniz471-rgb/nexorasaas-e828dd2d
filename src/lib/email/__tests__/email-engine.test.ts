@@ -135,8 +135,8 @@ describe("Nexora Email Identity — marca e DNS", () => {
 
   it("padroniza os remetentes oficiais no mesmo endereço verificado", async () => {
     const { senderFrom } = await import("../resend.server");
-    expect(senderFrom()).toBe("Nexora <nexor@mynexora.org>");
-    expect(senderFrom("billing")).toBe("Nexora — Billing <nexor@mynexora.org>");
-    expect(senderFrom("security")).toBe("Nexora — Segurança <nexor@mynexora.org>");
+    expect(senderFrom()).toBe("Nexora <nexora@mynexora.org>");
+    expect(senderFrom("billing")).toBe("Nexora — Billing <nexora@mynexora.org>");
+    expect(senderFrom("security")).toBe("Nexora — Segurança <nexora@mynexora.org>");
   });
 });

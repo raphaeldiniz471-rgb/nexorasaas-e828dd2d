@@ -33,7 +33,7 @@ export const BrandEmail = ({
         </Section>
         <Section style={content}>{children}</Section>
         <Section style={footerBox}>
-          <Text style={footer}>mynexora.org · nexor@mynexora.org</Text>
+          <Text style={footer}>mynexora.org · nexora@mynexora.org</Text>
           <Text style={footer}>
             &copy; {new Date().getFullYear()} Nexora. Todos os direitos reservados.
           </Text>

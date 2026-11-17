@@ -1,0 +1,45 @@
+/**
+ * Fila de jobs de SaaS (pura). Divide a criação em etapas curtas que cabem no limite de 30s:
+ * cada chamada executa só o que couber no orçamento, salva o estado e devolve; o navegador
+ * consulta de novo (polling). Falha do guardião volta à etapa com o diagnóstico (até 2 reparos).
+ */
+export type SaasStep = "plan" | "guard" | "schema" | "migrate" | "screens" | "done" | "failed";
+export const STEP_ORDER: SaasStep[] = ["plan", "guard", "schema", "migrate", "screens", "done"];
+export const STEP_BUDGET_MS = 20_000;
+export const MAX_REPAIRS = 2;
+
+export type SaasJob = {
+  id: string; step: SaasStep; repairs: number; data: Record<string, unknown>;
+  issues: string[]; startedAt: number; updatedAt: number;
+};
+export type StepResult = { ok: true; data?: Record<string, unknown> } | { ok: false; issues: string[]; repairTo?: SaasStep };
+export type StepRunner = (step: SaasStep, job: SaasJob) => Promise<StepResult>;
+
+export function newJob(id: string, now: number, data: Record<string, unknown> = {}): SaasJob {
+  return { id, step: "plan", repairs: 0, data, issues: [], startedAt: now, updatedAt: now };
+}
+
+export function nextStep(s: SaasStep): SaasStep {
+  const i = STEP_ORDER.indexOf(s);
+  return i < 0 || i >= STEP_ORDER.length - 1 ? s : STEP_ORDER[i + 1];
+}
+
+/** Executa etapas enquanto houver orçamento; nunca começa etapa com menos de `minLeft` ms. */
+export async function advanceJob(job: SaasJob, run: StepRunner, now: () => number, budget = STEP_BUDGET_MS, minLeft = 8_000): Promise<SaasJob> {
+  const t0 = now();
+  let j = { ...job };
+  while (j.step !== "done" && j.step !== "failed" && budget - (now() - t0) >= minLeft) {
+    const r = await run(j.step, j);
+    if (r.ok) j = { ...j, step: nextStep(j.step), data: { ...j.data, ...(r.data ?? {}) }, issues: [] };
+    else if (j.repairs < MAX_REPAIRS) j = { ...j, step: r.repairTo ?? j.step, repairs: j.repairs + 1, issues: r.issues };
+    else j = { ...j, step: "failed", issues: r.issues };
+    j.updatedAt = now();
+  }
+  return j;
+}
+
+export function jobProgress(j: SaasJob): number {
+  if (j.step === "done") return 100;
+  const i = STEP_ORDER.indexOf(j.step);
+  return i < 0 ? 0 : Math.round((i / (STEP_ORDER.length - 1)) * 100);
+}

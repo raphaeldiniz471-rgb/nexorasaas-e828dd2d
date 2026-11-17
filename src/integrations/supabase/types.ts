@@ -21591,6 +21591,177 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2e3e5fea6c2_consultas: {
+        Row: {
+          created_at: string
+          data_e_horario: string
+          especialidade: string
+          id: string
+          medico_responsavel: string
+          paciente_vinculado: string
+          status: string
+          user_id: string
+          valor_em_r: number
+        }
+        Insert: {
+          created_at?: string
+          data_e_horario: string
+          especialidade: string
+          id?: string
+          medico_responsavel: string
+          paciente_vinculado: string
+          status: string
+          user_id?: string
+          valor_em_r: number
+        }
+        Update: {
+          created_at?: string
+          data_e_horario?: string
+          especialidade?: string
+          id?: string
+          medico_responsavel?: string
+          paciente_vinculado?: string
+          status?: string
+          user_id?: string
+          valor_em_r?: number
+        }
+        Relationships: []
+      }
+      sx_v2e3e5fea6c2_faturamento_clinico: {
+        Row: {
+          created_at: string
+          data_de_vencimento: string
+          id: string
+          receita_prevista: number
+          receita_realizada: number
+          referencia: string
+          tipo: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_de_vencimento: string
+          id?: string
+          receita_prevista: number
+          receita_realizada: number
+          referencia: string
+          tipo: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_de_vencimento?: string
+          id?: string
+          receita_prevista?: number
+          receita_realizada?: number
+          referencia?: string
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e3e5fea6c2_pacientes: {
+        Row: {
+          convenio: string
+          cpf: string
+          created_at: string
+          data_de_nascimento: string
+          historico_alergico: string | null
+          id: string
+          nome_completo: string
+          telefone: string
+          user_id: string
+        }
+        Insert: {
+          convenio: string
+          cpf: string
+          created_at?: string
+          data_de_nascimento: string
+          historico_alergico?: string | null
+          id?: string
+          nome_completo: string
+          telefone: string
+          user_id?: string
+        }
+        Update: {
+          convenio?: string
+          cpf?: string
+          created_at?: string
+          data_de_nascimento?: string
+          historico_alergico?: string | null
+          id?: string
+          nome_completo?: string
+          telefone?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e3e5fea6c2_procedimentos: {
+        Row: {
+          categoria: string
+          created_at: string
+          custo_em_r: number
+          duracao_em_minutos: number
+          id: string
+          nome_do_procedimento: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          categoria: string
+          created_at?: string
+          custo_em_r: number
+          duracao_em_minutos: number
+          id?: string
+          nome_do_procedimento: string
+          status: string
+          user_id?: string
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          custo_em_r?: number
+          duracao_em_minutos?: number
+          id?: string
+          nome_do_procedimento?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2e3e5fea6c2_prontuarios: {
+        Row: {
+          created_at: string
+          data_de_registro: string
+          diagnostico_cid_10: string
+          id: string
+          paciente: string
+          prescricao_medica: string
+          queixa_principal: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_de_registro: string
+          diagnostico_cid_10: string
+          id?: string
+          paciente: string
+          prescricao_medica: string
+          queixa_principal: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_de_registro?: string
+          diagnostico_cid_10?: string
+          id?: string
+          paciente?: string
+          prescricao_medica?: string
+          queixa_principal?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       system_entities: {
         Row: {
           created_at: string

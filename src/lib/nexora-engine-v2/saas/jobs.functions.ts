@@ -7,7 +7,12 @@ import { parseRequirements, compileEntitySchema, type Requirements } from "../st
 const runner: StepRunner = async (step, job) => {
   const prompt = String(job.data.prompt ?? "");
   const req = job.data.req as Requirements | undefined;
-  if (step === "plan") return { ok: true, data: { req: parseRequirements(prompt) } };
+  if (step === "plan") {
+    // IA projeta as entidades na 1ª tentativa; reparo ou falha da IA → leitor nativo.
+    const { planSaasWithAi } = await import("./planner.server");
+    const ai = job.repairs === 0 ? await planSaasWithAi(prompt) : null;
+    return { ok: true, data: { req: ai ?? parseRequirements(prompt), planner: ai ? "ai" : "native" } };
+  }
   if (step === "guard") { const g = guardRequirements(req!); return g.ok ? { ok: true } : { ok: false, issues: g.issues.map((i) => `${i.where}: ${i.fix}`), repairTo: "plan" }; }
   if (step === "schema") { const sql = compileEntitySchema(String(job.data.slug ?? "app"), req!.entities); return { ok: true, data: { sql } }; }
   if (step === "migrate") {

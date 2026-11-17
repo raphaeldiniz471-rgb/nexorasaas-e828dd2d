@@ -65,6 +65,8 @@ function declaredEntities(prompt: string): Entity[] {
   for (const m of prompt.matchAll(/([A-Za-zÀ-ú][A-Za-zÀ-ú -]{2,60}?)\s*\(([^()]{2,300})\)/g)) {
     const words = m[1].split(/[:,;.]/).pop()!.trim().replace(/^(e|de|da|do|os|as|com|módulos?|cadastros?)\s+/i, "").trim();
     if (!words || words.split(/\s+/).length > 3) continue;
+    // Requisito técnico/visual não é cadastro: "Totalmente responsivo (desktop, mobile)" nunca vira tela.
+    if (/responsiv|mobile|desktop|dark|tema|layout|visual|interface|navega|design|cores?\b|fonte|tipografia|suporte|performance|seguran|identidade/i.test(words)) continue;
     const parts = m[2].split(",").map((p) => p.trim()).filter((p) => p && !p.includes("=") && p.length <= 40);
     if (parts.length < 2) continue;
     const lx = LEXICON.find((l) => l.re.test(words));

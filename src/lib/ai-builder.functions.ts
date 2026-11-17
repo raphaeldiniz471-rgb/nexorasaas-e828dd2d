@@ -1457,6 +1457,15 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
           }
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
+        // SaaS: Planejador IA (entidades, Kanban/cartões/tabela, análises do painel) aplicado já na criação; falha → leitura nativa.
+        if (v2.ok && kindV2 === "saas" && !appHtml) {
+          try {
+            const req = await Promise.race([(await import("./nexora-engine-v2/saas/planner.server")).planSaasWithAi(v2Prompt), new Promise<null>((r) => setTimeout(() => r(null), 12_000))]).catch(() => null);
+            const ph = req ? (await import("./nexora-engine-v2/saas/apply-plan")).applySaasPlan(v2.html, req) : null;
+            console.log("[ai-builder][saas-plan]", { applied: !!ph, entities: req?.entities.length ?? 0 });
+            if (ph) v2 = { ...v2, html: ph };
+          } catch (e) { console.warn("[ai-builder][saas-plan] ignorado", (e as Error).message); }
+        }
         // CASCA LIVRE (fase 1): IA escreve só o CSS do app modular; núcleo nativo intocado. Falha → visual nativo.
         if (v2.ok && modularV2) {
           try {

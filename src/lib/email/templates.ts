@@ -47,6 +47,8 @@ export function interpolate(template: string, vars: TemplateVars): string {
 /** Base pública dos assets de marca (HTTPS, sem autenticação). */
 export const BRAND_BASE_URL = (process.env["PUBLIC_SITE_URL"] || "https://mynexora.org").replace(/\/+$/, "");
 export const BRAND_EMAIL_LOGO_URL = `${BRAND_BASE_URL}/brand/nexora-email-logo.png`;
+/** Mesma imagem do perfil do remetente (Gravatar de nexora@mynexora.org). */
+export const BRAND_AVATAR_URL = "https://www.gravatar.com/avatar/ad667a233f191f76364b890887d2f3b2?s=128";
 export const BRAND_BIMI_SVG_URL = `${BRAND_BASE_URL}/brand/nexora-bimi.svg`;
 
 const LAYOUT = `<!DOCTYPE html>
@@ -61,9 +63,8 @@ const LAYOUT = `<!DOCTYPE html>
     @media only screen and (max-width:600px) {
       .nx-shell { padding:24px 12px !important; }
       .nx-body { padding:16px 22px 30px !important; }
-      .nx-head { padding:26px 22px 14px !important; }
+      .nx-head { padding:18px 22px !important; }
       .nx-foot { padding:20px 22px !important; }
-      .nx-logo { width:180px !important; }
       .nx-h1 { font-size:24px !important; line-height:32px !important; }
     }
   </style>
@@ -75,12 +76,15 @@ const LAYOUT = `<!DOCTYPE html>
         <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#111111;border:1px solid #242424;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);">
           <tr><td style="height:4px;line-height:4px;font-size:0;background:#ffffff;background-image:linear-gradient(90deg,#ffffff,#8a8a8a,#ffffff);">&nbsp;</td></tr>
           <tr>
-            <td align="center" class="nx-head" style="padding:32px 30px 20px;">
-              <img src="${BRAND_EMAIL_LOGO_URL}" width="220" alt="Nexora" class="nx-logo" style="display:block;width:220px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none;">
+            <td class="nx-head" style="padding:22px 30px;background:#0d0d0d;border-bottom:1px solid #242424;">
+              <table cellpadding="0" cellspacing="0" border="0"><tr>
+                <td style="vertical-align:middle;"><img src="${BRAND_AVATAR_URL}" width="44" height="44" alt="Nexora" style="display:block;width:44px;height:44px;border-radius:12px;border:0;"></td>
+                <td style="vertical-align:middle;padding-left:12px;"><p style="margin:0;font-size:16px;line-height:20px;font-weight:800;letter-spacing:2px;color:#ffffff;">NEXORA</p><p style="margin:2px 0 0;font-size:11px;line-height:14px;letter-spacing:1px;color:#8a8a8a;">Poder para criar sem limites</p></td>
+              </tr></table>
             </td>
           </tr>
           <tr>
-            <td class="nx-body" style="padding:20px 40px 40px;">
+            <td class="nx-body" style="padding:36px 40px 40px;">
 __CONTENT__
             </td>
           </tr>

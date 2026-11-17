@@ -3,8 +3,8 @@
  * cada chamada executa só o que couber no orçamento, salva o estado e devolve; o navegador
  * consulta de novo (polling). Falha do guardião volta à etapa com o diagnóstico (até 2 reparos).
  */
-export type SaasStep = "plan" | "guard" | "schema" | "migrate" | "screens" | "done" | "failed";
-export const STEP_ORDER: SaasStep[] = ["plan", "guard", "schema", "migrate", "screens", "done"];
+export type SaasStep = "plan" | "guard" | "schema" | "migrate" | "screens" | "design" | "done" | "failed";
+export const STEP_ORDER: SaasStep[] = ["plan", "guard", "schema", "migrate", "screens", "design", "done"];
 export const STEP_BUDGET_MS = 20_000;
 export const MAX_REPAIRS = 2;
 

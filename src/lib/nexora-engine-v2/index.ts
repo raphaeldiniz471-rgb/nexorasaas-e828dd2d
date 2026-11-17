@@ -263,7 +263,9 @@ export function runEngineV2(input: V2Input): V2Result {
     const wa = b.contacts.whatsapp ? `https://wa.me/${b.contacts.whatsapp.replace(/\D/g, "")}` : "";
     // IA soberana (Agente Arquiteto): app pessoal/digital lido pela IA → nome, abas e cores vêm da ficha; o Camaleão só executa as funções.
     const ar = input.architect;
-    if (ar && ar.nature === "digital" && (["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) || (ar.kind === "routine" && (hasSovereignTabs(input.prompt) || ar.tabs.length >= 2))) && !hasCommerceVerdict(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
+    // Soberania de SaaS: pedido explícito de SaaS/CRM/sistema de gestão nunca é sequestrado por app pessoal/Camaleão/rotina.
+    const saasLock = detectAppKind(input.prompt) === "saas";
+    if (!saasLock && ar && ar.nature === "digital" && (["notes", "tasks", "reading", "finance", "study", "other"].includes(ar.kind) || (ar.kind === "routine" && (hasSovereignTabs(input.prompt) || ar.tabs.length >= 2))) && !hasCommerceVerdict(input.prompt) && (ar.kind !== "other" || isChameleonPrompt(input.prompt) || (ar.fields?.length ?? 0) >= 2)) {
       stages.push("app:chameleon-ai");
       const hint = ({ finance: "gastos", notes: "notas", tasks: "tarefas", reading: "livros", study: "notas" } as Record<string, string>)[ar.kind] ?? "";
       const named = pickAppBrandV2(input.prompt);
@@ -282,7 +284,7 @@ export function runEngineV2(input: V2Input): V2Result {
     }
     // Soberania do prompt: abas declaradas mandam — nenhuma palavra solta de nicho anula a estrutura pedida.
     // Abas declaradas + utilitário pessoal: as abas do usuário ganham o motor funcional do Camaleão (criar/editar/apagar).
-    if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt) && isChameleonPrompt(input.prompt)) {
+    if (!saasLock && isAppIntent(input.prompt) && hasSovereignTabs(input.prompt) && !detectAppKind(input.prompt) && isChameleonPrompt(input.prompt)) {
       stages.push("app:chameleon-tabs");
       const named = pickAppBrandV2(input.prompt);
       const spec = { ...withDeclaredTabs(buildChameleonSpec(input.prompt, named ? named[1].trim() : pickChameleonBrand(input.prompt) ?? (brand0 || "Meu App")), extractDeclaredTabs(input.prompt)), hero: input.visuals?.hero ?? input.images?.find(Boolean) ?? null, img: input.itemImages ?? {} };
@@ -290,7 +292,7 @@ export function runEngineV2(input: V2Input): V2Result {
       stages.push("gate");
       return { ok: true, html, stages, repaired: [] };
     }
-    if (isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
+    if (!saasLock && isAppIntent(input.prompt) && hasSovereignTabs(input.prompt)) {
       stages.push("app:tabs");
       const named = pickAppBrandV2(input.prompt);
       const html = renderTabbedApp(named ? named[1].trim() : pickHeaderBrand(input.prompt) ?? brand, input.prompt, extractDeclaredTabs(input.prompt), input.visuals?.hero ?? input.images?.find(Boolean) ?? null, input.itemImages ?? {}, gateOf(input.architect));
@@ -299,7 +301,7 @@ export function runEngineV2(input: V2Input): V2Result {
       return { ok: true, html, stages, repaired: [] };
     }
     // APLICATIVO de qualquer nicho sem molde dedicado → app modular (nunca landing page).
-    if (isModularAppPrompt(input.prompt)) {
+    if (!saasLock && isModularAppPrompt(input.prompt)) {
       stages.push("app:modular");
       const named = pickAppBrandV2(input.prompt) ?? input.prompt.match(/chamad[oa]\s+["“]?([A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*(?:\s+[A-ZÀ-Ú0-9][\wÀ-ú0-9&-]*){0,2})/);
       const slogan = input.prompt.match(/(?:faixa|slogan|frase)\s*:?\s*["“]([^"”]{6,160})["”]/i) ?? pickSloganV2(input.prompt);

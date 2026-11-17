@@ -7,12 +7,15 @@ const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 export type AiDash = { entity: string; kind: string; title: string };
 
+export const isPlansLabel = (l: string) => /^(planos?|pre[cç]os?|tabela de pre[cç]os|assinaturas? da plataforma|pacotes?)(\b|$)|planos?\s+(da|de)\s+(plataforma|assinatura|pre[cç]o)/i.test(l.trim());
 export function normalizeAiEntities(raw: AiEntity[] | null | undefined, prompt: string, dashRaw?: AiDash[] | null): Requirements | null {
   if (!Array.isArray(raw)) return null;
   const entities: Entity[] = [];
   for (const r of raw) {
     const s = slug(String(r?.label ?? ""));
     if (!s || s.length < 2 || entities.some((e) => e.slug === s)) continue;
+    // Planos/preços já têm tela comercial nativa: nunca viram cadastro (evita "Planos Plataforma" duplicado).
+    if (isPlansLabel(String(r?.label ?? ""))) continue;
     const seen = new Set(["id", "user_id", "created_at"]);
     const fields: Field[] = [];
     for (const f of r.fields ?? []) {

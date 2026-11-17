@@ -126,11 +126,12 @@ export async function requestSaasShell(prompt: string, brand: string, selectors:
   const ad = await import("./saas/art-direction");
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return null;
-  try {
-    const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
-    const result = streamText({
-      model: openai.chat("google/gemini-3-flash-preview"), // rápido: cabe no orçamento de 30s da criação
-      maxRetries: 0,
+  const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+  const user = `SaaS: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`;
+  // Duas IAs em paralelo: estrutura (HTML) e estilo (CSS). Tempo total = a mais lenta; uma falha não derruba a outra.
+  const structP = (async () => {
+    const r = streamText({
+      model: openai.chat("google/gemini-3-flash-preview"), maxRetries: 0,
       system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
 ${ad.artDirection(prompt)}
 Campos:
@@ -143,14 +144,30 @@ Campos:
 7) "icons": objeto rótulo-da-tela → nome de ícone, só destes nomes: ${Object.keys(ad.SAAS_ICONS).join(", ")}. Telas: ${views.join(", ") || "(deduza)"}.
 8b) "auth": tela de ENTRAR/CRIAR CONTA do SaaS (card central premium do nicho: marca forte, frase curta de valor, selo de segurança). Marcadores {{logo}} (imagem da marca, pode vir vazio), {{brand}}, {{title}} obrigatório, {{sub}}, {{form}} obrigatório (o núcleo insere o formulário funcional pronto), {{demo}} (botão de demonstração pronto). Sem botões próprios, sem formulário, sem inputs.
 Tags permitidas: div, section, header, aside, article, h2, h3, p, span, strong, em, small, b, i, ul, li, figure, hr, br, button; atributos só class (iniciadas em "x-"), aria-*, role, data-act. Nunca botão dentro de botão. Nunca escreva números, preços, nomes ou dados fora dos marcadores. Proibido script, eventos, links, imagens.
-8) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estes seletores reais: ${selectors.join(", ")}, .nx-nv, .nx-ic, .nx-recs, .nx-kb, .nx-kc, .nx-kcard, .nx-dg, .nx-dw, .nx-br, .nx-st, .nx-eh, .x-top, .x-kpiw, .x-recw, .x-plan, .x-authw, .nx-auth, .nx-af, body, :root, button, button.ghost, input, select. Botões: primário na cor da marca com leve gradiente e brilho, secundário (.ghost) em vidro translúcido; campos com anel de foco na cor da marca. Cor citada no pedido prevalece. Nunca esconda o menu (.side) nem altere display/position de .side e .side>button; toque ≥44px; contraste legível; funciona em celular e computador. Máx. 12000 caracteres, sem reset.`,
-      prompt: `SaaS: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`,
-      output: Output.object({ schema: z.object({ css: z.string(), head: z.string(), nav: z.string(), kpi: z.string(), rec: z.string(), kcard: z.string(), plan: z.string(), auth: z.string(), icons: z.array(z.object({ view: z.string(), icon: z.string() })) }) }),
+Não escreva CSS.`,
+      prompt: user,
+      output: Output.object({ schema: z.object({ head: z.string(), nav: z.string(), kpi: z.string(), rec: z.string(), kcard: z.string(), plan: z.string(), auth: z.string(), icons: z.array(z.object({ view: z.string(), icon: z.string() })) }) }),
     });
-    const o = await result.output;
-    return { ...o, icons: ad.sanitizeIcons(Object.fromEntries((o.icons ?? []).map((x) => [x.view, x.icon]))) };
-  } catch (e) {
-    console.warn("[shell] SaaS IA indisponível, visual nativo", (e as Error).message);
-    return null;
-  }
+    return await r.output;
+  })();
+  const styleP = (async () => {
+    const r = streamText({
+      model: openai.chat("google/gemini-3-flash-preview"), maxRetries: 0,
+      system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
+${ad.artDirection(prompt)}
+Você escreve SÓ o CSS executivo (outra IA desenha o HTML com classes .x-*: .x-link, .x-lbl, .x-info, .x-meta, .x-actions, .x-left, .x-right, .x-feats, .x-top). Profundidade em 3 camadas, vidro escuro (backdrop-filter), bordas 1px, brilho sutil no item ativo (.nx-nv[aria-current=true]), tipografia com tracking negativo nos títulos e números tabulares, estados hover/focus.
+8) "css": CSS puro (sem comentários, @import, url externa) para suas classes .x-* e estes seletores reais: ${selectors.join(", ")}, .nx-nv, .nx-ic, .nx-recs, .nx-kb, .nx-kc, .nx-kcard, .nx-dg, .nx-dw, .nx-br, .nx-st, .nx-eh, .x-top, .x-kpiw, .x-recw, .x-plan, .x-authw, .nx-auth, .nx-af, body, :root, button, button.ghost, input, select. Botões: primário na cor da marca com leve gradiente e brilho, secundário (.ghost) em vidro translúcido; campos com anel de foco na cor da marca. Cor citada no pedido prevalece. Nunca esconda o menu (.side) nem altere display/position de .side e .side>button; toque ≥44px; contraste legível; funciona em celular e computador. Máx. 12000 caracteres, sem reset.`,
+      prompt: user,
+      output: Output.object({ schema: z.object({ css: z.string() }) }),
+    });
+    return await r.output;
+  })();
+  const [a, b] = await Promise.allSettled([structP, styleP]);
+  const o = a.status === "fulfilled" ? a.value : null;
+  const c = b.status === "fulfilled" ? b.value.css : "";
+  if (a.status === "rejected") console.warn("[shell] SaaS IA estrutura indisponível", (a.reason as Error)?.message);
+  if (b.status === "rejected") console.warn("[shell] SaaS IA estilo indisponível", (b.reason as Error)?.message);
+  if (!o && !c) return null;
+  console.log("[shell] SaaS IA paralela", { estrutura: !!o, estilo: !!c });
+  return { css: c, head: o?.head ?? "", nav: o?.nav ?? "", kpi: o?.kpi ?? "", rec: o?.rec ?? "", kcard: o?.kcard ?? "", plan: o?.plan ?? "", auth: o?.auth ?? "", icons: ad.sanitizeIcons(Object.fromEntries((o?.icons ?? []).map((x) => [x.view, x.icon]))) };
 }

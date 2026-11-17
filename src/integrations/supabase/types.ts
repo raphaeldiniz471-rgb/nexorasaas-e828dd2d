@@ -21057,6 +21057,171 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v20d737523df_atividades: {
+        Row: {
+          assunto: string
+          created_at: string
+          data_e_hora: string
+          id: string
+          notas: string | null
+          tipo: string
+          user_id: string
+        }
+        Insert: {
+          assunto: string
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          notas?: string | null
+          tipo: string
+          user_id?: string
+        }
+        Update: {
+          assunto?: string
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          notas?: string | null
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v20d737523df_clientes: {
+        Row: {
+          cargo: string | null
+          created_at: string
+          e_mail: string
+          id: string
+          nome: string
+          status: string
+          telefone: string | null
+          user_id: string
+        }
+        Insert: {
+          cargo?: string | null
+          created_at?: string
+          e_mail: string
+          id?: string
+          nome: string
+          status: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Update: {
+          cargo?: string | null
+          created_at?: string
+          e_mail?: string
+          id?: string
+          nome?: string
+          status?: string
+          telefone?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v20d737523df_empresas: {
+        Row: {
+          cidade_uf: string | null
+          cnpj: string
+          created_at: string
+          id: string
+          porte: string
+          razao_social: string
+          responsavel: string
+          segmento: string | null
+          user_id: string
+        }
+        Insert: {
+          cidade_uf?: string | null
+          cnpj: string
+          created_at?: string
+          id?: string
+          porte: string
+          razao_social: string
+          responsavel: string
+          segmento?: string | null
+          user_id?: string
+        }
+        Update: {
+          cidade_uf?: string | null
+          cnpj?: string
+          created_at?: string
+          id?: string
+          porte?: string
+          razao_social?: string
+          responsavel?: string
+          segmento?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v20d737523df_faturas_assinaturas: {
+        Row: {
+          created_at: string
+          data_de_vencimento: string
+          id: string
+          metodo: string
+          plano: string
+          status: string
+          user_id: string
+          valor_mensal: number
+        }
+        Insert: {
+          created_at?: string
+          data_de_vencimento: string
+          id?: string
+          metodo: string
+          plano: string
+          status: string
+          user_id?: string
+          valor_mensal: number
+        }
+        Update: {
+          created_at?: string
+          data_de_vencimento?: string
+          id?: string
+          metodo?: string
+          plano?: string
+          status?: string
+          user_id?: string
+          valor_mensal?: number
+        }
+        Relationships: []
+      }
+      sx_v20d737523df_oportunidades: {
+        Row: {
+          created_at: string
+          estagio: string
+          id: string
+          previsao_de_fechamento: string | null
+          probabilidade: number | null
+          titulo: string
+          user_id: string
+          valor_em_r: number
+        }
+        Insert: {
+          created_at?: string
+          estagio: string
+          id?: string
+          previsao_de_fechamento?: string | null
+          probabilidade?: number | null
+          titulo: string
+          user_id?: string
+          valor_em_r: number
+        }
+        Update: {
+          created_at?: string
+          estagio?: string
+          id?: string
+          previsao_de_fechamento?: string | null
+          probabilidade?: number | null
+          titulo?: string
+          user_id?: string
+          valor_em_r?: number
+        }
+        Relationships: []
+      }
       system_entities: {
         Row: {
           created_at: string

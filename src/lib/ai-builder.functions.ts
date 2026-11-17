@@ -1458,7 +1458,13 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         } catch (e) { console.warn("[ai-builder][app-blueprint] ignorado", (e as Error).message); }
         let v2 = appHtml ? { ok: true as const, html: appHtml, stages: ["app-blueprint"], repaired: [] as string[] } : runEngineV2({ prompt: v2Prompt, projectName: project.name, sessionContext, images: (availableImages ?? []).filter(Boolean), referenceImage, itemImages, visuals, architect, cloud: process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY ? { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_PUBLISHABLE_KEY, app: String(project.id), pay: payUrl, guest: !!payUrl && /\bsem\s+(?:sistema\s+de\s+)?(?:login|cadastro|conta)\b/i.test(data.message) } : null });
         // SaaS: Planejador IA (entidades, Kanban/cartões/tabela, análises do painel) aplicado já na criação; falha → leitura nativa.
+        // IA de desenho do SaaS começa junto com o planejador (em paralelo) para caber no tempo da criação.
+        let saasShellP: Promise<Awaited<ReturnType<typeof import("./nexora-engine-v2/shell.server")["requestSaasShell"]>>> | null = null;
         if (v2.ok && kindV2 === "saas" && !appHtml) {
+          try {
+            const sh0 = await import("./nexora-engine-v2/shell.server");
+            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html)).catch(() => null);
+          } catch { saasShellP = null; }
           try {
             const req = await Promise.race([(await import("./nexora-engine-v2/saas/planner.server")).planSaasWithAi(v2Prompt), new Promise<null>((r) => setTimeout(() => r(null), 12_000))]).catch(() => null);
             const ph = req ? (await import("./nexora-engine-v2/saas/apply-plan")).applySaasPlan(v2.html, req) : null;
@@ -1488,6 +1494,10 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
               if (bookingV2) {
                 const r = s.applyBookingShell(v2.html, await cap(sh.requestBookingShell(v2Prompt, project.name ?? "", sel)), sel);
                 console.log("[ai-builder][shell-booking]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
+                if (r.applied) v2 = { ...v2, html: r.html };
+              } else if (kindV2 === "saas" && !appHtml) {
+                const r = s.applySaasShell(v2.html, await cap(saasShellP ?? sh.requestSaasShell(v2Prompt, project.name ?? "", sel)), sel);
+                console.log("[ai-builder][shell-saas]", { applied: r.applied, tpl: r.tpl, reason: r.reason ?? null });
                 if (r.applied) v2 = { ...v2, html: r.html };
               } else if (v2.stages.includes("app:tabs") || v2.stages.includes("app:screens")) {
                 const r = s.applyTabsShell(v2.html, await cap(sh.requestTabsShell(v2Prompt, project.name ?? "", sel)), sel);

@@ -270,3 +270,39 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
   const n = Object.keys(tpl).length;
   return { html: out, applied: out !== html, tpl: n };
 }
+
+/** SaaS: a IA desenha topo, cartão de indicador, cartão do Kanban e cartão de plano; dados, banco e cliques continuam nativos. */
+export const SAAS_TPL = {
+  head: { tokens: ["brand", "view", "user"], acts: [], need: ["{{view}}"] },
+  kpi: { tokens: ["title", "value", "meta"], acts: ["open"], need: ["{{title}}", "{{value}}", 'data-act="open"'] },
+  kcard: { tokens: ["title", "meta"], acts: ["prev", "next", "edit"], need: ["{{title}}", 'data-act="edit"'] },
+  plan: { tokens: ["name", "price", "features", "action"], acts: ["plan"], need: ["{{name}}", "{{price}}", 'data-act="plan"'] },
+} as const;
+
+export function sanitizeSaasTemplates(raw: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!raw || typeof raw !== "object") return out;
+  for (const [k, c] of Object.entries(SAAS_TPL)) {
+    const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
+    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h;
+  }
+  return out;
+}
+
+const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
+export function applySaasShell(html: string, o: { css?: string | null; head?: string; kpi?: string; kcard?: string; plan?: string } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+  if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
+  const t = applyThemeCss(html, o.css ?? null, selectors);
+  const tpl = sanitizeSaasTemplates(o);
+  const n = Object.keys(tpl).length;
+  const m = t.html.match(SAAS_DATA_RE);
+  if (!n || !m) return { html: t.html, applied: t.applied, tpl: 0, reason: t.reason };
+  let d: Record<string, unknown>;
+  try { d = JSON.parse(m[2]); } catch { return { html: t.html, applied: t.applied, tpl: 0, reason: "dados" }; }
+  const json = JSON.stringify({ ...d, shell: tpl }).replace(/</g, "\\u003c");
+  // Estrutura blindada depois do CSS da IA: grade do app, menu no celular e topo compacto nunca quebram.
+  const lock = `<style id="nx-saas-lock">.app{display:grid!important;grid-template-columns:1fr!important;min-height:100vh}main{min-width:0;max-width:100%;overflow-x:hidden;padding:16px 16px 96px!important}@media(min-width:900px){main{padding:24px 32px 96px!important}}.x-top{font-size:14px!important;line-height:1.3!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px!important;max-width:100%}.x-top *{font-size:inherit!important;max-width:100%;overflow-wrap:anywhere}.x-top strong,.x-top b,.x-top h2,.x-top h3{font-size:16px!important}@media(min-width:900px){.app{grid-template-columns:240px 1fr!important}.side{position:sticky!important;top:0;height:100vh}}@media(max-width:899px){.side{width:auto!important;height:auto!important;position:sticky!important;top:0}.side:not(.open){flex-direction:row!important}.grid,.bento,.nx-dg,.nx-plans{grid-template-columns:1fr!important}}</style>`;
+  const out = t.html.replace(SAAS_DATA_RE, (_a, a: string, _b, c: string) => a + json + c);
+  const at = out.lastIndexOf("</head>");
+  return { html: out.slice(0, at) + lock + out.slice(at), applied: true, tpl: n, reason: t.reason };
+}

@@ -282,6 +282,9 @@ export const SAAS_TPL = {
   kpi: { tokens: ["title", "value", "meta"], acts: ["open"], need: ["{{title}}", "{{value}}", 'data-act="open"'] },
   kcard: { tokens: ["title", "meta"], acts: ["prev", "next", "edit"], need: ["{{title}}", 'data-act="edit"'] },
   plan: { tokens: ["name", "price", "features", "action"], acts: ["plan"], need: ["{{name}}", "{{price}}", 'data-act="plan"'] },
+  ehead: { tokens: ["icon", "title", "count"], acts: ["new"], need: ["{{title}}"] },
+  eform: { tokens: ["title", "fields", "error"], acts: ["save", "cancel"], need: ["{{fields}}", 'data-act="save"'] },
+  empty: { tokens: ["text"], acts: [], need: ["{{text}}"] },
   auth: { tokens: ["logo", "brand", "title", "sub", "form", "demo"], acts: [], need: ["{{title}}", "{{form}}"] },
 } as const;
 
@@ -310,10 +313,10 @@ export function sanitizeSaasFrame(raw: unknown): string | null {
 }
 
 const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
-export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; auth?: string; frame?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; auth?: string; ehead?: string; eform?: string; empty?: string; frame?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
   if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
   // Contrato do SaaS: classes reais do runtime + superfícies que a própria IA desenha.
-  const sel = [...new Set([...selectors, ".side", ".app", ".card", ".nx-nv", ".nx-recs", ".nx-kb", ".nx-dg", ".x-top", ".x-kpiw", ".x-recw", ".x-plan", ".x-authw", ".nx-auth", "body", ":root"])];
+  const sel = [...new Set([...selectors, ".side", ".app", ".card", ".nx-nv", ".nx-recs", ".nx-kb", ".nx-dg", ".x-top", ".x-kpiw", ".x-recw", ".x-plan", ".x-authw", ".x-eheadw", ".x-formw", ".x-emptyw", ".nx-auth", "body", ":root"])];
   const t = applyThemeCss(html, repairCssVars(o.css ?? null), sel);
   const tpl = sanitizeSaasTemplates(o);
   const n = Object.keys(tpl).length;

@@ -301,8 +301,16 @@ export function repairCssVars(css: string | null): string | null {
   return css.replace(/([:\s,(])--([a-zA-Z][\w-]*)(?=[\s;,)}!])/g, "$1var(--$2)").replace(/var\(var\((--[\w-]+)\)\)/g, "var($1)");
 }
 
+const SAAS_SKELETON_RE = /(<div class="app" data-app="saas">)(<nav id="nx-side"[^>]*><\/nav>)(<main id="nx-main"><\/main>)<\/div>/;
+/** Moldura completa desenhada pela IA: só tags de layout/texto, exatamente um {{nav}} e um {{main}}. */
+export function sanitizeSaasFrame(raw: unknown): string | null {
+  const h = sanitizeTpl(String(raw ?? ""), ["nav", "main", "brand"], []);
+  if (!h || h.split("{{nav}}").length !== 2 || h.split("{{main}}").length !== 2 || !balanced(h)) return null;
+  return h;
+}
+
 const SAAS_DATA_RE = /(<script type="application\/json" id="nx-data">)([\s\S]*?)(<\/script>)/;
-export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; auth?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
+export function applySaasShell(html: string, o: { css?: string | null; head?: string; nav?: string; kpi?: string; rec?: string; kcard?: string; plan?: string; auth?: string; frame?: string; icons?: Record<string, string> } | null, selectors: string[]): { html: string; applied: boolean; tpl: number; reason?: string } {
   if (!o || !/data-app="saas"/.test(html)) return { html, applied: false, tpl: 0, reason: "vazio" };
   // Contrato do SaaS: classes reais do runtime + superfícies que a própria IA desenha.
   const sel = [...new Set([...selectors, ".side", ".app", ".card", ".nx-nv", ".nx-recs", ".nx-kb", ".nx-dg", ".x-top", ".x-kpiw", ".x-recw", ".x-plan", ".x-authw", ".nx-auth", "body", ":root"])];
@@ -314,10 +322,13 @@ export function applySaasShell(html: string, o: { css?: string | null; head?: st
   let d: Record<string, unknown>;
   try { d = JSON.parse(m[2]); } catch { return { html: t.html, applied: t.applied, tpl: 0, reason: "dados" }; }
   const icons = o.icons && typeof o.icons === "object" ? o.icons : {};
+  // Moldura da IA: ela decide o layout da página inteira (menu ao lado, no topo, embaixo...); o núcleo só encaixa menu e conteúdo.
+  const frame = sanitizeSaasFrame(o.frame);
+  if (frame) t.html = t.html.replace(SAAS_SKELETON_RE, (_m, open: string, nav: string, main: string) => open.replace('class="app"', 'class="app nx-framed"') + frame.replace("{{nav}}", nav).replace("{{main}}", main) + "</div>");
   const json = JSON.stringify({ ...d, shell: { ...tpl, icons } }).replace(/</g, "\\u003c");
   // Estrutura blindada depois do CSS da IA: grade do app, menu no celular e topo compacto nunca quebram.
   // Trava mínima e só funcional (menu sempre acessível no celular); layout, cores e tipografia são da IA.
-  const lock = `<style id="nx-saas-lock">.side{visibility:visible!important;opacity:1!important}.side .nx-burger{display:grid!important;place-items:center;min-width:44px;min-height:44px;cursor:pointer}@media(min-width:900px){.side .nx-burger{display:none!important}}@media(max-width:899px){.side:not(.open)>button.nx-nv{display:none!important}.side.open{position:fixed!important;inset:0 auto 0 0;width:min(280px,82vw)!important;height:100vh!important;z-index:60;overflow-y:auto;flex-direction:column!important}.side.open>button.nx-nv{display:flex!important}}</style>`;
+  const lock = `<style id="nx-saas-lock">.app.nx-framed{display:block;grid-template-columns:none}.side{visibility:visible!important;opacity:1!important}.side .nx-burger{display:grid!important;place-items:center;min-width:44px;min-height:44px;cursor:pointer}@media(min-width:900px){.side .nx-burger{display:none!important}}@media(max-width:899px){.side:not(.open)>button.nx-nv{display:none!important}.side.open{position:fixed!important;inset:0 auto 0 0;width:min(280px,82vw)!important;height:100vh!important;z-index:60;overflow-y:auto;flex-direction:column!important}.side.open>button.nx-nv{display:flex!important}}</style>`;
   const out = t.html.replace(SAAS_DATA_RE, (_a, a: string, _b, c: string) => a + json + c);
   const at = out.lastIndexOf("</head>");
   return { html: out.slice(0, at) + lock + out.slice(at), applied: true, tpl: n, reason: t.reason };

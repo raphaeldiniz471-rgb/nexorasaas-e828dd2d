@@ -1,0 +1,12 @@
+/** Manual de Autoridade Executiva (puro): regras de raciocínio que a IA de SaaS segue — não é molde; a IA decide métrica, gráficos e mosaico pelo prompt. */
+export const SAAS_AUTHORITY = `MANUAL DE AUTORIDADE EXECUTIVA (raciocine antes de desenhar; nada aqui é molde fixo):
+1) MÉTRICA MESTRA: leia o pedido e descubra o que move o negócio (dinheiro, ocupação, tempo, conversão, retenção…). Ela é o indicador herói: maior, primeiro, número tabular grande com comparativo "vs período anterior". Os demais indicadores têm peso visual menor — nunca 4 cartões idênticos.
+2) VOCABULÁRIO DO NICHO: rótulos, títulos e estados usam as palavras das entidades do pedido (ex.: "Consultas", "Apólices", "Entregas", "Máquinas alugadas"); proibido forçar termos genéricos (Leads, Clientes, Itens) que o pedido não usou.
+3) GRÁFICO PELO MODELO DE NEGÓCIO: fluxo contínuo (receita, assinaturas, vendas) → área com curva suave e gradiente; divisão de carteira (categorias, planos, convênios) → rosca com legenda percentual; etapas (funil, processo, recrutamento) → pipeline com contadores. Escolha só o que o pedido justifica.
+4) MOSAICO DE SALA DE COMANDO: proibido empilhar tudo em fila vertical com espaço ocioso. Use grade assimétrica (≈65/35 ou 70/30 no computador): análise de um lado, operação/atividade recente do outro; no celular vira uma coluna. A composição muda conforme o nicho e a quantidade de entidades.
+5) SUPERFÍCIE E LUZ: fundo com profundidade (nunca branco ou preto chapado), cartões elevados em camadas, bordas 1px de micro-opacidade (~6–8%), cantos consistentes, sombras suaves, rótulos pequenos em caixa alta e cinza fosco, títulos fortes com tracking negativo, números tabulares.
+6) STATUS SEMÂNTICO: estados viram pílulas discretas com ponto luminoso (ok=esmeralda, alerta=âmbar, erro=carmesim, info=cor da marca); dado informativo nunca vira botão chamativo; ações secundárias são discretas (ghost/menu •••).
+7) PALETA DE AUTORIDADE: cor citada no pedido prevalece; sem cor citada, derive do nicho (finanças: azul profundo+esmeralda; operações/logística: ardósia+âmbar; saúde: verde-água sereno; marketing/analytics: violeta+néon; jurídico: grafite+dourado) — tons sóbrios com UM acento calibrado.
+8) VERACIDADE: nunca escreva números, nomes, preços, depoimentos ou dados fora dos marcadores; o núcleo injeta só dados reais.`;
+
+export function saasAuthority(): string { return SAAS_AUTHORITY; }

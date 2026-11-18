@@ -778,6 +778,7 @@ export const chatBuilder = createServerFn({ method: "POST" })
             const ph = pub.spec?.html ? st.applyOwnerSettings(pub.spec.html, want) : null;
             if (ph) await supabaseAdmin.from("published_sites").update({ spec: { ...pub.spec, html: ph } } as never).eq("id", pub.id);
           }
+          try { const { invalidateBusinessRuntimeCache } = await import("./business-runtime-factory.server"); await invalidateBusinessRuntimeCache(project.id, userId); } catch { /* cache expira sozinho */ }
           const reply = st.ownerSettingsReply(want);
           await supabaseAdmin.from("ai_builder_messages").insert([
             { project_id: data.projectId, user_id: userId, role: "user", content: data.message },

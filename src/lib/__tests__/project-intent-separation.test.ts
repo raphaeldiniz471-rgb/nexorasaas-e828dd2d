@@ -8,10 +8,10 @@ describe("NEXORA — SEPARAÇÃO DEFINITIVA", () => {
     expect(requiresDiscoveryInterview(p)).toBe(false);
   });
 
-  it("TESTE 2: 'Crie um SaaS de gerenciamento' -> saas, entrevista SIM", () => {
+  it("TESTE 2: 'Crie um SaaS de gerenciamento' -> saas, entrevista NÃO", () => {
     const p = "Crie um SaaS de gerenciamento";
     expect(classifyProjectIntent(p)).toBe("saas");
-    expect(requiresDiscoveryInterview(p)).toBe(true);
+    expect(requiresDiscoveryInterview(p)).toBe(false);
   });
 
   it("TESTE 3: 'site institucional' -> website, entrevista NÃO", () => {

@@ -93,6 +93,7 @@ const runner: StepRunner = async (step, job) => {
     for (const pub of (pubs ?? []) as Array<{ id: string; spec: { html?: string } | null }>) {
       if (pub.spec?.html) await sb.from("published_sites").update({ spec: { ...pub.spec, html } } as never).eq("id", pub.id);
     }
+    try { const { invalidateBusinessRuntimeCache } = await import("@/lib/business-runtime-factory.server"); await invalidateBusinessRuntimeCache(pid, uid); } catch { /* cache expira sozinho */ }
     return { ok: true, data: { html: null, delivered: true, versionId: (nv as { id: string }).id } };
   }
   return { ok: true };

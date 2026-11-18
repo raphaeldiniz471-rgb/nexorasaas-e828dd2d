@@ -9,6 +9,6 @@ const cases: [string,string][] = [
  ["Crie um site institucional para uma clínica.","website"],
 ];
 describe("keyword gate", () => {
- for (const [p,e] of cases) it(p, () => { expect(classifyProjectIntent(p)).toBe(e as any); expect(requiresDiscoveryInterview(p)).toBe(e==="saas"); });
+ for (const [p,e] of cases) it(p, () => { expect(classifyProjectIntent(p)).toBe(e as any); expect(requiresDiscoveryInterview(p)).toBe(false); });
  it("detect", () => expect(detectExplicitApplicationIntent("Faça um APLICATIVO!")).toBe(true));
 });

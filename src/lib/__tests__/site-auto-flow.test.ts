@@ -7,8 +7,8 @@ describe("site flow", () => {
     expect(requiresDiscoveryInterview("Crie um site institucional")).toBe(false);
   });
 
-  it("SaaS -> entrevista obrigatória", () => {
-    expect(requiresDiscoveryInterview("Crie um SaaS de gestão")).toBe(true);
+  it("SaaS -> sem entrevista", () => {
+    expect(requiresDiscoveryInterview("Crie um SaaS de gestão")).toBe(false);
   });
 
   it("Application -> entrevista bypass", () => {

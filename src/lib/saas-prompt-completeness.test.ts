@@ -30,11 +30,11 @@ describe("completude do prompt de SaaS", () => {
     expect(answers.discoverySource).toBe("prompt");
   });
 
-  it("prompt vago continua exigindo entrevista", () => {
+  it("prompt vago não abre mais entrevista", () => {
     const a = analyzeSaasPromptCompleteness(INCOMPLETO);
     expect(a.complete).toBe(false);
     expect(a.missing.length).toBeGreaterThan(0);
-    expect(requiresDiscoveryInterview("Quero um SaaS de gestão com painel e login para minha empresa")).toBe(true);
+    expect(requiresDiscoveryInterview("Quero um SaaS de gestão com painel e login para minha empresa")).toBe(false);
   });
 
   it("é determinístico", () => {

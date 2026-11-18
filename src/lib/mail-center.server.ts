@@ -186,7 +186,7 @@ export async function sendOfficialMessage(input: {
     to: input.to,
     subject: input.subject,
     html,
-    identity: "support",
+    identity: "default",
     replyTo: INBOUND_REPLY_ADDRESS(),
     label: input.label ?? "MAIL_CENTER_REPLY",
     headers,

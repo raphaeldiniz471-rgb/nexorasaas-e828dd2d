@@ -63,3 +63,5 @@
 - SaaS por falsa terminação: `chatBuilder` salva o esqueleto e cria job em `nx_saas_jobs`; o navegador avança `saas/jobs.ts` em chamadas curtas (etapa de IA em `HEAVY_STEPS` sempre sozinha na chamada) e só a etapa `deliver` grava a versão final — nenhuma chamada passa de 30s e o usuário recebe o SaaS inteiro de uma vez.
 - Telas SaaS: painel sem bloco legado (só KPIs/análises), formulário de cadastro abre sob demanda (`nw`), status vira pílula semântica, demo semeia `S.ent` localmente com "Exemplo N" e `repairCssVars` conserta CSS da IA sem var() — evita visual cru e telas vazias.
 - Manual de autoridade SaaS: `saas/authority.ts` (puro) dá regras de raciocínio (métrica mestra, gráfico por modelo de negócio, mosaico assimétrico, superfície, status, paleta, veracidade) às duas IAs de `requestSaasShell` — guia sem impor molde.
+
+- Sala de comando SaaS: template `dash` da IA ({{kpis}} obrigatório, {{chart_main}}/{{chart_split}}/{{feed}}/{{quick_actions}}) decide o mosaico; núcleo desenha área (30 dias) e rosca (status) em SVG só com dados reais; sem `dash` cai no mosaico nativo 2/1 — IA compõe, núcleo calcula.

@@ -12,7 +12,7 @@ export const SHELL_SELECTORS = [
   ".m-nav", ".m-sheet", ".m-onb", ".m-opt", ".m-in", ".m-bar", ".m-back", ".m-subv", ".m-info", ".m-row", ".m-tt",
 ] as const;
 
-const MAX = 12_000;
+const MAX = 16_000;
 
 /** Remove tudo que possa executar código, carregar recurso externo ou quebrar a ergonomia nativa. */
 export function sanitizeShellCss(raw: string): string {

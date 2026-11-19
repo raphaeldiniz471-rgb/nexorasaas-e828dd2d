@@ -62,7 +62,7 @@ const runner: StepRunner = async (step, job) => {
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
     const s = await import("../shell");
     const sel = [...new Set([...s.collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
-    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html)), new Promise<null>((r) => setTimeout(() => r(null), 18_000))]).catch(() => null);
+    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html)), new Promise<null>((r) => setTimeout(() => r(null), 100_000))]).catch(() => null);
     const r = s.applySaasShell(html, ai, sel);
     return { ok: true, data: { shell: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
   }

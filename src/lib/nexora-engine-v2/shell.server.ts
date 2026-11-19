@@ -5,6 +5,7 @@ import { pickAccentHex } from "./app-blueprint";
  * Ligado apenas com NEXORA_SHELL_V1="1".
  */
 import { createOpenAI } from "@ai-sdk/openai";
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { streamText, Output } from "ai";
 import { z } from "zod";
 import { CARD_KINDS, CARD_TOKENS, SHELL_SELECTORS, SHELL_SLOTS, type ShellOutput } from "./shell";
@@ -130,11 +131,13 @@ export async function requestSaasShell(prompt: string, brand: string, selectors:
   const key = process.env["LOVABLE_API_KEY"];
   if (!key) return null;
   const openai = createOpenAI({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { "Lovable-API-Key": key, "X-Lovable-AIG-SDK": "vercel-ai-sdk" } });
+  // Claude no nível máximo (Opus) via gateway, com streaming contínuo.
+  const claude = createAnthropic({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { Authorization: `Bearer ${key}` } });
   const user = `SaaS: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`;
   // Duas IAs em paralelo: estrutura (HTML) e estilo (CSS). Tempo total = a mais lenta; uma falha não derruba a outra.
   const structP = (async () => {
     const r = streamText({
-      model: openai.chat("google/gemini-3-flash-preview"), maxRetries: 0,
+      model: claude("anthropic/claude-opus-5-5"), maxRetries: 0, maxOutputTokens: 32000, providerOptions: { anthropic: { structuredOutputMode: "outputFormat" } },
       system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
 ${ad.artDirection(prompt)}
 ${au.saasAuthority()}
@@ -162,7 +165,7 @@ Não escreva CSS.`,
   })();
   const styleP = (async () => {
     const r = streamText({
-      model: openai.chat("google/gemini-3-flash-preview"), maxRetries: 0,
+      model: claude("anthropic/claude-opus-5-5"), maxRetries: 0, maxOutputTokens: 32000, providerOptions: { anthropic: { structuredOutputMode: "outputFormat" } },
       system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
 ${ad.artDirection(prompt)}
 ${au.saasAuthority()}

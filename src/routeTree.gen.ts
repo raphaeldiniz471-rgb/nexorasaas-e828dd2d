@@ -70,6 +70,7 @@ import { Route as AuthenticatedSoraRouteImport } from './routes/_authenticated/s
 import { Route as ApiAssistantChatRouteImport } from './routes/api/assistant-chat'
 import { Route as ApiExecuteBenchmarkRouteImport } from './routes/api/execute-benchmark'
 import { Route as ApiExecuteTestRouteImport } from './routes/api/execute-test'
+import { Route as ApiSaasJobStreamRouteImport } from './routes/api/saas-job-stream'
 import { Route as ApiTalkTtsRouteImport } from './routes/api/talk-tts'
 import { Route as AuthCallbackRouteImport } from './routes/auth_.callback'
 import { Route as AuthConfirmRouteImport } from './routes/auth_.confirm'
@@ -487,6 +488,11 @@ const ApiExecuteBenchmarkRoute = ApiExecuteBenchmarkRouteImport.update({
 const ApiExecuteTestRoute = ApiExecuteTestRouteImport.update({
   id: '/api/execute-test',
   path: '/api/execute-test',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSaasJobStreamRoute = ApiSaasJobStreamRouteImport.update({
+  id: '/api/saas-job-stream',
+  path: '/api/saas-job-stream',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTalkTtsRoute = ApiTalkTtsRouteImport.update({
@@ -1137,6 +1143,7 @@ export interface FileRoutesByFullPath {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
+  '/api/saas-job-stream': typeof ApiSaasJobStreamRoute
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -1302,6 +1309,7 @@ export interface FileRoutesByTo {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
+  '/api/saas-job-stream': typeof ApiSaasJobStreamRoute
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/confirm': typeof AuthConfirmRoute
@@ -1471,6 +1479,7 @@ export interface FileRoutesById {
   '/api/assistant-chat': typeof ApiAssistantChatRoute
   '/api/execute-benchmark': typeof ApiExecuteBenchmarkRoute
   '/api/execute-test': typeof ApiExecuteTestRoute
+  '/api/saas-job-stream': typeof ApiSaasJobStreamRoute
   '/api/talk-tts': typeof ApiTalkTtsRoute
   '/auth_/callback': typeof AuthCallbackRoute
   '/auth_/confirm': typeof AuthConfirmRoute
@@ -1640,6 +1649,7 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
+    | '/api/saas-job-stream'
     | '/api/talk-tts'
     | '/auth/callback'
     | '/auth/confirm'
@@ -1805,6 +1815,7 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
+    | '/api/saas-job-stream'
     | '/api/talk-tts'
     | '/auth/callback'
     | '/auth/confirm'
@@ -1973,6 +1984,7 @@ export interface FileRouteTypes {
     | '/api/assistant-chat'
     | '/api/execute-benchmark'
     | '/api/execute-test'
+    | '/api/saas-job-stream'
     | '/api/talk-tts'
     | '/auth_/callback'
     | '/auth_/confirm'
@@ -2105,6 +2117,7 @@ export interface RootRouteChildren {
   ApiAssistantChatRoute: typeof ApiAssistantChatRoute
   ApiExecuteBenchmarkRoute: typeof ApiExecuteBenchmarkRoute
   ApiExecuteTestRoute: typeof ApiExecuteTestRoute
+  ApiSaasJobStreamRoute: typeof ApiSaasJobStreamRoute
   ApiTalkTtsRoute: typeof ApiTalkTtsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   AuthConfirmRoute: typeof AuthConfirmRoute
@@ -2608,6 +2621,13 @@ declare module '@tanstack/react-router' {
       path: '/api/execute-test'
       fullPath: '/api/execute-test'
       preLoaderRoute: typeof ApiExecuteTestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/saas-job-stream': {
+      id: '/api/saas-job-stream'
+      path: '/api/saas-job-stream'
+      fullPath: '/api/saas-job-stream'
+      preLoaderRoute: typeof ApiSaasJobStreamRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/talk-tts': {
@@ -3583,6 +3603,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAssistantChatRoute: ApiAssistantChatRoute,
   ApiExecuteBenchmarkRoute: ApiExecuteBenchmarkRoute,
   ApiExecuteTestRoute: ApiExecuteTestRoute,
+  ApiSaasJobStreamRoute: ApiSaasJobStreamRoute,
   ApiTalkTtsRoute: ApiTalkTtsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   AuthConfirmRoute: AuthConfirmRoute,

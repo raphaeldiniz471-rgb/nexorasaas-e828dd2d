@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { advanceSaasJob, saasJobHtml, polishSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
 import { captureSaasShot } from "./saas-visual-shot";
 import { Progress } from "@/components/ui/progress";
+import { supabase } from "@/integrations/supabase/client";
 
 const STEPS: Array<{ keys: string[]; label: string }> = [
   { keys: ["plan", "guard"], label: "Estrutura do sistema" },
@@ -25,12 +26,8 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
   done.current = onDone;
   useEffect(() => {
     let stop = false, fails = 0;
-    const tick = async () => {
-      try {
-        const r = await advance({ data: { id } });
-        if (stop) return;
-        fails = 0;
-        setS(r);
+    type V = Awaited<ReturnType<typeof advance>>;
+    const finish = async (r: V) => {
         if (r.step === "done") {
           // Revisão visual: foto da tela → IA corrige; qualquer falha ou demora entrega como está.
           setS({ ...r, step: "deliver", progress: 96, label: "Revisando o visual com IA" });
@@ -45,13 +42,47 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
           if (!stop) done.current?.(r.screens);
         }
         else if (r.step === "failed") setTimeout(() => !stop && done.current?.([]), 2500); // entrega o que já existe
-        else setTimeout(tick, 600);
+        else return false;
+        return true;
+    };
+    // Plano B: etapas curtas por consulta (se a resposta contínua cair).
+    const tick = async () => {
+      try {
+        const r = await advance({ data: { id } });
+        if (stop) return;
+        fails = 0;
+        setS(r);
+        if (!(await finish(r))) setTimeout(tick, 600);
       } catch {
         if (stop) return;
         if (++fails >= 5) done.current?.([]); else setTimeout(tick, 3000);
       }
     };
-    tick();
+    // Principal: resposta contínua até o navegador; a conexão nunca fica muda.
+    (async () => {
+      let last: V | null = null;
+      try {
+        const { data: ses } = await supabase.auth.getSession();
+        const res = await fetch("/api/saas-job-stream", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ses.session?.access_token ?? ""}` }, body: JSON.stringify({ id }) });
+        if (!res.ok || !res.body) throw new Error("stream");
+        const rd = res.body.getReader(), dec = new TextDecoder();
+        let buf = "";
+        for (;;) {
+          const { value, done: end } = await rd.read();
+          if (end || stop) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf("\n\n")) >= 0) {
+            const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+            const line = ev.split("\n").find((l) => l.startsWith("data: "));
+            if (!line || ev.startsWith("event: error")) continue;
+            try { last = JSON.parse(line.slice(6)) as V; setS(last); } catch { /* pedaço inválido */ }
+          }
+        }
+      } catch { /* cai no plano B */ }
+      if (stop) return;
+      if (!last || !(await finish(last))) tick();
+    })();
     return () => { stop = true; };
   }, [id, advance, getHtml, polish]);
   const at = ORDER.indexOf(s.step);

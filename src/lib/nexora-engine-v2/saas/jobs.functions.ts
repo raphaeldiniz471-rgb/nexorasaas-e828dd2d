@@ -24,7 +24,7 @@ async function baseHtml(job: SaasJob): Promise<string | null> {
   return v?.html ? String(v.html) : null;
 }
 
-const runner: StepRunner = async (step, job) => {
+export const saasStepRunner: StepRunner = async (step, job) => {
   const prompt = (await import("./enrich")).enrichedPrompt(String(job.data.prompt ?? ""), job.data.brief);
   if (step === "enrich") return { ok: true, data: { brief: await (await import("./enrich.server")).enrichSaasPrompt(prompt) } };
   const req = job.data.req as Requirements | undefined;
@@ -100,7 +100,7 @@ const runner: StepRunner = async (step, job) => {
   return { ok: true };
 };
 
-const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [] });
+export const view = (j: SaasJob) => ({ id: j.id, step: j.step, repairs: j.repairs, issues: j.issues, progress: jobProgress(j), label: STEP_LABEL[j.step], screens: (j.data.screens as string[]) ?? [] });
 
 export const startSaasJob = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -122,7 +122,7 @@ export const advanceSaasJob = createServerFn({ method: "POST" })
     const { data: r } = await context.supabase.from("nx_saas_jobs").select("*").eq("id", data.id).maybeSingle();
     if (!r) throw new Error("Não encontrado.");
     const job: SaasJob = { id: r.id, step: r.step as SaasJob["step"], repairs: r.repairs, data: (r.data ?? {}) as Record<string, unknown>, issues: (r.issues ?? []) as string[], startedAt: 0, updatedAt: 0 };
-    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, runner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
+    const j = job.step === "done" || job.step === "failed" ? job : await advanceJob(job, saasStepRunner, () => Date.now(), 20_000, 8_000, HEAVY_STEPS);
     await context.supabase.from("nx_saas_jobs").update({ step: j.step, repairs: j.repairs, data: j.data as never, issues: j.issues as never, updated_at: new Date().toISOString() }).eq("id", j.id);
     return view(j);
   });

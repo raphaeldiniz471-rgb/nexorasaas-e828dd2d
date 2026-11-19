@@ -142,7 +142,7 @@ function dedupeFields(fs: Field[]): Field[] {
 }
 
 const SQLT: Record<FieldType, string> = { text: "text", email: "text", phone: "text", longtext: "text", status: "text", number: "integer", money: "numeric(14,2)", date: "date", datetime: "timestamptz", calc: "numeric(18,4)" };
-const ident = (s: string) => { if (!/^[a-z][a-z0-9_]{0,40}$/.test(s)) throw new Error("BAD_IDENT:" + s); return s; };
+const ident = (s: string) => { if (!/^[a-z][a-z0-9_]{0,62}$/.test(s)) throw new Error("BAD_IDENT:" + s); return s; };
 const lit = (s: string) => "'" + s.replace(/'/g, "''") + "'";
 
 /** (2) SQL tipado por entidade, RLS por dono, sem acesso anônimo. Prefixo isolado por projeto. */

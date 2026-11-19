@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { advanceSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { advanceSaasJob, saasJobHtml, polishSaasJob } from "@/lib/nexora-engine-v2/saas/jobs.functions";
+import { captureSaasShot } from "./saas-visual-shot";
 import { Progress } from "@/components/ui/progress";
 
 const STEPS: Array<{ keys: string[]; label: string }> = [
@@ -17,6 +18,8 @@ const ORDER = ["plan", "guard", "schema", "migrate", "screens", "shell", "design
  */
 export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens: string[]) => void }) {
   const advance = useServerFn(advanceSaasJob);
+  const getHtml = useServerFn(saasJobHtml);
+  const polish = useServerFn(polishSaasJob);
   const [s, setS] = useState<{ step: string; progress: number; issues: string[]; label?: string }>({ step: "plan", progress: 3, issues: [] });
   const done = useRef(onDone);
   done.current = onDone;
@@ -28,7 +31,19 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
         if (stop) return;
         fails = 0;
         setS(r);
-        if (r.step === "done") done.current?.(r.screens);
+        if (r.step === "done") {
+          // Revisão visual: foto da tela → IA corrige; qualquer falha ou demora entrega como está.
+          setS({ ...r, step: "deliver", progress: 96, label: "Revisando o visual com IA" });
+          await Promise.race([
+            (async () => {
+              const { html } = await getHtml({ data: { id } });
+              const shot = html ? await captureSaasShot(html) : null;
+              if (shot && !stop) await polish({ data: { id, shot } });
+            })().catch(() => null),
+            new Promise((ok) => setTimeout(ok, 22_000)),
+          ]);
+          if (!stop) done.current?.(r.screens);
+        }
         else if (r.step === "failed") setTimeout(() => !stop && done.current?.([]), 2500); // entrega o que já existe
         else setTimeout(tick, 600);
       } catch {
@@ -38,7 +53,7 @@ export function SaasJobProgress({ id, onDone }: { id: string; onDone?: (screens:
     };
     tick();
     return () => { stop = true; };
-  }, [id, advance]);
+  }, [id, advance, getHtml, polish]);
   const at = ORDER.indexOf(s.step);
   return (
     <div className="fixed inset-0 z-[80] grid place-items-center bg-background/95 p-6 backdrop-blur" role="status" aria-live="polite">

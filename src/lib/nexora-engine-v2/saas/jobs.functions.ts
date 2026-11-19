@@ -137,3 +137,44 @@ export const pendingSaasJob = createServerFn({ method: "POST" })
     const hit = (r ?? []).find((j) => String((j.data as Record<string, unknown> | null)?.projectId ?? "") === data.projectId);
     return { id: (hit?.id as string | undefined) ?? null };
   });
+
+/** Versão entregue pelo job (para o navegador do criador fotografar). */
+async function deliveredVersion(id: string, uid: string, sb: { from: (t: string) => any }) {
+  const { data: r } = await sb.from("nx_saas_jobs").select("step,data").eq("id", id).eq("user_id", uid).maybeSingle();
+  const d = (r?.data ?? {}) as Record<string, unknown>;
+  const pid = String(d.projectId ?? "");
+  if (r?.step !== "done" || !pid) return null;
+  const { data: p } = await sb.from("ai_builder_projects").select("current_version_id").eq("id", pid).eq("user_id", uid).maybeSingle();
+  if (!p?.current_version_id) return null;
+  const { data: v } = await sb.from("ai_builder_versions").select("id,html,version_number").eq("id", p.current_version_id).maybeSingle();
+  return v?.html ? { pid, slug: String(d.slug ?? "SaaS"), prompt: String(d.prompt ?? ""), v: v as { id: string; html: string; version_number: number } } : null;
+}
+
+export const saasJobHtml = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string }) => ({ id: String(d.id) }))
+  .handler(async ({ data, context }) => {
+    const r = await deliveredVersion(data.id, context.userId, context.supabase as never);
+    return { html: r && !r.v.html.includes('id="nx-visual-polish"') ? r.v.html : null };
+  });
+
+/** Etapa extra: IA olha o print e o polimento vira nova versão. Falha/sem correção → nada muda. */
+export const polishSaasJob = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: { id: string; shot: string }) => ({ id: String(d.id), shot: String(d.shot) }))
+  .handler(async ({ data, context }) => {
+    const { isValidShot, applyPolish } = await import("./critique");
+    if (!isValidShot(data.shot)) return { applied: false };
+    const r = await deliveredVersion(data.id, context.userId, context.supabase as never);
+    if (!r || r.v.html.includes('id="nx-visual-polish"')) return { applied: false };
+    const { requestVisualCritique } = await import("./critique.server");
+    const css = await requestVisualCritique(data.shot, r.slug, r.prompt.slice(0, 200));
+    const out = applyPolish(r.v.html, css);
+    if (!out.applied) return { applied: false };
+    const { supabaseAdmin: sb } = await import("@/integrations/supabase/client.server");
+    const { data: nv } = await sb.from("ai_builder_versions").insert({ project_id: r.pid, user_id: context.userId, version_number: r.v.version_number + 1, html: out.html, prompt: "Polimento visual (IA)" } as never).select("id").single();
+    if (!nv) return { applied: false };
+    await sb.from("ai_builder_projects").update({ current_version_id: (nv as { id: string }).id } as never).eq("id", r.pid).eq("user_id", context.userId);
+    try { const { invalidateBusinessRuntimeCache } = await import("@/lib/business-runtime-factory.server"); await invalidateBusinessRuntimeCache(r.pid, context.userId); } catch { /* expira sozinho */ }
+    return { applied: true };
+  });

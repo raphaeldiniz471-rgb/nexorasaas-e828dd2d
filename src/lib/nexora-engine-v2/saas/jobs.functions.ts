@@ -25,7 +25,8 @@ async function baseHtml(job: SaasJob): Promise<string | null> {
 }
 
 const runner: StepRunner = async (step, job) => {
-  const prompt = String(job.data.prompt ?? "");
+  const prompt = (await import("./enrich")).enrichedPrompt(String(job.data.prompt ?? ""), job.data.brief);
+  if (step === "enrich") return { ok: true, data: { brief: await (await import("./enrich.server")).enrichSaasPrompt(prompt) } };
   const req = job.data.req as Requirements | undefined;
   if (step === "plan") {
     // IA projeta as entidades na 1ª tentativa; reparo ou falha da IA → leitor nativo.
@@ -109,7 +110,7 @@ export const startSaasJob = createServerFn({ method: "POST" })
       const { data: own } = await context.supabase.from("ai_builder_projects").select("id").eq("id", data.projectId).eq("user_id", context.userId).maybeSingle();
       if (!own) throw new Error("Projeto não encontrado.");
     }
-    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId } }).select("id").single();
+    const { data: row, error } = await context.supabase.from("nx_saas_jobs").insert({ user_id: context.userId, step: "enrich", data: { prompt: data.prompt, slug: data.slug, projectId: data.projectId ?? null, userId: context.userId } }).select("id").single();
     if (error) throw new Error("Não foi possível iniciar.");
     return { id: row.id };
   });

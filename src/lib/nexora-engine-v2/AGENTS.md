@@ -65,3 +65,4 @@
 - Manual de autoridade SaaS: `saas/authority.ts` (puro) dá regras de raciocínio (métrica mestra, gráfico por modelo de negócio, mosaico assimétrico, superfície, status, paleta, veracidade) às duas IAs de `requestSaasShell` — guia sem impor molde.
 
 - Sala de comando SaaS: template `dash` da IA ({{kpis}} obrigatório, {{chart_main}}/{{chart_split}}/{{feed}}/{{quick_actions}}) decide o mosaico; núcleo desenha área (30 dias) e rosca (status) em SVG só com dados reais; sem `dash` cai no mosaico nativo 2/1 — IA compõe, núcleo calcula.
+- SaaS: etapa `enrich` (1ª da fila, `saas/enrich*.ts`) expande o pedido em escopo executivo do nicho e o anexa depois do pedido do dono (que prevalece) para plano, visual e CSS; falha → pedido original — IA recebe contexto empresarial sem sobrescrever o dono.

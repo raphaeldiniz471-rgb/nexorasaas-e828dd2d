@@ -285,7 +285,7 @@ export const SAAS_TPL = {
   ehead: { tokens: ["icon", "title", "count"], acts: ["new"], need: ["{{title}}"] },
   eform: { tokens: ["title", "fields", "error"], acts: ["save", "cancel"], need: ["{{fields}}", 'data-act="save"'] },
   empty: { tokens: ["text"], acts: [], need: ["{{text}}"] },
-  dash: { tokens: ["kpis", "chart_main", "chart_split", "feed", "quick_actions"], acts: [], need: ["{{kpis}}"] },
+  dash: { tokens: ["kpis", "chart_main", "chart_split", "feed", "quick_actions"], acts: [], need: [] },
   auth: { tokens: ["logo", "brand", "title", "sub", "form", "demo"], acts: [], need: ["{{title}}", "{{form}}"] },
 } as const;
 

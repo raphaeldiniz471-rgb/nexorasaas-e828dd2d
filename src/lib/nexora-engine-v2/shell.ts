@@ -109,7 +109,7 @@ export function sanitizeCardHtml(raw: string): string {
     return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
   });
   h = h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => ((CARD_TOKENS as readonly string[]).includes(n) ? `\u0001${n}\u0002` : ""));
-  return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
+  return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").replace(/[\u0003\u0004]/g, (c) => (opt.svg ? c : "")).trim();
 }
 
 /** Aprova o cartão se tiver nome, a ação obrigatória do tipo e tags balanceadas. */
@@ -183,8 +183,28 @@ export const BOOKING_TPL = {
   staff: { tokens: ["name", "role", "initials"], acts: [], need: ["{{name}}"] },
 } as const;
 
-function sanitizeTpl(raw: string, tokens: readonly string[], acts: readonly string[]): string {
-  let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, 2400).replace(/<!--[\s\S]*?-->/g, "");
+const SVG_TAGS = new Set(["svg", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon", "defs", "lineargradient", "radialgradient", "stop", "text", "tspan", "title"]);
+const SVG_ATTRS = /^(class|viewbox|width|height|d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|points|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|stroke-dashoffset|opacity|fill-opacity|stroke-opacity|offset|stop-color|stop-opacity|gradientunits|gradienttransform|transform|preserveaspectratio|text-anchor|font-size|font-weight|id|aria-hidden|role)$/;
+/** SVG decorativo desenhado pela IA: só formas/gradientes, sem script, eventos, href ou url externa. */
+export function sanitizeSvg(raw: string): string {
+  const out = raw.replace(/<(script|style|foreignobject|iframe|a|use|image)\b[\s\S]*?<\/\1\s*>/gi, "").replace(/<\/?([a-zA-Z][\w-]*)([^>]*?)(\/?)>/g, (m, tag: string, attrs: string, self: string) => {
+    const t = tag.toLowerCase();
+    if (!SVG_TAGS.has(t)) return "";
+    if (m.startsWith("</")) return `</${tag}>`;
+    const keep: string[] = [];
+    attrs.replace(/\s([a-zA-Z][\w-]*)\s*=\s*("([^"]*)"|'([^']*)')/g, (_a, k: string, _v, d?: string, q?: string) => {
+      const v = (d ?? q ?? "").replace(/[<>"`{}]/g, "").slice(0, 2000);
+      if (SVG_ATTRS.test(k.toLowerCase()) && !/javascript:|expression\(|url\((?!#)/i.test(v)) keep.push(`${k}="${v}"`);
+      return "";
+    });
+    return `<${tag}${keep.length ? " " + keep.join(" ") : ""}${self ? "/" : ""}>`;
+  });
+  return /^<svg[\s>]/i.test(out) ? out : "";
+}
+
+function sanitizeTpl(raw: string, tokens: readonly string[], acts: readonly string[], opt: { max?: number; svg?: string[] } = {}): string {
+  let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, opt.max ?? 2400).replace(/<!--[\s\S]*?-->/g, "");
+  if (opt.svg) h = h.replace(/<svg\b[\s\S]*?<\/svg\s*>/gi, (m) => { const v = sanitizeSvg(m); if (!v) return ""; opt.svg!.push(v); return `\u0003${opt.svg!.length - 1}\u0004`; });
   h = h.replace(/<(script|style|iframe|object|embed|svg|math|template|form|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "");
   h = h.replace(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g, (m, tag: string, attrs: string) => {
     const t = tag.toLowerCase();
@@ -293,8 +313,10 @@ export function sanitizeSaasTemplates(raw: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!raw || typeof raw !== "object") return out;
   for (const [k, c] of Object.entries(SAAS_TPL)) {
-    const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts);
-    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h;
+    // Painel: a IA tem liberdade total de composição (HTML longo + SVG decorativo próprio).
+    const svg: string[] = [];
+    const h = sanitizeTpl(String((raw as Record<string, unknown>)[k] ?? ""), c.tokens, c.acts, k === "dash" ? { max: 14000, svg } : {});
+    if (h && c.need.every((n) => h.includes(n)) && balanced(h)) out[k] = h.replace(/\u0003(\d+)\u0004/g, (_m, i: string) => svg[+i] ?? "");
   }
   return out;
 }

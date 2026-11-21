@@ -1468,7 +1468,7 @@ Use todos os dados fornecidos pelo usuário no site final, inclusive telefone, e
         if (v2.ok && kindV2 === "saas" && !appHtml && !saasDefer) {
           try {
             const sh0 = await import("./nexora-engine-v2/shell.server");
-            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewLabels(v2.html)).catch(() => null);
+            if (sh0.isShellActive()) saasShellP = sh0.requestSaasShell(v2Prompt, project.name ?? "", (await import("./nexora-engine-v2/shell")).collectSelectors(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewLabels(v2.html), (await import("./nexora-engine-v2/saas/jobs.functions")).saasViewIds(v2.html)).catch(() => null);
           } catch { saasShellP = null; }
           try {
             const req = await Promise.race([(await import("./nexora-engine-v2/saas/planner.server")).planSaasWithAi(v2Prompt), new Promise<null>((r) => setTimeout(() => r(null), 12_000))]).catch(() => null);

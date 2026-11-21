@@ -8,6 +8,10 @@ import { parseRequirements, compileEntitySchema, type Requirements } from "../st
 const SAAS_RUNTIME_SELECTORS = [".nx-kb", ".nx-dg", ".nx-br", ".side", ".card", ".app", "#nx-main", "#nx-side", ".nx-nv", ".nx-recs", ".nx-rec", ".nx-av", ".nx-st"];
 
 /** Rótulos das telas do SaaS (para a IA escolher um ícone por tela). */
+export function saasViewIds(html: string): string[] {
+  const m = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
+  try { return ((JSON.parse(m?.[1] ?? "{}").views ?? []) as Array<[string, string]>).map((v) => String(v[0])).slice(0, 20); } catch { return []; }
+}
 export function saasViewLabels(html: string): string[] {
   const m = html.match(/<script type="application\/json" id="nx-data">([\s\S]*?)<\/script>/);
   try { return ((JSON.parse(m?.[1] ?? "{}").views ?? []) as Array<[string, string]>).map((v) => String(v[1])).slice(0, 20); } catch { return []; }
@@ -62,7 +66,7 @@ export const saasStepRunner: StepRunner = async (step, job) => {
     if (!sh.isShellActive()) return { ok: true, data: { shell: "off" } };
     const s = await import("../shell");
     const sel = [...new Set([...s.collectSelectors(html), ...SAAS_RUNTIME_SELECTORS])];
-    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html)), new Promise<null>((r) => setTimeout(() => r(null), 100_000))]).catch(() => null);
+    const ai = await Promise.race([sh.requestSaasShell(prompt, String(job.data.brand ?? "SaaS"), sel, saasViewLabels(html), saasViewIds(html)), new Promise<null>((r) => setTimeout(() => r(null), 100_000))]).catch(() => null);
     const r = s.applySaasShell(html, ai, sel);
     return { ok: true, data: { shell: r.applied ? "ai" : (r.reason ?? "native"), html: r.applied ? r.html : html } };
   }

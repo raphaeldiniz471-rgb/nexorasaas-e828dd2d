@@ -206,21 +206,28 @@ function sanitizeTpl(raw: string, tokens: readonly string[], acts: readonly stri
   let h = String(raw ?? "").replace(/```(?:html)?/gi, "").slice(0, opt.max ?? 2400).replace(/<!--[\s\S]*?-->/g, "");
   if (opt.svg) h = h.replace(/<svg\b[\s\S]*?<\/svg\s*>/gi, (m) => { const v = sanitizeSvg(m); if (!v) return ""; opt.svg!.push(v); return `\u0003${opt.svg!.length - 1}\u0004`; });
   h = h.replace(/<(script|style|iframe|object|embed|svg|math|template|form|textarea|select)\b[\s\S]*?<\/\1\s*>/gi, "");
+  const bs: boolean[] = [];
   h = h.replace(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g, (m, tag: string, attrs: string) => {
     const t = tag.toLowerCase();
     if (!CARD_TAGS.has(t)) return "";
-    if (m.startsWith("</")) return `</${t}>`;
+    if (m.startsWith("</")) return t === "button" ? (bs.pop() === false ? "</span>" : "</button>") : `</${t}>`;
     const keep: string[] = [];
+    // Contrato semântico: data-view leva a uma tela real (ent_<slug>, planos, painel...) ou abre cadastro (new:<slug>).
+    attrs.replace(/\sdata-view\s*=\s*("([^"]*)"|'([^']*)')/i, (_a, _v, d?: string, s2?: string) => { const v = (d ?? s2 ?? "").trim(); if (t === "button" && /^(new:)?[a-z0-9_]{1,60}$/.test(v)) keep.push(`data-view="${v}"`); return ""; });
     attrs.replace(/\s(class|aria-[a-z]+|role|data-act)\s*=\s*("([^"]*)"|'([^']*)')/gi, (_a, k: string, _v, d?: string, s?: string) => {
       const key = k.toLowerCase(), val = (d ?? s ?? "").replace(/[<>"`{}]/g, "").slice(0, 160);
       if (key === "data-act") { if (t === "button" && acts.includes(val)) keep.push(`data-act="${val}"`); }
       else if (!/javascript:|expression\(/i.test(val)) keep.push(`${key}="${val}"`);
       return "";
     });
-    if (t === "button" && !keep.some((x) => x.startsWith("data-act"))) return acts.length ? `<button data-act="${acts[0]}">` : "<span>";
+    if (t === "button") {
+      const nav = keep.some((x) => x.startsWith("data-view"));
+      if (!nav && !keep.some((x) => x.startsWith("data-act"))) { if (!acts.length) { bs.push(false); return "<span>"; } keep.push(`data-act="${acts[0]}"`); }
+      bs.push(true);
+      if (nav) keep.push('type="button"');
+    }
     return `<${t}${keep.length ? " " + keep.join(" ") : ""}>`;
   });
-  if (!acts.length) h = h.replace(/<\/button>/g, "</span>");
   h = h.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, n: string) => (tokens.includes(n) ? `\u0001${n}\u0002` : ""));
   return h.replace(/[{}]/g, "").replace(/\u0001(\w+)\u0002/g, "{{$1}}").trim();
 }

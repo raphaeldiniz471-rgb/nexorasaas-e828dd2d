@@ -9,11 +9,13 @@ const AGES = [20, 11, 4, 1];
 const MONEY = [480, 1250, 890, 2150];
 const NUM = [3, 8, 5, 12];
 
+const off = (en: Entity) => [...en.slug].reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
+
 function value(f: Field, i: number, en: Entity): string | number | null {
   const l = f.label.toLowerCase();
   const d = (days: number) => new Date(Date.UTC(2026, 0, 1) + days * 864e5).toISOString().slice(0, 10);
   switch (f.type) {
-    case "money": return MONEY[i % 4];
+    case "money": return MONEY[(i + off(en)) % 4] + off(en) * 35;
     case "number": return NUM[i % 4];
     case "email": return PEOPLE[i % 5].toLowerCase().split(" ")[0] + "@exemplo.com";
     case "phone": return `(11) 9${8100 + i * 137}-${4200 + i * 311}`;
@@ -25,7 +27,7 @@ function value(f: Field, i: number, en: Entity): string | number | null {
     default:
       if (/empresa|raz[aã]o|companhia|fornecedor|organiza/.test(l)) return COMPANIES[i % 5];
       if (/nome|paciente|cliente|respons|contato|aluno|m[eé]dic|profission|titular|lead/.test(l)) return PEOPLE[i % 5];
-      return `${en.singular} ${["A", "B", "C", "D"][i % 4]}`;
+      return `${en.singular} · ${COMPANIES[(i + off(en)) % 5]}`;
   }
 }
 

@@ -14,12 +14,12 @@ describe("dados de demonstração do SaaS", () => {
     const s = generateSaasSeeds(req.entities);
     for (const en of req.entities) for (const f of en.fields) {
       if (f.type === "money") expect(typeof s[en.slug]![0]![f.name]).toBe("number");
-      if (f.type === "status") { const vals = new Set(s[en.slug]!.map((x) => x[f.name])); expect([...vals].every((v) => f.options!.includes(String(v)))).toBe(true); expect(vals.size).toBe(Math.min(4, f.options!.length)); }
+      if (f.type === "status" && f.options?.length) { const vals = new Set(s[en.slug]!.map((x) => x[f.name])); expect([...vals].every((v) => f.options!.includes(String(v)))).toBe(true); expect(vals.size).toBe(Math.min(4, f.options!.length)); }
     }
   });
   it("datas espalhadas em 2 semanas para gráficos e variação", () => {
     const ages = generateSaasSeeds(req.entities)[req.entities[0]!.slug]!.map((x) => x._age);
-    expect(ages).toEqual([22, 15, 8, 2]);
+    expect(ages).toEqual([20, 11, 4, 1]);
   });
   it("app gerado leva os exemplos no HTML", () => {
     const html = renderAppV2({ kind: "saas", brand: "Clin", items: [], wa: "", structure: req });

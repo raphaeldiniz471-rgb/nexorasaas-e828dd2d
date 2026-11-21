@@ -31,6 +31,9 @@ describe("estrutura SaaS", () => {
     expect(d.querySelector("#login")).toBeTruthy();
     const lf = d.querySelector("#login"); lf.elements.email.value = "a@b.com";
     lf.dispatchEvent(new w.Event("submit", { bubbles: true, cancelable: true }));
+    expect(d.querySelectorAll(".nx-seedbar").length).toBe(1);
+    d.querySelector("[data-seedclr]").click();
+    expect(d.querySelector("[data-seedrst]")).toBeTruthy();
     d.querySelector('[data-view="ent_pacientes"]').click();
     expect(w.location.search).toBe("?p=%2Fpacientes");
     const openEnt = () => { const b = d.querySelector("[data-enew]"); if (b) b.click(); return d.querySelector("#ent"); };

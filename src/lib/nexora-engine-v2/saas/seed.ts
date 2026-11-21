@@ -5,7 +5,7 @@ export type SeedRow = Record<string, string | number | boolean>;
 const PEOPLE = ["Camila Nogueira", "Rafael Mendes", "Juliana Prado", "Bruno Carvalho", "Larissa Teixeira"];
 const COMPANIES = ["Grupo Horizonte", "Vértice Soluções", "Aurora Serviços", "Prisma Tecnologia", "Norte Sul Ltda"];
 const NOTES = ["Retorno combinado para a próxima semana.", "Cliente pediu proposta detalhada.", "Acompanhar pagamento.", "Prioridade alta neste mês."];
-const AGES = [22, 15, 8, 2];
+const AGES = [20, 11, 4, 1];
 const MONEY = [480, 1250, 890, 2150];
 const NUM = [3, 8, 5, 12];
 

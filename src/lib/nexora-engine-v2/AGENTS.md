@@ -66,3 +66,4 @@
 
 - Sala de comando SaaS: template `dash` da IA ({{kpis}} obrigatório, {{chart_main}}/{{chart_split}}/{{feed}}/{{quick_actions}}) decide o mosaico; núcleo desenha área (30 dias) e rosca (status) em SVG só com dados reais; sem `dash` cai no mosaico nativo 2/1 — IA compõe, núcleo calcula.
 - SaaS: etapa `enrich` (1ª da fila, `saas/enrich*.ts`) expande o pedido em escopo executivo do nicho e o anexa depois do pedido do dono (que prevalece) para plano, visual e CSS; falha → pedido original — IA recebe contexto empresarial sem sobrescrever o dono.
+- Dados de demonstração SaaS: `saas/seed.ts` (puro) gera 4 registros por cadastro marcados `_seed` com idade em dias, levados no `#nx-data` (`apps.ts`/`apply-plan.ts`); o navegador mostra, o banco vazio não apaga e o dono limpa/restaura no painel — nunca são gravados no banco.

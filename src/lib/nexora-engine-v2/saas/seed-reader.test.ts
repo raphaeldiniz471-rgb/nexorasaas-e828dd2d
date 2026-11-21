@@ -19,3 +19,7 @@ describe("leitor + exemplos", () => {
     expect(new Set(s["orcamentos"]!.map((x) => x["etapa"])).size).toBe(3);
   });
 });
+test("cadastro único declarado é lido", () => {
+  const r = parseRequirements("SaaS Helpix com Tíquetes (assunto, urgencia: Baixa/Média/Alta)");
+  expect(r.entities.map((e) => e.label)).toEqual(["Tíquetes"]);
+});

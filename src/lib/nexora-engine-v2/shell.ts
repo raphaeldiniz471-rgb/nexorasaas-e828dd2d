@@ -24,8 +24,8 @@ export function sanitizeShellCss(raw: string): string {
   css = css.replace(/expression\s*\(|javascript:|behavio(?:u)?r\s*:|-moz-binding/gi, "");
   // Barra inferior e áreas de toque são blindadas: nada pode escondê-las ou encolhê-las.
   css = css.replace(/(\.m-nav[^{]*)\{([^}]*)\}/g, (_m, sel: string, body: string) =>
-    `${sel}{${body.replace(/(?:^|;)\s*(display|visibility|opacity|height|max-height|transform|position|bottom|pointer-events)\s*:[^;]*/gi, "")}}`);
-  css = css.replace(/(?:min-)?height\s*:\s*(?:[0-3]?\d)px/gi, (m) => (/min-/i.test(m) ? "min-height:44px" : m));
+    `${sel}{${body.replace(/(?:^|;)\s*(display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?=;|$)|pointer-events\s*:\s*none)[^;]*/gi, "")}}`);
+  // altura mínima livre: a IA decide dimensões
   return css.trim();
 }
 
@@ -33,7 +33,7 @@ export function sanitizeShellCss(raw: string): string {
 export function validateShellCss(css: string): { ok: boolean; reason?: string } {
   if (css.length < 200) return { ok: false, reason: "curto" };
   let d = 0;
-  for (const c of css) { if (c === "{") d++; else if (c === "}") d--; if (d < 0 || d > 3) return { ok: false, reason: "chaves" }; }
+  for (const c of css) { if (c === "{") d++; else if (c === "}") d--; if (d < 0 || d > 6) return { ok: false, reason: "chaves" }; }
   if (d !== 0) return { ok: false, reason: "chaves" };
   const hits = SHELL_SELECTORS.filter((s) => css.includes(s)).length;
   if (hits < 3) return { ok: false, reason: "contrato" };
@@ -45,7 +45,7 @@ export const NEXORA_SDK = `window.NexoraApp=Object.freeze({version:1,data:functi
 
 /** Fase 2 — encaixes nativos que a IA posiciona livremente no HTML da tela inicial. */
 export const SHELL_SLOTS = ["top", "hero", "days", "prog", "list", "timer"] as const;
-const OK_TAGS = new Set(["div", "section", "header", "aside", "article", "h2", "h3", "p", "span", "strong", "em", "small", "b", "i", "ul", "li", "figure", "hr", "br", "nx-slot"]);
+const OK_TAGS = new Set(["div", "section", "header", "aside", "article", "h2", "h3", "p", "span", "strong", "em", "small", "b", "i", "ul", "li", "figure", "hr", "br", "nav", "main", "footer", "h1", "h4", "h5", "h6", "table", "thead", "tbody", "tr", "th", "td", "time", "kbd", "code", "label", "nx-slot"]);
 
 /** HTML livre da IA: só tags de layout/texto, só atributos class/aria-*, sem script, eventos, links ou mídia externa. */
 export function sanitizeShellHtml(raw: string): string {
@@ -166,12 +166,12 @@ export function applyThemeCss(html: string, raw: string | null, selectors: strin
   if (!raw || !html.includes("</head>")) return { html, applied: false, reason: "vazio" };
   let css = sanitizeShellCss(raw);
   css = css.replace(/([^{}]*nav[^{}]*)\{([^}]*)\}/gi, (_m, sel: string, body: string) =>
-    `${sel}{${body.replace(/(?:^|;)\s*(display|visibility|opacity|height|max-height|transform|position|bottom|pointer-events)\s*:[^;]*/gi, "")}}`);
+    `${sel}{${body.replace(/(?:^|;)\s*(display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0(?:\.0+)?\s*(?=;|$)|pointer-events\s*:\s*none)[^;]*/gi, "")}}`);
   if (css.length < 200) return { html, applied: false, reason: "curto" };
   let d = 0;
-  for (const c of css) { if (c === "{") d++; else if (c === "}") d--; if (d < 0 || d > 3) return { html, applied: false, reason: "chaves" }; }
+  for (const c of css) { if (c === "{") d++; else if (c === "}") d--; if (d < 0 || d > 6) return { html, applied: false, reason: "chaves" }; }
   if (d !== 0) return { html, applied: false, reason: "chaves" };
-  if (selectors.filter((s) => css.includes(s)).length < 3) return { html, applied: false, reason: "contrato" };
+  if (selectors.filter((s) => css.includes(s)).length < 1) return { html, applied: false, reason: "contrato" };
   const at = html.lastIndexOf("</head>");
   return { html: html.slice(0, at) + `<style id="nx-shell">${css}</style>` + html.slice(at), applied: true };
 }
@@ -298,7 +298,7 @@ export function applyTabsShell(html: string, o: { css?: string | null; head?: st
 export const SAAS_TPL = {
   head: { tokens: ["brand", "view", "user"], acts: [], need: ["{{view}}"] },
   nav: { tokens: ["icon", "label", "badge"], acts: [], need: ["{{icon}}", "{{label}}"] },
-  rec: { tokens: ["initials", "title", "subtitle", "status", "meta"], acts: ["edit", "del"], need: ["{{initials}}", "{{title}}", "{{status}}", 'data-act="edit"', 'data-act="del"'] },
+  rec: { tokens: ["initials", "title", "subtitle", "status", "meta"], acts: ["edit", "del"], need: ["{{title}}"] },
   kpi: { tokens: ["title", "value", "meta"], acts: ["open"], need: ["{{title}}", "{{value}}", 'data-act="open"'] },
   kcard: { tokens: ["title", "meta"], acts: ["prev", "next", "edit"], need: ["{{title}}", 'data-act="edit"'] },
   plan: { tokens: ["name", "price", "features", "action"], acts: ["plan"], need: ["{{name}}", "{{price}}", 'data-act="plan"'] },

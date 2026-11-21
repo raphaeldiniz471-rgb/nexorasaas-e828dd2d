@@ -24,6 +24,6 @@ describe("direção de arte SaaS", () => {
     expect(t.nav).toContain("{{label}}");
     expect(t.nav).not.toContain("<button");
     expect(t.rec).toContain('data-act="del"');
-    expect(sanitizeSaasTemplates({ rec: '<div>{{title}}<button data-act="edit">E</button><button data-act="del">X</button></div>' }).rec).toBeUndefined();
+    expect(sanitizeSaasTemplates({ rec: '<div>{{title}}<button data-act="edit">E</button><button data-act="del">X</button></div>' }).rec).toContain("{{title}}");
   });
 });

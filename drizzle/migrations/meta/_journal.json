@@ -519,6 +519,13 @@
       "when": 1794879581069,
       "tag": "0073_create_nx_saas_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795387157855,
+      "tag": "0074_close_public_reads",
+      "breakpoints": true
     }
   ]
 }

@@ -136,9 +136,10 @@ export async function requestSaasShell(prompt: string, brand: string, selectors:
   const claude = createAnthropic({ baseURL: "https://ai.gateway.lovable.dev/v1", apiKey: key, headers: { Authorization: `Bearer ${key}` } });
   const user = `SaaS: ${brand}\n${colorLock(prompt)}Pedido do dono:\n${prompt.slice(0, 4000)}`;
   // Uma única IA (Claude Sonnet) desenha HTML e CSS no mesmo contexto: o estilo conhece a estrutura que acabou de criar.
-  const structP = (async () => {
+  // Reserva: só falha transitória (429/5xx/rede) troca de modelo; 402/403 (crédito/acesso) encerram — trocar não resolve.
+  const run = async (model: Parameters<typeof streamText>[0]["model"]) => {
     const r = streamText({
-      model: claude("anthropic/claude-sonnet-5"), maxRetries: 0, maxOutputTokens: 32000,
+      model, maxRetries: 0, maxOutputTokens: 32000,
       system: `Você é diretor de arte de SaaS premium (nível Linear, Stripe, Raycast). O núcleo cuida de dados, banco, formulários, busca e cliques; VOCÊ desenha a identidade visual e o HTML de TODAS as superfícies abaixo, sob medida para o nicho do pedido.
 ${ad.artDirection(prompt)}
 ${au.saasAuthority()}
@@ -163,8 +164,13 @@ Você TAMBÉM escreve o campo "css" na MESMA resposta, desenhado para o HTML exa
       prompt: user,
     });
     return parseSaasBlocks(await r.text);
-  })();
-  const o = await structP.catch((e) => { console.warn("[shell] SaaS IA indisponível", (e as Error)?.message); return null; });
+  };
+  const terminal = (e: unknown) => /\b(402|403)\b|credit|permission/i.test(String((e as { statusCode?: number })?.statusCode ?? "") + " " + String((e as Error)?.message ?? ""));
+  const o = await run(claude("anthropic/claude-sonnet-5")).catch(async (e) => {
+    console.warn("[shell] Claude indisponível", (e as Error)?.message);
+    if (terminal(e)) return null;
+    return run(openai.chat("google/gemini-3.1-pro-preview")).catch((e2) => { console.warn("[shell] reserva indisponível", (e2 as Error)?.message); return null; });
+  });
   const c = o?.css ? o.css.replace(/```(?:css)?/gi, "").trim() : "";
   if (!o) return null;
   console.log("[shell] SaaS IA única", { css: c.length });

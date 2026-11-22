@@ -19,6 +19,9 @@ export const Route = createFileRoute("/api/saas-job-stream")({
         const { id } = (await request.json().catch(() => ({}))) as { id?: string };
         const { data: r } = await sb.from("nx_saas_jobs").select("*").eq("id", String(id ?? "")).maybeSingle();
         if (!r) return new Response("Not found", { status: 404 });
+        // Trava única: outra aba/reconexão com construção ativa (<130s) não roda em paralelo.
+        const lk = ((r.data ?? {}) as { _lock?: { at?: number } })._lock;
+        if (lk?.at && Date.now() - lk.at < 130_000 && r.step !== "done" && r.step !== "failed") return new Response("Busy", { status: 409 });
         const { advanceJob, STEP_ORDER } = await import("@/lib/nexora-engine-v2/saas/jobs");
         const { saasStepRunner, view } = await import("@/lib/nexora-engine-v2/saas/jobs.functions");
         const enc = new TextEncoder();
@@ -30,9 +33,12 @@ export const Route = createFileRoute("/api/saas-job-stream")({
             const t0 = Date.now();
             try {
               send(`data: ${JSON.stringify(view(job))}\n\n`);
+              job.data = { ...job.data, _lock: { at: Date.now() } };
+              await sb.from("nx_saas_jobs").update({ data: job.data as never }).eq("id", job.id);
               while (job.step !== "done" && job.step !== "failed" && Date.now() - t0 < 300_000) {
                 // Uma etapa por vez (todas marcadas como pesadas), salva e avisa o navegador.
                 job = await advanceJob(job, saasStepRunner, () => Date.now(), 1e9, 0, STEP_ORDER);
+                job.data = { ...job.data, _lock: { at: Date.now() } };
                 await sb.from("nx_saas_jobs").update({ step: job.step, repairs: job.repairs, data: job.data as never, issues: job.issues as never, updated_at: new Date().toISOString() }).eq("id", job.id);
                 send(`data: ${JSON.stringify(view(job))}\n\n`);
               }
@@ -40,6 +46,7 @@ export const Route = createFileRoute("/api/saas-job-stream")({
               send(`event: error\ndata: ${JSON.stringify({ message: String((e as Error)?.message ?? e) })}\n\n`);
             } finally {
               clearInterval(beat);
+              await sb.from("nx_saas_jobs").update({ data: { ...job.data, _lock: null } as never }).eq("id", job.id);
               try { ctrl.close(); } catch { /* já fechado */ }
             }
           },

@@ -2479,7 +2479,7 @@ export function BuilderPage() {
                   {internalView === "console" && activeId && (
                     <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6 px-4 pt-4" />
                   )}
-                  {internalView === "codigo" && <ProjectCodeView projectId={activeId} />}
+                  {internalView === "codigo" && <>{html && <div className="mb-3 flex justify-end"><button type="button" onClick={exportZip} className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">Baixar código (.zip)</button></div>}<ProjectCodeView projectId={activeId} /></>}
                   {internalView === "workspace" && <WorkspaceScreen className="px-4 pb-6 pt-4" />}
                   {internalView === "projetos" && (
                     <ProjetosModule

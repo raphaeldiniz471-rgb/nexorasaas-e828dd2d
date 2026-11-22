@@ -526,6 +526,13 @@
       "when": 1795387157855,
       "tag": "0074_close_public_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795387663749,
+      "tag": "0075_close_internal_reads",
+      "breakpoints": true
     }
   ]
 }

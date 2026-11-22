@@ -1508,6 +1508,17 @@ export function BuilderPage() {
   };
 
 
+  const exportZip = async () => {
+    if (!html) return;
+    const { splitProject, zipFiles } = await import("@/lib/nexora-engine-v2/saas/exporter");
+    const name = detail.data?.project?.name ?? "projeto";
+    const blob = new Blob([zipFiles(splitProject(html, name)) as BlobPart], { type: "application/zip" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${name}.zip`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  };
+
   const exportReact = () => {
     if (!html) return;
     const escaped = html.replace(/`/g, "\\`").replace(/\$\{/g, "\\${");

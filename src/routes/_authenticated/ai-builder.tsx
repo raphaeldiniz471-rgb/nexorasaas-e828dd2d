@@ -138,6 +138,7 @@ import { PublishedDomainsModule as DominiosModule } from "@/components/ai-builde
 import { ConnectorsHub as ConfiguracoesModule } from "@/components/ai-builder/connectors-hub";
 import { SiteAnalyticsModule as RelatoriosModule } from "@/components/ai-builder/site-analytics-module";
 import { SiteWorkspace } from "@/components/ai-builder/site-workspace";
+import { AreaBanner } from "@/components/ai-builder/area-banner";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
 import { SystemRenderEngine } from "@/components/ai-builder/system-render-engine";
 import { PreviewErrorBoundary } from "@/components/ai-builder/preview-error-boundary";
@@ -2479,7 +2480,7 @@ export function BuilderPage() {
                   {internalView === "console" && activeId && (
                     <ProjectConsoleView key={consoleTab} projectId={activeId} initialTab={consoleTab} className="pb-6 px-4 pt-4" />
                   )}
-                  {internalView === "codigo" && <>{html && <div className="mb-3 flex justify-end"><button type="button" onClick={exportZip} className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">Baixar código (.zip)</button></div>}<ProjectCodeView projectId={activeId} /></>}
+                  {internalView === "codigo" && <><div className="px-4 pt-4"><AreaBanner area="codigo" /></div>{html && <div className="mb-3 flex justify-end"><button type="button" onClick={exportZip} className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">Baixar código (.zip)</button></div>}<ProjectCodeView projectId={activeId} /></>}
                   {internalView === "workspace" && <WorkspaceScreen className="px-4 pb-6 pt-4" />}
                   {internalView === "projetos" && (
                     <ProjetosModule
@@ -2492,9 +2493,10 @@ export function BuilderPage() {
                   )}
 
 
+                  {internalView === "conectores" && <div className="px-4 pt-4"><AreaBanner area="conectores" /></div>}
                   {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
-                  {internalView === "dominios" && <DominiosModule />}
-                  {internalView === "analytics" && <RelatoriosModule />}
+                  {internalView === "dominios" && <div className="space-y-4 px-4 pt-4"><AreaBanner area="dominios" /><DominiosModule /></div>}
+                  {internalView === "analytics" && <div className="space-y-4 px-4 pt-4"><AreaBanner area="analises" /><RelatoriosModule /></div>}
                   {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (
                     <SiteWorkspace
                       projectId={activeId}
@@ -2601,6 +2603,7 @@ export function BuilderPage() {
           onClick={() => setPublishOpen(false)}
         >
           <Card className="w-full max-w-md max-w-[calc(100vw-2rem)] p-5 space-y-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <AreaBanner area="publicar" compact />
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
                 <Globe className="h-4 w-4 text-foreground" />

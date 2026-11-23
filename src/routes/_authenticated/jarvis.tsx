@@ -128,7 +128,7 @@ function Jarvis() {
     for (const s of full.match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) ?? [full]) {
       const last = parts[parts.length - 1];
       // 1º bloco curto (até ~60 caracteres, começa rápido); demais agrupados até ~220 caracteres.
-      if (last && (parts.length > 1 ? (last + s).length < 220 : (last + s).length <= 60)) parts[parts.length - 1] = last + s;
+      if (last && (parts.length > 1 ? (last + s).length < 600 : (last + s).length <= 180)) parts[parts.length - 1] = last + s;
       else parts.push(s);
     }
     const canStream = typeof MediaSource !== "undefined" && MediaSource.isTypeSupported?.("audio/mpeg");

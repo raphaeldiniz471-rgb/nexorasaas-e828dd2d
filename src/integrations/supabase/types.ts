@@ -19169,6 +19169,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          owner_id: string | null
           position: number
           section: string
           tags: string[] | null
@@ -19183,6 +19184,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          owner_id?: string | null
           position?: number
           section: string
           tags?: string[] | null
@@ -19197,6 +19199,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          owner_id?: string | null
           position?: number
           section?: string
           tags?: string[] | null

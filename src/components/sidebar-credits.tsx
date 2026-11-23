@@ -60,29 +60,37 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
     );
   }
 
+  const daily = state.data?.daily ?? 0;
+  const bonus = state.data?.bonus ?? 0;
+  const pct = allowance > 0 ? Math.min(100, Math.round((daily / allowance) * 100)) : 0;
+  const fmt = (n: number) => n.toLocaleString("pt-BR");
   return (
-    <Link
-      to="/creditos"
-      className="block rounded-xl border border-border bg-muted/30 px-3 py-3 transition hover:border-violet-500/40 hover:bg-accent/60"
-    >
-      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        <Sparkles className="h-3.5 w-3.5 text-violet-300" />
-        Créditos
+    <Link to="/creditos" className="block rounded-xl border border-border bg-card p-3.5 transition hover:border-foreground/20">
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Carteira</span>
+        <span className="rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{unlimited ? "Ilimitado" : (state.data?.cycleLabel ?? "Plano")}</span>
       </div>
-      <div className="mt-2 text-2xl font-bold leading-none text-foreground">
-        {loading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : total.toLocaleString("pt-BR")}
-      </div>
-      <div className="mt-1 text-[11px] text-muted-foreground">
-        {loading
-          ? "carregando saldo…"
-          : unlimited
-            ? "uso ilimitado ativo"
-            : `Seus créditos: ${total.toLocaleString("pt-BR")} / ${allowance.toLocaleString("pt-BR")}`}
-      </div>
-      <div className="mt-2 flex items-center gap-1.5 text-[10px] text-emerald-400">
-        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-        Atualizado em tempo real
-      </div>
+      {loading ? (
+        <Loader2 className="mt-3 h-5 w-5 animate-spin text-muted-foreground" />
+      ) : (
+        <>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="text-2xl font-semibold tabular-nums text-foreground">{fmt(total)}</span>
+            <span className="text-xs text-muted-foreground">créditos disponíveis</span>
+          </div>
+          <div className="mt-3 space-y-2.5">
+            <div>
+              <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">Construção diária</span><span className="tabular-nums text-foreground">{fmt(daily)}{allowance ? ` / ${fmt(allowance)}` : ""}</span></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${unlimited ? 100 : pct}%` }} /></div>
+            </div>
+            <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">Créditos de IA (extras)</span><span className="tabular-nums text-foreground">{fmt(bonus)}</span></div>
+          </div>
+          <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-[10px] text-muted-foreground">
+            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Tempo real</span>
+            <span className="font-medium text-foreground">Recarregar →</span>
+          </div>
+        </>
+      )}
     </Link>
   );
 }

@@ -1608,17 +1608,23 @@ export function BuilderPage() {
                 </div>
               ) : (
                 <>
-                  {projects.data.slice(0, 6).map((p: { id: string; name: string }) => {
+                  {projects.data.slice(0, 6).map((p: { id: string; name: string; updated_at?: string }) => {
                     const active = activeId === p.id && !internalView;
+                    const mins = p.updated_at ? Math.max(0, Math.round((Date.now() - new Date(p.updated_at).getTime()) / 60000)) : null;
+                    const ago = mins == null ? "" : mins < 1 ? "agora" : mins < 60 ? `há ${mins} min` : mins < 1440 ? `há ${Math.round(mins / 60)} h` : `há ${Math.round(mins / 1440)} d`;
                     return (
                       <button
                         key={p.id}
                         type="button"
                         onClick={() => { setInternalView(null); setActiveId(p.id); }}
-                        className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                        className={`group flex w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left transition ${active ? "border-border bg-accent" : "border-transparent hover:border-border hover:bg-accent/60"}`}
                       >
-                        <Monitor className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{p.name}</span>
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-background text-xs font-semibold text-foreground">{(p.name || "?").slice(0, 1).toUpperCase()}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">Editado {ago}</span>
+                        </span>
+                        {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
                       </button>
                     );
                   })}
@@ -1687,20 +1693,7 @@ export function BuilderPage() {
                   <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Novo projeto</div>
                   <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">O que vamos construir hoje?</h2>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Descreva o negócio, as telas e os preços. Banco, login e publicação já vêm prontos.</p>
-                  <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {[
-                      { t: "Sistema SaaS", d: "Painel, cadastros e planos", Icon: LayoutDashboard, p: "Crie um SaaS para " },
-                      { t: "Loja virtual", d: "Catálogo, carrinho e Pix", Icon: CreditCard, p: "Crie uma loja virtual de " },
-                      { t: "Delivery", d: "Cardápio, pedido e rastreio", Icon: Globe, p: "Crie um app de delivery para " },
-                      { t: "Agendamentos", d: "Serviços, horários e equipe", Icon: Clock, p: "Crie um app de agendamento para " },
-                    ].map(({ t, d, Icon, p }) => (
-                      <button key={t} type="button" onClick={() => { setInput(p); inputRef.current?.focus(); }} className="group flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left transition hover:border-foreground/20 hover:bg-accent">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-background"><Icon className="h-4 w-4 text-muted-foreground group-hover:text-foreground" /></span>
-                        <span className="min-w-0"><span className="block text-sm font-medium text-foreground">{t}</span><span className="block truncate text-xs text-muted-foreground">{d}</span></span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                  <div className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                     {["Banco de dados", "Login", "Pagamentos", "Domínio com SSL"].map((x) => (
                       <span key={x} className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3" />{x}</span>
                     ))}

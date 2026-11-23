@@ -65,7 +65,7 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
   const pct = allowance > 0 ? Math.min(100, Math.round((daily / allowance) * 100)) : 0;
   const fmt = (n: number) => n.toLocaleString("pt-BR");
   return (
-    <Link to="/creditos" className="block rounded-xl border border-border bg-card p-3.5 transition hover:border-foreground/20">
+    <Link to="/creditos" className="group block rounded-2xl border border-border bg-gradient-to-b from-muted/40 to-card p-4 transition hover:border-primary/40">
       <div className="flex items-center justify-between">
         <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Carteira</span>
         <span className="rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">{unlimited ? "Ilimitado" : (state.data?.cycleLabel ?? "Plano")}</span>
@@ -75,17 +75,24 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
       ) : (
         <>
           <div className="mt-3 flex items-center gap-3">
-            <div className="relative h-14 w-14 shrink-0">
-              <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90">
-                <circle cx="28" cy="28" r="24" fill="none" stroke="var(--muted)" strokeWidth="5" />
-                <circle cx="28" cy="28" r="24" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray="150.8" strokeDashoffset={150.8 * (1 - (unlimited ? 100 : pct) / 100)} style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)" }} />
+            <div className="relative h-16 w-16 shrink-0">
+              <span className="absolute inset-0 rounded-full bg-primary/10 animate-pulse" />
+              <svg viewBox="0 0 64 64" className="relative h-16 w-16 -rotate-90">
+                <defs>
+                  <linearGradient id="nxw" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor="var(--primary)" />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.35" />
+                  </linearGradient>
+                </defs>
+                <circle cx="32" cy="32" r="27" fill="none" stroke="var(--muted)" strokeWidth="4" />
+                <circle cx="32" cy="32" r="27" fill="none" stroke="url(#nxw)" strokeWidth="4" strokeLinecap="round" strokeDasharray="169.6" strokeDashoffset={169.6 * (1 - (unlimited ? 100 : pct) / 100)} style={{ transition: "stroke-dashoffset 1.4s cubic-bezier(.2,.8,.2,1)" }} />
               </svg>
-              <span className="absolute inset-0 m-auto h-3 w-3 animate-ping rounded-full bg-primary/40" />
-              <Sparkles className="absolute inset-0 m-auto h-4 w-4 text-primary" />
+              <span className="absolute inset-0 animate-[spin_6s_linear_infinite]"><span className="absolute left-1/2 top-[3px] h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" /></span>
+              <Sparkles className="absolute inset-0 m-auto h-5 w-5 text-primary" />
             </div>
             <div className="min-w-0">
-              <div className="text-2xl font-semibold leading-none tabular-nums text-foreground">{fmt(total)}</div>
-              <div className="mt-1 text-xs text-muted-foreground">créditos disponíveis</div>
+              <div className="text-3xl font-semibold leading-none tracking-tight tabular-nums text-foreground animate-fade-in">{fmt(total)}</div>
+              <div className="mt-1.5 text-xs text-muted-foreground">créditos disponíveis</div>
             </div>
           </div>
           <div className="mt-3 space-y-2.5">
@@ -96,8 +103,8 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
             <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">Créditos de IA (extras)</span><span className="tabular-nums text-foreground">{fmt(bonus)}</span></div>
           </div>
           <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Tempo real</span>
-            <span className="font-medium text-foreground">Recarregar →</span>
+            <span className="flex items-center gap-1.5"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" /><span className="relative h-1.5 w-1.5 rounded-full bg-primary" /></span>Sincronizado</span>
+            <span className="font-medium text-foreground transition group-hover:text-primary">Recarregar →</span>
           </div>
         </>
       )}

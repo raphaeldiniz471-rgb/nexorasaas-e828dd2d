@@ -1546,7 +1546,7 @@ export function BuilderPage() {
           <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
             <SidebarCredits />
 
-            <div className="mt-6 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Principal</div>
+            <div className="mt-6 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Principal</div>
             <nav className="mt-2 space-y-1">
               <Link
                 to="/dashboard"
@@ -1587,7 +1587,7 @@ export function BuilderPage() {
               </Link>
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Meus sites</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Meus projetos</div>
             <nav className="mt-2 space-y-1">
               {projects.isLoading ? (
                 <div className="px-3 py-2 text-xs text-muted-foreground">Carregando…</div>
@@ -1611,7 +1611,7 @@ export function BuilderPage() {
                         onClick={() => { setInternalView(null); setActiveId(p.id); }}
                         className={`group flex w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left transition ${active ? "border-border bg-accent" : "border-transparent hover:border-border hover:bg-accent/60"}`}
                       >
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-border bg-background text-xs font-semibold text-foreground">{(p.name || "?").slice(0, 1).toUpperCase()}</span>
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-xs font-semibold text-primary">{(p.name || "?").slice(0, 1).toUpperCase()}</span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
                           <span className="block truncate text-[11px] text-muted-foreground">Editado {ago}</span>
@@ -1626,13 +1626,13 @@ export function BuilderPage() {
                     className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground"
                   >
                     <Plus className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">Ver todos os sites</span>
+                    <span className="truncate">Ver todos os projetos</span>
                   </button>
                 </>
               )}
             </nav>
 
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Conta</div>
+            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Conta</div>
             <nav className="mt-2 space-y-1">
               <Link
                 to="/configuracoes"

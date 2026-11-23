@@ -294,7 +294,7 @@ async function reasonedAnswer(
         extraInstruction: [CRITIC_RULES, params.directives].filter(Boolean).join("\n\n"),
         fast: params.voiceMode,
       }),
-      new Promise<null>((r) => setTimeout(() => r(null), params.voiceMode ? 6000 : 90000)),
+      new Promise<null>((r) => setTimeout(() => r(null), params.voiceMode ? 12000 : 90000)),
     ]);
     if (!text || text.length < 2) return null;
     // Filtro flexível: a resposta raciocinada (com histórico e fontes) prevalece sobre trechos soltos da web.

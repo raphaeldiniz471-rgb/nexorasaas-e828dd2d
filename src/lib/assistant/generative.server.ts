@@ -92,8 +92,11 @@ export async function generateContent(input: GenerateContentInput): Promise<stri
   // IA integrada primeiro (rápida, sem depender de saldo externo).
   const { lovableGenerate } = await import("./lovable-ai.server");
   const fast = await lovableGenerate(system, messages, { fast: input.fast });
-  if (input.fast) return fast;
   if (fast) return fast;
+  // Reserva: Gemini com a chave do projeto (cota diária gratuita), inclusive no modo voz.
+  const { geminiGenerate } = await import("./gemini.server");
+  const gem = await geminiGenerate(system, messages, { timeoutMs: input.fast ? 7000 : 30000 });
+  if (gem || input.fast) return gem;
   try {
     const { externalAiAvailable } = await import("@/lib/ai/native-sovereign.server");
     if (externalAiAvailable()) {

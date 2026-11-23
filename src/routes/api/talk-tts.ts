@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 
-// Voz do Nexora Talk em fluxo: repassa o MP3 da Microsoft em pedaços (toca enquanto gera). Exige sessão.
+// Voz do Nexora Talk em fluxo: ElevenLabs (voz própria) e, se falhar, MP3 da Microsoft em pedaços (toca enquanto gera). Exige sessão.
 export const Route = createFileRoute("/api/talk-tts")({
   server: {
     handlers: {
@@ -14,6 +14,9 @@ export const Route = createFileRoute("/api/talk-tts")({
         const body: any = await request.json().catch(() => ({}));
         const text = String(body?.text ?? "").slice(0, 1500).trim();
         if (!text) return new Response("empty", { status: 400 });
+        const { elevenStream } = await import("@/lib/jarvis/eleven-tts.server");
+        const eleven = await elevenStream(text);
+        if (eleven) return new Response(eleven, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
         const { edgeTts } = await import("@/lib/jarvis/edge-tts.server");
         const stream = new ReadableStream<Uint8Array>({
           async start(ctrl) {

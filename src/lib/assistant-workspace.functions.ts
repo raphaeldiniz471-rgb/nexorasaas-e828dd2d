@@ -152,8 +152,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         ? import("@/lib/assistant/research.server").then((m) =>
             Promise.race([
               m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
-              // Voz: busca ao vivo tem teto de 1,2 s; sem resultado, o cérebro responde direto.
-              ...(data.voiceMode ? [new Promise<null>((res) => setTimeout(() => res(null), 1200))] : []),
+              // Voz: busca ao vivo tem teto de 2,5 s; sem resultado, o cérebro responde direto.
+              ...(data.voiceMode ? [new Promise<null>((res) => setTimeout(() => res(null), 2500))] : []),
             ]),
           )
         : Promise.resolve(null),

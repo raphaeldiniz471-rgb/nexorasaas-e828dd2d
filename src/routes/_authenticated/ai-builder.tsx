@@ -165,24 +165,27 @@ type MenuAction =
 
 type MenuEntry =
   | { kind: "group"; label: string }
-  | { kind: "item"; label: string; Icon: typeof Share2; action: MenuAction };
+  | { kind: "item"; label: string; hint?: string; Icon: typeof Share2; action: MenuAction };
 
 const BUILDER_MENU: MenuEntry[] = [
-  { kind: "item", label: "Compartilhar", Icon: Share2, action: { type: "share" } },
-  { kind: "item", label: "Publicar", Icon: Upload, action: { type: "publish" } },
-  { kind: "item", label: "Código", Icon: Code2, action: { type: "view", view: "codigo" } },
-  { kind: "item", label: "Configurações", Icon: Settings, action: { type: "console", tab: "settings" } },
-  { kind: "group", label: "Mais" },
-  { kind: "item", label: "Editor do site", Icon: FileText, action: { type: "view", view: "editor" } },
-  { kind: "item", label: "Análises", Icon: BarChart3, action: { type: "view", view: "analytics" } },
-  { kind: "item", label: "Banco de dados", Icon: Files, action: { type: "route", to: "/banco-de-dados" } },
-  { kind: "item", label: "Pagamentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
-  { kind: "item", label: "Conectores", Icon: Plug, action: { type: "view", view: "conectores" } },
-  { kind: "item", label: "Páginas", Icon: Files, action: { type: "view", view: "paginas" } },
-  { kind: "item", label: "Estilos", Icon: Wand2, action: { type: "view", view: "estilos" } },
-  { kind: "item", label: "Mídia", Icon: Eye, action: { type: "view", view: "midia" } },
-  { kind: "item", label: "SEO", Icon: Search, action: { type: "view", view: "seo" } },
-  { kind: "item", label: "Domínios", Icon: Globe, action: { type: "view", view: "dominios" } },
+  { kind: "group", label: "Entrega" },
+  { kind: "item", label: "Publicar", hint: "Colocar no ar", Icon: Upload, action: { type: "publish" } },
+  { kind: "item", label: "Compartilhar", hint: "Copiar link público", Icon: Share2, action: { type: "share" } },
+  { kind: "item", label: "Domínios", hint: "Endereço próprio e SSL", Icon: Globe, action: { type: "view", view: "dominios" } },
+  { kind: "group", label: "Engenharia" },
+  { kind: "item", label: "Código", hint: "Arquivos e exportação", Icon: Code2, action: { type: "view", view: "codigo" } },
+  { kind: "item", label: "Banco de dados", hint: "Tabelas e cofre", Icon: Files, action: { type: "route", to: "/banco-de-dados" } },
+  { kind: "item", label: "Conectores", hint: "Chaves e integrações", Icon: Plug, action: { type: "view", view: "conectores" } },
+  { kind: "group", label: "Design" },
+  { kind: "item", label: "Editor do site", hint: "Textos e blocos", Icon: FileText, action: { type: "view", view: "editor" } },
+  { kind: "item", label: "Páginas", hint: "Estrutura e ordem", Icon: Files, action: { type: "view", view: "paginas" } },
+  { kind: "item", label: "Estilos", hint: "Cores, fonte e cantos", Icon: Wand2, action: { type: "view", view: "estilos" } },
+  { kind: "item", label: "Mídia", hint: "Imagens e arquivos", Icon: Eye, action: { type: "view", view: "midia" } },
+  { kind: "group", label: "Operação" },
+  { kind: "item", label: "Análises", hint: "Acessos e contatos", Icon: BarChart3, action: { type: "view", view: "analytics" } },
+  { kind: "item", label: "Pagamentos", hint: "Recebimentos", Icon: CreditCard, action: { type: "route", to: "/pagamentos" } },
+  { kind: "item", label: "SEO", hint: "Google e redes sociais", Icon: Search, action: { type: "view", view: "seo" } },
+  { kind: "item", label: "Configurações", hint: "Ajustes do projeto", Icon: Settings, action: { type: "console", tab: "settings" } },
 ];
 
 
@@ -1542,7 +1545,7 @@ export function BuilderPage() {
         const BuilderSidebar = (
           <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
             <div className="mb-4 flex items-center gap-3 px-2">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-lg font-black shadow-[0_0_24px_rgba(168,85,247,0.45)]">N</div>
+              <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground text-base font-semibold">N</div>
               <div className="min-w-0">
                 <div className="text-sm font-extrabold leading-none tracking-wide text-foreground">NEXORA STUDIO</div>
                 <div className="mt-1 text-[10px] text-muted-foreground">Projetos, histórico e atalhos do workspace.</div>
@@ -1570,7 +1573,7 @@ export function BuilderPage() {
               <button
                 type="button"
                 onClick={resetToNewSite}
-                className="flex h-10 w-full items-center gap-3 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/25 to-indigo-600/15 px-3 text-left text-sm font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/35"
+                className="flex h-10 w-full items-center gap-3 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-left text-sm font-semibold text-foreground transition hover:opacity-90"
               >
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Site</span>
@@ -1612,7 +1615,7 @@ export function BuilderPage() {
                         key={p.id}
                         type="button"
                         onClick={() => { setInternalView(null); setActiveId(p.id); }}
-                        className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "border border-violet-500/25 bg-violet-600/20 text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+                        className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}
                       >
                         <Monitor className="h-4 w-4 shrink-0" />
                         <span className="truncate">{p.name}</span>
@@ -1658,7 +1661,7 @@ export function BuilderPage() {
 
             <div className="mt-auto pt-6">
               <Link to="/perfil" className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 hover:bg-accent">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
+                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground text-sm font-bold text-white">{(greeting.data?.name || "?").slice(0, 1).toUpperCase()}</div>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-foreground">{greeting.data?.name || "Minha conta"}</div>
                   <div className="truncate text-xs text-muted-foreground">conta Nexora</div>
@@ -1670,9 +1673,9 @@ export function BuilderPage() {
 
         const ChatPanel = (
           <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
-            <div className="pointer-events-none absolute inset-0 opacity-70">
-              <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.75)]" />
-              <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-violet-300 shadow-[0_0_14px_4px_rgba(168,85,247,0.65)]" />
+            <div className="pointer-events-none absolute inset-0 hidden">
+              <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-muted" />
+              <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-muted" />
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
@@ -1694,14 +1697,14 @@ export function BuilderPage() {
                     className={`flex gap-3 animate-fade-in ${isUser ? "justify-end" : "justify-start"}`}
                   >
                     {!isUser && (
-                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                         <Bot className="h-4 w-4 text-foreground" />
                       </div>
                     )}
                     <div
                       className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                         isUser
-                          ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white"
+                          ? "bg-primary text-primary-foreground text-white"
                           : qSteps.length ? "w-full !p-0 text-muted-foreground" : "border border-border bg-muted/40 text-muted-foreground"
                       }`}
                     >
@@ -1738,7 +1741,7 @@ export function BuilderPage() {
               })}
               {liveTurn && (
                 <div className="flex justify-end gap-3 animate-fade-in">
-                  <div className="max-w-[80%] rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
+                  <div className="max-w-[80%] rounded-lg bg-primary text-primary-foreground px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
                     {liveTurn.prompt}
                     {liveTurn.images.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -1761,7 +1764,7 @@ export function BuilderPage() {
               )}
               {sending && !html && liveTurn ? (
                 <div className="flex gap-3 animate-fade-in">
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Bot className="h-4 w-4 text-foreground" />
                   </div>
                   <div className="w-full max-w-[80%]">
@@ -1770,7 +1773,7 @@ export function BuilderPage() {
                 </div>
               ) : sending && (
                 <div className="flex gap-3 animate-fade-in">
-                  <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-500 to-indigo-700">
+                  <div className="grid h-9 w-9 place-items-center rounded-full bg-primary text-primary-foreground">
                     <Bot className="h-4 w-4 text-foreground" />
                   </div>
                   <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
@@ -1832,11 +1835,11 @@ export function BuilderPage() {
                 const focusInput = () => { try { inputRef.current?.focus(); } catch { void 0; } };
                 return (
                   <div className="flex gap-3 animate-fade-in">
-                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 shadow-[0_0_24px_rgba(16,185,129,0.45)]">
+                    <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted/40 shadow-[0_0_24px_rgba(16,185,129,0.45)]">
                       <CheckCircle2 className="h-4 w-4 text-foreground" />
                     </div>
-                    <div className="w-full max-w-[92%] overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-white/[0.04] to-indigo-500/10 shadow-[0_30px_90px_-40px_rgba(16,185,129,0.45)]">
-                      <div className="relative border-b border-border bg-gradient-to-r from-emerald-500/15 via-transparent to-indigo-500/15 px-5 py-4">
+                    <div className="w-full max-w-[92%] overflow-hidden rounded-2xl border border-emerald-400/20 bg-muted/40">
+                      <div className="relative border-b border-border bg-muted/40 px-5 py-4">
                         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-200/90">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Concluído com sucesso
                         </div>
@@ -1884,7 +1887,7 @@ export function BuilderPage() {
                               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Integrações preparadas</div>
                               <div className="mt-1.5 flex flex-wrap gap-1">
                                 {integrations.slice(0, 8).map((i) => (
-                                  <span key={i} className="rounded-md border border-indigo-400/20 bg-indigo-500/10 px-2 py-0.5 text-[10.5px] font-medium text-indigo-100">{i}</span>
+                                  <span key={i} className="rounded-md border border-border bg-muted px-2 py-0.5 text-[10.5px] font-medium text-foreground">{i}</span>
                                 ))}
                               </div>
                             </div>
@@ -1895,7 +1898,7 @@ export function BuilderPage() {
                         <button
                           type="button"
                           onClick={() => { openPreview("user_click_visualize"); openExternalPreview(); }}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-gradient-to-r from-emerald-500 to-teal-500 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-muted/40 px-3 text-[12px] font-semibold text-white shadow-[0_0_24px_rgba(16,185,129,0.45)] transition hover:brightness-110"
                         >
                           <Eye className="h-3.5 w-3.5" /> Visualizar Projeto
                         </button>
@@ -1918,7 +1921,7 @@ export function BuilderPage() {
                         <button
                           type="button"
                           onClick={() => setPublishOpen(true)}
-                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-violet-400/30 bg-violet-500/15 px-3 text-[12px] font-semibold text-violet-100 transition hover:bg-violet-500/25"
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border bg-muted px-3 text-[12px] font-semibold text-foreground transition hover:bg-accent"
                         >
                           <Rocket className="h-3.5 w-3.5" /> Publicar Projeto
                         </button>
@@ -2199,8 +2202,8 @@ export function BuilderPage() {
               ) : null}
               {clarification ? (
 
-                <div className="mb-3 space-y-3 rounded-lg border border-violet-500/20 bg-violet-500/5 p-3">
-                  <div className="text-xs font-semibold text-violet-300">{clarification.question}</div>
+                <div className="mb-3 space-y-3 rounded-lg border border-border bg-muted p-3">
+                  <div className="text-xs font-semibold text-primary">{clarification.question}</div>
                   <div className="flex flex-wrap gap-2">
                     {clarification.options.map((opt: any) => (
                       <button
@@ -2238,7 +2241,7 @@ export function BuilderPage() {
                             setSending(false);
                           }
                         }}
-                        className="rounded-full border border-violet-400/30 bg-violet-500/20 px-3 py-1 text-[11px] font-medium text-foreground transition hover:bg-violet-500/40"
+                        className="rounded-full border border-border bg-muted px-3 py-1 text-[11px] font-medium text-foreground transition hover:bg-accent"
                       >
                         {opt.label}
                       </button>
@@ -2318,12 +2321,12 @@ export function BuilderPage() {
                   {moreOpen && (
                     <>
                       <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
-                      <div className="absolute bottom-9 right-0 z-[50] max-h-[60vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 shadow-2xl">
+                      <div className="absolute bottom-9 right-0 z-[50] max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl">
                         {BUILDER_MENU.map((entry) =>
                           entry.kind === "group" ? (
                             <div
                               key={entry.label}
-                              className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"
+                              className="mt-1 border-t border-border px-2.5 pb-1 pt-2.5 text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground first:mt-0 first:border-t-0"
                             >
                               {entry.label}
                             </div>
@@ -2332,10 +2335,10 @@ export function BuilderPage() {
                               key={entry.label}
                               type="button"
                               onClick={() => { setMoreOpen(false); runMenuAction(entry.action); }}
-                              className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] text-muted-foreground transition hover:bg-accent hover:text-foreground"
+                              className="group flex w-full items-center gap-3 rounded-md px-2.5 py-1.5 text-left transition hover:bg-accent"
                             >
-                              <entry.Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                              {entry.label}
+                              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-border bg-background"><entry.Icon className="h-3.5 w-3.5 text-muted-foreground group-hover:text-foreground" /></span>
+                              <span className="min-w-0"><span className="block text-[13px] font-medium text-foreground">{entry.label}</span>{entry.hint && <span className="block truncate text-[11px] text-muted-foreground">{entry.hint}</span>}</span>
                             </button>
                           ),
                         )}
@@ -2346,7 +2349,7 @@ export function BuilderPage() {
                   type="submit" 
                   size="icon" 
                   disabled={sending || !input.trim()} 
-                  className="h-10 w-10 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 text-white shadow-[0_0_24px_rgba(124,58,237,0.45)] hover:from-violet-400 hover:to-indigo-600 active:scale-95 transition-transform cursor-pointer relative z-[30]"
+                  className="h-10 w-10 rounded-lg bg-primary text-primary-foreground text-white hover:opacity-90 active:scale-95 transition-transform cursor-pointer relative z-[30]"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
                 </Button>
@@ -2361,7 +2364,7 @@ export function BuilderPage() {
             <section className="flex min-h-0 flex-1 flex-col lg:rounded-xl lg:border lg:border-border lg:bg-muted/40 lg:p-4">
 
               <div className="mb-4 hidden items-center gap-2 text-sm font-bold text-foreground lg:flex">
-                <LayoutTemplate className="h-4 w-4 text-violet-300" /> Visão do Projeto
+                <LayoutTemplate className="h-4 w-4 text-primary" /> Visão do Projeto
               </div>
               <div className={`min-h-0 flex-1 overflow-auto bg-background text-center lg:min-h-[70vh] lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId && !isV2Html ? (
@@ -2375,15 +2378,15 @@ export function BuilderPage() {
                     title="site"
                     {...(v2FrameSrc && !editMode ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                     style={{ width: vps.w, maxWidth: "100%", height: "100%" }}
-                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-violet-500/60" : ""}`}
+                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-primary/60" : ""}`}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   />
                 ) : (
                   <div className="px-4">
-                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-violet-500/25 bg-violet-500/10">
-                      <LayoutTemplate className="h-5 w-5 text-violet-300" />
+                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-border bg-muted">
+                      <LayoutTemplate className="h-5 w-5 text-primary" />
                     </div>
-                    <div className="text-sm font-semibold text-violet-300">Seu site será exibido aqui</div>
+                    <div className="text-sm font-semibold text-primary">Seu site será exibido aqui</div>
                     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
                   </div>
                 )}
@@ -2392,7 +2395,7 @@ export function BuilderPage() {
                 <button
                   type="button"
                   onClick={() => setInternalView("editor")}
-                  className="mt-3 w-full shrink-0 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-700 px-3 py-2 text-xs font-semibold text-white shadow-[0_0_24px_rgba(124,58,237,0.35)] hover:from-violet-400 hover:to-indigo-600"
+                  className="mt-3 w-full shrink-0 rounded-lg bg-primary text-primary-foreground px-3 py-2 text-xs font-semibold text-white hover:opacity-90"
                 >
                   Abrir projeto completo
                 </button>
@@ -2444,7 +2447,7 @@ export function BuilderPage() {
                         setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
                         setPublishOpen(true);
                       }}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-gradient-to-r from-emerald-500/25 to-teal-500/20 px-2.5 text-xs font-semibold text-foreground transition hover:from-emerald-500/40 sm:px-3"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground px-2.5 text-xs font-semibold text-foreground transition hover:opacity-90 sm:px-3"
                       aria-label="Publicar site"
                     >
                       <Globe className="h-3.5 w-3.5" />
@@ -2453,7 +2456,7 @@ export function BuilderPage() {
                     <button
                       type="button"
                       onClick={resetToNewSite}
-                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-violet-500/30 bg-gradient-to-r from-violet-600/30 to-indigo-600/20 px-3 text-xs font-semibold text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition hover:from-violet-500/40 sm:inline-flex"
+                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-xs font-semibold text-foreground transition hover:opacity-90 sm:inline-flex"
                       aria-label="Criar Novo Site"
                     >
                       <Plus className="h-3.5 w-3.5" />
@@ -2468,13 +2471,13 @@ export function BuilderPage() {
                 <div className="min-h-0 flex-1">
               {internalView ? (
                 <div className="h-full overflow-y-auto bg-background text-foreground">
-                  <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-card px-4 py-2 text-xs text-muted-foreground">
+                  <div className="sticky top-0 z-30 flex h-11 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur text-xs text-muted-foreground">
                     <button type="button" onClick={() => setInternalView(null)} className="flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 font-medium text-foreground shadow-sm hover:bg-accent">
                       <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat
                     </button>
 
                     <span className="font-semibold text-muted-foreground">
-                      {internalView === "console" ? "Configurações do projeto" : internalView === "codigo" ? "Código" : internalView === "workspace" ? "Workspace" : internalView}
+                      <span className="text-muted-foreground">{projectLabel}</span><span className="mx-1.5 text-border">/</span><span className="text-foreground">{({ console: "Configurações", codigo: "Código", workspace: "Workspace", projetos: "Projetos", conectores: "Conectores", dominios: "Domínios", analytics: "Análises", editor: "Editor do site", paginas: "Páginas", estilos: "Estilos", midia: "Mídia", seo: "SEO" } as Record<string, string>)[internalView] ?? internalView}</span>
                     </span>
                   </div>
                   {internalView === "console" && activeId && (
@@ -2605,7 +2608,7 @@ export function BuilderPage() {
           <Card className="w-full max-w-md max-w-[calc(100vw-2rem)] p-5 space-y-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <AreaBanner area="publicar" compact />
             <div className="flex items-center gap-2">
-              <div className="h-9 w-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-500 grid place-items-center">
+              <div className="h-9 w-9 rounded-lg bg-muted/40 grid place-items-center">
                 <Globe className="h-4 w-4 text-foreground" />
               </div>
               <div>
@@ -2725,7 +2728,7 @@ export function BuilderPage() {
               </div>
               <p className="text-muted-foreground mt-1">
                 Conecte seu domínio (exclusivo Pro) em{" "}
-                <Link to="/dominios" className="text-indigo-300 underline">
+                <Link to="/dominios" className="text-primary underline">
                   Meus Domínios
                 </Link>
                 .
@@ -2763,7 +2766,7 @@ export function BuilderPage() {
                 size="sm"
                 onClick={handlePublish}
                 disabled={publishing || !slugInput.trim()}
-                className="bg-gradient-to-r from-emerald-500 to-teal-500"
+                className="bg-muted/40"
               >
                 {publishing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2799,7 +2802,7 @@ export function BuilderPage() {
                 </div>
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-xs uppercase tracking-wider text-violet-300 font-semibold">Saúde do Site</div>
+                <div className="text-xs uppercase tracking-wider text-primary font-semibold">Saúde do Site</div>
                 <div className="text-lg font-bold mt-0.5">
                   {audit.score === 100 ? "🎉 Perfeito!" : audit.score >= 80 ? "Muito bom" : audit.score >= 50 ? "Precisa de ajustes" : "Atenção necessária"}
                 </div>
@@ -2811,12 +2814,12 @@ export function BuilderPage() {
             </div>
 
             {fixRunning && (
-              <div className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-3 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-violet-200">
+              <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Corrigindo automaticamente... {fixProgress}%
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted/40">
-                  <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-300" style={{ width: `${fixProgress}%` }} />
+                  <div className="h-full rounded-full bg-primary text-primary-foreground transition-all duration-300" style={{ width: `${fixProgress}%` }} />
                 </div>
               </div>
             )}
@@ -2858,7 +2861,7 @@ export function BuilderPage() {
             </div>
 
             {fixReport && (
-              <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3 space-y-2 text-xs">
+              <div className="rounded-xl border border-transparent bg-emerald-500/10 p-3 space-y-2 text-xs">
                 <div className="font-semibold text-emerald-200">Relatório de melhorias</div>
                 <div className="text-muted-foreground">Pontuação: <b className="text-foreground">{fixReport.before}</b> → <b className="text-emerald-300">{fixReport.after}</b>/100</div>
                 {fixReport.applied.length > 0 ? (
@@ -2876,7 +2879,7 @@ export function BuilderPage() {
                 size="sm"
                 onClick={handleAutoFix}
                 disabled={fixRunning}
-                className="w-full gap-2 bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 hover:opacity-90"
+                className="w-full gap-2 bg-primary text-primary-foreground hover:opacity-90"
               >
                 {fixRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
                 {fixRunning ? "Corrigindo..." : "Corrigir com IA"}
@@ -3055,12 +3058,12 @@ export function BuilderPage() {
                       toast.error((e as Error).message);
                     }
                   }}
-                  className="text-left rounded-xl border border-border bg-muted/40 p-3 hover:border-violet-400/50 hover:bg-violet-500/5 transition"
+                  className="text-left rounded-xl border border-border bg-muted/40 p-3 hover:border-foreground/20 hover:bg-accent transition"
                 >
                   <div className="text-sm font-semibold text-foreground">{c.label}</div>
                   <div className="text-[11px] text-muted-foreground mt-0.5">{c.desc}</div>
                   {isSystemCategory(c.id) && (
-                    <div className="mt-2 inline-flex items-center rounded-full bg-violet-500/15 text-violet-200 px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
+                    <div className="mt-2 inline-flex items-center rounded-full bg-muted text-foreground px-2 py-0.5 text-[10px] font-medium">SYSTEM-FIRST</div>
                   )}
                 </button>
               ))}

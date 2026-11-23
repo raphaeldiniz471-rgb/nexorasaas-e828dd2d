@@ -74,14 +74,24 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
         <Loader2 className="mt-3 h-5 w-5 animate-spin text-muted-foreground" />
       ) : (
         <>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-semibold tabular-nums text-foreground">{fmt(total)}</span>
-            <span className="text-xs text-muted-foreground">créditos disponíveis</span>
+          <div className="mt-3 flex items-center gap-3">
+            <div className="relative h-14 w-14 shrink-0">
+              <svg viewBox="0 0 56 56" className="h-14 w-14 -rotate-90">
+                <circle cx="28" cy="28" r="24" fill="none" stroke="var(--muted)" strokeWidth="5" />
+                <circle cx="28" cy="28" r="24" fill="none" stroke="var(--primary)" strokeWidth="5" strokeLinecap="round" strokeDasharray="150.8" strokeDashoffset={150.8 * (1 - (unlimited ? 100 : pct) / 100)} style={{ transition: "stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)" }} />
+              </svg>
+              <span className="absolute inset-0 m-auto h-3 w-3 animate-ping rounded-full bg-primary/40" />
+              <Sparkles className="absolute inset-0 m-auto h-4 w-4 text-primary" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-2xl font-semibold leading-none tabular-nums text-foreground">{fmt(total)}</div>
+              <div className="mt-1 text-xs text-muted-foreground">créditos disponíveis</div>
+            </div>
           </div>
           <div className="mt-3 space-y-2.5">
             <div>
               <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">Construção diária</span><span className="tabular-nums text-foreground">{fmt(daily)}{allowance ? ` / ${fmt(allowance)}` : ""}</span></div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${unlimited ? 100 : pct}%` }} /></div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted"><div className="relative h-full overflow-hidden rounded-full bg-primary transition-all duration-1000" style={{ width: `${unlimited ? 100 : pct}%` }}><span className="absolute inset-y-0 w-1/3 animate-[nxshine_2.4s_ease-in-out_infinite] bg-gradient-to-r from-transparent via-primary-foreground/40 to-transparent" /></div></div>
             </div>
             <div className="flex justify-between text-[11px]"><span className="text-muted-foreground">Créditos de IA (extras)</span><span className="tabular-nums text-foreground">{fmt(bonus)}</span></div>
           </div>

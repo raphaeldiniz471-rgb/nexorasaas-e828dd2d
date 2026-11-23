@@ -917,3 +917,5 @@ button:not(:disabled):active,
 @utility ow-pose-alerta { animation: ow-alert .5s linear infinite; }
 @utility ow-ring { animation: ow-ring .8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ow-pose-trabalhando, .ow-pose-testando, .ow-pose-descansando, .ow-pose-alerta, .ow-ring { animation: none; } }
+
+@keyframes nxshine { from { transform: translateX(-120%); } to { transform: translateX(320%); } }

@@ -1388,7 +1388,7 @@ export function BuilderPage() {
   }, [rawMessages]);
   const rawProjectName = detail.data?.project?.name?.trim();
   const projectLabel = !activeId
-    ? "Criar Novo Site"
+    ? "Criar Novo Projeto"
     : rawProjectName && !["novo projeto", "projeto", "novo site", "untitled", "new project", "default project", "website"].includes(rawProjectName.toLowerCase())
       ? rawProjectName
       : "Projeto Nexora";
@@ -1544,14 +1544,6 @@ export function BuilderPage() {
       {(() => {
         const BuilderSidebar = (
           <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
-            <div className="mb-4 flex items-center gap-3 px-2">
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary text-primary-foreground text-base font-semibold">N</div>
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold leading-none tracking-wide text-foreground">NEXORA STUDIO</div>
-                <div className="mt-1 text-[10px] text-muted-foreground">Projetos, histórico e atalhos do workspace.</div>
-              </div>
-            </div>
-
             <SidebarCredits />
 
             <div className="mt-6 px-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Principal</div>
@@ -1576,7 +1568,7 @@ export function BuilderPage() {
                 className="flex h-10 w-full items-center gap-3 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-left text-sm font-semibold text-foreground transition hover:opacity-90"
               >
                 <Plus className="h-4 w-4 shrink-0" />
-                <span className="truncate">Criar Novo Site</span>
+                <span className="truncate">Criar Novo Projeto</span>
               </button>
               <button
                 type="button"
@@ -1687,18 +1679,6 @@ export function BuilderPage() {
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
               {messages.length > 0 && (
                 <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>
-              )}
-              {messages.length === 0 && !html && (
-                <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center py-8">
-                  <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Novo projeto</div>
-                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">O que vamos construir hoje?</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Descreva o negócio, as telas e os preços. Banco, login e publicação já vêm prontos.</p>
-                  <div className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-                    {["Banco de dados", "Login", "Pagamentos", "Domínio com SSL"].map((x) => (
-                      <span key={x} className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3" />{x}</span>
-                    ))}
-                  </div>
-                </div>
               )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
@@ -2475,10 +2455,10 @@ export function BuilderPage() {
                       type="button"
                       onClick={resetToNewSite}
                       className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-xs font-semibold text-foreground transition hover:opacity-90 sm:inline-flex"
-                      aria-label="Criar Novo Site"
+                      aria-label="Criar Novo Projeto"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Criar Novo Site
+                      Criar Novo Projeto
                     </button>
                     <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted/40 hover:bg-accent sm:grid" aria-label="Extensões do projeto">
                       <Blocks className="h-4 w-4" />
@@ -2574,12 +2554,17 @@ export function BuilderPage() {
                 side="left"
                 className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]"
               >
-                <div className="border-b border-border/40 p-4 pr-12">
-                  <SheetTitle className="flex items-center gap-2 text-base">
+                <div className="relative overflow-hidden border-b border-border/40 p-4 pr-12">
+                  <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="none">
+                    <defs><pattern id="nxgrid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="currentColor" strokeOpacity=".12" /></pattern></defs>
+                    <rect width="100%" height="100%" fill="url(#nxgrid)" className="text-foreground" />
+                  </svg>
+                  <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/25 blur-3xl" />
+                  <SheetTitle className="relative flex items-center gap-2 text-base">
                     <Rocket className="h-4 w-4 text-primary" /> Nexora Studio
                   </SheetTitle>
-                  <SheetDescription className="mt-1 text-xs">
-                    Projetos, histórico e atalhos do workspace.
+                  <SheetDescription className="relative mt-1 text-xs">
+                    Seus projetos, créditos e workspace.
                   </SheetDescription>
                 </div>
                 <div

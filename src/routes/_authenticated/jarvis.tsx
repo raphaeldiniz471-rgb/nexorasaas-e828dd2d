@@ -71,6 +71,9 @@ function Jarvis() {
   const mems = useQuery<any[]>({ queryKey: ["assistant-memories"], queryFn: () => (memFn() as any).catch(() => []), enabled: hydrated, retry: false });
   const [st, setSt] = useState<St>("idle");
   const [conv, setConv] = useState<string | null>(null);
+  // Etapa 3: ativa o mini-orbe nas outras telas e compartilha a conversa com ele.
+  useEffect(() => { try { sessionStorage.setItem("nx-talk-bg", "1"); const c = sessionStorage.getItem("nx-talk-conv"); if (c) setConv(c); } catch {} }, []);
+  useEffect(() => { try { if (conv) sessionStorage.setItem("nx-talk-conv", conv); } catch {} }, [conv]);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);

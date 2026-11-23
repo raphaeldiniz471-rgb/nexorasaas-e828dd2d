@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { Maximize2, X } from "lucide-react";
+import { sendAssistantMessage } from "@/lib/assistant-workspace.functions";
+import { endpointDelay } from "@/lib/jarvis/endpoint";
+import { supabase } from "@/integrations/supabase/client";
+import orb from "@/assets/sora-orb.png.asset.json";
+
+type St = "off" | "listening" | "processing" | "speaking";
+export const TALK_BG = "nx-talk-bg";
+export const TALK_CONV = "nx-talk-conv";
+
+// Mini-orbe flutuante: continua a conversa do Nexora Talk em qualquer tela da plataforma.
+export function MiniTalk() {
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const send = useServerFn(sendAssistantMessage);
+  const [on, setOn] = useState(false);
+  const [st, setSt] = useState<St>("off");
+  const [heard, setHeard] = useState("");
+  const live = useRef(false);
+  const rec = useRef<any>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => { try { setOn(sessionStorage.getItem(TALK_BG) === "1"); } catch {} }, [path]);
+  const onJarvis = path.startsWith("/jarvis");
+  useEffect(() => { if (onJarvis) halt(); }, [onJarvis]);
+  useEffect(() => () => halt(), []);
+
+  const halt = () => { live.current = false; try { rec.current?.abort?.(); } catch {} try { audio.current?.pause(); } catch {} setSt("off"); setHeard(""); };
+
+  const say = async (text: string) => {
+    setSt("speaking");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const r = await fetch("/api/talk-tts", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token ?? ""}` }, body: JSON.stringify({ text: text.replace(/[#*_`>|]/g, "").slice(0, 1200) }) });
+      if (!r.ok) throw 0;
+      const a = new Audio(URL.createObjectURL(await r.blob())); audio.current = a;
+      await new Promise<void>((res) => { a.onended = () => res(); a.onerror = () => res(); a.play().catch(() => res()); });
+    } catch {}
+    if (live.current) listen();
+  };
+
+  const ask = async (q: string) => {
+    setSt("processing");
+    try {
+      let conv: string | null = null; try { conv = sessionStorage.getItem(TALK_CONV); } catch {}
+      const r: any = await send({ data: { conversationId: conv, message: q, voiceMode: true } });
+      try { sessionStorage.setItem(TALK_CONV, r.conversationId); } catch {}
+      if (live.current) await say(String(r.message?.content ?? "Pronto."));
+    } catch { if (live.current) await say("Não consegui concluir. Pode falar de novo."); }
+  };
+
+  const listen = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) return halt();
+    const r = new SR(); r.lang = "pt-BR"; r.continuous = true; r.interimResults = true; rec.current = r;
+    let fin = "", interim = "", timer: any = null, sent = false;
+    const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (fin + " " + interim).trim(); setHeard(""); if (q) void ask(q); else if (live.current) listen(); };
+    r.onresult = (e: any) => {
+      interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) fin = (fin + " " + t).trim(); else interim = t; }
+      setHeard((fin + " " + interim).trim());
+      clearTimeout(timer); timer = setTimeout(fire, endpointDelay(fin + " " + interim, !!interim));
+    };
+    r.onerror = (e: any) => { if (e.error === "not-allowed") { sent = true; halt(); } };
+    r.onend = () => { if (!sent && live.current) fire(); };
+    setSt("listening"); try { r.start(); } catch { halt(); }
+  };
+
+  const toggle = () => { if (live.current) return halt(); live.current = true; listen(); };
+  const close = () => { halt(); try { sessionStorage.removeItem(TALK_BG); } catch {} setOn(false); };
+
+  if (!on || onJarvis) return null;
+  const label = st === "listening" ? "Ouvindo…" : st === "processing" ? "Pensando…" : st === "speaking" ? "Falando…" : "Toque para falar";
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex items-end gap-2">
+      {st !== "off" && heard && <p className="mb-2 max-w-[60vw] rounded-lg border border-border bg-background/90 px-3 py-1.5 text-xs shadow backdrop-blur">“{heard}”</p>}
+      <div className="flex flex-col items-center gap-1">
+        <div className="flex gap-1">
+          <Link to="/jarvis" aria-label="Abrir Nexora Talk" className="rounded-full border border-border bg-background/80 p-1 backdrop-blur"><Maximize2 className="h-3 w-3" /></Link>
+          <button onClick={close} aria-label="Fechar mini Nexora Talk" className="rounded-full border border-border bg-background/80 p-1 backdrop-blur"><X className="h-3 w-3" /></button>
+        </div>
+        <button onClick={toggle} aria-label={label} title={label} className="relative h-16 w-16 rounded-full shadow-lg">
+          <span aria-hidden className={`absolute -inset-1 rounded-full border-2 ${st === "listening" ? "border-primary animate-ping opacity-60" : st === "processing" ? "border-dashed border-accent animate-spin [animation-duration:3s]" : st === "speaking" ? "border-primary animate-pulse" : "border-border"}`} />
+          <img src={orb.url} alt="" className={`h-full w-full rounded-full object-cover ${st === "off" ? "opacity-80" : ""}`} />
+        </button>
+        <span aria-live="polite" className="rounded-full bg-background/80 px-2 text-[10px] font-semibold text-primary backdrop-blur">{label}</span>
+      </div>
+    </div>
+  );
+}

@@ -4,6 +4,7 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/s
 import { AppSidebar } from "@/components/app-sidebar";
 import { supabase } from "@/integrations/supabase/client";
 import { GlobalSettingsButton } from "@/components/global-settings-button";
+import { MiniTalk } from "@/components/talk/mini-talk";
 
 // Revalidação remota no máximo a cada 5 min: troca de abas usa a sessão local (instantânea).
 let lastRemoteCheck = 0;
@@ -73,6 +74,7 @@ function AuthedLayout() {
     return (
       <div className="h-dvh w-screen overflow-auto bg-background">
         <Outlet />
+        <MiniTalk />
       </div>
     );
   }
@@ -95,6 +97,7 @@ function AuthedLayout() {
 
         </SidebarInset>
       </div>
+      <MiniTalk />
     </SidebarProvider>
   );
 }

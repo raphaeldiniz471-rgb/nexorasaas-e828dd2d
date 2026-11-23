@@ -281,7 +281,18 @@ function Jarvis() {
         <button type="button" onClick={tapOrb} aria-label={st === "listening" ? "Ouvindo — toque para enviar" : active ? "Interromper" : "Falar com o Nexora Talk"} className={`relative block aspect-square rounded-full transition-transform portrait:w-[min(62vw,34vh)] landscape:w-[min(30vw,38vh)] ${active ? "animate-pulse scale-105" : ""}`}>
           <img src={orb.url} alt="Nexora Talk" className={`h-full w-full rounded-full object-cover ${st === "error" ? "opacity-60" : ""}`} />
         </button>
-        <span className="sr-only" aria-live="polite">{LABEL[st]}</span>
+        {/* HUD: anéis por estado (ouvindo / processando / falando). */}
+        <span aria-hidden className={`pointer-events-none absolute -inset-3 rounded-full border-2 transition-all duration-500 ${st === "listening" ? "border-primary animate-ping opacity-60" : st === "processing" || st === "executing" ? "border-dashed border-accent animate-spin [animation-duration:3s] opacity-80" : st === "speaking" ? "border-primary/70 animate-pulse" : st === "error" ? "border-destructive opacity-70" : "border-transparent"}`} />
+        {st === "speaking" && <span aria-hidden className="pointer-events-none absolute -inset-7 rounded-full border border-primary/40 animate-ping [animation-duration:1.6s]" />}
+      </div>
+
+      {/* Status e transcrição ao vivo. */}
+      <div className="absolute inset-x-0 z-10 flex flex-col items-center gap-2 px-6 portrait:top-[72%] landscape:top-[70%]">
+        <span aria-live="polite" className={`flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-semibold tracking-[0.12em] backdrop-blur ${st === "error" ? "border-destructive/50 bg-destructive/15 text-destructive" : "border-primary/40 bg-background/50 text-primary"}`}>
+          <span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : st === "processing" || st === "executing" ? "bg-accent animate-bounce" : st === "speaking" ? "bg-primary animate-ping" : st === "error" ? "bg-destructive" : "bg-muted-foreground"}`} />
+          {st === "listening" ? "OUVINDO…" : st === "processing" ? "PENSANDO…" : st === "executing" ? "EXECUTANDO…" : st === "speaking" ? "FALANDO…" : LABEL[st].toUpperCase()}
+        </span>
+        {st === "listening" && input && <p className="max-w-md text-center text-sm text-foreground/90 drop-shadow">“{input}”</p>}
       </div>
 
       {/* Mensagens invisíveis: conversa fica só gravada no histórico; tela limpa. */}

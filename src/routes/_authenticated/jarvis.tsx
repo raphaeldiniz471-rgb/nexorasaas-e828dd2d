@@ -10,6 +10,7 @@ import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 import { soraSpeak } from "@/lib/jarvis/tts.functions";
 import { findMusic } from "@/lib/jarvis/music.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
+import { splitCommands, closingLine, isRestCommand } from "@/lib/jarvis/multi-intent";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
 import bgLandscape from "@/assets/sora-bg-landscape.png.asset.json";
@@ -170,17 +171,32 @@ function Jarvis() {
     try { audioRef.current?.pause(); } catch {}
     void speakCloud(raw.replace(/^\s*(?:[-•]|\d+[.)])\s+/gm, "").replace(/[#*_`>|]/g, "").replace(/https?:\/\/\S+/g, "").slice(0, 1500));
   };
+  const nameRef = useRef<string>("");
+  // Fase 1: divide pedidos seguidos, executa em ordem e fecha oferecendo mais ajuda pelo nome.
   const ask = async (text: string) => {
     if (!text.trim()) return;
+    if (isRestCommand(text)) { autoListen.current = false; setMsgs((m) => [...m, { role: "user", text }]); return speak(`Certo${nameRef.current ? `, ${nameRef.current}` : ""}. Quando precisar, é só tocar no orbe.`); }
+    const parts = splitCommands(text);
+    setMsgs((m) => [...m, { role: "user", text }]); setInput(""); setSt("processing");
+    const replies: string[] = [];
+    for (const [i, p] of parts.entries()) {
+      const out = await runOne(p);
+      replies.push(parts.length > 1 ? `${i + 1}: ${out}` : out);
+    }
+    const reply = replies.join(" ");
+    const close = closingLine(nameRef.current, reply);
+    autoListen.current = true;
+    speak(close ? `${reply} ${close}` : reply);
+  };
+  const runOne = async (text: string): Promise<string> => {
     const low = text.toLowerCase();
-    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); return speak("Música parada."); }
+    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); return "Música parada."; }
     const mm = text.match(/\b(?:toca|tocar|toque|coloca|bota|p[oõ]e)\s+(?:a\s+)?(?:m[uú]sica\s+)?(.{2,120})/i);
     if (mm && /m[uú]sica|toca|toque|tocar/i.test(low)) {
       const q = mm[1].replace(/\s+no\s+youtube\b/i, "").trim();
-      setMsgs((m) => [...m, { role: "user", text }]); setSt("processing");
       const r = await musicFn({ data: { q } }).catch(() => ({ id: null, title: q }));
-      if (r.id) { setMusic({ id: r.id, title: r.title }); return speak(`Tocando ${r.title}.`); }
-      return speak("Não achei essa música. Quer tentar com o nome do artista ou outro título?");
+      if (r.id) { setMusic({ id: r.id, title: r.title }); return `Tocando ${r.title}.`; }
+      return "Não achei essa música. Quer tentar com o nome do artista ou outro título?";
     }
     const kind = /\bpdf\b/.test(low) ? "PDF" : /\b(aplicativo|app|projeto|saas|site)\b/.test(low) && /\b(cria|crie|criar|gera|faz|monta)/.test(low) ? "Projeto" : /\b(documento|relat[oó]rio|slides?|apresenta[cç][aã]o)\b/.test(low) ? "Documento" : null;
     let tick: any = null;
@@ -189,7 +205,7 @@ function Jarvis() {
       setTask({ kind, steps, step: 0, done: false });
       tick = setInterval(() => setTask((t) => t && !t.done ? { ...t, step: Math.min(t.step + 1, t.steps.length - 1) } : t), 2200);
     }
-    setMsgs((m) => [...m, { role: "user", text }]); setInput(""); setSt("processing");
+    setSt("processing");
     const t = setTimeout(() => setSt("executing"), 2500);
     try {
       const r: any = await send({ data: { conversationId: conv, message: text, voiceMode: true } });
@@ -197,12 +213,13 @@ function Jarvis() {
       const reply = String(r.message?.content ?? r.message?.text ?? "Pronto.");
       setMsgs((m) => [...m, { role: "jarvis", text: reply }]);
       if (kind) setTask((t) => t ? { ...t, step: t.steps.length, done: true } : t);
-      speak(reply);
+      return reply;
     } catch {
-      // Não trava a tela: avisa e volta a ouvir para o usuário tentar de novo.
-      setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Pode falar de novo." }]);
+      // Não trava: explica e segue para o próximo pedido; a escuta continua depois.
+      const fail = "Essa parte não deu certo. Posso tentar de novo ou você explica de outro jeito.";
+      setMsgs((m) => [...m, { role: "jarvis", text: fail }]);
       if (kind) setTask(null);
-      setSt("done");
+      return fail;
     }
     finally { clearTimeout(t); clearInterval(tick); }
   };
@@ -217,7 +234,7 @@ function Jarvis() {
       if (cur && (cur === t || cur.endsWith(t) || t.startsWith(cur))) { if (t.length > cur.length) finalTxt = t; return; }
       finalTxt = (cur ? cur + " " : "") + t;
     };
-    const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (finalTxt + " " + interim).trim(); setInput(""); q ? ask(q) : setSt("idle"); };
+    const fire = () => { if (sent) return; sent = true; try { r.stop(); } catch {} const q = (finalTxt + " " + interim).trim(); setInput(""); if (q) return void ask(q); if (autoListen.current) { setSt("done"); } else setSt("idle"); };
     r.onresult = (e: any) => {
       interim = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -288,6 +305,7 @@ function Jarvis() {
       // Sessão local (sem rede) em vez de getUser(), que consultava o servidor.
       if (!nome) { try { const { data } = await supabase.auth.getSession(); const m: any = data.session?.user?.user_metadata ?? {}; nome = String(m.full_name || m.name || "").trim().split(/\s+/)[0]; } catch {} }
       const h = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+      nameRef.current = nome || "";
       const s = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
       autoListen.current = true;
       speak(`${s}${nome ? `, ${nome}` : ""}! Pode falar.`);
@@ -296,7 +314,7 @@ function Jarvis() {
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
   // Ducking: música abaixa quando ele ouve ou fala.
   useEffect(() => { if (music) ytVol(st === "listening" || st === "speaking" ? 15 : 70); }, [st, music]);
-  const tapOrb = () => { autoListen.current = true; active ? stop() : listen(); };
+  const tapOrb = () => { if (active && st !== "listening") { autoListen.current = false; return stop(); } autoListen.current = true; active ? stop() : listen(); };
 
   return (
     <div className="relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">

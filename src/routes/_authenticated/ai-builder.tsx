@@ -1682,6 +1682,31 @@ export function BuilderPage() {
               {messages.length > 0 && (
                 <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>
               )}
+              {messages.length === 0 && !html && (
+                <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center py-8">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">Novo projeto</div>
+                  <h2 className="mt-2 text-2xl font-semibold tracking-tight text-foreground">O que vamos construir hoje?</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Descreva o negócio, as telas e os preços. Banco, login e publicação já vêm prontos.</p>
+                  <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {[
+                      { t: "Sistema SaaS", d: "Painel, cadastros e planos", Icon: LayoutDashboard, p: "Crie um SaaS para " },
+                      { t: "Loja virtual", d: "Catálogo, carrinho e Pix", Icon: CreditCard, p: "Crie uma loja virtual de " },
+                      { t: "Delivery", d: "Cardápio, pedido e rastreio", Icon: Globe, p: "Crie um app de delivery para " },
+                      { t: "Agendamentos", d: "Serviços, horários e equipe", Icon: Clock, p: "Crie um app de agendamento para " },
+                    ].map(({ t, d, Icon, p }) => (
+                      <button key={t} type="button" onClick={() => { setInput(p); inputRef.current?.focus(); }} className="group flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-3 text-left transition hover:border-foreground/20 hover:bg-accent">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-background"><Icon className="h-4 w-4 text-muted-foreground group-hover:text-foreground" /></span>
+                        <span className="min-w-0"><span className="block text-sm font-medium text-foreground">{t}</span><span className="block truncate text-xs text-muted-foreground">{d}</span></span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+                    {["Banco de dados", "Login", "Pagamentos", "Domínio com SSL"].map((x) => (
+                      <span key={x} className="flex items-center gap-1.5"><CheckCircle2 className="h-3 w-3" />{x}</span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {messages.map((m) => {
                 const isUser = m.role === "user";
                 const markerAt = isUser ? m.content.indexOf(USER_ASSETS_MARKER) : -1;
@@ -2564,27 +2589,6 @@ export function BuilderPage() {
                     Projetos, histórico e atalhos do workspace.
                   </SheetDescription>
                 </div>
-                <nav className="grid grid-cols-2 gap-1 border-b border-border/40 p-2">
-                  {[
-                    { label: "Área de trabalho", to: "/dashboard" as const, Icon: LayoutDashboard },
-                    { label: "Configurações", to: "/configuracoes" as const, Icon: Settings },
-                    { label: "Conta", to: "/perfil" as const, Icon: User },
-                    { label: "Créditos", to: "/creditos" as const, Icon: CreditCard },
-                  ].map(({ label, to, Icon }) => (
-                    <Button
-                      key={to}
-                      asChild
-                      variant="ghost"
-                      size="sm"
-                      className="justify-start gap-2 text-xs text-muted-foreground"
-                    >
-                      <Link to={to}>
-                        <Icon className="h-3.5 w-3.5" />
-                        {label}
-                      </Link>
-                    </Button>
-                  ))}
-                </nav>
                 <div
                   className="min-h-0 flex-1"
                   onClickCapture={(e) => {

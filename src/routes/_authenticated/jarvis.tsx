@@ -3,11 +3,12 @@ import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plug } from "lucide-react";
+import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2 } from "lucide-react";
 import { sendAssistantMessage, listMemories } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
 import { soraSpeak } from "@/lib/jarvis/tts.functions";
+import { findMusic } from "@/lib/jarvis/music.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { supabase } from "@/integrations/supabase/client";
 import orb from "@/assets/sora-orb.png.asset.json";
@@ -74,6 +75,13 @@ function Jarvis() {
   const [input, setInput] = useState("");
   const [voiceOn, setVoiceOn] = useState(true);
   const recRef = useRef<any>(null);
+  // Etapa 2: janela de execução visível + player de música com ducking.
+  const musicFn = useServerFn(findMusic);
+  const [task, setTask] = useState<{ kind: string; steps: string[]; step: number; done: boolean } | null>(null);
+  const [music, setMusic] = useState<{ id: string; title: string } | null>(null);
+  const ytRef = useRef<HTMLIFrameElement>(null);
+  const ytVol = (v: number) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [v] }), "*"); } catch {} };
+  const ytCmd = (func: string) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*"); } catch {} };
   useEffect(() => { try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => { try { endRef.current?.scrollIntoView({ behavior: "smooth" }); } catch {} }, [msgs]);
@@ -161,6 +169,23 @@ function Jarvis() {
   };
   const ask = async (text: string) => {
     if (!text.trim()) return;
+    const low = text.toLowerCase();
+    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); return speak("Música parada."); }
+    const mm = text.match(/\b(?:toca|tocar|toque|coloca|bota|p[oõ]e)\s+(?:a\s+)?(?:m[uú]sica\s+)?(.{2,120})/i);
+    if (mm && /m[uú]sica|toca|toque|tocar/i.test(low)) {
+      const q = mm[1].replace(/\s+no\s+youtube\b/i, "").trim();
+      setMsgs((m) => [...m, { role: "user", text }]); setSt("processing");
+      const r = await musicFn({ data: { q } }).catch(() => ({ id: null, title: q }));
+      if (r.id) { setMusic({ id: r.id, title: r.title }); return speak(`Tocando ${r.title}.`); }
+      return speak("Não achei essa música. Quer tentar com o nome do artista ou outro título?");
+    }
+    const kind = /\bpdf\b/.test(low) ? "PDF" : /\b(aplicativo|app|projeto|saas|site)\b/.test(low) && /\b(cria|crie|criar|gera|faz|monta)/.test(low) ? "Projeto" : /\b(documento|relat[oó]rio|slides?|apresenta[cç][aã]o)\b/.test(low) ? "Documento" : null;
+    let tick: any = null;
+    if (kind) {
+      const steps = kind === "Projeto" ? ["Entendendo o pedido", "Criando o projeto", "Montando a estrutura", "Salvando em Meus projetos"] : ["Entendendo o pedido", "Pesquisando o conteúdo", `Montando o ${kind}`, "Salvando no histórico do Assistente"];
+      setTask({ kind, steps, step: 0, done: false });
+      tick = setInterval(() => setTask((t) => t && !t.done ? { ...t, step: Math.min(t.step + 1, t.steps.length - 1) } : t), 2200);
+    }
     setMsgs((m) => [...m, { role: "user", text }]); setInput(""); setSt("processing");
     const t = setTimeout(() => setSt("executing"), 2500);
     try {
@@ -168,13 +193,15 @@ function Jarvis() {
       setConv(r.conversationId);
       const reply = String(r.message?.content ?? r.message?.text ?? "Pronto.");
       setMsgs((m) => [...m, { role: "jarvis", text: reply }]);
+      if (kind) setTask((t) => t ? { ...t, step: t.steps.length, done: true } : t);
       speak(reply);
     } catch {
       // Não trava a tela: avisa e volta a ouvir para o usuário tentar de novo.
       setMsgs((m) => [...m, { role: "jarvis", text: "Não consegui concluir. Pode falar de novo." }]);
+      if (kind) setTask(null);
       setSt("done");
     }
-    finally { clearTimeout(t); }
+    finally { clearTimeout(t); clearInterval(tick); }
   };
   // Escuta contínua nativa: transcreve enquanto fala e envia após 900ms de silêncio.
   const listenNative = (SR: any) => {
@@ -264,6 +291,8 @@ function Jarvis() {
     })();
   }, [hydrated, mems.isLoading, greetTick]);
   useEffect(() => { if (st === "done" && autoListen.current) void listen(); }, [st]);
+  // Ducking: música abaixa quando ele ouve ou fala.
+  useEffect(() => { if (music) ytVol(st === "listening" || st === "speaking" ? 15 : 70); }, [st, music]);
   const tapOrb = () => { autoListen.current = true; active ? stop() : listen(); };
 
   return (
@@ -294,6 +323,27 @@ function Jarvis() {
         </span>
         {st === "listening" && input && <p className="max-w-md text-center text-sm text-foreground/90 drop-shadow">“{input}”</p>}
       </div>
+
+      {task && (
+        <div className="absolute right-3 top-16 z-20 w-[min(88vw,300px)] rounded-xl border border-primary/30 bg-background/70 p-3 text-sm shadow-lg backdrop-blur">
+          <div className="mb-2 flex items-center justify-between"><span className="flex items-center gap-2 font-semibold"><FileText className="h-4 w-4 text-primary" />Gerando {task.kind}</span><button onClick={() => setTask(null)} aria-label="Fechar"><X className="h-4 w-4 text-muted-foreground" /></button></div>
+          <ul className="space-y-1.5">
+            {task.steps.map((s, i) => <li key={s} className={`flex items-center gap-2 ${i > task.step ? "text-muted-foreground/60" : ""}`}>{i < task.step || task.done ? <CheckCircle2 className="h-4 w-4 text-primary" /> : i === task.step ? <Loader2 className="h-4 w-4 animate-spin text-accent" /> : <span className="h-4 w-4 rounded-full border border-border" />}{s}</li>)}
+          </ul>
+          {task.done && <Link to={task.kind === "Projeto" ? "/meus-sites" : "/assistente"} className="mt-3 block rounded-lg bg-primary px-3 py-1.5 text-center text-xs font-semibold text-primary-foreground">Abrir {task.kind === "Projeto" ? "Meus projetos" : "no Assistente"}</Link>}
+        </div>
+      )}
+
+      {music && (
+        <div className="absolute inset-x-3 bottom-4 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-primary/30 bg-background/70 p-2 backdrop-blur">
+          <iframe ref={ytRef} title="Player" className="h-12 w-20 shrink-0 rounded" src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media" onLoad={() => ytVol(70)} />
+          <Music2 className="h-4 w-4 shrink-0 text-primary" />
+          <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>
+          <button onClick={() => ytCmd("pauseVideo")} className="text-xs text-muted-foreground">Pausar</button>
+          <button onClick={() => ytCmd("playVideo")} className="text-xs text-muted-foreground">Tocar</button>
+          <button onClick={() => setMusic(null)} aria-label="Fechar player"><X className="h-4 w-4 text-muted-foreground" /></button>
+        </div>
+      )}
 
       {/* Mensagens invisíveis: conversa fica só gravada no histórico; tela limpa. */}
       <div ref={endRef} className="sr-only" aria-live="polite">{msgs[msgs.length - 1]?.text ?? ""}</div>

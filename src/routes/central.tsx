@@ -119,10 +119,10 @@ function Central() {
 
       <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-10">
         <div className="card-premium rounded-3xl p-6 md:p-8">
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Biblioteca profissional</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Biblioteca pessoal</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tudo em um só lugar</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Prompts, templates, copys, criativos, automações e ferramentas para consulta rápida.
+            Seus prompts, templates, copys, criativos, automações e ferramentas para consulta rápida.
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <div className="relative flex-1">
@@ -154,7 +154,7 @@ function Central() {
             <TabsContent key={s.key} value={s.key} className="mt-6">
               {filtered.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-white/10 p-12 text-center text-sm text-muted-foreground">
-                  Nenhum item nessa seção ainda.
+                  Nenhum item seu nessa seção ainda.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

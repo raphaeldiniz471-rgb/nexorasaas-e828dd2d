@@ -31,7 +31,7 @@ describe("finalizeVoiceTurn", () => {
   });
   it("ação falha é anunciada", () => {
     const r = finalizeVoiceTurn({ reply: "Criei a tarefa.", intent: "criar_tarefa", executed: [{ ok: false }], aiHealth: "ok" });
-    expect(r.speech).toMatch(/Não consegui concluir uma ação/);
+    expect(r.speech).toMatch(/não consegui concluir essa ação.*ou você prefere/);
   });
 });
 

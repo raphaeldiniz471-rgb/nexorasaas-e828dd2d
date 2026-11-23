@@ -297,6 +297,29 @@ async function nativePlanInner(params: NativePlanParams): Promise<AssistantPlan>
   }
 
   const isQuestion = /^\s*(como|o que|oque|qual|quais|onde|por ?que|quando|quanto|existe|da pra|dá pra)\b/.test(lower) || /\?\s*$/.test(lower);
+  // Comando de plataforma: "cria um aplicativo/app/site/saas chamado X ..." → projeto em Meus projetos.
+  const appM = !isQuestion && params.message.match(/\b(?:cri[ae]r?|fa[cç]a|fazer|mont[ae]r?|ger[ae]r?)\s+(?:um|uma|o|a)?\s*(?:novo\s+)?(aplicativo|app|site|saas|sistema|loja|projeto)\b([^]*)/i);
+  if (appM) {
+    const rest = appM[2].trim();
+    const named = rest.match(/(?:chamad[oa]|com o nome(?: de)?|nome)\s+["“']?([\p{L}\d][\p{L}\d .&'-]{1,60}?)["”']?(?=[,.;!]|\s+(?:para|pra|que|com|e deixa|e salva)\b|$)/iu);
+    if (!named) {
+      return { reply: `Posso criar esse ${appM[1].toLowerCase()} agora. Qual nome você quer dar a ele? Ou prefere que eu sugira um nome pelo tipo de negócio?`, intent: "criar_app", actions: [], suggestions: [] };
+    }
+    const name = named[1].trim();
+    return {
+      reply: `Pronto, abri o projeto ${name} em Meus projetos. Quer que eu já descreva as telas, ou prefere abrir e montar junto comigo?`,
+      intent: "criar_app",
+      actions: [{ type: "create_app", name, prompt: params.message.trim() }],
+      suggestions: [{ label: "Abrir projetos", prompt: "Quais são meus projetos?" }],
+    };
+  }
+  // Memória contínua: "lembre(-se) que ..." / "guarda que ..." vira memória permanente.
+  const remM = !isQuestion && params.message.match(/^\s*(?:nexora,?\s*)?(?:lembr[ae](?:-se)?|guard[ae]|anot[ae]|memoriz[ae]|salv[ae] na mem[oó]ria)\s+(?:de\s+)?que\s+(.{3,400})$/i);
+  if (remM) {
+    const value = remM[1].trim().replace(/[.!]+$/, "");
+    const key = value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").slice(0, 40).replace(/^_|_$/g, "");
+    return { reply: `Guardado. Vou lembrar que ${value}.`, intent: "salvar_memoria", actions: [{ type: "save_memory", key: key || "nota", value, category: "geral" }], suggestions: [] };
+  }
   const wantsPdf = !isQuestion && /\bpdf\b/.test(lower) && /\b(cri\w*|ger\w*|transform\w*|fa[cç]\w*|mont\w*|export\w*|coloc\w*|salv\w*|baix\w*)\b/.test(lower);
   const pdfWithTopic = /\b(sobre|a respeito|acerca|apostila|mapa mental)\b/.test(lower);
   if (wantsPdf && !pdfWithTopic) {

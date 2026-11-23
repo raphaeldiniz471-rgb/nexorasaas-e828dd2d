@@ -143,7 +143,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     const extraBlocks: string[] = [];
     // Nexora Talk: resposta falada, direta e completa (sem markdown/listas) — menos texto = voz sai antes.
-    if (data.voiceMode) extraBlocks.push("MODO VOZ (prioridade sobre qualquer regra de formato acima): você está conversando em voz alta. Responda primeiro a resposta direta, depois no máximo 2 frases de explicação simples, como uma pessoa falaria. Sem markdown, listas, links, siglas soltas ou menção a fontes/pesquisa/crítico. Se a pergunta parecer incompleta, peça para a pessoa completar em vez de adivinhar.");
+    if (data.voiceMode) extraBlocks.push("MODO VOZ (prioridade sobre qualquer regra de formato acima): você está conversando em voz alta. Responda primeiro a resposta direta, depois no máximo 2 frases de explicação simples, como uma pessoa falaria. Sem markdown, listas, links, siglas soltas ou menção a fontes/pesquisa/crítico. Se a pergunta parecer incompleta ou ambígua, ofereça 2 opções curtas para a pessoa escolher em vez de adivinhar.");
     let researchSources: { title: string; url: string; tier: number }[] = [];
 
     // Pesquisa, base Nexora, curso e nível rodam em paralelo (mesmo conteúdo, menos espera).

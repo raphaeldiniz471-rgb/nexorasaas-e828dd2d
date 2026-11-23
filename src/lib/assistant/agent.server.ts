@@ -14,6 +14,7 @@ export type AssistantActionInput = {
     | "save_memory"
     | "delete_memory"
     | "create_pdf"
+    | "create_app"
     | "create_study_plan"
     | "create_automation"
     | "toggle_automation"
@@ -122,12 +123,14 @@ export type AssistantContext = {
   appointments: any[];
   automations: any[];
   memories: any[];
+  projects?: any[];
+  artifacts?: any[];
 };
 
 export async function loadContext(supabase: any, userId: string): Promise<AssistantContext> {
   const now = new Date();
   const soon = new Date(now.getTime() + 21 * 86400000).toISOString();
-  const [tasks, appts, autos, mems] = await Promise.all([
+  const [tasks, appts, autos, mems, projs, arts] = await Promise.all([
     supabase.from("tasks").select("id,title,description,status,priority,due_date").eq("user_id", userId)
       .order("due_date", { ascending: true, nullsFirst: false }).limit(60),
     supabase.from("appointments").select("id,title,starts_at,status,priority").eq("user_id", userId)
@@ -137,6 +140,10 @@ export async function loadContext(supabase: any, userId: string): Promise<Assist
       .eq("user_id", userId).order("created_at", { ascending: false }).limit(40),
     supabase.from("assistant_memories").select("id,key,value,category").eq("user_id", userId)
       .order("pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(60),
+    supabase.from("ai_builder_projects").select("id,name,category,updated_at").eq("user_id", userId)
+      .order("updated_at", { ascending: false }).limit(20),
+    supabase.from("assistant_artifacts").select("id,title,kind,created_at").eq("user_id", userId)
+      .order("created_at", { ascending: false }).limit(15),
   ]);
   return {
     now: now.toISOString(),
@@ -145,6 +152,8 @@ export async function loadContext(supabase: any, userId: string): Promise<Assist
     appointments: appts.data ?? [],
     automations: autos.data ?? [],
     memories: mems.data ?? [],
+    projects: projs?.data ?? [],
+    artifacts: arts?.data ?? [],
   };
 }
 
@@ -243,6 +252,8 @@ export async function planTurn(params: {
   const directives = [
     cfgRow ? `PREFERÊNCIAS DO USUÁRIO (prioridade sobre a regra de objetividade):\n${mc.configDirectives(mc.parseConfig(cfgRow.value))}` : "",
     facts.length ? `MEMÓRIAS DO USUÁRIO (use como contexto quando relevante):\n${facts.join("\n")}` : "",
+    accountBlock(params.context),
+    DIALOG_RULES,
   ].filter(Boolean).join("\n\n");
   const inner = { ...params, message: question, directives };
   const native = await nativePlan({
@@ -260,6 +271,20 @@ export async function planTurn(params: {
     : (await reasonedAnswer(inner, native)) ?? native;
   return prefix ? { ...result, reply: prefix + result.reply } : result;
 }
+
+/** O que o usuário já tem na Nexora — o assistente sabe sem precisar perguntar. */
+function accountBlock(ctx: AssistantContext): string {
+  const p = (ctx?.projects ?? []).slice(0, 12).map((x: any) => `- ${x.name}${x.category ? ` (${x.category})` : ""}`);
+  const a = (ctx?.artifacts ?? []).slice(0, 8).map((x: any) => `- ${x.title} [${x.kind}]`);
+  return [p.length ? `PROJETOS DO USUÁRIO NA NEXORA:\n${p.join("\n")}` : "", a.length ? `DOCUMENTOS RECENTES DO USUÁRIO:\n${a.join("\n")}` : ""].filter(Boolean).join("\n\n");
+}
+
+/** Conversa real: desambigua com opções e nunca termina em beco sem saída. */
+const DIALOG_RULES = `CONVERSA ATIVA (como um assistente pessoal de verdade):
+- Se o pedido tiver dois sentidos ou faltar um dado essencial, não chute: ofereça 2 opções curtas ("Você quer a opção 1, ..., ou a opção 2, ...?").
+- Se não achar a resposta exata, diga isso em uma frase e ofereça 2 caminhos próximos para a pessoa escolher.
+- Se o usuário responder só "a primeira", "a segunda", "isso" ou "continua", use o histórico para saber a que ele se refere.
+- Você consegue criar PDFs (ficam no histórico do assistente), criar projetos/aplicativos (ficam em Meus projetos), tarefas, planos de estudo e automações.`;
 
 /** Intenções de conhecimento aberto: aqui a IA raciocina sobre o pedido inteiro. */
 const OPEN_KNOWLEDGE_INTENTS = new Set(["sem_resposta", "conhecimento_geral", "pesquisa_web", "conversar"]);
@@ -429,6 +454,20 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
       type: "create_pdf", ok: true, label: `Criou o PDF “${title}”`, entity: "artifact", entityId: data.id,
       artifact: { id: data.id, filename: data.filename, mimeType: data.mime_type },
     };
+  },
+  async create_app(a, c) {
+    const name = String(a.name ?? "").trim().slice(0, 120);
+    if (!name) return { type: "create_app", ok: false, label: "Criar projeto", error: "Nome do projeto ausente" };
+    const prompt = String(a.prompt ?? name).trim().slice(0, 4000);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as any).from("ai_builder_projects")
+      .insert({ user_id: c.userId, name, category: null, source_prompt: prompt }).select("id").single();
+    if (error || !data) return { type: "create_app", ok: false, label: `Criar o projeto "${name}"`, error: error?.message ?? "falha ao salvar" };
+    try {
+      const { provisionDefaultMasterDocument } = await import("../master-document.server");
+      await provisionDefaultMasterDocument(supabaseAdmin as never, data.id, c.userId);
+    } catch {}
+    return { type: "create_app", ok: true, label: `Criou o projeto "${name}" em Meus projetos`, entity: "project", entityId: data.id };
   },
   async create_study_plan(a, c) {
     const { levelAllows } = await import("./levels");

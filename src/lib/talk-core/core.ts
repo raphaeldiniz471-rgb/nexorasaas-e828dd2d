@@ -7,7 +7,7 @@
 import type { AiHealth } from "./gateway-health";
 
 export type ActionStage = "intent" | "planned" | "attempted" | "confirmed" | "verified";
-export type ExecutedLike = { type?: string; ok: boolean; error?: string | null; verified?: boolean };
+export type ExecutedLike = { type?: string; ok: boolean; error?: string | null; verified?: boolean; label?: string };
 
 export function actionStage(a: ExecutedLike): ActionStage {
   if (!a.ok) return "attempted";
@@ -67,7 +67,14 @@ export function finalizeVoiceTurn(i: VoiceTurnInput): VoiceTurnOutput {
     };
   }
   let speech = toSpeech(i.reply);
-  const failed = stages.filter((s) => s === "attempted").length;
-  if (failed) speech += ` Não consegui concluir ${failed === 1 ? "uma ação" : `${failed} ações`}; nada foi feito nessa parte.`;
+  const failedActs = i.executed.filter((a) => !a.ok);
+  if (failedActs.length) speech += " " + recoveryLine(failedActs[0]!);
   return { speech, reason: "answer", stages };
+}
+
+/** Falha vira conversa: diz o que não deu certo e oferece 2 caminhos. */
+export function recoveryLine(a: ExecutedLike): string {
+  const what = (a.label ?? "concluir essa ação").replace(/^(Criou|Criar)\s*/i, "criar ").trim();
+  const why = a.error && a.error.length < 80 && !/[{}<>]/.test(a.error) ? ` (${a.error.toLowerCase()})` : "";
+  return `Olha, não consegui ${what}${why}. Posso tentar de novo agora, ou você prefere me passar mais detalhes?`;
 }

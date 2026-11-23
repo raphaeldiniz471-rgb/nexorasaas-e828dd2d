@@ -3,7 +3,7 @@ import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, Plug, Music2, X, FileText, CheckCircle2, Loader2, Maximize2, Minimize2, MonitorPlay } from "lucide-react";
 import { sendAssistantMessage, listMemories } from "@/lib/assistant-workspace.functions";
 import { jarvisIsAdmin } from "@/lib/jarvis/jarvis.functions";
 import { getSoraVoice } from "@/lib/jarvis/voice-cache";
@@ -84,6 +84,10 @@ function Jarvis() {
   const [task, setTask] = useState<{ kind: string; steps: string[]; step: number; done: boolean } | null>(null);
   const [music, setMusic] = useState<{ id: string; title: string } | null>(null);
   const ytRef = useRef<HTMLIFrameElement>(null);
+  // Fase 2: player em tela cheia e espaço de demonstração do que o Jarvis criou.
+  const [full, setFull] = useState(false);
+  const [demo, setDemo] = useState<{ title: string; url: string; big: boolean } | null>(null);
+  const lastDemo = useRef<{ title: string; url: string } | null>(null);
   const ytVol = (v: number) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [v] }), "*"); } catch {} };
   const ytCmd = (func: string) => { try { ytRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*"); } catch {} };
   useEffect(() => { try { if ("speechSynthesis" in window) window.speechSynthesis.getVoices(); } catch {} }, []);
@@ -190,7 +194,16 @@ function Jarvis() {
   };
   const runOne = async (text: string): Promise<string> => {
     const low = text.toLowerCase();
-    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); return "Música parada."; }
+    if (/\b(para|pausa|desliga|tira) (a )?m[uú]sica\b/.test(low)) { setMusic(null); setFull(false); return "Música parada."; }
+    if (/\b(sai|sair|fecha|tira|minimiza)\w*\b.*\btela cheia\b|\bminimiza\w*\b/.test(low)) { setFull(false); setDemo((d) => d && { ...d, big: false }); return "Saí da tela cheia."; }
+    if (/\btela cheia\b|\b(amplia|expande|aumenta)\w*\b.*\b(v[ií]deo|player|m[uú]sica|tela)\b/.test(low)) {
+      if (music) { setFull(true); return "Coloquei em tela cheia. Continuo ouvindo você."; }
+      if (demo) { setDemo({ ...demo, big: true }); return "Coloquei a demonstração em tela cheia."; }
+      return "Não tem nada tocando agora. Quer que eu toque uma música ou um vídeo?";
+    }
+    if (/\b(mostra|abre|exibe|demonstra)\w*\b.*\b(projeto|aplicativo|app|pdf|documento|demonstra[cç][aã]o)\b/.test(low) && !/\b(cria|crie|criar|gera|faz|monta)/.test(low)) {
+      if (lastDemo.current) { setDemo({ ...lastDemo.current, big: false }); return `Abri ${lastDemo.current.title} no espaço de demonstração.`; }
+    }
     const mm = text.match(/\b(?:toca|tocar|toque|coloca|bota|p[oõ]e)\s+(?:a\s+)?(?:m[uú]sica\s+)?(.{2,120})/i);
     if (mm && /m[uú]sica|toca|toque|tocar/i.test(low)) {
       const q = mm[1].replace(/\s+no\s+youtube\b/i, "").trim();
@@ -213,6 +226,12 @@ function Jarvis() {
       const reply = String(r.message?.content ?? r.message?.text ?? "Pronto.");
       setMsgs((m) => [...m, { role: "jarvis", text: reply }]);
       if (kind) setTask((t) => t ? { ...t, step: t.steps.length, done: true } : t);
+      const ex: any[] = r.message?.actions?.executed ?? [];
+      const hit = ex.find((a) => a?.ok && (a.type === "create_app" || a.type === "create_pdf"));
+      if (hit) {
+        const d = hit.type === "create_app" && hit.entityId ? { title: "o projeto", url: `/ai-builder?project=${hit.entityId}` } : { title: "o documento", url: "/assistente" };
+        lastDemo.current = d; setDemo({ ...d, big: false });
+      }
       return reply;
     } catch {
       // Não trava: explica e segue para o próximo pedido; a escuta continua depois.
@@ -355,14 +374,30 @@ function Jarvis() {
         </div>
       )}
 
+      {demo && (
+        <div className={`z-30 flex flex-col overflow-hidden border border-primary/30 bg-background/90 shadow-2xl backdrop-blur transition-all ${demo.big ? "fixed inset-0" : "absolute bottom-24 left-3 h-[min(55vh,440px)] w-[min(92vw,420px)] rounded-xl"}`}>
+          <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-sm">
+            <MonitorPlay className="h-4 w-4 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 truncate font-semibold">Demonstração: {demo.title}</span>
+            <button onClick={() => setDemo({ ...demo, big: !demo.big })} aria-label={demo.big ? "Sair da tela cheia" : "Tela cheia"}>{demo.big ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            <button onClick={() => setDemo(null)} aria-label="Fechar demonstração"><X className="h-4 w-4 text-muted-foreground" /></button>
+          </div>
+          <iframe title="Demonstração" src={demo.url} className="w-full flex-1 bg-background" />
+        </div>
+      )}
+
       {music && (
-        <div className="absolute inset-x-3 bottom-4 z-20 mx-auto flex max-w-md items-center gap-3 rounded-xl border border-primary/30 bg-background/70 p-2 backdrop-blur">
-          <iframe ref={ytRef} title="Player" className="h-12 w-20 shrink-0 rounded" src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media" onLoad={() => ytVol(70)} />
-          <Music2 className="h-4 w-4 shrink-0 text-primary" />
-          <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>
-          <button onClick={() => ytCmd("pauseVideo")} className="text-xs text-muted-foreground">Pausar</button>
-          <button onClick={() => ytCmd("playVideo")} className="text-xs text-muted-foreground">Tocar</button>
-          <button onClick={() => setMusic(null)} aria-label="Fechar player"><X className="h-4 w-4 text-muted-foreground" /></button>
+        <div className={`z-40 flex border border-primary/30 backdrop-blur transition-all ${full ? "fixed inset-0 flex-col bg-black/95 p-3" : "absolute inset-x-3 bottom-4 mx-auto max-w-md items-center gap-3 rounded-xl bg-background/70 p-2"}`}>
+          {full && <div className="mb-2 flex items-center gap-2 text-sm text-white"><Music2 className="h-4 w-4 text-primary" /><span className="min-w-0 flex-1 truncate">{music.title}</span><span className={`h-2 w-2 rounded-full ${st === "listening" ? "bg-primary animate-pulse" : "bg-white/40"}`} /><span className="text-xs text-white/70">{st === "listening" ? "Ouvindo" : "Pronto"}</span></div>}
+          <iframe ref={ytRef} title="Player" className={full ? "w-full flex-1 rounded-lg" : "h-12 w-20 shrink-0 rounded"} src={`https://www.youtube.com/embed/${music.id}?autoplay=1&enablejsapi=1&playsinline=1`} allow="autoplay; encrypted-media; fullscreen" onLoad={() => ytVol(70)} />
+          <div className={full ? "mt-2 flex items-center justify-center gap-6 text-white" : "contents"}>
+            {!full && <Music2 className="h-4 w-4 shrink-0 text-primary" />}
+            {!full && <span className="min-w-0 flex-1 truncate text-sm">{music.title}</span>}
+            <button onClick={() => ytCmd("pauseVideo")} className="text-xs opacity-80">Pausar</button>
+            <button onClick={() => ytCmd("playVideo")} className="text-xs opacity-80">Tocar</button>
+            <button onClick={() => setFull(!full)} aria-label={full ? "Sair da tela cheia" : "Tela cheia"}>{full ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</button>
+            <button onClick={() => { setMusic(null); setFull(false); }} aria-label="Fechar player"><X className="h-4 w-4 opacity-80" /></button>
+          </div>
         </div>
       )}
 

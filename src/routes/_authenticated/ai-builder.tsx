@@ -1,3 +1,5 @@
+import { ProjectThumbnail } from "@/components/ai-builder/project-thumbnail";
+import { getProjectThumbnail } from "@/lib/project-thumbnail.functions";
 import { CreationChecklist } from "@/components/creation-checklist";
 import { ProjectConsoleView } from "@/components/project-console/console-view";
 import { formatUserAssetsBlock, USER_ASSETS_MARKER, extractUserAssetUrls } from "@/lib/user-assets";
@@ -192,19 +194,17 @@ const BUILDER_MENU: MenuEntry[] = [
 
 
 
-function projectKind(name?: string | null, category?: string | null, exp?: string | null): { label: string; Icon: typeof Globe; tone: string } {
-  const t = `${name ?? ""} ${category ?? ""} ${exp ?? ""}`.toLowerCase();
-  if (/cl[ií]nic|hospital|m[eé]dic|odonto|sa[uú]de|dent/.test(t)) return { label: "Saúde", Icon: Stethoscope, tone: "bg-sky-500/15 text-sky-400" };
-  if (/delivery|restaurante|lanche|burger|pizza|comida|card[aá]pio/.test(t)) return { label: "Delivery", Icon: UtensilsCrossed, tone: "bg-orange-500/15 text-orange-400" };
-  if (/ecommerce|loja|store|marketplace|shop/.test(t)) return { label: "Loja", Icon: ShoppingBag, tone: "bg-pink-500/15 text-pink-400" };
-  if (/saas|dashboard|sistema|crm|gest/.test(t)) return { label: "SaaS", Icon: Boxes, tone: "bg-violet-500/15 text-violet-400" };
-  if (/app|aplicativo|application/.test(t)) return { label: "Aplicativo", Icon: Smartphone, tone: "bg-emerald-500/15 text-emerald-400" };
-  return { label: "Site", Icon: Globe, tone: "bg-primary/15 text-primary" };
-}
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
-  head: () => ({ meta: [{ title: "Nexora AI Builder" }] }),
+  head: () => ({ meta: [
+    { title: "Criador de projetos · Nexora Studio" },
+    { name: "description", content: "Crie e edite seus projetos no Nexora Studio." },
+    { property: "og:title", content: "Criador de projetos · Nexora Studio" },
+    { property: "og:description", content: "Criação, edição e prévias dos seus projetos na Nexora." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
 });
 
 const VIEWPORTS = {
@@ -1412,6 +1412,18 @@ export function BuilderPage() {
   const previewHtml =
     editMode && normalizedHtml && !/data-app="/.test(normalizedHtml) ? normalizedHtml.replace(/<\/body>/i, EDITOR_SCRIPT + "</body>") : normalizedHtml;
 
+  const thumbnailFn = useServerFn(getProjectThumbnail);
+  const thumbnailVersion = detail.data?.current?.id ?? null;
+  const storedThumbnail = useQuery({
+    queryKey: ["project-thumbnail", activeId, thumbnailVersion],
+    queryFn: () => {
+      if (!activeId || !thumbnailVersion) return null;
+      return thumbnailFn({ data: { projectId: activeId, versionId: thumbnailVersion } });
+    },
+    enabled: !!activeId && !!thumbnailVersion && !!html && !sending && !saasJobId,
+    staleTime: 30 * 60 * 1000,
+  });
+
   const previewToken = (detail.data?.project as { preview_token?: string } | undefined)?.preview_token ?? "";
   const externalPreviewUrl =
     activeId && previewToken ? `${typeof window !== "undefined" ? window.location.origin : "https://mynexora.org"}/api/public/preview/${activeId}?t=${previewToken}&v=${detail.data?.current?.id ?? ""}` : "";
@@ -1549,6 +1561,16 @@ export function BuilderPage() {
 
   return (
     <div className="h-dvh w-screen overflow-hidden bg-background text-foreground">
+      {activeId && thumbnailVersion && html && !sending && !saasJobId && storedThumbnail.isSuccess && (
+        <div className="project-thumbnail-background" aria-hidden="true">
+          <ProjectThumbnail key={`${activeId}:${thumbnailVersion}`} projectId={activeId} versionId={thumbnailVersion}
+            url={storedThumbnail.data?.url ?? null} sourceHtml={normalizedHtml}
+            onSaved={(url) => {
+              qc.setQueryData(["project-thumbnail", activeId, thumbnailVersion], { url });
+              void qc.invalidateQueries({ queryKey: ["my-sites"] });
+            }} />
+        </div>
+      )}
       <>
 
       {/* ===== Panels ===== */}
@@ -1581,6 +1603,14 @@ export function BuilderPage() {
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Projeto</span>
               </button>
+              <Button
+                variant="ghost"
+                onClick={() => { setInternalView("projetos"); setMenuOpen(false); }}
+                className="h-10 w-full justify-start gap-3 rounded-lg px-3 text-left text-sm text-muted-foreground hover:text-foreground"
+              >
+                <Files className="h-4 w-4 shrink-0" />
+                <span className="truncate">Ver meus projetos</span>
+              </Button>
               <button
                 type="button"
                 onClick={() => setInternalView("workspace")}
@@ -1596,55 +1626,6 @@ export function BuilderPage() {
                 <Globe className="h-4 w-4 shrink-0" />
                 <span className="truncate">Domínios</span>
               </Link>
-            </nav>
-
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Meus projetos</div>
-            <nav className="mt-2 space-y-1">
-              {projects.isLoading ? (
-                <div className="px-3 py-2 text-xs text-muted-foreground">Carregando…</div>
-              ) : !projects.data?.length ? (
-                <div className="space-y-2 rounded-lg border border-dashed border-border/70 px-3 py-3">
-                  <div className="text-xs text-muted-foreground">Nenhum site criado ainda.</div>
-                  <Button size="sm" className="h-8 w-full gap-1 text-xs" onClick={resetToNewSite}>
-                    <Plus className="h-3.5 w-3.5" /> Criar primeiro site
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  {projects.data.slice(0, 6).map((p: { id: string; name: string; updated_at?: string; category?: string | null; experience_type?: string | null; published_at?: string | null; published_version_id?: string | null }) => {
-                    const active = activeId === p.id && !internalView;
-                    const mins = p.updated_at ? Math.max(0, Math.round((Date.now() - new Date(p.updated_at).getTime()) / 60000)) : null;
-                    const ago = mins == null ? "" : mins < 1 ? "agora" : mins < 60 ? `há ${mins} min` : mins < 1440 ? `há ${Math.round(mins / 60)} h` : `há ${Math.round(mins / 1440)} d`;
-                    const kind = projectKind(p.name, p.category, p.experience_type);
-                    const live = !!(p.published_at || p.published_version_id);
-                    const KIcon = kind.Icon;
-                    return (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => { setInternalView(null); setActiveId(p.id); }}
-                        className={`group relative flex w-full items-center gap-3 rounded-xl border px-2.5 py-2.5 text-left transition active:scale-[0.99] ${active ? "border-primary/40 bg-primary/10 shadow-[0_0_0_1px_hsl(var(--primary)/0.15)]" : "border-border/40 bg-muted/20 hover:border-border hover:bg-accent/60"}`}
-                      >
-                        {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />}
-                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${kind.tone}`}><KIcon className="h-4 w-4" /></span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
-                          <span className="block truncate text-[11px] text-muted-foreground">{kind.label} · {ago ? `Editado ${ago}` : "—"}</span>
-                        </span>
-                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold ${live ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>{live ? "● No ar" : "Rascunho"}</span>
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setInternalView("projetos")}
-                    className="flex h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground"
-                  >
-                    <Plus className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">Ver todos os projetos</span>
-                  </button>
-                </>
-              )}
             </nav>
 
             <div className="mt-auto pt-6">
@@ -2484,9 +2465,11 @@ export function BuilderPage() {
                   {internalView === "workspace" && <WorkspaceScreen className="px-4 pb-6 pt-4" />}
                   {internalView === "projetos" && (
                     <ProjetosModule
+                      onNewProject={resetToNewSite}
                       onOpenProject={(id) => {
                         setActiveId(id);
                         setInternalView(null);
+                        setMenuOpen(false);
                         setMobilePane(1);
                       }}
                     />

@@ -367,8 +367,9 @@ export const listMySites = createServerFn({ method: "GET" })
     const [projects, published, domains] = await Promise.all([
       supabase
         .from("ai_builder_projects")
-        .select("id,name,updated_at,current_version_id,cover_image_url")
+        .select("id,name,updated_at,current_version_id,cover_image_url,category")
         .eq("user_id", userId)
+        .is("deleted_at", null)
         .order("updated_at", { ascending: false }),
       supabase
         .from("published_sites")
@@ -376,6 +377,21 @@ export const listMySites = createServerFn({ method: "GET" })
         .eq("user_id", userId),
       supabase.from("custom_domains").select("id,domain,status,project_id").eq("user_id", userId),
     ]);
+    for (const result of [projects, published, domains]) {
+      if (result.error) throw new Error(result.error.message);
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { readStoredProjectThumbnail } = await import("./project-thumbnail.server");
+    const thumbnails = new Map<string, string>();
+    // Only owner-scoped rows above are allowed to address the private screenshot folder.
+    const rows = projects.data ?? [];
+    for (let i = 0; i < rows.length; i += 6) {
+      await Promise.all(rows.slice(i, i + 6).map(async (project) => {
+        if (!project.current_version_id) return;
+        const url = await readStoredProjectThumbnail(supabaseAdmin, userId, project.id, project.current_version_id);
+        if (url) thumbnails.set(project.id, url);
+      }));
+    }
     const pubMap = new Map((published.data ?? []).map((p) => [p.project_id as string, p]));
     const domMap = new Map<string, Array<{ id: string; domain: string; status: string }>>();
     for (const d of domains.data ?? []) {
@@ -384,18 +400,24 @@ export const listMySites = createServerFn({ method: "GET" })
       arr.push({ id: d.id, domain: d.domain, status: d.status });
       domMap.set(d.project_id, arr);
     }
-    return (projects.data ?? []).map((p) => ({
+    return rows.map((p) => {
+      const publication = pubMap.get(p.id) ?? null;
+      return ({
       id: p.id,
       name: p.name,
       updated_at: p.updated_at,
       hasVersion: !!p.current_version_id,
+      currentVersionId: p.current_version_id,
+      category: p.category,
+      thumbnailUrl: thumbnails.get(p.id) ?? null,
       coverImageUrl: (p as { cover_image_url?: string | null }).cover_image_url ?? null,
-      publication: pubMap.get(p.id) ?? null,
+      publication,
       domains: domMap.get(p.id) ?? [],
-      publicUrl: pubMap.get(p.id)
-        ? resolvePublicUrl({ slug: pubMap.get(p.id)!.slug as string, domains: domMap.get(p.id) ?? [] }).url
+      publicUrl: publication
+        ? resolvePublicUrl({ slug: publication.slug, domains: domMap.get(p.id) ?? [] }).url
         : null,
-    }));
+      });
+    });
   });
 
 /** Conecta um domínio próprio (apenas Plano Pro). */

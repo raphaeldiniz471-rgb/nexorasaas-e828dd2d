@@ -1781,6 +1781,15 @@ export function BuilderPage() {
                 </div>
               )}
 
+              {!sending && !liveTurn && messages.length === 0 && !activeId && (
+                <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center animate-fade-in">
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--primary)_22%,transparent),transparent_60%)]" />
+                  <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-linear-to-br from-primary to-primary/60 text-3xl font-black text-primary-foreground shadow-[0_0_40px_color-mix(in_oklab,var(--primary)_55%,transparent)]">N</div>
+                  <div className="relative mt-3 text-sm tracking-[0.5em] text-muted-foreground">NEXORA</div>
+                  <h2 className="relative mt-8 text-3xl font-semibold leading-tight text-foreground sm:text-4xl">O que vamos<br />construir <span className="text-primary">hoje?</span></h2>
+                  <p className="relative mt-4 max-w-xs text-sm text-muted-foreground">Transforme suas ideias em projetos reais com a Nexora.</p>
+                </div>
+              )}
               {!sending && messages.length === 0 && hasSystemSpec && (() => {
                 const spec = (detail.data?.project as { systemSpec?: Record<string, unknown> } | undefined)?.systemSpec ?? {};
                 const bp = (spec as { blueprint?: Record<string, unknown> }).blueprint ?? {};
@@ -2561,9 +2570,9 @@ export function BuilderPage() {
                   </svg>
                   <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/25 blur-3xl" />
                   <SheetTitle className="relative flex items-center gap-2 text-base">
-                    <Rocket className="h-4 w-4 text-primary" /> Nexora Studio
+                    <span className="grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br from-primary to-primary/60 text-lg font-black text-primary-foreground">N</span> Nexora Studio
                   </SheetTitle>
-                  <SheetDescription className="relative mt-1 text-xs">
+                  <SheetDescription className="relative mt-1 pl-11 text-xs">
                     Seus projetos, créditos e workspace.
                   </SheetDescription>
                 </div>

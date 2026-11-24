@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { waGetConfig, waSaveConfig, waTestConnection } from "@/lib/whatsapp.functions";
+import { waGetConfig, waSaveConfig, waTestConnection, waEvolutionQr } from "@/lib/whatsapp.functions";
 
 export const Route = createFileRoute("/_authenticated/configuracoes/whatsapp")({
   component: WaConfigPage,
@@ -59,6 +59,17 @@ function WaConfigPage() {
   const t = useMutation({
     mutationFn: () => testCon(),
     onSuccess: (r) => { if (r.ok) toast.success(`Conexão OK (${r.provider})`); else toast.error(r.error ?? "Falhou"); qc.invalidateQueries({ queryKey: ["wa-config"] }); },
+  });
+
+  const qrFn = useServerFn(waEvolutionQr);
+  const [qr, setQr] = useState<string | null>(null);
+  const qm = useMutation({
+    mutationFn: () => qrFn(),
+    onSuccess: (r: any) => {
+      if (r.connected) { setQr(null); toast.success("WhatsApp já está conectado"); }
+      else if (r.ok && r.qr) setQr(r.qr.startsWith("data:") ? r.qr : `data:image/png;base64,${r.qr}`);
+      else toast.error(r.error ?? "Falhou");
+    },
   });
 
   const showApiFields = f.provider_type !== "manual";
@@ -118,7 +129,14 @@ function WaConfigPage() {
         <div className="flex gap-2 pt-3 border-t border-border/40">
           <Button onClick={() => m.mutate()} disabled={m.isPending}>Salvar</Button>
           <Button variant="outline" onClick={() => t.mutate()} disabled={t.isPending}>Testar conexão</Button>
+          {f.provider_type === "evolution" && <Button variant="secondary" onClick={() => qm.mutate()} disabled={qm.isPending}>Gerar QR Code</Button>}
         </div>
+        {qr && (
+          <div className="flex flex-col items-center gap-2 pt-3">
+            <img src={qr} alt="QR Code do WhatsApp" className="h-64 w-64 rounded-lg bg-white p-2" />
+            <p className="text-xs text-muted-foreground text-center">No celular: WhatsApp → Aparelhos conectados → Conectar aparelho, e escaneie. Depois clique em "Testar conexão".</p>
+          </div>
+        )}
       </Card>
     </div>
   );

@@ -83,8 +83,59 @@ class NotImplementedProvider implements WhatsAppProvider {
   }
 }
 
+// ---------- Evolution API (WhatsApp comum via QR Code) ----------
+export class EvolutionProvider implements WhatsAppProvider {
+  readonly type = "evolution" as const;
+  constructor(private cfg: WaConfig) {}
+  private base() { return String(this.cfg.base_url ?? "").replace(/\/+$/, ""); }
+  private inst() { return encodeURIComponent(String(this.cfg.instance_id ?? "")); }
+  private async call(path: string, init?: RequestInit) {
+    if (!this.base() || !this.cfg.instance_id || !this.cfg.token) throw new Error("Preencha URL Base, Instance ID e Token");
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), Number(this.cfg.timeout_ms) || 15000);
+    try {
+      const r = await fetch(`${this.base()}${path}`, { ...init, signal: ctl.signal, headers: { apikey: String(this.cfg.token), "Content-Type": "application/json" } });
+      const body = await r.json().catch(() => ({}));
+      return { status: r.status, ok: r.ok, body: body as any };
+    } finally { clearTimeout(t); }
+  }
+  formatPhone(raw: string) { return formatPhoneBR(raw); }
+  async getQr(): Promise<{ ok: boolean; qr?: string; connected?: boolean; error?: string }> {
+    try {
+      const st = await this.getStatus();
+      if (st.connected) return { ok: true, connected: true };
+      const r = await this.call(`/instance/connect/${this.inst()}`);
+      if (!r.ok) return { ok: false, error: `Evolution respondeu ${r.status}` };
+      const b64 = r.body?.base64 ?? r.body?.qrcode?.base64;
+      return b64 ? { ok: true, qr: String(b64) } : { ok: false, error: "QR Code não retornado" };
+    } catch (e) { return { ok: false, error: (e as Error).message }; }
+  }
+  async connect() { const q = await this.getQr(); return { ok: q.ok, error: q.error }; }
+  async disconnect() { try { await this.call(`/instance/logout/${this.inst()}`, { method: "DELETE" }); } catch { /* ignore */ } return { ok: true }; }
+  async getStatus() {
+    try {
+      const r = await this.call(`/instance/connectionState/${this.inst()}`);
+      const state = r.body?.instance?.state ?? r.body?.state;
+      return state === "open" ? { connected: true } : { connected: false, last_error: `estado: ${state ?? r.status}` };
+    } catch (e) { return { connected: false, last_error: (e as Error).message }; }
+  }
+  async validateConnection() {
+    const s = await this.getStatus();
+    return s.connected ? { ok: true } : { ok: false, error: `WhatsApp não conectado (${s.last_error}). Gere o QR Code e escaneie.` };
+  }
+  async sendMessage({ phone, message }: WaSendInput): Promise<WaSendResult> {
+    const number = this.formatPhone(phone);
+    if (!number) return { ok: false, provider: "evolution", error: "Telefone inválido" };
+    try {
+      const r = await this.call(`/message/sendText/${this.inst()}`, { method: "POST", body: JSON.stringify({ number, text: message }) });
+      return r.ok ? { ok: true, provider: "evolution", http_code: r.status } : { ok: false, provider: "evolution", http_code: r.status, error: `Envio falhou (${r.status})` };
+    } catch (e) { return { ok: false, provider: "evolution", error: (e as Error).message }; }
+  }
+}
+
 export function getProvider(cfg: WaConfig | null | undefined): WhatsAppProvider {
   const type: WaProviderType = cfg?.provider_type ?? "manual";
   if (type === "manual") return new ManualProvider();
+  if (type === "evolution") return new EvolutionProvider(cfg!);
   return new NotImplementedProvider(type, cfg!);
 }

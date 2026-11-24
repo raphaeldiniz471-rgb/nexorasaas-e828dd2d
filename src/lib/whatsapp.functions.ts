@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { formatPhoneBR, getProvider, renderTemplate, type WaConfig } from "./whatsapp/provider";
+import { EvolutionProvider, formatPhoneBR, getProvider, renderTemplate, type WaConfig } from "./whatsapp/provider";
 
 const TEMPLATE_CATEGORIES = [
   "boas_vindas","pos_venda","pagamento","cobranca","lembrete",
@@ -445,6 +445,14 @@ export const waTestConnection = createServerFn({ method: "POST" })
       .update({ last_sync_at: new Date().toISOString(), last_error: res.ok ? null : (res.error ?? null) })
       .eq("user_id", context.userId);
     return { provider: provider.type, ...res };
+  });
+
+export const waEvolutionQr = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: cfg } = await context.supabase.from("wa_config").select("*").maybeSingle();
+    if (!cfg || (cfg as WaConfig).provider_type !== "evolution") return { ok: false, error: "Salve a configuração como Evolution API primeiro" };
+    return new EvolutionProvider(cfg as WaConfig).getQr();
   });
 
 // ---------------- KPIs ----------------

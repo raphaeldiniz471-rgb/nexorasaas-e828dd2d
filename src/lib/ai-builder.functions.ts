@@ -408,7 +408,7 @@ export const listProjects = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let q = supabaseAdmin
       .from("ai_builder_projects")
-      .select("id,name,updated_at,created_at,current_version_id,is_archived")
+      .select("id,name,updated_at,created_at,current_version_id,is_archived,category,experience_type,published_at,published_version_id")
       .eq("user_id", context.userId)
       .order("updated_at", { ascending: false });
     if (!data.includeArchived) q = q.eq("is_archived", false);

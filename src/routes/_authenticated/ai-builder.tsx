@@ -70,6 +70,7 @@ import {
   FileText,
   Upload,
   ChevronRight as SwipeChevron,
+  Stethoscope, UtensilsCrossed, ShoppingBag, Boxes,
 } from "lucide-react";
 import { MobileSwipePanes } from "@/components/ai-builder/MobileSwipePanes";
 import { hintSeen, markHintSeen } from "@/components/ai-builder/swipe-gesture";
@@ -190,6 +191,16 @@ const BUILDER_MENU: MenuEntry[] = [
 
 
 
+
+function projectKind(name?: string | null, category?: string | null, exp?: string | null): { label: string; Icon: typeof Globe; tone: string } {
+  const t = `${name ?? ""} ${category ?? ""} ${exp ?? ""}`.toLowerCase();
+  if (/cl[ií]nic|hospital|m[eé]dic|odonto|sa[uú]de|dent/.test(t)) return { label: "Saúde", Icon: Stethoscope, tone: "bg-sky-500/15 text-sky-400" };
+  if (/delivery|restaurante|lanche|burger|pizza|comida|card[aá]pio/.test(t)) return { label: "Delivery", Icon: UtensilsCrossed, tone: "bg-orange-500/15 text-orange-400" };
+  if (/ecommerce|loja|store|marketplace|shop/.test(t)) return { label: "Loja", Icon: ShoppingBag, tone: "bg-pink-500/15 text-pink-400" };
+  if (/saas|dashboard|sistema|crm|gest/.test(t)) return { label: "SaaS", Icon: Boxes, tone: "bg-violet-500/15 text-violet-400" };
+  if (/app|aplicativo|application/.test(t)) return { label: "Aplicativo", Icon: Smartphone, tone: "bg-emerald-500/15 text-emerald-400" };
+  return { label: "Site", Icon: Globe, tone: "bg-primary/15 text-primary" };
+}
 
 export const Route = createFileRoute("/_authenticated/ai-builder")({
   component: BuilderPage,
@@ -1600,23 +1611,27 @@ export function BuilderPage() {
                 </div>
               ) : (
                 <>
-                  {projects.data.slice(0, 6).map((p: { id: string; name: string; updated_at?: string }) => {
+                  {projects.data.slice(0, 6).map((p: { id: string; name: string; updated_at?: string; category?: string | null; experience_type?: string | null; published_at?: string | null; published_version_id?: string | null }) => {
                     const active = activeId === p.id && !internalView;
                     const mins = p.updated_at ? Math.max(0, Math.round((Date.now() - new Date(p.updated_at).getTime()) / 60000)) : null;
                     const ago = mins == null ? "" : mins < 1 ? "agora" : mins < 60 ? `há ${mins} min` : mins < 1440 ? `há ${Math.round(mins / 60)} h` : `há ${Math.round(mins / 1440)} d`;
+                    const kind = projectKind(p.name, p.category, p.experience_type);
+                    const live = !!(p.published_at || p.published_version_id);
+                    const KIcon = kind.Icon;
                     return (
                       <button
                         key={p.id}
                         type="button"
                         onClick={() => { setInternalView(null); setActiveId(p.id); }}
-                        className={`group flex w-full items-center gap-3 rounded-lg border px-2.5 py-2 text-left transition ${active ? "border-border bg-accent" : "border-transparent hover:border-border hover:bg-accent/60"}`}
+                        className={`group relative flex w-full items-center gap-3 rounded-xl border px-2.5 py-2.5 text-left transition active:scale-[0.99] ${active ? "border-primary/40 bg-primary/10 shadow-[0_0_0_1px_hsl(var(--primary)/0.15)]" : "border-border/40 bg-muted/20 hover:border-border hover:bg-accent/60"}`}
                       >
-                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-primary/20 bg-primary/10 text-xs font-semibold text-primary">{(p.name || "?").slice(0, 1).toUpperCase()}</span>
+                        {active && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" />}
+                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${kind.tone}`}><KIcon className="h-4 w-4" /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
-                          <span className="block truncate text-[11px] text-muted-foreground">Editado {ago}</span>
+                          <span className="block truncate text-[11px] text-muted-foreground">{kind.label} · {ago ? `Editado ${ago}` : "—"}</span>
                         </span>
-                        {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+                        <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold ${live ? "bg-emerald-500/15 text-emerald-400" : "bg-muted text-muted-foreground"}`}>{live ? "● No ar" : "Rascunho"}</span>
                       </button>
                     );
                   })}
@@ -1630,31 +1645,6 @@ export function BuilderPage() {
                   </button>
                 </>
               )}
-            </nav>
-
-            <div className="mt-7 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Conta</div>
-            <nav className="mt-2 space-y-1">
-              <Link
-                to="/configuracoes"
-                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
-              >
-                <Settings className="h-4 w-4 shrink-0" />
-                <span className="truncate">Configurações</span>
-              </Link>
-              <Link
-                to="/perfil"
-                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
-              >
-                <User className="h-4 w-4 shrink-0" />
-                <span className="truncate">Minha Conta</span>
-              </Link>
-              <Link
-                to="/creditos"
-                className="flex h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground transition hover:bg-accent hover:text-foreground"
-              >
-                <CreditCard className="h-4 w-4 shrink-0" />
-                <span className="truncate">Plano e Créditos</span>
-              </Link>
             </nav>
 
             <div className="mt-auto pt-6">

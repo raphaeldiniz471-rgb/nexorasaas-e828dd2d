@@ -7,7 +7,7 @@ export function useProjectPages() {
   const query = useInfiniteQuery({
     queryKey: ["my-sites", "pages"],
     initialPageParam: null as { updatedAt: string; id: string } | null,
-    queryFn: ({ pageParam, signal }) => list({ data: { cursor: pageParam }, signal }),
+    queryFn: ({ pageParam, signal }) => list({ data: { cursor: pageParam }, signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) }),
     getNextPageParam: (page) => page.nextCursor,
     staleTime: 60_000,
     refetchOnWindowFocus: false,

@@ -722,7 +722,7 @@ export function BuilderPage() {
   const handleCreate = async () => {
     try {
       const row = await createOnce("Novo site");
-      await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+      await qc.invalidateQueries({ queryKey: ["my-sites"] });
       setActiveId(row.id);
     } catch (e) {
       toast.error((e as Error).message || "Não foi possível criar o projeto. Tente novamente.");
@@ -733,27 +733,27 @@ export function BuilderPage() {
     if (!confirm("Excluir este projeto?")) return;
     await delFn({ data: { id } });
     if (activeId === id) setActiveId(null);
-    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    await qc.invalidateQueries({ queryKey: ["my-sites"] });
   };
 
   const handleRename = async (id: string, current: string) => {
     const name = window.prompt("Novo nome do projeto:", current);
     if (!name?.trim()) return;
     await renameFn({ data: { id, name } });
-    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    await qc.invalidateQueries({ queryKey: ["my-sites"] });
     if (activeId === id) await qc.invalidateQueries({ queryKey: ["aib-project", id] });
   };
 
   const handleDuplicate = async (id: string) => {
     const res = await dupFn({ data: { id } });
-    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    await qc.invalidateQueries({ queryKey: ["my-sites"] });
     setActiveId(res.id);
     toast.success("Projeto duplicado");
   };
 
   const handleArchive = async (id: string, archived: boolean) => {
     await archiveFn({ data: { id, archived } });
-    await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+    await qc.invalidateQueries({ queryKey: ["my-sites"] });
     toast.success(archived ? "Projeto arquivado" : "Projeto restaurado");
   };
 
@@ -789,7 +789,7 @@ export function BuilderPage() {
       try {
         const row = await createOnce("Novo site");
         setActiveId(row.id);
-        await qc.invalidateQueries({ queryKey: ["aib-projects"] });
+        await qc.invalidateQueries({ queryKey: ["my-sites"] });
       } catch (e) {
         toast.error((e as Error).message);
       }
@@ -895,7 +895,7 @@ export function BuilderPage() {
         // Não perder a categoria inferida caso o refetch/insert ainda retorne nulo.
         projectCategory = overrideCategory ?? (row as { category?: string | null }).category ?? projectCategory ?? null;
         setActiveId(projectId);
-        void qc.invalidateQueries({ queryKey: ["aib-projects"] });
+        void qc.invalidateQueries({ queryKey: ["my-sites"] });
       } else if (projectCategory && projectCategory !== savedProjectCategory) {
         // Nunca derruba o envio: categoria é regravada pelo servidor se falhar.
         try { await setCategoryFn({ data: { id: projectId, category: projectCategory } }); } catch (err) { console.warn("[ai-builder] setCategory", err); }
@@ -994,7 +994,7 @@ export function BuilderPage() {
       setAttachments([]);
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["aib-project", projectId] }),
-        qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+        qc.invalidateQueries({ queryKey: ["my-sites"] }),
         qc.invalidateQueries({ queryKey: ["aib-publication", projectId] }),
       ]);
       // APPLICATION — o código já foi compilado e versionado pelo servidor
@@ -1125,7 +1125,7 @@ export function BuilderPage() {
         bumpPreview();
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["my-sites"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
           qc.invalidateQueries({ queryKey: ["project-files", activeId] }),
           qc.invalidateQueries({ queryKey: ["project-code-status", activeId] }),
@@ -1177,7 +1177,7 @@ export function BuilderPage() {
         else { setInput(t); toast.error(res.summary); }
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["my-sites"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
         ]);
       } catch (e) {
@@ -1236,7 +1236,7 @@ export function BuilderPage() {
         if (uploadedAssets.length) setAttachments([]);
         await Promise.all([
           qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-          qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+          qc.invalidateQueries({ queryKey: ["my-sites"] }),
           qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
         ]);
 
@@ -1301,7 +1301,7 @@ export function BuilderPage() {
           if (uploadedAssets.length) setAttachments([]);
           await Promise.all([
             qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-            qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+            qc.invalidateQueries({ queryKey: ["my-sites"] }),
             qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
             qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
             qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
@@ -2199,7 +2199,7 @@ export function BuilderPage() {
                               applyLiveHtml({ renamedTo: typeof (orch as any).renamedTo === "string" ? (orch as any).renamedTo : null });
                               await Promise.all([
                                 qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-                                qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+                                qc.invalidateQueries({ queryKey: ["my-sites"] }),
                                 qc.invalidateQueries({ queryKey: ["ai-builder-project", activeId] }),
                                 qc.invalidateQueries({ queryKey: ["builder-pages", activeId] }),
                                 qc.invalidateQueries({ queryKey: ["page-components", activeId] }),
@@ -2935,7 +2935,7 @@ export function BuilderPage() {
           onDone={async () => {
             await Promise.all([
               qc.invalidateQueries({ queryKey: ["aib-project", activeId] }),
-              qc.invalidateQueries({ queryKey: ["aib-projects"] }),
+              qc.invalidateQueries({ queryKey: ["my-sites"] }),
             ]);
             bumpPreview();
             setSaasJobId(null);

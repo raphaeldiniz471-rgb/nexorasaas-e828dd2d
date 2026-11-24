@@ -45,20 +45,22 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
   useEffect(() => {
     if (!versionId || !needsProjectThumbnail(versionId, imageUrl) || failed || (!visible && !sourceHtml)) { setBusy(false); return; }
     let cancelled = false;
-    setBusy(true);
+    const controller = new AbortController();
+    const requestSignal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
     const job = async () => {
       if (cancelled) return;
+      setBusy(true);
       try {
         const key = ["project-thumbnail", projectId, versionId];
-        const stored = await qc.fetchQuery({ queryKey: key, queryFn: ({ signal }) => readStored({ data: { projectId, versionId }, signal }), staleTime: 50 * 60_000, retry: false });
+        const stored = await qc.fetchQuery({ queryKey: key, queryFn: ({ signal }) => readStored({ data: { projectId, versionId }, signal: AbortSignal.any([signal, requestSignal()]) }), staleTime: 50 * 60_000, retry: false });
         if (cancelled) return;
         if (stored.url && stored.url !== failedUrl) { setCaptured(stored.url); return; }
-        const html = sourceHtml || (await readSource({ data: { projectId, versionId } })).html;
+        const html = sourceHtml || (await readSource({ data: { projectId, versionId }, signal: requestSignal() })).html;
         if (!html || cancelled) { if (!cancelled) setFailed(true); return; }
         const { captureProjectThumbnail } = await import("./project-thumbnail-capture");
         const shot = await captureProjectThumbnail(html);
         if (!shot || cancelled) { if (!cancelled) setFailed(true); return; }
-        const result = await save({ data: { projectId, versionId, jpeg: shot } });
+        const result = await save({ data: { projectId, versionId, jpeg: shot }, signal: requestSignal() });
         qc.setQueryData(key, result);
         if (!cancelled) { setCaptured(result.url); onSavedRef.current?.(result.url); }
       } catch {
@@ -68,7 +70,7 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
       }
     };
     captureQueue = captureQueue.catch(() => null).then(job);
-    return () => { cancelled = true; };
+    return () => { cancelled = true; controller.abort(); };
   }, [projectId, versionId, imageUrl, sourceHtml, visible, failed, failedUrl, readSource, readStored, save, qc]);
   return (
     <span ref={container} className="relative flex h-full w-full items-center justify-center overflow-hidden bg-muted text-muted-foreground">

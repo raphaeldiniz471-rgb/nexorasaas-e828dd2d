@@ -60,7 +60,7 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
       ) : (
         <>
         <ProjectConveyor onPageChange={(index) => {
-          if (index === (sites.data?.pages.length ?? 0) - 1 && index > 0 && sites.hasNextPage && !sites.isFetching && !sites.isFetchNextPageError) void sites.fetchNextPage();
+          if (index === (sites.data?.pages.length ?? 0) - 1 && sites.hasNextPage && !sites.isFetching && !sites.isFetchNextPageError) void sites.fetchNextPage();
         }} pages={projectGalleryPages(sites.items).map((page) => page.map((project) => {
             const live = isProjectPublished(project.publication);
             return (

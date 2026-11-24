@@ -1,11 +1,11 @@
 # Roadmap
-- [ ] Conclusão — corrigir fechamento do menu, paginação em todas as telas de projetos, prévias sob demanda e assinatura única de créditos; validar com sessão real e 30 leituras simultâneas
-- [ ] Fluidez — paginação real e miniaturas apenas nos projetos visíveis
-- [ ] Fluidez — sessão sem corrida, Assistente com envio recuperável e fechamento do menu móvel
-- [ ] Fluidez — consultas de Aulas válidas e concorrência limitada no painel e nas capas
-- [ ] Fluidez — assinaturas compartilhadas e limpeza de recursos ao sair das telas
-- [ ] Fluidez — reduzir carga dos ciclos de domínios sem alterar confirmação de registro/SSL
-- [ ] Fluidez — testes, avaliação autenticada no celular/desktop e relatório de limitações
+- [x] Conclusão — fechamento do menu, páginas de projetos, prévias sob demanda e assinaturas compartilhadas; sessão autorizada e 30 leituras concorrentes verificadas (mesma conta; limites em STABILITY_VALIDATION.md)
+- [x] Fluidez — paginação real, cartões vizinhos e miniaturas somente quando visíveis
+- [x] Fluidez — leituras canceláveis, envio recuperável do Assistente e fechamento do menu móvel
+- [x] Fluidez — corrigir colunas de Aulas e limitar concorrência no painel e nas capas
+- [x] Fluidez — assinaturas compartilhadas e limpeza de recursos ao sair das telas
+- [x] Fluidez — pequenos lotes de domínios preservando confirmação de registro/SSL
+- [x] Fluidez — 49 testes, avaliação autenticada móvel/desktop, falha/recuperação e relatório de limitações
 - [x] Criador — botão único Ver meus projetos, galeria compacta e prévias reais também em rascunhos
 - [x] Galeria — painéis de cinco colunas por cinco linhas, deslize lateral e esteira após inatividade
 - [x] Pilar 3 — registros por cliente, sincronização offline e atividade no painel do dono

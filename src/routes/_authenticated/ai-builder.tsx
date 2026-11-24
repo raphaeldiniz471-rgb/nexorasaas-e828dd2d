@@ -151,6 +151,7 @@ import { describeEditIntent } from "@/lib/site-edit-intent";
 
 import { useSettings } from "@/components/settings-provider";
 import { SidebarCredits } from "@/components/sidebar-credits";
+import { BuilderHome } from "@/components/ai-builder/builder-home";
 
 const PUBLIC_SITE_ORIGIN =
   (import.meta.env.VITE_PUBLIC_URL as string | undefined)?.replace(/\/$/, "") ??
@@ -1669,6 +1670,7 @@ export function BuilderPage() {
           </aside>
         );
 
+        const homeMode = !activeId && messages.length === 0 && !sending && !liveTurn;
         const ChatPanel = (
           <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
             <div className="pointer-events-none absolute inset-0 hidden">
@@ -1677,6 +1679,17 @@ export function BuilderPage() {
               <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
             </div>
             <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
+              {homeMode && (
+                <BuilderHome
+                  name={greeting.data?.name ?? ""}
+                  projects={(projects.data ?? []) as Array<{ id: string; name: string; updated_at?: string; created_at?: string }>}
+                  onNew={() => { try { inputRef.current?.focus(); } catch { void 0; } }}
+                  onOpen={(id) => { setInternalView(null); setActiveId(id); }}
+                  onProjects={() => setInternalView("projetos")}
+                  onWorkspace={() => setInternalView("workspace")}
+                  onMenu={() => setMenuOpen(true)}
+                />
+              )}
               {messages.length > 0 && (
                 <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>
               )}
@@ -2512,6 +2525,7 @@ export function BuilderPage() {
               {/* Desktop: chat à esquerda + preview à direita, com divisor arrastável (estilo Lovable) */}
               <div className="hidden lg:block h-full">
                 <div ref={workspaceRef} className="h-full w-full min-w-0 overflow-hidden">
+                  {homeMode ? ChatPanel : (
                   <ResizablePanelGroup orientation="horizontal" className="h-full w-full">
                     <ResizablePanel defaultSize="38%" minSize="25%" maxSize="65%" className="min-w-0">
                       {ChatPanel}
@@ -2521,6 +2535,7 @@ export function BuilderPage() {
                       {PreviewPanel}
                     </ResizablePanel>
                   </ResizablePanelGroup>
+                  )}
                 </div>
               </div>
 

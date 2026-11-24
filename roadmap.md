@@ -1,4 +1,10 @@
 # Roadmap
+- [ ] Fluidez — paginação real e miniaturas apenas nos projetos visíveis
+- [ ] Fluidez — sessão sem corrida, Assistente com envio recuperável e fechamento do menu móvel
+- [ ] Fluidez — consultas de Aulas válidas e concorrência limitada no painel e nas capas
+- [ ] Fluidez — assinaturas compartilhadas e limpeza de recursos ao sair das telas
+- [ ] Fluidez — reduzir carga dos ciclos de domínios sem alterar confirmação de registro/SSL
+- [ ] Fluidez — testes, avaliação autenticada no celular/desktop e relatório de limitações
 - [x] Criador — botão único Ver meus projetos, galeria compacta e prévias reais também em rascunhos
 - [x] Galeria — painéis de cinco colunas por cinco linhas, deslize lateral e esteira após inatividade
 - [x] Pilar 3 — registros por cliente, sincronização offline e atividade no painel do dono

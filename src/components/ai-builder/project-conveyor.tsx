@@ -14,7 +14,7 @@ export function ProjectConveyor({ pages }: { pages: ReactNode[] }) {
     const node = viewport.current;
     if (!node) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let animation = 0, before = performance.now(), direction = 1;
+    let animation = 0, before = performance.now(), direction = 1, position = node.scrollLeft;
     lastActivity.current = before;
     const release = () => { interaction.current = false; activity(); };
     window.addEventListener("pointerup", release);
@@ -23,11 +23,13 @@ export function ProjectConveyor({ pages }: { pages: ReactNode[] }) {
       const delta = Math.min(now - before, 50);
       before = now;
       const overflow = node.scrollWidth - node.clientWidth;
-      if (shouldMoveProjectGallery({ idleMs: now - lastActivity.current, paused: paused || interaction.current || node.contains(document.activeElement), reducedMotion: motion.matches, hidden: document.hidden, overflow })) {
+      const keyboardFocused = node.matches(":focus-visible") || Boolean(node.querySelector(":focus-visible"));
+      if (shouldMoveProjectGallery({ idleMs: now - lastActivity.current, paused: paused || interaction.current || keyboardFocused, reducedMotion: motion.matches, hidden: document.hidden, overflow })) {
         if (node.scrollLeft >= overflow - 1) direction = -1;
         if (node.scrollLeft <= 1) direction = 1;
-        node.scrollLeft += direction * delta * 0.022;
-      }
+        position = Math.min(overflow, Math.max(0, position + direction * delta * 0.022));
+        node.scrollLeft = position;
+      } else position = node.scrollLeft;
       animation = requestAnimationFrame(tick);
     };
     animation = requestAnimationFrame(tick);

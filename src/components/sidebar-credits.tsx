@@ -29,7 +29,7 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
       const uid = data.user?.id;
       if (!uid || cancelled) return;
       channel = supabase
-        .channel(`nx-credits-${uid}`)
+        .channel(`nx-credits-${uid}-${crypto.randomUUID()}`)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "nexora_credits", filter: `user_id=eq.${uid}` },

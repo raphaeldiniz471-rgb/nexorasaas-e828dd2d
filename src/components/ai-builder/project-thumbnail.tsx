@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ImageOff, Loader2 } from "lucide-react";
 import { readProjectThumbnailSource, saveProjectThumbnail } from "@/lib/project-thumbnail.functions";
+import { needsProjectThumbnail } from "@/lib/project-thumbnail";
 
 // A single capture at a time keeps large galleries light on phones.
 let captureQueue: Promise<unknown> = Promise.resolve();
@@ -39,7 +40,7 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
   }, []);
   const imageUrl = captured ?? (url !== failedUrl ? url : null);
   useEffect(() => {
-    if (!versionId || imageUrl || failed || (!visible && !sourceHtml)) return;
+    if (!versionId || !needsProjectThumbnail(versionId, imageUrl) || failed || (!visible && !sourceHtml)) return;
     let cancelled = false;
     setBusy(true);
     const job = async () => {

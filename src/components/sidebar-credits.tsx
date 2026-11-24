@@ -1,10 +1,24 @@
 import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2 } from "lucide-react";
 import { getCreditsState } from "@/lib/credits.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { createSharedSubscription } from "@/lib/shared-subscription";
+
+const subscribeCredits = createSharedSubscription<QueryClient>(async (qc) => {
+  const { data } = await supabase.auth.getUser();
+  const uid = data.user?.id;
+  if (!uid) return () => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const channel = supabase.channel(`nx-credits-${uid}-${crypto.randomUUID()}`)
+    .on("postgres_changes", { event: "*", schema: "public", table: "nexora_credits", filter: `user_id=eq.${uid}` }, () => {
+      if (timer) return;
+      timer = setTimeout(() => { timer = undefined; void qc.invalidateQueries({ queryKey: ["credits-state"] }); }, 250);
+    }).subscribe();
+  return () => { clearTimeout(timer); void supabase.removeChannel(channel); };
+});
 
 /**
  * Contador de créditos do workspace.
@@ -21,27 +35,7 @@ export function SidebarCredits({ compact }: { compact?: boolean }) {
     refetchOnWindowFocus: true,
   });
 
-  useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase.auth.getUser();
-      const uid = data.user?.id;
-      if (!uid || cancelled) return;
-      channel = supabase
-        .channel(`nx-credits-${uid}-${crypto.randomUUID()}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "nexora_credits", filter: `user_id=eq.${uid}` },
-          () => { void qc.invalidateQueries({ queryKey: ["credits-state"] }); },
-        )
-        .subscribe();
-    })();
-    return () => {
-      cancelled = true;
-      if (channel) supabase.removeChannel(channel);
-    };
-  }, [qc]);
+  useEffect(() => subscribeCredits(qc), [qc]);
 
   const total = state.data?.total;
   const loading = state.isLoading || total === undefined;

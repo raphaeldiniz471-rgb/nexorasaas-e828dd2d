@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireVerifiedAuth } from "@/lib/verified-auth.middleware";
 
 import { z } from "zod";
+import { PROJECT_GALLERY_PAGE_SIZE } from "./project-gallery";
+import { projectPageInput, projectCursorFilter, projectPage } from "./project-pagination";
 import {
   slugifyProjectName,
   uniqueSlug,
@@ -362,35 +364,32 @@ export const listMyDomains = createServerFn({ method: "GET" })
 /** Visão consolidada: projetos + publicação + domínios conectados. */
 export const listMySites = createServerFn({ method: "GET" })
   .middleware([requireVerifiedAuth])
-  .handler(async ({ context }) => {
+  .inputValidator((input: unknown) => projectPageInput.parse(input))
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const [projects, published, domains] = await Promise.all([
-      supabase
-        .from("ai_builder_projects")
-        .select("id,name,updated_at,current_version_id,cover_image_url,category")
-        .eq("user_id", userId)
-        .is("deleted_at", null)
-        .order("updated_at", { ascending: false }),
+    const signal = AbortSignal.timeout(15_000);
+    let query = supabase.from("ai_builder_projects")
+      .select("id,name,updated_at,current_version_id,cover_image_url,category", { count: "exact" })
+      .eq("user_id", userId).is("deleted_at", null)
+      .order("updated_at", { ascending: false }).order("id", { ascending: false })
+      .limit(PROJECT_GALLERY_PAGE_SIZE + 1).abortSignal(signal);
+    if (data.projectId) query = query.eq("id", data.projectId);
+    if (data.cursor) query = query.or(projectCursorFilter(data.cursor));
+    const projects = await query;
+    if (projects.error) throw new Error("Não foi possível carregar os projetos. Tente novamente.");
+    const page = projectPage(projects.data ?? []);
+    if (!page.items.length) return { items: [], nextCursor: null, total: projects.count ?? 0 };
+    const ids = page.items.map((p) => p.id);
+    const [published, domains] = await Promise.all([
       supabase
         .from("published_sites")
-        .select("project_id,slug,updated_at,publication_status,thumbnail_url,is_published")
-        .eq("user_id", userId),
-      supabase.from("custom_domains").select("id,domain,status,project_id").eq("user_id", userId),
+        .select("id,project_id,slug,updated_at,publication_status,thumbnail_url,is_published")
+        .eq("user_id", userId).in("project_id", ids).abortSignal(signal),
+      supabase.from("custom_domains").select("id,domain,status,project_id")
+        .eq("user_id", userId).in("project_id", ids).abortSignal(signal),
     ]);
-    for (const result of [projects, published, domains]) {
-      if (result.error) throw new Error(result.error.message);
-    }
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { readStoredProjectThumbnail } = await import("./project-thumbnail.server");
-    const thumbnails = new Map<string, string>();
-    // Only owner-scoped rows above are allowed to address the private screenshot folder.
-    const rows = projects.data ?? [];
-    for (let i = 0; i < rows.length; i += 6) {
-      await Promise.all(rows.slice(i, i + 6).map(async (project) => {
-        if (!project.current_version_id) return;
-        const url = await readStoredProjectThumbnail(supabaseAdmin, userId, project.id, project.current_version_id);
-        if (url) thumbnails.set(project.id, url);
-      }));
+    for (const result of [published, domains]) {
+      if (result.error) throw new Error("Não foi possível carregar os projetos. Tente novamente.");
     }
     const pubMap = new Map((published.data ?? []).map((p) => [p.project_id as string, p]));
     const domMap = new Map<string, Array<{ id: string; domain: string; status: string }>>();
@@ -400,7 +399,7 @@ export const listMySites = createServerFn({ method: "GET" })
       arr.push({ id: d.id, domain: d.domain, status: d.status });
       domMap.set(d.project_id, arr);
     }
-    return rows.map((p) => {
+    const items = page.items.map((p) => {
       const publication = pubMap.get(p.id) ?? null;
       return ({
       id: p.id,
@@ -409,7 +408,8 @@ export const listMySites = createServerFn({ method: "GET" })
       hasVersion: !!p.current_version_id,
       currentVersionId: p.current_version_id,
       category: p.category,
-      thumbnailUrl: thumbnails.get(p.id) ?? null,
+      // Signing/capturing is deferred to visible cards, never part of the list request.
+      thumbnailUrl: null as string | null,
       coverImageUrl: (p as { cover_image_url?: string | null }).cover_image_url ?? null,
       publication,
       domains: domMap.get(p.id) ?? [],
@@ -418,6 +418,7 @@ export const listMySites = createServerFn({ method: "GET" })
         : null,
       });
     });
+    return { items, nextCursor: page.nextCursor, total: projects.count ?? items.length };
   });
 
 /** Conecta um domínio próprio (apenas Plano Pro). */

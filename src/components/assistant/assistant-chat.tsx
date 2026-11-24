@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,18 +18,28 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const lastSubmission = useRef("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setToken(data.session?.access_token ?? null));
+    let cancelled = false;
+    void supabase.auth.getSession().then(({ data }) => { if (!cancelled) setToken(data.session?.access_token ?? null); });
+    return () => { cancelled = true; };
   }, []);
 
-  const transport = new DefaultChatTransport({
+  const transport = useMemo(() => new DefaultChatTransport({
     api: "/api/assistant-chat",
-    headers: () => (token ? { Authorization: `Bearer ${token}` } : {}) as Record<string, string>,
+    headers: async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) throw new Error("Sessão indisponível. Entre novamente.");
+      return { Authorization: `Bearer ${data.session.access_token}` };
+    },
     body: journeyId ? { journeyId } : undefined,
-  });
+  }), [journeyId]);
 
-  const { messages, sendMessage, status } = useChat({ id: `nexora-assistant-${sessionId ?? "default"}`, transport });
+  const { messages, sendMessage, status, error, regenerate, stop } = useChat({ id: `nexora-assistant-${sessionId ?? "default"}`, transport,
+    onError: () => { setInput((current) => current || lastSubmission.current); },
+  });
+  useEffect(() => () => { void stop(); }, [stop]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
@@ -38,13 +48,27 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
   useEffect(() => { inputRef.current?.focus(); }, [status]);
 
   const isBusy = status === "submitted" || status === "streaming";
+  useEffect(() => {
+    if (!isBusy) return;
+    const timer = setTimeout(() => {
+      void stop();
+      setInput((current) => current || lastSubmission.current);
+      toast.error("A resposta demorou demais. Sua mensagem foi preservada; tente novamente.");
+    }, 120_000);
+    return () => clearTimeout(timer);
+  }, [isBusy, stop]);
   const fetchArtifact = useServerFn(downloadAssistantArtifact);
 
   // Cache de PDFs já buscados: o clique abre na hora, sem nova espera.
   const fileCache = useRef(new Map<string, { url: string; filename: string }>());
+  useEffect(() => {
+    const cache = fileCache.current;
+    return () => { for (const file of cache.values()) URL.revokeObjectURL(file.url); cache.clear(); };
+  }, []);
 
   const prepareFile = async (id: string) => {
-    if (fileCache.current.has(id)) return fileCache.current.get(id)!;
+    const cached = fileCache.current.get(id);
+    if (cached) return cached;
     const file = await fetchArtifact({ data: { id } });
     // Decodifica em partes para não travar a tela em PDFs grandes.
     const bin = atob(file.content_base64);
@@ -80,8 +104,9 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
   const submit = (text: string) => {
     const t = text.trim();
     if (!t || isBusy || !token) return;
+    lastSubmission.current = t;
     setInput("");
-    void sendMessage({ text: t });
+    void sendMessage({ text: t }).catch(() => { setInput((current) => current || t); });
   };
 
   return (
@@ -155,6 +180,7 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
       </div>
 
       <div className="border-t border-border/40 p-3 bg-background/50">
+      {error && <div role="alert" className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Não foi possível concluir a resposta. Sua mensagem foi preservada.</span><Button variant="outline" size="sm" disabled={isBusy} onClick={() => { setInput(""); void regenerate().catch(() => setInput(lastSubmission.current)); }}>Tentar novamente</Button></div>}
       <PromptInput onSubmit={() => submit(input)}>
         <PromptInputTextarea
           ref={inputRef}
@@ -167,7 +193,7 @@ export function AssistantChat({ suggestions = [], sessionId, journeyId, courseNa
           rows={1}
           className="max-h-32"
         />
-        <PromptInputFooter className="justify-end"><PromptInputSubmit status={status} disabled={isBusy || !input.trim() || !token} /></PromptInputFooter>
+        <PromptInputFooter className="justify-end">{isBusy ? <Button variant="outline" size="sm" onClick={() => void stop()}>Interromper</Button> : <PromptInputSubmit status={status} disabled={!input.trim() || !token} />}</PromptInputFooter>
       </PromptInput>
       </div>
     </div>

@@ -243,7 +243,7 @@ export async function autoConfigureDomain(args: {
  * Reconciliação: termina automaticamente a configuração dos domínios que ainda
  * não ficaram ativos (propagação de DNS/SSL leva tempo).
  */
-export async function reconcilePendingDomains(limit = 25): Promise<AutoConfigureResult[]> {
+export async function reconcilePendingDomains(limit = 5): Promise<AutoConfigureResult[]> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await retryPaidRegistrations(supabaseAdmin);
   const { data } = await supabaseAdmin
@@ -251,7 +251,7 @@ export async function reconcilePendingDomains(limit = 25): Promise<AutoConfigure
     .select("id,project_id")
     .in("status", ["pending", "verifying", "failed"])
     .order("last_checked_at", { ascending: true, nullsFirst: true })
-    .limit(limit);
+    .limit(Math.max(1, Math.min(5, Math.floor(limit) || 5)));
 
   const out: AutoConfigureResult[] = [];
   for (const d of (data ?? []) as Array<{ id: string; project_id: string | null }>) {
@@ -277,7 +277,8 @@ async function retryPaidRegistrations(db: any) {
     .select("id,domain,provider,years,idempotency_key,registrant,status,domain_id")
     .eq("payment_status", "paid")
     .in("status", ["PENDING_REGISTRATION", "REGISTERING"])
-    .limit(20);
+    .order("updated_at", { ascending: true })
+    .limit(5);
   for (const o of (data ?? []) as any[]) {
     try {
       const op =

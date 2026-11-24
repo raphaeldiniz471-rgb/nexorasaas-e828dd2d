@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Conclusão — corrigir fechamento do menu, paginação em todas as telas de projetos, prévias sob demanda e assinatura única de créditos; validar com sessão real e 30 leituras simultâneas
 - [ ] Fluidez — paginação real e miniaturas apenas nos projetos visíveis
 - [ ] Fluidez — sessão sem corrida, Assistente com envio recuperável e fechamento do menu móvel
 - [ ] Fluidez — consultas de Aulas válidas e concorrência limitada no painel e nas capas

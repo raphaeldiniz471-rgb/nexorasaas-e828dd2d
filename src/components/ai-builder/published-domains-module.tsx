@@ -29,6 +29,8 @@ import {
   publishProject,
 } from "@/lib/site-publish.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { useProjectPages } from "@/hooks/use-project-pages";
+import { ProjectLoadMore } from "./project-load-more";
 
 type Filter = "all" | "linked" | "unlinked";
 
@@ -41,13 +43,12 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
 
 export function PublishedDomainsModule() {
   const qc = useQueryClient();
-  const listFn = useServerFn(listMySites);
   const addFn = useServerFn(addCustomDomain);
   const delFn = useServerFn(removeCustomDomain);
   const setProjFn = useServerFn(setDomainProject);
   const publishFn = useServerFn(publishProject);
 
-  const sites = useQuery({ queryKey: ["my-sites"], queryFn: () => listFn() });
+  const sites = useProjectPages();
   const plan = useQuery({
     queryKey: ["plan"],
     queryFn: async () => {
@@ -67,8 +68,8 @@ export function PublishedDomainsModule() {
   const [busy, setBusy] = useState(false);
 
   const published = useMemo(
-    () => (sites.data ?? []).filter((s) => !!s.publication),
-    [sites.data],
+    () => sites.items.filter((s) => !!s.publication),
+    [sites.items],
   );
 
   const filtered = useMemo(() => {
@@ -174,7 +175,7 @@ export function PublishedDomainsModule() {
         </div>
       </div>
 
-      {sites.isLoading ? (
+      {sites.isError && !sites.items.length ? <div className="py-8 text-center"><Button variant="outline" onClick={() => void sites.refetch()}>Tentar novamente</Button></div> : sites.isLoading ? (
         <Card className="p-10 grid place-items-center text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
         </Card>
@@ -192,18 +193,20 @@ export function PublishedDomainsModule() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((s) => {
+            const publication = s.publication;
+            if (!publication) return null;
             const pubUrl =
               (s as unknown as { publicUrl?: string | null }).publicUrl ??
-              `https://${s.publication!.slug}.mynexora.org`;
+              `https://${publication.slug}.mynexora.org`;
             const pubHost = pubUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
-            const updated = new Date(s.publication!.updated_at ?? s.updated_at).toLocaleDateString("pt-BR");
+            const updated = new Date(publication.updated_at ?? s.updated_at).toLocaleDateString("pt-BR");
             const hasDomain = s.domains.length > 0;
             return (
               <Card key={s.id} className="overflow-hidden p-0">
                 <div className="aspect-video w-full bg-muted/30 overflow-hidden border-b border-border/40">
-                  {(s as unknown as { coverImageUrl?: string | null }).coverImageUrl ? (
+                  {s.coverImageUrl ? (
                     <img
-                      src={(s as unknown as { coverImageUrl?: string | null }).coverImageUrl!}
+                      src={s.coverImageUrl}
                       alt={s.name}
                       loading="lazy"
                       className="h-full w-full object-cover"
@@ -317,7 +320,7 @@ export function PublishedDomainsModule() {
                     variant="ghost"
                     className="gap-1"
                     disabled={busy}
-                    onClick={() => handleRepublish(s.id, s.publication!.slug)}
+                    onClick={() => handleRepublish(s.id, publication.slug)}
                   >
                     <RefreshCcw className="h-3.5 w-3.5" /> Republicar
                   </Button>
@@ -334,6 +337,7 @@ export function PublishedDomainsModule() {
         </div>
       )}
 
+      <ProjectLoadMore hasMore={sites.hasNextPage} loading={sites.isFetchingNextPage} failed={sites.isFetchNextPageError} onLoad={() => void sites.fetchNextPage()} />
       <Dialog open={!!connectFor} onOpenChange={(o) => !o && setConnectFor(null)}>
         <DialogContent>
           <DialogHeader>

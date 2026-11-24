@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { ImageOff, Loader2 } from "lucide-react";
-import { readProjectThumbnailSource, saveProjectThumbnail } from "@/lib/project-thumbnail.functions";
+import { getProjectThumbnail, readProjectThumbnailSource, saveProjectThumbnail } from "@/lib/project-thumbnail.functions";
 import { needsProjectThumbnail } from "@/lib/project-thumbnail";
 
 // A single capture at a time keeps large galleries light on phones.
@@ -15,6 +16,8 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
   onSaved?: (url: string) => void;
 }) {
   const readSource = useServerFn(readProjectThumbnailSource);
+  const readStored = useServerFn(getProjectThumbnail);
+  const qc = useQueryClient();
   const save = useServerFn(saveProjectThumbnail);
   const container = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
@@ -33,25 +36,30 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
     const node = container.current;
     if (!node) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) { setVisible(true); observer.disconnect(); }
-    }, { rootMargin: "120px" });
+      setVisible(Boolean(entry?.isIntersecting));
+    }, { rootMargin: "0px" });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
   const imageUrl = captured ?? (url !== failedUrl ? url : null);
   useEffect(() => {
-    if (!versionId || !needsProjectThumbnail(versionId, imageUrl) || failed || (!visible && !sourceHtml)) return;
+    if (!versionId || !needsProjectThumbnail(versionId, imageUrl) || failed || (!visible && !sourceHtml)) { setBusy(false); return; }
     let cancelled = false;
     setBusy(true);
     const job = async () => {
       if (cancelled) return;
       try {
+        const key = ["project-thumbnail", projectId, versionId];
+        const stored = await qc.fetchQuery({ queryKey: key, queryFn: ({ signal }) => readStored({ data: { projectId, versionId }, signal }), staleTime: 50 * 60_000, retry: false });
+        if (cancelled) return;
+        if (stored.url && stored.url !== failedUrl) { setCaptured(stored.url); return; }
         const html = sourceHtml || (await readSource({ data: { projectId, versionId } })).html;
         if (!html || cancelled) { if (!cancelled) setFailed(true); return; }
         const { captureProjectThumbnail } = await import("./project-thumbnail-capture");
         const shot = await captureProjectThumbnail(html);
         if (!shot || cancelled) { if (!cancelled) setFailed(true); return; }
         const result = await save({ data: { projectId, versionId, jpeg: shot } });
+        qc.setQueryData(key, result);
         if (!cancelled) { setCaptured(result.url); onSavedRef.current?.(result.url); }
       } catch {
         if (!cancelled) setFailed(true);
@@ -61,7 +69,7 @@ export function ProjectThumbnail({ projectId, versionId, url, sourceHtml, onSave
     };
     captureQueue = captureQueue.catch(() => null).then(job);
     return () => { cancelled = true; };
-  }, [projectId, versionId, imageUrl, sourceHtml, visible, failed, readSource, save]);
+  }, [projectId, versionId, imageUrl, sourceHtml, visible, failed, failedUrl, readSource, readStored, save, qc]);
   return (
     <span ref={container} className="relative flex h-full w-full items-center justify-center overflow-hidden bg-muted text-muted-foreground">
       {imageUrl ? <img src={imageUrl} alt="" loading="lazy" className="h-full w-full object-cover object-top" onError={() => { setCaptured(null); setFailedUrl(imageUrl); }} />

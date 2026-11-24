@@ -4,6 +4,11 @@
  */
 import { OPERATION, type OperationCode } from "@/lib/credit-engine/policy";
 import { interventionFor, type ErrorType } from "./pedagogy";
+import { mapWithConcurrency } from "../async-pool";
+
+async function readBatch(tasks: Array<() => PromiseLike<any>>) {
+  return mapWithConcurrency(tasks, 6, async (task) => await task());
+}
 
 type DB = any;
 async function admin(): Promise<DB> {
@@ -92,7 +97,7 @@ export async function todayView(userId: string) {
   const ids = active.map((j: any) => j.id);
   const [items, lessons, reviews] = ids.length ? await Promise.all([
     db.from("edu_plan_items").select("id,journey_id,day,kind,title,minutes,status,node_id").eq("user_id", userId).in("journey_id", ids).lte("day", t).neq("status", "done").order("day").limit(30),
-    db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,updated_at").eq("user_id", userId).in("journey_id", ids).neq("status", "COMPLETED").order("updated_at", { ascending: false }).limit(10),
+    db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,updated_at:last_seen_at").eq("user_id", userId).in("journey_id", ids).neq("status", "COMPLETED").order("last_seen_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(10),
     db.from("edu_reviews").select("id,journey_id,title,reason,summary,due_date,status").eq("user_id", userId).eq("status", "pending").lte("due_date", t).order("due_date").limit(10),
   ]) : [{ data: [] }, { data: [] }, { data: [] }];
   return {
@@ -106,15 +111,15 @@ export async function todayView(userId: string) {
 
 export async function overview(userId: string) {
   const db = await admin();
-  const [js, ls, ats, rv, df, ev, vp, an] = await Promise.all([
-    db.from("edu_journeys").select("id,goal,category,plan_status,start_date,end_date,duration_days,minutes_per_day,state,study_minutes,created_at").eq("user_id", userId).order("updated_at", { ascending: false }),
-    db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,active_seconds,updated_at,completed_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(100),
-    db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at,result").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
-    db.from("edu_reviews").select("*").eq("user_id", userId).order("due_date").limit(50),
-    db.from("edu_difficulties").select("*").eq("user_id", userId).eq("status", "open").order("severity", { ascending: false }).limit(20),
-    db.from("edu_events").select("type,created_at,payload").eq("user_id", userId).order("created_at", { ascending: false }).limit(60),
-    db.from("edu_video_progress").select("status").eq("user_id", userId),
-    db.from("edu_answers").select("is_correct,verdict").eq("user_id", userId).limit(2000),
+  const [js, ls, ats, rv, df, ev, vp, an] = await readBatch([
+    () => db.from("edu_journeys").select("id,goal,category,plan_status,start_date,end_date,duration_days,minutes_per_day,state,study_minutes,created_at").eq("user_id", userId).order("updated_at", { ascending: false }),
+    () => db.from("edu_lessons").select("id,journey_id,node_id,status,step,progress_pct,active_seconds,updated_at:last_seen_at,completed_at").eq("user_id", userId).order("last_seen_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(100),
+    () => db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at,result").eq("user_id", userId).order("started_at", { ascending: false }).limit(50),
+    () => db.from("edu_reviews").select("*").eq("user_id", userId).order("due_date").limit(50),
+    () => db.from("edu_difficulties").select("*").eq("user_id", userId).eq("status", "open").order("severity", { ascending: false }).limit(20),
+    () => db.from("edu_events").select("type,created_at,payload").eq("user_id", userId).order("created_at", { ascending: false }).limit(60),
+    () => db.from("edu_video_progress").select("status").eq("user_id", userId),
+    () => db.from("edu_answers").select("is_correct,verdict").eq("user_id", userId).limit(2000),
   ]);
   const nodeIds = [...new Set((ls.data ?? []).map((l: any) => l.node_id))];
   const { data: nodes } = nodeIds.length ? await db.from("edu_curriculum_nodes").select("id,title").in("id", nodeIds) : { data: [] };
@@ -400,14 +405,14 @@ export async function centralView(userId: string, journeyId?: string | null) {
   const planIds = journeys.map((x: any) => x.id);
   const [{ data: allItems }, { data: allLessons }, { data: allNodes }, { data: allAssessments }] = planIds.length ? await Promise.all([
     db.from("edu_plan_items").select("id,journey_id,node_id,kind,title,status,state,day").eq("user_id", userId).in("journey_id", planIds).order("day"),
-    db.from("edu_lessons").select("id,journey_id,node_id,status,progress_pct,step,updated_at").eq("user_id", userId).in("journey_id", planIds).order("updated_at", { ascending: false }),
+    db.from("edu_lessons").select("id,journey_id,node_id,status,progress_pct,step,updated_at:last_seen_at").eq("user_id", userId).in("journey_id", planIds).order("last_seen_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }),
     db.from("edu_curriculum_nodes").select("id,journey_id,title,kind,parent_id").in("journey_id", planIds),
     db.from("edu_assessments").select("id,journey_id,node_id,title,kind").eq("user_id", userId).in("journey_id", planIds),
   ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
   const assessmentIds = (allAssessments ?? []).map((a: any) => a.id);
   const { data: allAttempts } = assessmentIds.length ? await db.from("edu_attempts").select("id,assessment_id,status,started_at").eq("user_id", userId).in("assessment_id", assessmentIds).eq("status", "IN_PROGRESS").order("started_at", { ascending: false }) : { data: [] };
   const allNodeMap = new Map((allNodes ?? []).map((n: any) => [n.id, n]));
-  const plans = await Promise.all(journeys.map(async (x: any) => {
+  const plans = await mapWithConcurrency(journeys as any[], 6, async (x: any) => {
     const its = (allItems ?? []).filter((i: any) => i.journey_id === x.id), complete = its.filter((i: any) => i.status === "done").length;
     const open = (allLessons ?? []).find((l: any) => l.journey_id === x.id && l.status !== "COMPLETED");
     const assessment = (allAssessments ?? []).find((a: any) => a.journey_id === x.id && (allAttempts ?? []).some((attempt: any) => attempt.assessment_id === a.id));
@@ -417,22 +422,22 @@ export async function centralView(userId: string, journeyId?: string | null) {
     const nextDiscipline = (() => { let n: any = allNodeMap.get(assessment?.node_id ?? open?.node_id ?? pending?.node_id); while (n?.parent_id && n.kind !== "subject") n = allNodeMap.get(n.parent_id); return n?.title ?? x.area ?? x.category ?? "Curso"; })();
     const signed = x.cover_path ? await db.storage.from("ai-site-images").createSignedUrl(x.cover_path, 3600) : { data: null };
     return { id: x.id, goal: x.goal, description: x.description, status: x.plan_status, prep: C.PREP_LABEL[C.prepTypeFor(x.goal, x.category)], area: x.area ?? x.category ?? nextDiscipline, days: x.duration_days, total: its.length, done: complete, progress: its.length ? Math.round(complete / its.length * 100) : 0, nextTitle, nextKind: attempt ? assessment?.kind : open ? "lesson" : pending?.kind ?? null, openLessonId: open?.id ?? null, openAttemptId: attempt?.id ?? null, lastPosition: attempt ? `${nextDiscipline} · ${nextTitle}` : open ? `${nextDiscipline} · ${nextTitle} · etapa ${Number(open.step ?? 0) + 1}` : nextTitle, coverUrl: signed.data?.signedUrl ?? null, coverStatus: x.cover_status, coverError: x.cover_error, coverSourceUrl: x.cover_source_url, coverSourceName: x.cover_source_name, coverAuthor: x.cover_author, coverLicense: x.cover_license, coverQuery: x.cover_query };
-  }));
+  });
   const allMinutes = journeys.reduce((s: number, x: any) => s + Number(x.study_minutes ?? 0), 0);
   const { data: evs } = await db.from("edu_events").select("created_at").eq("user_id", userId).gte("created_at", addDays(t, -60)).order("created_at", { ascending: false }).limit(500);
   const evDays = new Set((evs ?? []).map((e: any) => String(e.created_at).slice(0, 10)));
   let streak = 0; for (let d = evDays.has(t) ? t : addDays(t, -1); evDays.has(d); d = addDays(d, -1)) streak++;
   if (!j) return { empty: true as const, plans, streak, minutes: allMinutes };
 
-  const [nodesR, itemsR, lessonsR, masteryR, reviewsR, qsR, docsR, attemptsR] = await Promise.all([
-    db.from("edu_curriculum_nodes").select("id,parent_id,kind,title,position,weight").eq("journey_id", j.id).order("position"),
-    db.from("edu_plan_items").select("id,node_id,day,kind,title,minutes,status,state,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("day").limit(400),
-    db.from("edu_lessons").select("id,node_id,status,progress_pct,active_seconds,updated_at,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("updated_at", { ascending: false }).limit(200),
-    db.from("edu_mastery").select("node_id,mastery,attempts,correct,error_streak,last_studied_at,next_review_at").eq("user_id", userId).eq("journey_id", j.id),
-    db.from("edu_reviews").select("id,node_id,title,due_date,status,review_count,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("due_date").limit(200),
-    db.from("edu_questions").select("id,node_id,difficulty").eq("user_id", userId).eq("journey_id", j.id).limit(2000),
-    db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(60),
-    db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
+  const [nodesR, itemsR, lessonsR, masteryR, reviewsR, qsR, docsR, attemptsR] = await readBatch([
+    () => db.from("edu_curriculum_nodes").select("id,parent_id,kind,title,position,weight").eq("journey_id", j.id).order("position"),
+    () => db.from("edu_plan_items").select("id,node_id,day,kind,title,minutes,status,state,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("day").limit(400),
+    () => db.from("edu_lessons").select("id,node_id,status,progress_pct,active_seconds,updated_at:last_seen_at,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("last_seen_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(200),
+    () => db.from("edu_mastery").select("node_id,mastery,attempts,correct,error_streak,last_studied_at,next_review_at").eq("user_id", userId).eq("journey_id", j.id),
+    () => db.from("edu_reviews").select("id,node_id,title,due_date,status,review_count,completed_at").eq("user_id", userId).eq("journey_id", j.id).order("due_date").limit(200),
+    () => db.from("edu_questions").select("id,node_id,difficulty").eq("user_id", userId).eq("journey_id", j.id).limit(2000),
+    () => db.from("nexora_documents").select("id,title,kind,request,status,created_at").eq("user_id", userId).neq("status", "FAILED").order("created_at", { ascending: false }).limit(60),
+    () => db.from("edu_attempts").select("id,assessment_id,status,percent,evaluated_at").eq("user_id", userId).order("started_at", { ascending: false }).limit(100),
   ]);
   const nodes = nodesR.data ?? [];
   const byId = new Map(nodes.map((n: any) => [n.id, n]));

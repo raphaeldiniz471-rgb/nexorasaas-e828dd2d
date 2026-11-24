@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useQuery } from "@tanstack/react-query";
 import { Files, Globe, Plus, Loader2, CheckCircle2, Clock, Database, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { listMySites } from "@/lib/site-publish.functions";
+import { useProjectPages } from "@/hooks/use-project-pages";
+import { ProjectLoadMore } from "@/components/ai-builder/project-load-more";
 import { isProjectPublished } from "@/lib/project-thumbnail";
 import { ProjectThumbnail } from "@/components/ai-builder/project-thumbnail";
 import { ProjectConveyor } from "@/components/ai-builder/project-conveyor";
@@ -26,9 +25,8 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
   onOpenProject?: (projectId: string) => void;
   onNewProject?: () => void;
 } = {}) {
-  const listFn = useServerFn(listMySites);
   const navigate = useNavigate();
-  const sites = useQuery({ queryKey: ["my-sites"], queryFn: () => listFn(), staleTime: 60_000 });
+  const sites = useProjectPages();
   const openProject = (id: string) => {
     if (onOpenProject) onOpenProject(id);
     else void navigate({ to: "/ai-builder", search: { project: id } as never });
@@ -43,7 +41,7 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
         <div className="flex min-w-0 items-center gap-2">
           <Files className="h-5 w-5 shrink-0 text-primary" />
           <h1 className="text-base font-semibold sm:text-xl">Meus projetos</h1>
-          {sites.data && <span className="text-xs text-muted-foreground">{sites.data.length}</span>}
+          {sites.data && <span className="text-xs text-muted-foreground">{sites.total}</span>}
         </div>
         <Button size="sm" onClick={newProject} className="shrink-0 gap-1.5">
           <Plus className="h-4 w-4" /> Novo projeto
@@ -55,12 +53,15 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
       </div>
       {sites.isLoading ? (
         <div className="grid min-h-40 place-items-center text-muted-foreground" role="status"><Loader2 className="h-5 w-5 animate-spin" aria-label="Carregando projetos" /></div>
-      ) : sites.isError ? (
+      ) : sites.isError && !sites.items.length ? (
         <div className="space-y-3 py-8 text-center"><p className="text-sm text-muted-foreground">Não foi possível carregar seus projetos.</p><Button variant="outline" onClick={() => void sites.refetch()}>Tentar novamente</Button></div>
-      ) : !sites.data?.length ? (
+      ) : !sites.items.length ? (
         <div className="space-y-3 py-10 text-center"><p className="text-sm text-muted-foreground">Você ainda não criou nenhum projeto.</p><Button size="sm" onClick={newProject}><Plus /> Novo projeto</Button></div>
       ) : (
-        <ProjectConveyor pages={projectGalleryPages(sites.data).map((page) => page.map((project) => {
+        <>
+        <ProjectConveyor onPageChange={(index) => {
+          if (index === (sites.data?.pages.length ?? 0) - 1 && index > 0 && sites.hasNextPage && !sites.isFetching && !sites.isFetchNextPageError) void sites.fetchNextPage();
+        }} pages={projectGalleryPages(sites.items).map((page) => page.map((project) => {
             const live = isProjectPublished(project.publication);
             return (
               <article key={project.id} className="project-gallery__card border border-border bg-card">
@@ -83,6 +84,8 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
               </article>
             );
           }))} />
+        <ProjectLoadMore hasMore={sites.hasNextPage} loading={sites.isFetchingNextPage} failed={sites.isFetchNextPageError} onLoad={() => void sites.fetchNextPage()} />
+        </>
       )}
     </div>
   );

@@ -88,7 +88,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
-  listProjects,
   createProject,
   deleteProject,
   getProject,
@@ -240,7 +239,6 @@ function extractSiteNameFromHtml(html?: string | null): string {
 
 export function BuilderPage() {
   const qc = useQueryClient();
-  const listFn = useServerFn(listProjects);
   const createFn = useServerFn(createProject);
   const delFn = useServerFn(deleteProject);
   const renameFn = useServerFn(renameProject);
@@ -315,11 +313,6 @@ export function BuilderPage() {
 
 
 
-  const [showArchived, setShowArchived] = useState(false);
-  const projects = useQuery({
-    queryKey: ["aib-projects", showArchived],
-    queryFn: () => listFn({ data: { includeArchived: showArchived } }),
-  });
   const greeting = useQuery({
     queryKey: ["aib-greeting"],
     queryFn: async () => {
@@ -472,7 +465,10 @@ export function BuilderPage() {
 
   const detail = useQuery({
     queryKey: ["aib-project", activeId],
-    queryFn: () => getFn({ data: { id: activeId! } }),
+    queryFn: () => {
+      if (!activeId) throw new Error("Selecione um projeto.");
+      return getFn({ data: { id: activeId } });
+    },
     enabled: !!activeId,
   });
 

@@ -3,12 +3,15 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { shouldMoveProjectGallery } from "@/lib/project-gallery";
 
-export function ProjectConveyor({ pages }: { pages: ReactNode[] }) {
+export function ProjectConveyor({ pages, onPageChange }: { pages: ReactNode[]; onPageChange?: (index: number) => void }) {
   const viewport = useRef<HTMLDivElement>(null);
   const lastActivity = useRef(0);
   const interaction = useRef(false);
   const [paused, setPaused] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
+  const onPageChangeRef = useRef(onPageChange);
+  onPageChangeRef.current = onPageChange;
+  useEffect(() => { onPageChangeRef.current?.(pageIndex); }, [pageIndex]);
   const activity = () => { lastActivity.current = performance.now(); };
   useEffect(() => {
     const node = viewport.current;
@@ -55,7 +58,7 @@ export function ProjectConveyor({ pages }: { pages: ReactNode[] }) {
           activity();
           if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); move(event.key === "ArrowRight" ? 1 : -1); }
         }}>
-        {pages.map((page, index) => <div key={index} className="project-gallery" aria-label={`Página ${index + 1}`}>{page}</div>)}
+        {pages.map((page, index) => <div key={index} className="project-gallery" aria-label={`Página ${index + 1}`}>{Math.abs(index - pageIndex) <= 1 ? page : null}</div>)}
       </div>
       {pages.length > 1 && <div className="mt-2 flex items-center justify-center gap-3 text-muted-foreground">
         <Button variant="ghost" size="icon-sm" aria-label="Projetos anteriores" title="Projetos anteriores" disabled={pageIndex === 0} onClick={() => move(-1)}><ChevronLeft /></Button>

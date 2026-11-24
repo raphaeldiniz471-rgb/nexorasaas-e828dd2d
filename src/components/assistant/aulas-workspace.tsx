@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowRight, GraduationCap, Loader2 } from "lucide-react";
@@ -13,20 +13,31 @@ import { supabase } from "@/integrations/supabase/client";
 import { aulasCentral, aulasCourseCover, aulasCreatePlan } from "@/lib/education/education.functions";
 import { CentralEstudos } from "@/components/concursos/central-estudos";
 import { CourseCover } from "@/components/course-cover";
+import { createSharedSubscription } from "@/lib/shared-subscription";
+
+const subscribeEducation = createSharedSubscription<QueryClient>(async (qc) => {
+  const { data } = await supabase.auth.getUser();
+  const uid = data.user?.id;
+  if (!uid) return () => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const ch = supabase.channel(`aulas-${uid}-${crypto.randomUUID()}`);
+  const invalidate = () => {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      void qc.invalidateQueries({ queryKey: ["aulas"] });
+      void qc.invalidateQueries({ queryKey: ["concursos"] });
+    }, 300);
+  };
+  for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback", "edu_bank_answers", "edu_gamification"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, invalidate);
+  ch.subscribe();
+  return () => { clearTimeout(timer); void supabase.removeChannel(ch); };
+});
 
 /** Tempo real compartilhado: qualquer mudança educacional do usuário invalida a Central e o Dashboard. */
 function useEduRealtime() {
   const qc = useQueryClient();
-  useEffect(() => {
-    let ch: ReturnType<typeof supabase.channel> | null = null;
-    supabase.auth.getUser().then(({ data }) => {
-      const uid = data.user?.id; if (!uid) return;
-      ch = supabase.channel(`aulas-${uid}-${Math.random().toString(36).slice(2, 7)}`);
-      for (const t of ["edu_lessons", "edu_journeys", "edu_plan_items", "edu_reviews", "edu_attempts", "edu_video_progress", "edu_mastery", "edu_answers", "edu_lesson_feedback", "edu_bank_answers", "edu_gamification"]) ch.on("postgres_changes" as never, { event: "*", schema: "public", table: t, filter: `user_id=eq.${uid}` } as never, () => { qc.invalidateQueries({ queryKey: ["aulas"] }); qc.invalidateQueries({ queryKey: ["concursos"] }); });
-      ch.subscribe();
-    });
-    return () => { if (ch) supabase.removeChannel(ch); };
-  }, [qc]);
+  useEffect(() => subscribeEducation(qc), [qc]);
 }
 
 export function AulasWorkspace() {
@@ -41,7 +52,8 @@ export function AulasWorkspace() {
 
   if (q.isLoading) return <Shell><CentralEstudos /><LoadingState /></Shell>;
   if (q.error) return <Shell><CentralEstudos /><div role="alert" className="rounded-xl border border-destructive/40 p-6 text-center text-sm">Não conseguimos carregar seus estudos agora.<div className="mt-3"><Button onClick={() => q.refetch()}>Tentar novamente</Button></div></div></Shell>;
-  const d = q.data!;
+  const d = q.data;
+  if (!d) return <Shell><LoadingState /></Shell>;
   if (d.empty) return <Shell><CentralEstudos /><EmptyPlan busy={busy === "plan"} onCreate={(msg) => run("plan", async () => { const r: any = await planFn({ data: { message: msg } }); await coverFn({ data: { journeyId: r.journeyId } }).catch(() => null); await navigate({ to: "/estudos/$id", params: { id: r.journeyId }, search: {} }); })} /></Shell>;
 
   return <Shell>

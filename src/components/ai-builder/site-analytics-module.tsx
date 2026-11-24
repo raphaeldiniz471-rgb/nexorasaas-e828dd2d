@@ -3,29 +3,47 @@ import { useQuery } from "@tanstack/react-query";
 import { BarChart3, Globe, Users, ExternalLink, Loader2, Rocket } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { listMySites } from "@/lib/site-publish.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { useProjectPages } from "@/hooks/use-project-pages";
+import { ProjectLoadMore } from "./project-load-more";
+import { mapWithConcurrency } from "@/lib/async-pool";
 
 export function SiteAnalyticsModule() {
-  const listFn = useServerFn(listMySites);
-  const sites = useQuery({ queryKey: ["my-sites"], queryFn: () => listFn() });
+  const sites = useProjectPages();
 
   const leads = useQuery({
-    queryKey: ["site-lead-counts"],
+    queryKey: ["site-lead-counts", sites.items.map((s) => s.id)],
     queryFn: async () => {
-      const { data } = await supabase.from("site_leads").select("project_id");
-      const map = new Map<string, number>();
-      (data ?? []).forEach((r: any) => {
-        if (!r.project_id) return;
-        map.set(r.project_id, (map.get(r.project_id) ?? 0) + 1);
+      const { data } = await supabase.auth.getUser();
+      if (!data.user) throw new Error("Sessão indisponível.");
+      const uid = data.user.id;
+      const rows = await mapWithConcurrency(sites.items.filter((s) => s.publication), 3, async (site) => {
+        const { count, error } = await supabase.from("site_leads").select("id", { count: "exact", head: true }).eq("site_id", site.publication?.id ?? "").eq("owner_id", uid);
+        if (error) throw new Error("Métricas indisponíveis.");
+        return [site.id, count ?? 0] as const;
       });
-      return map;
+      return new Map(rows);
     },
+    enabled: sites.items.length > 0,
+    staleTime: 60_000,
+    retry: 1,
   });
 
-  const total = sites.data?.length ?? 0;
-  const published = sites.data?.filter((s) => s.publication).length ?? 0;
-  const totalLeads = leads.data ? [...leads.data.values()].reduce((a, b) => a + b, 0) : 0;
+  const totals = useQuery({ queryKey: ["site-analytics-totals"], queryFn: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw new Error("Sessão indisponível.");
+    const [published, captured] = await Promise.all([
+      supabase.from("published_sites").select("id", { head: true, count: "exact" }).eq("user_id", data.user.id),
+      supabase.from("site_leads").select("id", { head: true, count: "exact" }).eq("owner_id", data.user.id),
+    ]);
+    if (published.error || captured.error) throw new Error("Métricas indisponíveis.");
+    return { published: published.count ?? 0, leads: captured.count ?? 0 };
+  }, staleTime: 60_000, retry: 1 });
+  const total = sites.total;
+  const published = totals.data?.published ?? 0;
+  const totalLeads = totals.data?.leads ?? 0;
 
   return (
     <div className="space-y-6 max-w-5xl">
@@ -56,11 +74,11 @@ export function SiteAnalyticsModule() {
 
       {sites.isLoading ? (
         <Card className="p-10 grid place-items-center text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /></Card>
-      ) : !sites.data?.length ? (
+      ) : sites.isError && !sites.items.length ? <Button variant="outline" onClick={() => void sites.refetch()}>Tentar novamente</Button> : !sites.items.length ? (
         <Card className="p-10 text-center text-sm text-muted-foreground">Nenhum site criado ainda.</Card>
       ) : (
         <div className="space-y-2">
-          {sites.data.map((s) => {
+          {sites.items.map((s) => {
             const count = leads.data?.get(s.id) ?? 0;
             const url = s.publication
               ? ((s as unknown as { publicUrl?: string | null }).publicUrl ?? `https://${s.publication.slug}.mynexora.org`)
@@ -99,6 +117,7 @@ export function SiteAnalyticsModule() {
           })}
         </div>
       )}
+      <ProjectLoadMore hasMore={sites.hasNextPage} loading={sites.isFetchingNextPage} failed={sites.isFetchNextPageError} onLoad={() => void sites.fetchNextPage()} />
     </div>
   );
 }

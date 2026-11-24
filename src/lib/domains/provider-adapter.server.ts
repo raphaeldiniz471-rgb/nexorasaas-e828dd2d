@@ -9,6 +9,7 @@
  *  - `br`: domínios .br, consultados no RDAP do Registro.br (regras próprias).
  */
 import { findTld, type TldEntry, type TldProvider } from "./tld-catalog";
+import { mapWithConcurrency } from "../async-pool";
 
 export type Availability = {
   domain: string;
@@ -73,6 +74,7 @@ async function dnsRegistered(domain: string): Promise<boolean | null> {
   try {
     const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=NS`, {
       headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(7000),
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { Status?: number; Answer?: unknown[]; Authority?: unknown[] };
@@ -115,7 +117,7 @@ export async function checkAvailability(sld: string, tldRaw: string): Promise<Av
 }
 
 export async function checkMany(sld: string, tlds: string[]): Promise<Availability[]> {
-  return Promise.all(tlds.map((t) => checkAvailability(sld, t)));
+  return mapWithConcurrency(tlds, 6, (t) => checkAvailability(sld, t));
 }
 
 /** Credencial do registrador ativa? Sem isso o registro fica em fila (nunca "fake ativo"). */

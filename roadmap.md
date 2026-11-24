@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Documentos — Gemini direto com planejamento, crítica e redação por etapas, fontes e limites de uso
+- [ ] Documentos — planilhas XLSX editáveis com fórmulas nativas e entrega preservada no chat
+- [ ] Documentos — testes e validação real de geração/download; informar limites e pendências
 - [x] Conclusão — fechamento do menu, páginas de projetos, prévias sob demanda e assinaturas compartilhadas; sessão autorizada e 30 leituras concorrentes verificadas (mesma conta; limites em STABILITY_VALIDATION.md)
 - [x] Fluidez — paginação real, cartões vizinhos e miniaturas somente quando visíveis
 - [x] Fluidez — leituras canceláveis, envio recuperável do Assistente e fechamento do menu móvel

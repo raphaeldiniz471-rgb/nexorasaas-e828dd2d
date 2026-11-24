@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Criador — botão único Ver meus projetos, galeria compacta e prévias reais também em rascunhos
 - [x] Pilar 3 — registros por cliente, sincronização offline e atividade no painel do dono
 - [x] Pilar 4 — geração de imagem nos apps (créditos do dono, limites, estorno)
 - [ ] Pilar 4.1 — vídeo, painel do dono para pausa/uso, chave própria (BYOK)

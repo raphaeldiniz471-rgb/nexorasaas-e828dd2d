@@ -6,6 +6,7 @@ import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, Rot
 import { Button } from "@/components/ui/button";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
 import { ProtocolCard } from "@/components/assistant/workspace/protocol-card";
+import { sanitizeProtocolText } from "@/lib/assistant/protocol-synth";
 import { downloadAssistantArtifact, listMemories, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { toast } from "sonner";
@@ -130,7 +131,8 @@ export function ChatView({
   });
 
   const submit = (text: string, attachments: Attachment[] = files) => {
-    const t = text.trim();
+    const t = sanitizeProtocolText(text.trim());
+    attachments = attachments.map((a) => a.text ? { ...a, text: sanitizeProtocolText(a.text) } : a);
     if ((!t && attachments.length === 0) || send.isPending) return;
     setInput("");
     setFiles([]);

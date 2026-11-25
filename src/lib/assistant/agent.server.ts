@@ -637,7 +637,7 @@ export async function runAutomation(
       .from("assistant_automation_runs")
       .select("status, output")
       .eq("automation_id", automation.id)
-      .eq("idempotency_key", idempotencyKey)
+      .contains("output_json", { idempotency_key: idempotencyKey })
       .eq("status", "success")
       .maybeSingle();
     if (externalWorkflow && historyError) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
@@ -676,7 +676,7 @@ export async function runAutomation(
         goal: String(automation.description ?? automation.name),
       });
       workflowResults = run.steps;
-      if (run.status === "error") throw new Error("Uma ou mais etapas do workflow falharam.");
+      if (run.status === "error") throw new Error(externalWorkflow ? run.steps.find((s) => s.status === "error")?.error ?? "Uma ou mais etapas do workflow falharam." : "Uma ou mais etapas do workflow falharam.");
       output = run.output || "Workflow executado.";
     }
 
@@ -738,8 +738,7 @@ export async function runAutomation(
     const runSaved = await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
       attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
-      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
-      idempotency_key: idempotencyKey,
+      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level, idempotency_key: idempotencyKey },
     });
     if (externalWorkflow) {
       if (runSaved.error) throw new Error("Ação externa concluída, mas o histórico não foi confirmado. Confira o serviço antes de reativar.");

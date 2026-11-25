@@ -50,7 +50,7 @@ export function ProtocolCard({ messageId, draft }: { messageId: string; draft: P
   });
   const runMutation = useMutation({
     mutationFn: () => { if (!automationId) throw new Error("Salve antes de executar."); return run({ data: { id: automationId } }); },
-    onSuccess: (r) => { setResult(r.status === "success" ? "Execução concluída. Confira o resultado no serviço conectado." : r.error ?? "A execução falhou e a automação foi pausada."); void qc.invalidateQueries({ queryKey: ["assistant-automations"] }); },
+    onSuccess: (r) => { setResult(r.status === "success" ? "Execução concluída. Confira o resultado no serviço conectado." : r.error ?? "A execução falhou e a automação foi pausada."); void qc.invalidateQueries({ queryKey: ["assistant-automations"] }); void qc.invalidateQueries({ queryKey: ["protocol-automation", messageId] }); },
     onError: (e) => setResult(e instanceof Error ? e.message : "Não foi possível executar."),
   });
   const testMutation = useMutation({ mutationFn: (stepId: string) => {
@@ -70,6 +70,7 @@ export function ProtocolCard({ messageId, draft }: { messageId: string; draft: P
       </div>
       <ol className="space-y-2">
         {draft.steps.map((s, i) => <li key={s.id} className="border-b border-border/60 py-3 text-xs"><div className="font-mono text-foreground"><span className="mr-2 text-primary">{s.request.method}</span><span className="break-all">{s.request.url}</span></div><div className="mt-2 flex items-center gap-1.5 text-muted-foreground"><KeyRound className="h-3.5 w-3.5" /> {authLabel(s.auth)}</div>
+          {(s.request.body !== undefined || Object.keys(s.request.headers).length > 0) && <details className="mt-2"><summary className="cursor-pointer text-muted-foreground">Dados da requisição</summary><pre className="mt-2 max-h-48 overflow-y-auto whitespace-pre-wrap break-all text-xs">{JSON.stringify({ headers: s.request.headers, ...(s.request.body !== undefined ? { body: s.request.body } : {}) }, null, 2)}</pre></details>}
           {!automationId && s.auth.type !== "none" && <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {s.auth.type === "basic" && <Input autoComplete="off" aria-label={`Usuário da etapa ${i + 1}`} placeholder="Usuário" value={credentials[i]?.username ?? ""} onChange={(e) => setCredentials((c) => c.map((x, j) => j === i ? { ...x, username: e.target.value } : x))} />}
             <Input type="password" autoComplete="new-password" aria-label={`Credencial da etapa ${i + 1}`} placeholder={s.auth.type === "basic" ? "Senha" : "Cole a chave aqui"} value={credentials[i]?.secret ?? ""} onChange={(e) => setCredentials((c) => c.map((x, j) => j === i ? { ...x, secret: e.target.value } : x))} />

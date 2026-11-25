@@ -140,9 +140,10 @@ describe("leitura, agendamento e OpenAPI", () => {
   const spec = { openapi: "3.0.3", servers: [{ url: "https://api.example.com" }], paths: { "/items": { post: { operationId: "createItem", security: [{ apiKey: [] }], requestBody: { content: { "application/json": { schema: { type: "object", required: ["name", "quantity"], properties: { name: { type: "string" }, quantity: { type: "integer" } } } } } } } } }, components: { securitySchemes: { apiKey: { type: "apiKey", in: "header", name: "x-api-key" } } } };
   it("extrai campos obrigatórios e mantém quantidade como inteiro", () => {
     const result = synthesizeOpenApi(JSON.stringify(spec)); if (!result.draft) throw new Error(result.question);
-    expect(result.draft.steps[0]?.auth).toEqual({ type: "header", name: "x-api-key", secretField: "token" });
-    expect(compileProtocol(result.draft, [DRAFT_CONNECTION], { name: "Papel", quantity: "5" }).steps[0]?.http.body).toEqual({ name: "Papel", quantity: 5 });
-    expect(() => compileProtocol(result.draft, [DRAFT_CONNECTION], { name: "Papel", quantity: "cinco" })).toThrow();
+    const draft = result.draft;
+    expect(draft.steps[0]?.auth).toEqual({ type: "header", name: "x-api-key", secretField: "token" });
+    expect(compileProtocol(draft, [DRAFT_CONNECTION], { name: "Papel", quantity: "5" }).steps[0]?.http.body).toEqual({ name: "Papel", quantity: 5 });
+    expect(() => compileProtocol(draft, [DRAFT_CONNECTION], { name: "Papel", quantity: "cinco" })).toThrow();
   });
   it("não escolhe arbitrariamente uma operação entre várias", () => {
     const multi = { ...spec, paths: { ...spec.paths, "/status": { get: { operationId: "status" } } } };

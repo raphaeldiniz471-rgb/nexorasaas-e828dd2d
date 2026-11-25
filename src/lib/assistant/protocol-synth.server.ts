@@ -129,7 +129,8 @@ export async function saveProtocolAutomationForUser(params: {
       }
       throw new Error("Não foi possível salvar a automação.");
     }
-    await supabase.from("assistant_activity").insert({ user_id: userId, action: "create_automation", entity: "automation", entity_id: saved.id, summary: `Criou a integração "${params.name}"`, result: "ok" });
+    created.length = 0; // Once referenced by the saved workflow, never delete these connections on a later audit failure.
+    try { await supabase.from("assistant_activity").insert({ user_id: userId, action: "create_automation", entity: "automation", entity_id: saved.id, summary: `Criou a integração "${params.name}"`, result: "ok" }); } catch { /* The saved configuration remains authoritative. */ }
     return { automationId: String(saved.id), alreadySaved: false };
   } catch (error) {
     if (created.length) await supabase.from("nx_vault_files").delete().eq("user_id", userId).in("id", created);

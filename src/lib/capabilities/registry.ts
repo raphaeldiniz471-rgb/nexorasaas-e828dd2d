@@ -87,6 +87,7 @@ registerModule(
     { id: "study", label: "estudos e preparação para provas", module: "studies", alsoIn: ["assistant"], signals: [/\b(estudar|estudos|plano de estudos|simulado|enem|vestibular|concurso|me preparar|professor particular)\b/], status: "active", tools: ["education.orchestrator"] },
     { id: "performance_analysis", label: "análise avançada de desempenho", module: "assistant", minLevel: "medium", signals: [/\banalise (avancada|completa|detalhada)\b.*\b(desempenho|rendimento|progresso)\b/, /\b(analise|analisar)\b.*\bmeu desempenho\b/], status: "active" },
     { id: "workflow", label: "fluxos de trabalho complexos e agente autônomo", module: "assistant", minLevel: "plus", signals: [/\b(workflow|fluxo de trabalho|agente autonomo|orquestr)/], status: "active" },
+    { id: "http_integration", label: "integrações HTTP com confirmação", module: "assistant", minLevel: "plus", signals: [/\bcurl\b|"openapi"\s*:|\b(?:integrar|integracao|conectar|automatizar|automacao)\b.*\b(?:api|http|webhook)\b/], status: "experimental", inputs: ["documentação", "credencial protegida", "confirmação"], outputs: ["workflow HTTP"], tools: ["protocol_synth", "workflow.http_request"] },
     { id: "write_text", label: "escrever e revisar textos", module: "assistant", signals: [/\b(escreva|redija|redacao|revise meu texto|traduza|resuma|resumo)\b/], exclude: [/\b(site|landing|pagina)\b/], status: "active" },
   ],
 );

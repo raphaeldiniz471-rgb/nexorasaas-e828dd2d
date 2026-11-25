@@ -184,7 +184,11 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
     if (protocolMode) {
       const { levelAllows, capabilityDeniedMessage } = await import("@/lib/assistant/levels");
-      plan = levelAllows(levelState.effective, "external_orchestration")
+      const { routeForUser } = await import("@/lib/capabilities/router.server");
+      const routed = await routeForUser(userId, "protocol_synth", { text: brainMessage, area: "assistant", level: levelState.effective });
+      plan = routed.decision !== "executar" && routed.message
+        ? { reply: routed.message, intent: "integracao_bloqueada", actions: [], suggestions: [] }
+        : levelAllows(levelState.effective, "external_orchestration")
         ? await (await import("@/lib/assistant/protocol-synth.server")).synthesizeProtocolTurn(brainMessage, historyList)
         : { reply: `${capabilityDeniedMessage("external_orchestration")}\n\n[Ver planos](/planos)`, intent: "integracao_sem_nivel", actions: [], suggestions: [] };
     }
@@ -397,12 +401,21 @@ export const saveAutomation = createServerFn({ method: "POST" })
 
 export const toggleAutomation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["active", "paused"]) }).parse(d))
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["active", "paused"]), confirmedExternal: z.boolean().optional(), updatedAt: z.string().max(100).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
+    const { hasHttpSteps } = await import("@/lib/assistant/http-request");
+    const { data: current } = await context.supabase.from("assistant_automations").select("workflow_def,updated_at,processing_status")
+      .eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+    if (!current) throw new Error("Automação não encontrada.");
+    if (hasHttpSteps(current.workflow_def) && data.status === "active") {
+      const { levelAllows } = await import("@/lib/assistant/levels");
+      if (!levelAllows((await resolveAssistantLevelState(context.userId)).effective, "external_orchestration")) throw new Error("Integrações externas exigem Plus.");
+      if (!data.confirmedExternal || data.updatedAt !== current.updated_at || current.processing_status === "running") throw new Error("Confirme a configuração atual e o resultado externo antes de reativar.");
+    }
     const { data: row, error } = await context.supabase
       .from("assistant_automations").update({ status: data.status })
-      .eq("id", data.id).eq("user_id", context.userId)
+      .eq("id", data.id).eq("user_id", context.userId).eq("updated_at", current.updated_at)
       .select("id,schedule_kind,weekday,run_time,run_at,timezone").single();
     if (error) throw error;
     await context.supabase.from("assistant_automations")

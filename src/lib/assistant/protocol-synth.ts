@@ -132,9 +132,14 @@ export function protocolInputs(draft: ProtocolDraft): string[] {
 
 export function compileProtocol(draft: ProtocolDraft, connectionIds: string[], inputs: Record<string, string>) {
   const checked = protocolDraftSchema.parse(draft);
+  for (const step of checked.steps) {
+    assertNoInlineSecrets(step.request);
+    if (step.request.connectionId !== DRAFT_CONNECTION) throw new Error("Rascunho não pode escolher uma conexão existente.");
+  }
   if (connectionIds.length !== checked.steps.length) throw new Error("Conexões incompletas.");
   const required = protocolInputs(checked);
-  if (required.some((key) => !inputs[key]?.trim() || /\{\{|\}\}/.test(inputs[key] ?? ""))) throw new Error("Preencha todos os campos necessários, sem novas variáveis.");
+  if (required.some((key) => ["constructor", "prototype", "__proto__"].includes(key))) throw new Error("Campo de entrada reservado.");
+  if (required.some((key) => !Object.hasOwn(inputs, key) || !inputs[key]?.trim() || /\{\{|\}\}/.test(inputs[key] ?? ""))) throw new Error("Preencha todos os campos necessários, sem novas variáveis.");
   const resolve = (value: JsonValue): JsonValue => {
     if (typeof value === "string") {
       const exact = value.match(/^\{\{input\.([\w-]+)\}\}$/)?.[1];

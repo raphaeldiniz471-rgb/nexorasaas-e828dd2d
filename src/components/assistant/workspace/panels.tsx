@@ -18,6 +18,7 @@ import {
 import { getTasks, updateTask, deleteTask } from "@/lib/tasks.functions";
 import { MemoryConfigPanel } from "./memory-config-panel";
 import { CONFIG_KEY } from "@/lib/assistant/memory-config";
+import { hasHttpSteps } from "@/lib/assistant/http-request";
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -234,18 +235,20 @@ export function AutomationsPanel() {
                   </div>
                 </div>
                 <Switch checked={a.status === "active"} onCheckedChange={(v) =>
-                  toggleFn({ data: { id: a.id, status: v ? "active" : "paused" } }).then(refresh)} />
+                  { if (v && hasHttpSteps(a.workflow_def) && !window.confirm("Ativar fará chamadas reais aos destinos salvos, inclusive operações ainda não testadas. Conferiu o resultado anterior no serviço antes de reativar?")) return;
+                  void toggleFn({ data: { id: a.id, status: v ? "active" : "paused", ...(v && hasHttpSteps(a.workflow_def) ? { confirmedExternal: true, updatedAt: a.updated_at } : {}) } }).then(refresh).catch((e) => toast.error(e instanceof Error ? e.message : "Não foi possível alterar a automação.")); }} />
                 <Button size="icon" variant="ghost" className="h-8 w-8" title="Executar agora"
-                  onClick={() => runFn({ data: { id: a.id } }).then((r: any) => {
+                  disabled={hasHttpSteps(a.workflow_def) && a.status !== "active"}
+                  onClick={() => { if (hasHttpSteps(a.workflow_def) && !window.confirm("Executar agora fará chamadas reais à API. Continuar?")) return; void runFn({ data: { id: a.id } }).then((r: any) => {
                     refresh();
                     r.status === "success" ? toast.success("Automação executada") : toast.error("Não consegui concluir essa ação.", { description: r.error });
-                  })}>
+                  }).catch(() => toast.error("Não foi possível executar.")); }}>
                   <Play className="h-3.5 w-3.5" />
                 </Button>
-                <Button size="icon" variant="ghost" className="h-8 w-8"
+                {!hasHttpSteps(a.workflow_def) && <Button size="icon" variant="ghost" className="h-8 w-8" title="Editar automação"
                   onClick={() => { setForm({ id: a.id, name: a.name, description: a.description ?? "", schedule_kind: a.schedule_kind, weekday: a.weekday ?? 0, run_time: String(a.run_time).slice(0, 5), action_kind: a.action_kind }); setOpen(true); }}>
                   <Pencil className="h-3.5 w-3.5" />
-                </Button>
+                </Button>}
                 <Button size="icon" variant="ghost" className="h-8 w-8"
                   onClick={() => delFn({ data: { id: a.id } }).then(() => { refresh(); toast.success("Automação excluída"); })}>
                   <Trash2 className="h-3.5 w-3.5" />

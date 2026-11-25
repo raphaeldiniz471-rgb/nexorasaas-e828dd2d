@@ -248,7 +248,7 @@ describe("automação externa: pausa e histórico", () => {
         return { data: table === "assistant_automation_runs" ? null : [], error: null };
       };
       const chain = {
-        select: (..._a: unknown[]) => chain, eq: (key: string, value: unknown) => { filters.push([key, value]); return chain; },
+        select: (..._a: unknown[]) => chain, eq: (key: string, value: unknown) => { filters.push([key, value]); return chain; }, contains: (..._a: unknown[]) => chain,
         order: (..._a: unknown[]) => chain, limit: (..._a: unknown[]) => chain, gte: (..._a: unknown[]) => chain, lte: (..._a: unknown[]) => chain,
         update: (p: Record<string, unknown>) => { patch = p; return chain; },
         insert: async (p: Record<string, unknown>) => { if (table === "assistant_automation_runs") runs.push(p); return { error: null }; },

@@ -17,6 +17,7 @@ import {
 import { completeSocialOAuth, startSocialOAuth } from "@/lib/social/oauth.functions";
 import { PLATFORMS, PLATFORM_FIELDS, PLATFORM_LABEL, PLATFORM_MODE, type Frequency, type Platform } from "@/lib/social/social";
 import socialPublishingCover from "@/assets/automations/publicacao-automatica-redes-sociais.png.asset.json";
+import { AutomationsPanel } from "../panels";
 
 /** Abre o popup oficial do TikTok/Instagram e conclui a conexão da conta. */
 async function connectSocialAccount(
@@ -133,7 +134,7 @@ export function AutomationsHub() {
       )}
       {view.k === "overview" && <Overview data={q.data} open={(id) => setView({ k: "detail", id })} />}
       {view.k === "mine" && (
-        <AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} />
+        <><AutomationsPanel /><AutomationCatalog data={q.data} open={(id) => setView({ k: "detail", id })} create={() => setView({ k: "wizard" })} /></>
       )}
       {view.k === "wizard" && q.data && <Wizard data={q.data} edit={view.edit} onDone={(id) => setView(id ? { k: "detail", id } : { k: "mine" })} />}
       {view.k === "detail" && q.data && <Detail data={q.data} id={view.id} back={() => setView({ k: "mine" })} edit={(a) => setView({ k: "wizard", edit: a })} />}

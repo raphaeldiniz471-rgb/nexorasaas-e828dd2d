@@ -96,7 +96,7 @@ export function understand(request: string): DocSpec {
     level,
     depth: completo ? "completo" : "padrao",
     wantsMindMap: /\bmapa\s+mental\b/.test(n(request)) && !/\bsem\s+(?:um\s+)?mapa\s+mental\b/.test(n(request)),
-    wantsExercises: !/sem exerc/.test(r),
+    wantsExercises: !/sem exerc/.test(n(r)) && (assessment || detectComposition(kind) === "didatico" || /com exerc|com quest/.test(n(r))),
     wantsImages: !/sem imag/.test(r) && !assessment,
     targetChapters: byPages ?? (assessment ? 3 : short ? 4 : completo ? 8 : 5),
     subject: detectSubject(`${topic} ${request}`),

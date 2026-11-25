@@ -9,6 +9,9 @@ import { understand } from "./brain";
 import { EngineError, buildMindMap, createExercises, findChapterImage, lessonToMaterial, planDocument, researchTopic, writeChapter } from "./engines.server";
 import { auditDocument, type Audit } from "./quality";
 import { buildPdf, planPages, readJpeg, renderDocumentPages, type EmbeddedImage } from "./render.server";
+import { editorialPlanningStep, editorialChapterStep } from "./editorial.server";
+import type { EditorialCheckpoint } from "./editorial";
+import { mapWithConcurrency } from "../async-pool";
 
 type Db = { from: (t: string) => any };
 
@@ -23,6 +26,7 @@ export type Checkpoint = {
   lesson?: { title: string; items: { kind: string; title: string; text: string }[] } | null;
   renderFixes?: number;
   started?: boolean;
+  editorial?: EditorialCheckpoint;
 };
 
 export type CreateOptions = { lesson?: Checkpoint["lesson"]; sourceLesson?: DocSpec["sourceLesson"]; kind?: DocSpec["kind"]; topic?: string; included?: boolean };
@@ -81,7 +85,8 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
   if (!target) {
     const words = lower.split(/\W+/).filter((w) => w.length > 3);
     target = [...model.chapters].sort((a, b) => words.filter((w) => b.title.toLowerCase().includes(w)).length - words.filter((w) => a.title.toLowerCase().includes(w)).length)[0];
-    if (target && !words.some((w) => target!.title.toLowerCase().includes(w))) target = undefined;
+    const title = target?.title.toLowerCase();
+    if (title && !words.some((w) => title.includes(w))) target = undefined;
   }
   const pending: string[] = [];
   let startState: JobState = "CREATING";
@@ -106,7 +111,9 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
   const version = doc.current_version + 1;
   await db.from("nexora_document_versions").insert({ document_id: documentId, user_id: userId, version, model, change_note: instruction.slice(0, 300) });
   await db.from("nexora_documents").update({ current_version: version, status: startState, updated_at: new Date().toISOString() }).eq("id", documentId);
-  const { data: job } = await db.from("nexora_document_jobs").insert({ document_id: documentId, user_id: userId, version, state: startState, progress: PROGRESS[startState], checkpoint: { pending } satisfies Checkpoint }).select("id").single();
+  const { data: prior } = await db.from("nexora_document_jobs").select("checkpoint").eq("document_id", documentId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const previous = (prior?.checkpoint ?? {}) as Checkpoint;
+  const { data: job } = await db.from("nexora_document_jobs").insert({ document_id: documentId, user_id: userId, version, state: startState, progress: PROGRESS[startState], checkpoint: { pending, ...(previous.material ? { material: previous.material } : {}), ...(previous.lesson ? { lesson: previous.lesson } : {}) } satisfies Checkpoint }).select("id").single();
   await log(db, { id: job.id, user_id: userId }, "document_version_created", `Versão ${version} criada: ${instruction.slice(0, 160)}`);
   return { jobId: job.id as string, version, target: target?.title ?? null };
 }
@@ -114,16 +121,16 @@ export async function editDocument(db: Db, userId: string, documentId: string, i
 async function loadImages(model: DocumentModel): Promise<Map<string, EmbeddedImage>> {
   const map = new Map<string, EmbeddedImage>();
   const urls = model.chapters.flatMap((c) => c.images.map((i) => i.url)).slice(0, 10);
-  await Promise.all(urls.map(async (url, i) => {
+  await mapWithConcurrency(urls, 3, async (url, i) => {
     try {
-      const r = await fetch(url, { headers: { "user-agent": "NexoraDocuments/1.0" } });
+      const r = await fetch(url, { headers: { "user-agent": "NexoraDocuments/1.0" }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
       const bytes = new Uint8Array(await r.arrayBuffer());
       if (bytes.length > 600_000) return;
       const img = readJpeg(bytes, `Im${i + 1}`);
       if (img) map.set(url, img);
     } catch { /* imagem indisponível: página segue só com texto */ }
-  }));
+  });
   return map;
 }
 
@@ -133,7 +140,11 @@ export async function runJobStep(db: Db, jobId: string) {
   if (job.state === "COMPLETED" || job.state === "FAILED") return job;
   const now = Date.now();
   if (job.locked_until && new Date(job.locked_until).getTime() > now) return job; // outra etapa em execução
-  await db.from("nexora_document_jobs").update({ locked_until: new Date(now + 300_000).toISOString() }).eq("id", jobId);
+  const { data: claimed, error: claimError } = await db.from("nexora_document_jobs")
+    .update({ locked_until: new Date(now + 120_000).toISOString() }).eq("id", jobId).eq("state", job.state)
+    .or(`locked_until.is.null,locked_until.lte.${new Date(now).toISOString()}`).select("id").maybeSingle();
+  if (claimError) throw new Error("Não foi possível reservar a próxima etapa do documento.");
+  if (!claimed) return job;
 
   const { data: doc } = await db.from("nexora_documents").select("*").eq("id", job.document_id).single();
   const { data: ver } = await db.from("nexora_document_versions").select("*").eq("document_id", job.document_id).eq("version", job.version).single();
@@ -167,12 +178,25 @@ export async function runJobStep(db: Db, jobId: string) {
         break;
       }
       case "PLANNING": {
-        const plan = await planDocument(spec, doc.user_id, cp.material ?? "");
-        model.metadata = plan.metadata;
-        model.chapters = plan.chapters;
-        cp.pending = plan.chapters.map((c) => c.id);
-        await db.from("nexora_documents").update({ title: plan.metadata.title }).eq("id", doc.id);
-        await log(db, job, "PLANNING", `Esqueleto criado: ${plan.chapters.length} capítulos.`);
+        cp.editorial ??= {};
+        if (!cp.editorial.disabled) {
+          try {
+            const ready = await editorialPlanningStep(spec, model, cp.editorial, doc.request, cp.material ?? "");
+            await log(db, job, "PLANNING", ready ? "Gemini revisou o tipo, os critérios de qualidade e a organização do documento." : "Gemini definiu o documento, seus critérios e a sequência de conteúdo.");
+            if (!ready) break;
+          } catch {
+            cp.editorial.disabled = true;
+            await log(db, job, "PLANNING", "Gemini indisponível ou resposta inválida. Planejamento nativo com as fontes encontradas; sem trocar para outro serviço pago.", "warn");
+          }
+        }
+        if (cp.editorial.disabled) {
+          const plan = await planDocument(spec, doc.user_id, cp.material ?? "");
+          model.metadata = plan.metadata;
+          model.chapters = plan.chapters;
+        }
+        cp.pending = model.chapters.map((c) => c.id);
+        await db.from("nexora_documents").update({ title: model.metadata.title }).eq("id", doc.id);
+        await log(db, job, "PLANNING", `Estrutura criada: ${model.chapters.length} capítulos.`);
         state = "CREATING";
         break;
       }
@@ -180,6 +204,30 @@ export async function runJobStep(db: Db, jobId: string) {
       case "CORRECTING": {
         const pending = (cp.pending ?? model.chapters.filter((c) => c.status === "planned").map((c) => c.id)).filter((id) => model.chapters.some((c) => c.id === id));
         if (!pending.length) { state = state === "CORRECTING" ? "RENDERING" : "VISUALIZING"; break; }
+        cp.editorial ??= {};
+        if (!cp.editorial.disabled) {
+          const id = pending[0];
+          const chapter = model.chapters.find((item) => item.id === id);
+          if (!chapter) throw new Error("Capítulo não encontrado.");
+          try {
+            const editNote = (chapter as Chapter & { editNote?: string }).editNote;
+            const written = await editorialChapterStep(model, chapter, cp.editorial, cp.material ?? "", doc.request, editNote);
+            await log(db, job, state, written ? `Capítulo "${chapter.title}" redigido e revisado pelo Gemini; citações conferidas no material.` : `Gemini: ${cp.editorial.chapter?.phase === "revise" ? "corrigindo" : "revisando"} "${chapter.title}".`);
+            if (written) {
+              delete (written as Chapter & { editNote?: string }).editNote;
+              const idx = model.chapters.findIndex((item) => item.id === written.id);
+              model.chapters[idx] = written;
+              cp.pending = pending.filter((item) => item !== written.id);
+              progress = 20 + Math.round(model.chapters.filter((item) => item.status !== "planned").length / model.chapters.length * 50);
+            }
+            break;
+          } catch {
+            cp.editorial.disabled = true;
+            delete cp.editorial.chapter;
+            if (model.editorial) model.editorial.provider = "mixed";
+            await log(db, job, state, "Gemini indisponível ou conteúdo não validado. Continuação extrativa nativa; a revisão automática não é garantia de veracidade.", "warn");
+          }
+        }
         // Content Engine em paralelo: até 3 capítulos por etapa, cada um validado isoladamente.
         const batch = pending.slice(0, 3);
         const results = await Promise.allSettled(batch.map(async (id) => {
@@ -188,6 +236,7 @@ export async function runJobStep(db: Db, jobId: string) {
           const tries = cp.repairs?.[id] ?? 0;
           const fix = ch.editNote ?? (state === "CORRECTING" || tries > 0 ? "O capítulo anterior ficou curto ou incompleto. Escreva todas as seções com profundidade (mínimo 450 caracteres por seção)." : undefined);
           const written = await writeChapter(spec, model, ch, doc.user_id, cp.material ?? "", fix);
+          written.generation = { provider: "native", reviewed: false };
           delete (written as Chapter & { editNote?: string }).editNote;
           written.images = ch.images;
           return { idx, written };
@@ -208,7 +257,7 @@ export async function runJobStep(db: Db, jobId: string) {
           await log(db, job, "document_image_search_started", "Pesquisando recursos visuais com fonte e licença...");
           const needs = model.chapters.filter((c) => !c.images.length).slice(0, 12);
           const exclude = new Set(model.chapters.flatMap((c) => c.images.map((x) => x.url)));
-          const found = await Promise.all(needs.map((c) => findChapterImage(spec, c, exclude)));
+          const found = await mapWithConcurrency(needs, 3, (c) => findChapterImage(spec, c, exclude));
           const assets: Record<string, unknown>[] = [];
           needs.forEach((c, i) => {
             const img = found[i];
@@ -266,8 +315,9 @@ export async function runJobStep(db: Db, jobId: string) {
           await log(db, job, "document_generation_completed", `Documento validado (nota ${audit.score}${audit.metrics.sparsePages ? `, ${audit.metrics.sparsePages} página(s) com pouco conteúdo` : ""}). PDF pronto.`);
         } else if (fixable.length || exFix) {
           cp.repairs = cp.repairs ?? {};
-          const ids = [...new Set(fixable.map((i) => i.target!))];
-          ids.forEach((id) => { cp.repairs![id] = (cp.repairs![id] ?? 0) + 1; });
+          const ids = [...new Set(fixable.flatMap((i) => i.target ? [i.target] : []))];
+          const repairs = cp.repairs;
+          ids.forEach((id) => { repairs[id] = (repairs[id] ?? 0) + 1; });
           cp.pending = ids;
           if (exFix) { cp.exerciseRepairs = (cp.exerciseRepairs ?? 0) + 1; model.exercises = await createExercises(spec, model, doc.user_id); }
           await log(db, job, "document_validation_failed", `Correção automática: ${audit.issues.map((i) => i.message).join(" ")}`, "warn");
@@ -291,7 +341,7 @@ export async function runJobStep(db: Db, jobId: string) {
     const msg = e instanceof Error ? e.message : String(e);
     const attempts = (job.attempts ?? 0) + 1;
     const failed = attempts >= 3 || (e instanceof EngineError && e.stage === "AUDITING");
-    const friendly = /limit|402|403|credit/i.test(msg) ? "A inteligência da Nexora está temporariamente sem capacidade (limite de uso de IA atingido)." : msg.slice(0, 300);
+    const friendly = /429|quota/i.test(msg) ? "O serviço atingiu seu limite de uso. Tente novamente mais tarde." : /401|403/i.test(msg) ? "O serviço recusou o acesso. Verifique a conexão configurada." : msg.slice(0, 300);
     await log(db, job, state, failed ? `Falhou: ${friendly}` : `Etapa falhou, tentando de novo (${attempts}/3): ${friendly}`, "error");
     await db.from("nexora_document_jobs").update({ state: failed ? "FAILED" : state, attempts, error: friendly, checkpoint: cp, locked_until: null, updated_at: new Date().toISOString() }).eq("id", jobId);
     if (failed) {

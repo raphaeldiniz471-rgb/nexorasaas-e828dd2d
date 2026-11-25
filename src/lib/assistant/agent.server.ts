@@ -416,6 +416,19 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     const title = String(a.title ?? "Documento Nexora").trim().slice(0, 120);
     const content = String(a.content ?? "").trim();
     if (!content) return { type: "create_pdf", ok: false, label: "Criar PDF", error: "Conteúdo ausente" };
+    if (a.output === "xlsx" && a.workbook) {
+      const { compileWorkbook } = await import("../documents/spreadsheet");
+      const { exportWorkbookXlsx, XLSX_MIME } = await import("../documents/xlsx.server");
+      const workbook = compileWorkbook(a.workbook, String(a.workbookInput ?? ""));
+      const base64 = await exportWorkbookXlsx(workbook);
+      const filename = `${title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "planilha"}.xlsx`;
+      const { data, error } = await c.supabase.from("assistant_artifacts").insert({
+        user_id: c.userId, conversation_id: c.conversationId, kind: "document", title, filename, mime_type: XLSX_MIME,
+        content_text: content, content_base64: base64, metadata: { format: "xlsx", assistant_level: c.level, workbook: workbook.spec },
+      }).select("id,filename,mime_type").single();
+      if (error || !data) return { type: "create_pdf", ok: false, label: "Criar planilha", error: "Não foi possível salvar a planilha." };
+      return { type: "create_pdf", ok: true, label: `Criou a planilha editável “${title}”`, entity: "artifact", entityId: data.id, artifact: { id: data.id, filename: data.filename, mimeType: data.mime_type } };
+    }
     const { createAssistantPdf } = await import("./pdf.server");
     const { createMindMapPdfDocument, validateMindMapDoc } = await import("./mindmap-pdf.server");
     const mindMapValidation = a.mindmap ? validateMindMapDoc(a.mindmap) : null;

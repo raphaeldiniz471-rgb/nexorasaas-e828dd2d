@@ -69,6 +69,8 @@ export type Chapter = {
   referenceIds: string[];
   status: "planned" | "written" | "approved";
   fingerprint?: string;
+  sourceKeys?: string[];
+  generation?: { provider: "gemini" | "native"; reviewed: boolean };
 };
 
 export type DocumentModel = {
@@ -86,6 +88,7 @@ export type DocumentModel = {
   exercises: Exercise[];
   references: Reference[];
   conclusion: string;
+  editorial?: { definition: string; qualityCriteria: string[]; organization: string; provider: "gemini" | "native" | "mixed"; model?: string };
 };
 
 export type JobState =

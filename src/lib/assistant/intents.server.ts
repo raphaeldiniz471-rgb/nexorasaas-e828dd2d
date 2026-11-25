@@ -140,7 +140,7 @@ async function buildMindMapWorkbook(input: IntentTurnInput, topic: string, noun 
       const { createDocument } = await import("@/lib/documents/orchestrator.server");
       const { documentId, jobId } = await createDocument(supabaseAdmin as never, input.userId, input.message, null);
       return {
-        reply: `✓ Pedido entendido\n✓ Estrutura definida\n⏳ Criando seu material\n\nEstou criando ${noun} sobre **${topic}**. O PDF vai aparecer aqui no chat assim que ficar pronto.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
+        reply: `Pedido recebido. Vou planejar, escrever e revisar ${noun} sobre **${topic}**, usando as fontes encontradas. O PDF aparecerá aqui quando estiver concluído.\n\n[[nx-doc-job:${documentId}|${jobId}]]`,
         intent: "criar_apostila",
         actions: [],
         suggestions: [{ label: "Abrir documentos", prompt: "Abrir meus documentos" }],
@@ -420,43 +420,27 @@ export function parseSheet(raw: string | null, topic: string): import("./pdf.ser
 }
 
 async function buildSpreadsheet(input: IntentTurnInput, topic: string): Promise<AssistantPlan> {
-  const instruction = [
-    "TAREFA: montar uma PLANILHA. Responda APENAS com JSON válido, sem texto fora dele, no formato:",
-    '{"title":"...","columns":["..."],"rows":[["..."]],"totals":["..."] ou null,"notes":"..." ou null}',
-    "- 3 a 10 colunas úteis para o objetivo do pedido; cada linha tem exatamente o mesmo número de colunas.",
-    "- Use SOMENTE valores que o usuário informou. Nunca invente números, preços, datas ou nomes.",
-    "- Se o usuário não deu valores, crie um MODELO: preencha só as colunas descritivas que são estrutura (ex.: categorias, dias da semana, matérias) e deixe os campos numéricos vazios (\"\").",
-    "- totals: só quando houver valores numéricos informados; some corretamente, senão null.",
-    "- Valores monetários no formato brasileiro (R$ 1.234,56).",
-  ].join("\n");
-  let table: import("./pdf.server").SheetTable | null = null;
-  for (let attempt = 0; attempt < 2 && !table; attempt += 1) {
-    const raw = await generateContent({
-      kind: "write_text", level: input.level, userId: input.userId, userMessage: input.message,
-      history: input.history, extraInstruction: instruction,
-    }).catch(() => null);
-    table = parseSheet(raw, topic);
-  }
-  if (!table) {
+  try {
+    const { generateSpreadsheet } = await import("../documents/spreadsheet.server");
+    const { workbookToTable } = await import("../documents/spreadsheet");
+    const userHistory = (input.history ?? []).filter((turn) => turn.role === "user").map((turn) => turn.content);
+    const workbook = await generateSpreadsheet(input.message, userHistory);
+    const table = workbookToTable(workbook);
+    const md = [`| ${table.columns.join(" | ")} |`, `| ${table.columns.map(() => "---").join(" | ")} |`, ...table.rows.map((row) => `| ${row.join(" | ")} |`)].join("\n");
     return {
-      reply: "Não consegui montar a planilha agora. Peça novamente em instantes que eu gero o PDF.",
+      reply: `Preparei **${table.title}**: planilha editável com orientações, dados e resumo, além da versão em PDF. Os cálculos são feitos pela Nexora; campos sem dados ficam vazios.`,
+      intent: "criar_planilha",
+      actions: [
+        { type: "create_pdf", title: table.title, content: md, table },
+        { type: "create_pdf", title: table.title, content: md, workbook: workbook.spec, workbookInput: [...userHistory.slice(-6), input.message].join("\n"), output: "xlsx" },
+      ],
+      suggestions: [{ label: "Adicionar colunas", prompt: "Adicione mais colunas nessa planilha." }, { label: "Preencher com meus dados", prompt: "Vou te passar os valores para preencher a planilha." }],
+    };
+  } catch {
+    return {
+      reply: `Não consegui concluir a planilha sobre ${topic} com os dados validados agora. O Gemini pode estar indisponível ou ter atingido sua cota; não troquei para outro serviço pago.`,
       intent: "criar_planilha_falhou", actions: [],
       suggestions: [{ label: "Tentar de novo", prompt: input.message }],
     };
   }
-  const empty = table.rows.every((r) => r.every((c, i) => i === 0 || !c));
-  const md = [
-    `| ${table.columns.join(" | ")} |`, `| ${table.columns.map(() => "---").join(" | ")} |`,
-    ...table.rows.map((r) => `| ${r.join(" | ")} |`),
-    ...(table.totals ? [`| ${table.totals.join(" | ")} |`] : []),
-  ].join("\n");
-  return {
-    reply: `Criei a planilha **${table.title}** com ${table.columns.length} colunas e ${table.rows.length} linhas${empty ? " (modelo pronto para preencher)" : ""}. O PDF está logo abaixo.`,
-    intent: "criar_planilha",
-    actions: [{ type: "create_pdf" as const, title: table.title, content: md, table }],
-    suggestions: [
-      { label: "Adicionar colunas", prompt: "Adicione mais colunas nessa planilha." },
-      { label: "Preencher com meus dados", prompt: "Vou te passar os valores para preencher a planilha." },
-    ],
-  };
 }

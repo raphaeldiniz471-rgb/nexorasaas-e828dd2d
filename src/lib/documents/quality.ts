@@ -12,7 +12,8 @@ const chars = (m: DocumentModel["chapters"][number]) =>
 export function auditDocument(model: DocumentModel, file?: { base64: string; pageCount: number; brokenLinks: number; overfull?: number; layout?: { sparsePages: number; overflowOps: number } }): Audit {
   const issues: Issue[] = [];
   const total = model.chapters.reduce((n, c) => n + chars(c), 0);
-  if (model.chapters.length < 3) issues.push({ area: "conteudo", code: "few_chapters", message: "Poucos capítulos para uma apostila completa.", module: "planning" });
+  const compact = ["resumo", "lista", "prova", "simulado", "revisao"].includes(model.spec.kind);
+  if (model.chapters.length < (compact ? 1 : 3)) issues.push({ area: "conteudo", code: "few_chapters", message: "Poucos capítulos para o tipo de documento solicitado.", module: "planning" });
   const seen = new Map<string, string>();
   for (const c of model.chapters) {
     if (c.status === "planned" || chars(c) < MIN_CHAPTER_CHARS || c.sections.length < 2)
@@ -32,7 +33,7 @@ export function auditDocument(model: DocumentModel, file?: { base64: string; pag
     let head = "";
     try { head = atob(file.base64.slice(0, 16)); } catch { /* inválido */ }
     if (!head.startsWith("%PDF-")) issues.push({ area: "arquivo", code: "invalid_pdf", message: "Arquivo PDF inválido.", module: "render" });
-    if (file.pageCount < 5) issues.push({ area: "arquivo", code: "few_pages", message: "PDF com poucas páginas.", module: "render" });
+    if (file.pageCount < (compact ? 2 : 5)) issues.push({ area: "arquivo", code: "few_pages", message: "PDF com poucas páginas para este tipo de documento.", module: "render" });
     if (file.brokenLinks > 0) issues.push({ area: "visual", code: "broken_links", message: `${file.brokenLinks} link(s) interno(s) sem destino.`, module: "render" });
   }
   // Imagens: toda imagem precisa de legenda e fonte/licença; nenhuma repetida.

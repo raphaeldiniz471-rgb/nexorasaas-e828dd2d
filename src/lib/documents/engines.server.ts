@@ -1,8 +1,8 @@
 /**
  * Engines do Nexora Document Creation System — 100% nativos (sem IA externa).
  * Research → Planning → Content → Exercise → Mind Map → Image.
- * Todo texto é extraído de fontes públicas pesquisadas (Wikipédia pt),
- * organizado por regras determinísticas. Nada é inventado.
+ * Reserva extrativa nativa; o orquestrador aplica Gemini quando disponível.
+ * Atribuição a fontes não equivale a garantia de veracidade.
  */
 import { pedagogy } from "./brain";
 import type { Chapter, DocSpec, DocumentModel, Exercise, ImageAsset, MindNode, Reference, Visual } from "./model";
@@ -43,7 +43,7 @@ function parseExtract(title: string, ref: string, extract: string): SourceSectio
 async function wikiJson<T>(params: Record<string, string>): Promise<T | null> {
   try {
     const q = new URLSearchParams({ format: "json", origin: "*", ...params });
-    const res = await fetch(`${WIKI}?${q}`, { headers: UA });
+    const res = await fetch(`${WIKI}?${q}`, { headers: UA, signal: AbortSignal.timeout(12000) });
     return res.ok ? ((await res.json()) as T) : null;
   } catch { return null; }
 }
@@ -104,7 +104,8 @@ const sectionText = (s: SourceSection) => s.parts.map((p) => p.text).join("\n");
 /* ───────────── Planning Engine ───────────── */
 export async function planDocument(spec: DocSpec, _userId: string | null, material: string): Promise<Pick<DocumentModel, "metadata" | "chapters">> {
   const src = readMaterial(material).filter((s) => sectionText(s).length >= 500);
-  if (src.length < 2) throw new EngineError("PLANNING", `O material encontrado sobre "${spec.topic}" é pequeno demais para uma apostila.`);
+  const minimum = ["resumo", "lista", "prova", "simulado", "revisao"].includes(spec.kind) ? 1 : 3;
+  if (src.length < minimum) throw new EngineError("PLANNING", `O material encontrado sobre "${spec.topic}" é pequeno demais para este documento.`);
   const max = Math.max(2, Math.min(16, spec.targetChapters || 8));
   const chapters: Chapter[] = src.slice(0, max).map((s, i) => ({
     id: `c${i + 1}`,
@@ -296,7 +297,7 @@ async function commonsImage(spec: DocSpec, chapter: Chapter, exclude: Set<string
   for (const q of queries) {
     try {
       const u = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrnamespace: "6", gsrsearch: `${q} filetype:bitmap`, gsrlimit: "6", prop: "imageinfo", iiprop: "url|size|mime|extmetadata", iiurlwidth: "900" });
-      const r = await fetch(`${COMMONS}?${u}`, { headers: UA });
+      const r = await fetch(`${COMMONS}?${u}`, { headers: UA, signal: AbortSignal.timeout(8000) });
       if (!r.ok) continue;
       const j = (await r.json()) as { query?: { pages?: Record<string, { title: string; imageinfo?: { thumburl?: string; descriptionurl?: string; width: number; height: number; mime: string; extmetadata?: Record<string, { value?: string }> }[] }> } };
       for (const p of Object.values(j.query?.pages ?? {})) {

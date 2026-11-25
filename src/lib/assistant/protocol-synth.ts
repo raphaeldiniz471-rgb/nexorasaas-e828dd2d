@@ -18,6 +18,7 @@ export const protocolDraftSchema = z.object({
   name: z.string().min(1).max(120),
   steps: z.array(requestSchema).min(1).max(10),
   source: z.enum(["curl", "openapi", "documented"]),
+  inputTypes: z.record(z.string().regex(/^[\w-]{1,80}$/), z.enum(["string", "number", "integer", "boolean"])).optional(),
 }).strict();
 export type ProtocolDraft = z.infer<typeof protocolDraftSchema>;
 export type ProtocolStep = ProtocolDraft["steps"][number];
@@ -135,7 +136,17 @@ export function compileProtocol(draft: ProtocolDraft, connectionIds: string[], i
   const required = protocolInputs(checked);
   if (required.some((key) => !inputs[key]?.trim() || /\{\{|\}\}/.test(inputs[key] ?? ""))) throw new Error("Preencha todos os campos necessários, sem novas variáveis.");
   const resolve = (value: JsonValue): JsonValue => {
-    if (typeof value === "string") return value.replace(/\{\{input\.([\w-]+)\}\}/g, (_, key: string) => inputs[key] ?? "");
+    if (typeof value === "string") {
+      const exact = value.match(/^\{\{input\.([\w-]+)\}\}$/)?.[1];
+      const type = exact ? checked.inputTypes?.[exact] : undefined;
+      const raw = exact ? inputs[exact] ?? "" : "";
+      if (type === "integer" || type === "number") {
+        const n = Number(raw); if (!Number.isFinite(n) || (type === "integer" && !Number.isInteger(n))) throw new Error(`Informe um número válido em ${exact}.`);
+        return n;
+      }
+      if (type === "boolean") { if (!["true", "false"].includes(raw)) throw new Error(`Informe true ou false em ${exact}.`); return raw === "true"; }
+      return value.replace(/\{\{input\.([\w-]+)\}\}/g, (_, key: string) => inputs[key] ?? "");
+    }
     if (Array.isArray(value)) return value.map(resolve);
     if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolve(v)]));
     return value;
@@ -149,6 +160,7 @@ export function compileProtocol(draft: ProtocolDraft, connectionIds: string[], i
     });
     assertNoInlineSecrets(request);
     const deps = [...new Set([...JSON.stringify(request).matchAll(/\{\{([\w-]+)(?:\.[\w-]+)*\}\}/g)].map((m) => m[1]).filter((s): s is string => !!s))];
+    if (deps.some((id) => !checked.steps.slice(0, i).some((s) => s.id === id))) throw new Error("Variável deve apontar para uma etapa anterior existente.");
     // Preserve the declared order even when two requests have no data dependency.
     const previous = checked.steps[i - 1]?.id;
     return { id: step.id, kind: "http_request" as const, http: request, dependsOn: [...new Set([...deps, ...(previous ? [previous] : [])])], retries: 0 };
@@ -174,6 +186,7 @@ export function documentedDraft(candidate: unknown, evidence: string): ProtocolD
   for (const step of draft.steps) {
     // The model can organize literal data, never invent the target or method.
     if (!evidence.includes(step.request.url) || !new RegExp(`\\b${step.request.method}\\b`, "i").test(evidence)) throw new Error("Endereço ou método sem evidência na documentação.");
+    if ((step.auth.type === "bearer" && !/\bbearer\b/i.test(evidence)) || (step.auth.type === "basic" && !/\bbasic\b/i.test(evidence)) || (step.auth.type === "header" && !evidence.includes(step.auth.name))) throw new Error("Autenticação sem evidência na documentação.");
     assertNoInlineSecrets(step.request);
     for (const [key, value] of Object.entries(step.request.headers)) if (!evidence.includes(key) || !evidence.includes(value)) throw new Error("Cabeçalho sem evidência.");
     const checkBody = (v: JsonValue): void => {
@@ -186,4 +199,11 @@ export function documentedDraft(candidate: unknown, evidence: string): ProtocolD
   }
   compileProtocol(draft, draft.steps.map(() => DRAFT_CONNECTION), Object.fromEntries(protocolInputs(draft).map((k) => [k, "valor"])));
   return draft;
+}
+
+export function readTestRequest(def: unknown, stepId: string) {
+  const list = z.object({ steps: z.array(z.object({ id: z.string(), http: httpRequestSchema.optional() })) }).parse(def);
+  const request = list.steps.find((s) => s.id === stepId)?.http;
+  if (!request || request.method !== "GET" || /\{\{|\}\}/.test(JSON.stringify(request))) throw new Error("Teste automático só aceita GET sem variáveis pendentes; operações de escrita precisam de execução real confirmada.");
+  return request;
 }

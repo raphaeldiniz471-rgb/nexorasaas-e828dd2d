@@ -42,6 +42,7 @@ export type AssistantPlan = {
   actions: AssistantActionInput[];
   suggestions: Suggestion[];
   needsClarification?: string | null;
+  protocol?: import("./protocol-synth").ProtocolDraft;
 };
 
 // ---------------------------------------------------------------- utilidades

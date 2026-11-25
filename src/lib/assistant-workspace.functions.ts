@@ -244,7 +244,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 6. persiste resposta
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
-      actions: { executed, suggestions: plan.suggestions, ...((plan as { protocol?: unknown }).protocol ? { protocol: (plan as { protocol?: unknown }).protocol } : {}) } as never,
+      actions: { executed, suggestions: plan.suggestions, ...(plan.protocol ? { protocol: plan.protocol } : {}) } as never,
       metadata: { intent: plan.intent, mode: route.mode, sources: researchSources, orchestration } as never,
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;

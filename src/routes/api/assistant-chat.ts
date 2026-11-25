@@ -151,6 +151,12 @@ async function handleAssistantPost(request: Request): Promise<Response> {
           return streamFinal(text, messages);
         };
 
+        // Integrations need the protected form; this streaming widget never receives credentials.
+        const { isProtocolRequest } = await import("@/lib/assistant/protocol-synth");
+        if (!courseContext && isProtocolRequest(current)) {
+          return streamFinal("Para criar uma integração com segurança, use o Assistente completo. Lá eu reviso o cURL ou a documentação e peço as chaves em um formulário protegido, sem guardá-las na conversa.\n\n[Abrir Assistente](/assistente)", []);
+        }
+
         // Cálculos são resolvidos antes de busca ou geração textual. Isso impede
         // que uma expressão seja interpretada como assunto enciclopédico.
         const mathAnswer = solveMath(current);

@@ -99,10 +99,14 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     const attachments = data.attachments ?? [];
     const images = attachments.filter((a) => a.dataUrl);
     const texts = attachments.filter((a) => a.text);
-    const visibleText = data.message.trim() || (images.length ? "Analise a imagem enviada." : "Analise o arquivo enviado.");
+    const { isProtocolRequest, sanitizeProtocolText } = await import("@/lib/assistant/protocol-synth");
+    const rawVisible = data.message.trim() || (images.length ? "Analise a imagem enviada." : "Analise o arquivo enviado.");
+    // Credentials pasted into chat never reach history, research or model context.
+    const sensitive = (s: string) => isProtocolRequest(s) || /\bcurl\b|authorization\s*:|bearer\s|api[-_ ]?key|x-api|\btoken\b/i.test(s);
+    const visibleText = sensitive(rawVisible) ? sanitizeProtocolText(rawVisible) : rawVisible;
     const brainMessage = [
       visibleText,
-      ...texts.map((t) => `\n\n[Arquivo: ${t.name}]\n${t.text}`),
+      ...texts.map((t) => `\n\n[Arquivo: ${t.name}]\n${t.text && sensitive(t.text) ? sanitizeProtocolText(t.text) : t.text}`),
       images.length ? `\n\n[${images.length} imagem(ns) anexada(s)]` : "",
     ].join("");
 
@@ -133,6 +137,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
         .eq("conversation_id", conversationId).eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
     ]);
     const historyList = (history.data ?? []).slice().reverse().slice(0, -1);
+    const protocolMode = !data.voiceMode && !images.length && isProtocolRequest(brainMessage, historyList);
 
     // 3.1 Intelligence Router — decide fontes automaticamente
     const startedAt = Date.now();
@@ -148,7 +153,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     // Pesquisa, base Nexora, curso e nível rodam em paralelo (mesmo conteúdo, menos espera).
     const [researchOut, kbDocs, course, levelState] = await Promise.all([
-      route.needsResearch && !generativeIntent
+      route.needsResearch && !generativeIntent && !protocolMode
         ? import("@/lib/assistant/research.server").then((m) =>
             Promise.race([
               m.research(route.queries).then((r) => ({ block: m.formatResearchBlock(r), r })),
@@ -157,13 +162,13 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
             ]),
           )
         : Promise.resolve(null),
-      route.needsNexoraKb && !generativeIntent
+      route.needsNexoraKb && !generativeIntent && !protocolMode
         ? import("@/lib/assistant/knowledge.server").then((m) =>
             m.loadKnowledge(supabase, brainMessage).then((docs) => ({ block: m.formatKnowledgeBlock(docs), docs })),
           )
         : Promise.resolve(null),
       // Banco do curso de concurso selecionado (questões reais/adaptadas, aulas, leis) — sem IA externa.
-      !generativeIntent && !data.voiceMode
+      !generativeIntent && !data.voiceMode && !protocolMode
         ? import("@/lib/education/concursos.server").then((m) => m.courseKnowledge(userId, brainMessage)).catch(() => null)
         : Promise.resolve(null),
       resolveAssistantLevelState(userId),
@@ -177,7 +182,13 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
 
     // 4. plano (imagens → análise visual real)
     let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
-    if (images.length) {
+    if (protocolMode) {
+      const { levelAllows, capabilityDeniedMessage } = await import("@/lib/assistant/levels");
+      plan = levelAllows(levelState.effective, "external_orchestration")
+        ? await (await import("@/lib/assistant/protocol-synth.server")).synthesizeProtocolTurn(brainMessage, historyList)
+        : { reply: `${capabilityDeniedMessage("external_orchestration")}\n\n[Ver planos](/planos)`, intent: "integracao_sem_nivel", actions: [], suggestions: [] };
+    }
+    if (!plan && images.length) {
       const { analyzeImages } = await import("@/lib/assistant/vision.server");
       const vision = await analyzeImages({
         message: data.message.trim(),
@@ -233,7 +244,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 6. persiste resposta
     const { data: aiMsg, error: amErr } = await supabase.from("assistant_messages").insert({
       conversation_id: conversationId, user_id: userId, role: "assistant", content: reply,
-      actions: { executed, suggestions: plan.suggestions } as never,
+      actions: { executed, suggestions: plan.suggestions, ...((plan as { protocol?: unknown }).protocol ? { protocol: (plan as { protocol?: unknown }).protocol } : {}) } as never,
       metadata: { intent: plan.intent, mode: route.mode, sources: researchSources, orchestration } as never,
     }).select("id,role,content,actions,metadata,created_at").single();
     if (amErr) throw amErr;

@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { ArrowUp, Loader2, Paperclip, CheckCircle2, AlertTriangle, Sparkles, RotateCcw, X as XIcon, FileText, Download, Presentation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DocJobCard } from "@/components/assistant/doc-job-card";
+import { ProtocolCard } from "@/components/assistant/workspace/protocol-card";
 import { downloadAssistantArtifact, listMemories, listMessages, sendAssistantMessage } from "@/lib/assistant-workspace.functions";
 import { preferredName } from "@/lib/assistant/memory-config";
 import { toast } from "sonner";
@@ -331,6 +332,7 @@ function MessageBubble({ message, onAction, onArtifact }: { message: Msg; onActi
       {[...message.content.matchAll(/\[\[nx-slides:([0-9a-f-]{36})\]\]/g)].map((x) => (
         <Button key={x[1]} asChild variant="outline" className="w-full justify-start gap-2"><a href={`/apresentacoes/${x[1]}`}><Presentation className="h-4 w-4 text-primary" />Abrir apresentação</a></Button>
       ))}
+      {message.actions?.protocol && !message.id.startsWith("tmp-") && <ProtocolCard messageId={message.id} draft={message.actions.protocol} />}
 
       {executed.length > 0 && (
         <div className="space-y-1 rounded-xl border border-border/60 bg-card/40 px-3 py-2">

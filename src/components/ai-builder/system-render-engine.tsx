@@ -1613,7 +1613,7 @@ function SectionRenderer(p: RendererProps) {
   if (typeof console !== "undefined") {
     console.error(
       `[RENDER_SECTION_KIND_UNSUPPORTED] kind "${section.kind ?? ""}" não possui componente registrado. ` +
-      `O Renderer não infere nem substitui componentes. Kinds válidos: ${KNOWN_SECTION_KINDS_LOCAL.join(", ")}.`,
+      `O Renderer não infere nem substitui componentes. Kinds válidos: ${(KNOWN_SECTION_KINDS_LOCAL as readonly string[]).join(", ")}.`,
     );
   }
   return (

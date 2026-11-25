@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parse, quote } from "shell-quote";
+import { parse } from "shell-quote";
 import { connectionSchema, httpRequestSchema, publicHttpsUrl, type HttpConnection, type JsonValue } from "./http-request";
 
 // Drafts contain configuration only. Credentials enter through the protected form.
@@ -42,19 +42,10 @@ export function sanitizeProtocolText(raw: string): string {
     .replace(/([?&](?:[^=&#\s]*(?:token|key|secret|password|senha)[^=&#\s]*)=)[^&#\s'"<>]+/gi, `$1${HIDDEN}`)
     .replace(/((?:"|')(?:[^"']*(?:token|secret|password|api[_-]?key|senha|chave)[^"']*)(?:"|')\s*:\s*)("(?:\\.|[^"\\])*"|'[^']*')/gi, `$1"${HIDDEN}"`)
     .replace(/((?:authorization|[\w-]*(?:api[_-]?key|token|secret)|cookie)\s*:\s*)([^\r\n'"]+)/gi, (_, prefix: string, value: string) => `${prefix}${/^bearer\s/i.test(value) ? "Bearer " : /^basic\s/i.test(value) ? "Basic " : ""}${HIDDEN}`)
-    .replace(/((?:senha|chave(?:\s+da\s+api)?|token|segredo)\s*(?:é|e|:|=)\s*)[^\s,;]+/gi, `$1${HIDDEN}`);
-  // Basic credentials and sensitive headers without conventional names.
-  safe = safe.replace(/(?:^|\n)\s*curl\b[\s\S]*?(?=\n\s*curl\b|\n```|$)/g, (command) => {
-    try {
-      const tokens = words(command);
-      for (let i = 1; i < tokens.length; i++) {
-        const token = tokens[i];
-        if (token === "-u" || token === "--user") { tokens[i + 1] = HIDDEN; i++; }
-      }
-      return quote(tokens);
-    } catch { return command.replace(/((?:-u|--user)\s+)(?:'[^']*'|"[^"]*"|\S+)/g, `$1'${HIDDEN}'`); }
-  });
-  return safe;
+    .replace(/\b((?:[\w-]*(?:api[_-]?key|token|secret|password|passwd)[\w-]*)\s*[=:]\s*)(?!\[CHAVE_PROTEGIDA\])[^\s,;'"&]+/gi, `$1${HIDDEN}`)
+    .replace(/((?:senha|chave(?:\s+da\s+api)?|segredo)\s*(?:é|:|=)\s*)[^\s,;]+/gi, `$1${HIDDEN}`);
+  // Basic credentials keep the original text layout so separate commands stay separate.
+  return safe.replace(/((?:^|\s)(?:-u|--user)\s+)(?:'[^']*'|"[^"]*"|\S+)/g, `$1'${HIDDEN}'`);
 }
 
 export function isProtocolRequest(message: string, history: { role: string; content: string }[] = []): boolean {

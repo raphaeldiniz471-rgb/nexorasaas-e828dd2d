@@ -527,6 +527,7 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     }
   },
   async create_automation(a, c) {
+    if (hasHttpSteps(a.workflow_def)) return { type: "create_automation", ok: false, label: "Criar integração", error: "Integrações HTTP precisam do formulário protegido e da revisão antes de ativar." };
     const { levelAllows } = await import("./levels");
     const complex = a.automation_kind === "complex" || (Array.isArray(a.workflow_def?.steps) && a.workflow_def.steps.length > 0);
     if (!levelAllows(c.level, complex ? "complex_automation" : "simple_automation")) {
@@ -569,13 +570,13 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
   },
   async toggle_automation(a, c) {
     const status = a.status === "paused" ? "paused" : "active";
+    const { data: current, error: readError } = await c.supabase.from("assistant_automations").select("*").eq("id", a.id).eq("user_id", c.userId).maybeSingle();
+    if (readError || !current) return { type: "toggle_automation", ok: false, label: "Alterar automação", error: "Automação não encontrada." };
+    if (status === "active" && hasHttpSteps(current.workflow_def)) return { type: "toggle_automation", ok: false, label: "Ativar integração", error: "Abra a integração em Automações e confirme os destinos antes de ativar." };
     const { data, error } = await c.supabase.from("assistant_automations")
-      .update({ status }).eq("id", a.id).eq("user_id", c.userId).select("id,schedule_kind,weekday,run_time,run_at,timezone").single();
+      .update({ status, next_run_at: status === "active" ? computeNextRun(current as AutomationRow) : null, updated_at: new Date().toISOString() }).eq("id", a.id).eq("user_id", c.userId).eq("updated_at", current.updated_at).select("id").maybeSingle();
     if (error) return { type: "toggle_automation", ok: false, label: "Alterar automação", error: error.message };
-    if (status === "active") {
-      await c.supabase.from("assistant_automations")
-        .update({ next_run_at: computeNextRun(data as AutomationRow) }).eq("id", a.id).eq("user_id", c.userId);
-    }
+    if (!data) return { type: "toggle_automation", ok: false, label: "Alterar automação", error: "Configuração alterada; confira antes de repetir." };
     return { type: "toggle_automation", ok: true, label: status === "active" ? "Ativou uma automação" : "Pausou uma automação", entity: "automation", entityId: String(a.id) };
   },
   async delete_automation(a, c) {

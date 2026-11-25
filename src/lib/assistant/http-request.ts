@@ -163,3 +163,8 @@ export function hasHttpSteps(def: unknown): boolean {
   return !!def && typeof def === "object" && Array.isArray((def as { steps?: unknown }).steps)
     && ((def as { steps: unknown[] }).steps).some((s) => !!s && typeof s === "object" && (s as { kind?: unknown }).kind === "http_request");
 }
+
+/** Activation is consent for a specific saved version, never an in-flight request. */
+export function assertHttpActivation(current: { updated_at: string; processing_status: string }, updatedAt: string | undefined, confirmed: boolean | undefined): void {
+  if (!confirmed || updatedAt !== current.updated_at || current.processing_status === "running") throw new Error("Confirme a configuração atual e o resultado externo antes de reativar.");
+}

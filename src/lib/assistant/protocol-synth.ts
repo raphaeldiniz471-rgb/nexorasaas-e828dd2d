@@ -42,7 +42,11 @@ export function sanitizeProtocolText(raw: string): string {
   let safe = raw.replace(/(https:\/\/)([^\s/@]+(?::[^\s/@]*)?@)/gi, "$1")
     .replace(/([?&](?:[^=&#\s]*(?:token|key|secret|password|senha)[^=&#\s]*)=)[^&#\s'"<>]+/gi, `$1${HIDDEN}`)
     .replace(/((?:"|')(?:[^"']*(?:token|secret|password|api[_-]?key|senha|chave)[^"']*)(?:"|')\s*:\s*)("(?:\\.|[^"\\])*"|'[^']*')/gi, `$1"${HIDDEN}"`)
-    .replace(/((?:authorization|[\w-]*(?:api[_-]?key|token|secret)|cookie)\s*:\s*)([^\r\n'"]+)/gi, (_, prefix: string, value: string) => `${prefix}${/^bearer\s/i.test(value) ? "Bearer " : /^basic\s/i.test(value) ? "Basic " : ""}${HIDDEN}`)
+    .replace(/((?:["']?(?:authorization|[\w-]*(?:api[_-]?key|token|secret)|cookie)["']?)\s*:\s*)("(?:\\.|[^"\\])*"|'[^']*'|[^\r\n'"]+)/gi, (_, prefix: string, value: string) => {
+      const quote = value.startsWith('"') ? '"' : value.startsWith("'") ? "'" : "";
+      const content = quote ? value.slice(1, -1) : value;
+      return `${prefix}${quote}${/^bearer\s/i.test(content) ? "Bearer " : /^basic\s/i.test(content) ? "Basic " : ""}${HIDDEN}${quote}`;
+    })
     .replace(/\b((?:[\w-]*(?:api[_-]?key|token|secret|password|passwd)[\w-]*)\s*[=:]\s*)(?!\[CHAVE_PROTEGIDA\])[^\s,;'"&]+/gi, `$1${HIDDEN}`)
     .replace(/((?:senha|chave(?:\s+da\s+api)?|segredo)\s*(?:é|:|=)\s*)[^\s,;]+/gi, `$1${HIDDEN}`);
   // Basic credentials keep the original text layout so separate commands stay separate.

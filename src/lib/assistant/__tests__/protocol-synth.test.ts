@@ -35,6 +35,11 @@ describe("interpretação de cURL", () => {
     expect(parseCurl(`curl https://api.example.com/x -H 'x-api-key: ${TOKEN}'`).auth).toEqual({ type: "header", name: "x-api-key", secretField: "token" });
     expect(parseCurl(`curl https://api.example.com/x -u 'usuario:${TOKEN}'`).auth.type).toBe("basic");
   });
+  it("remove Authorization e Cookie em JSON sem perder o esquema Bearer", () => {
+    const safe = sanitizeProtocolText(JSON.stringify({ headers: { Authorization: `Bearer ${TOKEN}`, Cookie: `session=${TOKEN}` } }));
+    expect(safe).not.toContain(TOKEN);
+    expect(JSON.parse(safe).headers).toEqual({ Authorization: "Bearer [CHAVE_PROTEGIDA]", Cookie: "[CHAVE_PROTEGIDA]" });
+  });
   it.each([
     "curl https://api.example.com/x; rm -rf /",
     "curl https://api.example.com/x $(id)",

@@ -183,6 +183,8 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     // 4. plano (imagens → análise visual real)
     let plan = null as Awaited<ReturnType<typeof agent.planTurn>> | null;
     if (protocolMode) {
+      const { consumeRateLimit, rateSubject } = await import("@/lib/security/rate-limit.server");
+      if (!(await consumeRateLimit("ai:chat", rateSubject(userId))).allowed) throw new Error("Muitos pedidos de integração. Tente novamente em instantes.");
       const { levelAllows, capabilityDeniedMessage } = await import("@/lib/assistant/levels");
       const { routeForUser } = await import("@/lib/capabilities/router.server");
       const routed = await routeForUser(userId, "protocol_synth", { text: brainMessage, area: "assistant", level: levelState.effective });
@@ -356,6 +358,13 @@ export const saveAutomation = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
     const { levelAllows } = await import("@/lib/assistant/levels");
+    const { hasHttpSteps } = await import("@/lib/assistant/http-request");
+    if (hasHttpSteps(data.workflow_def)) throw new Error("Integrações HTTP precisam do formulário protegido e da revisão no Assistente.");
+    if (data.id) {
+      const { data: existing, error: readError } = await context.supabase.from("assistant_automations").select("workflow_def").eq("id", data.id).eq("user_id", context.userId).maybeSingle();
+      if (readError || !existing) throw new Error("Automação não encontrada.");
+      if (hasHttpSteps(existing.workflow_def)) throw new Error("A configuração HTTP não pode ser substituída pelo editor de rotinas.");
+    }
     const levelState = await resolveAssistantLevelState(context.userId);
 
     const steps = Array.isArray(data.workflow_def?.steps) ? data.workflow_def.steps : [];
@@ -404,23 +413,21 @@ export const toggleAutomation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.enum(["active", "paused"]), confirmedExternal: z.boolean().optional(), updatedAt: z.string().max(100).optional() }).parse(d))
   .handler(async ({ data, context }) => {
     const { computeNextRun } = await import("@/lib/assistant/agent.server");
-    const { hasHttpSteps } = await import("@/lib/assistant/http-request");
-    const { data: current } = await context.supabase.from("assistant_automations").select("workflow_def,updated_at,processing_status")
+    const { hasHttpSteps, assertHttpActivation } = await import("@/lib/assistant/http-request");
+    const { data: current } = await context.supabase.from("assistant_automations").select("*")
       .eq("id", data.id).eq("user_id", context.userId).maybeSingle();
     if (!current) throw new Error("Automação não encontrada.");
     if (hasHttpSteps(current.workflow_def) && data.status === "active") {
       const { levelAllows } = await import("@/lib/assistant/levels");
       if (!levelAllows((await resolveAssistantLevelState(context.userId)).effective, "external_orchestration")) throw new Error("Integrações externas exigem Plus.");
-      if (!data.confirmedExternal || data.updatedAt !== current.updated_at || current.processing_status === "running") throw new Error("Confirme a configuração atual e o resultado externo antes de reativar.");
+      assertHttpActivation(current, data.updatedAt, data.confirmedExternal);
     }
     const { data: row, error } = await context.supabase
-      .from("assistant_automations").update({ status: data.status })
+      .from("assistant_automations").update({ status: data.status, next_run_at: data.status === "active" ? computeNextRun(current as never) : null, updated_at: new Date().toISOString() })
       .eq("id", data.id).eq("user_id", context.userId).eq("updated_at", current.updated_at)
-      .select("id,schedule_kind,weekday,run_time,run_at,timezone").single();
+      .select("id").maybeSingle();
     if (error) throw error;
-    await context.supabase.from("assistant_automations")
-      .update({ next_run_at: data.status === "active" ? computeNextRun(row as never) : null })
-      .eq("id", data.id).eq("user_id", context.userId);
+    if (!row) throw new Error("A automação mudou; confira o estado antes de repetir.");
     return { ok: true };
   });
 

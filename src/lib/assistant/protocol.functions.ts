@@ -60,10 +60,12 @@ export const activateProtocolAutomation = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), updatedAt: z.string().max(100), confirmed: z.literal(true) }).strict().parse(d))
   .handler(async ({ data, context }) => {
     const [{ levelAllows }, { validateWorkflowDef }, { computeNextRun }] = await Promise.all([import("./levels"), import("./workflow.server"), import("./agent.server")]);
+    const { assertHttpActivation } = await import("./http-request");
     if (!levelAllows((await resolveAssistantLevelState(context.userId)).effective, "external_orchestration")) throw new Error("Integrações externas exigem Plus.");
     const { data: row } = await context.supabase.from("assistant_automations").select("*")
       .eq("id", data.id).eq("user_id", context.userId).eq("status", "paused").eq("updated_at", data.updatedAt).maybeSingle();
-    if (!row || row.processing_status === "running") throw new Error("Configuração alterada ou em execução. Abra novamente antes de ativar.");
+    if (!row) throw new Error("Configuração alterada ou em execução. Abra novamente antes de ativar.");
+    assertHttpActivation(row, data.updatedAt, data.confirmed);
     if (!validateWorkflowDef(row.workflow_def).ok) throw new Error("Integração inválida.");
     const { data: activated, error } = await context.supabase.from("assistant_automations")
       .update({ status: "active", next_run_at: computeNextRun(row as never), updated_at: new Date().toISOString() })

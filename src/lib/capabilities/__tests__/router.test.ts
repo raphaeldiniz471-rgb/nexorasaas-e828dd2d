@@ -45,4 +45,10 @@ describe("Nexora Capability Router", () => {
   it("estudos no Criador de Projetos vão para o Assistente", () => {
     expect(routeCapability({ text: "quero estudar para o ENEM", area: "project_builder" }).decision).toBe("outra_area");
   });
+  it("integração cURL exige Plus e só executa no Assistente", () => {
+    const text = "curl -X POST https://api.example.com/messages";
+    expect(routeCapability({ text, area: "assistant", level: "medium" }).decision).toBe("outro_plano");
+    expect(routeCapability({ text, area: "assistant", level: "plus" })).toMatchObject({ decision: "executar", capabilityId: "http_integration" });
+    expect(routeCapability({ text, area: "project_builder", level: "plus" }).decision).toBe("outra_area");
+  });
 });

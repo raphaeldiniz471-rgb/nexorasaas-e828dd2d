@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { deriveKeys, sealDocument } from "../../vault/crypto";
-import { connectionSchema, httpRequestSchema, interpolateHttpBody, interpolateWorkflowText, isPublicAddress, publicHttpsUrl, redactHttpResponse, HTTP_MAX_BYTES, type HttpRequest } from "../http-request";
+import { assertHttpActivation, connectionSchema, httpRequestSchema, interpolateHttpBody, interpolateWorkflowText, isPublicAddress, publicHttpsUrl, redactHttpResponse, HTTP_MAX_BYTES, type HttpRequest } from "../http-request";
 import { executeHttpRequestStep } from "../http-request.server";
 import { runWorkflow, validateWorkflowDef } from "../workflow.server";
 import { executeActions, runAutomation } from "../agent.server";
@@ -222,6 +222,18 @@ describe("integração com o motor existente", () => {
     expect(run.status).toBe("error"); expect(send).not.toHaveBeenCalled();
     expect((await executeActions([{ type: "create_automation", name: "Teste", workflow_def: { steps: [{ id: "a", kind: "http_request", http: request }] } }], { supabase: { from: () => ({ insert: async () => ({}) }) }, userId: OWNER, conversationId: null, level: "medium" }))[0]?.ok).toBe(false);
   });
+  it("a IA não cria HTTP por uma ação sem revisão, mesmo no Plus", async () => {
+    const inserts: string[] = [];
+    const result = await executeActions([{ type: "create_automation", name: "Teste", workflow_def: { steps: [{ id: "a", kind: "http_request", http: request }] } }], { supabase: { from: (table: string) => ({ insert: async () => { inserts.push(table); return {}; } }) }, userId: OWNER, conversationId: null, level: "plus" });
+    expect(result[0]?.ok).toBe(false);
+    expect(inserts).not.toContain("assistant_automations");
+  });
+  it("o chat não reativa HTTP sem a confirmação da interface", async () => {
+    const update = vi.fn();
+    const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { workflow_def: { steps: [{ kind: "http_request" }] } }, error: null }), update };
+    const result = await executeActions([{ type: "toggle_automation", id: "automation", status: "active" }], { supabase: { from: (table: string) => table === "assistant_activity" ? { insert: async () => ({}) } : chain }, userId: OWNER, conversationId: null, level: "plus" });
+    expect(result[0]?.ok).toBe(false); expect(update).not.toHaveBeenCalled();
+  });
   it("limita grupos paralelos a seis tarefas simultâneas", async () => {
     let active = 0; let peak = 0;
     const client = { from: () => ({ insert: async () => { active++; peak = Math.max(peak, active); await new Promise((r) => setTimeout(r, 5)); active--; return { error: null }; } }) };
@@ -231,10 +243,10 @@ describe("integração com o motor existente", () => {
 });
 
 describe("automação externa: pausa e histórico", () => {
-  function automationClient() {
+  function automationClient(cached = false) {
     let status = "active";
     let updatedAt = "2026-11-25T12:00:00.000Z";
-    const updates: Record<string, unknown>[] = []; const runs: Record<string, unknown>[] = [];
+    const updates: Record<string, unknown>[] = []; const runs: Record<string, unknown>[] = []; const lookups: [string, unknown][] = [];
     const from = (table: string) => {
       let patch: Record<string, unknown> | undefined;
       const filters: [string, unknown][] = [];
@@ -245,10 +257,10 @@ describe("automação externa: pausa e histórico", () => {
           if (typeof patch["updated_at"] === "string") updatedAt = patch["updated_at"];
           return { data: { id: "automation" }, error: null };
         }
-        return { data: table === "assistant_automation_runs" ? null : [], error: null };
+        return { data: table === "assistant_automation_runs" ? cached ? { status: "success", output: "já executada" } : null : [], error: null };
       };
       const chain = {
-        select: (..._a: unknown[]) => chain, eq: (key: string, value: unknown) => { filters.push([key, value]); return chain; }, contains: (..._a: unknown[]) => chain,
+        select: (..._a: unknown[]) => chain, eq: (key: string, value: unknown) => { filters.push([key, value]); return chain; }, contains: (key: string, value: unknown) => { lookups.push([key, value]); return chain; },
         order: (..._a: unknown[]) => chain, limit: (..._a: unknown[]) => chain, gte: (..._a: unknown[]) => chain, lte: (..._a: unknown[]) => chain,
         update: (p: Record<string, unknown>) => { patch = p; return chain; },
         insert: async (p: Record<string, unknown>) => { if (table === "assistant_automation_runs") runs.push(p); return { error: null }; },
@@ -256,10 +268,25 @@ describe("automação externa: pausa e histórico", () => {
       };
       return chain;
     };
-    return { client: { from }, updates, runs };
+    return { client: { from }, updates, runs, lookups };
   }
   const automation = { id: "automation", user_id: OWNER, name: "Teste", status: "active", updated_at: "2026-11-25T12:00:00.000Z", automation_kind: "complex", schedule_kind: "manual", retry_count: 0, max_attempts: 3,
     workflow_def: { steps: [{ id: "req", kind: "http_request", http: request }] } };
+  it("não repete janela concluída e consulta idempotência no JSON existente", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-25T12:00:00Z"));
+    try {
+      const { client, updates, runs, lookups } = automationClient(true);
+      expect(await runAutomation(client, OWNER, automation, "manual", "plus")).toEqual({ status: "success", output: "já executada" });
+      expect(lookups).toEqual([["output_json", { idempotency_key: "automation:manual:2026-11-25T12:00" }]]);
+      expect(updates).toHaveLength(0); expect(runs).toHaveLength(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it("ativação exige confirmação da versão atual", () => {
+    expect(() => assertHttpActivation({ ...automation, processing_status: "idle" }, automation.updated_at, false)).toThrow();
+    expect(() => assertHttpActivation({ ...automation, processing_status: "idle" }, "versão antiga", true)).toThrow();
+    expect(() => assertHttpActivation({ ...automation, processing_status: "running" }, automation.updated_at, true)).toThrow();
+    expect(() => assertHttpActivation({ ...automation, processing_status: "idle" }, automation.updated_at, true)).not.toThrow();
+  });
   it("pausa sem reagendar após falha HTTP e guarda os resultados das etapas", async () => {
     const { client, updates, runs } = automationClient();
     // Missing Vault connection fails safely before sending anything.

@@ -1,9 +1,9 @@
 # Roadmap
-- [ ] Automações — Etapa 2: interpretar cURL/especificações no chat, pedir dados ausentes sem inventar endpoints e exibir configuração protegida
-- [ ] Automações — Etapa 2: salvar conexões cifradas, testar somente leitura autorizada e ativar fluxo após confirmação
-- [ ] Automações — Etapa 2: testes de segurança/regressão e verificação real na tela; relatar bloqueios sem garantia absoluta
+- [x] Automações — Etapa 2: cURL, OpenAPI 3 JSON limitado e documentação colada no chat; dados ausentes e revisão protegida
+- [x] Automações — Etapa 2: conexões cifradas, teste GET autorizado e ativação confirmada por versão; editores e ações genéricas não contornam a revisão
+- [x] Automações — Etapa 2: 202 testes aprovados; criação, confirmação, execução bloqueada, histórico e pausa persistida verificados na tela autenticada; celular sem extravasamento
 - [x] Automações — Etapa 1: requisição HTTP no motor existente, credenciais cifradas por dono, destinos autorizados, aquisição atômica por versão e pausa sem repetição; 133 testes passaram
-- [ ] Automações — verificar uma execução externa completa: consulta ao verificador DNS indisponível no sandbox; fluxo pela tela também depende de conta autorizada Plus (conta de teste é Simples)
+- [ ] Automações — comprovar resposta de uma API externa real: verificador DNS indisponível no ambiente; teste autenticado Plus confirmou bloqueio antes do envio e pausa sem repetição
 - [x] Documentos — Gemini direto com planejamento, crítica e redação por etapas, fontes e limites de uso
 - [x] Documentos — planilhas XLSX editáveis com fórmulas nativas e entrega preservada no chat
 - [ ] Documentos — teste na tela com conta de nível Médio (a conta testada não tem esse nível) e entrega da planilha no chat

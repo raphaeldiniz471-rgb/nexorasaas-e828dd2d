@@ -624,7 +624,12 @@ export async function runAutomation(
   const externalWorkflow = hasHttpSteps(automation.workflow_def);
   let workflowResults: import("./workflow.server").StepResult[] = [];
   if (automation.user_id !== userId) return { status: "error", error: "Automação não pertence à sua conta." };
-  // Idempotência real: a mesma automação, na mesma janela de execução, nunca roda duas vezes.
+  if (externalWorkflow) {
+    const { levelAllows } = await import("./levels");
+    if (!levelAllows(level, "external_orchestration")) return { status: "error", error: "Conexões externas exigem o nível Plus." };
+    if (typeof automation.updated_at !== "string") return { status: "error", error: "Versão da automação não confirmada. Abra novamente antes de executar." };
+  }
+  // Successful-window cache; external flows additionally acquire a durable versioned claim.
   const idempotencyKey = `${automation.id}:${source}:${automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
   try {
     const { data: already, error: historyError } = await supabase
@@ -645,8 +650,9 @@ export async function runAutomation(
     // Durable fail-closed claim: a crash leaves the flow paused, never auto-replayed.
     // A user must explicitly reactivate it after checking the external result.
     const { data: claimed, error } = await supabase.from("assistant_automations")
-      .update({ status: "paused", next_run_at: null, locked_until: null, processing_status: "running" })
-      .eq("id", automation.id).eq("user_id", userId).eq("status", "active").select("id").maybeSingle();
+      .update({ status: "paused", next_run_at: null, locked_until: null, processing_status: "running", updated_at: new Date().toISOString() })
+      .eq("id", automation.id).eq("user_id", userId).eq("status", "active")
+      .eq("updated_at", automation.updated_at).select("id").maybeSingle();
     if (error || !claimed) return { status: "error", error: "Automação externa pausada ou já em execução. Confira o resultado antes de reativar." };
   }
 

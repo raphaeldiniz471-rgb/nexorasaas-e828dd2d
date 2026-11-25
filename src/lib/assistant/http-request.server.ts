@@ -51,7 +51,12 @@ async function verifyPublicDns(host: string, signal: AbortSignal): Promise<void>
     const resolver = new URL("https://cloudflare-dns.com/dns-query");
     resolver.searchParams.set("name", host);
     resolver.searchParams.set("type", type);
-    const response = await fetch(resolver, { headers: { accept: "application/dns-json" }, redirect: "manual", signal });
+    let response: Response;
+    try { response = await fetch(resolver, { headers: { accept: "application/dns-json" }, redirect: "manual", signal }); }
+    catch (error) {
+      if (signal.aborted) throw error;
+      throw new HttpStepError("Verificação do destino indisponível; nenhuma chamada foi enviada ao serviço.", "dns_unavailable");
+    }
     if (!response.ok) { await response.body?.cancel(); throw new HttpStepError("Não foi possível verificar o destino.", "dns_unavailable"); }
     const data: unknown = JSON.parse(await readLimited(response, 32_768, signal));
     if (!data || typeof data !== "object" || (data as { Status?: unknown }).Status !== 0) {

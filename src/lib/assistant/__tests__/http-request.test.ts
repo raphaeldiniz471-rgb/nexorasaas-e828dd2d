@@ -233,14 +233,16 @@ describe("integração com o motor existente", () => {
 describe("automação externa: pausa e histórico", () => {
   function automationClient() {
     let status = "active";
+    let updatedAt = "2026-11-25T12:00:00.000Z";
     const updates: Record<string, unknown>[] = []; const runs: Record<string, unknown>[] = [];
     const from = (table: string) => {
       let patch: Record<string, unknown> | undefined;
       const filters: [string, unknown][] = [];
       const finish = () => {
         if (patch) {
-          if (filters.some(([key, value]) => key === "status" && value !== status)) return { data: null, error: null };
+          if (filters.some(([key, value]) => (key === "status" && value !== status) || (key === "updated_at" && value !== updatedAt))) return { data: null, error: null };
           updates.push(patch); if (typeof patch["status"] === "string") status = patch["status"];
+          if (typeof patch["updated_at"] === "string") updatedAt = patch["updated_at"];
           return { data: { id: "automation" }, error: null };
         }
         return { data: table === "assistant_automation_runs" ? null : [], error: null };
@@ -256,7 +258,7 @@ describe("automação externa: pausa e histórico", () => {
     };
     return { client: { from }, updates, runs };
   }
-  const automation = { id: "automation", user_id: OWNER, name: "Teste", status: "active", automation_kind: "complex", schedule_kind: "manual", retry_count: 0, max_attempts: 3,
+  const automation = { id: "automation", user_id: OWNER, name: "Teste", status: "active", updated_at: "2026-11-25T12:00:00.000Z", automation_kind: "complex", schedule_kind: "manual", retry_count: 0, max_attempts: 3,
     workflow_def: { steps: [{ id: "req", kind: "http_request", http: request }] } };
   it("pausa sem reagendar após falha HTTP e guarda os resultados das etapas", async () => {
     const { client, updates, runs } = automationClient();
@@ -276,5 +278,16 @@ describe("automação externa: pausa e histórico", () => {
   it("não executa automação pertencente a outra conta", async () => {
     const { client, updates } = automationClient();
     expect((await runAutomation(client, "outro", automation, "manual", "plus")).status).toBe("error"); expect(updates).toHaveLength(0);
+  });
+  it("não executa definição desatualizada ou alterada enquanto aguardava", async () => {
+    const { client, updates } = automationClient();
+    const stale = { ...automation, updated_at: "2026-11-24T12:00:00.000Z" };
+    expect((await runAutomation(client, OWNER, stale, "manual", "plus")).status).toBe("error");
+    expect(updates).toHaveLength(0);
+  });
+  it("não pausa nem modifica uma automação quando falta nível Plus", async () => {
+    const { client, updates } = automationClient();
+    expect((await runAutomation(client, OWNER, automation, "manual", "medium")).status).toBe("error");
+    expect(updates).toHaveLength(0);
   });
 });

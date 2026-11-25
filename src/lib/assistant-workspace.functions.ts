@@ -344,7 +344,7 @@ export const saveAutomation = createServerFn({ method: "POST" })
     const levelState = await resolveAssistantLevelState(context.userId);
 
     const steps = Array.isArray(data.workflow_def?.steps) ? data.workflow_def.steps : [];
-    const complex = steps.length > 1;
+    const complex = steps.length > 0;
     if (!levelAllows(levelState.effective, complex ? "complex_automation" : "simple_automation")) {
       throw new Response(complex ? "Automações complexas exigem o nível Plus." : "Automações exigem o nível Médio.", { status: 403 });
     }

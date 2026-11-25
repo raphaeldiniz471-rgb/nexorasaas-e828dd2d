@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Automações — Etapa 1: requisição HTTP segura no motor existente, credenciais cifradas por dono, destinos autorizados, testes e verificação real
+- [x] Automações — Etapa 1: requisição HTTP no motor existente, credenciais cifradas por dono, destinos autorizados, aquisição atômica por versão e pausa sem repetição; 133 testes passaram
+- [ ] Automações — verificar uma execução externa completa: consulta ao verificador DNS indisponível no sandbox; fluxo pela tela também depende de conta autorizada Plus (conta de teste é Simples)
 - [x] Documentos — Gemini direto com planejamento, crítica e redação por etapas, fontes e limites de uso
 - [x] Documentos — planilhas XLSX editáveis com fórmulas nativas e entrega preservada no chat
 - [ ] Documentos — teste na tela com conta de nível Médio (a conta testada não tem esse nível) e entrega da planilha no chat

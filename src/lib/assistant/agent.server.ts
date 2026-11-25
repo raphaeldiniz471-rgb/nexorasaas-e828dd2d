@@ -620,19 +620,22 @@ export async function runAutomation(
   supabase: any,
   userId: string,
   automation: any,
-  source: "schedule" | "manual",
+  source: "schedule" | "manual" | "webhook",
   level: import("./levels").AssistantLevel = "medium",
+  webhookEventId?: string,
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
   const externalWorkflow = hasHttpSteps(automation.workflow_def);
+  const guardedWorkflow = externalWorkflow || source === "webhook";
+  if (source === "webhook" && !webhookEventId) return { status: "error", error: "Evento não confirmado." };
   let workflowResults: import("./workflow.server").StepResult[] = [];
   if (automation.user_id !== userId) return { status: "error", error: "Automação não pertence à sua conta." };
-  if (externalWorkflow) {
+  if (guardedWorkflow) {
     const { levelAllows } = await import("./levels");
     if (!levelAllows(level, "external_orchestration")) return { status: "error", error: "Conexões externas exigem o nível Plus." };
     if (typeof automation.updated_at !== "string") return { status: "error", error: "Versão da automação não confirmada. Abra novamente antes de executar." };
   }
   // Successful-window cache; external flows additionally acquire a durable versioned claim.
-  const idempotencyKey = `${automation.id}:${source}:${automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
+  const idempotencyKey = `${automation.id}:${source}:${webhookEventId ?? automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
   try {
     const { data: already, error: historyError } = await supabase
       .from("assistant_automation_runs")
@@ -641,14 +644,14 @@ export async function runAutomation(
       .contains("output_json", { idempotency_key: idempotencyKey })
       .eq("status", "success")
       .maybeSingle();
-    if (externalWorkflow && historyError) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
+    if (guardedWorkflow && historyError) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
     if (already) return { status: "success", output: already.output ?? undefined };
   } catch {
-    if (externalWorkflow) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
+    if (guardedWorkflow) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
     /* segue a execução se a verificação falhar */
   }
 
-  if (externalWorkflow) {
+  if (guardedWorkflow) {
     // Durable fail-closed claim: a crash leaves the flow paused, never auto-replayed.
     // A user must explicitly reactivate it after checking the external result.
     const { data: claimed, error } = await supabase.from("assistant_automations")
@@ -734,14 +737,14 @@ export async function runAutomation(
       status: automation.schedule_kind === "once" ? "paused" : automation.status,
       retry_count: 0, locked_until: null, processing_status: "succeeded",
     };
-    if (!externalWorkflow) await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
+    if (!guardedWorkflow) await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
 
     const runSaved = await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
       attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
       steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level, idempotency_key: idempotencyKey },
     });
-    if (externalWorkflow) {
+    if (guardedWorkflow) {
       if (runSaved.error) throw new Error("Ação externa concluída, mas o histórico não foi confirmado. Confira o serviço antes de reativar.");
       const restored = await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
       if (restored.error) throw new Error("Ação externa concluída, mas a automação permanece pausada. Confira o histórico antes de reativar.");
@@ -765,7 +768,7 @@ export async function runAutomation(
     const maxAttempts = Number(automation.max_attempts ?? 3);
     const retryDelay = Number(automation.retry_delay_minutes ?? 15);
     // Even a later failure must not replay an earlier payment/message/write.
-    const shouldRetry = !externalWorkflow && retryCount < maxAttempts;
+    const shouldRetry = !guardedWorkflow && retryCount < maxAttempts;
     const retryAt = new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
     await supabase.from("assistant_automations").update({
       last_run_at: new Date().toISOString(), last_run_status: "error", last_error: msg,
@@ -773,7 +776,7 @@ export async function runAutomation(
       retry_count: shouldRetry ? retryCount : 0,
       locked_until: null,
       processing_status: shouldRetry ? "retry" : "error",
-      ...(externalWorkflow ? { status: "paused", next_run_at: null } : {}),
+      ...(guardedWorkflow ? { status: "paused", next_run_at: null } : {}),
     }).eq("id", automation.id).eq("user_id", userId);
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "error", error: msg, trigger_source: source,

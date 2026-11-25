@@ -540,6 +540,20 @@
       "when": 1795470878117,
       "tag": "0076_central_recursos_biblioteca_pessoal",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795617281579,
+      "tag": "0077_assistant_inbound_webhooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795617354358,
+      "tag": "0078_webhook_approved_configuration",
+      "breakpoints": true
     }
   ]
 }

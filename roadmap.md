@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Automações — Etapa 3: recebimento assinado, deduplicação durável e fila por dono; reutilizar executor sem repetir efeitos
+- [ ] Automações — Etapa 3: configuração e histórico no painel; validar recebimento e execução autenticados
 - [x] Automações — Etapa 2: cURL, OpenAPI 3 JSON limitado e documentação colada no chat; dados ausentes e revisão protegida
 - [x] Automações — Etapa 2: conexões cifradas, teste GET autorizado e ativação confirmada por versão; editores e ações genéricas não contornam a revisão
 - [x] Automações — Etapa 2: 202 testes aprovados; criação, confirmação, execução bloqueada, histórico e pausa persistida verificados na tela autenticada; celular sem extravasamento

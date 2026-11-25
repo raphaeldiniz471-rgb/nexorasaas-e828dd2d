@@ -1530,6 +1530,106 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_webhook_endpoints: {
+        Row: {
+          approved_config: Json
+          automation_id: string
+          bindings: Json
+          created_at: string
+          id: string
+          revision: string
+          secret_ciphertext: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          approved_config?: Json
+          automation_id: string
+          bindings?: Json
+          created_at?: string
+          id?: string
+          revision?: string
+          secret_ciphertext: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approved_config?: Json
+          automation_id?: string
+          bindings?: Json
+          created_at?: string
+          id?: string
+          revision?: string
+          secret_ciphertext?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_webhook_endpoints_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: true
+            referencedRelation: "assistant_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_webhook_events: {
+        Row: {
+          body_hash: string
+          completed_at: string | null
+          endpoint_id: string
+          event_key: string
+          id: string
+          payload_ciphertext: string | null
+          received_at: string
+          result_code: string | null
+          revision: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          body_hash: string
+          completed_at?: string | null
+          endpoint_id: string
+          event_key: string
+          id?: string
+          payload_ciphertext?: string | null
+          received_at?: string
+          result_code?: string | null
+          revision: string
+          started_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          body_hash?: string
+          completed_at?: string | null
+          endpoint_id?: string
+          event_key?: string
+          id?: string
+          payload_ciphertext?: string | null
+          received_at?: string
+          result_code?: string | null
+          revision?: string
+          started_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_webhook_events_endpoint_id_fkey"
+            columns: ["endpoint_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_webhook_endpoints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -23530,6 +23630,16 @@ export type Database = {
         Args: { _project_id: string; _user_id: string; _version_id: string }
         Returns: undefined
       }
+      assistant_accept_webhook: {
+        Args: {
+          _endpoint: string
+          _hash: string
+          _key: string
+          _payload: string
+          _revision: string
+        }
+        Returns: Json
+      }
       assistant_claim_due_automations: {
         Args: { _limit?: number }
         Returns: {
@@ -23570,7 +23680,41 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      assistant_claim_webhook: {
+        Args: { _endpoint: string }
+        Returns: {
+          body_hash: string
+          completed_at: string | null
+          endpoint_id: string
+          event_key: string
+          id: string
+          payload_ciphertext: string | null
+          received_at: string
+          result_code: string | null
+          revision: string
+          started_at: string | null
+          status: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "assistant_webhook_events"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      assistant_configure_webhook: {
+        Args: {
+          _automation: string
+          _bindings: Json
+          _ciphertext: string
+          _user: string
+          _version: string
+        }
+        Returns: string
+      }
       assistant_effective_level: { Args: { _user_id: string }; Returns: string }
+      assistant_webhook_config: { Args: { _automation: string }; Returns: Json }
       credit_admin_adjust: {
         Args: {
           _admin_id: string

@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
+import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock, Webhook } from "lucide-react";
 import { toast } from "sonner";
 import {
   listMemories, saveMemory, deleteMemory, clearMemories,
@@ -19,6 +19,7 @@ import { getTasks, updateTask, deleteTask } from "@/lib/tasks.functions";
 import { MemoryConfigPanel } from "./memory-config-panel";
 import { CONFIG_KEY } from "@/lib/assistant/memory-config";
 import { hasHttpSteps } from "@/lib/assistant/http-request";
+import { WebhookSettings } from "./webhook-settings";
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -141,6 +142,7 @@ export function AutomationsPanel() {
   const runFn = useServerFn(runAutomationNow);
   const [form, setForm] = useState({ ...EMPTY_AUTOMATION });
   const [open, setOpen] = useState(false);
+  const [webhookId, setWebhookId] = useState<string | null>(null);
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["assistant-automations"] });
@@ -182,6 +184,7 @@ export function AutomationsPanel() {
                   <Select value={form.schedule_kind} onValueChange={(v) => setForm({ ...form, schedule_kind: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="manual">Por pedido ou evento externo</SelectItem>
                       <SelectItem value="daily">Todos os dias</SelectItem>
                       <SelectItem value="weekly">Toda semana</SelectItem>
                       <SelectItem value="manual">Somente manual</SelectItem>
@@ -220,6 +223,7 @@ export function AutomationsPanel() {
         </Dialog>
       }
     >
+      {webhookId && list.data?.find((a) => a.id === webhookId) && <WebhookSettings automation={list.data.find((a) => a.id === webhookId)} onClose={() => setWebhookId(null)} />}
       {!list.data?.length ? (
         <Empty text='Nenhuma automação. Peça no chat: "todo domingo à noite me mostre minhas prioridades".' />
       ) : (
@@ -237,6 +241,7 @@ export function AutomationsPanel() {
                 <Switch checked={a.status === "active"} onCheckedChange={(v) =>
                   { if (v && hasHttpSteps(a.workflow_def) && !window.confirm("Ativar fará chamadas reais aos destinos salvos, inclusive operações ainda não testadas. Conferiu o resultado anterior no serviço antes de reativar?")) return;
                   void toggleFn({ data: { id: a.id, status: v ? "active" : "paused", ...(v && hasHttpSteps(a.workflow_def) ? { confirmedExternal: true, updatedAt: a.updated_at } : {}) } }).then(refresh).catch((e) => toast.error(e instanceof Error ? e.message : "Não foi possível alterar a automação.")); }} />
+                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Eventos externos de ${a.name}`} title={a.schedule_kind === "manual" ? "Eventos externos" : "Eventos exigem uma automação manual"} disabled={a.schedule_kind !== "manual"} onClick={() => setWebhookId(a.id)}><Webhook className="h-3.5 w-3.5" /></Button>
                 <Button size="icon" variant="ghost" className="h-8 w-8" title="Executar agora"
                   disabled={hasHttpSteps(a.workflow_def) && a.status !== "active"}
                   onClick={() => { if (hasHttpSteps(a.workflow_def) && !window.confirm("Executar agora fará chamadas reais à API. Continuar?")) return; void runFn({ data: { id: a.id } }).then((r: any) => {

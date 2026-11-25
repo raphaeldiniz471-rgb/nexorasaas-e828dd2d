@@ -67,6 +67,13 @@ describe("Nexora Document Creation System", () => {
     expect(planPages(relatorio).find((p) => p.type === "apresentacao")?.label).toBe("Síntese executiva");
   });
 
+  it("resumo sem sumário não deixa links internos quebrados", () => {
+    const m = model();
+    m.spec = understand("Crie um resumo sobre História do Brasil");
+    const { pages } = renderDocumentPages(m, new Map());
+    expect(buildPdf(pages, { title: m.metadata.title }, []).brokenLinks).toBe(0);
+  });
+
   it("reaproveita capítulos inalterados (cache por fingerprint)", () => {
     const m = model();
     const first = renderDocumentPages(m, new Map());

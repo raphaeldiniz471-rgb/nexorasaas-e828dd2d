@@ -199,9 +199,10 @@ export function renderChapter(model: DocumentModel, c: Chapter, index: number, i
   f.anchor(`ch:${c.id}`);
   f.page.ops.push(`${DS.color.primary} rg 0 ${DS.H - 40} ${DS.W} 40 re f`);
   f.text(DS.M, DS.H - 26, DS.size.small, `CAPÍTULO ${index + 1}`, true, DS.color.white);
-  const returnAnchor = model.mindMap ? "map" : "toc";
+  const compact = model.spec.composition === "avaliacao" || model.spec.kind === "resumo";
+  const returnAnchor = model.mindMap ? "map" : compact ? "cover" : "toc";
   f.page.links.push({ rect: [DS.W - 170, DS.H - 38, DS.W - DS.M, DS.H - 12], anchor: returnAnchor });
-  f.text(DS.W - 160, DS.H - 26, DS.size.small, model.mindMap ? "< voltar ao mapa mental" : "< voltar ao sumário", true, DS.color.white);
+  f.text(DS.W - 160, DS.H - 26, DS.size.small, model.mindMap ? "< voltar ao mapa mental" : compact ? "< voltar ao início" : "< voltar ao sumário", true, DS.color.white);
   f.y = DS.TOP - 10;
   f.para(c.title, { size: DS.size.h1 - 4, bold: true, rgb: DS.color.primary, gap: 4 });
   if (c.objective) f.para(`Objetivo: ${c.objective}`, { size: DS.size.body, rgb: DS.color.muted, gap: 12 });

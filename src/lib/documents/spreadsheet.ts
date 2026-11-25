@@ -11,7 +11,7 @@ export const workbookSchema = z.object({
     total: z.enum(["sum", "none"]),
     calculation: z.object({ operation: z.enum(["sum", "difference", "product", "ratio"]), inputs: z.array(z.number().int().min(0).max(11)).min(2).max(6) }).nullable(),
   })).min(2).max(12),
-  rows: z.array(z.array(z.string().max(300).nullable())).max(200),
+  rows: z.array(z.array(z.union([z.string().max(300), z.number().finite().transform(String)]).nullable())).max(200),
 });
 export type WorkbookSpec = z.infer<typeof workbookSchema>;
 export type CellValue = string | number | Date | null;

@@ -41,7 +41,7 @@ export function validateEditorialPlan(raw: unknown, material: string, spec: DocS
 
 export function applyEditorialPlan(model: DocumentModel, plan: EditorialPlan, material: string): void {
   const sources = documentSources(material);
-  model.editorial = { definition: plan.definition, qualityCriteria: plan.qualityCriteria, organization: plan.organization, provider: "gemini", model: "gemini-2.5-flash" };
+  model.editorial = { definition: plan.definition, qualityCriteria: plan.qualityCriteria, organization: plan.organization, provider: "gemini" };
   model.metadata.subtitle = plan.subtitle;
   model.metadata.objective = plan.objective;
   model.chapters = plan.chapters.map((chapter, index) => ({
@@ -70,7 +70,9 @@ export function validateChapterDraft(raw: unknown, chapter: Chapter, material: s
 
 export type EditorialCheckpoint = {
   disabled?: boolean;
+  /** Transient provider failures tolerated before switching to the native writer. */
+  failures?: number;
   plan?: EditorialPlan;
   planReviewed?: boolean;
-  chapter?: { id: string; phase: "review" | "revise"; draft: ChapterDraft; review?: EditorialReview };
+  chapter?: { id: string; phase: "review" | "revise" | "repair"; draft?: ChapterDraft; review?: EditorialReview; rejected?: unknown; errors?: string[]; repairs?: number };
 };

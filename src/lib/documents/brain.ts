@@ -8,7 +8,7 @@ const clean = (s: string) => s.replace(/\s+/g, " ").trim();
 export function extractTopic(request: string): string {
   const r = clean(request);
   const m =
-    r.match(/\b(?:sobre|acerca de|a respeito de|de)\s+(?:o|a|os|as)?\s*(.+?)(?:\s+(?:para|pro|pra)\s+(?:o|a)?\s*(?:ensino|alunos?|p[uú]blico|iniciantes|crian[cç]as|estudantes|concurso|vestibular|enem)\b.*|[,.;]|\s+em\s+formato\b.*|\s+com\s+.*|$)/i);
+    r.match(/\b(?:sobre|acerca de|a respeito de|de)\s+(?:o|a|os|as)?\s*(.+?)(?:\s+(?:para|pro|pra)\s+(?:o|a)?\s*(?:ensino|alunos?|p[uú]blico|iniciantes|crian[cç]as|estudantes|concurso|vestibular|enem)\b.*|[,.;]|\s+em\s+formato\b.*|\s+com\s+.*|\s+sem\s+(?:imagens?|fotos?|exerc[ií]cios?|quest[õo]es|mapa\s+mental|gr[aá]ficos?)\b.*|$)/i);
   const topic = clean((m?.[1] ?? r).replace(/^(?:uma|um)\s+(?:apostila|guia|livro|documento|material)\s*/i, ""));
   return topic.slice(0, 120) || "Tema solicitado";
 }

@@ -12,6 +12,8 @@ import { buildPdf, planPages, readJpeg, renderDocumentPages, type EmbeddedImage 
 import { editorialPlanningStep, editorialChapterStep } from "./editorial.server";
 import type { EditorialCheckpoint } from "./editorial";
 import { mapWithConcurrency } from "../async-pool";
+import { DocumentAiError } from "./gemini.server";
+import { ZodError } from "zod";
 
 type Db = { from: (t: string) => any };
 
@@ -33,6 +35,13 @@ export type CreateOptions = { lesson?: Checkpoint["lesson"]; sourceLesson?: DocS
 
 const PROGRESS: Record<JobState, number> = { QUEUED: 0, RESEARCHING: 8, PLANNING: 15, CREATING: 20, VISUALIZING: 75, LAYOUT: 82, RENDERING: 88, AUDITING: 94, CORRECTING: 90, COMPLETED: 100, FAILED: 0 };
 const MAX_REPAIRS = 2;
+
+/** Short, secret-free reason for the process log. */
+function editorialFailure(error: unknown): string {
+  if (error instanceof DocumentAiError) return error.code === "quota" ? "limite de uso" : error.code === "access" ? "acesso recusado" : error.code === "output" ? "resposta incompleta" : "serviço indisponível";
+  if (error instanceof ZodError) return "formato inválido";
+  return error instanceof Error ? error.message.slice(0, 120) : "falha desconhecida";
+}
 
 async function log(db: Db, job: { id: string; user_id: string }, state: string, message: string, level = "info") {
   await db.from("nexora_document_job_events").insert({ job_id: job.id, user_id: job.user_id, state, message, level });
@@ -184,9 +193,9 @@ export async function runJobStep(db: Db, jobId: string) {
             const ready = await editorialPlanningStep(spec, model, cp.editorial, doc.request, cp.material ?? "");
             await log(db, job, "PLANNING", ready ? "Gemini revisou o tipo, os critérios de qualidade e a organização do documento." : "Gemini definiu o documento, seus critérios e a sequência de conteúdo.");
             if (!ready) break;
-          } catch {
+          } catch (error) {
             cp.editorial.disabled = true;
-            await log(db, job, "PLANNING", "Gemini indisponível ou resposta inválida. Planejamento nativo com as fontes encontradas; sem trocar para outro serviço pago.", "warn");
+            await log(db, job, "PLANNING", `Gemini indisponível ou resposta inválida (${editorialFailure(error)}). Planejamento nativo com as fontes encontradas; sem trocar para outro serviço pago.`, "warn");
           }
         }
         if (cp.editorial.disabled) {
@@ -221,11 +230,28 @@ export async function runJobStep(db: Db, jobId: string) {
               progress = 20 + Math.round(model.chapters.filter((item) => item.status !== "planned").length / model.chapters.length * 50);
             }
             break;
-          } catch {
+          } catch (error) {
+            const transient = error instanceof DocumentAiError && (error.code === "output" || error.code === "unavailable");
+            if (transient && (cp.editorial.failures ?? 0) < 2) {
+              cp.editorial.failures = (cp.editorial.failures ?? 0) + 1;
+              await log(db, job, state, `Gemini: ${editorialFailure(error)} em "${chapter.title}"; repetindo esta etapa (${cp.editorial.failures}/2).`, "warn");
+              break;
+            }
             cp.editorial.disabled = true;
             delete cp.editorial.chapter;
             if (model.editorial) model.editorial.provider = "mixed";
-            await log(db, job, state, "Gemini indisponível ou conteúdo não validado. Continuação extrativa nativa; a revisão automática não é garantia de veracidade.", "warn");
+            // Native writer extracts one source per chapter: drop pending chapters that would repeat a source already used.
+            const used = new Set(model.chapters.filter((c) => !pending.includes(c.id)).map((c) => c.outline[0]));
+            const keep = new Set<string>();
+            for (const c of model.chapters) {
+              if (!pending.includes(c.id)) continue;
+              const key = c.outline[0] ?? "";
+              if (!used.has(key)) { used.add(key); keep.add(c.id); }
+            }
+            model.chapters = model.chapters.filter((c) => !pending.includes(c.id) || keep.has(c.id));
+            cp.pending = pending.filter((id) => keep.has(id));
+            await log(db, job, state, `Gemini indisponível ou conteúdo não validado (${editorialFailure(error)}). Continuação extrativa nativa; a revisão automática não é garantia de veracidade.`, "warn");
+            break;
           }
         }
         // Content Engine em paralelo: até 3 capítulos por etapa, cada um validado isoladamente.

@@ -7,10 +7,16 @@
  * as notificações que o Assistente já possui.
  */
 import type { AssistantLevel } from "./levels";
+import { levelAllows } from "./levels";
+import { z } from "zod";
+import { mapWithConcurrency } from "../async-pool";
+import { httpRequestSchema, interpolateWorkflowText, type HttpRequest, type JsonValue } from "./http-request";
 
 export type WorkflowStep = {
   id: string;
-  kind: "generate" | "task" | "pdf" | "notify" | "validate" | "external_ai";
+  kind: "generate" | "task" | "pdf" | "notify" | "validate" | "external_ai" | "http_request";
+  /** HTTP contains only a connection reference, never inline credentials. */
+  http?: HttpRequest;
   /** instrução/conteúdo da etapa; aceita {{id}} para usar a saída de outra etapa */
   prompt?: string;
   title?: string;
@@ -37,9 +43,22 @@ export type StepResult = {
   error?: string;
   attempts: number;
   ms: number;
+  data?: JsonValue;
+  httpStatus?: number;
+  errorCode?: string;
 };
 
-const KINDS = new Set(["generate", "task", "pdf", "notify", "validate", "external_ai"]);
+const stepSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z][\w-]{0,79}$/),
+  kind: z.enum(["generate", "task", "pdf", "notify", "validate", "external_ai", "http_request"]),
+  prompt: z.string().optional(), title: z.string().optional(),
+  dependsOn: z.array(z.string()).max(25).optional(),
+  condition: z.object({ stepId: z.string(), contains: z.string() }).optional(),
+  parallel: z.boolean().optional(), retries: z.number().int().min(0).max(2).optional(),
+  expect: z.object({ minLength: z.number().int().min(0).optional(), contains: z.string().optional() }).optional(),
+  provider: z.enum(["openai", "anthropic"]).optional(),
+  http: httpRequestSchema.optional(),
+});
 
 export function isWorkflowDef(value: unknown): value is WorkflowDef {
   return !!value && typeof value === "object" && Array.isArray((value as WorkflowDef).steps);
@@ -51,22 +70,40 @@ export function validateWorkflowDef(def: unknown): { ok: boolean; errors: string
   const steps = def.steps;
   if (!steps.length) errors.push("workflow sem etapas");
   if (steps.length > 25) errors.push("máximo de 25 etapas");
+  if (errors.length) return { ok: false, errors };
   const ids = new Set<string>();
+  let parallelIds = new Set<string>();
   for (const [index, step] of steps.entries()) {
     const at = `etapa ${index + 1}`;
-    if (!step?.id || typeof step.id !== "string") errors.push(`${at}: id obrigatório`);
-    else if (ids.has(step.id)) errors.push(`${at}: id duplicado (${step.id})`);
-    else ids.add(step.id);
-    if (!KINDS.has(step?.kind)) errors.push(`${at}: tipo inválido`);
-    if ((step?.kind === "generate" || step?.kind === "external_ai") && !step.prompt) errors.push(`${at}: prompt obrigatório`);
-    for (const dep of step?.dependsOn ?? []) if (!steps.some((s) => s.id === dep)) errors.push(`${at}: dependência inexistente (${dep})`);
-    if (step?.condition && !steps.some((s) => s.id === step.condition!.stepId)) errors.push(`${at}: condição aponta para etapa inexistente`);
+    const parsed = stepSchema.safeParse(step);
+    if (!parsed.success) { errors.push(`${at}: configuração inválida`); continue; }
+    const s = parsed.data;
+    if (ids.has(s.id)) errors.push(`${at}: id duplicado`);
+    if (!s.parallel) parallelIds = new Set();
+    const required = [...(s.dependsOn ?? []), ...(s.condition ? [s.condition.stepId] : [])];
+    for (const dep of required) {
+      if (!ids.has(dep) || parallelIds.has(dep)) errors.push(`${at}: dependência deve apontar para etapa anterior concluída`);
+    }
+    if ((s.kind === "generate" || s.kind === "external_ai") && !s.prompt) errors.push(`${at}: prompt obrigatório`);
+    if (s.kind === "http_request") {
+      if (!s.http) errors.push(`${at}: configuração HTTP obrigatória`);
+      if (s.retries) errors.push(`${at}: HTTP não permite repetição automática`);
+      const templates = JSON.stringify(s.http ?? {});
+      for (const match of templates.matchAll(/\{\{([\w-]+)(?:\.[\w-]+)*\}\}/g)) {
+        const dep = match[1];
+        if (!dep || !ids.has(dep) || parallelIds.has(dep) || !(s.dependsOn ?? []).includes(dep)) {
+          errors.push(`${at}: variável HTTP exige dependência anterior explícita`);
+        }
+      }
+    }
+    ids.add(s.id);
+    if (s.parallel) parallelIds.add(s.id);
   }
   return { ok: errors.length === 0, errors };
 }
 
 function interpolate(text: string, results: Map<string, StepResult>): string {
-  return text.replace(/\{\{(\w[\w-]*)\}\}/g, (_, id) => results.get(id)?.output ?? "");
+  return interpolateWorkflowText(text, results);
 }
 
 async function callExternalAi(
@@ -124,6 +161,11 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<{
   steps: StepResult[];
 }> {
   const { supabase, userId, level, def, goal } = input;
+  const validation = validateWorkflowDef(def);
+  if (!validation.ok) return { status: "error", output: "", steps: [{ id: "workflow", kind: "validate", status: "error", error: validation.errors.join("; "), attempts: 0, ms: 0 }] };
+  if (def.steps.some((s) => s.kind === "http_request") && !levelAllows(level, "external_orchestration")) {
+    return { status: "error", output: "", steps: [{ id: "workflow", kind: "http_request", status: "error", error: "Conexões externas exigem o nível Plus.", attempts: 0, ms: 0 }] };
+  }
   const results = new Map<string, StepResult>();
 
   const groups: WorkflowStep[][] = [];
@@ -146,14 +188,21 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<{
       }
     }
 
-    const maxAttempts = Math.min(3, Math.max(1, (step.retries ?? 1) + 1));
+    const maxAttempts = step.kind === "http_request" ? 1 : Math.min(3, Math.max(1, (step.retries ?? 1) + 1));
     let lastError = "";
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         const prompt = interpolate(step.prompt ?? "", results) || goal;
         let output = "";
+        let httpResult: { data: JsonValue; httpStatus: number } | undefined;
 
-        if (step.kind === "generate") {
+        if (step.kind === "http_request") {
+          const { executeHttpRequestStep } = await import("./http-request.server");
+          if (!step.http) throw new Error("Configuração HTTP ausente.");
+          const result = await executeHttpRequestStep({ supabase, userId, request: step.http, results });
+          output = result.output;
+          httpResult = { data: result.data, httpStatus: result.httpStatus };
+        } else if (step.kind === "generate") {
           const { generateContent } = await import("./generative.server");
           output =
             (await generateContent({ kind: "answer", level, userId, userMessage: prompt })) ??
@@ -197,8 +246,14 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<{
           if (!okLen || !okHas) throw new Error("saída da etapa não passou na validação");
         }
 
-        return { ...base, status: "success", output, attempts: attempt, ms: Date.now() - started };
+        return { ...base, status: "success", output, ...(httpResult ?? {}), attempts: attempt, ms: Date.now() - started };
       } catch (error) {
+        if (step.kind === "http_request") {
+          const { HttpStepError } = await import("./http-request.server");
+          return { ...base, status: "error", error: error instanceof HttpStepError ? error.message : "Falha na validação da etapa HTTP; chamada não repetida.",
+            ...(error instanceof HttpStepError ? { errorCode: error.code, ...(error.httpStatus !== undefined ? { httpStatus: error.httpStatus } : {}) } : {}),
+            attempts: attempt, ms: Date.now() - started };
+        }
         lastError = error instanceof Error ? error.message : "falha na etapa";
       }
     }
@@ -206,7 +261,7 @@ export async function runWorkflow(input: RunWorkflowInput): Promise<{
   };
 
   for (const group of groups) {
-    const settled = group.length > 1 ? await Promise.all(group.map(runStep)) : [await runStep(group[0]!)];
+    const settled = await mapWithConcurrency(group, 6, runStep);
     for (const result of settled) results.set(result.id, result);
   }
 

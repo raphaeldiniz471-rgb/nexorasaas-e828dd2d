@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Automações — Etapa 1: requisição HTTP segura no motor existente, credenciais cifradas por dono, destinos autorizados, testes e verificação real
 - [x] Documentos — Gemini direto com planejamento, crítica e redação por etapas, fontes e limites de uso
 - [x] Documentos — planilhas XLSX editáveis com fórmulas nativas e entrega preservada no chat
 - [ ] Documentos — teste na tela com conta de nível Médio (a conta testada não tem esse nível) e entrega da planilha no chat

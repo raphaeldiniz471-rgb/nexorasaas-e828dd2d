@@ -4,6 +4,7 @@
  * Agentes especializados são registrados em EXECUTORS e podem crescer sem
  * reescrever o núcleo.
  */
+import { hasHttpSteps } from "./http-request";
 
 export type AssistantActionInput = {
   type:
@@ -526,7 +527,7 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
   },
   async create_automation(a, c) {
     const { levelAllows } = await import("./levels");
-    const complex = a.automation_kind === "complex" || (Array.isArray(a.workflow_def?.steps) && a.workflow_def.steps.length > 1);
+    const complex = a.automation_kind === "complex" || (Array.isArray(a.workflow_def?.steps) && a.workflow_def.steps.length > 0);
     if (!levelAllows(c.level, complex ? "complex_automation" : "simple_automation")) {
       return { type: "create_automation", ok: false, label: "Criar automação", error: complex ? "O nível Plus é necessário." : "O nível Médio é necessário." };
     }
@@ -535,6 +536,11 @@ const EXECUTORS: Record<string, (a: any, c: ExecCtx) => Promise<ExecutedAction>>
     const action_kind = kinds.includes(a.action_kind) ? a.action_kind : "custom_prompt";
     const schedule_kind = ["daily", "weekly", "once", "manual"].includes(a.schedule_kind) ? a.schedule_kind : "daily";
     if (!name) return { type: "create_automation", ok: false, label: "Criar automação", error: "Nome ausente" };
+    if (complex) {
+      const { validateWorkflowDef } = await import("./workflow.server");
+      const validation = validateWorkflowDef(a.workflow_def);
+      if (!validation.ok) return { type: "create_automation", ok: false, label: "Criar automação", error: `Workflow inválido: ${validation.errors.join("; ")}` };
+    }
     const row = {
       user_id: c.userId,
       name,
@@ -615,19 +621,33 @@ export async function runAutomation(
   source: "schedule" | "manual",
   level: import("./levels").AssistantLevel = "medium",
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
+  const externalWorkflow = hasHttpSteps(automation.workflow_def);
+  let workflowResults: import("./workflow.server").StepResult[] = [];
+  if (automation.user_id !== userId) return { status: "error", error: "Automação não pertence à sua conta." };
   // Idempotência real: a mesma automação, na mesma janela de execução, nunca roda duas vezes.
   const idempotencyKey = `${automation.id}:${source}:${automation.next_run_at ?? new Date().toISOString().slice(0, 16)}`;
   try {
-    const { data: already } = await supabase
+    const { data: already, error: historyError } = await supabase
       .from("assistant_automation_runs")
       .select("status, output")
       .eq("automation_id", automation.id)
       .eq("idempotency_key", idempotencyKey)
       .eq("status", "success")
       .maybeSingle();
+    if (externalWorkflow && historyError) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
     if (already) return { status: "success", output: already.output ?? undefined };
   } catch {
+    if (externalWorkflow) return { status: "error", error: "Histórico indisponível; conexão externa não executada." };
     /* segue a execução se a verificação falhar */
+  }
+
+  if (externalWorkflow) {
+    // Durable fail-closed claim: a crash leaves the flow paused, never auto-replayed.
+    // A user must explicitly reactivate it after checking the external result.
+    const { data: claimed, error } = await supabase.from("assistant_automations")
+      .update({ status: "paused", next_run_at: null, locked_until: null, processing_status: "running" })
+      .eq("id", automation.id).eq("user_id", userId).eq("status", "active").select("id").maybeSingle();
+    if (error || !claimed) return { status: "error", error: "Automação externa pausada ou já em execução. Confira o resultado antes de reativar." };
   }
 
   try {
@@ -637,7 +657,7 @@ export async function runAutomation(
     let output = "";
 
     const workflowSteps = Array.isArray(automation.workflow_def?.steps) ? automation.workflow_def.steps : [];
-    if (automation.automation_kind === "complex" || workflowSteps.length > 1) {
+    if (automation.automation_kind === "complex" || workflowSteps.length > 0) {
       const { levelAllows } = await import("./levels");
       if (!levelAllows(level, "complex_automation")) throw new Error("Automação complexa exige o nível Plus.");
       const { runWorkflow, validateWorkflowDef } = await import("./workflow.server");
@@ -648,6 +668,7 @@ export async function runAutomation(
         def: automation.workflow_def,
         goal: String(automation.description ?? automation.name),
       });
+      workflowResults = run.steps;
       if (run.status === "error") throw new Error("Uma ou mais etapas do workflow falharam.");
       output = run.output || "Workflow executado.";
     }
@@ -699,19 +720,25 @@ export async function runAutomation(
 
     const nowIso = new Date().toISOString();
     const next = automation.schedule_kind === "once" ? null : computeNextRun(automation as AutomationRow);
-    await supabase.from("assistant_automations").update({
+    const completedState = {
       last_run_at: nowIso, last_run_status: "success", last_error: null,
       next_run_at: next,
       status: automation.schedule_kind === "once" ? "paused" : automation.status,
       retry_count: 0, locked_until: null, processing_status: "succeeded",
-    }).eq("id", automation.id).eq("user_id", userId);
+    };
+    if (!externalWorkflow) await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
 
-    await supabase.from("assistant_automation_runs").insert({
+    const runSaved = await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
       attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
-      steps: [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
+      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level },
       idempotency_key: idempotencyKey,
     });
+    if (externalWorkflow) {
+      if (runSaved.error) throw new Error("Ação externa concluída, mas o histórico não foi confirmado. Confira o serviço antes de reativar.");
+      const restored = await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
+      if (restored.error) throw new Error("Ação externa concluída, mas a automação permanece pausada. Confira o histórico antes de reativar.");
+    }
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
       summary: `Executou a automação "${automation.name}"`, result: "ok",
@@ -730,7 +757,8 @@ export async function runAutomation(
     const retryCount = Number(automation.retry_count ?? 0) + 1;
     const maxAttempts = Number(automation.max_attempts ?? 3);
     const retryDelay = Number(automation.retry_delay_minutes ?? 15);
-    const shouldRetry = retryCount < maxAttempts;
+    // Even a later failure must not replay an earlier payment/message/write.
+    const shouldRetry = !externalWorkflow && retryCount < maxAttempts;
     const retryAt = new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
     await supabase.from("assistant_automations").update({
       last_run_at: new Date().toISOString(), last_run_status: "error", last_error: msg,
@@ -738,11 +766,12 @@ export async function runAutomation(
       retry_count: shouldRetry ? retryCount : 0,
       locked_until: null,
       processing_status: shouldRetry ? "retry" : "error",
+      ...(externalWorkflow ? { status: "paused", next_run_at: null } : {}),
     }).eq("id", automation.id).eq("user_id", userId);
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "error", error: msg, trigger_source: source,
       attempt: retryCount, completed_at: new Date().toISOString(),
-      steps: [{ kind: automation.action_kind, status: "error", error: msg }], output_json: { will_retry: shouldRetry },
+      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "error", error: msg }], output_json: { will_retry: shouldRetry },
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,

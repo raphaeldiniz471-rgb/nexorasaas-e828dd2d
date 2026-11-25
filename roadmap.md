@@ -1,4 +1,7 @@
 # Roadmap
+- [ ] Automações — Etapa 2: interpretar cURL/especificações no chat, pedir dados ausentes sem inventar endpoints e exibir configuração protegida
+- [ ] Automações — Etapa 2: salvar conexões cifradas, testar somente leitura autorizada e ativar fluxo após confirmação
+- [ ] Automações — Etapa 2: testes de segurança/regressão e verificação real na tela; relatar bloqueios sem garantia absoluta
 - [x] Automações — Etapa 1: requisição HTTP no motor existente, credenciais cifradas por dono, destinos autorizados, aquisição atômica por versão e pausa sem repetição; 133 testes passaram
 - [ ] Automações — verificar uma execução externa completa: consulta ao verificador DNS indisponível no sandbox; fluxo pela tela também depende de conta autorizada Plus (conta de teste é Simples)
 - [x] Documentos — Gemini direto com planejamento, crítica e redação por etapas, fontes e limites de uso

@@ -19,7 +19,7 @@ export const inspectAutomationWebhook = createServerFn({ method: "POST" })
 
 export const configureAutomationWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ automationId: z.string().uuid(), updatedAt: z.string().datetime(), secret: z.string().min(32).max(256), bindings: webhookBindingsSchema.default([]), confirmed: z.literal(true) }).strict().parse(d))
+  .inputValidator((d: unknown) => z.object({ automationId: z.string().uuid(), updatedAt: z.string().datetime({ offset: true }), secret: z.string().min(32).max(256), bindings: webhookBindingsSchema.default([]), confirmed: z.literal(true) }).strict().parse(d))
   .handler(async ({ data, context }) => {
     const { data: row } = await context.supabase.from("assistant_automations").select("*").eq("id", data.automationId).eq("user_id", context.userId).eq("updated_at", data.updatedAt).maybeSingle();
     if (!row) throw new Error("Automação alterada ou não encontrada. Abra novamente.");

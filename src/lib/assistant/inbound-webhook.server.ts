@@ -93,6 +93,11 @@ export async function processInboundWebhook(client: Client, endpointId: string, 
       const result = await runAutomation(client, event.user_id, { ...automation, workflow_def: bound }, "webhook", "plus", event.id);
       success = result.status === "success";
     } catch { /* No raw event, provider error or credential enters public telemetry. */ }
+    if (!success) {
+      // Validation failures also close the entry, not only executor failures.
+      await client.from("assistant_webhook_endpoints").update({ status: "paused", updated_at: new Date().toISOString() })
+        .eq("id", event.endpoint_id).eq("user_id", event.user_id).eq("revision", event.revision);
+    }
     const { error: finishError } = await client.from("assistant_webhook_events").update({
       status: success ? "success" : "error", result_code: success ? "completed" : "review_required",
       completed_at: new Date().toISOString(), payload_ciphertext: null,

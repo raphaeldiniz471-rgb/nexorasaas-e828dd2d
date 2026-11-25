@@ -255,7 +255,7 @@ describe("automação externa: pausa e histórico", () => {
           if (filters.some(([key, value]) => (key === "status" && value !== status) || (key === "updated_at" && value !== updatedAt))) return { data: null, error: null };
           updates.push(patch); if (typeof patch["status"] === "string") status = patch["status"];
           if (typeof patch["updated_at"] === "string") updatedAt = patch["updated_at"];
-          return { data: { id: "automation" }, error: null };
+          return { data: { id: "automation", updated_at: updatedAt }, error: null };
         }
         return { data: table === "assistant_automation_runs" ? cached ? { status: "success", output: "já executada" } : null : [], error: null };
       };
@@ -315,6 +315,17 @@ describe("automação externa: pausa e histórico", () => {
   it("não pausa nem modifica uma automação quando falta nível Plus", async () => {
     const { client, updates } = automationClient();
     expect((await runAutomation(client, OWNER, automation, "manual", "medium")).status).toBe("error");
+    expect(updates).toHaveLength(0);
+  });
+  it("webhooks têm chave por evento, não agrupam eventos do mesmo minuto", async () => {
+    const { client, lookups } = automationClient(true);
+    await runAutomation(client, OWNER, automation, "webhook", "plus", "event-1");
+    await runAutomation(client, OWNER, automation, "webhook", "plus", "event-2");
+    expect(lookups).toEqual([["output_json", { idempotency_key: "automation:webhook:event-1" }], ["output_json", { idempotency_key: "automation:webhook:event-2" }]]);
+  });
+  it("não executa webhook sem identidade de evento", async () => {
+    const { client, updates } = automationClient();
+    expect((await runAutomation(client, OWNER, automation, "webhook", "plus")).status).toBe("error");
     expect(updates).toHaveLength(0);
   });
 });

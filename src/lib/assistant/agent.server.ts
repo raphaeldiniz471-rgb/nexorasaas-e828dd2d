@@ -626,6 +626,7 @@ export async function runAutomation(
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
   const externalWorkflow = hasHttpSteps(automation.workflow_def);
   const guardedWorkflow = externalWorkflow || source === "webhook";
+  let claimedVersion: string | null = null;
   if (source === "webhook" && !webhookEventId) return { status: "error", error: "Evento não confirmado." };
   let workflowResults: import("./workflow.server").StepResult[] = [];
   if (automation.user_id !== userId) return { status: "error", error: "Automação não pertence à sua conta." };
@@ -657,8 +658,10 @@ export async function runAutomation(
     const { data: claimed, error } = await supabase.from("assistant_automations")
       .update({ status: "paused", next_run_at: null, locked_until: null, processing_status: "running", updated_at: new Date().toISOString() })
       .eq("id", automation.id).eq("user_id", userId).eq("status", "active")
-      .eq("updated_at", automation.updated_at).select("id").maybeSingle();
+      .eq("updated_at", automation.updated_at).select("id,updated_at").maybeSingle();
     if (error || !claimed) return { status: "error", error: "Automação externa pausada ou já em execução. Confira o resultado antes de reativar." };
+    if (typeof claimed.updated_at !== "string") return { status: "error", error: "Aquisição não confirmada. Confira a automação antes de reativar." };
+    claimedVersion = claimed.updated_at;
   }
 
   try {
@@ -746,8 +749,9 @@ export async function runAutomation(
     });
     if (guardedWorkflow) {
       if (runSaved.error) throw new Error("Ação externa concluída, mas o histórico não foi confirmado. Confira o serviço antes de reativar.");
-      const restored = await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId);
-      if (restored.error) throw new Error("Ação externa concluída, mas a automação permanece pausada. Confira o histórico antes de reativar.");
+      const restored = await supabase.from("assistant_automations").update(completedState).eq("id", automation.id).eq("user_id", userId)
+        .eq("status", "paused").eq("processing_status", "running").eq("updated_at", claimedVersion).select("id").maybeSingle();
+      if (restored.error || !restored.data) throw new Error("Ação externa concluída, mas a automação foi alterada ou permanece pausada. Confira o histórico antes de reativar.");
     }
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
@@ -770,7 +774,7 @@ export async function runAutomation(
     // Even a later failure must not replay an earlier payment/message/write.
     const shouldRetry = !guardedWorkflow && retryCount < maxAttempts;
     const retryAt = new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
-    await supabase.from("assistant_automations").update({
+    let failedUpdate = supabase.from("assistant_automations").update({
       last_run_at: new Date().toISOString(), last_run_status: "error", last_error: msg,
       next_run_at: shouldRetry ? retryAt : computeNextRun(automation as AutomationRow),
       retry_count: shouldRetry ? retryCount : 0,
@@ -778,6 +782,8 @@ export async function runAutomation(
       processing_status: shouldRetry ? "retry" : "error",
       ...(guardedWorkflow ? { status: "paused", next_run_at: null } : {}),
     }).eq("id", automation.id).eq("user_id", userId);
+    if (guardedWorkflow) failedUpdate = failedUpdate.eq("updated_at", claimedVersion);
+    await failedUpdate;
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "error", error: msg, trigger_source: source,
       attempt: retryCount, completed_at: new Date().toISOString(),

@@ -554,6 +554,13 @@
       "when": 1795617354358,
       "tag": "0078_webhook_approved_configuration",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795618314466,
+      "tag": "0079_restrict_webhook_browser_grants",
+      "breakpoints": true
     }
   ]
 }

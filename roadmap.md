@@ -1,6 +1,7 @@
 # Roadmap
-- [ ] Automações — Etapa 3: recebimento assinado, deduplicação durável e fila por dono; reutilizar executor sem repetir efeitos
-- [ ] Automações — Etapa 3: configuração e histórico no painel; validar recebimento e execução autenticados
+- [x] Automações — Etapa 3: recebimento assinado, deduplicação durável e fila por dono; executor reutilizado sem repetir eventos iniciados; privilégios efetivos restritos a metadados
+- [x] Automações — Etapa 3: configuração e histórico no painel; teste autenticado criou lembretes reais; 30 envios iguais = uma execução; 30 eventos distintos aceitos, 31º limitado; 219 testes passaram
+- [ ] Automações — Etapa 3: validar processamento após resposta na versão publicada; depende de publicação, sem presumir a validação local como prova de produção (limites em .lovable/reviews/inbound-webhooks-validation.md)
 - [x] Automações — Etapa 2: cURL, OpenAPI 3 JSON limitado e documentação colada no chat; dados ausentes e revisão protegida
 - [x] Automações — Etapa 2: conexões cifradas, teste GET autorizado e ativação confirmada por versão; editores e ações genéricas não contornam a revisão
 - [x] Automações — Etapa 2: 202 testes aprovados; criação, confirmação, execução bloqueada, histórico e pausa persistida verificados na tela autenticada; celular sem extravasamento

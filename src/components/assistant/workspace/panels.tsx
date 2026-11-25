@@ -281,7 +281,7 @@ export function AutomationsPanel() {
               <div key={r.id} className="rounded-lg border border-border/50 bg-card/30 px-3 py-2 text-xs">
                 <div className="flex items-center gap-2">
                   {r.status === "success" ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> : <AlertTriangle className="h-3.5 w-3.5 text-destructive" />}
-                  <span className="text-muted-foreground">{fmt(r.created_at)} · {r.trigger_source === "manual" ? "manual" : "agendada"}</span>
+                  <span className="text-muted-foreground">{fmt(r.created_at)} · {r.trigger_source === "webhook" ? "evento externo" : r.trigger_source === "manual" ? "manual" : "agendada"}</span>
                 </div>
                 {r.output && <pre className="mt-1 whitespace-pre-wrap font-sans text-foreground/90">{r.output}</pre>}
                 {r.error && <div className="mt-1 text-destructive">{r.error}</div>}

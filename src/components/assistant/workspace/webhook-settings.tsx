@@ -59,7 +59,7 @@ export function WebhookSettings({ automation, onClose }: { automation: Automatio
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
-      <DialogHeader><DialogTitle>Eventos externos · {automation.name}</DialogTitle></DialogHeader>
+      <DialogHeader className="pr-8"><DialogTitle className="break-words">Eventos externos · {automation.name}</DialogTitle></DialogHeader>
       {query.isPending ? <Loader2 aria-label="Carregando eventos" className="h-5 w-5 animate-spin" /> : query.isError ?
         <div className="space-y-2"><p className="text-sm text-destructive">Não foi possível consultar os eventos.</p><Button variant="outline" onClick={() => void query.refetch()}>Tentar novamente</Button></div> : <div className="min-w-0 space-y-4">
         {endpoint && <div className="space-y-2">

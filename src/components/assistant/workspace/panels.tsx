@@ -8,18 +8,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock, Webhook } from "lucide-react";
+import { Trash2, Plus, Play, Pencil, CheckCircle2, AlertTriangle, Clock, Webhook, Activity, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import {
   listMemories, saveMemory, deleteMemory, clearMemories,
   listAutomations, saveAutomation, toggleAutomation, deleteAutomation, runAutomationNow, listAutomationRuns,
-  listActivity,
+  listActivity, getAutomationHealth,
 } from "@/lib/assistant-workspace.functions";
 import { getTasks, updateTask, deleteTask } from "@/lib/tasks.functions";
 import { MemoryConfigPanel } from "./memory-config-panel";
 import { CONFIG_KEY } from "@/lib/assistant/memory-config";
 import { hasHttpSteps } from "@/lib/assistant/http-request";
 import { WebhookSettings } from "./webhook-settings";
+import type { HealthState, RunDiagnosis } from "@/lib/assistant/run-diagnosis";
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -121,6 +122,29 @@ export function MemoryPanel() {
 
 // --------------------------------------------------------------- automações
 
+const HEALTH_LABEL: Record<HealthState, { text: string; cls: string }> = {
+  healthy: { text: "Saudável", cls: "border-emerald-400/40 text-emerald-400" },
+  degraded: { text: "Instável", cls: "border-amber-400/40 text-amber-400" },
+  failing: { text: "Falhando", cls: "border-destructive/50 text-destructive" },
+  idle: { text: "Sem execuções", cls: "border-border text-muted-foreground" },
+};
+const DELIVERY_TEXT: Record<RunDiagnosis["delivery"], string> = {
+  not_sent: "Nada foi enviado ao serviço externo.",
+  sent: "O serviço externo recebeu a chamada.",
+  uncertain: "Não dá para saber se o serviço processou a chamada.",
+};
+
+function DiagnosisBox({ d, external, healAt }: { d: RunDiagnosis; external: boolean; healAt?: string | null }) {
+  return (
+    <div className="mt-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">
+      <div className="font-medium text-destructive">{d.title}</div>
+      <div className="mt-0.5 text-foreground/85">{d.explanation}{external ? ` ${DELIVERY_TEXT[d.delivery]}` : ""}</div>
+      <div className="mt-1 text-muted-foreground"><span className="font-medium text-foreground/80">O que fazer:</span> {d.fix}</div>
+      {healAt && <div className="mt-1 inline-flex items-center gap-1 text-amber-400"><RotateCw className="h-3 w-3" /> Autocorreção: nova tentativa automática em {fmt(healAt)}</div>}
+    </div>
+  );
+}
+
 const EMPTY_AUTOMATION = {
   id: undefined as string | undefined,
   name: "",
@@ -136,6 +160,8 @@ export function AutomationsPanel() {
   const list = useQuery<any[]>({ queryKey: ["assistant-automations"], queryFn: useServerFn(listAutomations) as any });
   const runsFn = useServerFn(listAutomationRuns);
   const runs = useQuery({ queryKey: ["assistant-runs"], queryFn: () => runsFn({ data: {} }) });
+  const healthFn = useServerFn(getAutomationHealth);
+  const health = useQuery({ queryKey: ["assistant-automation-health"], queryFn: () => healthFn() });
   const saveFn = useServerFn(saveAutomation);
   const toggleFn = useServerFn(toggleAutomation);
   const delFn = useServerFn(deleteAutomation);
@@ -148,7 +174,9 @@ export function AutomationsPanel() {
     qc.invalidateQueries({ queryKey: ["assistant-automations"] });
     qc.invalidateQueries({ queryKey: ["assistant-runs"] });
     qc.invalidateQueries({ queryKey: ["assistant-activity"] });
+    qc.invalidateQueries({ queryKey: ["assistant-automation-health"] });
   };
+  const overall = health.data?.overall;
 
   const save = useMutation({
     mutationFn: () => saveFn({
@@ -224,15 +252,35 @@ export function AutomationsPanel() {
       }
     >
       {webhookId && list.data?.find((a) => a.id === webhookId) && <WebhookSettings automation={list.data.find((a) => a.id === webhookId)} onClose={() => setWebhookId(null)} />}
+      {!!overall?.total && (
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Saúde das automações nos últimos 7 dias">
+          {[
+            ["Execuções (7 dias)", String(overall.total)],
+            ["Sucesso", overall.successRate == null ? "—" : `${Math.round(overall.successRate * 100)}%`],
+            ["Falhas", String(overall.failed)],
+            ["Tempo médio", overall.avgMs == null ? "—" : overall.avgMs < 1000 ? `${overall.avgMs} ms` : `${(overall.avgMs / 1000).toFixed(1)} s`],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-border/60 bg-card/40 px-3 py-2">
+              <div className="text-[11px] text-muted-foreground">{label}</div>
+              <div className="text-base font-semibold tabular-nums">{value}</div>
+            </div>
+          ))}
+        </div>
+      )}
       {!list.data?.length ? (
         <Empty text='Nenhuma automação. Peça no chat: "todo domingo à noite me mostre minhas prioridades".' />
       ) : (
         <div className="space-y-2">
-          {list.data.map((a: any) => (
+          {list.data.map((a: any) => { const h = health.data?.byAutomation[a.id]; const hl = HEALTH_LABEL[h?.state ?? "idle"]; return (
             <div key={a.id} className="rounded-xl border border-border/60 bg-card/40 px-4 py-3">
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{a.name}</div>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-sm font-medium">{a.name}</span>
+                    <span className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${hl.cls}`} title={h?.total ? `${h.succeeded} de ${h.total} execuções com sucesso em 7 dias` : undefined}>
+                      <Activity className="h-2.5 w-2.5" /> {hl.text}{h?.successRate != null ? ` · ${Math.round(h.successRate * 100)}%` : ""}
+                    </span>
+                  </div>
                   <div className="text-xs text-muted-foreground">
                     {a.schedule_kind === "weekly" ? `Toda ${WEEKDAYS[a.weekday ?? 0].toLowerCase()}` : a.schedule_kind === "daily" ? "Todo dia" : "Manual"}
                     {a.schedule_kind !== "manual" ? ` às ${String(a.run_time).slice(0, 5)}` : ""} · {ACTION_LABELS[a.action_kind] ?? a.action_kind}
@@ -262,14 +310,15 @@ export function AutomationsPanel() {
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> Próxima: {fmt(a.next_run_at)}</span>
                 <span>Última: {fmt(a.last_run_at)}</span>
-                {a.last_run_status && (
-                  <span className={a.last_run_status === "error" ? "text-destructive" : "text-emerald-400"}>
-                    {a.last_run_status === "error" ? `Erro: ${a.last_error}` : "Última execução com sucesso"}
-                  </span>
-                )}
+                {a.last_run_status === "success" && <span className="text-emerald-400">Última execução com sucesso</span>}
+                {a.last_run_status === "error" && !h?.lastFailure && <span className="text-destructive">Erro: {a.last_error}</span>}
+                {!!h?.consecutiveFailures && <span className="text-destructive">{h.consecutiveFailures} falha(s) seguida(s)</span>}
               </div>
+              {a.last_run_status === "error" && h?.lastFailure && (
+                <DiagnosisBox d={h.lastFailure} external={hasHttpSteps(a.workflow_def)} healAt={a.processing_status === "retry" && a.status === "active" ? (h.nextHealAt ?? a.next_run_at) : null} />
+              )}
             </div>
-          ))}
+          ); })}
         </div>
       )}
 
@@ -284,7 +333,9 @@ export function AutomationsPanel() {
                   <span className="text-muted-foreground">{fmt(r.created_at)} · {r.trigger_source === "webhook" ? "evento externo" : r.trigger_source === "manual" ? "manual" : "agendada"}</span>
                 </div>
                 {r.output && <pre className="mt-1 whitespace-pre-wrap font-sans text-foreground/90">{r.output}</pre>}
-                {r.error && <div className="mt-1 text-destructive">{r.error}</div>}
+                {r.diagnosis ? (
+                  <div className="mt-1"><span className="font-medium text-destructive">{r.diagnosis.title}.</span> <span className="text-muted-foreground">{r.diagnosis.fix}</span></div>
+                ) : r.error && <div className="mt-1 text-destructive">{r.error}</div>}
               </div>
             ))}
           </div>

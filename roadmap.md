@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Automações — Etapa 4: diagnóstico em português por falha (motivo, se chegou ao serviço, o que fazer), autocorreção só em leituras passageiras (2/10/30 min), disjuntor de 6 falhas e saúde de 7 dias no painel; 229 testes
+- [ ] Automações — Etapa 4: ver uma autocorreção real acontecer na versão publicada (depende de falha passageira real e do agendador publicado)
 - [x] Automações — Etapa 3: recebimento assinado, deduplicação durável e fila por dono; executor reutilizado sem repetir eventos iniciados; privilégios efetivos restritos a metadados
 - [x] Automações — Etapa 3: configuração e histórico no painel; teste autenticado criou lembretes reais; 30 envios iguais = uma execução; 30 eventos distintos aceitos, 31º limitado; 219 testes passaram
 - [ ] Automações — Etapa 3: validar processamento após resposta na versão publicada; depende de publicação, sem presumir a validação local como prova de produção (limites em .lovable/reviews/inbound-webhooks-validation.md)

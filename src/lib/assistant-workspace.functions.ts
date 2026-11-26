@@ -458,12 +458,28 @@ export const listAutomationRuns = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ automationId: z.string().uuid().optional() }).parse(d ?? {}))
   .handler(async ({ data, context }) => {
     let q = context.supabase.from("assistant_automation_runs")
-      .select("id,automation_id,status,output,error,trigger_source,created_at")
+      .select("id,automation_id,status,output,error,trigger_source,created_at,output_json")
       .eq("user_id", context.userId).order("created_at", { ascending: false }).limit(30);
     if (data.automationId) q = q.eq("automation_id", data.automationId);
     const { data: rows, error } = await q;
     if (error) throw error;
-    return rows ?? [];
+    const { runDiagnosis } = await import("@/lib/assistant/run-diagnosis");
+    // Metadata only: diagnosis replaces the raw output_json in the response.
+    return (rows ?? []).map(({ output_json, ...r }) => ({ ...r, diagnosis: runDiagnosis({ ...r, output_json }) }));
+  });
+
+/** Telemetria dos últimos 7 dias: sucesso, falhas seguidas, duração e último diagnóstico. */
+export const getAutomationHealth = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const since = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const { data: rows, error } = await context.supabase.from("assistant_automation_runs")
+      .select("automation_id,status,error,output_json,created_at")
+      .eq("user_id", context.userId).gte("created_at", since)
+      .order("created_at", { ascending: false }).limit(500);
+    if (error) throw error;
+    const { buildHealthReport } = await import("@/lib/assistant/run-diagnosis");
+    return buildHealthReport(rows ?? []);
   });
 
 /** Executa automações vencidas do usuário quando solicitado pela interface. */

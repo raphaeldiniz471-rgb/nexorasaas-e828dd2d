@@ -624,6 +624,7 @@ export async function runAutomation(
   level: import("./levels").AssistantLevel = "medium",
   webhookEventId?: string,
 ): Promise<{ status: "success" | "error"; output?: string; error?: string }> {
+  const startedAt = new Date();
   const externalWorkflow = hasHttpSteps(automation.workflow_def);
   const guardedWorkflow = externalWorkflow || source === "webhook";
   let claimedVersion: string | null = null;
@@ -744,8 +745,9 @@ export async function runAutomation(
 
     const runSaved = await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "success", output, trigger_source: source,
-      attempt: Number(automation.retry_count ?? 0) + 1, completed_at: nowIso,
-      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }], output_json: { assistant_level: level, idempotency_key: idempotencyKey },
+      attempt: Number(automation.retry_count ?? 0) + 1, started_at: startedAt.toISOString(), completed_at: nowIso,
+      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "success" }],
+      output_json: { assistant_level: level, idempotency_key: idempotencyKey, duration_ms: Date.now() - startedAt.getTime() },
     });
     if (guardedWorkflow) {
       if (runSaved.error) throw new Error("Ação externa concluída, mas o histórico não foi confirmado. Confira o serviço antes de reativar.");
@@ -768,36 +770,63 @@ export async function runAutomation(
     return { status: "success", output };
   } catch (err: any) {
     const msg = err?.message ?? "Falha ao executar automação";
+    const { diagnoseFailure, planSelfHeal, isReplaySafeWorkflow, isPermanentFailure, shouldTripBreaker } = await import("./run-diagnosis");
+    const diagnosis = diagnoseFailure({ error: msg, steps: workflowResults });
     const retryCount = Number(automation.retry_count ?? 0) + 1;
     const maxAttempts = Number(automation.max_attempts ?? 3);
     const retryDelay = Number(automation.retry_delay_minutes ?? 15);
-    // Even a later failure must not replay an earlier payment/message/write.
-    const shouldRetry = !guardedWorkflow && retryCount < maxAttempts;
-    const retryAt = new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
+    // External flows: self-heal only read-only, transient, non-event failures of the same consented version.
+    const heal = guardedWorkflow
+      ? planSelfHeal({ diagnosis, replaySafe: isReplaySafeWorkflow(automation.workflow_def), source, attempt: retryCount })
+      : null;
+    const shouldRetry = guardedWorkflow ? !!heal : retryCount < maxAttempts && !isPermanentFailure(diagnosis);
+    const retryAt = heal?.retryAt ?? new Date(Date.now() + retryDelay * Math.max(1, retryCount) * 60_000).toISOString();
     let failedUpdate = supabase.from("assistant_automations").update({
       last_run_at: new Date().toISOString(), last_run_status: "error", last_error: msg,
       next_run_at: shouldRetry ? retryAt : computeNextRun(automation as AutomationRow),
       retry_count: shouldRetry ? retryCount : 0,
       locked_until: null,
       processing_status: shouldRetry ? "retry" : "error",
-      ...(guardedWorkflow ? { status: "paused", next_run_at: null } : {}),
+      ...(guardedWorkflow ? { status: heal ? "active" : "paused", ...(heal ? {} : { next_run_at: null }) } : {}),
     }).eq("id", automation.id).eq("user_id", userId);
     if (guardedWorkflow) failedUpdate = failedUpdate.eq("updated_at", claimedVersion);
     await failedUpdate;
     await supabase.from("assistant_automation_runs").insert({
       automation_id: automation.id, user_id: userId, status: "error", error: msg, trigger_source: source,
-      attempt: retryCount, completed_at: new Date().toISOString(),
-      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "error", error: msg }], output_json: { will_retry: shouldRetry },
+      attempt: retryCount, started_at: startedAt.toISOString(), completed_at: new Date().toISOString(),
+      steps: workflowResults.length ? workflowResults : [{ kind: automation.action_kind, status: "error", error: msg }],
+      output_json: {
+        will_retry: shouldRetry, duration_ms: Date.now() - startedAt.getTime(), diagnosis,
+        ...(heal ? { self_heal: { retry_at: heal.retryAt, attempt: heal.attempt } } : {}),
+      },
     });
     await supabase.from("assistant_activity").insert({
       user_id: userId, action: "run_automation", entity: "automation", entity_id: automation.id,
-      summary: `Falhou ao executar "${automation.name}"`, result: "error", details: { error: msg },
+      summary: `Falhou ao executar "${automation.name}"`, result: "error", details: { error: msg, diagnosis: diagnosis.category },
     });
+    let tripped = false;
+    if (!shouldRetry && !guardedWorkflow && automation.schedule_kind !== "manual") {
+      // Circuit breaker: a routine failing every window stops instead of failing forever.
+      const { data: recent } = await supabase.from("assistant_automation_runs").select("status")
+        .eq("automation_id", automation.id).eq("user_id", userId).order("created_at", { ascending: false }).limit(6);
+      if (Array.isArray(recent) && shouldTripBreaker(recent.map((r: { status: string }) => r.status))) {
+        tripped = true;
+        await supabase.from("assistant_automations").update({ status: "paused", next_run_at: null, processing_status: "error" })
+          .eq("id", automation.id).eq("user_id", userId);
+      }
+    }
     if (!shouldRetry) {
       const { notifyAssistant } = await import("./notify.server");
+      const delivery = diagnosis.delivery === "not_sent" ? "Nada foi enviado ao serviço externo."
+        : diagnosis.delivery === "sent" ? "O serviço externo recebeu a chamada." : "";
       await notifyAssistant(supabase, userId, {
-        title: `Automação falhou: ${String(automation.name).slice(0, 100)}`,
-        body: msg.slice(0, 500),
+        title: `${tripped ? "Automação pausada" : "Automação falhou"}: ${String(automation.name).slice(0, 90)}`,
+        body: [
+          `${diagnosis.title}. ${diagnosis.explanation}`,
+          externalWorkflow ? delivery : "",
+          `O que fazer: ${diagnosis.fix}`,
+          tripped ? "Pausei a automação depois de 6 falhas seguidas para não continuar falhando." : "",
+        ].filter(Boolean).join("\n").slice(0, 900),
         link: "/assistente",
       });
     }

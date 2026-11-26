@@ -243,7 +243,7 @@ describe("integração com o motor existente", () => {
 });
 
 describe("automação externa: pausa e histórico", () => {
-  function automationClient(cached = false) {
+  function automationClient(cached = false, vaultRow?: Record<string, unknown>) {
     let status = "active";
     let updatedAt = "2026-11-25T12:00:00.000Z";
     const updates: Record<string, unknown>[] = []; const runs: Record<string, unknown>[] = []; const lookups: [string, unknown][] = [];
@@ -257,6 +257,7 @@ describe("automação externa: pausa e histórico", () => {
           if (typeof patch["updated_at"] === "string") updatedAt = patch["updated_at"];
           return { data: { id: "automation", updated_at: updatedAt }, error: null };
         }
+        if (table === "nx_vault_files" && vaultRow) return { data: vaultRow, error: null };
         return { data: table === "assistant_automation_runs" ? cached ? { status: "success", output: "já executada" } : null : [], error: null };
       };
       const chain = {
@@ -287,6 +288,27 @@ describe("automação externa: pausa e histórico", () => {
     expect(() => assertHttpActivation({ ...automation, processing_status: "running" }, automation.updated_at, true)).toThrow();
     expect(() => assertHttpActivation({ ...automation, processing_status: "idle" }, automation.updated_at, true)).not.toThrow();
   });
+  it("autocorreção: leitura GET com falha passageira antes do envio é reagendada, sem pausar", async () => {
+    const sealed = await sealDocument(await deriveKeys(MASTER, `${OWNER}:root`), { ...connection, token: TOKEN }, ["username"]);
+    const { client, updates, runs } = automationClient(false, { user_id: OWNER, project_id: null, data: sealed.data, encrypted_fields: sealed.fields });
+    const fetchMock = vi.fn(async () => { throw new TypeError("network"); });
+    vi.stubGlobal("fetch", fetchMock);
+    const getFlow = { ...automation, workflow_def: { steps: [{ id: "req", kind: "http_request", http: { connectionId: CONNECTION, url: "https://api.example.com/items", method: "GET" } }] } };
+    const run = await runAutomation(client, OWNER, getFlow, "manual", "plus");
+    expect(run.status).toBe("error");
+    expect(fetchMock).toHaveBeenCalledTimes(1); // only the DNS check; the service was never called
+    expect(updates.at(-1)).toMatchObject({ status: "active", processing_status: "retry", retry_count: 1 });
+    expect(typeof updates.at(-1)?.["next_run_at"]).toBe("string");
+    expect(runs.at(-1)?.["output_json"]).toMatchObject({ will_retry: true, diagnosis: { category: "destination_check", delivery: "not_sent" }, self_heal: { attempt: 1 } });
+  });
+  it("autocorreção: a mesma falha vinda de evento externo pausa sem repetir", async () => {
+    const sealed = await sealDocument(await deriveKeys(MASTER, `${OWNER}:root`), { ...connection, token: TOKEN }, ["username"]);
+    const { client, updates } = automationClient(false, { user_id: OWNER, project_id: null, data: sealed.data, encrypted_fields: sealed.fields });
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
+    const getFlow = { ...automation, workflow_def: { steps: [{ id: "req", kind: "http_request", http: { connectionId: CONNECTION, url: "https://api.example.com/items", method: "GET" } }] } };
+    await runAutomation(client, OWNER, getFlow, "webhook", "plus", "event-9");
+    expect(updates.at(-1)).toMatchObject({ status: "paused", next_run_at: null, processing_status: "error" });
+  });
   it("pausa sem reagendar após falha HTTP e guarda os resultados das etapas", async () => {
     const { client, updates, runs } = automationClient();
     // Missing Vault connection fails safely before sending anything.
@@ -294,7 +316,8 @@ describe("automação externa: pausa e histórico", () => {
     const run = await runAutomation(client, OWNER, automation, "manual", "plus");
     expect(run.status).toBe("error");
     expect(updates.at(-1)).toMatchObject({ status: "paused", next_run_at: null, processing_status: "error" });
-    expect(runs.at(-1)?.["output_json"]).toEqual({ will_retry: false });
+    expect(runs.at(-1)?.["output_json"]).toMatchObject({ will_retry: false, diagnosis: { category: "not_authorized", delivery: "not_sent" } });
+    expect(runs.at(-1)?.["output_json"]).not.toHaveProperty("self_heal");
     expect(runs.at(-1)?.["steps"]).toEqual([expect.objectContaining({ id: "req", status: "error", attempts: 1 })]);
   });
   it("a aquisição atômica impede duas execuções externas simultâneas", async () => {

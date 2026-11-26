@@ -37,8 +37,8 @@ type Filter = "all" | "linked" | "unlinked";
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
   pending: { label: "Pendente", color: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
   verifying: { label: "Verificando", color: "bg-sky-500/15 text-sky-300 border-sky-500/30" },
-  active: { label: "Conectado", color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" },
-  failed: { label: "Falhou", color: "bg-rose-500/15 text-rose-300 border-rose-500/30" },
+  active: { label: "Conectado", color: "bg-primary/10 text-foreground border-emerald-500/30" },
+  failed: { label: "Falhou", color: "bg-rose-500/15 text-destructive border-rose-500/30" },
 };
 
 export function PublishedDomainsModule() {
@@ -131,7 +131,7 @@ export function PublishedDomainsModule() {
     <div className="space-y-5">
       <header className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
-          <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-blue-500 grid place-items-center">
+          <div className="h-10 w-10 rounded-lg bg-secondary grid place-items-center">
             <Globe className="h-5 w-5 text-foreground" />
           </div>
           <div>
@@ -157,7 +157,7 @@ export function PublishedDomainsModule() {
             onClick={() => setFilter(k)}
             className={`px-3 py-1.5 rounded-full text-xs border transition ${
               filter === k
-                ? "bg-violet-500/20 border-violet-400/50 text-violet-100"
+                ? "bg-accent border-primary/40 text-foreground"
                 : "border-border/60 text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -202,7 +202,7 @@ export function PublishedDomainsModule() {
             const updated = new Date(publication.updated_at ?? s.updated_at).toLocaleDateString("pt-BR");
             const hasDomain = s.domains.length > 0;
             return (
-              <Card key={s.id} className="overflow-hidden p-0">
+              <Card key={s.id} className="card-premium overflow-hidden rounded-lg p-0">
                 <div className="aspect-video w-full bg-muted/30 overflow-hidden border-b border-border/40">
                   {s.coverImageUrl ? (
                     <img
@@ -225,7 +225,7 @@ export function PublishedDomainsModule() {
                       <Clock className="h-3 w-3" /> Publicado em {updated}
                     </div>
                   </div>
-                  <Badge variant="outline" className="border-emerald-500/40 text-emerald-300 gap-1">
+                  <Badge variant="outline" className="border-primary/30 text-foreground gap-1">
                     <CheckCircle2 className="h-3 w-3" /> Publicado
                   </Badge>
                 </div>
@@ -241,7 +241,7 @@ export function PublishedDomainsModule() {
                   >
                     <Copy className="h-3.5 w-3.5" />
                   </button>
-                  <a href={pubUrl} target="_blank" rel="noopener" className="text-violet-300 hover:text-violet-200">
+                  <a href={pubUrl} target="_blank" rel="noopener" className="text-primary hover:text-primary">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
@@ -255,13 +255,13 @@ export function PublishedDomainsModule() {
                           key={d.id}
                           className="flex items-center gap-2 text-xs rounded-lg border border-border/40 p-2"
                         >
-                          <Globe className="h-3.5 w-3.5 text-violet-400 shrink-0" />
+                          <Globe className="h-3.5 w-3.5 text-primary shrink-0" />
                           <span className="font-mono truncate flex-1">{d.domain}</span>
                           <Badge variant="outline" className={st.color}>
                             {st.label}
                           </Badge>
                           {d.status === "active" && (
-                            <ShieldCheck className="h-3 w-3 text-emerald-400" />
+                            <ShieldCheck className="h-3 w-3 text-primary" />
                           )}
                           <button
                             onClick={() => setDnsFor(s.id)}
@@ -279,7 +279,7 @@ export function PublishedDomainsModule() {
                           </button>
                           <button
                             onClick={() => handleRemove(d.id)}
-                            className="text-rose-400 hover:text-rose-300"
+                            className="text-destructive hover:text-destructive"
                             title="Remover"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -377,14 +377,14 @@ export function PublishedDomainsModule() {
             </p>
             <div className="space-y-1 font-mono bg-muted/30 rounded p-3">
               <div>
-                Tipo <span className="text-emerald-300">A</span> · Nome{" "}
-                <span className="text-emerald-300">@</span> · Valor{" "}
-                <span className="text-emerald-300">185.158.133.1</span>
+                Tipo <span className="text-foreground">A</span> · Nome{" "}
+                <span className="text-foreground">@</span> · Valor{" "}
+                <span className="text-foreground">185.158.133.1</span>
               </div>
               <div>
-                Tipo <span className="text-emerald-300">CNAME</span> · Nome{" "}
-                <span className="text-emerald-300">www</span> · Valor{" "}
-                <span className="text-emerald-300">nexorasaas.lovable.app</span>
+                Tipo <span className="text-foreground">CNAME</span> · Nome{" "}
+                <span className="text-foreground">www</span> · Valor{" "}
+                <span className="text-foreground">nexorasaas.lovable.app</span>
               </div>
             </div>
             <p className="text-muted-foreground">

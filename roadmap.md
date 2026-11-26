@@ -1,6 +1,6 @@
 # Roadmap
 - [x] Design Bloco 1 — nova base visual (cores com profundidade, cartões, botões, campos) e tela de entrar/cadastrar em duas colunas
-- [ ] Design Bloco 2 — Criador de Projetos (barra superior, chat, painéis sem sair do projeto)
+- [ ] Design Bloco 2 — validar barra de ferramentas, chat, prévia persistente nos painéis, galeria e abas com a conta autorizada em computador/celular
 - [ ] Design Bloco 3 — Assistente IA (navegação visível, chat, Automações, Memória, Histórico, Nexora Talk)
 - [ ] Design Bloco 4 — Aulas/Estudos, Documentos, CRM, Finanças, WhatsApp e painéis do dono
 - [x] Automações — Etapa 4: diagnóstico em português por falha (motivo, se chegou ao serviço, o que fazer), autocorreção só em leituras passageiras (2/10/30 min), disjuntor de 6 falhas e saúde de 7 dias no painel; 229 testes

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import { LoadingState } from "@/components/project-console/shared";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 
@@ -112,26 +113,26 @@ export function ProjectConsoleView({
         {CONSOLE_GROUPS.map((g) => {
           const open = openGroup === g.group;
           return (
-            <div key={g.group} className="w-full overflow-hidden rounded-xl border border-border/50 bg-muted/10">
-              <button
+            <div key={g.group} className="w-full overflow-hidden border-b border-border/50">
+              <Button variant="ghost"
                 type="button"
                 onClick={() => setOpenGroup(open ? "" : g.group)}
-                className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left"
+                className="flex h-auto w-full items-center justify-between gap-2 px-3 py-3 text-left"
               >
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                   {g.group}
                 </span>
                 <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted-foreground transition", open && "rotate-180")} />
-              </button>
+              </Button>
               {open && (
                 <div className="flex w-full flex-col gap-1 border-t border-border/40 p-2">
                   {g.items.map((i) => (
-                    <button
+                    <Button variant="ghost"
                       key={i.id}
                       type="button"
                       onClick={() => setSelectedTab(i.id)}
                       className={cn(
-                        "block w-full rounded-lg border px-3 py-2 text-left transition",
+                        "block h-auto w-full rounded-lg border px-3 py-3 text-left transition",
                         activeTab === i.id
                           ? "border-primary/40 bg-primary/12 text-foreground"
                           : "border-border/50 bg-background/40 text-muted-foreground hover:bg-muted/40",
@@ -139,7 +140,7 @@ export function ProjectConsoleView({
                     >
                       <div className="text-xs font-medium">{i.label}</div>
                       <div className="truncate text-[10px] text-muted-foreground/70">{i.hint}</div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -155,13 +156,13 @@ export function ProjectConsoleView({
         )}
       >
         <header className="mb-3 border-b border-border/50 pb-2">
-          <button
+          <Button variant="ghost"
             type="button"
             onClick={() => setSelectedTab(null)}
             className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground sm:hidden"
           >
             <ChevronLeft className="h-3.5 w-3.5" /> Voltar para Configurações
-          </button>
+          </Button>
           <h2 className="text-base font-semibold">{activeItem.label}</h2>
           <p className="text-xs text-muted-foreground">{activeItem.hint}</p>
         </header>

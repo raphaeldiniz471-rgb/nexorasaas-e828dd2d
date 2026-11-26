@@ -36,14 +36,14 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
     else void navigate({ to: "/ai-builder" });
   };
   return (
-    <div className="w-full min-w-0 space-y-4 px-2 py-3 sm:px-5 sm:py-5">
+    <div className="nx-studio-projects w-full min-w-0 space-y-4 px-2 py-4 sm:px-6 sm:py-6">
       <header className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Files className="h-5 w-5 shrink-0 text-primary" />
           <h1 className="text-base font-semibold sm:text-xl">Meus projetos</h1>
           {sites.data && <span className="text-xs text-muted-foreground">{sites.total}</span>}
         </div>
-        <Button size="sm" onClick={newProject} className="shrink-0 gap-1.5">
+        <Button variant="premium" size="sm" onClick={newProject} className="shrink-0 gap-1.5">
           <Plus className="h-4 w-4" /> Novo projeto
         </Button>
       </header>
@@ -64,7 +64,7 @@ export function MySitesPage({ onOpenProject, onNewProject }: {
         }} pages={projectGalleryPages(sites.items).map((page) => page.map((project) => {
             const live = isProjectPublished(project.publication);
             return (
-              <article key={project.id} className="project-gallery__card border border-border bg-card">
+              <article key={project.id} className="project-gallery__card card-premium border border-border bg-card">
                 <Button variant="ghost" className="project-gallery__open hover:bg-muted" onClick={() => openProject(project.id)} aria-label={`Abrir projeto ${project.name}`} title={project.name}>
                   <span className="project-gallery__image">
                     <ProjectThumbnail projectId={project.id} versionId={project.currentVersionId} url={project.thumbnailUrl} />

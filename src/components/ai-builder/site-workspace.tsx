@@ -122,13 +122,13 @@ export function SiteWorkspace({
   // Preview (renderer preservado) + aba Código (arquivos reais persistidos).
   if (hasSystemSpec && projectId) {
     return (
-      <div className="flex h-full flex-col bg-background text-foreground">
+      <div className="nx-studio-editor flex h-full flex-col bg-background text-foreground">
         <div className="flex items-center gap-2 border-b bg-card/40 px-3 py-2 text-xs text-muted-foreground">
           <span className="rounded bg-primary/10 px-2 py-0.5 text-primary">SYSTEM</span>
           <span>{project.data?.systemSpec?.system_type ?? "sistema"}</span>
           <div className="ml-auto flex items-center gap-1">
             {(["preview", "codigo"] as const).map((k) => (
-              <button
+              <Button
                 key={k}
                 type="button"
                 onClick={() => setSystemTab(k)}
@@ -137,7 +137,7 @@ export function SiteWorkspace({
                 }`}
               >
                 {k === "preview" ? "Visualização" : "Código"}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -152,21 +152,23 @@ export function SiteWorkspace({
   }
 
   return (
-    <div className="flex h-full flex-col bg-background text-foreground">
-      <div className="flex items-center gap-1 overflow-x-auto border-b bg-card/40 px-2">
+    <div className="nx-studio-editor flex h-full flex-col bg-background text-foreground">
+      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border bg-card/40 px-3 py-2">
         {TABS.map(({ key, label, Icon }) => (
-          <button
+          <Button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3 text-sm transition ${
+            variant="ghost"
+            aria-pressed={tab === key}
+            className={`h-9 shrink-0 gap-2 border-b-2 px-3 text-xs transition ${
               tab === key
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon className="h-4 w-4" /> {label}
-          </button>
+          </Button>
         ))}
         <div className="ml-auto flex items-center gap-2 pr-2 text-xs text-muted-foreground">
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -245,20 +247,20 @@ function EditorTab({
 
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)] gap-3 p-3 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:grid-rows-1">
-      <div className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-lg border bg-card">
+      <div className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-lg border bg-[color:var(--surface-1)]">
         <div className="flex items-center gap-1 border-b p-2 text-xs">
-          <button
+          <Button
             onClick={() => setMode("visual")}
             className={`rounded px-2 py-1 ${mode === "visual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >
             Texto
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={() => setMode("code")}
             className={`rounded px-2 py-1 ${mode === "code" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >
             HTML
-          </button>
+          </Button>
           <div className="ml-auto">
             <Button
               size="sm"
@@ -303,7 +305,7 @@ function EditorTab({
       <iframe
         title="Preview do site"
         srcDoc={mode === "code" ? code : html}
-        className="h-full w-full rounded-lg border bg-white"
+        className="h-full w-full rounded-lg border bg-background"
         sandbox="allow-same-origin allow-scripts"
       />
     </div>
@@ -419,7 +421,7 @@ function PagesTab({ html, onSave }: { html: string; onSave: (n: string) => void 
         {items.map((it, i) => (
           <div
             key={i}
-            className="flex flex-col gap-2 rounded-lg border bg-card p-3 sm:flex-row sm:items-center"
+            className="flex flex-col gap-2 rounded-lg border bg-[color:var(--surface-1)] p-3 sm:flex-row sm:items-center"
           >
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{it.title}</div>
@@ -459,7 +461,7 @@ function PagesTab({ html, onSave }: { html: string; onSave: (n: string) => void 
                   if (confirm("Excluir esta seção?")) remove(i);
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
               </Button>
             </div>
           </div>
@@ -529,7 +531,7 @@ ${v.dark ? "body{background:#0b1020!important;color:#f8fafc!important}" : ""}`;
   );
 
   return (
-    <div className="grid h-full gap-4 overflow-y-auto p-4 md:grid-cols-2">
+    <div className="grid h-full content-start gap-8 overflow-y-auto p-5 xl:grid-cols-2">
       <div className="space-y-3">
         <h3 className="font-semibold">Cores globais</h3>
         <div className="grid grid-cols-3 gap-3">
@@ -562,11 +564,11 @@ ${v.dark ? "body{background:#0b1020!important;color:#f8fafc!important}" : ""}`;
           <Label>Tema escuro</Label>
           <Switch checked={v.dark} onCheckedChange={(c) => setV({ ...v, dark: c })} />
         </div>
-        <Button className="w-full" onClick={apply}>
+        <Button variant="premium" className="w-full" onClick={apply}>
           <Save className="mr-2 h-4 w-4" /> Aplicar estilos
         </Button>
       </div>
-      <div className="overflow-hidden rounded-lg border bg-white">
+      <div className="overflow-hidden rounded-lg border bg-background">
         <iframe title="Pré-visualização" srcDoc={html} className="h-full w-full" sandbox="allow-same-origin" />
       </div>
     </div>
@@ -643,7 +645,7 @@ function MediaTab() {
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {(list.data?.items ?? []).map((it) => (
-              <div key={it.path} className="group overflow-hidden rounded-lg border bg-card">
+              <div key={it.path} className="group overflow-hidden rounded-lg border bg-[color:var(--surface-1)]">
                 <div className="aspect-square bg-muted">
                   {it.mime?.startsWith("video/") ? (
                     <video src={it.url} className="h-full w-full object-cover" muted />
@@ -683,7 +685,7 @@ function MediaTab() {
                         qc.invalidateQueries({ queryKey: ["site-media"] });
                       }}
                     >
-                      <Trash2 className="h-3 w-3 text-red-500" />
+                      <Trash2 className="h-3 w-3 text-destructive" />
                     </Button>
                   </div>
                 </div>
@@ -787,7 +789,7 @@ function SeoTab({ html, onSave }: { html: string; onSave: (n: string) => void })
   };
 
   return (
-    <div className="grid h-full gap-4 overflow-y-auto p-4 md:grid-cols-2">
+    <div className="grid h-full content-start gap-8 overflow-y-auto p-5 xl:grid-cols-2">
       <div className="space-y-3">
         <h3 className="font-semibold">Metadados da página</h3>
         <div className="space-y-1.5">
@@ -835,20 +837,20 @@ function SeoTab({ html, onSave }: { html: string; onSave: (n: string) => void })
           <Switch checked={s.noindex} onCheckedChange={(c) => setS({ ...s, noindex: c })} />
         </div>
 
-        <Button className="w-full" onClick={apply}>
+        <Button variant="premium" className="w-full" onClick={apply}>
           <Save className="mr-2 h-4 w-4" /> Salvar SEO
         </Button>
       </div>
       <div className="space-y-3">
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-lg border bg-[color:var(--surface-1)] p-4">
           <div className="text-xs text-muted-foreground">Prévia Google</div>
-          <div className="mt-2 text-lg text-blue-700">{s.title || "Título da página"}</div>
-          <div className="text-xs text-green-700">{s.canonical || "https://seusite.com/"}</div>
+          <div className="mt-2 text-lg text-primary">{s.title || "Título da página"}</div>
+          <div className="text-xs text-muted-foreground">{s.canonical || "https://seusite.com/"}</div>
           <div className="mt-1 text-sm text-muted-foreground">
             {s.description || "Descrição que aparecerá nos resultados de busca."}
           </div>
         </div>
-        <div className="rounded-lg border bg-card p-4">
+        <div className="rounded-lg border bg-[color:var(--surface-1)] p-4">
           <div className="text-xs text-muted-foreground">Prévia compartilhamento</div>
           {s.ogImage && (
             <img src={s.ogImage} alt="" className="mt-2 aspect-video w-full rounded object-cover" />
@@ -856,7 +858,7 @@ function SeoTab({ html, onSave }: { html: string; onSave: (n: string) => void })
           <div className="mt-2 font-semibold">{s.ogTitle || s.title}</div>
           <div className="text-xs text-muted-foreground">{s.ogDescription || s.description}</div>
         </div>
-        <div className="rounded-lg border bg-card p-4 text-xs">
+        <div className="rounded-lg border bg-[color:var(--surface-1)] p-4 text-xs">
           <div className="font-semibold">Sitemap & robots</div>
           <p className="mt-1 text-muted-foreground">
             O sitemap do projeto publicado é gerado automaticamente em <code>/s/&lt;slug&gt;</code>. Esta página será {s.noindex ? "ocultada" : "incluída"}.

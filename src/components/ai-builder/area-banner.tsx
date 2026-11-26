@@ -21,12 +21,12 @@ export type AreaKey = keyof typeof AREAS;
 export function AreaBanner({ area, compact = false }: { area: AreaKey; compact?: boolean }) {
   const a = AREAS[area];
   return (
-    <div className={`relative w-full overflow-hidden rounded-2xl border border-border ${compact ? "aspect-[16/6]" : "aspect-[16/5]"}`}>
+    <div className={`nx-studio-area relative w-full overflow-hidden border-b border-border ${compact ? "h-24" : "h-32 sm:h-40"}`}>
       <img src={a.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/50 to-transparent" />
       <div className="relative flex h-full flex-col justify-end p-4 sm:p-6">
         <div className="text-lg font-semibold text-foreground sm:text-2xl">{a.title}</div>
-        <div className="max-w-sm text-xs text-muted-foreground sm:text-sm">{a.sub}</div>
+        
       </div>
     </div>
   );

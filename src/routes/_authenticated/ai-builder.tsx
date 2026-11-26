@@ -1556,7 +1556,7 @@ export function BuilderPage() {
   };
 
   return (
-    <div className="h-dvh w-screen overflow-hidden bg-background text-foreground">
+    <div className="nx-studio h-dvh w-full overflow-hidden bg-background text-foreground">
       {activeId && thumbnailVersion && html && !sending && !saasJobId && storedThumbnail.isSuccess && (
         <div className="project-thumbnail-background" aria-hidden="true">
           <ProjectThumbnail key={`${activeId}:${thumbnailVersion}`} projectId={activeId} versionId={thumbnailVersion}
@@ -1572,10 +1572,11 @@ export function BuilderPage() {
       {/* ===== Panels ===== */}
       {(() => {
         const BuilderSidebar = (
-          <aside className="flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border bg-card px-3 py-5">
+          <aside className="nx-studio-sidebar flex h-full min-h-0 flex-col overflow-y-auto overscroll-contain border-r border-border px-4 py-5">
+            <div className="mb-5 flex items-center gap-3 px-2"><span className="nx-studio-mark grid h-9 w-9 shrink-0 place-items-center rounded-lg font-display text-lg font-bold">N</span><div><div className="font-display text-sm font-semibold">Nexora Studio</div><div className="text-[11px] text-muted-foreground">Criador de Projetos</div></div></div>
             <SidebarCredits />
 
-            <div className="mt-6 px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/80">Principal</div>
+            <div className="mt-6 px-3 text-[10px] font-semibold uppercase text-muted-foreground/80">Principal</div>
             <nav className="mt-2 space-y-1">
               <Link
                 to="/dashboard"
@@ -1591,14 +1592,10 @@ export function BuilderPage() {
                 <Bot className="h-4 w-4 shrink-0" />
                 <span className="truncate">Assistente IA</span>
               </Link>
-              <button
-                type="button"
-                onClick={resetToNewSite}
-                className="flex h-10 w-full items-center gap-3 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-left text-sm font-semibold text-foreground transition hover:opacity-90"
-              >
+              <Button variant="premium" onClick={resetToNewSite} className="h-10 w-full justify-start gap-3 px-3 text-sm">
                 <Plus className="h-4 w-4 shrink-0" />
                 <span className="truncate">Criar Novo Projeto</span>
-              </button>
+              </Button>
               <Button
                 variant="ghost"
                 onClick={() => { setInternalView("projetos"); setMenuOpen(false); }}
@@ -1637,13 +1634,8 @@ export function BuilderPage() {
         );
 
         const ChatPanel = (
-          <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-background">
-            <div className="pointer-events-none absolute inset-0 hidden">
-              <div className="absolute left-12 top-10 h-1 w-1 rounded-full bg-muted" />
-              <div className="absolute right-24 top-20 h-1 w-1 rounded-full bg-muted" />
-              <div className="absolute inset-x-0 top-0 h-72 bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,0.18),transparent_68%)]" />
-            </div>
-            <div ref={scrollRef} className="relative flex-1 space-y-4 overflow-y-auto px-4 py-3 min-h-0">
+          <div className="nx-studio-chat relative flex h-full min-h-0 flex-col overflow-hidden">
+            <div ref={scrollRef} className="relative flex-1 space-y-5 overflow-y-auto px-5 py-6 min-h-0">
               {messages.length > 0 && (
                 <div className="mx-auto w-fit rounded-full border border-border bg-muted/40 px-4 py-1 text-xs text-muted-foreground">Hoje</div>
               )}
@@ -1669,8 +1661,8 @@ export function BuilderPage() {
                     <div
                       className={`max-w-[80%] rounded-lg px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed ${
                         isUser
-                          ? "bg-primary text-primary-foreground text-white"
-                          : qSteps.length ? "w-full !p-0 text-muted-foreground" : "border border-border bg-muted/40 text-muted-foreground"
+                          ? "nx-studio-message-user text-foreground"
+                          : qSteps.length ? "w-full !p-0 text-muted-foreground" : "nx-studio-message-assistant text-foreground"
                       }`}
                     >
                       {qSteps.length ? null : longUser ? (
@@ -1706,7 +1698,7 @@ export function BuilderPage() {
               })}
               {liveTurn && (
                 <div className="flex justify-end gap-3 animate-fade-in">
-                  <div className="max-w-[80%] rounded-lg bg-primary text-primary-foreground px-4 py-3 text-sm leading-relaxed text-white whitespace-pre-wrap">
+                  <div className="nx-studio-message-user max-w-[85%] rounded-lg px-4 py-3 text-sm leading-relaxed text-foreground whitespace-pre-wrap">
                     {liveTurn.prompt}
                     {liveTurn.images.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -1749,11 +1741,10 @@ export function BuilderPage() {
               )}
 
               {!sending && !liveTurn && messages.length === 0 && !activeId && (
-                <div className="flex min-h-full flex-col items-center justify-center px-6 py-16 text-center animate-fade-in">
-                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_oklab,var(--primary)_22%,transparent),transparent_60%)]" />
-                  <div className="relative grid h-16 w-16 place-items-center rounded-2xl bg-linear-to-br from-primary to-primary/60 text-3xl font-black text-primary-foreground shadow-[0_0_40px_color-mix(in_oklab,var(--primary)_55%,transparent)]">N</div>
-                  <div className="relative mt-3 text-sm tracking-[0.5em] text-muted-foreground">NEXORA</div>
-                  <h2 className="relative mt-8 text-3xl font-semibold leading-tight text-foreground sm:text-4xl">O que vamos<br />construir <span className="text-primary">hoje?</span></h2>
+                <div className="nx-studio-welcome flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
+                  <div className="nx-studio-mark relative grid h-14 w-14 place-items-center rounded-lg font-display text-2xl font-bold">N</div>
+                  <div className="relative mt-4 text-xs font-medium text-muted-foreground">Nexora Studio</div>
+                  <h2 className="relative mt-6 font-display text-3xl font-semibold leading-tight text-foreground">O que vamos<br />construir <span className="text-primary">hoje?</span></h2>
                   <p className="relative mt-4 max-w-xs text-sm text-muted-foreground">Transforme suas ideias em projetos reais com a Nexora.</p>
                 </div>
               )}
@@ -2002,7 +1993,7 @@ export function BuilderPage() {
                 } catch { /* estimativa indisponível: o servidor ainda valida a reserva */ }
                 await send(t);
               }}
-              className="relative mx-auto mb-4 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-border bg-muted/40 p-3 shadow-[0_18px_70px_-45px_rgba(0,0,0,0.9)] z-10"
+              className="nx-studio-composer relative mx-auto mb-5 mt-2 w-[calc(100%-2rem)] max-w-2xl rounded-lg border p-4 z-10"
             >
               {payCard ? (
                 <div className="mb-3 space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-3">
@@ -2246,7 +2237,8 @@ export function BuilderPage() {
                   }}
                   rows={1}
                   placeholder={html ? "Descreva o que deseja alterar..." : "Descreva o projeto que deseja criar..."}
-                  className="min-h-9 w-full resize-none bg-transparent pr-14 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                  aria-label={html ? "Alterações no projeto" : "Descrição do novo projeto"}
+                  className="min-h-14 w-full resize-none bg-transparent text-sm leading-relaxed text-foreground outline-none placeholder:text-muted-foreground"
                 />
               )}
 
@@ -2295,7 +2287,7 @@ export function BuilderPage() {
                   {moreOpen && (
                     <>
                       <div className="fixed inset-0 z-[40]" onClick={() => setMoreOpen(false)} />
-                      <div className="absolute bottom-9 right-0 z-[50] max-h-[70vh] w-72 overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-xl">
+                      <div className="glass-panel absolute bottom-11 right-0 z-[50] max-h-[70vh] w-[min(288px,calc(100vw-3rem))] overflow-y-auto rounded-lg p-2">
                         {BUILDER_MENU.map((entry) =>
                           entry.kind === "group" ? (
                             <div
@@ -2321,9 +2313,11 @@ export function BuilderPage() {
                   )}
                 <Button 
                   type="submit" 
-                  size="icon" 
-                  disabled={sending || !input.trim()} 
-                  className="h-10 w-10 rounded-lg bg-primary text-primary-foreground text-white hover:opacity-90 active:scale-95 transition-transform cursor-pointer relative z-[30]"
+                  size="icon"
+                  variant="premium"
+                  aria-label="Enviar mensagem"
+                  disabled={sending || !input.trim()}
+                  className="h-9 w-9 rounded-lg relative z-[30]"
                 >
                   {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 pointer-events-none" />}
                 </Button>
@@ -2334,13 +2328,21 @@ export function BuilderPage() {
         );
 
         const PreviewPanel = (
-          <aside className="flex h-full min-h-0 flex-col overflow-hidden text-foreground lg:gap-3 lg:border-l lg:border-border lg:bg-card lg:p-3">
-            <section className="flex min-h-0 flex-1 flex-col lg:rounded-xl lg:border lg:border-border lg:bg-muted/40 lg:p-4">
+          <aside className="nx-studio-preview flex h-full min-h-0 flex-col overflow-hidden text-foreground p-2 sm:p-3">
+            <section className="flex min-h-0 flex-1 flex-col">
 
-              <div className="mb-4 hidden items-center gap-2 text-sm font-bold text-foreground lg:flex">
-                <LayoutTemplate className="h-4 w-4 text-primary" /> Visão do Projeto
+              <div className="mb-3 hidden min-h-9 items-center gap-2 lg:flex">
+                <Eye className="h-4 w-4 text-muted-foreground" />
+                <span className="text-xs font-medium">Prévia</span>
+                <div className="ml-auto flex items-center gap-1 rounded-lg border border-border bg-background/60 p-1">
+                  {(Object.keys(VIEWPORTS) as DeviceKey[]).map((key) => {
+                    const Icon = VIEWPORTS[key].icon;
+                    return <Button key={key} variant={device === key ? "secondary" : "ghost"} size="icon-sm" className="h-7 w-7" onClick={() => setDevice(key)} aria-label={`Prévia ${VIEWPORTS[key].label}`} aria-pressed={device === key} title={VIEWPORTS[key].label}><Icon className="h-3.5 w-3.5" /></Button>;
+                  })}
+                </div>
+                <Button size="icon-sm" variant="ghost" onClick={bumpPreview} aria-label="Atualizar prévia" title="Atualizar prévia"><RefreshCw className="h-4 w-4" /></Button>
               </div>
-              <div className={`min-h-0 flex-1 overflow-auto bg-background text-center lg:min-h-[70vh] lg:rounded-lg lg:border lg:border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
+              <div className={`nx-studio-canvas min-h-0 flex-1 overflow-auto bg-background text-center rounded-lg border border-border ${hasSystemSpec || html ? "" : "grid place-items-center"}`}>
                 {hasSystemSpec && activeId && !isV2Html ? (
                   <div className="h-full w-full text-left">
                     <PreviewErrorBoundary key={previewKey}><SystemRenderEngine projectId={activeId} refreshKey={previewKey} /></PreviewErrorBoundary>
@@ -2352,16 +2354,14 @@ export function BuilderPage() {
                     title="site"
                     {...(v2FrameSrc && !editMode ? { src: v2FrameSrc } : { srcDoc: previewHtml })}
                     style={{ width: vps.w, maxWidth: "100%", height: "100%" }}
-                    className={`block w-full bg-white transition ${editMode ? "ring-2 ring-primary/60" : ""}`}
+                    className={`mx-auto block w-full bg-background transition ${editMode ? "ring-2 ring-primary/60" : ""}`}
                     sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
                   />
                 ) : (
-                  <div className="px-4">
-                    <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl border border-border bg-muted">
-                      <LayoutTemplate className="h-5 w-5 text-primary" />
-                    </div>
-                    <div className="text-sm font-semibold text-primary">Seu site será exibido aqui</div>
-                    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Assim que as informações forem definidas, uma prévia será gerada automaticamente.</p>
+                  <div className="px-6 text-center">
+                    <LayoutTemplate className="mx-auto mb-4 h-7 w-7 text-muted-foreground/60" />
+                    <div className="font-display text-lg font-medium text-foreground">Seu próximo projeto</div>
+                    <div className="mt-2 text-xs text-muted-foreground">Aguardando sua ideia</div>
                   </div>
                 )}
               </div>
@@ -2382,9 +2382,9 @@ export function BuilderPage() {
         return (
           <>
             <div className="flex h-full min-h-0 bg-background">
-              <div className="hidden w-[220px] shrink-0 lg:block">{BuilderSidebar}</div>
+              <div className="hidden w-[248px] shrink-0 lg:block">{BuilderSidebar}</div>
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className={`relative h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:grid lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5 ${mobilePane === 2 && !internalView ? "hidden" : "grid"}`}>
+                <div className={`nx-studio-topbar relative h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 lg:grid lg:h-16 lg:border-b lg:border-border lg:bg-background/95 lg:backdrop-blur-xl sm:gap-3 sm:px-4 lg:px-5 ${mobilePane === 2 && !internalView ? "hidden" : "grid"}`}>
                   <div className="pointer-events-none absolute inset-y-0 left-14 right-14 flex items-center justify-center sm:hidden">
                     <span className="truncate text-sm font-semibold text-foreground">{projectLabel}</span>
                   </div>
@@ -2410,47 +2410,54 @@ export function BuilderPage() {
                       <div className="text-[10px] font-medium text-muted-foreground">Projeto atual</div>
                       <div className="truncate text-sm font-semibold text-foreground">{projectLabel}</div>
                     </div>
-                    <Badge className="hidden border border-amber-400/20 bg-amber-400/10 text-[11px] text-amber-200 sm:inline-flex">
-                      <span className="mr-1 h-1.5 w-1.5 rounded-full bg-amber-300" /> Rascunho
-                    </Badge>
+                    {activeId && <Badge variant="outline" className="hidden gap-1.5 border-border bg-secondary/50 text-[10px] text-muted-foreground sm:inline-flex"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{publishedSlug ? "Publicado" : "Rascunho"}</Badge>}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 text-muted-foreground sm:gap-3">
-                    <button
-                      type="button"
+                    <Button
+                      variant="premium"
+                      size="sm"
                       onClick={() => {
                         setSlugInput((detail.data?.project?.name || "meu-site").toString().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/^-+|-+$/g, "").slice(0, 40));
                         setPublishOpen(true);
                       }}
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground px-2.5 text-xs font-semibold text-foreground transition hover:opacity-90 sm:px-3"
+                      className="h-9 shrink-0 gap-1.5 px-2.5 sm:px-3"
                       aria-label="Publicar site"
                     >
                       <Globe className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Publicar</span>
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button variant="outline" size="icon-sm"
                       onClick={resetToNewSite}
-                      className="hidden h-9 shrink-0 items-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground px-3 text-xs font-semibold text-foreground transition hover:opacity-90 sm:inline-flex"
+                      title="Criar Novo Projeto"
+                      className="hidden h-9 w-9 shrink-0 sm:inline-flex"
                       aria-label="Criar Novo Projeto"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Criar Novo Projeto
-                    </button>
+                    </Button>
                     <button type="button" onClick={() => setInternalView("conectores")} className="hidden h-9 w-9 shrink-0 place-items-center rounded-full border border-border bg-muted/40 hover:bg-accent sm:grid" aria-label="Extensões do projeto">
                       <Blocks className="h-4 w-4" />
                     </button>
                   </div>
 
                 </div>
-                <div className="min-h-0 flex-1">
+                <nav aria-label="Ferramentas do projeto" className="nx-studio-tools flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-2">
+                  <Button size="sm" variant={!internalView ? "secondary" : "ghost"} onClick={() => setInternalView(null)} aria-pressed={!internalView} className="shrink-0 gap-2"><MessageSquare className="h-3.5 w-3.5" /><span>Chat</span></Button>
+                  <span className="mx-1 h-5 w-px shrink-0 bg-border" />
+                  {BUILDER_MENU.flatMap((entry) => {
+                    if (entry.kind !== "item" || (entry.action.type !== "view" && entry.action.type !== "console")) return [];
+                    const active = entry.action.type === "view" ? internalView === entry.action.view : internalView === "console";
+                    return [<Button key={entry.label} variant={active ? "secondary" : "ghost"} size="icon-sm" className="shrink-0" onClick={() => runMenuAction(entry.action)} title={entry.label} aria-label={entry.label} aria-pressed={active}><entry.Icon className="h-4 w-4" /></Button>];
+                  })}
+                </nav>
+                <div className={`min-h-0 flex-1 ${internalView && activeId && hasContent && internalView !== "projetos" && internalView !== "workspace" ? "lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" : ""}`}>
               {internalView ? (
-                <div className="h-full overflow-y-auto bg-background text-foreground">
-                  <div className="sticky top-0 z-30 flex h-11 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur text-xs text-muted-foreground">
+                <div className="nx-studio-panel h-full min-w-0 overflow-y-auto bg-background text-foreground">
+                  <div className="nx-studio-panel-header sticky top-0 z-30 flex min-h-12 items-center gap-3 border-b border-border px-4 py-2 text-xs text-muted-foreground">
                     <button type="button" onClick={() => setInternalView(null)} className="flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1.5 font-medium text-foreground shadow-sm hover:bg-accent">
                       <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat
                     </button>
 
-                    <span className="font-semibold text-muted-foreground">
+                    <span className="min-w-0 truncate font-semibold text-muted-foreground">
                       <span className="text-muted-foreground">{projectLabel}</span><span className="mx-1.5 text-border">/</span><span className="text-foreground">{({ console: "Configurações", codigo: "Código", workspace: "Workspace", projetos: "Projetos", conectores: "Conectores", dominios: "Domínios", analytics: "Análises", editor: "Editor do site", paginas: "Páginas", estilos: "Estilos", midia: "Mídia", seo: "SEO" } as Record<string, string>)[internalView] ?? internalView}</span>
                     </span>
                   </div>
@@ -2473,7 +2480,7 @@ export function BuilderPage() {
 
 
                   {internalView === "conectores" && <div className="px-4 pt-4"><AreaBanner area="conectores" /></div>}
-                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} onBack={() => setInternalView(null)} />}
+                  {internalView === "conectores" && <ConfiguracoesModule projectId={activeId} />}
                   {internalView === "dominios" && <div className="space-y-4 px-4 pt-4"><AreaBanner area="dominios" /><DominiosModule /></div>}
                   {internalView === "analytics" && <div className="space-y-4 px-4 pt-4"><AreaBanner area="analises" /><RelatoriosModule /></div>}
                   {(internalView === "editor" || internalView === "paginas" || internalView === "estilos" || internalView === "midia" || internalView === "seo") && (
@@ -2524,20 +2531,20 @@ export function BuilderPage() {
               </div>
               </>
               )}
+              {internalView && activeId && hasContent && internalView !== "projetos" && internalView !== "workspace" && <div className="hidden min-h-0 min-w-0 overflow-hidden border-l border-border lg:block">{PreviewPanel}</div>}
                 </div>
               </div>
             </div>
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetContent
                 side="left"
-                className="flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]"
+                className="nx-studio flex w-[min(92vw,380px)] flex-col gap-0 overflow-hidden p-0 sm:max-w-[380px]"
               >
                 <div className="relative overflow-hidden border-b border-border/40 p-4 pr-12">
                   <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-40" preserveAspectRatio="none">
                     <defs><pattern id="nxgrid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="currentColor" strokeOpacity=".12" /></pattern></defs>
                     <rect width="100%" height="100%" fill="url(#nxgrid)" className="text-foreground" />
                   </svg>
-                  <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/25 blur-3xl" />
                   <SheetTitle className="relative flex items-center gap-2 text-base">
                     <span className="grid h-9 w-9 place-items-center rounded-xl bg-linear-to-br from-primary to-primary/60 text-lg font-black text-primary-foreground">N</span> Nexora Studio
                   </SheetTitle>
@@ -2565,7 +2572,7 @@ export function BuilderPage() {
           className="fixed inset-0 z-50 grid place-items-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto overflow-x-hidden"
           onClick={() => setPublishOpen(false)}
         >
-          <Card className="w-full max-w-md max-w-[calc(100vw-2rem)] p-5 space-y-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <Card className="glass-panel w-full max-w-md max-w-[calc(100vw-2rem)] rounded-lg p-5 space-y-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <AreaBanner area="publicar" compact />
             <div className="flex items-center gap-2">
               <div className="h-9 w-9 rounded-lg bg-muted/40 grid place-items-center">

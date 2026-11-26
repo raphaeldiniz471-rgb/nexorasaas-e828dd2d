@@ -120,25 +120,25 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
           <button
             type="button"
             onClick={onBack}
-            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:border-violet-400/40 hover:bg-accent hover:text-foreground"
+            className="mb-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-1.5 text-xs text-muted-foreground hover:border-primary/40 hover:bg-accent hover:text-foreground"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Voltar ao chat do projeto
           </button>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3">
-            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-sky-400/20 ring-1 ring-violet-400/30">
-              <Plug className="h-5 w-5 text-violet-200" />
+            <div className="grid h-11 w-11 place-items-center rounded-lg bg-secondary ring-1 ring-border">
+              <Plug className="h-5 w-5 text-primary" />
             </div>
             <div>
               <h1 className="text-lg font-semibold md:text-xl">Hub de Conectores</h1>
               <p className="text-xs text-muted-foreground">
-                {connectedCount} de {total} integrações ativas · Plano <span className={isPro ? "text-violet-300" : "text-emerald-300"}>{isPro ? "PRO" : "FREE"}</span>
+                {connectedCount} de {total} integrações ativas · Plano <span className={isPro ? "text-primary" : "text-foreground"}>{isPro ? "PRO" : "FREE"}</span>
               </p>
             </div>
           </div>
           {!isPro && (
-            <Button asChild size="sm" className="ml-auto bg-gradient-to-r from-amber-400 to-orange-500 text-black hover:opacity-90">
+            <Button asChild size="sm" className="ml-auto bg-primary text-primary-foreground hover:opacity-90">
               <Link to="/creditos"><Crown className="mr-1 h-3.5 w-3.5" /> Upgrade PRO</Link>
             </Button>
           )}
@@ -153,10 +153,10 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
               className="border-border bg-muted/40 pl-9 text-foreground placeholder:text-muted-foreground"
             />
           </div>
-          <div className="flex gap-1 rounded-xl bg-muted/40 p-1">
+          <div className="flex gap-1 rounded-lg bg-muted/40 p-1">
             {(["all", "free", "pro"] as const).map(p => (
               <button key={p} onClick={() => setPlanFilter(p)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${planFilter === p ? "bg-violet-500/30 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${planFilter === p ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {p === "all" ? "Todos" : p.toUpperCase()}
               </button>
             ))}
@@ -170,7 +170,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
               <button key={c} onClick={() => setCat(c)}
                 className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                   cat === c
-                    ? "border-violet-400/50 bg-violet-500/20 text-foreground"
+                    ? "border-primary/40 bg-accent text-foreground"
                     : "border-border bg-muted/40 text-muted-foreground hover:border-border hover:text-foreground"
                 }`}>
                 {c}
@@ -183,7 +183,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
       {/* ===== Grid ===== */}
       <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-6">
         {!isPro && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-xs text-amber-100/80">
+          <div className="mb-4 flex items-start gap-2 rounded-lg border border-amber-400/20 bg-amber-400/[0.04] px-3 py-2 text-xs text-amber-100/80">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>Conectores <strong>PRO</strong> ficam visíveis com cadeado. Faça upgrade para liberar todos.</span>
           </div>
@@ -195,15 +195,15 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
             const locked = c.plan === "pro" && !isPro && !saved;
             return (
               <article key={c.id}
-                className={`group relative flex flex-col rounded-2xl border p-4 transition ${
-                  saved ? "border-emerald-400/30 bg-emerald-400/[0.05]" :
+                className={`card-premium group relative flex flex-col rounded-lg border p-5 transition ${
+                  saved ? "border-primary/30 bg-primary/5" :
                   locked ? "border-border bg-muted/40 opacity-75" :
-                  "border-border bg-muted/40 hover:-translate-y-0.5 hover:border-violet-400/40 hover:bg-accent"
+                  "border-border bg-muted/40 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-accent"
                 }`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className={`grid h-9 w-9 place-items-center overflow-hidden rounded-xl text-sm font-bold ${
-                      saved ? "bg-emerald-500/15 text-emerald-200" : "bg-muted/40 text-muted-foreground"
+                    <div className={`grid h-9 w-9 place-items-center overflow-hidden rounded-lg text-sm font-bold ${
+                      saved ? "bg-primary/10 text-foreground" : "bg-muted/40 text-muted-foreground"
                     }`}>
                       {logoFor(c.id) ? (
                         <img
@@ -232,7 +232,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                     </div>
                   </div>
                   {c.plan === "pro" && (
-                    <Badge className="border-violet-400/40 bg-violet-500/15 text-[10px] text-violet-200">PRO</Badge>
+                    <Badge className="border-primary/30 bg-primary/10 text-[10px] text-primary">PRO</Badge>
                   )}
                 </div>
 
@@ -241,13 +241,13 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                 )}
 
                 <div className="mt-3 flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-muted/40"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-primary" : "bg-muted/40"}`} />
                   <span className="text-[11px] text-muted-foreground">{saved ? "Conectado" : "Não conectado"}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   {locked ? (
-                    <Button asChild size="sm" className="h-8 w-full bg-gradient-to-r from-amber-400 to-orange-500 text-black hover:opacity-90">
+                    <Button asChild size="sm" className="h-8 w-full bg-primary text-primary-foreground hover:opacity-90">
                       <Link to="/creditos"><Lock className="mr-1 h-3.5 w-3.5" /> Fazer Upgrade</Link>
                     </Button>
                   ) : saved ? (
@@ -259,7 +259,7 @@ function ConnectorsHubInner({ projectId, onBack }: { projectId: string; onBack?:
                     </>
                   ) : (
                     <Button size="sm" onClick={() => setEditing(c)}
-                      className="h-8 w-full bg-gradient-to-r from-violet-500 to-sky-400 font-medium text-black hover:opacity-95">
+                      className="h-8 w-full bg-primary font-medium text-primary-foreground hover:opacity-95">
                       <Plus className="mr-1 h-3.5 w-3.5" /> Conectar
                     </Button>
                   )}
@@ -349,11 +349,11 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
 
   return (
     <Sheet open={!!connector} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="w-full overflow-y-auto border-border bg-card text-foreground sm:max-w-md">
+      <SheetContent className="glass-panel w-full overflow-y-auto text-foreground sm:max-w-md">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2 text-foreground">
-            <Plug className="h-4 w-4 text-violet-300" /> {connector.name}
-            {connector.plan === "pro" && <Badge className="border-violet-400/40 bg-violet-500/15 text-[10px] text-violet-200">PRO</Badge>}
+            <Plug className="h-4 w-4 text-primary" /> {connector.name}
+            {connector.plan === "pro" && <Badge className="border-primary/30 bg-primary/10 text-[10px] text-primary">PRO</Badge>}
           </SheetTitle>
         </SheetHeader>
 
@@ -362,7 +362,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
         )}
         {connector.docs && (
           <a href={connector.docs} target="_blank" rel="noreferrer"
-            className="mt-2 inline-flex items-center gap-1 text-[11px] text-violet-300 hover:underline">
+            className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary hover:underline">
             Documentação <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -379,7 +379,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
         </div>
 
         {result && (
-          <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${result.ok ? "bg-emerald-400/10 text-emerald-200" : "bg-rose-400/10 text-rose-200"}`}>
+          <div className={`mt-3 rounded-lg px-3 py-2 text-xs ${result.ok ? "bg-primary/10 text-foreground" : "bg-destructive/10 text-destructive"}`}>
             {result.message}
           </div>
         )}
@@ -391,13 +391,13 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
             Testar
           </Button>
           <Button onClick={doSave} disabled={!!busy}
-            className="bg-gradient-to-r from-violet-500 to-sky-400 font-medium text-black">
+            className="bg-primary font-medium text-primary-foreground">
             {busy === "save" ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Check className="mr-1 h-4 w-4" />}
             {savedId ? "Atualizar" : "Conectar"}
           </Button>
           {savedId && (
             <Button onClick={doDelete} disabled={!!busy} variant="ghost"
-              className="text-rose-300 hover:bg-rose-500/10 hover:text-rose-200">
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive">
               <Trash2 className="mr-1 h-4 w-4" /> Desconectar
             </Button>
           )}
@@ -408,7 +408,7 @@ function ConnectorDrawer({ connector, projectId, onClose, savedId, onChanged }: 
           <div className="space-y-1">
             {(logs.data ?? []).map((l: any) => (
               <div key={l.id} className="flex items-center justify-between rounded-md bg-muted/40 px-2 py-1.5 text-xs">
-                <span className={l.status === "ok" ? "text-emerald-300" : "text-rose-300"}>{l.status}</span>
+                <span className={l.status === "ok" ? "text-foreground" : "text-destructive"}>{l.status}</span>
                 <span className="mx-2 flex-1 truncate text-muted-foreground">{l.message}</span>
                 <span className="text-muted-foreground">{l.latency_ms}ms</span>
               </div>

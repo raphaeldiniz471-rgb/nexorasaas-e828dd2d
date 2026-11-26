@@ -2440,7 +2440,7 @@ export function BuilderPage() {
                   </div>
 
                 </div>
-                <nav aria-label="Ferramentas do projeto" className="nx-studio-tools flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-2">
+                <nav aria-label="Ferramentas do projeto" className={`nx-studio-tools shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-3 py-2 ${activeId || internalView ? "flex" : "hidden"} ${mobilePane === 2 && !internalView ? "max-lg:hidden" : ""}`}>
                   <Button size="sm" variant={!internalView ? "secondary" : "ghost"} onClick={() => setInternalView(null)} aria-pressed={!internalView} className="shrink-0 gap-2"><MessageSquare className="h-3.5 w-3.5" /><span>Chat</span></Button>
                   <span className="mx-1 h-5 w-px shrink-0 bg-border" />
                   {BUILDER_MENU.flatMap((entry) => {

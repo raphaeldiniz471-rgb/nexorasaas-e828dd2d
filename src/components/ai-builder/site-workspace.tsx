@@ -131,6 +131,9 @@ export function SiteWorkspace({
               <Button
                 key={k}
                 type="button"
+                variant="ghost"
+                size="sm"
+                aria-pressed={systemTab === k}
                 onClick={() => setSystemTab(k)}
                 className={`rounded px-2 py-1 text-xs transition ${
                   systemTab === k ? "bg-primary/10 text-primary" : "hover:bg-foreground/5"
@@ -250,12 +253,18 @@ function EditorTab({
       <div className="flex min-h-0 flex-col gap-2 overflow-hidden rounded-lg border bg-[color:var(--surface-1)]">
         <div className="flex items-center gap-1 border-b p-2 text-xs">
           <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={mode === "visual"}
             onClick={() => setMode("visual")}
             className={`rounded px-2 py-1 ${mode === "visual" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >
             Texto
           </Button>
           <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={mode === "code"}
             onClick={() => setMode("code")}
             className={`rounded px-2 py-1 ${mode === "code" ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
           >

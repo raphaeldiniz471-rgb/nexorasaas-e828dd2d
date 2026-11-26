@@ -43,30 +43,30 @@
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.185 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.185 0 0);
+  --background: oklch(0.135 0.014 272);
+  --foreground: oklch(0.985 0.003 272);
+  --card: oklch(0.172 0.017 272);
+  --card-foreground: oklch(0.985 0.003 272);
+  --popover: oklch(0.18 0.018 272);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.546 0.215 262);
+  --primary: oklch(0.585 0.215 268);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.235 0 0);
+  --secondary: oklch(0.225 0.02 272);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.225 0 0);
-  --muted-foreground: oklch(0.71 0 0);
-  --accent: oklch(0.546 0.215 262);
-  --accent-foreground: oklch(0.99 0 0);
+  --muted: oklch(0.21 0.018 272);
+  --muted-foreground: oklch(0.72 0.018 272);
+  --accent: oklch(0.245 0.035 272);
+  --accent-foreground: oklch(0.985 0.003 272);
   --destructive: oklch(0.65 0.22 25);
   --destructive-foreground: oklch(0.98 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.546 0.215 262);
-  --sidebar: oklch(0.175 0 0);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.66 0.2 275);
+  --sidebar: oklch(0.155 0.016 272);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.546 0.215 262);
   --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.235 0 0);
+  --sidebar-accent: oklch(0.23 0.03 272);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.546 0.215 262);
@@ -75,6 +75,16 @@
   --credit-magenta: oklch(0.68 0.25 335);
   --credit-surface: oklch(0.17 0.035 275);
   --credit-glow: oklch(0.67 0.24 275 / 35%);
+  /* Superfícies enterprise: luz de topo, profundidade em camadas e brilho da marca */
+  --primary-glow: oklch(0.64 0.23 295);
+  --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-glow) 100%);
+  --surface-1: color-mix(in oklab, var(--card) 78%, transparent);
+  --surface-2: color-mix(in oklab, var(--popover) 88%, transparent);
+  --surface-highlight: oklch(1 0 0 / 8%);
+  --shadow-surface: 0 1px 0 0 var(--surface-highlight) inset, 0 1px 2px oklch(0 0 0 / 30%), 0 12px 32px -12px oklch(0 0 0 / 55%);
+  --shadow-elevated: 0 1px 0 0 oklch(1 0 0 / 10%) inset, 0 2px 4px oklch(0 0 0 / 30%), 0 28px 70px -24px oklch(0 0 0 / 70%), 0 0 0 1px oklch(1 0 0 / 4%);
+  --shadow-elegant: 0 10px 34px -12px color-mix(in oklab, var(--primary) 60%, transparent);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes credit-float {
@@ -250,14 +260,36 @@
     background: radial-gradient(ellipse at top left, rgba(37, 99, 235, 0.14), transparent 55%);
   }
   .card-premium {
-    background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012));
-    border: 1px solid rgba(255,255,255,0.08);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--card) 92%, var(--foreground) 3%), var(--surface-1));
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-surface);
+    backdrop-filter: blur(18px) saturate(140%);
   }
   .card-premium:hover {
-    border-color: rgba(37, 99, 235, 0.45);
+    border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
     transform: translateY(-2px);
   }
-  .card-premium { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .card-premium { transition: border-color 0.4s var(--ease-out-expo), transform 0.4s var(--ease-out-expo), box-shadow 0.4s var(--ease-out-expo); }
+  /* Painel de vidro: diálogos, cartões em destaque e telas de entrada */
+  .glass-panel {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--popover) 82%, transparent), color-mix(in oklab, var(--card) 72%, transparent));
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-elevated);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+  /* Borda com luz da marca */
+  .border-glow { position: relative; isolation: isolate; }
+  .border-glow::before {
+    content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
+    background: linear-gradient(140deg, color-mix(in oklab, var(--primary) 70%, transparent), transparent 35%, transparent 65%, color-mix(in oklab, var(--primary-glow) 55%, transparent));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  .text-gradient-brand {
+    background: var(--gradient-primary);
+    background-clip: text;
+    color: transparent;
+  }
 
 
   @keyframes float-up {

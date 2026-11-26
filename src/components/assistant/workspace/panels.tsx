@@ -20,7 +20,7 @@ import { MemoryConfigPanel } from "./memory-config-panel";
 import { CONFIG_KEY } from "@/lib/assistant/memory-config";
 import { hasHttpSteps } from "@/lib/assistant/http-request";
 import { WebhookSettings } from "./webhook-settings";
-import type { HealthState, RunDiagnosis } from "@/lib/assistant/run-diagnosis";
+import { mentionsDelivery, type HealthState, type RunDiagnosis } from "@/lib/assistant/run-diagnosis";
 
 const fmt = (s?: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -138,7 +138,7 @@ function DiagnosisBox({ d, external, healAt }: { d: RunDiagnosis; external: bool
   return (
     <div className="mt-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">
       <div className="font-medium text-destructive">{d.title}</div>
-      <div className="mt-0.5 text-foreground/85">{d.explanation}{external ? ` ${DELIVERY_TEXT[d.delivery]}` : ""}</div>
+      <div className="mt-0.5 text-foreground/85">{d.explanation}{external && !mentionsDelivery(d) ? ` ${DELIVERY_TEXT[d.delivery]}` : ""}</div>
       <div className="mt-1 text-muted-foreground"><span className="font-medium text-foreground/80">O que fazer:</span> {d.fix}</div>
       {healAt && <div className="mt-1 inline-flex items-center gap-1 text-amber-400"><RotateCw className="h-3 w-3" /> Autocorreção: nova tentativa automática em {fmt(healAt)}</div>}
     </div>

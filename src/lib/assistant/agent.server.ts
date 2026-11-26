@@ -770,7 +770,7 @@ export async function runAutomation(
     return { status: "success", output };
   } catch (err: any) {
     const msg = err?.message ?? "Falha ao executar automação";
-    const { diagnoseFailure, planSelfHeal, isReplaySafeWorkflow, isPermanentFailure, shouldTripBreaker } = await import("./run-diagnosis");
+    const { diagnoseFailure, planSelfHeal, isReplaySafeWorkflow, isPermanentFailure, shouldTripBreaker, mentionsDelivery } = await import("./run-diagnosis");
     const diagnosis = diagnoseFailure({ error: msg, steps: workflowResults });
     const retryCount = Number(automation.retry_count ?? 0) + 1;
     const maxAttempts = Number(automation.max_attempts ?? 3);
@@ -823,7 +823,7 @@ export async function runAutomation(
         title: `${tripped ? "Automação pausada" : "Automação falhou"}: ${String(automation.name).slice(0, 90)}`,
         body: [
           `${diagnosis.title}. ${diagnosis.explanation}`,
-          externalWorkflow ? delivery : "",
+          externalWorkflow && !mentionsDelivery(diagnosis) ? delivery : "",
           `O que fazer: ${diagnosis.fix}`,
           tripped ? "Pausei a automação depois de 6 falhas seguidas para não continuar falhando." : "",
         ].filter(Boolean).join("\n").slice(0, 900),

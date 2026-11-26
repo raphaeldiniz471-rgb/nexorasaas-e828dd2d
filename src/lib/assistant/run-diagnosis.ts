@@ -127,6 +127,11 @@ export function planSelfHeal(input: { diagnosis: RunDiagnosis; replaySafe: boole
 }
 
 /** Rotinas internas não repetem falhas que só mudam com ação do usuário. */
+/** Explanations may already say whether anything reached the service. */
+export function mentionsDelivery(d: RunDiagnosis): boolean {
+  return /nada foi enviado|n[aã]o d[aá] para saber|recebeu a chamada/i.test(d.explanation);
+}
+
 export function isPermanentFailure(d: RunDiagnosis): boolean {
   return d.category === "plan" || d.category === "workflow_invalid";
 }
@@ -163,7 +168,7 @@ export function summarizeHealth(runs: readonly RunRow[]): HealthSummary {
   const durations = finished.map((r) => (r.output_json as { duration_ms?: unknown } | null)?.duration_ms).filter((v): v is number => typeof v === "number" && v >= 0);
   const successRate = finished.length ? succeeded / finished.length : null;
   const state: HealthState = !finished.length ? "idle"
-    : consecutiveFailures >= 3 || (successRate ?? 1) < 0.5 ? "failing"
+    : consecutiveFailures >= 3 || (finished.length >= 3 && (successRate ?? 1) < 0.5) ? "failing"
     : consecutiveFailures > 0 || (successRate ?? 1) < 0.9 ? "degraded" : "healthy";
   return {
     total: finished.length, succeeded, failed, successRate,

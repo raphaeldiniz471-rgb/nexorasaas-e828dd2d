@@ -22162,6 +22162,252 @@ export type Database = {
         }
         Relationships: []
       }
+      sx_v2cbd41d9d5e_agendamentos: {
+        Row: {
+          created_at: string
+          data_e_hora: string
+          id: string
+          paciente: string
+          procedimento: string
+          profissional: string
+          status_da_consulta: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data_e_hora: string
+          id?: string
+          paciente: string
+          procedimento: string
+          profissional: string
+          status_da_consulta: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          data_e_hora?: string
+          id?: string
+          paciente?: string
+          procedimento?: string
+          profissional?: string
+          status_da_consulta?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_equipe: {
+        Row: {
+          cargo_especialidade: string
+          comissao: number
+          created_at: string
+          id: string
+          nome_profissional: string
+          user_id: string
+        }
+        Insert: {
+          cargo_especialidade: string
+          comissao: number
+          created_at?: string
+          id?: string
+          nome_profissional: string
+          user_id?: string
+        }
+        Update: {
+          cargo_especialidade?: string
+          comissao?: number
+          created_at?: string
+          id?: string
+          nome_profissional?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_estoque: {
+        Row: {
+          created_at: string
+          estoque_minimo: number
+          id: string
+          nome_do_produto: string
+          quantidade_atual: number
+          user_id: string
+          validade: string | null
+        }
+        Insert: {
+          created_at?: string
+          estoque_minimo: number
+          id?: string
+          nome_do_produto: string
+          quantidade_atual: number
+          user_id?: string
+          validade?: string | null
+        }
+        Update: {
+          created_at?: string
+          estoque_minimo?: number
+          id?: string
+          nome_do_produto?: string
+          quantidade_atual?: number
+          user_id?: string
+          validade?: string | null
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_financeiro: {
+        Row: {
+          created_at: string
+          descricao: string
+          forma_de_pagamento: string
+          id: string
+          situacao: string
+          tipo: string
+          user_id: string
+          valor: number
+        }
+        Insert: {
+          created_at?: string
+          descricao: string
+          forma_de_pagamento: string
+          id?: string
+          situacao: string
+          tipo: string
+          user_id?: string
+          valor: number
+        }
+        Update: {
+          created_at?: string
+          descricao?: string
+          forma_de_pagamento?: string
+          id?: string
+          situacao?: string
+          tipo?: string
+          user_id?: string
+          valor?: number
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_orcamentos_e_planos: {
+        Row: {
+          created_at: string
+          etapa_do_orcamento: string
+          id: string
+          motivo_da_recusa: string | null
+          titulo_do_plano: string
+          user_id: string
+          valor_total: number
+        }
+        Insert: {
+          created_at?: string
+          etapa_do_orcamento: string
+          id?: string
+          motivo_da_recusa?: string | null
+          titulo_do_plano: string
+          user_id?: string
+          valor_total: number
+        }
+        Update: {
+          created_at?: string
+          etapa_do_orcamento?: string
+          id?: string
+          motivo_da_recusa?: string | null
+          titulo_do_plano?: string
+          user_id?: string
+          valor_total?: number
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_pacientes: {
+        Row: {
+          alergias_e_info_medicas: string | null
+          cpf: string
+          created_at: string
+          data_de_nascimento: string
+          id: string
+          nome_completo: string
+          status_do_cadastro: string
+          user_id: string
+          whatsapp: string
+        }
+        Insert: {
+          alergias_e_info_medicas?: string | null
+          cpf: string
+          created_at?: string
+          data_de_nascimento: string
+          id?: string
+          nome_completo: string
+          status_do_cadastro: string
+          user_id?: string
+          whatsapp: string
+        }
+        Update: {
+          alergias_e_info_medicas?: string | null
+          cpf?: string
+          created_at?: string
+          data_de_nascimento?: string
+          id?: string
+          nome_completo?: string
+          status_do_cadastro?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_prontuarios: {
+        Row: {
+          created_at: string
+          evolucao_clinica: string
+          id: string
+          odontograma_data: string
+          paciente_id: string
+          prescricoes: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          evolucao_clinica: string
+          id?: string
+          odontograma_data: string
+          paciente_id: string
+          prescricoes?: string | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          evolucao_clinica?: string
+          id?: string
+          odontograma_data?: string
+          paciente_id?: string
+          prescricoes?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      sx_v2cbd41d9d5e_unidades: {
+        Row: {
+          cnpj: string
+          created_at: string
+          endereco: string
+          id: string
+          nome_da_clinica: string
+          user_id: string
+        }
+        Insert: {
+          cnpj: string
+          created_at?: string
+          endereco: string
+          id?: string
+          nome_da_clinica: string
+          user_id?: string
+        }
+        Update: {
+          cnpj?: string
+          created_at?: string
+          endereco?: string
+          id?: string
+          nome_da_clinica?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sx_v2dda2f46032_consultas: {
         Row: {
           created_at: string

@@ -561,6 +561,13 @@
       "when": 1795618314466,
       "tag": "0079_restrict_webhook_browser_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1795698981360,
+      "tag": "0080_assistant_owner_digest_kind",
+      "breakpoints": true
     }
   ]
 }

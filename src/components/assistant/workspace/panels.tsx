@@ -31,6 +31,7 @@ const ACTION_LABELS: Record<string, string> = {
   task_followup: "Acompanhamento de tarefas",
   planning: "Planejamento",
   custom_prompt: "Pedido personalizado",
+  owner_digest: "Resumo do sistema (dono)",
 };
 
 function Section({ title, description, action, children }: any) {

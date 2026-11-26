@@ -726,6 +726,29 @@ export async function runAutomation(
           (ctx.appointments.length ? `\n\nCompromissos próximos: ${ctx.appointments.length}` : "");
         break;
       }
+      case "owner_digest": {
+        // Owner-only: counts across the platform need the admin client, gated by a real role row.
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: role } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "owner").maybeSingle();
+        if (!role) throw new Error("Resumo do sistema é exclusivo do dono da plataforma.");
+        const since = new Date(Date.now() - 86_400_000).toISOString();
+        const count = async (table: string, apply: (q: any) => any = (q) => q) => {
+          const { count: n, error } = await apply((supabaseAdmin as any).from(table).select("*", { count: "exact", head: true }).gte("created_at", since));
+          if (error) throw new Error(`Leitura de ${table} indisponível.`);
+          return n ?? 0;
+        };
+        const [newAccounts, newProjects, publishedProjects, automationFailures, aiCalls, aiFailures] = await Promise.all([
+          count("profiles"),
+          count("ai_builder_projects"),
+          count("ai_builder_projects", (q) => q.not("published_at", "is", null)),
+          count("assistant_automation_runs", (q) => q.eq("status", "error")),
+          count("ai_gateway_calls"),
+          count("ai_gateway_calls", (q) => q.eq("status", "error")),
+        ]);
+        const { formatOwnerDigest } = await import("./owner-digest");
+        output = formatOwnerDigest({ newAccounts, newProjects, publishedProjects, automationFailures, aiCalls, aiFailures }, today);
+        break;
+      }
       default: {
         const prompt = String(automation.action_payload?.prompt ?? automation.description ?? automation.name);
         const plan = await planTurn({ userId, message: prompt, history: [], context: ctx, level });

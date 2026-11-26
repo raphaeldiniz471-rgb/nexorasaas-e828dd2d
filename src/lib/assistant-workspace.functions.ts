@@ -337,7 +337,7 @@ const automationInput = z.object({
   weekday: z.number().int().min(0).max(6).nullable().optional(),
   run_time: z.string().regex(/^\d{2}:\d{2}$/).default("08:00"),
   run_at: z.string().optional(),
-  action_kind: z.enum(["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt"]),
+  action_kind: z.enum(["daily_organization", "weekly_review", "reminder", "task_followup", "planning", "custom_prompt", "owner_digest"]),
   action_payload: z.record(z.string(), z.unknown()).default({}),
   workflow_def: z.object({ steps: z.array(z.record(z.string(), z.unknown())).max(25) }).optional(),
 });

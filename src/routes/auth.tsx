@@ -243,33 +243,26 @@ function AuthPage() {
       : "Informe seu e-mail e enviaremos um link seguro para redefinir sua senha.";
 
   return (
-    <main className="relative grid min-h-dvh overflow-hidden bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+    <main className="relative grid min-h-dvh content-start overflow-hidden lg:content-stretch bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
       {/* Ambiente: luz da marca e textura fina */}
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-grid-fine opacity-60 [mask-image:radial-gradient(ellipse_at_30%_40%,#000,transparent_70%)]" />
       <div aria-hidden className="pointer-events-none absolute -left-40 top-[-10%] h-[520px] w-[520px] rounded-full bg-primary/20 blur-[140px]" />
       <div aria-hidden className="pointer-events-none absolute bottom-[-20%] left-[20%] h-[420px] w-[420px] rounded-full bg-[color:var(--primary-glow)]/15 blur-[140px]" />
 
       {/* Coluna do formulário */}
-      <section className="relative z-10 flex min-h-dvh flex-col px-5 py-6 sm:px-10 lg:px-14">
+      <section className="relative z-10 flex flex-col px-5 pb-8 pt-5 sm:px-10 lg:min-h-dvh lg:px-14 lg:py-6">
         <Link to="/" className="inline-flex w-fit items-center gap-2.5 rounded-lg text-lg font-semibold tracking-tight">
           <img src={nexoraLogo.url} alt="" className="h-8 w-8 shrink-0 rounded-lg object-contain ring-1 ring-border" />
           <span className="font-display tracking-[0.14em]">NEXORA</span>
         </Link>
 
-        <div className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
+        <div className="mx-auto flex w-full max-w-[400px] flex-col pt-6 sm:pt-8 lg:flex-1 lg:justify-center lg:py-8">
           <div className="motion-safe:animate-float-up">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border bg-[color:var(--surface-1)] px-3 py-1 text-xs text-muted-foreground shadow-(--shadow-surface) backdrop-blur-md">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-primary opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-primary" />
-              </span>
-              Plataforma de criação com IA
-            </div>
             <h1 className="font-display text-[2rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.35rem]">{title}</h1>
             <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">{subtitle}</p>
           </div>
 
-          <div className="glass-panel border-glow mt-8 rounded-3xl p-6 sm:p-7 motion-safe:animate-float-up [animation-delay:80ms]">
+          <div className="glass-panel border-glow mt-5 rounded-3xl p-5 sm:p-6 motion-safe:animate-float-up [animation-delay:80ms]">
             {mode !== "forgot" && (
               <>
                 <div role="tablist" aria-label="Acesso" className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background/60 p-1">
@@ -360,18 +353,7 @@ function AuthPage() {
             )}
           </div>
 
-          <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-            <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Conexão protegida e dados criptografados
-          </p>
         </div>
-
-        <footer className="flex items-center justify-between gap-4 text-xs text-muted-foreground/80">
-          <span>© {new Date().getFullYear()} Nexora</span>
-          <nav className="flex gap-4">
-            <Link to="/termos" className="transition hover:text-foreground">Termos</Link>
-            <Link to="/privacy" className="transition hover:text-foreground">Privacidade</Link>
-          </nav>
-        </footer>
       </section>
 
       {/* Vitrine cinematográfica (computador) */}

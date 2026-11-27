@@ -113,23 +113,10 @@ function CreditosPage() {
         <div className="min-w-0 space-y-3">
           <p className="text-xs font-semibold uppercase text-primary">Nexora · Carteira</p>
           <h1 className="text-3xl font-semibold sm:text-4xl">Créditos Nexora</h1>
-          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Seu saldo, suas recargas e cada movimento em um só lugar.</p>
+          <p className="max-w-2xl text-sm leading-6 text-muted-foreground">Suas recargas e cada movimento em um só lugar.</p>
         </div>
         <Button variant="outline" size="sm" asChild><Link to="/planos">Ver planos <ArrowUpRight className="size-4" /></Link></Button>
       </header>
-
-      <section aria-label="Saldo de créditos" className="nx-billing-wallet">
-        <div className="nx-billing-wallet-total">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Sparkles className="size-4 text-primary" /> Total disponível</p>
-          <p className="mt-4 text-5xl font-semibold tabular-nums">{s?.unlimited ? "∞" : s?.total?.toLocaleString("pt-BR") ?? "—"}</p>
-          <p className="mt-3 text-xs text-muted-foreground">{s?.reserved ? `${s.reserved} em uso agora` : "Nada reservado"}</p>
-        </div>
-        <dl className="grid min-w-0 grid-cols-1 gap-6 p-6 sm:grid-cols-3 lg:items-center">
-          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Zap className="size-4 text-primary" /> Créditos gratuitos</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{s?.daily?.toLocaleString("pt-BR") ?? "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">{s ? `De ${s.cycleAllowance} por ciclo` : "—"}</dd></div>
-          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Gift className="size-4 text-warning" /> Comprados</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{s?.bonus?.toLocaleString("pt-BR") ?? "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">Não expiram na renovação</dd></div>
-          <div><dt className="flex items-center gap-2 text-xs text-muted-foreground"><Clock className="size-4 text-success" /> Próxima renovação</dt><dd className="mt-2 text-xl font-semibold tabular-nums">{s ? formatCountdown(s.nextResetAt) : "—"}</dd><dd className="mt-2 text-xs text-muted-foreground">{s?.cycleLabel ?? "—"}</dd></div>
-        </dl>
-      </section>
 
       <section className="credit-store space-y-6" aria-labelledby="credit-store-title">
         <div className="space-y-2">

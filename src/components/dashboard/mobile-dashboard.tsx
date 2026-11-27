@@ -129,6 +129,7 @@ export function MobileDashboard() {
   const qc = useQueryClient();
   const [goals, setGoals] = useGoals();
   const [goalDraft, setGoalDraft] = useState("");
+  const [editGoal, setEditGoal] = useState(false);
   useEffect(() => {
     if (goals.monthlyGoal) setGoalDraft(String(goals.monthlyGoal));
   }, [goals.monthlyGoal]);
@@ -494,94 +495,246 @@ export function MobileDashboard() {
       </div>
 
       {/* Saudação */}
-      <div className="nx-account-heading mt-5 grid grid-cols-1 items-start gap-4 pb-5">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">
-            {greeting()}, {me?.name || "bem-vindo"}!
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Aqui está um resumo da sua conta.
-          </p>
+      <div className="mt-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary">Visão geral</p>
+        <h1 className="mt-1 truncate text-2xl font-semibold">
+          {greeting()}, {me?.name || "bem-vindo"}
+        </h1>
+        <p className="mt-1 text-xs capitalize text-muted-foreground">
+          {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link to="/ai-builder" className="nx-account-create col-span-2 flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold">
+            <Plus className="h-4 w-4 shrink-0" /> <span className="truncate">Novo projeto</span>
+          </Link>
+          <Link to="/assistente" className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card/70 px-2 text-xs font-medium">
+            <Sparkles className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Assistente</span>
+          </Link>
+          <Link to="/relatorios" className="flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-border/70 bg-card/70 px-2 text-xs font-medium">
+            <FileBarChart2 className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Relatórios</span>
+          </Link>
         </div>
-        <Link
-          to="/ai-builder"
-          className="nx-account-create inline-flex w-fit items-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold"
-        >
-          <Plus className="h-4 w-4" /> Criar projeto
-        </Link>
       </div>
 
       <TrialOfferCard className="mt-4" />
 
-
-
       {/* Métricas */}
-      <div className="mt-4 -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        <Metric
-          icon={Folder}
-          tone="bg-primary/15 text-primary"
-          label="Projetos"
-          value={loading ? null : String(projects.length)}
-          hint={projectsThisMonth ? `↑ ${projectsThisMonth} este mês` : "—"}
-          to="/projetos"
-        />
-        <Metric
-          icon={Globe}
-          tone="bg-primary/15 text-primary"
-          label="Sites publicados"
-          value={loading ? null : String(sites.length)}
-          hint={sitesThisMonth ? `↑ ${sitesThisMonth} este mês` : "—"}
-          to="/meus-sites"
-        />
-        <Metric
-          icon={Database}
-          tone="bg-success/15 text-success"
-          label="Créditos"
-          value={loading ? null : creditsTotal.toLocaleString("pt-BR")}
-          hint={`de ${creditsCap.toLocaleString("pt-BR")}`}
-          bar={Math.round((creditsTotal / creditsCap) * 100)}
-          to="/creditos"
-        />
-        <Metric
-          icon={Activity}
-          tone="bg-warning/15 text-warning"
-          label="Atividade (30 dias)"
-          value={loading ? null : String(activity30.length)}
-          hint={activityDelta === null ? "eventos" : `${activityDelta >= 0 ? "↑" : "↓"} ${Math.abs(activityDelta).toFixed(1)}% vs mês anterior`}
-          to="/relatorios"
-        />
-      </div>
+      <Section title="Indicadores">
+        <div className="grid grid-cols-2 gap-2.5">
+          <Metric
+            icon={Folder}
+            tone="bg-primary/15 text-primary"
+            label="Projetos"
+            value={loading ? null : String(projects.length)}
+            hint={projectsThisMonth ? `+${projectsThisMonth} este mês` : "Nenhum novo este mês"}
+            to="/projetos"
+          />
+          <Metric
+            icon={Globe}
+            tone="bg-primary/15 text-primary"
+            label="Sites publicados"
+            value={loading ? null : String(sites.length)}
+            hint={sitesThisMonth ? `+${sitesThisMonth} este mês` : "Nenhum novo este mês"}
+            to="/meus-sites"
+          />
+          <Metric
+            icon={Database}
+            tone="bg-success/15 text-success"
+            label="Créditos"
+            value={loading ? null : creditsTotal.toLocaleString("pt-BR")}
+            hint={`de ${creditsCap.toLocaleString("pt-BR")}`}
+            bar={Math.round((creditsTotal / creditsCap) * 100)}
+            to="/creditos"
+          />
+          <Metric
+            icon={Activity}
+            tone="bg-warning/15 text-warning"
+            label="Atividade 30 dias"
+            value={loading ? null : String(activity30.length)}
+            hint={activityDelta === null ? "eventos registrados" : `${activityDelta >= 0 ? "+" : "−"}${Math.abs(activityDelta).toFixed(1)}% vs mês anterior`}
+            to="/relatorios"
+          />
+        </div>
+      </Section>
+
+      {/* Continue de onde parou */}
+      {resume && (
+        <Section title="Continue de onde parou">
+          <div className="nx-account-band relative overflow-hidden p-4">
+            <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">
+              Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
+            </div>
+            <div className="mt-3 text-2xl font-bold tabular-nums">{projectProgress(resume)}%</div>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/50">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${projectProgress(resume)}%` }} />
+            </div>
+            <Link
+              to="/projeto/$projectId/console"
+              params={{ projectId: resume.id }}
+              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
+            >
+              Continuar editando <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </Section>
+      )}
 
       {/* Finanças do mês */}
-      <Section title="Ganhos e gastos do mês" actionLabel="Ver detalhes" to="/relatorios">
-        <div className="rounded-lg nx-suite-card border border-border/70">
-          <div className="grid grid-cols-3 divide-x divide-border/60 p-3">
-            <FinCell label="Receitas" value={brl(fin.income)} pct={fin.goalPct} />
-            <FinCell label="Despesas" value={brl(fin.expense)} pct={fin.income > 0 ? (fin.expense / fin.income) * 100 : 0} />
-            <FinCell label="Lucro" value={brl(fin.profit)} pct={fin.income > 0 ? (fin.profit / fin.income) * 100 : 0} />
+      <Section title="Financeiro do mês" actionLabel="Ver detalhes" to="/relatorios">
+        <div className="nx-suite-card rounded-lg border border-border/70">
+          <div className="p-4">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Lucro líquido</div>
+            <div className={`mt-1 truncate text-2xl font-semibold tabular-nums ${fin.profit < 0 ? "text-destructive" : ""}`}>{brl(fin.profit)}</div>
+            <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border/60 pt-3">
+              <FinCell label="Receitas" value={brl(fin.income)} tone="text-success" />
+              <FinCell label="Despesas" value={brl(fin.expense)} tone="text-destructive" />
+            </div>
           </div>
-          <div className="flex gap-3 border-t border-border/60 p-3">
-            <Target className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium">Defina sua meta de faturamento</div>
-              <div className="text-[11px] text-muted-foreground">Estabeleça uma meta e acompanhe seu progresso.</div>
-              <div className="mt-2 flex gap-2">
+          <div className="border-t border-border/60 p-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-medium"><Target className="h-3.5 w-3.5 shrink-0 text-primary" /> Meta de faturamento</div>
+                <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {goals.monthlyGoal > 0 ? `${fin.goalPct.toFixed(0)}% de ${brl(goals.monthlyGoal)}` : "Nenhuma meta definida"}
+                </div>
+              </div>
+              <Button variant="ghost" size="sm" aria-expanded={editGoal} onClick={() => setEditGoal((v) => !v)} className="h-8 shrink-0 px-2.5 text-xs text-primary">
+                {editGoal ? "Fechar" : goals.monthlyGoal > 0 ? "Editar" : "Definir meta"}
+              </Button>
+            </div>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${fin.goalPct}%` }} />
+            </div>
+            {editGoal && (
+              <div className="mt-3 flex gap-2">
                 <Input
                   aria-label="Meta de faturamento"
                   type="number"
                   placeholder="R$ 0,00"
                   value={goalDraft}
                   onChange={(e) => setGoalDraft(e.target.value)}
-                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs tabular-nums"
+                  className="h-9 min-w-0 flex-1 rounded-lg text-xs tabular-nums"
                 />
                 <Button
-                  variant="secondary" size="sm"
-                  onClick={() => setGoals({ monthlyGoal: Number(goalDraft) || 0 })}
-                  className="shrink-0 rounded-lg bg-primary/15 px-4 py-2 text-xs font-semibold text-primary active:scale-95"
+                  variant="premium" size="sm"
+                  onClick={() => { setGoals({ monthlyGoal: Number(goalDraft) || 0 }); setEditGoal(false); }}
+                  className="h-9 shrink-0 rounded-lg px-4 text-xs font-semibold"
                 >
                   Salvar
                 </Button>
               </div>
+            )}
+          </div>
+        </div>
+      </Section>
+
+      {/* Seus projetos */}
+      <Section title="Seus projetos" actionLabel="Ver todos" to="/projetos">
+        {loading ? (
+          <div className="space-y-2">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-14 animate-pulse rounded-lg bg-muted/40" />
+            ))}
+          </div>
+        ) : projects.length === 0 ? (
+          <Empty
+            title="Você ainda não criou nenhum projeto."
+            cta="Comece seu primeiro projeto"
+            to="/ai-builder"
+          />
+        ) : (
+          <div className="nx-suite-card divide-y divide-border/60 rounded-lg border border-border/70">
+            {projects.slice(0, 5).map((p) => {
+              const st = statusLabel(p);
+              return (
+                <Link
+                  key={p.id}
+                  to="/projeto/$projectId/console"
+                  params={{ projectId: p.id }}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium">{p.name ?? "Projeto"}</span>
+                    <span className="block truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"} · {ago(p.updated_at)}</span>
+                  </span>
+                  <span className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-medium ${st.cls}`}>{st.text}</span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </Section>
+
+      {/* Nexora Intelligence */}
+      <Section title="Recomendações">
+        <div className="space-y-2">
+          {insights.length === 0 ? (
+            <div className="rounded-lg nx-suite-card border border-border/70 p-4">
+              <div className="text-sm font-semibold">Tudo em ordem</div>
+              <div className="text-xs text-muted-foreground">Você está em dia com seus projetos.</div>
+            </div>
+          ) : (
+            insights.map((i) => (
+              <Link
+                key={i.title}
+                to={i.to}
+                className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3"
+              >
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${i.tone}`}>
+                  <i.icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{i.title}</span>
+                  <span className="block truncate text-[11px] text-muted-foreground">{i.desc}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Link>
+            ))
+          )}
+        </div>
+      </Section>
+
+      {/* Analytics */}
+      <Section title="Consumo de créditos">
+        <div className="rounded-lg nx-suite-card border border-border/70 p-4">
+          <div className="flex justify-end">
+            <div className="inline-flex rounded-lg bg-muted/50 p-1">
+              {PERIODS.map((p) => (
+                <Button
+                  key={p.key}
+                  variant="ghost" size="sm" aria-pressed={period === p.key}
+                  onClick={() => setPeriod(p.key)}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                    period === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                  }`}
+                >
+                  {p.key}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <div className="min-w-0">
+              <div className="text-[11px] text-muted-foreground">Créditos consumidos</div>
+              <div className="truncate text-xl font-bold tabular-nums">{periodUsed.toLocaleString("pt-BR")}</div>
+            </div>
+            <div className="h-14 w-32 shrink-0">
+              {hasChart ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={chart} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="nxmob" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <Area type="monotone" dataKey="v" stroke="var(--primary)" strokeWidth={2} fill="url(#nxmob)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="grid h-full place-items-center text-[10px] text-muted-foreground">Sem dados</div>
+              )}
             </div>
           </div>
         </div>
@@ -665,140 +818,6 @@ export function MobileDashboard() {
       </Section>
 
 
-      {/* Seus projetos */}
-      <Section title="Seus projetos" actionLabel="Ver todos" to="/projetos">
-        {loading ? (
-          <div className="flex gap-3">
-            {[0, 1].map((i) => (
-              <div key={i} className="h-52 w-[68%] shrink-0 animate-pulse rounded-lg bg-muted/40" />
-            ))}
-          </div>
-        ) : projects.length === 0 ? (
-          <Empty
-            title="Você ainda não criou nenhum projeto."
-            cta="Comece seu primeiro projeto"
-            to="/ai-builder"
-          />
-        ) : (
-          <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-            {projects.slice(0, 8).map((p) => {
-              const st = statusLabel(p);
-              return (
-                <Link
-                  key={p.id}
-                  to="/projeto/$projectId/console"
-                  params={{ projectId: p.id }}
-                  className="w-[44%] max-w-[180px] shrink-0 rounded-lg nx-suite-card border border-border/70 p-3.5"
-                >
-                  <div className="truncate text-sm font-semibold">{p.name ?? "Projeto"}</div>
-                  <div className="truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"}</div>
-                  <span className={`mt-3 inline-block rounded-lg px-2 py-1 text-[10px] font-medium ${st.cls}`}>
-                    {st.text}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </Section>
-
-      {/* Continue de onde parou */}
-      {resume && (
-        <Section title="Continue de onde parou">
-          <div className="nx-account-band relative overflow-hidden p-4">
-            <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
-              Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
-            </div>
-            <div className="mt-3 text-2xl font-bold tabular-nums">{projectProgress(resume)}%</div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/50">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${projectProgress(resume)}%` }} />
-            </div>
-            <Link
-              to="/projeto/$projectId/console"
-              params={{ projectId: resume.id }}
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
-            >
-              Continuar editando <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </Section>
-      )}
-
-      {/* Nexora Intelligence */}
-      <Section title="Nexora Intelligence">
-        <div className="space-y-2">
-          {insights.length === 0 ? (
-            <div className="rounded-lg nx-suite-card border border-border/70 p-4">
-              <div className="text-sm font-semibold">Tudo em ordem ✨</div>
-              <div className="text-xs text-muted-foreground">Você está em dia com seus projetos.</div>
-            </div>
-          ) : (
-            insights.map((i) => (
-              <Link
-                key={i.title}
-                to={i.to}
-                className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3"
-              >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${i.tone}`}>
-                  <i.icon className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{i.title}</span>
-                  <span className="block truncate text-[11px] text-muted-foreground">{i.desc}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            ))
-          )}
-        </div>
-      </Section>
-
-      {/* Analytics */}
-      <Section title="Analytics">
-        <div className="rounded-lg nx-suite-card border border-border/70 p-4">
-          <div className="flex justify-end">
-            <div className="inline-flex rounded-lg bg-muted/50 p-1">
-              {PERIODS.map((p) => (
-                <Button
-                  key={p.key}
-                  variant="ghost" size="sm" aria-pressed={period === p.key}
-                  onClick={() => setPeriod(p.key)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-                    period === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-                  }`}
-                >
-                  {p.key}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <div className="min-w-0">
-              <div className="text-[11px] text-muted-foreground">Créditos consumidos</div>
-              <div className="truncate text-xl font-bold tabular-nums">{periodUsed.toLocaleString("pt-BR")}</div>
-            </div>
-            <div className="h-14 w-32 shrink-0">
-              {hasChart ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chart} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="nxmob" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
-                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <Area type="monotone" dataKey="v" stroke="var(--primary)" strokeWidth={2} fill="url(#nxmob)" />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="grid h-full place-items-center text-[10px] text-muted-foreground">Sem dados</div>
-              )}
-            </div>
-          </div>
-        </div>
-      </Section>
-
       {/* Atividade recente */}
       <Section title="Atividade recente" actionLabel="Ver tudo" to="/relatorios">
         {recent.length === 0 ? (
@@ -846,29 +865,29 @@ function Metric({
   return (
     <Link
       to={to}
-      className="flex w-[64%] max-w-[230px] shrink-0 snap-start items-start gap-3 rounded-lg nx-suite-card border border-border/70 p-3.5"
+      className="nx-suite-card flex min-w-0 flex-col rounded-lg border border-border/70 p-3.5"
     >
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tone}`}>
-        <Icon className="h-4 w-4" />
+      <span className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <span className="truncate text-[11px] font-medium text-muted-foreground">{label}</span>
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-md ${tone}`}>
+          <Icon className="h-3.5 w-3.5" />
+        </span>
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs">{label}</span>
-        {value === null ? (
-          <span className="mt-1 block h-6 w-16 animate-pulse rounded bg-muted/50" />
-        ) : (
-          <span className="mt-1 block truncate text-xl font-bold tabular-nums">{value}</span>
-        )}
-        {typeof bar === "number" ? (
-          <span className="mt-1 flex items-center gap-2">
-            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, bar)}%` }} />
-            </span>
-            <span className="text-[10px] text-muted-foreground">{Math.min(100, bar)}%</span>
+      {value === null ? (
+        <span className="mt-2 block h-7 w-16 animate-pulse rounded bg-muted/50" />
+      ) : (
+        <span className="mt-2 block truncate text-2xl font-semibold tabular-nums">{value}</span>
+      )}
+      {typeof bar === "number" ? (
+        <span className="mt-2 flex items-center gap-2">
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, bar)}%` }} />
           </span>
-        ) : (
-          <span className="mt-1 block truncate text-[11px] text-success">{hint}</span>
-        )}
-      </span>
+          <span className="shrink-0 text-[10px] text-muted-foreground">{hint}</span>
+        </span>
+      ) : (
+        <span className="mt-2 block truncate text-[11px] text-muted-foreground">{hint}</span>
+      )}
     </Link>
   );
 }
@@ -913,12 +932,11 @@ function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
   );
 }
 
-function FinCell({ label, value, pct }: { label: string; value: string; pct: number }) {
+function FinCell({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="min-w-0 px-2 first:pl-0 last:pr-0">
+    <div className="min-w-0">
       <div className="truncate text-[11px] text-muted-foreground">{label}</div>
-      <div className="mt-1 truncate text-sm font-bold tabular-nums">{value}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground">{pct.toFixed(0)}%</div>
+      <div className={`mt-0.5 truncate text-sm font-semibold tabular-nums ${tone}`}>{value}</div>
     </div>
   );
 }

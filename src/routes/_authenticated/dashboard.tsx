@@ -297,7 +297,8 @@ function Dashboard() {
       {projectCount === 0 && sites.length === 0 && <AhaMomentPanel name={profile?.name} />}
 
       {/* Visão geral do uso */}
-      <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
+      <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Indicadores</h2>
+      <div className="!mt-3 grid gap-3 grid-cols-2 xl:grid-cols-4">
         <MiniCard
           icon={Globe}
           label="Sites publicados"
@@ -329,7 +330,8 @@ function Dashboard() {
       </div>
 
       {/* Faturamento do mês */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <h2 className="pt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Financeiro do mês</h2>
+      <div className="!mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           label="Receita do mês"
           value={income}

@@ -48,12 +48,6 @@ const COMPARE_ROWS: Array<[string, string, string, string]> = [
 ];
 
 
-const CREDIT_EXAMPLES = [
-  ["⚡", "Alterações simples", "poucos créditos"],
-  ["🏗️", "Criação de páginas", "mais créditos"],
-  ["🤖", "Projetos complexos", "maior consumo"],
-  ["💳", "Ficou sem créditos?", "Compre créditos adicionais"],
-] as const;
 
 function formatPrice(cents: number) {
   if (cents === 0) return "R$ 0";
@@ -259,26 +253,6 @@ function PlanosPage() {
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
-
-      <section aria-labelledby="credits-heading" className="border-y border-border/70 py-8">
-        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-          <div>
-            <p className="text-sm font-semibold text-primary">Economia de créditos</p>
-            <h2 id="credits-heading" className="mt-1 text-2xl font-bold sm:text-3xl">Como funcionam os créditos?</h2>
-            <p className="mt-3 max-w-xl leading-7 text-muted-foreground">
-              Na Nexora, você utiliza créditos quando usa recursos de IA e processamento. Cada ação possui um custo proporcional à sua complexidade.
-            </p>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {CREDIT_EXAMPLES.map(([emoji, title, detail]) => (
-              <div key={title} className="flex min-h-20 items-center gap-3 rounded-lg border border-border/70 bg-card/55 p-4">
-                <span className="text-xl" aria-hidden="true">{emoji}</span>
-                <p className="text-sm"><span className="font-semibold">{title}</span><br /><span className="text-muted-foreground">{detail}</span></p>
-              </div>
-            ))}
-          </div>
         </div>
       </section>
 

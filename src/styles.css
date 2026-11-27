@@ -1093,6 +1093,32 @@ a.nx-suite-card:hover, article.nx-suite-card:focus-within { border-color: var(--
 @media (prefers-reduced-motion: reduce) { .nx-suite *, .nx-suite *::before, .nx-suite *::after { animation: none; transition: none; } }
 
 /* Billing presentation reuses the catalog and payment controls unchanged. */
+/* Account presentation: existing dashboard queries and profile mutations stay authoritative. */
+.nx-account { letter-spacing: 0; }
+.nx-account-heading { border-bottom: 1px solid var(--border); }
+.nx-account-section { border-top: 1px solid var(--border); }
+.nx-account-section h2, .nx-account-section h3 { font-size: 15px; }
+.nx-account-band { background: var(--surface-1); border-block: 1px solid var(--border); }
+.nx-account-create, .nx-profile-avatar { background: var(--gradient-primary); color: var(--primary-foreground); box-shadow: var(--shadow-elegant); }
+.nx-account-create:hover { filter: brightness(1.1); }
+.nx-profile-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; border-top: 1px solid var(--border); }
+.nx-profile-identity { min-width: 0; padding-top: 32px; }
+.nx-profile-section { padding-block: 32px; border-bottom: 1px solid var(--border); }
+.nx-profile-section:last-child { border-bottom: 0; }
+.nx-profile-section input { min-height: 44px; }
+.nx-account :where(.tabular-nums) { overflow-wrap: anywhere; }
+.nx-account [aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+@media (max-width: 1023px) {
+  .nx-profile-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 639px) {
+  .nx-profile-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .nx-profile-identity { padding-block: 24px; border-bottom: 1px solid var(--border); }
+  .nx-profile-identity > div:first-child { flex-direction: row; align-items: center; }
+  .nx-profile-avatar, .nx-profile-identity img { width: 64px; height: 64px; flex-shrink: 0; }
+  .nx-profile-section { padding-block: 24px; }
+}
+
 .nx-billing {
   --billing-line: color-mix(in oklab, var(--primary) 38%, var(--border));
   --billing-surface: linear-gradient(145deg, color-mix(in oklab, var(--primary) 8%, var(--card)), var(--surface-1));

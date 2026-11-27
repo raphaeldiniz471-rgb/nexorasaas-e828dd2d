@@ -42,6 +42,14 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { MobileDashboard } from "@/components/dashboard/mobile-dashboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [
+    { title: "Dashboard | Nexora" },
+    { name: "description", content: "Seu painel Nexora com projetos, agenda, metas e resultados financeiros da sua conta." },
+    { property: "og:title", content: "Dashboard | Nexora" },
+    { property: "og:description", content: "Projetos, agenda e resultados em um só painel." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: DashboardRoot,
 });
 
@@ -249,15 +257,14 @@ function Dashboard() {
     evolution.length >= 2 ? evolution[evolution.length - 1].Sobra - evolution[0].Sobra : 0;
 
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
-      <header className="relative overflow-hidden rounded-2xl border border-border/60 bg-card/50 p-6 sm:p-8">
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent" />
+    <div className="nx-account nx-suite space-y-5 sm:space-y-6 max-w-[1600px] mx-auto">
+      <header className="nx-account-heading relative py-6 sm:py-8">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
           <div className="min-w-0">
             <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-              Painel executivo
+              Nexora · Visão geral
             </span>
-            <h1 className="mt-2 truncate text-2xl sm:text-3xl font-semibold tracking-tight">
+            <h1 className="mt-2 text-2xl sm:text-3xl font-semibold">
               {profile?.name ? profile.name : "Bem-vindo"}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -267,12 +274,17 @@ function Dashboard() {
               </span>
             </p>
           </div>
-          <div className="hidden sm:block shrink-0 rounded-xl border border-border/60 bg-background/40 px-4 py-3 text-right">
+          <div className="hidden sm:block shrink-0 rounded-lg border border-border/60 bg-background/40 px-4 py-3 text-right">
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
               Resultado do mês
             </div>
             <div className="text-xl font-semibold tabular-nums">{brl(profit)}</div>
           </div>
+        </div>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Button asChild variant="premium"><Link to="/ai-builder"><Rocket className="h-4 w-4" />Criar projeto</Link></Button>
+          <Button asChild variant="outline"><Link to="/assistente"><Sparkles className="h-4 w-4" />Assistente</Link></Button>
+          <Button asChild variant="ghost"><Link to="/perfil">Minha conta<ArrowUpRight className="h-4 w-4" /></Link></Button>
         </div>
       </header>
 
@@ -290,28 +302,28 @@ function Dashboard() {
           icon={Globe}
           label="Sites publicados"
           value={String(sites.length)}
-          accent="text-emerald-400 bg-emerald-500/10"
+          accent="text-success bg-success/10"
           to="/meus-sites"
         />
         <MiniCard
           icon={Rocket}
           label="Projetos criados"
           value={String(projectCount)}
-          accent="text-violet-400 bg-violet-500/10"
+          accent="text-primary bg-primary/10"
           to="/projetos"
         />
         <MiniCard
           icon={CalIcon}
           label="Compromissos"
           value={String(appointments.length)}
-          accent="text-sky-400 bg-sky-500/10"
+          accent="text-primary bg-primary/10"
           to="/agendamentos"
         />
         <MiniCard
           icon={FileBarChart}
           label="Avaliações financeiras"
           value={String(analyses.length)}
-          accent="text-amber-400 bg-amber-500/10"
+          accent="text-warning bg-warning/10"
           to="/financas"
         />
       </div>
@@ -322,30 +334,30 @@ function Dashboard() {
           label="Receita do mês"
           value={income}
           icon={TrendingUp}
-          color="text-emerald-400"
-          ring="bg-emerald-500/10"
+          color="text-success"
+          ring="bg-success/10"
         />
         <StatCard
           label="Gastos do mês"
           value={expense}
           icon={TrendingDown}
-          color="text-rose-400"
-          ring="bg-rose-500/10"
+          color="text-destructive"
+          ring="bg-destructive/10"
         />
         <StatCard
           label="Quanto sobra"
           value={profit}
           icon={Wallet}
-          color="text-violet-400"
-          ring="bg-violet-500/10"
+          color="text-primary"
+          ring="bg-primary/10"
         />
       </div>
 
       {/* Meta de faturamento */}
-      <div className="rounded-2xl border border-border/60 bg-card/50 p-5">
+      <div className="nx-account-band p-5">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-violet-500/10 text-violet-300 grid place-items-center">
+            <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary grid place-items-center">
               <Target className="h-4 w-4" />
             </div>
             <h3 className="font-semibold">Meta de faturamento</h3>
@@ -384,20 +396,20 @@ function Dashboard() {
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Meta</div>
-            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-violet-300">
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-primary">
               {brl(goals.monthlyGoal)}
             </div>
           </div>
           <div>
             <div className="text-[11px] uppercase tracking-wider text-muted-foreground">Restante</div>
-            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-amber-300">
+            <div className="text-xl sm:text-2xl font-semibold tabular-nums text-warning">
               {brl(Math.max(0, goals.monthlyGoal - income))}
             </div>
           </div>
         </div>
         <div className="mt-4 h-1.5 rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-violet-500 to-emerald-400 transition-all duration-700"
+            className="h-full bg-primary transition-all duration-700"
             style={{ width: `${goalPct}%` }}
           />
         </div>
@@ -419,14 +431,14 @@ function Dashboard() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                  <XAxis dataKey="d" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                  <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                  <XAxis dataKey="d" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                  <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
                   <Tooltip
                     formatter={(v: any) => brl(Number(v))}
                     contentStyle={{
-                      background: "#1f1b2e",
-                      border: "1px solid rgba(255,255,255,0.1)",
+                      background: "var(--popover)",
+                      border: "1px solid var(--border)",
                       borderRadius: 8,
                       fontSize: 12,
                     }}
@@ -435,14 +447,14 @@ function Dashboard() {
                   <Line
                     type="monotone"
                     dataKey="Receitas"
-                    stroke="#10b981"
+                    stroke="var(--success)"
                     strokeWidth={2.5}
                     dot={false}
                   />
                   <Line
                     type="monotone"
                     dataKey="Gastos"
-                    stroke="#ef4444"
+                    stroke="var(--destructive)"
                     strokeWidth={2.5}
                     dot={false}
                   />
@@ -455,7 +467,7 @@ function Dashboard() {
         <Panel
           title="Próximos agendamentos"
           action={
-            <Link to="/agendamentos" className="text-xs text-violet-400">
+            <Link to="/agendamentos" className="text-xs text-primary">
               Ver todos
             </Link>
           }
@@ -500,7 +512,7 @@ function Dashboard() {
         action={
           evolution.length >= 2 ? (
             <span
-              className={`text-xs font-medium ${delta >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+              className={`text-xs font-medium ${delta >= 0 ? "text-success" : "text-destructive"}`}
             >
               {delta >= 0 ? "Melhora" : "Queda"} de {brl(Math.abs(delta))}
             </span>
@@ -519,18 +531,18 @@ function Dashboard() {
               <AreaChart data={evolution} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sobra" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.5} />
-                    <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.5} />
+                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "#9ca3af" }} />
-                <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="label" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
                 <Tooltip
                   formatter={(v: any) => brl(Number(v))}
                   contentStyle={{
-                    background: "#1f1b2e",
-                    border: "1px solid rgba(255,255,255,0.1)",
+                    background: "var(--popover)",
+                    border: "1px solid var(--border)",
                     borderRadius: 8,
                     fontSize: 12,
                   }}
@@ -538,7 +550,7 @@ function Dashboard() {
                 <Area
                   type="monotone"
                   dataKey="Sobra"
-                  stroke="#8b5cf6"
+                  stroke="var(--primary)"
                   strokeWidth={2.5}
                   fill="url(#sobra)"
                 />
@@ -552,7 +564,7 @@ function Dashboard() {
         <Panel
           title="Últimos sites publicados"
           action={
-            <Link to="/meus-sites" className="text-xs text-violet-400">
+            <Link to="/meus-sites" className="text-xs text-primary">
               Ver todos
             </Link>
           }
@@ -566,9 +578,9 @@ function Dashboard() {
                   key={s.id}
                   to="/s/$slug"
                   params={{ slug: s.published_slug }}
-                  className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/30 p-3 hover:border-violet-500/40 transition-colors"
+                  className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/30 p-3 hover:border-primary/40 transition-colors"
                 >
-                  <div className="h-9 w-9 rounded-lg grid place-items-center bg-emerald-500/10 text-emerald-400">
+                  <div className="h-9 w-9 rounded-lg grid place-items-center bg-success/10 text-success">
                     <Globe className="h-4 w-4" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -588,7 +600,7 @@ function Dashboard() {
         <Panel
           title="Últimas avaliações financeiras"
           action={
-            <Link to="/financas" className="text-xs text-violet-400">
+            <Link to="/financas" className="text-xs text-primary">
               Ver todas
             </Link>
           }
@@ -603,9 +615,9 @@ function Dashboard() {
                 return (
                   <div
                     key={a.id}
-                    className="flex items-center gap-3 rounded-xl border border-border/50 bg-background/30 p-3"
+                    className="flex items-center gap-3 rounded-lg border border-border/50 bg-background/30 p-3"
                   >
-                    <div className="h-9 w-9 rounded-lg grid place-items-center bg-amber-500/10 text-amber-400">
+                    <div className="h-9 w-9 rounded-lg grid place-items-center bg-warning/10 text-warning">
                       <FileBarChart className="h-4 w-4" />
                     </div>
                     <div className="flex-1 min-w-0">
@@ -617,7 +629,7 @@ function Dashboard() {
                       </div>
                     </div>
                     <div
-                      className={`text-sm font-semibold ${saldo >= 0 ? "text-emerald-400" : "text-rose-400"}`}
+                      className={`text-sm font-semibold ${saldo >= 0 ? "text-success" : "text-destructive"}`}
                     >
                       {brl(saldo)}
                     </div>
@@ -650,17 +662,17 @@ function MiniCard({
   return (
     <Link
       to={to}
-      className="group relative overflow-hidden rounded-2xl border border-border/60 bg-card/60 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-[0_12px_40px_-12px_rgba(139,92,246,0.45)]"
+      className="nx-suite-card group relative overflow-hidden rounded-lg border p-5 transition-colors hover:border-primary/50"
     >
       <div className="flex items-start justify-between">
         <div
-          className={`h-9 w-9 rounded-xl grid place-items-center transition-transform duration-300 group-hover:scale-110 ${accent}`}
+          className={`h-9 w-9 rounded-lg grid place-items-center transition-transform duration-300 group-hover:scale-110 ${accent}`}
         >
           <Icon className="h-4 w-4" />
         </div>
-        <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-violet-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        <ArrowUpRight className="h-4 w-4 text-muted-foreground/40 transition-all group-hover:text-primary group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
       </div>
-      <div className="mt-3 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="mt-3 text-2xl sm:text-3xl font-semibold tracking-normal tabular-nums">{value}</div>
       <div className="text-xs text-muted-foreground">{label}</div>
     </Link>
   );
@@ -680,11 +692,11 @@ function Panel({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-violet-500/25 ${className}`}
+      className={`nx-account-section min-w-0 py-5 ${className}`}
     >
       <div className="flex justify-between items-center mb-4 gap-2">
         <h3 className="font-semibold flex items-center gap-2">
-          <span className="h-4 w-1 rounded-full bg-gradient-to-b from-violet-400 to-emerald-400" />
+          <span className="h-4 w-1 rounded-full bg-primary" />
           {title}
         </h3>
         {action}
@@ -701,7 +713,7 @@ function EmptyState({ text, to, cta }: { text: string; to: string; cta: string }
       <div>
         {text}
         <br />
-        <Link to={to} className="text-violet-400 hover:underline mt-2 inline-block">
+        <Link to={to} className="text-primary hover:underline mt-2 inline-block">
           {cta} →
         </Link>
       </div>
@@ -723,15 +735,14 @@ function StatCard({
   ring: string;
 }) {
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-b from-card/80 to-card/40 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-violet-500/35">
-      <div className={`pointer-events-none absolute -top-16 -right-10 h-32 w-32 rounded-full blur-3xl opacity-40 ${ring}`} />
+    <div className="nx-suite-card group relative overflow-hidden rounded-lg border p-5">
       <div className="relative flex items-center gap-3">
-        <div className={`h-10 w-10 rounded-xl grid place-items-center ${ring} ${color}`}>
+        <div className={`h-10 w-10 rounded-lg grid place-items-center ${ring} ${color}`}>
           <Icon className="h-4 w-4" />
         </div>
         <span className="text-sm text-muted-foreground">{label}</span>
       </div>
-      <div className={`relative mt-4 text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${color}`}>
+      <div className={`relative mt-4 text-2xl sm:text-3xl font-semibold tracking-normal tabular-nums ${color}`}>
         {brl(value)}
       </div>
 

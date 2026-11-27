@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Design Etapa 2 — Dashboard e Perfil: apresentação compartilhada, indicadores, ações e conta; conferido desktop/351px em conta temporária, sem erros de tela; metas, períodos e diálogo de cartão preservados
+- [ ] Perfil — gravação bloqueada por permissão preexistente em profiles, reproduzida na conta temporária; correção de acesso fora do escopo visual desta etapa
 - [x] Design Etapa 1 — Planos e Créditos: planos lado a lado com deslize no celular, saldo, recargas e extratos; verificação na conta do dono desktop/351px, cotação e confirmação prévia PIX sem cobrança; 13 testes passaram
 - [x] Design Bloco 1 — nova base visual (cores com profundidade, cartões, botões, campos) e tela de entrar/cadastrar em duas colunas
 - [x] Design Bloco 2 — Criador de Projetos: barra de ferramentas visível, chat, prévia ao lado dos painéis, galeria e abas; conferido em computador/celular com conta de teste

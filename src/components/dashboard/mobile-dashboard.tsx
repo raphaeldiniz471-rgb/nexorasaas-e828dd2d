@@ -24,6 +24,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { getCreditsState } from "@/lib/credits.functions";
 import { useGoals } from "@/lib/finance-ai";
 import nexoraLogo from "@/assets/nexora-logo.png.asset.json";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { TrialOfferCard } from "@/components/billing/trial-offer-dialog";
 
 
@@ -70,7 +72,7 @@ function scheduleLabel(a: Automation) {
   if (a.schedule_kind === "weekly")
     return `${WEEKDAYS[a.weekday ?? 0]}${time ? ` ${time}` : ""}`;
   if (a.run_at || a.next_run_at)
-    return new Date((a.run_at ?? a.next_run_at)!).toLocaleString("pt-BR", {
+    return new Date(a.run_at ?? a.next_run_at ?? "").toLocaleString("pt-BR", {
       day: "2-digit",
       month: "2-digit",
       hour: "2-digit",
@@ -118,9 +120,9 @@ function projectProgress(p: Project) {
 }
 
 function statusLabel(p: Project) {
-  if (p.published_at) return { text: "Publicado", cls: "bg-emerald-500/15 text-emerald-300" };
-  if ((p.status ?? "").match(/review|revis/i)) return { text: "Em revisão", cls: "bg-amber-500/15 text-amber-300" };
-  return { text: "Em construção", cls: "bg-violet-500/15 text-violet-300" };
+  if (p.published_at) return { text: "Publicado", cls: "bg-success/15 text-success" };
+  if ((p.status ?? "").match(/review|revis/i)) return { text: "Em revisão", cls: "bg-warning/15 text-warning" };
+  return { text: "Em construção", cls: "bg-primary/15 text-primary" };
 }
 
 export function MobileDashboard() {
@@ -163,7 +165,7 @@ export function MobileDashboard() {
       const { data, error } = await supabase
         .from("ai_builder_projects")
         .select("id,name,category,status,cover_image_url,updated_at,created_at,published_at")
-        .eq("user_id", uid!)
+        .eq("user_id", uid ?? "")
         .eq("is_archived", false)
         .order("updated_at", { ascending: false })
         .limit(12);
@@ -179,7 +181,7 @@ export function MobileDashboard() {
       const { data, error } = await supabase
         .from("generated_sites")
         .select("id,brand,published_slug,created_at,updated_at")
-        .eq("user_id", uid!)
+        .eq("user_id", uid ?? "")
         .not("published_slug", "is", null)
         .order("created_at", { ascending: false })
         .limit(10);
@@ -196,7 +198,7 @@ export function MobileDashboard() {
       const { data, error } = await supabase
         .from("nexora_credit_ledger")
         .select("id,delta,kind,description,created_at")
-        .eq("user_id", uid!)
+        .eq("user_id", uid ?? "")
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(500);
@@ -212,7 +214,7 @@ export function MobileDashboard() {
       const { data, error } = await supabase
         .from("custom_domains")
         .select("id,domain,status,project_id")
-        .eq("user_id", uid!)
+        .eq("user_id", uid ?? "")
         .limit(20);
       if (error) throw error;
       return data ?? [];
@@ -246,7 +248,7 @@ export function MobileDashboard() {
       const { data, error } = await supabase
         .from("assistant_automations")
         .select("id,name,description,schedule_kind,weekday,run_time,run_at,next_run_at,status")
-        .eq("user_id", uid!)
+        .eq("user_id", uid ?? "")
         .eq("status", "active")
         .order("next_run_at", { ascending: true, nullsFirst: false })
         .limit(4);
@@ -360,7 +362,7 @@ export function MobileDashboard() {
   const activityDelta = usedPrev > 0 ? ((used30 - usedPrev) / usedPrev) * 100 : null;
 
   const chart = useMemo(() => {
-    const days = PERIODS.find((p) => p.key === period)!.days;
+    const days = (PERIODS.find((p) => p.key === period)?.days ?? 30);
     const buckets = Math.min(days, 24);
     const span = (days * 86400_000) / buckets;
     const start = now - days * 86400_000;
@@ -385,7 +387,7 @@ export function MobileDashboard() {
     if (unpublished) {
       out.push({
         icon: Rocket,
-        tone: "bg-violet-500/15 text-violet-300",
+        tone: "bg-primary/15 text-primary",
         title: "Seu projeto está pronto para avançar",
         desc: `${unpublished.name ?? "Projeto"} está com ${projectProgress(unpublished)}% concluído.`,
         to: "/projetos",
@@ -394,7 +396,7 @@ export function MobileDashboard() {
     if (sites.length > 0 && domains.length === 0) {
       out.push({
         icon: Globe,
-        tone: "bg-emerald-500/15 text-emerald-300",
+        tone: "bg-success/15 text-success",
         title: "Domínio não conectado",
         desc: "Conecte um domínio próprio aos seus sites publicados.",
         to: "/dominios",
@@ -403,7 +405,7 @@ export function MobileDashboard() {
     if (credits && creditsTotal < 200) {
       out.push({
         icon: Sparkles,
-        tone: "bg-amber-500/15 text-amber-300",
+        tone: "bg-warning/15 text-warning",
         title: "Créditos baixos",
         desc: `Você tem ${creditsTotal.toLocaleString("pt-BR")} créditos disponíveis.`,
         to: "/creditos",
@@ -421,7 +423,7 @@ export function MobileDashboard() {
         title: "Site publicado",
         sub: s.brand ?? s.published_slug ?? "Site",
         at: s.created_at,
-        tone: "text-emerald-400 bg-emerald-500/10",
+        tone: "text-success bg-success/10",
       }),
     );
     projects.forEach((p) =>
@@ -431,7 +433,7 @@ export function MobileDashboard() {
         title: p.published_at ? "Projeto publicado" : "Projeto atualizado",
         sub: p.name ?? "Projeto",
         at: p.updated_at,
-        tone: "text-violet-400 bg-violet-500/10",
+        tone: "text-primary bg-primary/10",
       }),
     );
     ledger.slice(0, 10).forEach((l) =>
@@ -441,7 +443,7 @@ export function MobileDashboard() {
         title: l.delta < 0 ? "Créditos usados" : "Créditos adicionados",
         sub: l.description ?? l.kind,
         at: l.created_at,
-        tone: l.delta < 0 ? "text-sky-400 bg-sky-500/10" : "text-emerald-400 bg-emerald-500/10",
+        tone: l.delta < 0 ? "text-primary bg-primary/10" : "text-success bg-success/10",
       }),
     );
     return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
@@ -452,19 +454,20 @@ export function MobileDashboard() {
       <div className="grid min-h-[60vh] place-items-center px-6 text-center">
         <div>
           <p className="text-sm text-muted-foreground">Não foi possível carregar seu painel.</p>
-          <button
+          <Button
+            variant="outline"
             onClick={() => void qc.invalidateQueries()}
-            className="mt-3 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm"
+            className="mt-3 inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm"
           >
             <RefreshCw className="h-4 w-4" /> Tentar novamente
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-full overflow-x-hidden pb-10">
+    <div className="nx-account nx-suite w-full max-w-full overflow-x-hidden pb-10">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
@@ -473,16 +476,16 @@ export function MobileDashboard() {
         </div>
         <div className="flex shrink-0 items-center gap-3">
           <Link
-            to="/mensagens"
+            to="/mensagens" aria-label="Mensagens"
             className="relative grid h-10 w-10 place-items-center rounded-full border border-border bg-card/70"
           >
             <Bell className="h-4 w-4" />
           </Link>
-          <Link to="/perfil" className="h-10 w-10 overflow-hidden rounded-full border border-border bg-card/70">
+          <Link to="/perfil" aria-label="Meu perfil" className="h-10 w-10 overflow-hidden rounded-full border border-border bg-card/70">
             {me?.avatar ? (
               <img src={me.avatar} alt="Perfil" className="h-full w-full object-cover" />
             ) : (
-              <span className="grid h-full w-full place-items-center text-sm font-semibold text-violet-300">
+              <span className="grid h-full w-full place-items-center text-sm font-semibold text-primary">
                 {(me?.name || "N").charAt(0).toUpperCase()}
               </span>
             )}
@@ -491,10 +494,10 @@ export function MobileDashboard() {
       </div>
 
       {/* Saudação */}
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <div className="nx-account-heading mt-5 grid grid-cols-1 items-start gap-4 pb-5">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">
-            {greeting()}, {me?.name || "bem-vindo"}! 👋
+          <h1 className="text-2xl font-semibold">
+            {greeting()}, {me?.name || "bem-vindo"}!
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
             Aqui está um resumo da sua conta.
@@ -502,9 +505,9 @@ export function MobileDashboard() {
         </div>
         <Link
           to="/ai-builder"
-          className="shrink-0 inline-flex items-center gap-1.5 rounded-2xl bg-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-12px_rgba(139,92,246,0.9)] active:scale-95"
+          className="nx-account-create inline-flex w-fit items-center gap-2 rounded-lg px-4 py-3 text-sm font-semibold"
         >
-          <Plus className="h-4 w-4" /> Criar
+          <Plus className="h-4 w-4" /> Criar projeto
         </Link>
       </div>
 
@@ -516,7 +519,7 @@ export function MobileDashboard() {
       <div className="mt-4 -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
         <Metric
           icon={Folder}
-          tone="bg-violet-500/15 text-violet-300"
+          tone="bg-primary/15 text-primary"
           label="Projetos"
           value={loading ? null : String(projects.length)}
           hint={projectsThisMonth ? `↑ ${projectsThisMonth} este mês` : "—"}
@@ -524,7 +527,7 @@ export function MobileDashboard() {
         />
         <Metric
           icon={Globe}
-          tone="bg-sky-500/15 text-sky-300"
+          tone="bg-primary/15 text-primary"
           label="Sites publicados"
           value={loading ? null : String(sites.length)}
           hint={sitesThisMonth ? `↑ ${sitesThisMonth} este mês` : "—"}
@@ -532,7 +535,7 @@ export function MobileDashboard() {
         />
         <Metric
           icon={Database}
-          tone="bg-emerald-500/15 text-emerald-300"
+          tone="bg-success/15 text-success"
           label="Créditos"
           value={loading ? null : creditsTotal.toLocaleString("pt-BR")}
           hint={`de ${creditsCap.toLocaleString("pt-BR")}`}
@@ -541,7 +544,7 @@ export function MobileDashboard() {
         />
         <Metric
           icon={Activity}
-          tone="bg-orange-500/15 text-orange-300"
+          tone="bg-warning/15 text-warning"
           label="Atividade (30 dias)"
           value={loading ? null : String(activity30.length)}
           hint={activityDelta === null ? "eventos" : `${activityDelta >= 0 ? "↑" : "↓"} ${Math.abs(activityDelta).toFixed(1)}% vs mês anterior`}
@@ -551,31 +554,33 @@ export function MobileDashboard() {
 
       {/* Finanças do mês */}
       <Section title="Ganhos e gastos do mês" actionLabel="Ver detalhes" to="/relatorios">
-        <div className="rounded-2xl border border-border/70 bg-card/60">
+        <div className="rounded-lg nx-suite-card border border-border/70">
           <div className="grid grid-cols-3 divide-x divide-border/60 p-3">
             <FinCell label="Receitas" value={brl(fin.income)} pct={fin.goalPct} />
             <FinCell label="Despesas" value={brl(fin.expense)} pct={fin.income > 0 ? (fin.expense / fin.income) * 100 : 0} />
             <FinCell label="Lucro" value={brl(fin.profit)} pct={fin.income > 0 ? (fin.profit / fin.income) * 100 : 0} />
           </div>
           <div className="flex gap-3 border-t border-border/60 p-3">
-            <Target className="mt-0.5 h-6 w-6 shrink-0 text-violet-400" />
+            <Target className="mt-0.5 h-6 w-6 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium">Defina sua meta de faturamento</div>
               <div className="text-[11px] text-muted-foreground">Estabeleça uma meta e acompanhe seu progresso.</div>
               <div className="mt-2 flex gap-2">
-                <input
+                <Input
+                  aria-label="Meta de faturamento"
                   type="number"
                   placeholder="R$ 0,00"
                   value={goalDraft}
                   onChange={(e) => setGoalDraft(e.target.value)}
-                  className="min-w-0 flex-1 rounded-xl border border-border bg-background px-3 py-2 text-xs tabular-nums"
+                  className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs tabular-nums"
                 />
-                <button
+                <Button
+                  variant="secondary" size="sm"
                   onClick={() => setGoals({ monthlyGoal: Number(goalDraft) || 0 })}
-                  className="shrink-0 rounded-xl bg-violet-500/15 px-4 py-2 text-xs font-semibold text-violet-300 active:scale-95"
+                  className="shrink-0 rounded-lg bg-primary/15 px-4 py-2 text-xs font-semibold text-primary active:scale-95"
                 >
                   Salvar
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -587,15 +592,15 @@ export function MobileDashboard() {
         {automations.length === 0 ? (
           <Empty title="Nenhuma automação programada." cta="Criar com a IA Nexora" to="/assistente" />
         ) : (
-          <div className="divide-y divide-border/60 rounded-2xl border border-border/70 bg-card/60 px-3">
+          <div className="divide-y divide-border/60 rounded-lg nx-suite-card border border-border/70 px-3">
             {automations.map((a) => (
               <div key={a.id} className="flex items-center gap-3 py-3">
-                <Clock className="h-5 w-5 shrink-0 text-violet-400" />
+                <Clock className="h-5 w-5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{a.name}</span>
                   <span className="block truncate text-[11px] text-muted-foreground">{scheduleLabel(a)}</span>
                 </span>
-                <span className="relative h-6 w-11 shrink-0 rounded-full bg-violet-500" aria-label="Ativa">
+                <span className="relative h-6 w-11 shrink-0 rounded-full bg-primary" aria-label="Ativa">
                   <span className="absolute right-0.5 top-0.5 h-5 w-5 rounded-full bg-background" />
                 </span>
               </div>
@@ -610,10 +615,10 @@ export function MobileDashboard() {
           <Empty title="Nenhuma avaliação financeira ainda." cta="Analisar documento" to="/financas" />
         ) : (
           <>
-            <div className="rounded-2xl border border-border/70 bg-card/60 p-3">
+            <div className="rounded-lg nx-suite-card border border-border/70 p-3">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] text-muted-foreground">Evolução da sobra</span>
-                <span className={`text-[11px] font-semibold ${evoDelta >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                <span className={`text-[11px] font-semibold ${evoDelta >= 0 ? "text-success" : "text-destructive"}`}>
                   {evoDelta >= 0 ? "↑" : "↓"} {brl(Math.abs(evoDelta))}
                 </span>
               </div>
@@ -621,12 +626,12 @@ export function MobileDashboard() {
                 {evolution.length >= 2 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={evolution} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
                       <Tooltip
                         formatter={(v: any) => brl(Number(v))}
-                        contentStyle={{ background: "#1f1b2e", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, fontSize: 11 }}
+                        contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, fontSize: 11 }}
                       />
-                      <Line type="monotone" dataKey="Sobra" stroke="#8b5cf6" strokeWidth={2.5} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="Sobra" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -641,14 +646,14 @@ export function MobileDashboard() {
                 const s = a.analysis_result?.summary ?? {};
                 const left = Number(s.totalReceived ?? 0) - Number(s.totalSpent ?? 0);
                 return (
-                  <div key={a.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+                  <div key={a.id} className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium">{a.file_name ?? "Avaliação"}</span>
                       <span className="block truncate text-[11px] text-muted-foreground">
                         {a.period ?? ago(a.created_at)}
                       </span>
                     </span>
-                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${left >= 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                    <span className={`shrink-0 text-xs font-semibold tabular-nums ${left >= 0 ? "text-success" : "text-destructive"}`}>
                       {brl(left)}
                     </span>
                   </div>
@@ -665,7 +670,7 @@ export function MobileDashboard() {
         {loading ? (
           <div className="flex gap-3">
             {[0, 1].map((i) => (
-              <div key={i} className="h-52 w-[68%] shrink-0 animate-pulse rounded-2xl bg-muted/40" />
+              <div key={i} className="h-52 w-[68%] shrink-0 animate-pulse rounded-lg bg-muted/40" />
             ))}
           </div>
         ) : projects.length === 0 ? (
@@ -683,7 +688,7 @@ export function MobileDashboard() {
                   key={p.id}
                   to="/projeto/$projectId/console"
                   params={{ projectId: p.id }}
-                  className="w-[44%] max-w-[180px] shrink-0 rounded-2xl border border-border/70 bg-card/60 p-3.5"
+                  className="w-[44%] max-w-[180px] shrink-0 rounded-lg nx-suite-card border border-border/70 p-3.5"
                 >
                   <div className="truncate text-sm font-semibold">{p.name ?? "Projeto"}</div>
                   <div className="truncate text-[11px] text-muted-foreground">{p.category ?? "Projeto Nexora"}</div>
@@ -700,19 +705,19 @@ export function MobileDashboard() {
       {/* Continue de onde parou */}
       {resume && (
         <Section title="Continue de onde parou">
-          <div className="relative overflow-hidden rounded-2xl border border-violet-500/30 bg-gradient-to-br from-violet-600/25 via-violet-700/10 to-transparent p-4">
+          <div className="nx-account-band relative overflow-hidden p-4">
             <div className="text-lg font-bold">{resume.name ?? "Projeto"}</div>
             <div className="mt-0.5 text-xs text-muted-foreground">
               Última edição {ago(resume.updated_at)} · {resume.category ?? "Projeto Nexora"}
             </div>
             <div className="mt-3 text-2xl font-bold tabular-nums">{projectProgress(resume)}%</div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background/50">
-              <div className="h-full rounded-full bg-violet-400" style={{ width: `${projectProgress(resume)}%` }} />
+              <div className="h-full rounded-full bg-primary" style={{ width: `${projectProgress(resume)}%` }} />
             </div>
             <Link
               to="/projeto/$projectId/console"
               params={{ projectId: resume.id }}
-              className="mt-4 inline-flex items-center gap-2 rounded-xl border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
+              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-border/70 bg-background/50 px-4 py-2.5 text-sm font-medium active:scale-95"
             >
               Continuar editando <ArrowRight className="h-4 w-4" />
             </Link>
@@ -724,7 +729,7 @@ export function MobileDashboard() {
       <Section title="Nexora Intelligence">
         <div className="space-y-2">
           {insights.length === 0 ? (
-            <div className="rounded-2xl border border-border/70 bg-card/60 p-4">
+            <div className="rounded-lg nx-suite-card border border-border/70 p-4">
               <div className="text-sm font-semibold">Tudo em ordem ✨</div>
               <div className="text-xs text-muted-foreground">Você está em dia com seus projetos.</div>
             </div>
@@ -733,9 +738,9 @@ export function MobileDashboard() {
               <Link
                 key={i.title}
                 to={i.to}
-                className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3"
+                className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3"
               >
-                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${i.tone}`}>
+                <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${i.tone}`}>
                   <i.icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -751,19 +756,20 @@ export function MobileDashboard() {
 
       {/* Analytics */}
       <Section title="Analytics">
-        <div className="rounded-2xl border border-border/70 bg-card/60 p-4">
+        <div className="rounded-lg nx-suite-card border border-border/70 p-4">
           <div className="flex justify-end">
-            <div className="inline-flex rounded-xl bg-muted/50 p-1">
+            <div className="inline-flex rounded-lg bg-muted/50 p-1">
               {PERIODS.map((p) => (
-                <button
+                <Button
                   key={p.key}
+                  variant="ghost" size="sm" aria-pressed={period === p.key}
                   onClick={() => setPeriod(p.key)}
                   className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
-                    period === p.key ? "bg-violet-600 text-white" : "text-muted-foreground"
+                    period === p.key ? "bg-primary text-primary-foreground" : "text-muted-foreground"
                   }`}
                 >
                   {p.key}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -778,11 +784,11 @@ export function MobileDashboard() {
                   <AreaChart data={chart} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="nxmob" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.6} />
-                        <stop offset="100%" stopColor="#8b5cf6" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.6} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <Area type="monotone" dataKey="v" stroke="#a78bfa" strokeWidth={2} fill="url(#nxmob)" />
+                    <Area type="monotone" dataKey="v" stroke="var(--primary)" strokeWidth={2} fill="url(#nxmob)" />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
@@ -800,7 +806,7 @@ export function MobileDashboard() {
         ) : (
           <div className="space-y-2">
             {recent.map((r) => (
-              <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-border/70 bg-card/60 p-3">
+              <div key={r.id} className="flex items-center gap-3 rounded-lg nx-suite-card border border-border/70 p-3">
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${r.tone}`}>
                   <Sparkles className="h-3.5 w-3.5" />
                 </span>
@@ -840,9 +846,9 @@ function Metric({
   return (
     <Link
       to={to}
-      className="flex w-[64%] max-w-[230px] shrink-0 snap-start items-start gap-3 rounded-2xl border border-border/70 bg-card/60 p-3.5"
+      className="flex w-[64%] max-w-[230px] shrink-0 snap-start items-start gap-3 rounded-lg nx-suite-card border border-border/70 p-3.5"
     >
-      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tone}`}>
         <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
@@ -855,12 +861,12 @@ function Metric({
         {typeof bar === "number" ? (
           <span className="mt-1 flex items-center gap-2">
             <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-              <span className="block h-full rounded-full bg-violet-500" style={{ width: `${Math.min(100, bar)}%` }} />
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, bar)}%` }} />
             </span>
             <span className="text-[10px] text-muted-foreground">{Math.min(100, bar)}%</span>
           </span>
         ) : (
-          <span className="mt-1 block truncate text-[11px] text-emerald-400">{hint}</span>
+          <span className="mt-1 block truncate text-[11px] text-success">{hint}</span>
         )}
       </span>
     </Link>
@@ -879,11 +885,11 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-6">
+    <section className="nx-account-section mt-6 pt-5">
       <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
         <h2 className="truncate text-base font-semibold">{title}</h2>
         {actionLabel && to ? (
-          <Link to={to} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-violet-400">
+          <Link to={to} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-primary">
             {actionLabel} <ChevronRight className="h-3.5 w-3.5" />
           </Link>
         ) : null}
@@ -895,7 +901,7 @@ function Section({
 
 function Empty({ title, cta, to }: { title: string; cta: string; to: string }) {
   return (
-    <Link to={to} className="flex items-center gap-4 rounded-2xl border border-border/70 bg-card/60 p-4">
+    <Link to={to} className="flex items-center gap-4 rounded-lg nx-suite-card border border-border/70 p-4">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted/50 text-muted-foreground">
         <FileBarChart2 className="h-5 w-5" />
       </span>

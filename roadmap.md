@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Dashboard — segunda proposta mobile gerada e inspecionada: hierarquia editorial, indicadores integrados e contraste de superfícies; somente imagem, sem alterar o sistema.
 - [x] Dashboard — imagem conceitual mobile gerada e revisada: indicadores 2×2, ações, atividade, financeiro e navegação inferior; sem métricas inventadas ou alteração da tela atual.
 - [ ] Conta do dono — limpeza solicitada; aguarda definição do escopo destrutivo antes de apagar dados; preservar acesso de dono.
 - [x] Design Etapa 3 — Mensagens: central empresarial, lista lateral, balões e controles preservados; envio real lido após recarregar, busca, emojis, filtros e retorno móvel conferidos em sessão autenticada desktop/351px; sem extravasamento ou erros de tela; anexos/áudio preservados, não enviados neste teste
